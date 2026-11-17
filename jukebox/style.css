@@ -101,3 +101,8 @@ kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(255,255,25
 .scoreboard .pts { font: 700 21px ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
 .scoreboard .detail { font-size: 12px; color: var(--dim); }
 @media (max-width: 680px) { .joinbox { padding: 16px; gap: 18px; } #qr { width: 196px; height: 196px; } }
+
+/* UC-Y: the YouTube Music play-along, under the song controls. */
+.live { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 64ch; text-align: center; }
+.live h2 { margin: 0; }
+.live .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }

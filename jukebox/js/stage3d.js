@@ -238,6 +238,11 @@ export async function createStage(canvas, { bpm }) {
       for (const part of PARTS) members[part].seat = cast[part];
       return { cast, unplaced };
     },
+    // A live song's tempo is read as it plays; the band follows it.
+    setTempo(bpm) {
+      if (!(bpm > 0)) throw new Error(`bpm must be above 0, got ${bpm}`);
+      state.bpm = bpm;
+    },
     // One frame. `now` is song time, `play` the scoring state (or null on the join
     // screen), `cam` the highway camera for this frame, w and h the canvas size.
     draw(now, play, cam, w, h) {

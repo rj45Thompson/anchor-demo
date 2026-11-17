@@ -32,14 +32,14 @@ in the source name the step a piece of code serves).
 
 **Checks:** `node jukebox/tests/band.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
 
-## UC-Y: Play along to YouTube Music (planned, not built)
+## UC-Y: Play along to YouTube Music
 
 **Actor:** the players. **Goal:** play and sing along to any song playing in YouTube Music.
 
 | Step | What happens | What you can see |
 |---|---|---|
 | Y1 | The game opens a small YouTube Music window beside itself; a player picks a song there. | The song plays, silent in that window once Y2 is done. |
-| Y2 | A player shares that window's audio with the game (one browser prompt, "share tab audio"). | The game says it can hear the song. |
+| Y2 | A player shares that window's audio with the game (one browser prompt, "share tab audio"). | The line under the highway says it is listening, then that it hears the song; with no sound after 5 s it asks whether the song is playing and the tab's sound was shared. |
 | Y3 | The game hears the music, delays it by the highway's lead time and plays it. | Gems arrive on the beat of what you hear. |
 | Y4 | Guitar players catch gems. | Scores, combos and the band answer as in UC-B. |
 | Y5 | The singer sings. | The game scores their pitch against the melody it hears in the song. |
@@ -48,8 +48,26 @@ in the source name the step a piece of code serves).
 **Alternate paths**
 
 - Y2a: the browser cannot share tab audio (Firefox, Safari). The game says so, and the built-in songs still play.
-- Y3a: the song is too quiet or too sparse to chart. The game says so rather than inventing notes.
+- Y3a: the song is too quiet or too sparse to chart. The game says so (after 6 s of sound with no note in it) rather than inventing notes.
 
-**Known limits, stated up front:** YouTube Music refuses to load inside another page, so
-the "little browser" is a window of its own. Gems made from audio on the fly will not be
-as tight as a hand-written chart.
+**Where each step lives:** Y1 and Y2 `app.js` (`openYouTube`, `playYouTube`), Y2 and Y3
+`js/capture.js` (the share, the 3 s DelayNode, the song clock) and `js/tap.worklet.js`
+(samples off the audio thread), Y3 and Y5 `js/live.js` (the charter), Y6 the note under
+the highway.
+
+**Checks:** `node jukebox/tests/live.test.mjs` (35 checks on synthesized music: every
+note found within 30 ms and nothing else, lanes follow the melody, sustains, chords on
+accents, tempo, the singer's notes, the end of the song, chunking does not change the
+chart) and `node jukebox/tests/live.browser.mjs` (18 checks in Chromium with a stand-in
+shared tab: charted live, every gem catchable, scored, tempo taken by the highway and
+the band, ends by itself).
+
+**Known limits, stated up front:**
+- YouTube Music refuses to load inside another page, so the "little browser" is a
+  window of its own.
+- Gems made from audio on the fly are not as tight as a hand-written chart.
+- The singer's line is the steadiest pitch in the mix. In a full band that is usually
+  the voice, but a held instrument note can land in it too (the browser test's plucks
+  added four notes to its two sung ones).
+- Only measured on synthesized music. A real song from a real YouTube Music tab has not
+  been played through it yet; that is the first thing to try.

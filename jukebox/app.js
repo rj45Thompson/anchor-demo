@@ -16,6 +16,7 @@ import { viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
+import { createLiveAudio, shareTab } from "./js/capture.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -34,6 +35,7 @@ const els = {
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
+  ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
 };
 
 const app = {
@@ -48,6 +50,8 @@ const app = {
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
   stage: null, idleRaf: 0, tagEls: new Map(),
+  builtin: null,        // the song file's song and gems, put back after a live song
+  live: null,           // a song heard from a shared tab while it plays (UC-Y)
 };
 
 // ---------------------------------------------------------------- screens
@@ -189,6 +193,7 @@ function renderHud() {
 }
 
 function showLyric(t) {
+  if (app.live) return;
   const lines = app.song.lyrics;
   let i = -1;
   for (let k = 0; k < lines.length; k++) if (lines[k].t <= t) i = k; else break;
@@ -262,7 +267,19 @@ function frame() {
   renderHud();
   showLyric(t);
 
-  if (t > app.song.duration + 1.5) finishSong();
+  if (app.live) {
+    // UC-Y: the tempo is read as the song plays; the song ends when its music stops
+    // (six seconds of silence) or the tab stops being shared.
+    const c = app.live.audio.charter;
+    if (c.bpm && c.bpm !== app.song.bpm) {
+      app.song.bpm = c.bpm;
+      if (app.stage) app.stage.setTempo(c.bpm);
+    }
+    liveStatus(c, t);
+    if (app.live.shareEnded || (c.ended !== null && t > c.ended + 1)) finishSong();
+  } else if (t > app.song.duration + 1.5) {
+    finishSong();
+  }
 }
 
 // Which seat the highway is drawn for: the first guitar seat, since everyone reads
@@ -282,9 +299,14 @@ function handle(ev, t) {
 }
 
 // ---------------------------------------------------------------- start and stop
-async function startSong() {
+// Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
+// brings its own song, gems and audio clock: { song, gems, audio }.
+async function startSong(live = null) {
   const seats = activeSeats();
   if (!seats.length) return;
+  app.live = live;
+  app.song = live ? live.song : app.builtin.song;
+  app.gems = live ? live.gems : app.builtin.gems;
   const singer = seats.find((s) => s.role === "vocals");
   if (singer && !(await openMic())) {
     // No microphone: that seat plays guitar instead rather than sitting silent.
@@ -303,9 +325,13 @@ async function startSong() {
   castBand(final);
   show("play");
 
-  app.audio = createAudio(app.song);
+  app.audio = live ? live.audio : createAudio(app.song);
   if (app.vocalSeat !== null) await openMic();
-  await app.audio.start(-COUNT_IN);
+  // A live song needs no count-in of its own: the room hears it LEAD seconds after it
+  // starts, and those seconds count down.
+  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
+  if (app.stage) app.stage.setTempo(app.song.bpm);
+  els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
   cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
@@ -330,6 +356,13 @@ function finishSong() {
   });
   show("results");
   clearTags();
+  if (app.live) {
+    // Back to the song file: a shared tab cannot be played again from the start.
+    app.live = null;
+    app.song = app.builtin.song;
+    app.gems = app.builtin.gems;
+    if (app.stage) app.stage.setTempo(app.song.bpm);
+  }
   idleBand();
 }
 
@@ -413,6 +446,67 @@ async function loadBand() {
   }
 }
 
+// ---------------------------------------------------------------- YouTube Music (UC-Y)
+function ytNote(text, bad = false) {
+  els.ytnote.textContent = text;
+  els.ytnote.classList.toggle("err", bad);
+}
+
+// What the game can hear, on the line under the highway (Y2, Y3a, Y6). `t` is song time;
+// the tab's sound reaches the charter LEAD seconds before the room hears it.
+function liveStatus(c, t) {
+  const heard = t + app.live.audio.lead;           // how far into the tab the charter is
+  let text;
+  if (c.heardAt === null) {
+    text = heard > 5
+      ? "No sound is coming from the shared tab. Is the song playing, and was “Also share tab audio” ticked?"
+      : "Listening to the shared tab...";
+  } else if (!c.gems.length && heard - c.heardAt > 6) {
+    text = "The game hears the song but finds no notes in it to chart yet.";
+  } else {
+    text = "Hearing the song. The words are in the YouTube Music window.";
+  }
+  if (els.lyric.textContent !== text) els.lyric.textContent = text;
+}
+
+// Y1: a window of its own, because YouTube Music refuses to load inside another page.
+function openYouTube() {
+  const win = window.open("https://music.youtube.com/", "jukebox-ytm", "popup,width=560,height=880");
+  ytNote(win
+    ? "Pick a song in the YouTube Music window and let it play, then press 2."
+    : "The browser blocked the window. Open music.youtube.com in a tab of its own, then press 2.");
+}
+
+// Y2 and Y3: share that tab's sound, then play the song it is playing.
+async function playYouTube() {
+  if (!activeSeats().length) {
+    ytNote("Take a seat first: scan the code, or press K to play on this keyboard.", true);
+    return;
+  }
+  let stream;
+  try {
+    stream = await shareTab();
+  } catch (e) {
+    ytNote(`The game could not hear the tab: ${e.message}.`, true);
+    return;
+  }
+  try {
+    const live = { song: null, gems: null, audio: null, shareEnded: false };
+    live.audio = await createLiveAudio(stream, { onEnded: () => { live.shareEnded = true; } });
+    const c = live.audio.charter;
+    live.song = {
+      title: "YouTube Music", artist: "live", bpm: app.builtin.song.bpm, lanes: c.o.lanes,
+      duration: Infinity, guitar: [], vocals: c.vocals, lyrics: [],
+    };
+    live.gems = c.gems;
+    ytNote("");
+    await startSong(live);
+  } catch (e) {
+    for (const track of stream.getTracks()) track.stop();
+    ytNote(`The song could not start: ${e.message}.`, true);
+  }
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   show("join");
@@ -420,6 +514,7 @@ async function boot() {
   try {
     app.song = parseSong(await (await fetch("songs/neon-run.json")).json());
     app.gems = buildGems(app.song);
+    app.builtin = { song: app.song, gems: app.gems };
     els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
   } catch (e) {
     els.songline.textContent = `The song did not load: ${e.message}`;
@@ -499,9 +594,11 @@ window.addEventListener("blur", () => {
   if (app.running) pumpKeyboard(app.audio.now());
 });
 
-els.play.addEventListener("click", startSong);
+els.play.addEventListener("click", () => startSong());
 els.quit.addEventListener("click", finishSong);
-els.again.addEventListener("click", startSong);
+els.again.addEventListener("click", () => startSong());
+els.ytopen.addEventListener("click", openYouTube);
+els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { show("join"); renderSeats(); });
 els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic(); });
 
