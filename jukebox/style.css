@@ -15,13 +15,21 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
 body { overflow: hidden; }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #000; }
 #ui { position: relative; z-index: 2; height: 100%; }
+/* The band sits over the highway and under every word; it never takes a click. */
+#band { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; pointer-events: none; z-index: 1; }
+#tags { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+#tags .tag { position: absolute; transform: translate(-50%, -100%); padding: 2px 9px; border-radius: 999px;
+  font: 600 12px/1.4 ui-sans-serif, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+  color: #050816; white-space: nowrap; box-shadow: 0 0 16px currentColor; }
+.credits ul { font-size: 13px; }
+.credits a { color: var(--accent); }
 .home { position: fixed; top: 10px; left: 14px; margin: 0; z-index: 5; font-size: 13px; }
 .home a { color: var(--dim); text-decoration: none; }
 .home a:hover { color: var(--accent); }
 
 .panel { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 18px;
   align-items: center; justify-content: center; padding: 56px 20px 28px; overflow-y: auto;
-  background: radial-gradient(120% 90% at 50% 0%, rgba(10,16,40,.86), rgba(2,3,10,.96)); }
+  background: radial-gradient(120% 90% at 50% 0%, rgba(10,16,40,.74), rgba(2,3,10,.84)); }
 h1 { margin: 0; font-size: clamp(30px, 6vw, 52px); letter-spacing: -0.02em; font-weight: 650; }
 h1 b { color: var(--accent); font-weight: 650; }
 h2 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); font-weight: 600; }

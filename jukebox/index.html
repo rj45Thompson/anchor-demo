@@ -5,11 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juke Box Legend</title>
 <link rel="stylesheet" href="style.css">
+<!-- three.js draws the band; the same pinned version the site's other games load. -->
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
 </head>
 <body>
 <!--home-link--><p class="home"><a href="../">Anchor demo</a></p><!--/home-link-->
 
 <canvas id="stage" aria-label="The note highway"></canvas>
+<!-- The band, drawn over the highway on a see-through canvas, with a name over each
+     character someone is playing. -->
+<canvas id="band" aria-hidden="true"></canvas>
+<div id="tags" aria-hidden="true"></div>
 
 <!-- Everything over the canvas. The highway is drawn; the words are DOM, so they stay
      crisp and a screen reader can reach them. -->
@@ -40,6 +51,7 @@
       <span class="small" id="songline"></span>
     </div>
     <p class="small dim" id="rendernote"></p>
+    <p class="small dim" id="bandnote"></p>
     <details class="how">
       <summary>How you play</summary>
       <ul>
@@ -48,7 +60,12 @@
         <li>On this keyboard: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> or <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd>, and <kbd>space</kbd> for star power.</li>
         <li>Hold a long gem to keep it scoring. Ten notes in a row doubles your score, and it climbs to four times.</li>
         <li>The singer watches the band at the top and sings the line. An octave out still counts.</li>
+        <li>Each player has a character on stage: the first guitar seat is the guitarist, then the bassist, then the keys. Their light climbs with the combo, flashes on a catch, dips red on a miss and goes gold under star power.</li>
       </ul>
+    </details>
+    <details class="how credits">
+      <summary>The band's 3D models</summary>
+      <ul id="creditlist"></ul>
     </details>
   </section>
 

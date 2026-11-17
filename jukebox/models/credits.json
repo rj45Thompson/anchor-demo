@@ -1,0 +1,68 @@
+[
+ {
+  "part": "guitar",
+  "file": "band_guitar.glb",
+  "title": "Animated Musical Trem Playing Guitar Loop",
+  "author": "LasquetiSpice",
+  "authorUrl": "https://sketchfab.com/LasquetiSpice",
+  "source": "https://sketchfab.com/3d-models/animated-musical-trem-playing-guitar-loop-7dde986b68834de6b5a9deff6819d3f1",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/7dde986b68834de6b5a9deff6819d3f1"
+ },
+ {
+  "part": "singer",
+  "file": "band_singer.glb",
+  "title": "Animated Model Singing with Microphone in Hand",
+  "author": "LasquetiSpice",
+  "authorUrl": "https://sketchfab.com/LasquetiSpice",
+  "source": "https://sketchfab.com/3d-models/animated-model-singing-with-microphone-in-hand-dade090dddcb4d1b8614972b2133d22e",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/dade090dddcb4d1b8614972b2133d22e"
+ },
+ {
+  "part": "bass",
+  "file": "band_bass.glb",
+  "title": "Brand Playing Bass Guitar",
+  "author": "Decentralized",
+  "authorUrl": "https://sketchfab.com/decentralized13",
+  "source": "https://sketchfab.com/3d-models/brand-playing-bass-guitar-8629dbf8c58a4de9b62334498f8e41e4",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/8629dbf8c58a4de9b62334498f8e41e4"
+ },
+ {
+  "part": "drums",
+  "file": "band_drums.glb",
+  "title": "Brandon Playing Drums",
+  "author": "Decentralized",
+  "authorUrl": "https://sketchfab.com/decentralized13",
+  "source": "https://sketchfab.com/3d-models/brandon-playing-drums-6ea7d06ddacd480ea9bf786bfb57a38e",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/6ea7d06ddacd480ea9bf786bfb57a38e"
+ },
+ {
+  "part": "keys",
+  "file": "band_keys.glb",
+  "title": "Keyboardist Robot",
+  "author": "Diego G.",
+  "authorUrl": "https://sketchfab.com/empty_mirror",
+  "source": "https://sketchfab.com/3d-models/keyboardist-robot-1510292849ab4f5d9de37a01645c47a7",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/1510292849ab4f5d9de37a01645c47a7"
+ },
+ {
+  "part": "stage",
+  "file": "band_stage.glb",
+  "title": "Simple Concert Stage",
+  "author": "gluttonia",
+  "authorUrl": "https://sketchfab.com/gluttonia",
+  "source": "https://sketchfab.com/3d-models/simple-concert-stage-d5c7733d06d24947bf60b3a0fe203f69",
+  "license": "CC Attribution",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://api.sketchfab.com/v3/models/d5c7733d06d24947bf60b3a0fe203f69"
+ }
+]

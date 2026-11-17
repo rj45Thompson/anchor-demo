@@ -15,6 +15,7 @@ import { Scene, build, camera } from "./js/scene.js";
 import { viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
+import { PART_COLORS, PARTS } from "./js/band.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -32,6 +33,7 @@ const els = {
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
+  band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
 };
 
 const app = {
@@ -45,6 +47,7 @@ const app = {
   play: null, audio: null, vocalState: null, vocalSeat: null,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
+  stage: null, idleRaf: 0, tagEls: new Map(),
 };
 
 // ---------------------------------------------------------------- screens
@@ -250,6 +253,10 @@ function frame() {
   });
   const cam = camera(app.song, Math.max(0, t), { starLit });
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+  if (app.stage) {
+    app.stage.draw(t, app.play, cam, w, h);
+    placeTags();
+  }
 
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
@@ -293,12 +300,14 @@ async function startSong() {
   app.tracker = createTracker();
 
   els.hudseats.replaceChildren(...final.map(hudFor));
+  castBand(final);
   show("play");
 
   app.audio = createAudio(app.song);
   if (app.vocalSeat !== null) await openMic();
   await app.audio.start(-COUNT_IN);
   app.running = true;
+  cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
 }
 
@@ -320,6 +329,88 @@ function finishSong() {
     els.scoreboard.append(li);
   });
   show("results");
+  clearTags();
+  idleBand();
+}
+
+// ---------------------------------------------------------------- the band
+// Puts the seats onto the characters and makes a name tag for each one played. A guitar
+// seat past the third has no character, and the page says so rather than dropping it.
+function castBand(seats) {
+  if (!app.stage) return;
+  const { cast, unplaced } = app.stage.cast(seats);
+  clearTags();
+  for (const part of PARTS) {
+    if (!cast[part]) continue;
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    const [r, g, b] = PART_COLORS[part];
+    tag.style.background = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+    tag.style.color = tag.style.background;
+    const label = document.createElement("span");
+    label.style.color = "#050816";
+    label.textContent = cast[part].name;
+    tag.append(label);
+    els.tags.append(tag);
+    app.tagEls.set(part, tag);
+  }
+  els.bandnote.textContent = unplaced.length
+    ? `${unplaced.map((u) => u.name).join(", ")} ${unplaced.length === 1 ? "plays" : "play"} without a character: the band has three guitar parts.`
+    : "";
+}
+
+function clearTags() {
+  els.tags.replaceChildren();
+  app.tagEls.clear();
+}
+
+function placeTags() {
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const [part, tag] of app.tagEls) {
+    const at = app.stage.headOnScreen(part, W, H);
+    tag.hidden = !at;
+    if (at) { tag.style.left = `${at.x}px`; tag.style.top = `${at.y}px`; }
+  }
+}
+
+// Between songs the band keeps playing behind the join and results screens, on the
+// page clock, with nobody steering any of it.
+function idleBand() {
+  if (!app.stage || app.running) return;
+  cancelAnimationFrame(app.idleRaf);
+  const tick = () => {
+    if (app.running) return;
+    app.idleRaf = requestAnimationFrame(tick);
+    const t = performance.now() / 1000;
+    const { w, h } = sizeCanvas();
+    app.stage.draw(t, null, camera(app.song, t), w, h);
+  };
+  app.idleRaf = requestAnimationFrame(tick);
+}
+
+async function loadBand() {
+  try {
+    const credits = await (await fetch("models/credits.json")).json();
+    els.creditlist.replaceChildren(...credits.map((c) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = c.source; a.target = "_blank"; a.rel = "noopener"; a.textContent = c.title;
+      const by = document.createElement("a");
+      by.href = c.authorUrl; by.target = "_blank"; by.rel = "noopener"; by.textContent = c.author;
+      const lic = document.createElement("a");
+      lic.href = c.licenseUrl; lic.target = "_blank"; lic.rel = "noopener"; lic.textContent = c.license;
+      li.append(a, " by ", by, " (", lic, ")");
+      return li;
+    }));
+    const { createStage } = await import("./js/stage3d.js");
+    app.stage = await createStage(els.band, { bpm: app.song.bpm });
+    els.bandnote.textContent = "";
+    idleBand();
+  } catch (e) {
+    // The game plays without the band; the page says why it is missing.
+    els.bandnote.textContent = `The band could not load, so the song plays without it: ${e.message}`;
+    console.error(e);
+  }
 }
 
 // ---------------------------------------------------------------- boot
@@ -345,6 +436,9 @@ async function boot() {
     els.play.disabled = true;
     return;
   }
+
+  // The band, loaded alongside the phones; the game does not wait on it.
+  loadBand();
 
   // The phones.
   try {
