@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ultimate Loop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&amp;display=swap">
+<style>
+html, body { margin: 0; background: #2A323C; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; margin: 0 auto; }
+.scaler { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.scaler > section { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+section h1, section h2, section h3, section p, section ul, section table { margin: 0; }
+section table { border-collapse: collapse; }
+section th { text-align: left; font-weight: 600; }
+section th, section td { padding: 0.35em 0.6em; border-bottom: 1px solid rgba(127,127,127,.35); vertical-align: top; }
+.notes { max-width: 1200px; margin: 0 auto; padding: 14px 24px 40px; font: 16px/1.5 Inter, Arial, sans-serif; color: #D5DCE4; }
+body { font-family: 'Inter', Arial, sans-serif; }
+section { padding: 128px 128px 160px; box-sizing: border-box; background: #F4F2EC; color: #16202C; font-family: 'Inter', Arial, sans-serif; display: flex; flex-direction: column; gap: 40px; }
+section.dark { background: #0F1720; color: #F2F0E9; }
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.05; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.1; }
+h3 { font-size: 36px; font-weight: 600; line-height: 1.2; }
+.eyebrow { font-size: 28px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: #1F6F5C; }
+.dark .eyebrow { color: #7FE0C3; }
+.lede { font-size: 36px; line-height: 1.4; color: #4A5568; }
+.dark .lede { color: #BFD0D8; }
+.text { font-size: 28px; line-height: 1.4; color: #4A5568; }
+.dark .text { color: #BFD0D8; }
+.source { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-size: 24px; color: #5B6675; }
+.dark .source { color: #8A9BB0; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 40px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.cards2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+.cards4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.card { background: #FBFAF6; border: 2px solid #E2DDD0; border-radius: 18px; padding: 32px; display: flex; flex-direction: column; gap: 14px; animation: rise 500ms ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+.dark .card { background: #16212D; border: 2px solid #26384A; }
+.card.hl { background: #0F1720; border: 2px solid #0F1720; }
+.card.hl .text { color: #BFD0D8; }
+.card.hl h3 { color: #F2F0E9; }
+.card.hl .num { color: #7FE0C3; }
+.num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 96px; font-weight: 700; line-height: 1; color: #1F6F5C; }
+.dark .num { color: #7FE0C3; }
+.num.warm { color: #A4561B; }
+.dark .num.warm { color: #F3C08A; }
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.stage { background: #FBFAF6; border: 2px solid #E2DDD0; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; animation: rise 500ms ease-out both; animation-delay: calc(var(--i, 0) * 70ms); }
+.stage .n { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 700; color: #1F6F5C; }
+.stage h3 { font-size: 30px; }
+.banner { position: absolute; left: 128px; top: 64px; width: 320px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 700; letter-spacing: 6px; text-align: center; color: #0F1720; background: #F3C08A; padding: 8px 0; border-radius: 8px; }
+.cklist { display: flex; flex-direction: column; }
+.ck { display: grid; grid-template-columns: 230px 1fr; gap: 28px; padding: 16px 0; border-bottom: 2px solid #E2DDD0; align-items: start; }
+.ck h3 { font-size: 30px; line-height: 1.2; color: #16202C; }
+.ck .d { font-size: 24px; line-height: 1.35; color: #4A5568; }
+.ck .ev { color: #1F6F5C; font-weight: 600; }
+.tg { font-size: 24px; font-weight: 700; letter-spacing: 1px; padding: 6px 0; border-radius: 999px; text-align: center; width: 210px; }
+.tg-t { background: #7FE0C3; color: #0F1720; }
+.tg-u { background: #E3DED2; color: #2C3846; }
+.grid7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+.st { background: #FBFAF6; border: 2px solid #E2DDD0; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; animation: rise 500ms ease-out both; }
+.st .n { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 24px; font-weight: 700; color: #5B6675; }
+.st .nm { font-size: 26px; line-height: 1.25; font-weight: 600; color: #16202C; }
+.st.m { background: #7FE0C3; border: 2px solid #7FE0C3; }
+.st.b { background: #C9D8EE; border: 2px solid #C9D8EE; }
+.st.d { background: #F3C08A; border: 2px solid #F3C08A; }
+.st.m .n, .st.b .n, .st.d .n { color: #2C3846; }
+.tag { font-size: 24px; font-weight: 600; padding: 6px 16px; border-radius: 999px; align-self: flex-start; }
+.tag-m { background: #7FE0C3; color: #0F1720; }
+.tag-b { background: #C9D8EE; color: #16202C; }
+.tag-d { background: #F3C08A; color: #16202C; }
+.key { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+table.t { font-size: 28px; color: #16202C; width: 100%; }
+.dark table.t { color: #F2F0E9; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+</style>
+</head>
+<body>
+<div class="frame" id="slide-1"><div class="scaler"><section id="cover" class="dark" data-transition="fade" style="justify-content:center">
+<p class="banner">PROTOTYPE</p>
+<p class="eyebrow">Three loops, one loop that runs</p>
+<h1 style="width:1300px">The Ultimate Loop</h1>
+<p class="lede" style="width:1300px">Requirements first, causes first, and a check on every check. Then learning from experiments by what they reveal, kept forever and sorted by context. 21 stages, running on a schedule.</p>
+<div class="key">
+<p class="tag tag-m">Measured: a number from a run, with its file</p>
+<p class="tag tag-b">Runs: passes its check in every loop run</p>
+<p class="tag tag-d">Not built</p>
+</div>
+<p class="source">28 November 2026 · every number on a slide names the file it came from</p>
+</section></div></div>
+<p class="notes"><b>Slide 1 of 34.</b> Each stage carries one of three labels. Measured means a run produced the number shown, with the file named on the slide. Runs means the stage executes in every loop run and its own check passes, but nobody has measured how much it helps. Not built means designed and registered, with no code yet. One stage of 21 is not built.</p>
+<div class="frame" id="slide-2"><div class="scaler"><section id="proto" class="dark" data-transition="fade" style="justify-content:center">
+<p class="banner">PROTOTYPE</p>
+<h2 style="width:1500px">This is a prototype.</h2>
+<p class="lede" style="width:1500px">Some stages are untested or measured only in small made-up worlds; each slide says which.</p>
+<div class="key">
+<p class="tag tag-m">Measured</p>
+<p class="tag tag-b">Runs</p>
+<p class="tag tag-d">Not built</p>
+</div>
+</section></div></div>
+<p class="notes"><b>Slide 2 of 34.</b> The labels on every stage slide: Measured means a run produced the number shown, with its file named. Runs means the stage executes and passes its own check, with no measured gain yet. Not built means designed only.</p>
+<div class="frame" id="slide-3"><div class="scaler"><section id="premise" class="dark" data-transition="fade" style="justify-content:center">
+<p class="eyebrow">What the loop is</p>
+<h2 style="width:1500px">First of all, a list of things to remember to check.</h2>
+<p class="lede" style="width:1500px">Some checks are automated and measured. The rest are written down so they are never forgotten, and stay marked UNTESTED until they are built and measured. The point is the list, whether or not every item works yet.</p>
+<div class="cards">
+<div class="card" style="--i:0"><p class="num">34</p><h3>things to check</h3></div>
+<div class="card" style="--i:1"><p class="num">13</p><h3>tested, with evidence</h3></div>
+<div class="card" style="--i:2"><p class="num warm">21</p><h3>untested, written down</h3></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md, generated by ultimate_loop.py</p>
+</section></div></div>
+<p class="notes"><b>Slide 3 of 34.</b> UNTESTED covers three kinds of item: stages that run and pass their own self-test but have no measured result, the one stage not built (S17), and 13 new reminders (S22 to S34) that exist only as written checks with their prior art.</p>
+<div class="frame" id="slide-4"><div class="scaler"><section id="ck1" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">1 of 7 · S01 to S05</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S01 Requirements first</h3><p class="d">Write the use case first; requirements link only to steps, code only to steps. <span class="ev">Examined from outside on 27 November: a step citing a missing requirement fails the run.</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S02 Rules grounded in the spec</h3><p class="d">No guessing: every rule quotes the spec line it comes from. <span class="ev">Runs on real specification loops (34 suspects on one).</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S03 Prove suspects, limits, changes</h3><p class="d">A fault counts only when a reproduction proves it; a real change is told apart from a flaky check. <span class="ev">37 of 39 real changes caught, 0 false alarms; a planted break named its commit.</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S04 Break-testing</h3><p class="d">Every decision in the covered code is broken; its requirement’s own test must catch it. <span class="ev">Examined from outside: 5 planted bugs caught, an unobserved effect named.</span></p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S05 Same-code check</h3><p class="d">A surviving break that compiles to the same code is not a gap. Own self-test only.</p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md</p>
+</section></div></div>
+<p class="notes"><b>Slide 4 of 34.</b> </p>
+<div class="frame" id="slide-5"><div class="scaler"><section id="ck2" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">2 of 7 · S06 to S10</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S06 Rank surviving breaks</h3><p class="d">Look first at the breaks most likely to be real gaps. Own self-test only.</p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S07 Who owns new code</h3><p class="d">Propose which requirement owns new code; keep the result until the graph changes. <span class="ev">Right on first guess 82%, ranking score 0.87; best rule-based ranking 0.82.</span></p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S08 Question assumptions</h3><p class="d">Question the model’s assumptions, widest first. Own self-test only.</p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S09 Grow and ask</h3><p class="d">Requirements grown from the owner’s words; questions come from holes, not guesses. <span class="ev">Examined from outside: unsourced claims refused; a contradiction raised as the first question.</span></p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S10 Trends pick the next fix</h3><p class="d">Trends choose the next improvement, and each improvement is measured on its own score. Own self-test only.</p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md; S07 figures from gnn_owner_eval.log</p>
+</section></div></div>
+<p class="notes"><b>Slide 5 of 34.</b> </p>
+<div class="frame" id="slide-6"><div class="scaler"><section id="ck3" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">3 of 7 · S11 to S15</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S11 Loop on against off</h3><p class="d">Measure agents with the loop on and off, scored by blind graders. Own self-test only.</p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S12 Prior art and boneyard</h3><p class="d">Check prior art on every new idea; record every experiment, failed ones included. <span class="ev">The boneyard gate runs on its registry every pass.</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S13 Most revealing experiment</h3><p class="d">Fold experiments by what they reveal, never by winning. <span class="ev">Made-up worlds only: an unseen level learned in 87.7 steps, random order 190.5.</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S14 Keep facts by context</h3><p class="d">Never throw knowledge away; use it only where its context matches. <span class="ev">Made-up worlds only: 24.8 steps against 68.4; forgetting gave 290 false facts.</span></p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S15 Facts follow the look</h3><p class="d">A vision model carries facts to pieces drawn in new art. <span class="ev">Made-up worlds only: 139 facts carried to new art, 0 false.</span></p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md; S13 to S15 from limits_ledger.jsonl G25, G28, G26</p>
+</section></div></div>
+<p class="notes"><b>Slide 6 of 34.</b> </p>
+<div class="frame" id="slide-7"><div class="scaler"><section id="ck4" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">4 of 7 · S16 to S20</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S16 Events as words</h3><p class="d">Every piece, event and rule becomes a word, learned like language. <span class="ev">Made-up worlds only: 69% on a rule outside the fact list, where chance is 25%.</span></p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S17 Rules as named code</h3><p class="d">Compress rules into named, typed, documented functions a person or a model can read. Not built.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S18 Requirements graph</h3><p class="d">Everything in one generated graph, with where each item came from. Own self-test only.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S19 Causal re-check</h3><p class="d">Re-read every problem: held before, fails now; problems walked down to causes. Own self-test only.</p></div></div>
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S20 Heavy tool inventory</h3><p class="d">Admit a heavy-loop tool on a fresh run, not on memory. <span class="ev">27 of 27 tool self-tests pass.</span></p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md; S16 from limits_ledger.jsonl G31; S20 from kit_inventory.json</p>
+</section></div></div>
+<p class="notes"><b>Slide 7 of 34.</b> </p>
+<div class="frame" id="slide-8"><div class="scaler"><section id="ck5" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">5 of 7 · S21 to S25</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-t">TESTED</p><div><h3>S21 One loop graph</h3><p class="d">One graph of the whole loop, with where it came from on every node. <span class="ev">Generated and provenance-checked on each run.</span></p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S22 Differential testing</h3><p class="d">Run two implementations, such as a Unity original and its Unreal port, on the same inputs; every difference is a finding. Prior art: DiffStream 2020.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S23 Metamorphic relations</h3><p class="d">Where no exact answer exists, check relations between outputs: doubling a damage stat never lowers damage. Prior art: Chen et al. 2013.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S24 Likely invariants</h3><p class="d">Watch the code run and propose rules it seems to keep, such as health never below 0; check each one like anything else. Prior art: Daikon.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S25 Property-based tests</h3><p class="d">Many generated inputs per rule, not one example. Prior art: PBT-Bench 2026.</p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md, which names the prior art for each new reminder</p>
+</section></div></div>
+<p class="notes"><b>Slide 8 of 34.</b> </p>
+<div class="frame" id="slide-9"><div class="scaler"><section id="ck6" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">6 of 7 · S26 to S30</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S26 Tests for surviving breaks</h3><p class="d">When a break survives, generate a test that catches it, never one that asserts what the code happens to do. Prior art: EvoGPT 2025.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S27 Ambiguous requirements</h3><p class="d">Flag “it”, “and/or” and vague words in requirements before anything rests on them. Prior art: ICSE 2022.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S28 Event-order specs</h3><p class="d">Learn from traces which event orders always hold, such as open before close. Prior art: specification mining, 2007 and 2021.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S29 Calibrated proposers</h3><p class="d">Every proposer states an error rate that holds, not just a score. Prior art: conformal prediction. The ownership model already is: when at least 90% sure, it is right 95% of the time.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S30 Reflect before retrying</h3><p class="d">An agent writes down why a fix failed and reads it before the next attempt. Prior art: Reflexion 2023; the boneyard does this by hand.</p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md; the 95% figure from gnn_owner_eval.log</p>
+</section></div></div>
+<p class="notes"><b>Slide 9 of 34.</b> </p>
+<div class="frame" id="slide-10"><div class="scaler"><section id="ck7" data-transition="fade" style="gap:24px">
+<div class="head"><h2>The checklist</h2><p class="text">7 of 7 · S31 to S34</p></div>
+<div class="cklist">
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S31 Why a check is flaky</h3><p class="d">Beyond labelling a check flaky, say why: timing, order or environment. Prior art: flaky-test root-cause studies 2026.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S32 Modal requirements</h3><p class="d">Requirements as formulas over the use case steps (“if this step does X, then eventually Y”), checked against the step graph; changing a formula yields the test that tells the two apart. Prior art: Kripke structures with CTL and LTL; KAOS goals.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S33 One surviving explanation, independent anchors</h3><p class="d">Commit a verdict only when one explanation survives; three near-copy tests count as one anchor, not three. Measured in an earlier project, where counting documents overstated independent sources 2 to 11 times; untested in this loop.</p></div></div>
+<div class="ck"><p class="tg tg-u">UNTESTED</p><div><h3>S34 Check by need</h3><p class="d">The rolling self-check picks what to check from a need: a known gap, a stall or a predicted need, never at random. Prior art: information gain, Lindley 1956.</p></div></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md; S33’s earlier measurement is cited there from the starfighter project’s VERDICT_SPEC.md</p>
+</section></div></div>
+<p class="notes"><b>Slide 10 of 34.</b> </p>
+<div class="frame" id="slide-11"><div class="scaler"><section id="expfold" data-transition="fade">
+<div class="head"><h2>Folding, in plain words</h2><p class="tag tag-m">Tested, made-up worlds</p></div>
+<p class="lede">Folding means keeping what was learned in one case and reusing it in the next, but only where it fits, and checking it again on first use.</p>
+<div class="cards">
+<div class="card" style="--i:0"><h3>Like</h3><p class="text">A cook who learns that one brand of oven runs hot. In a kitchen with the same brand, they turn the dial down at once, and still watch the first tray.</p></div>
+<div class="card" style="--i:1"><h3>Here</h3><p class="text">A learner finds that the green piece is good in one level. In a new level drawn in the same style, it starts by believing that, and drops the belief if the first touch disagrees.</p></div>
+<div class="card" style="--i:2"><h3>What it buys</h3><p class="text">A new level was fully learned in 24.8 steps with facts kept by style, and 68.4 with nothing kept. Keeping only the latest lesson gave 290 false facts.</p></div>
+</div>
+<p class="source">Measured in small made-up games: limits_ledger.jsonl result G28</p>
+</section></div></div>
+<p class="notes"><b>Slide 11 of 34.</b> The “only where it fits” part is what makes folding safe. Two families of levels used opposite meanings for the same colours; the learner that overwrote its old lessons applied the wrong family’s meaning, which is where the 290 false facts came from.</p>
+<div class="frame" id="slide-12"><div class="scaler"><section id="expmut" data-transition="fade">
+<div class="head"><h2>Break-testing, in plain words</h2><p class="tag tag-m">Tested</p></div>
+<p class="lede">Break-testing (mutation testing) means breaking the code on purpose, one small change at a time, and checking that some test notices. A break no test notices is a gap in the tests.</p>
+<div class="cards">
+<div class="card" style="--i:0"><h3>Like</h3><p class="text">A fire drill. Pull one alarm at a time and see whether someone responds. An alarm nobody hears is a problem you want to find before a real fire.</p></div>
+<div class="card" style="--i:1"><h3>Here</h3><p class="text">A check reading “health at least 10” is changed to “health above 10”. If every test still passes, no test was watching that edge, and the requirement behind it is not really held.</p></div>
+<div class="card" style="--i:2"><h3>What it buys</h3><p class="text">On the kit’s example every break was caught. An outside examiner planted 5 bugs: all 5 were caught, and an effect that no test watched was named.</p></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md, item S04 (kit example HOLDS; examined from outside)</p>
+</section></div></div>
+<p class="notes"><b>Slide 12 of 34.</b> The loop also requires that the right test notices: the test written for the requirement that the broken code serves, not just any test. A break that compiles to exactly the same program is set aside as harmless rather than reported as a gap.</p>
+<div class="frame" id="slide-13"><div class="scaler"><section id="expkripke" data-transition="fade">
+<div class="head"><h2>Possible worlds (Kripke), in plain words</h2><p class="tag tag-d">Untested in this loop</p></div>
+<p class="lede">List every way things could be: each is a possible world. Each independent check rules some out. When only one world is left, its answer is the only one possible, and only then is it committed.</p>
+<div class="cards">
+<div class="card" style="--i:0"><h3>Like</h3><p class="text">A detective crossing suspects off a list. Two witnesses who copied each other’s story count as one witness, not two.</p></div>
+<div class="card" style="--i:1"><h3>Here</h3><p class="text">Three near-identical tests count as one check, not three. In earlier work, counting documents overstated how much truly independent evidence there was by 2 to 11 times.</p></div>
+<div class="card" style="--i:2"><h3>What it buys</h3><p class="text">A verdict that cannot be talked into by repetition. In this loop it is a checklist item (S33, with S32), written down and not yet tested here.</p></div>
+</div>
+<p class="source">ULTIMATE_CHECKLIST.md, items S32 and S33; the 2 to 11 times figure was measured in an earlier project, not in this loop</p>
+</section></div></div>
+<p class="notes"><b>Slide 13 of 34.</b> The name comes from the logician Saul Kripke, whose possible-worlds model says a statement is necessary when it holds in every world still possible. S32 plans to write requirements in that form over the use case steps (“if this step does X, then eventually Y”) so a checker can test them; S33 is the rule above about committing only when one world survives.</p>
+<div class="frame" id="slide-14"><div class="scaler"><section id="parents" data-transition="fade">
+<p class="eyebrow">Where it comes from</p>
+<h2>Three loops, each asking a different question</h2>
+<div class="cards">
+<div class="card" style="--i:0"><h3>The heavy loop</h3><p class="text">Does the code serve the requirement? Requirements come first; then every decision in the code is broken on purpose until that requirement’s own test notices.</p></div>
+<div class="card" style="--i:1"><h3>The light loop</h3><p class="text">Are the instruments still instruments? Every check proves it can fail, and a prediction is written down before the run it predicts.</p></div>
+<div class="card" style="--i:2"><h3>The causal loop</h3><p class="text">Is the problem solved? A requirement is met when the problem it serves is gone, which may mean fixing the cause underneath it.</p></div>
+</div>
+<p class="lede">The ultimate loop keeps all three questions and adds what was learned on 28 November about learning from experiments.</p>
+<p class="source">README.md · the light loop’s ratchet folder · COVERAGE.md</p>
+</section></div></div>
+<p class="notes"><b>Slide 14 of 34.</b> Three earlier decks cover each parent in depth: The Heavy Loop, The Light Loop and The Causal Loop. This deck is about the merge.</p>
+<div class="frame" id="slide-15"><div class="scaler"><section id="run" data-transition="fade">
+<p class="eyebrow">One run, all three loops</p>
+<h2>21 stages, run end to end</h2>
+<div class="cards">
+<div class="card hl" style="--i:0"><p class="num">20 of 21</p><h3>stages pass in the first scheduled run</h3><p class="text">About 84 seconds of stage time, all three parent loops and the folding work in one pass.</p></div>
+<div class="card" style="--i:1"><p class="num">27 of 27</p><h3>heavy loop tools pass their own checks</h3><p class="text">Each tool is admitted on a fresh run, not on what an older note said about it.</p></div>
+<div class="card" style="--i:2"><p class="num warm">1</p><h3>stage not built</h3><p class="text">Stage 17, folding rules into named functions. The loop reports it as absent instead of skipping it quietly.</p></div>
+</div>
+<p class="text">Each stage names the objective it serves and the tool that serves it. The causal stage runs read-only from a branch that is not merged yet.</p>
+<p class="source">ultimate_rolling.log (run 15:49, 28 November) · ULTIMATE_LOOP.md · kit_inventory.json · ultimate_loop.py</p>
+</section></div></div>
+<p class="notes"><b>Slide 15 of 34.</b> The committed report, ULTIMATE_LOOP.md, is a quick run: 19 pass, the heavy-loop inventory skipped, stage 17 absent. The first scheduled run an hour later ran the inventory too: 20 pass. A pass means the stage did its job on the kit’s example project and one specification, and its check came back clean. It is not a measurement on a large real product.</p>
+<div class="frame" id="slide-16"><div class="scaler"><section id="stages" data-transition="fade" style="gap:28px">
+<div class="head"><h2>The 21 stages</h2><p class="text">6 measured · 14 run · 1 not built</p></div>
+<div class="grid7">
+<div class="st b"><p class="n">S01</p><p class="nm">Requirements first</p></div>
+<div class="st b"><p class="n">S02</p><p class="nm">Rules quote the spec</p></div>
+<div class="st m"><p class="n">S03</p><p class="nm">Prove suspects, limits, changes</p></div>
+<div class="st b"><p class="n">S04</p><p class="nm">Break-testing</p></div>
+<div class="st b"><p class="n">S05</p><p class="nm">Same-code check</p></div>
+<div class="st b"><p class="n">S06</p><p class="nm">Rank surviving breaks</p></div>
+<div class="st m"><p class="n">S07</p><p class="nm">Who owns new code</p></div>
+<div class="st b"><p class="n">S08</p><p class="nm">Question assumptions</p></div>
+<div class="st b"><p class="n">S09</p><p class="nm">Grow and ask</p></div>
+<div class="st b"><p class="n">S10</p><p class="nm">Trends pick the next fix</p></div>
+<div class="st b"><p class="n">S11</p><p class="nm">Loop on against off</p></div>
+<div class="st b"><p class="n">S12</p><p class="nm">Prior art and boneyard</p></div>
+<div class="st m"><p class="n">S13</p><p class="nm">Most revealing experiment</p></div>
+<div class="st m"><p class="n">S14</p><p class="nm">Keep facts by context</p></div>
+<div class="st m"><p class="n">S15</p><p class="nm">Facts follow the look</p></div>
+<div class="st m"><p class="n">S16</p><p class="nm">Events as words</p></div>
+<div class="st d"><p class="n">S17</p><p class="nm">Rules as named code</p></div>
+<div class="st b"><p class="n">S18</p><p class="nm">Requirements graph</p></div>
+<div class="st b"><p class="n">S19</p><p class="nm">Causal re-check</p></div>
+<div class="st b"><p class="n">S20</p><p class="nm">Heavy tool inventory</p></div>
+<div class="st b"><p class="n">S21</p><p class="nm">One loop graph</p></div>
+</div>
+<div class="key"><p class="tag tag-m">Measured</p><p class="tag tag-b">Runs</p><p class="tag tag-d">Not built</p></div>
+<p class="source">ultimate_loop.py (stage list) · measured numbers on the slides that follow</p>
+</section></div></div>
+<p class="notes"><b>Slide 16 of 34.</b> All 20 built stages pass in the loop run. Six of them also have a measured number, shown on later slides: S03 change detection, S07 code ownership, and the four folding stages S13 to S16. The folding numbers come from small made-up worlds. The other fourteen run and pass their checks, with no measured gain yet.</p>
+<div class="frame" id="slide-17"><div class="scaler"><section id="honest" class="dark" data-transition="fade" style="justify-content:center">
+<p class="eyebrow">Read this first</p>
+<h2 style="width:1500px">The loop runs. Most of its learning numbers come from small made-up worlds.</h2>
+<p class="lede" style="width:1500px">The loop runs on the kit’s example project and one specification. The folding results are offline runs on synthetic games, and change detection was scored in a throwaway code repository. Only the limits results came from real browser games. None is from a shipped product yet. Each run had a written prediction, and a condition that would kill it, before it started.</p>
+<p class="source">ULTIMATE_LOOP.md (spec and model of the run) · limits_ledger.jsonl: each result row sits after its "register" row</p>
+</section></div></div>
+<p class="notes"><b>Slide 17 of 34.</b> This slide exists so nobody reads the next numbers as product results. They show the mechanisms work where the right answer is known. Whether they carry over to a real game or a large codebase is the next measurement.</p>
+<div class="frame" id="slide-18"><div class="scaler"><section id="selfrun" class="dark" data-transition="fade">
+<div class="head"><h2>It runs itself, and costs nothing until something changes</h2><p class="tag tag-b">Runs</p></div>
+<div class="cards">
+<div class="card" style="--i:0"><p class="num">6 h</p><h3>between runs</h3><p class="text">A scheduled task starts it in the background, with no window taking focus.</p></div>
+<div class="card" style="--i:1"><p class="num">0</p><h3>AI tokens per run</h3><p class="text">The scheduled run is plain code. No language model is called.</p></div>
+<div class="card" style="--i:2"><p class="num">1</p><h3>file wakes an agent</h3><p class="text">Only a confirmed change in a stage writes it. That is the one thing that spends tokens.</p></div>
+</div>
+<p class="text">Every report opens with a warning that experiments are running, so nobody mistakes a quiet loop for an idle one.</p>
+<p class="source">ultimate_rolling.py and ULTIMATE_LOOP.md · a scheduled task, registered and running on 28 November</p>
+</section></div></div>
+<p class="notes"><b>Slide 18 of 34.</b> A change is confirmed the same way stage S03 confirms one: re-run first, so a flaky check never wakes anyone. The wake file is ULTIMATE_WAKE.json. Thirteen experiments were active when the warning was written.</p>
+<div class="frame" id="slide-19"><div class="scaler"><section id="graph" data-transition="fade">
+<div class="head"><h2>One graph of the whole loop, every node traced to its source</h2><p class="tag tag-b">Runs</p></div>
+<div class="cards4">
+<div class="card hl" style="--i:0"><p class="num">459</p><h3>nodes</h3><p class="text">every one names the file it came from</p></div>
+<div class="card" style="--i:1"><p class="num">868</p><h3>links</h3><p class="text">serves, measured by, derived from, generated by</p></div>
+<div class="card" style="--i:2"><p class="num">139</p><h3>verdicts over time</h3><p class="text">each check’s result, tied to its commit</p></div>
+<div class="card" style="--i:3"><p class="num">44</p><h3>prior-art papers</h3><p class="text">tied to the gaps they fill</p></div>
+</div>
+<p class="text">Also in it: 21 stages and their 21 objectives, 27 heavy loop tools, 37 checks, 33 known gaps and 18 experiments. Generated from the files on every run, never drawn by hand. Its links follow the W3C provenance standard (PROV).</p>
+<p class="source">ultimate_graph.json, built by ultimate_graph.py (committed version)</p>
+</section></div></div>
+<p class="notes"><b>Slide 19 of 34.</b> Counts are from the committed graph. The graph is rebuilt on every loop run, so a newer run will show larger numbers as verdicts accumulate. A question like “which paper supports the fix for this gap” or “what did this check say last week” is a walk through this graph.</p>
+<div class="frame" id="slide-20"><div class="scaler"><section id="foldq" class="dark" data-transition="fade">
+<p class="eyebrow">Folding</p>
+<h2 style="width:1500px">Does folding bring lift?</h2>
+<p class="lede" style="width:1500px">Folding means keeping what one run learned and reusing it in the next, instead of starting from scratch. The answer depends on where it was measured.</p>
+<div class="cards">
+<div class="card" style="--i:0"><h3>In the loop</h3><p class="num">Yes, 2</p><p class="text">places, on real code and tools</p></div>
+<div class="card" style="--i:1"><h3>Made-up worlds</h3><p class="num">Yes, 4</p><p class="text">mechanisms, offline</p></div>
+<div class="card" style="--i:2"><h3>Real browser games</h3><p class="num warm">Not yet</p><p class="text">5 predictions killed</p></div>
+</div>
+<p class="source">Details and source files on the next four slides</p>
+</section></div></div>
+<p class="notes"><b>Slide 20 of 34.</b> Each of the next slides gives the numbers and the file each one came from. The real-game result is negative and is shown as such.</p>
+<div class="frame" id="slide-21"><div class="scaler"><section id="foldloop" data-transition="fade">
+<div class="head"><h2>Folding in the loop, on real code</h2><p class="tag tag-m">Measured</p></div>
+<div class="cards2">
+<div class="card" style="--i:0"><h3>Each check keeps its history (S03)</h3><p class="num">37 of 39</p><p class="text">real changes caught with 0 false alarms. Without the kept history: 15 of 39 caught and 51 false alarms. Cost: 59% more check runs.</p><p class="text" style="font-size:24px">lift_probe_change_report.json · limits_ledger.jsonl G32</p></div>
+<div class="card" style="--i:1"><h3>The ownership model keeps its result (S07)</h3><p class="num">173 s to 0 s</p><p class="text">when the graph has not changed; it retrains only when it does. Ranking score 0.87, where the best rule-based ranking scores 0.82.</p><p class="text" style="font-size:24px">gnn_fold.json · gnn_owner_eval.log</p></div>
+</div>
+<p class="text">The change numbers come from a throwaway repository with checks that fail at random; the ownership numbers from the kit’s example project.</p>
+<p class="source">All source files are committed in the project’s private repository</p>
+</section></div></div>
+<p class="notes"><b>Slide 21 of 34.</b> The ranking score is 1 when the right owner is the first guess, a half when second, and so on, averaged over 302 code branches the model never saw. The change probe scores only when the alarm names the right check and the right commit.</p>
+<div class="frame" id="slide-22"><div class="scaler"><section id="foldoff" data-transition="fade">
+<div class="head"><h2>Folding offline, in made-up worlds</h2><p class="tag tag-m">Measured, made-up worlds</p></div>
+<table class="t" style="font-size:26px">
+<tr><th style="width:30%">What is kept</th><th style="width:52%">Result</th><th style="width:18%">Source</th></tr>
+<tr><td>Experiment order, from other levels</td><td>An unseen level fully learned in 87.7 steps; random order 190.5</td><td>G25</td></tr>
+<tr><td>Facts, filed by context</td><td>24.8 steps; nothing kept 68.4; overwriting gave 290 false facts</td><td>G28</td></tr>
+<tr><td>Facts, carried by a vision model (DINO)</td><td>139 of 240 pieces in new art, 0 false; text captions carried 67</td><td>G26, G29</td></tr>
+<tr><td>Pieces and events as words</td><td>A rule outside the fact list predicted 69% of the time, chance 25%; 44%, 57%, 69% at 50, 200, 1,000 levels</td><td>G31</td></tr>
+</table>
+<p class="text">Each world is a small synthetic game built so the right answer is known. Detail slides for each row follow this section.</p>
+<p class="source">limits_ledger.jsonl (result rows named in the Source column) · GAPS_FOLD.md</p>
+</section></div></div>
+<p class="notes"><b>Slide 22 of 34.</b> Lower steps is better: steps are how many moves the learner needed to know everything about a new level. None of these four has been measured on a real game yet.</p>
+<div class="frame" id="slide-23"><div class="scaler"><section id="foldtook" data-transition="fade">
+<div class="head"><h2>What it took: five missing steps, found by tracing failures</h2><p class="tag tag-m">Measured, made-up worlds</p></div>
+<table class="t" style="font-size:26px">
+<tr><th style="width:36%">Missing step</th><th style="width:48%">With it, and without it</th><th style="width:16%">Source</th></tr>
+<tr><td>Turn each key into its effect before folding</td><td>Folded on effects 85.1, from scratch 71.9; folded on raw keys 0.77; effects shuffled 6.8</td><td>G21</td></tr>
+<tr><td>Pass the fold as a belief, not an order</td><td>109.9; as an order 42.8; from scratch 46.6</td><td>G23</td></tr>
+<tr><td>File knowledge under features that transfer</td><td>Filed by colour 109.9; by object number 40.8</td><td>G23</td></tr>
+<tr><td>Average over runs before choosing</td><td>A choice from one run per level fitted noise; averaged, 87.7 steps against 190.5 random</td><td>gap 23, G25</td></tr>
+<tr><td>Let a level overturn a kept fact</td><td>Held as certain, a disproved fact halted the learner; held as a belief, each overturn is counted</td><td>gap 30, G29</td></tr>
+</table>
+<p class="source">limits_ledger.jsonl (G21, G23, G25, G29) · GAPS_FOLD.md (gaps 23, 30)</p>
+</section></div></div>
+<p class="notes"><b>Slide 23 of 34.</b> Each step was found by reading the trace of a run where folding did nothing or made things worse. Higher score is better in G21 and G23; lower steps is better in G25.</p>
+<div class="frame" id="slide-24"><div class="scaler"><section id="foldnot" class="dark" data-transition="fade">
+<div class="head"><h2>Where folding did not help</h2><p class="tag tag-m">Measured</p></div>
+<div class="cards">
+<div class="card" style="--i:0"><h3>Real browser games</h3><p class="num warm">5 killed</p><p class="text">No folded strategy met its registered bar. At best it matched or beat scratch on 3 of 3 games, but reached 90% of the best strategy on none. The best key differed per game, and test episodes were a thirtieth of a real game.</p><p class="text" style="font-size:24px">G12, G16, G17, G18, G20</p></div>
+<div class="card" style="--i:1"><h3>Pieces cut from pixels</h3><p class="num warm">4 to 5</p><p class="text">false facts per run, all a still piece read as moving, though all 24 runs finished with no halt.</p><p class="text" style="font-size:24px">G30b</p></div>
+<div class="card" style="--i:2"><h3>An invented tree, handed on</h3><p class="num warm">0.81</p><p class="text">per 400 steps at best for an online learner given the tree, which scored 23 used alone. Invention worked; handing it to an online learner did not.</p><p class="text" style="font-size:24px">G24</p></div>
+</div>
+<p class="source">limits_ledger.jsonl, result rows named on each card</p>
+</section></div></div>
+<p class="notes"><b>Slide 24 of 34.</b> G20 is the closest case: folded matched scratch on Off Line (58.7 each) and Blarglike (1 each) and beat it on Asteroid (176.7 against 0), yet the registered bar was 90% of the best of eight strategies, and it met that on 0 of 3. G24: the tree invented by folding was best on 5 of 5 training games.</p>
+<div class="frame" id="slide-25"><div class="scaler"><section id="change" data-transition="fade">
+<div class="head"><h2>S03: tell a real change from a flaky check</h2><p class="tag tag-m">Measured, in use</p></div>
+<p class="text">A test that fails is run again to see if it fails again. If it does, the batch of commits is split until one commit is left to blame.</p>
+<div class="cards2">
+<div class="card hl" style="--i:0"><h3>With change detection</h3><p class="num">37 of 39</p><p class="text">real changes caught, naming the right check and the right commit</p><p class="num">0</p><p class="text">false alarms</p></div>
+<div class="card" style="--i:1"><h3>Today’s light loop</h3><p class="num warm">15 of 39</p><p class="text">real changes caught</p><p class="num warm">51</p><p class="text">false alarms</p></div>
+</div>
+<p class="text">Cost: 890 check runs against 560, or 59% more. Now part of the light loop’s check step: a planted break gave 3 changed checks naming only the planted commit, and 34 unchanged checks raised no alarm.</p>
+<p class="source">lift_probe_change_report.json and limits_ledger.jsonl result G32 (a throwaway repository with flaky checks)</p>
+</section></div></div>
+<p class="notes"><b>Slide 25 of 34.</b> The probe builds a real git repository, makes breaks, fixes, renames and harmless edits, and mixes in checks that fail at random. The right answers are written to a file neither arm reads. Today’s loop alarms whenever a check goes from passing to failing and blames the latest commit. Change detection reruns the surprise, then narrows the batch to one commit. It now runs after every light loop check pass (spec_check.py prove calls change_detect.after_prove). On one real project it recorded 34 checks, then the same 34 on the next pass with no false surprise. In a temporary copy with a planted break it reported 3 changed checks, held through 3 re-runs, and named only the planted commit, leaving the harmless one out. In a shared working tree it names candidate commits rather than checking them out; bisecting happens only in throwaway repositories.</p>
+<div class="frame" id="slide-26"><div class="scaler"><section id="gnn" data-transition="fade">
+<div class="head"><h2>S07: who owns this new code? Works, and now folded</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">A graph neural network proposes which requirement each new piece of code serves. Tested on 302 code branches it never saw, on the kit’s example project with 15 requirements.</p>
+<table class="t">
+<tr><th style="width:52%">How the owner is proposed</th><th style="width:24%">Right on first guess</th><th style="width:24%">Ranking score</th></tr>
+<tr><td>The graph neural network</td><td>82%</td><td>0.87</td></tr>
+<tr><td>Best ranking by hand-written rule (which tests catch which breaks)</td><td>76%</td><td>0.82</td></tr>
+<tr><td>Random guess</td><td>6%</td><td>0.24</td></tr>
+</table>
+<p class="text">Folded: the result is kept, keyed by a fingerprint of the graph. An unchanged graph costs 0 seconds instead of 173, and it retrains only when the graph changes.</p>
+<p class="source">gnn_owner_eval.log and gnn_fold.json</p>
+</section></div></div>
+<p class="notes"><b>Slide 26 of 34.</b> The ranking score is 1 when the right owner is the first guess, a half when it is second, a third when third, averaged. When the network says it is at least 90% sure, it is right 95% of the time, on 65% of branches (same log). It was switched off by its own rule until folding made it cheap enough to run every time.</p>
+<div class="frame" id="slide-27"><div class="scaler"><section id="rulechange" data-transition="fade">
+<div class="head"><h2>S13 inside the learner: when the rules change</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">In a game, touching one piece can flip how another behaves. One surprise reopens a fact, and a repeat confirms the change. The old fact is kept in history, marked with when it stopped being true.</p>
+<div class="cards">
+<div class="card" style="--i:0"><p class="num">0</p><h3>false facts against the current rules</h3></div>
+<div class="card" style="--i:1"><p class="num">20 of 20</p><h3>runs kept the old fact and found the trigger</h3></div>
+<div class="card" style="--i:2"><p class="num warm">22 of 24</p><h3>runs halted with this step removed</h3></div>
+</div>
+<p class="source">limits_ledger.jsonl result G27 and GAPS_FOLD.md gap 24. Prior art: online change-point detection, Adams and MacKay 2007</p>
+</section></div></div>
+<p class="notes"><b>Slide 27 of 34.</b> The third card is the control: the same learner with change handling switched off stopped on the contradiction in 22 of 24 runs. Still open: a change to the player itself, or to what a key does, mid-level (gap 26).</p>
+<div class="frame" id="slide-28"><div class="scaler"><section id="infogain" data-transition="fade">
+<div class="head"><h2>S13: run the experiment that reveals the most</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">The learner scores its experiments by what they teach about the level, not by points won: press a key and watch, wait and watch, touch a piece, look again afterwards. The order that worked best on training levels is kept.</p>
+<table class="t">
+<tr><th style="width:52%">Experiment order on a new level</th><th style="width:24%">Steps to learn it all</th><th style="width:24%">Fully learned</th></tr>
+<tr><td>Order learned from varied levels</td><td>87.7</td><td>95%</td></tr>
+<tr><td>Random order</td><td>190.5</td><td>76%</td></tr>
+<tr><td>Order learned from levels with no rules or movers</td><td>211.4</td><td>71%</td></tr>
+</table>
+<p class="text">Learning from too little variety did worse than random. No false facts in any run.</p>
+<p class="source">limits_ledger.jsonl, result G25 (info_fold.py: 8 levels × 40 seeds, cap 600 steps)</p>
+</section></div></div>
+<p class="notes"><b>Slide 28 of 34.</b> 2.2 times fewer steps. The third row is the control: an order learned on bland levels has nothing worth carrying over, which is the old idea that a learner needs at least as much variety as the world it will face.</p>
+<div class="frame" id="slide-29"><div class="scaler"><section id="keepfacts" data-transition="fade">
+<div class="head"><h2>S14: keep every fact, filed by context</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">Two families of levels with opposite meanings for the same colours. Nothing learned is ever deleted; a fact is used only where its context matches.</p>
+<div class="cards4">
+<div class="card hl" style="--i:0"><h3>Kept, by context</h3><p class="num">24.8</p><p class="text">steps · 0 false facts</p></div>
+<div class="card" style="--i:1"><h3>Kept, all mixed</h3><p class="num warm">61.3</p><p class="text">steps</p></div>
+<div class="card" style="--i:2"><h3>Nothing kept</h3><p class="num warm">68.4</p><p class="text">steps</p></div>
+<div class="card" style="--i:3"><h3>Latest overwrites</h3><p class="num warm">290</p><p class="text">false facts on the family it forgot</p></div>
+</div>
+<p class="source">limits_ledger.jsonl, result G28 (forever_lib.py, 100 new levels per family). Prior art: lifelong learning, Wang et al. 2020</p>
+</section></div></div>
+<p class="notes"><b>Slide 29 of 34.</b> Steps are the steps needed to fully learn a new level. Keeping only the latest lesson is the costly mistake here: it confidently applies the other family’s meaning.</p>
+<div class="frame" id="slide-30"><div class="scaler"><section id="vision" data-transition="fade">
+<div class="head"><h2>S15: facts follow a piece into new art</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">Every level redraws every sprite: new colour, size, rotation and noise. A learned fact is only useful if it recognises the same kind of piece in its new look.</p>
+<table class="t">
+<tr><th style="width:46%">How a piece is recognised</th><th style="width:20%">Facts carried over (of 240)</th><th style="width:16%">Overturned later</th><th style="width:18%">Time per piece</th></tr>
+<tr><td>Exact pixels or average colour</td><td>0</td><td>n/a</td><td>not measured</td></tr>
+<tr><td>A pretrained image model (DINO)</td><td>139</td><td>0</td><td>46 ms</td></tr>
+<tr><td>A written caption of the piece</td><td>67</td><td>1</td><td>about 13 s</td></tr>
+</table>
+<p class="text">Seeing the piece beat describing it in words, on every measure here.</p>
+<p class="source">limits_ledger.jsonl, results G26 and G29 (vision_fold.py, 240 pieces in new art). Prior art: DINO, Caron et al. 2021</p>
+</section></div></div>
+<p class="notes"><b>Slide 30 of 34.</b> Captions led with colour, which was randomised here, and misnamed shapes. A carried-over fact is held as a belief: the first contact can overturn it, and the overturns are counted.</p>
+<div class="frame" id="slide-31"><div class="scaler"><section id="tokens" data-transition="fade">
+<div class="head"><h2>S16: learning a rule nobody wrote down</h2><p class="tag tag-m">Measured</p></div>
+<p class="text">Every piece and every event becomes a word, and a small transformer learns to predict what happens next, the way a language model predicts text. One piece follows the player, and that rule is not in the hand-written fact list.</p>
+<table class="t">
+<tr><th style="width:52%">Levels trained on</th><th style="width:16%">50</th><th style="width:16%">200</th><th style="width:16%">1,000</th></tr>
+<tr><td>Follower’s next move predicted (chance 25%)</td><td>44%</td><td>57%</td><td>69%</td></tr>
+<tr><td>Random walker predicted (should stay near chance)</td><td>26%</td><td>27%</td><td>28%</td></tr>
+</table>
+<p class="text">The more levels it folds, the better it gets, and only on what is predictable.</p>
+<p class="source">limits_ledger.jsonl, result G31 (token_fold.py, 150 new levels in new art). Caveat: one made-up world, 186 first contacts</p>
+</section></div></div>
+<p class="notes"><b>Slide 31 of 34.</b> The random walker is the honesty row: it cannot be predicted, and the model correctly stays near chance. The player is still found by the earlier symbolic step, so this is a hybrid.</p>
+<div class="frame" id="slide-32"><div class="scaler"><section id="named" class="dark" data-transition="fade">
+<div class="head"><h2>S17: fold rules into named functions</h2><p class="tag tag-d">Not built</p></div>
+<p class="lede">The question under test: can compressing the game’s event sentences find rules that recur on two or more levels, and keep each one as</p>
+<div class="cards">
+<div class="card" style="--i:0"><h3>a new word</h3><p class="text">the learner can predict with</p></div>
+<div class="card" style="--i:1"><h3>a named, typed, documented function</h3><p class="text">named by a language model, checked by experiments</p></div>
+<div class="card" style="--i:2"><h3>a node in the graph</h3><p class="text">so a person can read it and trace where it came from</p></div>
+</div>
+<p class="text">It is the one stage of 21 with no code. Every loop run reports it as absent.</p>
+<p class="source">boneyard.json, entry gga-fold-rules-as-code, state ACTIVE since 28 November · ULTIMATE_LOOP.md row S17 ABSENT</p>
+</section></div></div>
+<p class="notes"><b>Slide 32 of 34.</b> Nothing on this slide has a number yet. The success bar is that it finds a rule outside the hand-written fact list, as the follower was, and helps a held-out game more than the order and fact tables already measured.</p>
+<div class="frame" id="slide-33"><div class="scaler"><section id="limits" data-transition="fade">
+<div class="head"><h2>S03 limits: predict first, then let the run decide</h2><p class="tag tag-m">Measured</p></div>
+<div class="cards2">
+<div class="card" style="--i:0"><p class="num warm">5</p><h3>predictions killed on real games</h3><p class="text">Results G12, G16, G17, G18 and G20. Each had its prediction and kill condition written before it ran.</p></div>
+<div class="card hl" style="--i:1"><p class="num">2 of 3</p><h3>games recovered once the real cause was found</h3><p class="text">The test episode was 20 seconds, a thirtieth of a real game, which punishes any exploring. At 120 seconds a probing strategy reached 90% of the best fixed key on 2 of 3 games.</p></div>
+</div>
+<p class="text">Writing the prediction down first is what made the run of failures readable as one cause instead of four bad ideas.</p>
+<p class="source">limits_ledger.jsonl: KILLED rows G12, G16, G17, G18, G20; cause in the G18 row; CONFIRMED row G19</p>
+</section></div></div>
+<p class="notes"><b>Slide 33 of 34.</b> Off Line went from 44 to 65 percent of the best key at 20 seconds to 115 percent at 120 seconds. Asteroid reached 88 percent, the one game of three that missed the bar.</p>
+<div class="frame" id="slide-34"><div class="scaler"><section id="open" class="dark" data-transition="fade">
+<h2>What is still open</h2>
+<div class="cards2">
+<div class="card" style="--i:0"><h3>The whole loop</h3><p class="text">It runs on the kit’s example and one specification, not yet on a large real product. S17 is not built. The causal stage runs from a branch that is not merged. Fourteen stages pass with no measured gain yet.</p></div>
+<div class="card" style="--i:1"><h3>The learner</h3><p class="text">Inventing new building blocks by compression; momentum and noise; mouse input; game types other than collecting; scrolling cameras; changes to the player mid-level.</p></div>
+<div class="card" style="--i:2"><h3>Seeing</h3><p class="text">Cutting pieces from real frames: 4 to 5 false facts per run about which pieces move, and a touched piece that respawns next door still reads as a move.</p></div>
+<div class="card" style="--i:3"><h3>The parents’ own limits</h3><p class="text">No C++ break-testing. No install for the causal loop. A wrong requirement is defended as firmly as a right one, so asking first stays stage 1.</p></div>
+</div>
+<p class="source">GAPS_FOLD.md (OPEN rows 6 to 10, 14, 26, 29 to 33) · README.md · COVERAGE.md</p>
+</section></div></div>
+<p class="notes"><b>Slide 34 of 34.</b> The next measurement that would settle the most: run all ten stages on one real project, with every prediction written down before the run, and report it the same way as these slides.</p>
+<script>
+function fit() {
+  document.querySelectorAll('.frame').forEach(function (f) {
+    f.firstElementChild.style.transform = 'scale(' + (f.clientWidth / 1920) + ')';
+  });
+}
+window.addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
