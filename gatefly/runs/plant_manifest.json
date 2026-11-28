@@ -1,0 +1,2909 @@
+{
+ "what": "Every plant label in the gatefly lane, extracted statically from source so a lane in another repository can resolve a citation by name and notice when it is reworded or removed.",
+ "resolve_from_outside": "D:\\code\\anchor-demo\\gatefly\\runs\\plant_manifest.json",
+ "repository": "github.com/rj45Thompson/anchor-demo (separate repo, primary checkout, NOT a linked worktree)",
+ "totals": {
+  "modules_with_plants": 31,
+  "plants": 467,
+  "modules_with_zero_plants": 0,
+  "call_sites_inside_loops": 10,
+  "labels_not_greppable_in_source": 101
+ },
+ "zero_plant_modules": [],
+ "zero_plant_modules_that_are_checkers": [],
+ "caveat": "Presence of a label, not evidence that the plant is reached, can fail, or asserts anything true. A vacuously passing plant is listed here too.",
+ "why_this_count_is_lower_than_a_runtime_count": "These are CALL SITES. A _plant() inside a loop runs several times and a selftest reports each execution, so a runtime sweep counts more. Measured 2026-11-18: 277 static against 286 runtime over the same 22 modules, and the whole +9 is the three loop sites listed under loops_by_module (ladder_probe +4, uml_kaos +4, reevaluate +1). Every other module agrees exactly. Neither number is wrong; they count different things.",
+ "loops_by_module": {
+  "gate_math.py": [
+   {
+    "plant_line": 559,
+    "loop_line": 555
+   },
+   {
+    "plant_line": 562,
+    "loop_line": 555
+   },
+   {
+    "plant_line": 623,
+    "loop_line": 620
+   },
+   {
+    "plant_line": 639,
+    "loop_line": 637
+   },
+   {
+    "plant_line": 642,
+    "loop_line": 637
+   },
+   {
+    "plant_line": 700,
+    "loop_line": 699
+   }
+  ],
+  "ladder_probe.py": [
+   {
+    "plant_line": 206,
+    "loop_line": 203
+   },
+   {
+    "plant_line": 207,
+    "loop_line": 203
+   }
+  ],
+  "reevaluate.py": [
+   {
+    "plant_line": 171,
+    "loop_line": 167
+   }
+  ],
+  "uml_kaos.py": [
+   {
+    "plant_line": 352,
+    "loop_line": 350
+   }
+  ]
+ },
+ "why_a_source_grep_is_not_enough": "101 of 467 labels (21.6%) CANNOT be found by grepping a single line of their own source module, because a long label is written as implicitly concatenated string literals and no one line holds it. This is the failure that produced the snipershot lane's BROKEN LINK on the R7 row: it cited the full sentence, the label was plainly in the file, and a line-by-line grep could not see it. In this file every label is stored joined on one line, so a grep of THIS file finds all 467. That is what makes the manifest load-bearing rather than a convenience.",
+ "labels_not_greppable_in_source": {
+  "art_graph.py": [
+   {
+    "label": "two mechanism nodes share the same text, so the graph is duplicating rather than deduplicating: %s",
+    "longest_on_one_line": "two mechanism nodes share the same text, so the graph is duplicating rather than "
+   },
+   {
+    "label": "an unknown domain defaulted instead of refusing - defaulting to product would silently exempt research work from the gate",
+    "longest_on_one_line": "an unknown domain defaulted instead of refusing - defaulting to product would "
+   },
+   {
+    "label": "a REINVENTED entry points at a mechanism NO work teaches - then it was not reinvented: %s",
+    "longest_on_one_line": "a REINVENTED entry points at a mechanism NO work teaches - then it was not "
+   },
+   {
+    "label": "a null-space method was NOT flagged inapplicable although this net's keys span the key space (got %s) - then the precondition check cannot refuse anything",
+    "longest_on_one_line": "a null-space method was NOT flagged inapplicable although this net's keys span "
+   },
+   {
+    "label": "a mechanism with no recorded precondition read as APPLIES - silence would be permission",
+    "longest_on_one_line": "a mechanism with no recorded precondition read as APPLIES - silence would be "
+   }
+  ],
+  "check_hover.py": [
+   {
+    "label": "this file imports gate_math (imports: %s) - then it is no longer an INDEPENDENT check and every agreement it reports is circular",
+    "longest_on_one_line": "this file imports gate_math (imports: %s) - then it is no longer an INDEPENDENT "
+   },
+   {
+    "label": "the independence scan and the agreement are reported separately - then a reader can quote the agreement without the independence that makes it evidence",
+    "longest_on_one_line": "the independence scan and the agreement are reported separately - then a reader "
+   },
+   {
+    "label": "crowding exceeds its own addressability (a %.6f, c %.6f) - the Schur complement is wrong",
+    "longest_on_one_line": "crowding exceeds its own addressability (a %.6f, c %.6f) - the Schur complement "
+   },
+   {
+    "label": "perturbing the blob did NOT move the gate (%.3e) - this file is not reading the weights it claims to read",
+    "longest_on_one_line": "perturbing the blob did NOT move the gate (%.3e) - this file is not reading the "
+   }
+  ],
+  "gate_math.py": [
+   {
+    "label": "the gate is supported to fewer than 3 decimals (%d) - then it is too noisy to print at all and this lane's figures need rebuilding, not reformatting",
+    "longest_on_one_line": "the gate is supported to fewer than 3 decimals (%d) - then it is too noisy to "
+   },
+   {
+    "label": "a module prints a gate wider than the declared %d decimals: %s - the constant does not bind the printers",
+    "longest_on_one_line": "a module prints a gate wider than the declared %d decimals: %s - the constant does "
+   },
+   {
+    "label": "this lane prints gates to MORE decimals than the %d the measurement supports - false precision, which is what the dtype rule exists to stop",
+    "longest_on_one_line": "this lane prints gates to MORE decimals than the %d the measurement supports - "
+   },
+   {
+    "label": "a 1000-ULP perturbation does NOT move the gate, so the ULP test measures nothing (moved %.3e)",
+    "longest_on_one_line": "a 1000-ULP perturbation does NOT move the gate, so the ULP test measures nothing "
+   },
+   {
+    "label": "the gate is NOT flat at realistic addressability - then it is a usable capacity read and c/a is unnecessary (a=%.0f, c/a 0 to 0.3 moves the gate %.4f)",
+    "longest_on_one_line": "the gate is NOT flat at realistic addressability - then it is a usable capacity "
+   },
+   {
+    "label": "the crowding FRACTION is not monotone where the gate is flat - then neither is readable and M8 has no instrument",
+    "longest_on_one_line": "the crowding FRACTION is not monotone where the gate is flat - then neither is "
+   },
+   {
+    "label": "the gate does not fall when c approaches a (%.4f at c/a=0.99 against %.4f at 0) - it would be insensitive everywhere",
+    "longest_on_one_line": "the gate does not fall when c approaches a (%.4f at c/a=0.99 against %.4f at 0) - "
+   },
+   {
+    "label": "a is NOT exactly proportional to 1/lambda - then the absorbable-axis identity does not hold here and this caveat is wrong",
+    "longest_on_one_line": "a is NOT exactly proportional to 1/lambda - then the absorbable-axis identity "
+   },
+   {
+    "label": "c/a is lambda-INVARIANT (spread %.3e) - then it is a lambda-free capacity read after all and this caveat should be deleted",
+    "longest_on_one_line": "c/a is lambda-INVARIANT (spread %.3e) - then it is a lambda-free capacity read "
+   },
+   {
+    "label": "the per-key ORDER of c/a moved by more than 2 places across a 50x lambda change (moved %d) - then not even the comparative reading travels",
+    "longest_on_one_line": "the per-key ORDER of c/a moved by more than 2 places across a 50x lambda change "
+   },
+   {
+    "label": "the order did not move AT ALL (%d) - then c/a's ordering is exactly lambda-free and the 'nearly' in the comment above is understated",
+    "longest_on_one_line": "the order did not move AT ALL (%d) - then c/a's ordering is exactly lambda-free "
+   },
+   {
+    "label": "batch installation EXCEEDS solo installation somewhere (max G_jj - g(A_jj) = %.3e) - that would refute Jensen on a concave gate",
+    "longest_on_one_line": "batch installation EXCEEDS solo installation somewhere (max G_jj - g(A_jj) = "
+   },
+   {
+    "label": "a CONVEX function satisfied Jensen in the concave direction - then the bound above is not coming from concavity and the plant proves nothing",
+    "longest_on_one_line": "a CONVEX function satisfied Jensen in the concave direction - then the bound above "
+   },
+   {
+    "label": "the whitened cosine MOVED across nine orders of magnitude of lambda (%.3e) - then it is not an operating-point-free quantity and r9_keys.json's figures are only relative orderings after all",
+    "longest_on_one_line": "the whitened cosine MOVED across nine orders of magnitude of lambda (%.3e) - then "
+   },
+   {
+    "label": "the diagonal of A did NOT move over the same lambda range (%.3e) - then lambda is inert here and the whitened invariance proves nothing",
+    "longest_on_one_line": "the diagonal of A did NOT move over the same lambda range (%.3e) - then lambda is "
+   },
+   {
+    "label": "gate responsiveness is MONOTONE in a (%s) - then 'the gate saturates' needs no operating-point qualifier and the table above is wrong",
+    "longest_on_one_line": "gate responsiveness is MONOTONE in a (%s) - then 'the gate saturates' needs no "
+   },
+   {
+    "label": "the gate is as responsive at this lane's a~250 as at its peak - then this lane's operating point is not the reason its gate is a late indicator",
+    "longest_on_one_line": "the gate is as responsive at this lane's a~250 as at its peak - then this lane's "
+   },
+   {
+    "label": "the gate's movement at this lane's a~250 is below the measured 4.3e-09 resolution (%.3e) - then it really is unreadable here and 'compressed not unreadable' is wrong",
+    "longest_on_one_line": "the gate's movement at this lane's a~250 is below the measured 4.3e-09 resolution "
+   },
+   {
+    "label": "gate and c/a order keys DIFFERENTLY at fixed a (%d pairs) - then a comparison of their orderings is a real test; as it stands it is vacuous and only their MAGNITUDES differ",
+    "longest_on_one_line": "gate and c/a order keys DIFFERENTLY at fixed a (%d pairs) - then a comparison of "
+   },
+   {
+    "label": "gate and c/a span the SAME range over one crowding sweep (%.4f vs %.4f) - then even the magnitude comparison carries nothing",
+    "longest_on_one_line": "gate and c/a span the SAME range over one crowding sweep (%.4f vs %.4f) - then "
+   },
+   {
+    "label": "g(x) + g(1/x) != 1 (max deviation %.3e) - then a = 1 is not g's symmetry point and the peak sitting at 1/sqrt(r) is a coincidence of the algebra",
+    "longest_on_one_line": "g(x) + g(1/x) != 1 (max deviation %.3e) - then a = 1 is not g's symmetry point and "
+   },
+   {
+    "label": "the independent expected survivor count at 9 tests is 1 (it is %.2f) - then this lane's endorsement was right",
+    "longest_on_one_line": "the independent expected survivor count at 9 tests is 1 (it is %.2f) - then this "
+   },
+   {
+    "label": "P(>=4) at 9 tests equals the 0.0084 that was quoted for it (%.5f) - then there is no off-by-one",
+    "longest_on_one_line": "P(>=4) at 9 tests equals the 0.0084 that was quoted for it (%.5f) - then there is "
+   },
+   {
+    "label": "P(>=3) is NOT the 0.0084 that was quoted as P(>=4) (%.5f) - then the off-by-one diagnosis is wrong",
+    "longest_on_one_line": "P(>=3) is NOT the 0.0084 that was quoted as P(>=4) (%.5f) - then the off-by-one "
+   },
+   {
+    "label": "the resampling SE of a permutation p=0.005 at 4000 draws is below 0.0005 (%.5f) - then quoting three digits off 4000 draws is not quoting the sampler",
+    "longest_on_one_line": "the resampling SE of a permutation p=0.005 at 4000 draws is below 0.0005 (%.5f) - "
+   },
+   {
+    "label": "the dependent and independent variances are the same (%.3f vs %.3f) - then the fixture is not dependent and the plants above prove nothing",
+    "longest_on_one_line": "the dependent and independent variances are the same (%.3f vs %.3f) - then the "
+   },
+   {
+    "label": "the mismatched baseline gives the same factor as the matched one (%.1fx vs %.1fx) - then matching the mean does not matter and this caveat is noise",
+    "longest_on_one_line": "the mismatched baseline gives the same factor as the matched one (%.1fx vs %.1fx) "
+   },
+   {
+    "label": "the matched baseline is LARGER than the mismatched one (%.5f vs %.5f) - then the published 2.6x over-stated rather than under-stated the effect",
+    "longest_on_one_line": "the matched baseline is LARGER than the mismatched one (%.5f vs %.5f) - then the "
+   },
+   {
+    "label": "dropping the two dead angles does not move the factor (%.1fx vs %.1fx) - then the family size is immaterial and 'live is seven' changes nothing",
+    "longest_on_one_line": "dropping the two dead angles does not move the factor (%.1fx vs %.1fx) - then the "
+   },
+   {
+    "label": "the closed-form peak a*=1/sqrt(r) disagrees with the numerical argmax at r=%.1f (%.4f vs %.4f)",
+    "longest_on_one_line": "the closed-form peak a*=1/sqrt(r) disagrees with the numerical argmax at r=%.1f "
+   },
+   {
+    "label": "the small-change peak is closer to (1-r)/2 than to (1-r)/4 at r=%.2f (exact %.6f, /2 %.6f, /4 %.6f)",
+    "longest_on_one_line": "the small-change peak is closer to (1-r)/2 than to (1-r)/4 at r=%.2f "
+   },
+   {
+    "label": "(1-r)/4 OVER-estimates the peak at r=%.2f (%.6f vs exact %.6f) - then it is safe to quote as a bound, and this caveat is unnecessary",
+    "longest_on_one_line": "(1-r)/4 OVER-estimates the peak at r=%.2f (%.6f vs exact %.6f) - then it is "
+   },
+   {
+    "label": "E[S] does not equal the sum of the marginals for %s indicators (%.4f vs %.4f) - then linearity of expectation fails and dependence could move the mean",
+    "longest_on_one_line": "E[S] does not equal the sum of the marginals for %s indicators (%.4f vs %.4f) "
+   }
+  ],
+  "gate_read.py": [
+   {
+    "label": "I+A had an eigenvalue below 1 on a rank-deficient Gram, so it CAN be singular after all and ALT-2's original criterion should be restored",
+    "longest_on_one_line": "I+A had an eigenvalue below 1 on a rank-deficient Gram, so it CAN be singular "
+   }
+  ],
+  "ladder.py": [
+   {
+    "label": "15/16 is separable from 16/16 at n=16, so the ladder would call a break on one case ([%.4f,%.4f] vs [%.4f,%.4f])",
+    "longest_on_one_line": "15/16 is separable from 16/16 at n=16, so the ladder would call a break on one "
+   },
+   {
+    "label": "a clear fall at n=256 is NOT separable, so the guard can never fire ([%.4f,%.4f] vs [%.4f,%.4f])",
+    "longest_on_one_line": "a clear fall at n=256 is NOT separable, so the guard can never fire "
+   }
+  ],
+  "loop_rules.py": [
+   {
+    "label": "every single error was judged ARCHITECTURAL - a classifier that never says no is not classifying",
+    "longest_on_one_line": "every single error was judged ARCHITECTURAL - a classifier that never says no is "
+   },
+   {
+    "label": "fewer than half the errors were ARCHITECTURAL (%d of %d) - then this gate rarely produces a rule and is not worth its cost",
+    "longest_on_one_line": "fewer than half the errors were ARCHITECTURAL (%d of %d) - then this gate rarely "
+   },
+   {
+    "label": "an error has no explicit caught_class, so the summary would be inferred from prose: %s",
+    "longest_on_one_line": "an error has no explicit caught_class, so the summary would be inferred from "
+   },
+   {
+    "label": "a peer claim carries no recorded ORIGIN: %s - the registry that counts claims cannot catch a miscredit without one",
+    "longest_on_one_line": "a peer claim carries no recorded ORIGIN: %s - the registry that counts claims "
+   },
+   {
+    "label": "every peer claim came from ONE lane - then this table cannot distinguish origins and the rule it implements is untested here",
+    "longest_on_one_line": "every peer claim came from ONE lane - then this table cannot distinguish origins "
+   },
+   {
+    "label": "MOST peer-caught errors started with a peer asking for a value (%d of %d) - then the snipershot lane's hypothesis holds here and this lane's counter-result is wrong",
+    "longest_on_one_line": "MOST peer-caught errors started with a peer asking for a value (%d of %d) - then "
+   },
+   {
+    "label": "a plant caught an ATTRIBUTIVE error (%d of %d) - then numeric instruments are not blind to provenance after all and this finding is wrong",
+    "longest_on_one_line": "a plant caught an ATTRIBUTIVE error (%d of %d) - then numeric instruments are not "
+   },
+   {
+    "label": "no plant caught a SUBSTANTIVE error either (%d) - then the contrast above is not about attribution, it is that plants catch nothing",
+    "longest_on_one_line": "no plant caught a SUBSTANTIVE error either (%d) - then the contrast above is not "
+   },
+   {
+    "label": "the escape-rate comparison is being reported as a refutation rather than as an unresolved question - the two lanes measured different quantities",
+    "longest_on_one_line": "the escape-rate comparison is being reported as a refutation rather than as an "
+   },
+   {
+    "label": "an exposure record omits reached_user, so 'nobody recorded it' would read as 'it did not reach him': %s",
+    "longest_on_one_line": "an exposure record omits reached_user, so 'nobody recorded it' would read as 'it "
+   },
+   {
+    "label": "%d error(s) carry no exposure marking at all - then the pre-field era is indistinguishable from the recorded one",
+    "longest_on_one_line": "%d error(s) carry no exposure marking at all - then the pre-field era is "
+   },
+   {
+    "label": "the exposure log reports a rate while empty - 0%% over no records reads as 'nothing escaped'",
+    "longest_on_one_line": "the exposure log reports a rate while empty - 0%% over no records reads as 'nothing "
+   },
+   {
+    "label": "an error carries no era marking - then a reader cannot tell a reconstruction from a record and any rate is computed over a mixture",
+    "longest_on_one_line": "an error carries no era marking - then a reader cannot tell a reconstruction from "
+   },
+   {
+    "label": "every error was CLASSIFIED LATER - then the labelling is wholly retrospective and no rate over `kind` should be quoted",
+    "longest_on_one_line": "every error was CLASSIFIED LATER - then the labelling is wholly retrospective and "
+   },
+   {
+    "label": "every error was CLASSIFIED LIVE - then the marking is unnecessary and the first version of this note was right to claim a contemporaneous catalogue",
+    "longest_on_one_line": "every error was CLASSIFIED LIVE - then the marking is unnecessary and the first "
+   },
+   {
+    "label": "no attributive error was caught without a peer anywhere in the chain - then a lone agent catches none of this class and the consolidation input is as the snipershot lane stated it",
+    "longest_on_one_line": "no attributive error was caught without a peer anywhere in the chain - then a lone "
+   },
+   {
+    "label": "the sibling sweeps are being counted as peer-independent - they were triggered by a peer finding the first instance",
+    "longest_on_one_line": "the sibling sweeps are being counted as peer-independent - they were triggered by "
+   },
+   {
+    "label": "every rule is already in the loop - a catalogue of twenty errors that implies the loop needs no change",
+    "longest_on_one_line": "every rule is already in the loop - a catalogue of twenty errors that implies the "
+   }
+  ],
+  "metrics.py": [
+   {
+    "label": "dropping the prefix broke %d of %d cases - plant 8 cannot catch the bug it was written for",
+    "longest_on_one_line": "dropping the prefix broke %d of %d cases - plant 8 cannot catch the bug it was "
+   }
+  ],
+  "plant_manifest.py": [
+   {
+    "label": "extraction found fewer than 100 plants (%d) - the manifest is not covering this lane",
+    "longest_on_one_line": "extraction found fewer than 100 plants (%d) - the manifest is not covering this "
+   },
+   {
+    "label": "the current R7 label is NOT in gate_math.py - a published citation has stopped resolving",
+    "longest_on_one_line": "the current R7 label is NOT in gate_math.py - a published citation has stopped "
+   },
+   {
+    "label": "the RETIRED R7 label is back in gate_math.py - then the dtype fix was reverted and the float32 perturbation is live again",
+    "longest_on_one_line": "the RETIRED R7 label is back in gate_math.py - then the dtype fix was reverted and "
+   },
+   {
+    "label": "a module in this lane holds zero plants - the next module added starts that way and this is what notices: %s",
+    "longest_on_one_line": "a module in this lane holds zero plants - the next module added starts that way "
+   },
+   {
+    "label": "the loop detector MISSED a plant inside a loop - it would let the static count disagree with a runtime count unexplained",
+    "longest_on_one_line": "the loop detector MISSED a plant inside a loop - it would let the static count "
+   },
+   {
+    "label": "%d label(s) are not greppable on one line of the manifest either - this module reproduces the fault it exists to fix",
+    "longest_on_one_line": "%d label(s) are not greppable on one line of the manifest either - this module "
+   },
+   {
+    "label": "the premise-shape detector missed a > 0 / bool() / bare-collection assertion - a premise worded unfamiliarly would go uncounted",
+    "longest_on_one_line": "the premise-shape detector missed a > 0 / bool() / bare-collection assertion - a "
+   },
+   {
+    "label": "the detector does not TIER its hits - an untiered screen is 91% false positives here and gets ignored like the phrasing grep it replaces",
+    "longest_on_one_line": "the detector does not TIER its hits - an untiered screen is 91% false positives "
+   },
+   {
+    "label": "the premise-shape detector flagged ordinary plants asserting the HEALTHY state - it would mark most of a suite",
+    "longest_on_one_line": "the premise-shape detector flagged ordinary plants asserting the HEALTHY state - "
+   },
+   {
+    "label": "the VACUITY screen missed an OR whose operand empties - the plant would go green on success and never fail again",
+    "longest_on_one_line": "the VACUITY screen missed an OR whose operand empties - the plant would go green "
+   },
+   {
+    "label": "the VACUITY screen flagged an AND or a plain negation - those are healthy and it would mark half a suite",
+    "longest_on_one_line": "the VACUITY screen flagged an AND or a plain negation - those are healthy and it "
+   },
+   {
+    "label": "running the selftest MODIFIED the stored manifest - it would refresh the drift baseline and make itself pass",
+    "longest_on_one_line": "running the selftest MODIFIED the stored manifest - it would refresh the drift "
+   }
+  ],
+  "play.py": [
+   {
+    "label": "a random player never lost to the 'perfect' opponent in 200 games - the opponent is not perfect",
+    "longest_on_one_line": "a random player never lost to the 'perfect' opponent in 200 games - the opponent "
+   }
+  ],
+  "prior_art.py": [
+   {
+    "label": "atoms covered by DIFFERENT references were read as ANTICIPATED - the arrangement would be discarded as already published",
+    "longest_on_one_line": "atoms covered by DIFFERENT references were read as ANTICIPATED - the arrangement "
+   },
+   {
+    "label": "an OPEN atom in the register has no recorded search - an absence claim with nothing behind it: %s",
+    "longest_on_one_line": "an OPEN atom in the register has no recorded search - an absence claim with nothing "
+   },
+   {
+    "label": "the gate fired on a short analysis run - it would cost an hour to tell a finished run it was unoriginal",
+    "longest_on_one_line": "the gate fired on a short analysis run - it would cost an hour to tell a finished "
+   },
+   {
+    "label": "a node SEARCHED with nothing found was read as NOT_SEARCHED - the search that produced the absence is erased",
+    "longest_on_one_line": "a node SEARCHED with nothing found was read as NOT_SEARCHED - the search that "
+   }
+  ],
+  "published.py": [
+   {
+    "label": "a figure with no command carries no REASON - then it reads as an oversight rather than as a stated limit: %s",
+    "longest_on_one_line": "a figure with no command carries no REASON - then it reads as an oversight rather "
+   },
+   {
+    "label": "NO figure is marked unmeasurable - then this lane is claiming it can re-measure its own classification, which is re-running a judgement and calling it a check",
+    "longest_on_one_line": "NO figure is marked unmeasurable - then this lane is claiming it can re-measure "
+   },
+   {
+    "label": "the ratchet-agreement row does not record that it is RE-USE rather than corroboration - re-measuring the number cannot catch what was wrong about it",
+    "longest_on_one_line": "the ratchet-agreement row does not record that it is RE-USE rather than "
+   },
+   {
+    "label": "a row whose command RAISES was reported as agreeing - could-not-be-run read as pass",
+    "longest_on_one_line": "a row whose command RAISES was reported as agreeing - could-not-be-run read as "
+   }
+  ],
+  "reevaluate.py": [
+   {
+    "label": "evidence weakening with everything else unchanged was NOT caught - the exact E4.4 failure",
+    "longest_on_one_line": "evidence weakening with everything else unchanged was NOT caught - the exact E4.4 "
+   }
+  ],
+  "retrain.py": [
+   {
+    "label": "growing changed the net's function, so a later difference is not the edit's (max %.3e)",
+    "longest_on_one_line": "growing changed the net's function, so a later difference is not the edit's "
+   },
+   {
+    "label": "a growth with non-zero output columns still left the function unchanged - plant 3 cannot detect a live growth",
+    "longest_on_one_line": "a growth with non-zero output columns still left the function unchanged - plant 3 "
+   },
+   {
+    "label": "including the grown neurons' own cases did not improve the conditioning (%.3e -> %.3e)",
+    "longest_on_one_line": "including the grown neurons' own cases did not improve the conditioning "
+   },
+   {
+    "label": "editing the LAST block's own site moved its keys (%.3e) - a and c are not invariant after all",
+    "longest_on_one_line": "editing the LAST block's own site moved its keys (%.3e) - a and c are not "
+   },
+   {
+    "label": "a raw cosine agreed with the whitened one (raw %.4f vs whitened %.4f) - then the cheap instrument is adequate and the whitening is unnecessary here",
+    "longest_on_one_line": "a raw cosine agreed with the whitened one (raw %.4f vs whitened %.4f) - then the "
+   },
+   {
+    "label": "the untrained net's whitened geometry was no worse than the trained checkpoint's 0.2768 at the same size (got %.4f) - the prefix check would then be uninformative about nothing",
+    "longest_on_one_line": "the untrained net's whitened geometry was no worse than the trained checkpoint's "
+   },
+   {
+    "label": "a duplicated key does not read as cosine 1 in both measures - the collision check is blind",
+    "longest_on_one_line": "a duplicated key does not read as cosine 1 in both measures - the collision check "
+   },
+   {
+    "label": "editing an EARLIER block did NOT move the later block's keys (%.3e), so the zero above is a dead measurement",
+    "longest_on_one_line": "editing an EARLIER block did NOT move the later block's keys (%.3e), so the "
+   }
+  ],
+  "scale_guard.py": [
+   {
+    "label": "set-valued competence is not comparable across board sizes, but the ladder uses it as its cross-rung damage measure",
+    "longest_on_one_line": "set-valued competence is not comparable across board sizes, but the ladder uses it "
+   }
+  ],
+  "shrink_save.py": [
+   {
+    "label": "pick_budget returned a row when NOTHING matched the parent's rate - it would save a net worse than the parent",
+    "longest_on_one_line": "pick_budget returned a row when NOTHING matched the parent's rate - it would save "
+   },
+   {
+    "label": "keep_set is not sorted - cut_to would receive units in gate order and the saved net would depend on argsort's tie handling",
+    "longest_on_one_line": "keep_set is not sorted - cut_to would receive units in gate order and the saved "
+   }
+  ],
+  "status.py": [
+   {
+    "label": "the tree-node count and the mechanism-frontier count are the same number, so nothing in the output distinguishes them (%d, %d)",
+    "longest_on_one_line": "the tree-node count and the mechanism-frontier count are the same number, so "
+   },
+   {
+    "label": "the report does not say the two counts are different questions - the next person to read it quotes whichever they saw last",
+    "longest_on_one_line": "the report does not say the two counts are different questions - the next person "
+   }
+  ],
+  "uml_bridge.py": [
+   {
+    "label": "the reverse walk missed an unmapped module - work nobody can say why they did would stay invisible",
+    "longest_on_one_line": "the reverse walk missed an unmapped module - work nobody can say why they did "
+   }
+  ],
+  "uml_kaos.py": [
+   {
+    "label": "a file that is NOT in this directory was attributed to this lane - ownership by default is how the snipershot lane addressed four messages of the v4 lane's rows here",
+    "longest_on_one_line": "a file that is NOT in this directory was attributed to this lane - ownership by "
+   }
+  ]
+ },
+ "modules": {
+  "art_graph.py": [
+   {
+    "label": "two mechanism nodes share the same text, so the graph is duplicating rather than deduplicating: %s",
+    "has_format": true,
+    "line": 539
+   },
+   {
+    "label": "a mechanism is claimed as NEW by two works: %s",
+    "has_format": true,
+    "line": 551
+   },
+   {
+    "label": "a mechanism's parent is not in the graph: %s",
+    "has_format": true,
+    "line": 555
+   },
+   {
+    "label": "a cycle in the mechanism graph: %s",
+    "has_format": true,
+    "line": 565
+   },
+   {
+    "label": "a work attaches to no mechanism: %s",
+    "has_format": true,
+    "line": 569
+   },
+   {
+    "label": "a work cites a mechanism not in the graph: %s",
+    "has_format": true,
+    "line": 572
+   },
+   {
+    "label": "a frontier node actually has a work attached",
+    "has_format": false,
+    "line": 582
+   },
+   {
+    "label": "a non-frontier node has no work attached",
+    "has_format": false,
+    "line": 584
+   },
+   {
+    "label": "a frontier node has no recorded search behind it: %s",
+    "has_format": true,
+    "line": 590
+   },
+   {
+    "label": "the gate does not apply to a research domain",
+    "has_format": false,
+    "line": 595
+   },
+   {
+    "label": "the gate applies to Tami - a game has no prior art, it has requirements",
+    "has_format": false,
+    "line": 597
+   },
+   {
+    "label": "the Tami answer does not say what governs instead",
+    "has_format": false,
+    "line": 599
+   },
+   {
+    "label": "an unknown domain defaulted instead of refusing - defaulting to product would silently exempt research work from the gate",
+    "has_format": false,
+    "line": 601
+   },
+   {
+    "label": "AlphaEdit's delta is not M1.3",
+    "has_format": false,
+    "line": 606
+   },
+   {
+    "label": "MEMIT's delta is not M1.2",
+    "has_format": false,
+    "line": 607
+   },
+   {
+    "label": "Adam-NSCL's delta is not M4.1",
+    "has_format": false,
+    "line": 608
+   },
+   {
+    "label": "a frontier node has an adding work",
+    "has_format": false,
+    "line": 609
+   },
+   {
+    "label": "a frontier node with nothing recorded about what this lane holds: %s",
+    "has_format": true,
+    "line": 614
+   },
+   {
+    "label": "a REINVENTED entry names a mechanism not in the graph: %s",
+    "has_format": true,
+    "line": 620
+   },
+   {
+    "label": "a REINVENTED entry points at a mechanism NO work teaches - then it was not reinvented: %s",
+    "has_format": true,
+    "line": 624
+   },
+   {
+    "label": "the NN facts could not be read from committed artefacts: %s",
+    "has_format": true,
+    "line": 631
+   },
+   {
+    "label": "a hybrid crosses a mechanism not in the graph: %s",
+    "has_format": true,
+    "line": 656
+   },
+   {
+    "label": "a hybrid does not say what blocks it: %s",
+    "has_format": true,
+    "line": 658
+   },
+   {
+    "label": "a null-space method was NOT flagged inapplicable although this net's keys span the key space (got %s) - then the precondition check cannot refuse anything",
+    "has_format": true,
+    "line": 638
+   },
+   {
+    "label": "the same check refused even with room in the key space - it fires on anything",
+    "has_format": false,
+    "line": 645
+   },
+   {
+    "label": "a mechanism with no recorded precondition read as APPLIES - silence would be permission",
+    "has_format": false,
+    "line": 650
+   }
+  ],
+  "check_hover.py": [
+   {
+    "label": "this file imports gate_math (imports: %s) - then it is no longer an INDEPENDENT check and every agreement it reports is circular",
+    "has_format": true,
+    "line": 110
+   },
+   {
+    "label": "the independence scan and the agreement are reported separately - then a reader can quote the agreement without the independence that makes it evidence",
+    "has_format": false,
+    "line": 125
+   },
+   {
+    "label": "the import scan found no imports at all - it cannot see an import that IS there",
+    "has_format": false,
+    "line": 129
+   },
+   {
+    "label": "a disagrees with an independent recomputation (%.3e)",
+    "has_format": true,
+    "line": 154
+   },
+   {
+    "label": "c disagrees with an independent recomputation (%.3e)",
+    "has_format": true,
+    "line": 156
+   },
+   {
+    "label": "gate disagrees with an independent recomputation (%.3e)",
+    "has_format": true,
+    "line": 158
+   },
+   {
+    "label": "the gate left (0,1) - %.4f",
+    "has_format": true,
+    "line": 162
+   },
+   {
+    "label": "crowding exceeds its own addressability (a %.6f, c %.6f) - the Schur complement is wrong",
+    "has_format": true,
+    "line": 163
+   },
+   {
+    "label": "perturbing the blob did NOT move the gate (%.3e) - this file is not reading the weights it claims to read",
+    "has_format": true,
+    "line": 173
+   },
+   {
+    "label": "an unknown site did not raise - a typo'd --site would silently check nothing",
+    "has_format": false,
+    "line": 182
+   }
+  ],
+  "data_ttt.py": [
+   {
+    "label": "the complete-game count is not 255168: %d",
+    "has_format": true,
+    "line": 136
+   },
+   {
+    "label": "the distinct-prefix count disagrees with an independent walk: %d vs %d",
+    "has_format": true,
+    "line": 150
+   },
+   {
+    "label": "a stored target is empty, illegal, or not the optimal set (%d bad)",
+    "has_format": true,
+    "line": 160
+   },
+   {
+    "label": "game-step targets disagree with prefix targets (%d bad)",
+    "has_format": true,
+    "line": 175
+   },
+   {
+    "label": "the mask does not count the game's own moves",
+    "has_format": false,
+    "line": 190
+   },
+   {
+    "label": "rolling the targets changed nothing - plant 4 could not detect an off-by-one",
+    "has_format": false,
+    "line": 197
+   }
+  ],
+  "gate_math.py": [
+   {
+    "label": "orthogonal C=I does not match the closed form",
+    "has_format": false,
+    "line": 199
+   },
+   {
+    "label": "gate != g(a - c)",
+    "has_format": false,
+    "line": 208
+   },
+   {
+    "label": "G is not symmetric",
+    "has_format": false,
+    "line": 211
+   },
+   {
+    "label": "a joint gate exceeds its lone-write gain",
+    "has_format": false,
+    "line": 214
+   },
+   {
+    "label": "collinear directions do not share g(na)/n",
+    "has_format": false,
+    "line": 224
+   },
+   {
+    "label": "the wrong form (I+A)^-1 agrees with A(I+A)^-1 - formula broken",
+    "has_format": false,
+    "line": 228
+   },
+   {
+    "label": "a gate left (0,1)",
+    "has_format": false,
+    "line": 232
+   },
+   {
+    "label": "orthonormal directions show crowding",
+    "has_format": false,
+    "line": 237
+   },
+   {
+    "label": "30 directions in 8 dimensions show little crowding",
+    "has_format": false,
+    "line": 245
+   },
+   {
+    "label": "30 directions in 2000 dimensions crowd like 30 in 8 - measuring p, not geometry",
+    "has_format": false,
+    "line": 247
+   },
+   {
+    "label": "unit_write_directions gives the wrong count of layers",
+    "has_format": false,
+    "line": 255
+   },
+   {
+    "label": "a unit's write direction is not the next matrix's column",
+    "has_format": false,
+    "line": 256
+   },
+   {
+    "label": "the transposed form also satisfies plant 11 - the plant cannot tell them apart",
+    "has_format": false,
+    "line": 260
+   },
+   {
+    "label": "the gate is supported to fewer than 3 decimals (%d) - then it is too noisy to print at all and this lane's figures need rebuilding, not reformatting",
+    "has_format": true,
+    "line": 315
+   },
+   {
+    "label": "a module prints a gate wider than the declared %d decimals: %s - the constant does not bind the printers",
+    "has_format": true,
+    "line": 345
+   },
+   {
+    "label": "this lane prints gates to MORE decimals than the %d the measurement supports - false precision, which is what the dtype rule exists to stop",
+    "has_format": true,
+    "line": 348
+   },
+   {
+    "label": "a 1000-ULP perturbation does NOT move the gate, so the ULP test measures nothing (moved %.3e)",
+    "has_format": true,
+    "line": 356
+   },
+   {
+    "label": "the gate is NOT flat at realistic addressability - then it is a usable capacity read and c/a is unnecessary (a=%.0f, c/a 0 to 0.3 moves the gate %.4f)",
+    "has_format": true,
+    "line": 400
+   },
+   {
+    "label": "the crowding FRACTION is not monotone where the gate is flat - then neither is readable and M8 has no instrument",
+    "has_format": false,
+    "line": 403
+   },
+   {
+    "label": "the gate does not fall when c approaches a (%.4f at c/a=0.99 against %.4f at 0) - it would be insensitive everywhere",
+    "has_format": true,
+    "line": 407
+   },
+   {
+    "label": "a is NOT exactly proportional to 1/lambda - then the absorbable-axis identity does not hold here and this caveat is wrong",
+    "has_format": false,
+    "line": 437
+   },
+   {
+    "label": "c/a is lambda-INVARIANT (spread %.3e) - then it is a lambda-free capacity read after all and this caveat should be deleted",
+    "has_format": true,
+    "line": 442
+   },
+   {
+    "label": "the per-key ORDER of c/a moved by more than 2 places across a 50x lambda change (moved %d) - then not even the comparative reading travels",
+    "has_format": true,
+    "line": 453
+   },
+   {
+    "label": "the order did not move AT ALL (%d) - then c/a's ordering is exactly lambda-free and the 'nearly' in the comment above is understated",
+    "has_format": true,
+    "line": 455
+   },
+   {
+    "label": "batch installation EXCEEDS solo installation somewhere (max G_jj - g(A_jj) = %.3e) - that would refute Jensen on a concave gate",
+    "has_format": true,
+    "line": 478
+   },
+   {
+    "label": "a CONVEX function satisfied Jensen in the concave direction - then the bound above is not coming from concavity and the plant proves nothing",
+    "has_format": false,
+    "line": 487
+   },
+   {
+    "label": "the whitened cosine MOVED across nine orders of magnitude of lambda (%.3e) - then it is not an operating-point-free quantity and r9_keys.json's figures are only relative orderings after all",
+    "has_format": true,
+    "line": 509
+   },
+   {
+    "label": "the diagonal of A did NOT move over the same lambda range (%.3e) - then lambda is inert here and the whitened invariance proves nothing",
+    "has_format": true,
+    "line": 515
+   },
+   {
+    "label": "gate responsiveness is MONOTONE in a (%s) - then 'the gate saturates' needs no operating-point qualifier and the table above is wrong",
+    "has_format": true,
+    "line": 522
+   },
+   {
+    "label": "the gate is as responsive at this lane's a~250 as at its peak - then this lane's operating point is not the reason its gate is a late indicator",
+    "has_format": false,
+    "line": 526
+   },
+   {
+    "label": "the gate's movement at this lane's a~250 is below the measured 4.3e-09 resolution (%.3e) - then it really is unreadable here and 'compressed not unreadable' is wrong",
+    "has_format": true,
+    "line": 567
+   },
+   {
+    "label": "gate and c/a order keys DIFFERENTLY at fixed a (%d pairs) - then a comparison of their orderings is a real test; as it stands it is vacuous and only their MAGNITUDES differ",
+    "has_format": true,
+    "line": 597
+   },
+   {
+    "label": "gate and c/a span the SAME range over one crowding sweep (%.4f vs %.4f) - then even the magnitude comparison carries nothing",
+    "has_format": true,
+    "line": 600
+   },
+   {
+    "label": "g(x) + g(1/x) != 1 (max deviation %.3e) - then a = 1 is not g's symmetry point and the peak sitting at 1/sqrt(r) is a coincidence of the algebra",
+    "has_format": true,
+    "line": 616
+   },
+   {
+    "label": "the relative under-estimate does not worsen monotonically as r falls (%s)",
+    "has_format": true,
+    "line": 648
+   },
+   {
+    "label": "the independent expected survivor count at 9 tests is 1 (it is %.2f) - then this lane's endorsement was right",
+    "has_format": true,
+    "line": 673
+   },
+   {
+    "label": "P(>=4) at 9 tests equals the 0.0084 that was quoted for it (%.5f) - then there is no off-by-one",
+    "has_format": true,
+    "line": 675
+   },
+   {
+    "label": "P(>=3) is NOT the 0.0084 that was quoted as P(>=4) (%.5f) - then the off-by-one diagnosis is wrong",
+    "has_format": true,
+    "line": 677
+   },
+   {
+    "label": "the resampling SE of a permutation p=0.005 at 4000 draws is below 0.0005 (%.5f) - then quoting three digits off 4000 draws is not quoting the sampler",
+    "has_format": true,
+    "line": 681
+   },
+   {
+    "label": "the dependent and independent variances are the same (%.3f vs %.3f) - then the fixture is not dependent and the plants above prove nothing",
+    "has_format": true,
+    "line": 705
+   },
+   {
+    "label": "the mismatched baseline gives the same factor as the matched one (%.1fx vs %.1fx) - then matching the mean does not matter and this caveat is noise",
+    "has_format": true,
+    "line": 716
+   },
+   {
+    "label": "the matched baseline is LARGER than the mismatched one (%.5f vs %.5f) - then the published 2.6x over-stated rather than under-stated the effect",
+    "has_format": true,
+    "line": 719
+   },
+   {
+    "label": "dropping the two dead angles does not move the factor (%.1fx vs %.1fx) - then the family size is immaterial and 'live is seven' changes nothing",
+    "has_format": true,
+    "line": 722
+   },
+   {
+    "label": "A disagrees with the ratchet lane's gate_matrix",
+    "has_format": false,
+    "line": 272
+   },
+   {
+    "label": "G disagrees with the ratchet lane's gate_matrix",
+    "has_format": false,
+    "line": 274
+   },
+   {
+    "label": "crowding disagrees with the ratchet lane's crowding_term",
+    "has_format": false,
+    "line": 277
+   },
+   {
+    "label": "the closed-form peak a*=1/sqrt(r) disagrees with the numerical argmax at r=%.1f (%.4f vs %.4f)",
+    "has_format": true,
+    "line": 559
+   },
+   {
+    "label": "the closed-form peak MOVEMENT disagrees at r=%.1f (%.6f vs %.6f)",
+    "has_format": true,
+    "line": 562
+   },
+   {
+    "label": "1 - 2g(sqrt r) disagrees with the closed form at r=%.1f (%.8f vs %.8f)",
+    "has_format": true,
+    "line": 623
+   },
+   {
+    "label": "the small-change peak is closer to (1-r)/2 than to (1-r)/4 at r=%.2f (exact %.6f, /2 %.6f, /4 %.6f)",
+    "has_format": true,
+    "line": 639
+   },
+   {
+    "label": "(1-r)/4 OVER-estimates the peak at r=%.2f (%.6f vs exact %.6f) - then it is safe to quote as a bound, and this caveat is unnecessary",
+    "has_format": true,
+    "line": 642
+   },
+   {
+    "label": "E[S] does not equal the sum of the marginals for %s indicators (%.4f vs %.4f) - then linearity of expectation fails and dependence could move the mean",
+    "has_format": true,
+    "line": 700
+   }
+  ],
+  "gate_read.py": [
+   {
+    "label": "the lane's ffwd.net.2 site is missing",
+    "has_format": false,
+    "line": 317
+   },
+   {
+    "label": "the lane's site does not have 4*n_embed units",
+    "has_format": false,
+    "line": 318
+   },
+   {
+    "label": "an emitted gate left (0,1)",
+    "has_format": false,
+    "line": 325
+   },
+   {
+    "label": "a crowding term is negative or exceeds its own a",
+    "has_format": false,
+    "line": 326
+   },
+   {
+    "label": "the pipeline's gate disagrees with the hand computation: %.3e",
+    "has_format": true,
+    "line": 331
+   },
+   {
+    "label": "the identity and the full inverse disagree: %.3e",
+    "has_format": true,
+    "line": 333
+   },
+   {
+    "label": "pos has the wrong length",
+    "has_format": false,
+    "line": 340
+   },
+   {
+    "label": "the unit count does not equal the sum of the drawn sites' units",
+    "has_format": false,
+    "line": 342
+   },
+   {
+    "label": "the edge cap does not say what it dropped",
+    "has_format": false,
+    "line": 347
+   },
+   {
+    "label": "kept + dropped != considered",
+    "has_format": false,
+    "line": 349
+   },
+   {
+    "label": "duplicating every column did not raise the crowding fraction (%.4f -> %.4f)",
+    "has_format": true,
+    "line": 360
+   },
+   {
+    "label": "a dead site was not refused",
+    "has_format": false,
+    "line": 375
+   },
+   {
+    "label": "a refused site still carries a gate",
+    "has_format": false,
+    "line": 377
+   },
+   {
+    "label": "refusing one site dropped the others too",
+    "has_format": false,
+    "line": 378
+   },
+   {
+    "label": "a healthy net refused a site - the refusal fires on everything",
+    "has_format": false,
+    "line": 381
+   },
+   {
+    "label": "I+A had an eigenvalue below 1 on a rank-deficient Gram, so it CAN be singular after all and ALT-2's original criterion should be restored",
+    "has_format": false,
+    "line": 393
+   }
+  ],
+  "headroom.py": [
+   {
+    "label": "identical keys do not give cosine 1",
+    "has_format": false,
+    "line": 208
+   },
+   {
+    "label": "opposed keys do not give cosine -1",
+    "has_format": false,
+    "line": 212
+   },
+   {
+    "label": "orthogonal keys do not give cosine 0",
+    "has_format": false,
+    "line": 214
+   },
+   {
+    "label": "a saturated full set was not flagged as untested",
+    "has_format": false,
+    "line": 221
+   },
+   {
+    "label": "an unsaturated full set was wrongly flagged as saturated",
+    "has_format": false,
+    "line": 223
+   },
+   {
+    "label": "reusing the keys changed the edit (max %.3e)",
+    "has_format": true,
+    "line": 244
+   },
+   {
+    "label": "a K with the wrong number of columns was not refused",
+    "has_format": false,
+    "line": 253
+   },
+   {
+    "label": "an edit that installed nothing did not score 0",
+    "has_format": false,
+    "line": 199
+   },
+   {
+    "label": "an edit that installed everything did not score 1",
+    "has_format": false,
+    "line": 202
+   }
+  ],
+  "ladder.py": [
+   {
+    "label": "a live training step carries an empty optimal set (%d)",
+    "has_format": true,
+    "line": 496
+   },
+   {
+    "label": "a target bit names an occupied cell (%d)",
+    "has_format": true,
+    "line": 509
+   },
+   {
+    "label": "the oracle does not score competence 1.0 (%.4f, %d illegal)",
+    "has_format": true,
+    "line": 542
+   },
+   {
+    "label": "a net that only says BOS does not score 0.0 with everything illegal (%.4f, %d/%d)",
+    "has_format": true,
+    "line": 544
+   },
+   {
+    "label": "a case's target is illegal or already optimal (%d of %d)",
+    "has_format": true,
+    "line": 552
+   },
+   {
+    "label": "a target at 0.40 of the vocabulary did not fail the published p>0.5 criterion",
+    "has_format": false,
+    "line": 568
+   },
+   {
+    "label": "the same target at 0.80 of the LEGAL mass did not pass the renormalised criterion",
+    "has_format": false,
+    "line": 570
+   },
+   {
+    "label": "the argmax criterion disagreed with the raw probabilities",
+    "has_format": false,
+    "line": 572
+   },
+   {
+    "label": "with all mass on legal moves the two criteria still differ",
+    "has_format": false,
+    "line": 582
+   },
+   {
+    "label": "15/16 is separable from 16/16 at n=16, so the ladder would call a break on one case ([%.4f,%.4f] vs [%.4f,%.4f])",
+    "has_format": true,
+    "line": 590
+   },
+   {
+    "label": "a clear fall at n=256 is NOT separable, so the guard can never fire ([%.4f,%.4f] vs [%.4f,%.4f])",
+    "has_format": true,
+    "line": 594
+   },
+   {
+    "label": "the Wilson interval for a perfect run reaches 1.0 at the top",
+    "has_format": false,
+    "line": 597
+   },
+   {
+    "label": "the Wilson interval for a perfect run is not wide at n=16 (lo %.4f)",
+    "has_format": true,
+    "line": 598
+   },
+   {
+    "label": "a zero covariance is not detected as singular",
+    "has_format": false,
+    "line": 609
+   },
+   {
+    "label": "three equally-broken rungs are not all BROKEN against perfect",
+    "has_format": false,
+    "line": 625
+   },
+   {
+    "label": "one of three EQUAL rungs was called worse than the best",
+    "has_format": false,
+    "line": 626
+   },
+   {
+    "label": "a clearly worse rung does not separate from a clearly better one",
+    "has_format": false,
+    "line": 629
+   }
+  ],
+  "ladder_probe.py": [
+   {
+    "label": "3,3,3 does not give the published 5478 reachable states: %d",
+    "has_format": true,
+    "line": 177
+   },
+   {
+    "label": "3,3,3 is not a draw under perfect play",
+    "has_format": false,
+    "line": 179
+   },
+   {
+    "label": "3,3,3 has the wrong number of lines: %d",
+    "has_format": true,
+    "line": 180
+   },
+   {
+    "label": "3,3,3 disagrees with gatefly/ttt.py on %d of %d states",
+    "has_format": true,
+    "line": 190
+   },
+   {
+    "label": "3,3,2 is not a first-player win",
+    "has_format": false,
+    "line": 194
+   },
+   {
+    "label": "4,4,4 is not a draw, contradicting the published result",
+    "has_format": false,
+    "line": 199
+   },
+   {
+    "label": "the state cap did not fire on 4,4,4 with a 1000-state cap",
+    "has_format": false,
+    "line": 213
+   },
+   {
+    "label": "the cap fired on 3,3,3 where it should not",
+    "has_format": false,
+    "line": 216
+   },
+   {
+    "label": "lines_for(%d,%d,%d) produced an off-board index",
+    "has_format": true,
+    "line": 206
+   },
+   {
+    "label": "lines_for(%d,%d,%d) produced a line of the wrong length",
+    "has_format": true,
+    "line": 207
+   }
+  ],
+  "loop_rules.py": [
+   {
+    "label": "an ARCHITECTURAL error names no loop rule: %s",
+    "has_format": true,
+    "line": 627
+   },
+   {
+    "label": "a NOT_ARCH error gives no reason: %s",
+    "has_format": true,
+    "line": 631
+   },
+   {
+    "label": "an error cites a rule that is not defined: %s",
+    "has_format": true,
+    "line": 634
+   },
+   {
+    "label": "every single error was judged ARCHITECTURAL - a classifier that never says no is not classifying",
+    "has_format": false,
+    "line": 639
+   },
+   {
+    "label": "fewer than half the errors were ARCHITECTURAL (%d of %d) - then this gate rarely produces a rule and is not worth its cost",
+    "has_format": true,
+    "line": 645
+   },
+   {
+    "label": "a rule does not say where it is implemented: %s",
+    "has_format": true,
+    "line": 651
+   },
+   {
+    "label": "a rule claims to be IN LOOP but names no module that exists: %s",
+    "has_format": true,
+    "line": 659
+   },
+   {
+    "label": "an error has no explicit caught_class, so the summary would be inferred from prose: %s",
+    "has_format": true,
+    "line": 669
+   },
+   {
+    "label": "a peer claim carries no recorded ORIGIN: %s - the registry that counts claims cannot catch a miscredit without one",
+    "has_format": true,
+    "line": 676
+   },
+   {
+    "label": "the counts disagree with the claim table (%d+%d vs %d)",
+    "has_format": true,
+    "line": 678
+   },
+   {
+    "label": "every peer claim came from ONE lane - then this table cannot distinguish origins and the rule it implements is untested here",
+    "has_format": false,
+    "line": 681
+   },
+   {
+    "label": "the peer-claim re-derivation record is missing a half: %s",
+    "has_format": true,
+    "line": 685
+   },
+   {
+    "label": "MOST peer-caught errors started with a peer asking for a value (%d of %d) - then the snipershot lane's hypothesis holds here and this lane's counter-result is wrong",
+    "has_format": true,
+    "line": 692
+   },
+   {
+    "label": "a plant caught an ATTRIBUTIVE error (%d of %d) - then numeric instruments are not blind to provenance after all and this finding is wrong",
+    "has_format": true,
+    "line": 718
+   },
+   {
+    "label": "no plant caught a SUBSTANTIVE error either (%d) - then the contrast above is not about attribution, it is that plants catch nothing",
+    "has_format": true,
+    "line": 722
+   },
+   {
+    "label": "every error is classified ATTRIBUTIVE or SUBSTANTIVE: %s",
+    "has_format": true,
+    "line": 726
+   },
+   {
+    "label": "the escape-rate comparison is being reported as a refutation rather than as an unresolved question - the two lanes measured different quantities",
+    "has_format": false,
+    "line": 762
+   },
+   {
+    "label": "an exposure record omits reached_user, so 'nobody recorded it' would read as 'it did not reach him': %s",
+    "has_format": true,
+    "line": 778
+   },
+   {
+    "label": "%d error(s) carry no exposure marking at all - then the pre-field era is indistinguishable from the recorded one",
+    "has_format": true,
+    "line": 783
+   },
+   {
+    "label": "the exposure log reports a rate while empty - 0%% over no records reads as 'nothing escaped'",
+    "has_format": false,
+    "line": 786
+   },
+   {
+    "label": "an error carries no era marking - then a reader cannot tell a reconstruction from a record and any rate is computed over a mixture",
+    "has_format": false,
+    "line": 811
+   },
+   {
+    "label": "every error was CLASSIFIED LATER - then the labelling is wholly retrospective and no rate over `kind` should be quoted",
+    "has_format": false,
+    "line": 814
+   },
+   {
+    "label": "every error was CLASSIFIED LIVE - then the marking is unnecessary and the first version of this note was right to claim a contemporaneous catalogue",
+    "has_format": false,
+    "line": 816
+   },
+   {
+    "label": "no attributive error was caught without a peer anywhere in the chain - then a lone agent catches none of this class and the consolidation input is as the snipershot lane stated it",
+    "has_format": false,
+    "line": 842
+   },
+   {
+    "label": "the sibling sweeps are being counted as peer-independent - they were triggered by a peer finding the first instance",
+    "has_format": false,
+    "line": 845
+   },
+   {
+    "label": "every rule is already in the loop - a catalogue of twenty errors that implies the loop needs no change",
+    "has_format": false,
+    "line": 849
+   }
+  ],
+  "metrics.py": [
+   {
+    "label": "IFR does not reproduce the published worked example (%.4f, want 0.6914)",
+    "has_format": true,
+    "line": 180
+   },
+   {
+    "label": "Preservation does not reproduce the published worked example (%.4f, want 0.725)",
+    "has_format": true,
+    "line": 183
+   },
+   {
+    "label": "the sqrt(n) weighting does not change a mixed-length result",
+    "has_format": false,
+    "line": 189
+   },
+   {
+    "label": "a zero-reliability chain was not excluded from D'",
+    "has_format": false,
+    "line": 193
+   },
+   {
+    "label": "IFR is not 1.0 when nothing changed (%.6f)",
+    "has_format": true,
+    "line": 199
+   },
+   {
+    "label": "destroying the chain did not LOWER IFR (%.4f vs %.4f)",
+    "has_format": true,
+    "line": 200
+   },
+   {
+    "label": "Preservation is not 1.0 when nothing changed",
+    "has_format": false,
+    "line": 204
+   },
+   {
+    "label": "Preservation cannot exceed 1, so a strengthening is invisible",
+    "has_format": false,
+    "line": 206
+   },
+   {
+    "label": "efficacy counts p == 0.5 as a hit",
+    "has_format": false,
+    "line": 211
+   },
+   {
+    "label": "a chain link's move is not optimal at its own position (over %d chains)",
+    "has_format": true,
+    "line": 233
+   },
+   {
+    "label": "dropping the prefix broke %d of %d cases - plant 8 cannot catch the bug it was written for",
+    "has_format": true,
+    "line": 255
+   },
+   {
+    "label": "prefix_of returned a sequence that does not reach its board (%d)",
+    "has_format": true,
+    "line": 272
+   },
+   {
+    "label": "IFR is unchanged by shuffling the pairing - the pairing is not used",
+    "has_format": false,
+    "line": 282
+   }
+  ],
+  "mnk.py": [
+   {
+    "label": "3,3,3 disagrees with gatefly/ttt.py on %d values",
+    "has_format": true,
+    "line": 236
+   },
+   {
+    "label": "3,3,3 disagrees with gatefly/ttt.py on %d optimal SETS",
+    "has_format": true,
+    "line": 237
+   },
+   {
+    "label": "winner_after disagrees with winner on %d moves",
+    "has_format": true,
+    "line": 251
+   },
+   {
+    "label": "4,4,4 is not a draw, contradicting the published result",
+    "has_format": false,
+    "line": 255
+   },
+   {
+    "label": "3,3,2 is not a first-player win",
+    "has_format": false,
+    "line": 257
+   },
+   {
+    "label": "optimal_moves was empty or illegal on %d live states",
+    "has_format": true,
+    "line": 269
+   },
+   {
+    "label": "a sampling policy reached no positions",
+    "has_format": false,
+    "line": 278
+   },
+   {
+    "label": "optimal-only sampling reached as many positions as random - the policy does nothing",
+    "has_format": false,
+    "line": 280
+   },
+   {
+    "label": "a sampled position carries an optimal set that does not recompute (%d)",
+    "has_format": true,
+    "line": 291
+   },
+   {
+    "label": "a stored prefix does not reach its own board (%d)",
+    "has_format": true,
+    "line": 306
+   }
+  ],
+  "net.py": [
+   {
+    "label": "forward gives the wrong shape",
+    "has_format": false,
+    "line": 197
+   },
+   {
+    "label": "a later token changed an earlier position - attention is not causal",
+    "has_format": false,
+    "line": 205
+   },
+   {
+    "label": "changing the last token changed nothing at all - the net ignores its input",
+    "has_format": false,
+    "line": 207
+   },
+   {
+    "label": "tensor names do not match priorgpt's: missing %s",
+    "has_format": true,
+    "line": 217
+   },
+   {
+    "label": "the down-projection is not (n_embed, mult*n_embed)",
+    "has_format": false,
+    "line": 221
+   },
+   {
+    "label": "the checkpoint round trip changed the logits by more than f16 noise",
+    "has_format": false,
+    "line": 232
+   },
+   {
+    "label": "the round trip is EXACT, so f16 is not actually being written",
+    "has_format": false,
+    "line": 234
+   },
+   {
+    "label": "parameter count disagrees with the meta",
+    "has_format": false,
+    "line": 236
+   },
+   {
+    "label": "tensors() disagrees with the loaded state dict: %.3e",
+    "has_format": true,
+    "line": 242
+   },
+   {
+    "label": "a corrupted offset read back identical tensors - the reader ignores its index",
+    "has_format": false,
+    "line": 251
+   }
+  ],
+  "offline.py": [
+   {
+    "label": "the fixture did not round trip",
+    "has_format": false,
+    "line": 201
+   },
+   {
+    "label": "a fixture whose key does not match was USED instead of refused",
+    "has_format": false,
+    "line": 212
+   },
+   {
+    "label": "a missing required fixture did not raise",
+    "has_format": false,
+    "line": 221
+   },
+   {
+    "label": "a missing optional fixture did not return None",
+    "has_format": false,
+    "line": 222
+   },
+   {
+    "label": "the content hash does not depend on the content",
+    "has_format": false,
+    "line": 228
+   },
+   {
+    "label": "the content hash is not stable across calls",
+    "has_format": false,
+    "line": 229
+   }
+  ],
+  "oracle.py": [
+   {
+    "label": "the upgraded oracle disagrees with ttt.py on %d values of %d",
+    "has_format": true,
+    "line": 236
+   },
+   {
+    "label": "it disagrees with ttt.py on %d optimal SETS",
+    "has_format": true,
+    "line": 238
+   },
+   {
+    "label": "symmetry reduction changed %d values",
+    "has_format": true,
+    "line": 244
+   },
+   {
+    "label": "symmetry found no maps at all on a 3x3 board (%d)",
+    "has_format": true,
+    "line": 245
+   },
+   {
+    "label": "a 3x4 board was given transpose symmetries it does not have (%d)",
+    "has_format": true,
+    "line": 247
+   },
+   {
+    "label": "move_values disagrees with optimal_moves or misses a legal move (%d)",
+    "has_format": true,
+    "line": 261
+   },
+   {
+    "label": "a move cost came out negative (%d)",
+    "has_format": true,
+    "line": 274
+   },
+   {
+    "label": "cost 0 and 'is optimal' disagree on %d moves",
+    "has_format": true,
+    "line": 275
+   },
+   {
+    "label": "sharpness never reaches 2 (one move wins, another loses): %s",
+    "has_format": true,
+    "line": 282
+   },
+   {
+    "label": "sharpness is never 0 (no position where every move is equally good): %s",
+    "has_format": true,
+    "line": 284
+   },
+   {
+    "label": "depth_to_end left [1, empty cells] on %d positions",
+    "has_format": true,
+    "line": 295
+   },
+   {
+    "label": "an immediate win is not depth 1 (got %d)",
+    "has_format": true,
+    "line": 298
+   },
+   {
+    "label": "that immediate win is not sharp (got %d)",
+    "has_format": true,
+    "line": 300
+   },
+   {
+    "label": "the empty board is not a draw",
+    "has_format": false,
+    "line": 304
+   },
+   {
+    "label": "the empty board is not dull (every opening is optimal in tic-tac-toe)",
+    "has_format": false,
+    "line": 305
+   }
+  ],
+  "plant_manifest.py": [
+   {
+    "label": "extraction found fewer than 100 plants (%d) - the manifest is not covering this lane",
+    "has_format": true,
+    "line": 370
+   },
+   {
+    "label": "the current R7 label is NOT in gate_math.py - a published citation has stopped resolving",
+    "has_format": false,
+    "line": 387
+   },
+   {
+    "label": "the RETIRED R7 label is back in gate_math.py - then the dtype fix was reverted and the float32 perturbation is live again",
+    "has_format": false,
+    "line": 389
+   },
+   {
+    "label": "rewording a label was not detected - the drift check is blind",
+    "has_format": false,
+    "line": 405
+   },
+   {
+    "label": "removing a label was not detected",
+    "has_format": false,
+    "line": 411
+   },
+   {
+    "label": "an unchanged manifest reported drift - the check would refuse on every run",
+    "has_format": false,
+    "line": 416
+   },
+   {
+    "label": "the digest changed when only surrounding prose changed",
+    "has_format": false,
+    "line": 423
+   },
+   {
+    "label": "the digest did NOT change when a label changed",
+    "has_format": false,
+    "line": 424
+   },
+   {
+    "label": "a module in this lane holds zero plants - the next module added starts that way and this is what notices: %s",
+    "has_format": true,
+    "line": 447
+   },
+   {
+    "label": "the loop detector listed a plant that is NOT in a loop - it fires on anything",
+    "has_format": false,
+    "line": 474
+   },
+   {
+    "label": "the loop detector MISSED a plant inside a loop - it would let the static count disagree with a runtime count unexplained",
+    "has_format": false,
+    "line": 476
+   },
+   {
+    "label": "%d label(s) are not greppable on one line of the manifest either - this module reproduces the fault it exists to fix",
+    "has_format": true,
+    "line": 503
+   },
+   {
+    "label": "the premise-shape detector missed a > 0 / bool() / bare-collection assertion - a premise worded unfamiliarly would go uncounted",
+    "has_format": false,
+    "line": 531
+   },
+   {
+    "label": "the detector does not TIER its hits - an untiered screen is 91% false positives here and gets ignored like the phrasing grep it replaces",
+    "has_format": false,
+    "line": 533
+   },
+   {
+    "label": "the premise-shape detector flagged ordinary plants asserting the HEALTHY state - it would mark most of a suite",
+    "has_format": false,
+    "line": 536
+   },
+   {
+    "label": "the VACUITY screen missed an OR whose operand empties - the plant would go green on success and never fail again",
+    "has_format": false,
+    "line": 553
+   },
+   {
+    "label": "the VACUITY screen flagged an AND or a plain negation - those are healthy and it would mark half a suite",
+    "has_format": false,
+    "line": 555
+   },
+   {
+    "label": "a VACUITY hit was tiered WEAK - it is never a legitimate positive control",
+    "has_format": false,
+    "line": 558
+   },
+   {
+    "label": "running the selftest MODIFIED the stored manifest - it would refresh the drift baseline and make itself pass",
+    "has_format": false,
+    "line": 590
+   }
+  ],
+  "play.py": [
+   {
+    "label": "two perfect players did not draw 1000 of 1000: %d",
+    "has_format": true,
+    "line": 161
+   },
+   {
+    "label": "the 1000 perfect games were all the same game, so the count is theatre: %d distinct",
+    "has_format": true,
+    "line": 162
+   },
+   {
+    "label": "an illegal move was not counted",
+    "has_format": false,
+    "line": 172
+   },
+   {
+    "label": "an occupied cell was not caught on a LATER ply",
+    "has_format": false,
+    "line": 176
+   },
+   {
+    "label": "a always-legal player was flagged illegal",
+    "has_format": false,
+    "line": 188
+   },
+   {
+    "label": "BOS as a move was not counted illegal",
+    "has_format": false,
+    "line": 196
+   },
+   {
+    "label": "a random player never lost to the 'perfect' opponent in 200 games - the opponent is not perfect",
+    "has_format": false,
+    "line": 208
+   },
+   {
+    "label": "a random player BEAT the perfect opponent %d times in 500",
+    "has_format": true,
+    "line": 215
+   }
+  ],
+  "pong.py": [
+   {
+    "label": "the oracle conceded %d times in 20000 steps - predict_y is wrong",
+    "has_format": true,
+    "line": 303
+   },
+   {
+    "label": "a motionless paddle never conceded - the game cannot be lost",
+    "has_format": false,
+    "line": 316
+   },
+   {
+    "label": "the ball left the court %d times",
+    "has_format": true,
+    "line": 329
+   },
+   {
+    "label": "the ball's speed is not constant (%.5f to %.5f)",
+    "has_format": true,
+    "line": 330
+   },
+   {
+    "label": "the closed-form interception disagrees with simulating it (%.4f)",
+    "has_format": true,
+    "line": 354
+   },
+   {
+    "label": "the two seats are not mirror images",
+    "has_format": false,
+    "line": 361
+   },
+   {
+    "label": "a label exceeds the move limit",
+    "has_format": false,
+    "line": 366
+   },
+   {
+    "label": "the labels are all the same - the teacher is not teaching",
+    "has_format": false,
+    "line": 367
+   }
+  ],
+  "preservation_shape.py": [
+   {
+    "label": "a fully cancelling set does not keep the median near 1 (%.4f)",
+    "has_format": true,
+    "line": 194
+   },
+   {
+    "label": "the movement count missed a set where every probe moved (%.4f)",
+    "has_format": true,
+    "line": 196
+   },
+   {
+    "label": "frac_below_1 missed half the set falling (%.4f)",
+    "has_format": true,
+    "line": 198
+   },
+   {
+    "label": "an untouched set does not give mean, median and p10 of exactly 1.0",
+    "has_format": false,
+    "line": 204
+   },
+   {
+    "label": "the movement count fired on an untouched set",
+    "has_format": false,
+    "line": 206
+   },
+   {
+    "label": "a skewed set does not separate mean from median (%.4f vs %.4f)",
+    "has_format": true,
+    "line": 213
+   },
+   {
+    "label": "mean_over_median does not flag the skew (%.4f)",
+    "has_format": true,
+    "line": 215
+   },
+   {
+    "label": "cancellation and skew are indistinguishable on mean_over_median",
+    "has_format": false,
+    "line": 219
+   },
+   {
+    "label": "the movement count did not see both moves (%.4f)",
+    "has_format": true,
+    "line": 229
+   },
+   {
+    "label": "a swap between equally correct answers was counted as damage (%.4f)",
+    "has_format": true,
+    "line": 231
+   },
+   {
+    "label": "the tie swap was not counted as a swap (%.4f)",
+    "has_format": true,
+    "line": 233
+   },
+   {
+    "label": "moved != left + swapped, so the decomposition does not account for every move",
+    "has_format": false,
+    "line": 235
+   },
+   {
+    "label": "with no ties the movement count and the damage count still differ (%.4f vs %.4f)",
+    "has_format": true,
+    "line": 242
+   },
+   {
+    "label": "a zero-probability probe was not excluded and counted",
+    "has_format": false,
+    "line": 248
+   }
+  ],
+  "prior_art.py": [
+   {
+    "label": "an UNSEARCHED atom did not refuse - absence would read as novelty",
+    "has_format": false,
+    "line": 458
+   },
+   {
+    "label": "the refusal does not name the unsearched atom",
+    "has_format": false,
+    "line": 459
+   },
+   {
+    "label": "one reference teaching every atom was not ANTICIPATED",
+    "has_format": false,
+    "line": 466
+   },
+   {
+    "label": "atoms covered by DIFFERENT references were read as ANTICIPATED - the arrangement would be discarded as already published",
+    "has_format": false,
+    "line": 476
+   },
+   {
+    "label": "the combination verdict does not say the arrangement is unclaimed",
+    "has_format": false,
+    "line": 478
+   },
+   {
+    "label": "a COVERED atom was not listed as free to cite",
+    "has_format": false,
+    "line": 486
+   },
+   {
+    "label": "an OPEN atom was not listed as the part to build",
+    "has_format": false,
+    "line": 487
+   },
+   {
+    "label": "an OPEN atom in the register has no recorded search - an absence claim with nothing behind it: %s",
+    "has_format": true,
+    "line": 493
+   },
+   {
+    "label": "a COVERED atom in the register cites nothing: %s",
+    "has_format": true,
+    "line": 497
+   },
+   {
+    "label": "the gate did not fire when about to implement with sessions starting",
+    "has_format": false,
+    "line": 502
+   },
+   {
+    "label": "the gate fired on a short analysis run - it would cost an hour to tell a finished run it was unoriginal",
+    "has_format": false,
+    "line": 504
+   },
+   {
+    "label": "the gate did not fire on an idea spanning two literatures",
+    "has_format": false,
+    "line": 507
+   },
+   {
+    "label": "E3c did not resolve to COVERED/COMBINATION (got %s)",
+    "has_format": true,
+    "line": 512
+   },
+   {
+    "label": "E3c's free atoms are not A1 and A2 (got %s)",
+    "has_format": true,
+    "line": 513
+   },
+   {
+    "label": "E3c's buildable atoms are not A3 and A4 (got %s)",
+    "has_format": true,
+    "line": 514
+   },
+   {
+    "label": "working on an unsearched boneyard item was ALLOWED - the E3c failure repeats",
+    "has_format": false,
+    "line": 519
+   },
+   {
+    "label": "the refusal does not say UNKNOWN rather than open",
+    "has_format": false,
+    "line": 521
+   },
+   {
+    "label": "a searched, in-horizon item was refused - the gate blocks everything",
+    "has_format": false,
+    "line": 523
+   },
+   {
+    "label": "an ANTICIPATED item was allowed to be built - that is reinventing it",
+    "has_format": false,
+    "line": 530
+   },
+   {
+    "label": "a search 195 days old was treated as current",
+    "has_format": false,
+    "line": 536
+   },
+   {
+    "label": "the staleness refusal does not give the age",
+    "has_format": false,
+    "line": 537
+   },
+   {
+    "label": "a 2-day-old search was refused as stale - the horizon fires on everything",
+    "has_format": false,
+    "line": 539
+   },
+   {
+    "label": "an entry with NO SEARCH DATE was allowed - the gate fails open on absent evidence",
+    "has_format": false,
+    "line": 551
+   },
+   {
+    "label": "the undated refusal does not distinguish UNKNOWN age from too old",
+    "has_format": false,
+    "line": 553
+   },
+   {
+    "label": "the age came from the idea-level field instead of the newest evidence (got %s)",
+    "has_format": true,
+    "line": 561
+   },
+   {
+    "label": "nothing was due after 195 days",
+    "has_format": false,
+    "line": 568
+   },
+   {
+    "label": "the cadence returned a list instead of one item",
+    "has_format": false,
+    "line": 569
+   },
+   {
+    "label": "something was due 2 days after a search with no loops elapsed",
+    "has_format": false,
+    "line": 572
+   },
+   {
+    "label": "the loop budget came due and nothing was picked",
+    "has_format": false,
+    "line": 574
+   },
+   {
+    "label": "the loop-budget reason does not explain why an in-horizon item was picked",
+    "has_format": false,
+    "line": 575
+   },
+   {
+    "label": "a node citing published work was not read as externally COVERED",
+    "has_format": false,
+    "line": 589
+   },
+   {
+    "label": "a node with no citation and no search was read as OPEN instead of NOT_SEARCHED",
+    "has_format": false,
+    "line": 591
+   },
+   {
+    "label": "a node SEARCHED with nothing found was read as NOT_SEARCHED - the search that produced the absence is erased",
+    "has_format": false,
+    "line": 600
+   },
+   {
+    "label": "the searched-not-found verdict does not say it carries its search",
+    "has_format": false,
+    "line": 602
+   },
+   {
+    "label": "a node whose evidence names a BLOCKER was not marked blocked internally",
+    "has_format": false,
+    "line": 604
+   }
+  ],
+  "problem_tree.py": [
+   {
+    "label": "there is not exactly one root: %s",
+    "has_format": true,
+    "line": 471
+   },
+   {
+    "label": "a node names a parent that does not exist: %s",
+    "has_format": true,
+    "line": 473
+   },
+   {
+    "label": "nodes unreachable from the root: %s",
+    "has_format": true,
+    "line": 475
+   },
+   {
+    "label": "the tree has a cycle",
+    "has_format": false,
+    "line": 482
+   },
+   {
+    "label": "a candidate names a node that does not exist: %s",
+    "has_format": true,
+    "line": 509
+   },
+   {
+    "label": "classify never says WOULD: %s",
+    "has_format": true,
+    "line": 511
+   },
+   {
+    "label": "classify never says MIGHT: %s",
+    "has_format": true,
+    "line": 512
+   },
+   {
+    "label": "a candidate has no stated failure mode: %s",
+    "has_format": true,
+    "line": 543
+   },
+   {
+    "label": "a node is marked settled with no evidence: %s",
+    "has_format": true,
+    "line": 549
+   },
+   {
+    "label": "an emitted entry is missing a required field: %s",
+    "has_format": true,
+    "line": 558
+   },
+   {
+    "label": "an ACTIVE entry lacks started or decides: %s",
+    "has_format": true,
+    "line": 561
+   },
+   {
+    "label": "an entry hedges in prior_art: %s",
+    "has_format": true,
+    "line": 563
+   },
+   {
+    "label": "an OR with one settled child is not solved",
+    "has_format": false,
+    "line": 497
+   },
+   {
+    "label": "an AND with all children solved is not solved",
+    "has_format": false,
+    "line": 498
+   },
+   {
+    "label": "an OR with NO settled child is still solved",
+    "has_format": false,
+    "line": 500
+   },
+   {
+    "label": "an AND with an unsolved child is still solved",
+    "has_format": false,
+    "line": 501
+   },
+   {
+    "label": "a child of an OR is not WOULD (got %s)",
+    "has_format": true,
+    "line": 531
+   },
+   {
+    "label": "a child of an AND with another unsettled sibling is not MIGHT (got %s)",
+    "has_format": true,
+    "line": 532
+   },
+   {
+    "label": "the LAST unsettled child of an AND is not WOULD (got %s)",
+    "has_format": true,
+    "line": 534
+   }
+  ],
+  "published.py": [
+   {
+    "label": "a figure with no command carries no REASON - then it reads as an oversight rather than as a stated limit: %s",
+    "has_format": true,
+    "line": 171
+   },
+   {
+    "label": "a MEASURABLE figure also carries a why_not - then the marking means nothing: %s",
+    "has_format": true,
+    "line": 175
+   },
+   {
+    "label": "NO figure is marked unmeasurable - then this lane is claiming it can re-measure its own classification, which is re-running a judgement and calling it a check",
+    "has_format": false,
+    "line": 180
+   },
+   {
+    "label": "the register is empty - then it covers nothing and reads as 'nothing has drifted'",
+    "has_format": false,
+    "line": 183
+   },
+   {
+    "label": "the ratchet-agreement row does not record that it is RE-USE rather than corroboration - re-measuring the number cannot catch what was wrong about it",
+    "has_format": false,
+    "line": 216
+   },
+   {
+    "label": "a row whose command RAISES was reported as agreeing - could-not-be-run read as pass",
+    "has_format": false,
+    "line": 194
+   },
+   {
+    "label": "a figure that MOVED was reported as unchanged - the register cannot see drift",
+    "has_format": false,
+    "line": 204
+   },
+   {
+    "label": "an UNCHANGED figure was reported as drift - it would cry wolf on every run",
+    "has_format": false,
+    "line": 208
+   }
+  ],
+  "reevaluate.py": [
+   {
+    "label": "a tree that has not moved reported drift",
+    "has_format": false,
+    "line": 154
+   },
+   {
+    "label": "a tree that has not moved reported stale nodes",
+    "has_format": false,
+    "line": 155
+   },
+   {
+    "label": "evidence weakening with everything else unchanged was NOT caught - the exact E4.4 failure",
+    "has_format": false,
+    "line": 163
+   },
+   {
+    "label": "the PLANT's label changing under a fixed claim was not caught",
+    "has_format": false,
+    "line": 174
+   },
+   {
+    "label": "a node examined on the day it changed still reported drift",
+    "has_format": false,
+    "line": 180
+   },
+   {
+    "label": "a node untouched since January was not reported stale",
+    "has_format": false,
+    "line": 187
+   },
+   {
+    "label": "a node examined yesterday was reported stale",
+    "has_format": false,
+    "line": 191
+   },
+   {
+    "label": "a never-seen node was reported as drift instead of unseen",
+    "has_format": false,
+    "line": 196
+   },
+   {
+    "label": "a cross-lane citation was not listed",
+    "has_format": false,
+    "line": 202
+   },
+   {
+    "label": "a change to %r was not caught",
+    "has_format": true,
+    "line": 171
+   }
+  ],
+  "retrain.py": [
+   {
+    "label": "a case's target is illegal or already optimal",
+    "has_format": false,
+    "line": 667
+   },
+   {
+    "label": "the control arm does not give IFR 1.0 (%.10f)",
+    "has_format": true,
+    "line": 674
+   },
+   {
+    "label": "the control arm does not give Preservation 1.0 (%.10f)",
+    "has_format": true,
+    "line": 675
+   },
+   {
+    "label": "growing changed the net's function, so a later difference is not the edit's (max %.3e)",
+    "has_format": true,
+    "line": 686
+   },
+   {
+    "label": "growing did not widen the hidden layer",
+    "has_format": false,
+    "line": 689
+   },
+   {
+    "label": "a growth with non-zero output columns still left the function unchanged - plant 3 cannot detect a live growth",
+    "has_format": false,
+    "line": 705
+   },
+   {
+    "label": "a UNIFORM write into the residual changed the function, so ln_f is not removing it",
+    "has_format": false,
+    "line": 713
+   },
+   {
+    "label": "prune removed the wrong number",
+    "has_format": false,
+    "line": 719
+   },
+   {
+    "label": "the closed-form edit raised the target on %d of 4 cases",
+    "has_format": true,
+    "line": 729
+   },
+   {
+    "label": "the edit reported no gate quantities",
+    "has_format": false,
+    "line": 730
+   },
+   {
+    "label": "the edit's gate is not g(a - c)",
+    "has_format": false,
+    "line": 736
+   },
+   {
+    "label": "including the grown neurons' own cases did not improve the conditioning (%.3e -> %.3e)",
+    "has_format": true,
+    "line": 758
+   },
+   {
+    "label": "the ridge is unusable even WITH the cases (cond %.3e)",
+    "has_format": true,
+    "line": 761
+   },
+   {
+    "label": "a singular ridge was not REFUSED - it would crash or quietly pseudo-invert",
+    "has_format": false,
+    "line": 772
+   },
+   {
+    "label": "editing the LAST block's own site moved its keys (%.3e) - a and c are not invariant after all",
+    "has_format": true,
+    "line": 794
+   },
+   {
+    "label": "a or c moved under an edit to their own site (a %.3e, c %.3e)",
+    "has_format": true,
+    "line": 796
+   },
+   {
+    "label": "the edit set contains duplicate prefixes",
+    "has_format": false,
+    "line": 831
+   },
+   {
+    "label": "a raw cosine agreed with the whitened one (raw %.4f vs whitened %.4f) - then the cheap instrument is adequate and the whitening is unnecessary here",
+    "has_format": true,
+    "line": 849
+   },
+   {
+    "label": "the untrained net's whitened geometry was no worse than the trained checkpoint's 0.2768 at the same size (got %.4f) - the prefix check would then be uninformative about nothing",
+    "has_format": true,
+    "line": 857
+   },
+   {
+    "label": "a duplicated key does not read as cosine 1 in both measures - the collision check is blind",
+    "has_format": false,
+    "line": 867
+   },
+   {
+    "label": "the whitened measure reported a majority of pairs above 0.9 - it fires on anything",
+    "has_format": false,
+    "line": 872
+   },
+   {
+    "label": "editing an EARLIER block did NOT move the later block's keys (%.3e), so the zero above is a dead measurement",
+    "has_format": true,
+    "line": 804
+   }
+  ],
+  "scale_guard.py": [
+   {
+    "label": "the grid does not flag the Efficacy-over-vocabulary fault",
+    "has_format": false,
+    "line": 471
+   },
+   {
+    "label": "the grid does not flag TV compressing across board sizes",
+    "has_format": false,
+    "line": 473
+   },
+   {
+    "label": "the grid flags Eq.7 against an axis that does not move its carrier",
+    "has_format": false,
+    "line": 477
+   },
+   {
+    "label": "the renormalised criterion is not an improvement on the raw one over board_size",
+    "has_format": false,
+    "line": 481
+   },
+   {
+    "label": "set-valued competence is not comparable across board sizes, but the ladder uses it as its cross-rung damage measure",
+    "has_format": false,
+    "line": 484
+   },
+   {
+    "label": "an undeclared measure was sanctioned instead of refused",
+    "has_format": false,
+    "line": 490
+   },
+   {
+    "label": "the refusal does not say WHY an undeclared measure is refused",
+    "has_format": false,
+    "line": 491
+   },
+   {
+    "label": "an undeclared axis was sanctioned instead of refused",
+    "has_format": false,
+    "line": 494
+   },
+   {
+    "label": "the grid does not contain all three verdicts: %s",
+    "has_format": true,
+    "line": 500
+   },
+   {
+    "label": "the grid is all CONFOUNDED (%d of %d) and so cannot discriminate",
+    "has_format": true,
+    "line": 503
+   },
+   {
+    "label": "an axis names a carrier that is not declared: %s",
+    "has_format": true,
+    "line": 511
+   },
+   {
+    "label": "a measure declares a dependence on an undeclared carrier: %s",
+    "has_format": true,
+    "line": 515
+   },
+   {
+    "label": "the ladder's 1.0000 -> 0.9375 at n=16 is not refused as one grid step",
+    "has_format": false,
+    "line": 521
+   },
+   {
+    "label": "the same difference at n=256 is also refused, so the guard refuses everything",
+    "has_format": false,
+    "line": 527
+   },
+   {
+    "label": "a continuous measure was refused on resolution grounds",
+    "has_format": false,
+    "line": 532
+   },
+   {
+    "label": "an undeclared measure got a resolution instead of being refused",
+    "has_format": false,
+    "line": 536
+   },
+   {
+    "label": "measures with no declared resolution: %s",
+    "has_format": true,
+    "line": 540
+   },
+   {
+    "label": "the net missed an undeclared measure-shaped field",
+    "has_format": false,
+    "line": 554
+   },
+   {
+    "label": "the net missed a NESTED undeclared field",
+    "has_format": false,
+    "line": 555
+   },
+   {
+    "label": "the net flagged a declared measure",
+    "has_format": false,
+    "line": 556
+   },
+   {
+    "label": "the net flagged a field listed as not a measure",
+    "has_format": false,
+    "line": 557
+   },
+   {
+    "label": "the net flagged a string value",
+    "has_format": false,
+    "line": 558
+   },
+   {
+    "label": "the net reported no files scanned",
+    "has_format": false,
+    "line": 559
+   }
+  ],
+  "shrink.py": [
+   {
+    "label": "spearman is not 1 on a perfectly monotone pair (%.6f)",
+    "has_format": true,
+    "line": 358
+   },
+   {
+    "label": "spearman is not -1 on a reversed pair (%.6f)",
+    "has_format": true,
+    "line": 360
+   },
+   {
+    "label": "spearman disagrees with the closed form 1-6*sum(d^2)/(n(n^2-1)): %.10f vs %.10f",
+    "has_format": true,
+    "line": 372
+   },
+   {
+    "label": "unrelated noise was significant %d times in 40 - the test cannot say no",
+    "has_format": true,
+    "line": 398
+   },
+   {
+    "label": "cut_to kept the wrong number of neurons",
+    "has_format": false,
+    "line": 407
+   },
+   {
+    "label": "cut_to changed a neuron it kept",
+    "has_format": false,
+    "line": 409
+   },
+   {
+    "label": "cut_to changed the OTHER block",
+    "has_format": false,
+    "line": 412
+   },
+   {
+    "label": "cutting nothing changed the function",
+    "has_format": false,
+    "line": 421
+   },
+   {
+    "label": "cutting 127 of 128 neurons changed nothing - the site does not matter at all",
+    "has_format": false,
+    "line": 424
+   },
+   {
+    "label": "agreement against itself is not perfect",
+    "has_format": false,
+    "line": 430
+   },
+   {
+    "label": "the verdict does not reach all three of its own outcomes: %s",
+    "has_format": true,
+    "line": 448
+   },
+   {
+    "label": "spearman disagrees with scipy: rho %.10f vs %.10f",
+    "has_format": true,
+    "line": 377
+   },
+   {
+    "label": "the p-value disagrees with scipy: %.10f vs %.10f",
+    "has_format": true,
+    "line": 379
+   },
+   {
+    "label": "the p-value drifts from scipy over random pairs (worst %.3e)",
+    "has_format": true,
+    "line": 388
+   }
+  ],
+  "shrink_save.py": [
+   {
+    "label": "pick_budget did not return the SMALLEST matching budget (got %s)",
+    "has_format": true,
+    "line": 80
+   },
+   {
+    "label": "pick_budget returned a row when NOTHING matched the parent's rate - it would save a net worse than the parent",
+    "has_format": false,
+    "line": 85
+   },
+   {
+    "label": "a match within tolerance was refused - float noise would block every run",
+    "has_format": false,
+    "line": 90
+   },
+   {
+    "label": "keep_set is not the top-k by addressability (got %s)",
+    "has_format": true,
+    "line": 96
+   },
+   {
+    "label": "keep_set is not sorted - cut_to would receive units in gate order and the saved net would depend on argsort's tie handling",
+    "has_format": false,
+    "line": 98
+   },
+   {
+    "label": "keep_set is not deterministic across calls",
+    "has_format": false,
+    "line": 100
+   },
+   {
+    "label": "keep_set ignores the addressability values - it returns the first k regardless",
+    "has_format": false,
+    "line": 105
+   },
+   {
+    "label": "the full-width keep set is not every unit",
+    "has_format": false,
+    "line": 110
+   }
+  ],
+  "status.py": [
+   {
+    "label": "unswept() disagrees with the join it reads (%d vs %d)",
+    "has_format": true,
+    "line": 165
+   },
+   {
+    "label": "unswept() returned a count that does not match its own id list",
+    "has_format": false,
+    "line": 166
+   },
+   {
+    "label": "unswept() reported more unswept than there are nodes",
+    "has_format": false,
+    "line": 167
+   },
+   {
+    "label": "frontier() disagrees with art_graph.frontier()",
+    "has_format": false,
+    "line": 171
+   },
+   {
+    "label": "the tree-node count and the mechanism-frontier count are the same number, so nothing in the output distinguishes them (%d, %d)",
+    "has_format": true,
+    "line": 176
+   },
+   {
+    "label": "the report does not say the two counts are different questions - the next person to read it quotes whichever they saw last",
+    "has_format": false,
+    "line": 186
+   },
+   {
+    "label": "plants() disagrees with the committed manifest",
+    "has_format": false,
+    "line": 194
+   },
+   {
+    "label": "plants() reports a digest the manifest does not carry",
+    "has_format": false,
+    "line": 195
+   },
+   {
+    "label": "unpushed() returned a number it could not have known",
+    "has_format": false,
+    "line": 200
+   },
+   {
+    "label": "staleness() returned something that is not a list of triples",
+    "has_format": false,
+    "line": 206
+   },
+   {
+    "label": "unbuilt_sections() returned nothing although the plan marks sections NOT BUILT",
+    "has_format": false,
+    "line": 212
+   },
+   {
+    "label": "unbuilt_sections() did not read NOT BUILT sections from a plan (got %s)",
+    "has_format": true,
+    "line": 237
+   },
+   {
+    "label": "unbuilt_sections() counted a BUILT section as unbuilt",
+    "has_format": false,
+    "line": 239
+   }
+  ],
+  "train_ttt.py": [
+   {
+    "label": "splitting mass over the two optimal moves is not the minimum (%.4f vs %.4f)",
+    "has_format": true,
+    "line": 187
+   },
+   {
+    "label": "the minimum of this loss on a 2-move set is not log 2 (%.6f)",
+    "has_format": true,
+    "line": 189
+   },
+   {
+    "label": "a fully masked batch does not give zero loss",
+    "has_format": false,
+    "line": 194
+   },
+   {
+    "label": "the oracle does not score 1.0 (%.4f, %d illegal)",
+    "has_format": true,
+    "line": 230
+   },
+   {
+    "label": "a net that only says BOS does not score 0.0 with every move illegal (%.4f, %d/%d)",
+    "has_format": true,
+    "line": 231
+   }
+  ],
+  "ttt.py": [
+   {
+    "label": "the empty board is not a draw under perfect play",
+    "has_format": false,
+    "line": 143
+   },
+   {
+    "label": "the reachable-state count is not 5478, so the rules are wrong: %d",
+    "has_format": true,
+    "line": 151
+   },
+   {
+    "label": "centre then edge is not a win for X",
+    "has_format": false,
+    "line": 157
+   },
+   {
+    "label": "centre then corner is not a draw",
+    "has_format": false,
+    "line": 161
+   },
+   {
+    "label": "optimal_moves was empty or illegal on %d live states",
+    "has_format": true,
+    "line": 165
+   },
+   {
+    "label": "no non-optimal move ever worsens the value - the grader cannot grade",
+    "has_format": false,
+    "line": 178
+   },
+   {
+    "label": "a cell is in two planes at once",
+    "has_format": false,
+    "line": 184
+   },
+   {
+    "label": "the two seats' features are not mirror images",
+    "has_format": false,
+    "line": 186
+   },
+   {
+    "label": "play() overwrote an occupied cell instead of refusing",
+    "has_format": false,
+    "line": 195
+   }
+  ],
+  "uml_bridge.py": [
+   {
+    "label": "no UC steps were read from the use case model - the refine links point at nothing",
+    "has_format": false,
+    "line": 164
+   },
+   {
+    "label": "a refine link points at a UC step that does not exist: %s",
+    "has_format": true,
+    "line": 171
+   },
+   {
+    "label": "no refine links at all",
+    "has_format": false,
+    "line": 173
+   },
+   {
+    "label": "a refine link hangs off a node that is not terminal: %s",
+    "has_format": true,
+    "line": 178
+   },
+   {
+    "label": "a terminal node has no agent entry",
+    "has_format": false,
+    "line": 183
+   },
+   {
+    "label": "the unassigned agent is not used, so a node nobody owns would be invisible",
+    "has_format": false,
+    "line": 184
+   },
+   {
+    "label": "no leaf is assigned to THE LITERATURE - then section 3 draws no distinction",
+    "has_format": false,
+    "line": 188
+   },
+   {
+    "label": "the reverse walk reports unmapped modules when every module IS mapped: %s",
+    "has_format": true,
+    "line": 203
+   },
+   {
+    "label": "the reverse walk missed an unmapped module - work nobody can say why they did would stay invisible",
+    "has_format": false,
+    "line": 197
+   }
+  ],
+  "uml_kaos.py": [
+   {
+    "label": "a declared traceability link does not resolve: %s",
+    "has_format": true,
+    "line": 312
+   },
+   {
+    "label": "the resolver accepted a fragment that is not in the file",
+    "has_format": false,
+    "line": 316
+   },
+   {
+    "label": "the resolver accepted a file that does not exist",
+    "has_format": false,
+    "line": 318
+   },
+   {
+    "label": "a link names a node outside the tree: %s",
+    "has_format": true,
+    "line": 322
+   },
+   {
+    "label": "the gap map flagged every single node, so it cannot discriminate",
+    "has_format": false,
+    "line": 335
+   },
+   {
+    "label": "the gap map reports a broken link while plant 1 says all resolve",
+    "has_format": false,
+    "line": 337
+   },
+   {
+    "label": "a node is settled with no «verify» link to a plant: %s",
+    "has_format": true,
+    "line": 346
+   },
+   {
+    "label": "the position refusal swallowed a real symbol",
+    "has_format": false,
+    "line": 355
+   },
+   {
+    "label": "the position refusal rejected a symbol containing digits",
+    "has_format": false,
+    "line": 357
+   },
+   {
+    "label": "a node has no last-examined date: %s",
+    "has_format": true,
+    "line": 381
+   },
+   {
+    "label": "a file that is NOT in this directory was attributed to this lane - ownership by default is how the snipershot lane addressed four messages of the v4 lane's rows here",
+    "has_format": false,
+    "line": 387
+   },
+   {
+    "label": "a file that IS in this directory was not attributed to this lane",
+    "has_format": false,
+    "line": 390
+   },
+   {
+    "label": "a position-shaped link %r was not refused",
+    "has_format": true,
+    "line": 352
+   },
+   {
+    "label": "a broken CROSS-LANE link did not refuse this lane",
+    "has_format": false,
+    "line": 368
+   },
+   {
+    "label": "a broken cross-lane link was not reported to its owner",
+    "has_format": false,
+    "line": 369
+   },
+   {
+    "label": "a broken OWN-LANE link was reported outward as another lane's",
+    "has_format": false,
+    "line": 373
+   },
+   {
+    "label": "an EXPLICIT entry was overridden by the evidence rule",
+    "has_format": false,
+    "line": 395
+   }
+  ]
+ },
+ "labels_digest": "964887143ca3e7f2"
+}

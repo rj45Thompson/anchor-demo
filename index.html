@@ -31,7 +31,7 @@
    and every section id is here). */
 (function(){
   var OWN = ["top","main","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","tidewall","shatterbelt","breakout","bpgames",
-             "research","engine","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
+             "research","engine","gatefly","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
   function route(){
@@ -405,7 +405,9 @@ h3 a:hover{color:var(--accent)}
       <li class="gr" data-sec="research"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide AI research"><span>&#9656;</span></button><a class="row" href="#research"><span class="g" style="--c:var(--c-research)"></span><span class="l">AI research</span><span class="n"></span></a></div>
         <ul>
           <li class="leaf"><a class="row" href="#engine"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Knowledge engine</span></a></li>
+          <li class="leaf"><a class="row" href="#gatefly"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Gate fly-through</span></a></li>
           <li class="leaf"><a class="row" href="#priorgpt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">PriorGPT</span></a></li>
+          <li class="leaf"><a class="row" href="#vecscope"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">vecscope</span></a></li>
           <li class="leaf"><a class="row" href="#bossbench"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">BossBench</span></a></li>
           <li class="leaf"><a class="row" href="#warship"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">WarShip</span></a></li>
           <li class="leaf also"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
@@ -427,7 +429,7 @@ h3 a:hover{color:var(--accent)}
       <li class="leaf top"><div class="rowwrap"><span class="sp"></span><a class="row" href="#about"><span class="g doc"></span><span class="l">About this site</span></a></div></li>
     </ul>
   </nav>
-  <div id="menuFoot"><p>Updated <time datetime="2026-11-04">4 November 2026</time> · <a href="https://github.com/rj45Thompson/anchor-demo" rel="noopener">Source</a></p></div>
+  <div id="menuFoot"><p>Updated <time datetime="2026-11-18">18 November 2026</time> · <a href="https://github.com/rj45Thompson/anchor-demo" rel="noopener">Source</a></p></div>
 </aside>
 <div id="scrim"></div>
 
@@ -779,6 +781,17 @@ h3 a:hover{color:var(--accent)}
         <p class="links"><a class="go" href="engine.html#think">Ask it a question</a><a href="engine.html#law">The anchor law</a><a href="WHITEPAPER.html">The whitepaper</a></p>
       </div>
     </article>
+    <article id="gatefly" class="card" data-node="Gate fly-through">
+      <div class="fig"><b>0.9965</b><span>of what you try to write at a pong output neuron is already taken by the 63 others sharing its one dimension</span></div>
+      <div class="body">
+        <p class="meta"><span class="state s-proto">Prototype</span><span>Runs in the browser</span></p>
+        <h3><a href="harness/gatefly/">Gate fly-through</a></h3>
+        <p class="line">Fly around a net that plays a game and hover a neuron to see its gate: how much of what you try to write there actually arrives, once everyone else writing into the same space has taken their share.</p>
+        <p class="more">Four nets, each playing while you fly it, because the page loads the weights and runs the net rather than replaying a recording: three tic-tac-toe transformers that play the best move at every one of 294,778 positions and never lose, and a pong paddle that rallies 84 times against an opponent that never misses. Hovering gives the gate and the two quantities behind it, addressability and crowding. One hovered figure was checked against the same number computed by hand from the weights: they differ by 0.00000019.</p>
+        <ul class="tags"><li>Interpretability</li><li>Language model</li><li>WebGL</li></ul>
+        <p class="links"><a class="go" href="harness/gatefly/">Fly it</a><a href="harness/gatefly/?net=pong">The pong net</a><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/gatefly/REPORT.md" rel="noopener">What it measured</a></p>
+      </div>
+    </article>
     <article id="snipershot" class="card" data-node="Snipershot ladder">
       <div class="fig"><b>59</b><span>of 122 options are marked "cannot be established" rather than given a label that reads well</span></div>
       <div class="body">
@@ -799,6 +812,19 @@ h3 a:hover{color:var(--accent)}
         <p class="more">750 of 750 right where the answer is in that text; its 5 misses, all lines it should have called absent, are listed on the page. Runs on its own Blueprint graphs.</p>
         <ul class="tags"><li>Language model</li><li>Knowledge graph</li><li>Blueprint debugger</li></ul>
         <p class="links"><a class="go" href="priorgpt/">Ask it</a><a href="priorgpt/#scores">How it compares</a><a href="priorgpt/#how">How it works</a></p>
+      </div>
+    </article>
+    <article id="vecscope" class="card" data-node="vecscope">
+      <div class="fig"><b>0.20 %</b><span>of the final vector's length is the whole distance between this wrong answer and the right one</span></div>
+      <div class="body">
+        <p class="meta"><span class="state s-proto">Prototype</span><span>Runs in the browser, needs WebGPU</span></p>
+        <h3><a href="vecscope/vecscope.html">vecscope: how a vector misses</a></h3>
+        <p class="line">A language model picks its next word by reading one vector at the last layer against one direction per word. This draws that vector, the direction of the right answer, the direction of the word the model actually chose, and the error between them, measured rather than illustrated.</p>
+        <p class="more">It also shows what editing a fact into the weights costs: writing one fact into a middle layer moves facts the edit never touched further than it moves the fact it was teaching. That collateral damage is usually reported as a count of broken facts; here it is a direction you can look at.</p>
+        <p class="more">A second view flies through the recorded forward pass and can be rewound, so you can watch where the answer is won and lost. On the example it is not lost where you would guess: the true answer takes the lead partway up the stack, and four consecutive blocks erode it, with the last block supplying under a fifth of the damage.</p>
+        <p class="prov">Every quantity on screen is an activation measured on GPT-2 medium on CPU and re-measurable with the page's own dumper. The projection from 1024 dimensions to three is a presentation choice, so each view prints how much of the vector it is not drawing, and a random-basis control is included that correctly hides 99.9 percent. No cosine is used anywhere, because the vector's length is what turns a direction into a score.</p>
+        <ul class="tags"><li>WebGPU</li><li>GPT-2</li><li>Model editing</li><li>Interpretability</li></ul>
+        <p class="links"><a class="go" href="vecscope/vecscope.html">Open vecscope</a><a href="vecscope/vecflight.html">Fly through the layers</a><a href="vecscope/README.md">What is real and what is drawn</a><a href="vecscope/USE_CASES.md">The use cases it was built to</a></p>
       </div>
     </article>
     <article id="bossbench" class="card" data-node="BossBench">
@@ -903,6 +929,10 @@ h3 a:hover{color:var(--accent)}
         <li><a class="docrow" href="harness/fly/"><span class="kind">Manual</span><b>The fly-through manual</b><span class="d">A tree of everything you can fly to, the slides standing in the graph, and a page for each thing.</span></a></li>
         <li><a class="docrow" href="harness/"><span class="kind">Overview</span><b>The harness at a glance</b><span class="d">One self-improving requirements and code-writing harness.</span></a></li>
         <li><a class="docrow" href="harness/deck/"><span class="kind">Deck</span><b>How to use AI for games</b><span class="d">The method in 26 slides, each fault beside the public page that shows it.</span></a></li>
+        <li><a class="docrow" href="https://claude.ai/artifact/YU66PtAgqMYZa7Xm3oKvfB" rel="noopener"><span class="kind">Deck</span><b>The ultimate loop</b><span class="d">The heavy, light and causal loops as one, each of ten stages marked measured, built or designed. 15 slides.</span></a></li>
+        <li><a class="docrow" href="https://claude.ai/artifact/SnohmJijL79GQcgNSycQsx" rel="noopener"><span class="kind">Deck</span><b>The heavy loop</b><span class="d">Requirements first, then every decision in the code broken on purpose until that requirement's own test notices. 10 slides.</span></a></li>
+        <li><a class="docrow" href="https://claude.ai/artifact/GziPQo66AM1oMABCjSHK3N" rel="noopener"><span class="kind">Deck</span><b>The light loop</b><span class="d">Checks on the checks: would anything notice if a test stopped testing? 10 slides.</span></a></li>
+        <li><a class="docrow" href="https://claude.ai/artifact/23HGtxi1jFJ7pd4J8cEzPE" rel="noopener"><span class="kind">Deck</span><b>The causal loop</b><span class="d">A requirement is met when the problem it serves is solved, possibly by fixing that problem's cause. 28 slides.</span></a></li>
         <li><a class="docrow" href="harness/manual/"><span class="kind">Manual</span><b>How to use AI for games: the manual</b><span class="d">The closed loop as a training manual.</span></a></li>
         <li><a class="docrow" href="harness/osu/"><span class="kind">Example</span><b>osu! scoring, with its names on</b><span class="d">A shipped open-source game's real graph, from its own doc comments.</span></a></li>
       </ul>
@@ -933,6 +963,8 @@ h3 a:hover{color:var(--accent)}
         <li><a class="docrow" href="WHITEPAPER.html"><span class="kind">Paper</span><b>Verified knowledge extraction from language models</b><span class="d">The engine's whitepaper: what was measured, and the corrections it makes to its own earlier claims.</span></a></li>
         <li><a class="docrow" href="engine.html#law"><span class="kind">Finding</span><b>The anchor law</b><span class="d">How much more to believe a fact when a second, unrelated source says it too, measured over 66.4 million facts.</span></a></li>
         <li><a class="docrow" href="engine.html#papers"><span class="kind">Index</span><b>Papers and data</b><span class="d">The engine's written record: the typeset paper with its DOI, and the datasets and source it refers to.</span></a></li>
+        <li><a class="docrow" href="vecscope/README.md"><span class="kind">Finding</span><b>What vecscope draws, and what it only presents</b><span class="d">The split between measured activations and presentation choices, with the discarded fraction printed for every projection and a random-basis control that hides 99.9 percent.</span></a></li>
+        <li><a class="docrow" href="vecscope/USE_CASES.md"><span class="kind">Use case</span><b>vecscope: see how a final-layer vector misses</b><span class="d">The use case description written before any of the code, with each step naming the observable that shows it works.</span></a></li>
         <li><a class="docrow" href="https://zenodo.org/api/records/20221916/files/main.pdf/content" rel="noopener"><span class="kind">Paper</span><b>The BossBench paper</b><span class="d">The preprint on Zenodo, with its DOI and its own correction.</span></a></li>
         <li><a class="docrow" href="https://huggingface.co/datasets/RJ45Thompson/bossbench-v1" rel="noopener"><span class="kind">Data</span><b>BossBench dataset card</b><span class="d">The 100 adversarial problems, CC0.</span></a></li>
         <li><a class="docrow" href="https://huggingface.co/datasets/RJ45Thompson/WarShip" rel="noopener"><span class="kind">Data</span><b>WarShip dataset card</b><span class="d">8,124 conversations with their reasoning traces, Apache-2.0.</span></a></li>
