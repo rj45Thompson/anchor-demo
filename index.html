@@ -31,7 +31,7 @@
    and every section id is here). */
 (function(){
   var OWN = ["top","main","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","karaoke","tidewall","shatterbelt","breakout","bpgames",
-             "research","engine","gatefly","vecscope","priorgpt","bossbench","warship","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
+             "research","engine","gatefly","arena","vecscope","priorgpt","bossbench","warship","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
   function route(){
@@ -406,6 +406,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="#engine"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Knowledge engine</span></a></li>
           <li class="leaf"><a class="row" href="#gatefly"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Gate fly-through</span></a></li>
           <li class="leaf"><a class="row" href="#priorgpt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">PriorGPT</span></a></li>
+          <li class="leaf"><a class="row" href="#arena"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Agent Arena</span></a></li>
           <li class="leaf"><a class="row" href="#vecscope"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">vecscope</span></a></li>
           <li class="leaf"><a class="row" href="#bossbench"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">BossBench</span></a></li>
           <li class="leaf"><a class="row" href="#warship"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">WarShip</span></a></li>
@@ -800,6 +801,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">750 of 750 right where the answer is in that text; its 5 misses, all lines it should have called absent, are listed on the page. Runs on its own Blueprint graphs.</p>
         <ul class="tags"><li>Language model</li><li>Knowledge graph</li><li>Blueprint debugger</li></ul>
         <p class="links"><a class="go" href="priorgpt/">Ask it</a><a href="priorgpt/#scores">How it compares</a><a href="priorgpt/#how">How it works</a></p>
+      </div>
+    </article>
+    <article id="arena" class="card" data-node="Agent Arena">
+      <div class="fig"><b>875</b><span>Dungeon Dive score in 600 presses by a planner on the exact rules; the challenge&rsquo;s reference score is 902</span></div>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Live</span><span>Runs in the browser, needs WebGPU</span></p>
+        <h3><a href="arena/">Agent Arena</a></h3>
+        <p class="line">The small test games from Kaggle&rsquo;s Generalist Gaming Agent challenge, rebuilt rule for rule in WebGPU with plain graphics, so you can watch an agent play them live on an exact clock.</p>
+        <p class="more">Before a game goes in, its rules are checked step for step against the original: the line runner over 11,324 ticks, the dungeon over 261 presses in the real game down to floor 8, the space shooter frame for frame with the real game&rsquo;s clock and dice pinned. Each game has two agents: a ceiling that reads the rules, and the logic my Kaggle entry plays today, so the gap between them is on screen.</p>
+        <ul class="tags"><li>WebGPU</li><li>Game agents</li><li>Rule-exact ports</li></ul>
+        <p class="links"><a class="go" href="arena/">Watch it play</a></p>
       </div>
     </article>
     <article id="vecscope" class="card" data-node="vecscope">
