@@ -1,0 +1,390 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Arena</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Archivo:wght@500;700;800&display=swap">
+<style>
+/* Layout: a bench instrument. The game screen on the left, the readout column on the right; stacks on phones. */
+:root {
+  --bg: #eef0ec; --panel: #ffffff; --ink: #1b211d; --mute: #5d6a62; --rule: #cfd6cf;
+  --accent: #1f7a5a; --warn: #c2410c; --heal: #1d6fd6;
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121714; --panel: #1a211d; --ink: #e6ece7; --mute: #93a199; --rule: #2c3530;
+  --accent: #46c08f; --warn: #fb923c; --heal: #60a5fa; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121714; --panel: #1a211d; --ink: #e6ece7; --mute: #93a199; --rule: #2c3530;
+  --accent: #46c08f; --warn: #fb923c; --heal: #60a5fa; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--display); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; text-wrap: balance; }
+.lede { color: var(--mute); max-width: 68ch; margin: 0 0 22px; line-height: 1.5; }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+@media (max-width: 820px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.screen { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; min-width: 0; }
+canvas { display: block; width: 100%; max-width: 100%; border-radius: 3px; background: #000; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.tabs button, .ctl button { font: 600 13px var(--mono); padding: 7px 11px; border-radius: 4px; border: 1px solid var(--rule);
+  background: transparent; color: var(--ink); cursor: pointer; }
+.tabs button[aria-pressed="true"], .ctl button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.side { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; }
+.card h2 { font: 700 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); margin: 0 0 10px; }
+.big { font: 600 44px var(--mono); font-variant-numeric: tabular-nums; line-height: 1; }
+.row { display: flex; justify-content: space-between; font: 13px var(--mono); padding: 5px 0; border-top: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums; }
+.row:first-of-type { border-top: 0; }
+.row span:first-child { color: var(--mute); }
+.meter { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.meter i { display: block; height: 100%; background: var(--accent); width: 100%; }
+.ctl { display: flex; gap: 6px; flex-wrap: wrap; }
+.note { font-size: 13px; color: var(--mute); line-height: 1.5; margin: 0; }
+.err { color: var(--warn); font: 14px var(--mono); padding: 18px; }
+.home { margin: 0 0 14px; font: 600 13px var(--mono); }
+.home a { color: var(--accent); text-decoration: none; }
+.home a:hover, .home a:focus-visible { text-decoration: underline; }
+</style>
+
+<div class="wrap">
+  <p class="home"><a href="../">&larr; All projects</a></p>
+  <h1>Agent Arena</h1>
+  <p class="lede">The test games from Kaggle's Generalist Gaming Agent challenge, rebuilt rule for rule in WebGPU with plain graphics, so an agent can be watched and timed exactly. Before a game goes here, its rules are checked step for step against the original: Line Runner over 11,324 ticks, Dungeon Dive over 261 key presses in the real game down to floor 8, Space Bounty frame for frame against the real game with its clock and dice pinned.</p>
+
+  <div class="bench">
+    <div class="screen">
+      <div class="tabs" id="games" role="group" aria-label="Game"></div>
+      <canvas id="view" width="1024" height="1024" aria-label="Game screen"></canvas>
+      <div id="gpuerr" class="err" hidden></div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <h2>Score</h2>
+        <div class="big" id="score">0</div>
+        <div class="meter" aria-hidden="true"><i id="hpbar"></i></div>
+        <div id="stats" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Agent</h2>
+        <div class="ctl" role="group" aria-label="Agent" id="agents"></div>
+        <p class="note" id="agentnote" style="margin-top:10px"></p>
+        <div class="row" style="margin-top:8px"><span>Last key</span><span id="key">none</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Speed</h2>
+        <div class="ctl" role="group" aria-label="Playback speed">
+          <button id="s1" aria-pressed="true">1x</button>
+          <button id="s4" aria-pressed="false">4x</button>
+          <button id="s16" aria-pressed="false">16x</button>
+          <button id="restart" aria-pressed="false">Restart</button>
+        </div>
+        <p class="note" style="margin-top:10px" id="clocknote"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="offline_rules.js"></script>
+<script src="blarglike_rules.js"></script>
+<script src="blarglike_agents.js"></script>
+<script src="asteroid_rules.js"></script>
+<script src="asteroid_agents.js"></script>
+<script>
+'use strict';
+// ================= games =================
+// Each game: size (field px), newState(), agents {id: {label, note, fn}}, tick(state, fn) on a fixed 60 Hz clock,
+// scene(state) -> rects [x, y, w, h, r, g, b, a] in field px, readout(state) -> {score, meter, rows}.
+const C = {
+  field: [0.11, 0.13, 0.12, 1], grid: [0.16, 0.19, 0.17, 1], line: [0.55, 0.45, 0.95, 1], lineOn: [0.30, 0.85, 0.55, 1],
+  player: [0.93, 0.95, 0.92, 1], hp: [0.30, 0.85, 0.55, 1], hpLow: [0.98, 0.45, 0.25, 1], hurt: [0.98, 0.45, 0.25, 1],
+  square: [0.98, 0.60, 0.15, 1], potion: [0.35, 0.62, 1.0, 1], ghost: [0.93, 0.95, 0.92, 0.18],
+  wall: [0.20, 0.24, 0.30, 1], wallEdge: [0.26, 0.31, 0.39, 1], floor: [0.09, 0.11, 0.12, 1], exit: [0.98, 0.85, 0.30, 1],
+  bug: [0.95, 0.42, 0.62, 1], battery: [0.35, 0.62, 1.0, 1], eye: [0.09, 0.11, 0.12, 1]
+};
+
+// ---- Line Runner (Off Line's rules) ----
+const OL = window.OffLineRules;
+function olClone(g) {
+  const c = Object.create(OL.Game.prototype);
+  c.rng = new OL.Rng(g.rng.s);
+  c.speed = g.speed; c.px = g.px; c.py = g.py; c.health = g.health; c.score = g.score; c.t = g.t; c.over = g.over;
+  c.obs = g.obs.map(o => Object.assign({}, o)); c.pots = g.pots.map(p => Object.assign({}, p));
+  return c;
+}
+function olPlanner(g) {
+  const CH = 12, DEPTH = 10, WIDTH = 16;   // a chunk IS one decision (12 ticks), so the plan never assumes a key change it will not get
+  let beams = [{ g: olClone(g), first: null }];
+  for (let d = 0; d < DEPTH; d++) {
+    const next = [];
+    for (const b of beams) {
+      if (b.g.over) { next.push(b); continue; }
+      for (const dx of [-1, 0, 1]) { const c = olClone(b.g); for (let i = 0; i < CH; i++) c.step(dx); next.push({ g: c, first: b.first === null ? dx : b.first }); }
+    }
+    next.sort((a, b) => (Number(!b.g.over) - Number(!a.g.over)) || (Math.round(b.g.health) - Math.round(a.g.health)) || (b.g.score - a.g.score));
+    const seen = new Set(); beams = [];
+    for (const b of next) {
+      const k = b.g.px + ':' + Math.round(b.g.health * 10) + ':' + b.g.over;
+      if (seen.has(k)) continue; seen.add(k); beams.push(b);
+      if (beams.length >= WIDTH) break;
+    }
+  }
+  return beams[0].first === null ? 0 : beams[0].first;
+}
+const LINE = {
+  name: 'Line Runner', size: [OL.W, OL.H],
+  clock: '60 game ticks per second at 1x on a fixed clock, so timing is exact whatever the screen’s refresh rate. The agent decides every 12 ticks (0.2 s), the competition’s cadence.',
+  agents: {
+    plan: { label: 'Planner', fn: olPlanner, note: 'Searches 2 s ahead with the game’s own rules every 12 ticks: left, stay or right held for 12 ticks, the 16 best kept, ranked by health then score. It knows the rules, so it is the ceiling, not the Kaggle agent. Measured: 595 in 120 s.' },
+    kaggle: { label: 'Kaggle policy', fn: () => 0, note: 'What the Kaggle agent does on this game today: stays on the line and never steers. In the real harness this scores 82.' }
+  },
+  newState() { return { g: new OL.Game(), held: 0, best: 0, lives: 1, hurt: 0 }; },
+  tick(s, agent) {
+    if (s.g.over) { s.best = Math.max(s.best, Math.floor(s.g.score / 10)); s.lives++; s.g = new OL.Game(); s.held = 0; }
+    if (s.g.t % 12 === 0) { s.held = agent(s.g); s.key = s.held < 0 ? 'ArrowLeft' : s.held > 0 ? 'ArrowRight' : 'none'; }
+    const h0 = s.g.health; s.g.step(s.held);
+    s.hurt = s.g.health < h0 - 0.5 ? 6 : Math.max(0, s.hurt - 1);
+  },
+  scene(s) {
+    const g = s.g, r = [], rect = (x, y, w, h, c) => r.push([x, y, w, h, ...c]);
+    rect(0, 0, OL.W, OL.H, C.field);
+    for (let y = 0; y < OL.H; y += 64) rect(0, (y + g.t * g.speed * 0.5) % OL.H, OL.W, 1, C.grid);
+    rect(OL.LINE_X, 0, OL.LINE_W, OL.H, g.onLine() ? C.lineOn : C.line);
+    for (const p of g.pots) if (p.vis) rect(p.x, p.y, p.w, p.h, C.potion);
+    for (const o of g.obs) rect(o.x, o.y, o.w, o.h, C.square);
+    rect(g.px, g.py, OL.PW, OL.PW, s.hurt ? C.hurt : C.player);
+    const f = Math.max(0, g.health) / 32;
+    rect(g.px, g.py + OL.PW + 4, OL.PW, 4, C.ghost);
+    rect(g.px, g.py + OL.PW + 4, OL.PW * f, 4, f < 0.35 ? C.hpLow : C.hp);
+    return r;
+  },
+  readout(s) {
+    const g = s.g, sc = Math.floor(g.score / 10);
+    return { score: sc, meter: Math.max(0, g.health) / 32, rows: [
+      ['Health', Math.max(0, g.health).toFixed(1) + ' / 32'], ['Best this session', Math.max(s.best, sc)], ['Lives played', s.lives],
+      ['Game time', (g.t / 60).toFixed(1) + ' s'], ['Fall speed', g.speed.toFixed(2) + ' px/tick']] };
+  }
+};
+
+// ---- Dungeon Dive (Blarglike's rules) ----
+const BR = window.BlargRules, BA = window.BlargAgents, T = 32, DIVE_DATE = 20260101;   // the competition harness pins the date: Daily Run 20260101
+const DIVE = {
+  name: 'Dungeon Dive', size: [BR.W * T, BR.H * T],
+  clock: 'Turn based: the agent presses a key every 12 ticks (0.2 s), the competition’s cadence, and a step slides over 4 frames as in the original. The same daily dungeon as the competition (seed 20260101).',
+  agents: {
+    plan: { label: 'Planner', fn: (g, mem) => BA.planner(g), note: 'Searches 16 presses ahead with the game’s own rules and its random generator, so it knows where every butterfly will step: 48 lines kept, ranked by score (floor × nutrients), then battery, then nearness to the stairs. The ceiling, not the Kaggle agent. Measured: 875 in 600 presses; the reference score is 902.' },
+    kaggle: { label: 'Kaggle policy', fn: (g, mem) => BA.kaggle(g, mem), note: 'The Kaggle agent’s current logic (ledger G130): head for the nearest butterfly or battery it can afford, a chase capped at 12 moves a floor, else the stairs. In the real harness it scores 6.' }
+  },
+  newState() { return { g: new BR.Game(DIVE_DATE), mem: {}, best: 0, lives: 1, t: 0, prev: null, wait: 0, flash: 0 }; },
+  tick(s, agent) {
+    s.t++;
+    if (s.t % 12 !== 0) return;
+    const g = s.g;
+    if (!(g.health > 0)) {
+      if (++s.wait < 5) return;                          // a beat on the final board, then the brief's R
+      s.best = Math.max(s.best, g.score); s.lives++; g.restart(); s.mem = {}; s.wait = 0; s.key = 'r'; s.prev = null;
+      return;
+    }
+    const before = { px: g.px, py: g.py, floor: g.floor, en: g.enemies.map(e => [e.x, e.y]) };
+    const d = agent(g, s.mem);
+    if (d === 'restart') return;
+    const ev = g.step(d);
+    s.key = 'Arrow' + d[0].toUpperCase() + d.slice(1);
+    s.prev = before.floor === g.floor ? before : null; s.moveT = s.t;
+    s.flash = ev === 'catch' ? 8 : 0;
+    s.best = Math.max(s.best, g.score);
+  },
+  scene(s) {
+    const g = s.g, r = [], rect = (x, y, w, h, c) => r.push([x, y, w, h, ...c]);
+    const k = s.prev ? Math.min(1, (s.t - s.moveT) / 4) : 1, lerp = (a, b) => a + (b - a) * k;
+    rect(0, 0, BR.W * T, BR.H * T, C.floor);
+    for (let y = 0; y < BR.H; y++) for (let x = 0; x < BR.W; x++) {
+      const m = g.map[y][x];
+      if (m === '#') { rect(x * T, y * T, T, T, C.wall); rect(x * T, y * T, T, 3, C.wallEdge); }
+      else if (m === 'X') { rect(x * T + 6, y * T + 6, T - 12, T - 12, C.exit); rect(x * T + 11, y * T + 11, T - 22, T - 22, C.floor); }
+      if (g.ent[y][x] === 'A') { rect(x * T + 11, y * T + 6, 10, 20, C.battery); rect(x * T + 14, y * T + 3, 4, 3, C.battery); }
+    }
+    g.enemies.forEach((e, i) => {
+      const p = s.prev && s.prev.en[i] ? s.prev.en[i] : [e.x, e.y];
+      const x = lerp(p[0], e.x) * T, y = lerp(p[1], e.y) * T, flap = (s.t >> 3) & 1 ? 4 : 0;
+      rect(x + 6 - flap, y + 9, 9 + flap, 12, C.bug); rect(x + 17, y + 9, 9 + flap, 12, C.bug); rect(x + 14, y + 7, 4, 18, C.eye);
+    });
+    const px = (s.prev ? lerp(s.prev.px, g.px) : g.px) * T, py = (s.prev ? lerp(s.prev.py, g.py) : g.py) * T;
+    const dead = !(g.health > 0);
+    rect(px + 5, py + 5, T - 10, T - 10, dead ? C.hurt : s.flash > 0 ? C.bug : C.player);
+    rect(px + 10, py + 11, 4, 4, C.eye); rect(px + 18, py + 11, 4, 4, C.eye);
+    if (s.flash > 0) s.flash--;
+    return r;
+  },
+  readout(s) {
+    const g = s.g;
+    return { score: g.score, meter: Math.max(0, g.health) / g.healthMax, rows: [
+      ['Battery', Math.max(0, g.health) + ' / ' + g.healthMax], ['Floor', g.floor], ['Nutrients', g.nutrients],
+      ['Best this session', Math.max(s.best, g.score)], ['Runs played', s.lives], ['Key presses', g.moves]] };
+  }
+};
+
+// ---- Space Bounty (Asteroid Capitalist's rules) ----
+const AR = window.AsteroidRules, AA = window.AsteroidAgents;
+const SPACE = {
+  name: 'Space Bounty', size: [AR.VW, AR.VH],
+  clock: '60 game frames per second at 1x on a fixed clock, with the original\u2019s frame-counted delta. Same scripted level as the competition: timed waves, power-ups at fixed times, the boss at 245 s.',
+  agents: {
+    pilot: { label: 'Pilot', fn: g => AA.pilot(g), note: 'Reads every ship and bullet\u2019s exact position and velocity: aims with lead at the nearest enemy, holds fire, and each frame tries the 9 key combinations 0.5 s ahead with the ship\u2019s own acceleration and drag, keeping clear of bullets and hulls. The ceiling, not the Kaggle agent. Measured over three seeds: 6,320 to 6,360 in 300 s, at most one life lost; the reference score is 5,760.' },
+    kaggle: { label: 'Kaggle policy', fn: g => AA.kaggle(g), note: 'The Kaggle agent\u2019s shooter mode today: aim at the nearest enemy, fire held, steer away from it once it is closer than 216 px. Measured on these rules over three seeds: 1,160 to 1,180 before the eighth life goes at 78 s. In the real harness it scores 730.' }
+  },
+  newState() { const g = new AR.Game({ seed: (Math.random() * 1e9) | 0 }); for (let i = 0; i < 63; i++) g.frame(); g.play();
+    return { g, best: 0, runs: 1, wait: 0, t0: g.now }; },
+  tick(s, agent) {
+    const g = s.g;
+    if (!g.world) {                                          // the menu came back: a beat, then PLAY again
+      if (++s.wait < 60) { g.frame(); return; }
+      s.best = Math.max(s.best, g.score); s.runs++; s.wait = 0; g.play(); s.t0 = g.now; return;
+    }
+    agent(g); g.frame();
+    const k = g.input; s.key = [k.up && 'W', k.left && 'A', k.down && 'S', k.right && 'D'].filter(Boolean).join('') || 'none';
+    if (k.fire) s.key += ' + fire';
+  },
+  scene(s) {
+    const g = s.g, r = [], rect = (x, y, w, h, c, shape) => r.push([x, y, w, h, ...c, shape || 0]);
+    const disc = (x, y, rad, c) => rect(x - rad, y - rad, 2 * rad, 2 * rad, c, 1);
+    rect(0, 0, AR.VW, AR.VH, [0.05, 0.06, 0.09, 1]);
+    for (let i = 0; i < 60; i++) { const x = ((i * 397 + 13) % AR.VW - (g.now * 0.06 * (1 + i % 3)) % AR.VW + AR.VW) % AR.VW; rect(x, (i * 251) % AR.VH, 3, 3, [0.5, 0.55, 0.7, 0.6]); }
+    for (const e of g.entities) {
+      if (e.type === 'powerup') disc(e.x, e.y, 25, e.kind === 'shield' ? [0.55, 0.8, 1, 1] : [1, 0.8, 0.25, 1]);
+      else if (e.type === 'bullet') disc(e.x, e.y, e.owner === 'enemy' ? 7 : 5, e.owner === 'enemy' ? [1, 0.35, 0.35, 1] : [0.45, 1, 0.55, 1]);
+      else if (e.type === 'boss') { disc(e.x, e.y, 100, [0.75, 0.25, 0.3, 1]); disc(e.x - 30, e.y, 30, [0.95, 0.6, 0.4, 1]); }
+      else if (e.type === '') { disc(e.x, e.y, 35, e.kind === 'shooting' ? [0.95, 0.45, 0.2, 1] : [0.7, 0.7, 0.75, 1]); disc(e.x - 12, e.y, 12, [0.1, 0.1, 0.14, 1]); }
+    }
+    const p = g.player;
+    if (p && g.world && !p.waitingForRespawn) {
+      const blink = p.isInvulnerable() && Math.floor(g.now / 100) % 2;
+      if (!blink) { disc(p.x, p.y, 35, [0.4, 0.95, 0.6, 1]); const a = p.getAim(); disc(p.x + a.x * 26, p.y + a.y * 26, 10, [0.1, 0.2, 0.15, 1]); }
+      if (p.powerups.some(u => u.kind === 'shield' && u.isActive())) disc(p.x, p.y, 48, [0.55, 0.8, 1, 0.25]);
+      rect(p.crosshair.x - 12, p.crosshair.y - 1, 24, 2, [1, 1, 1, 0.8]); rect(p.crosshair.x - 1, p.crosshair.y - 12, 2, 24, [1, 1, 1, 0.8]);
+    }
+    return r;
+  },
+  readout(s) {
+    const g = s.g, p = g.player, lives = p ? p.getLives() : 0;
+    return { score: '$ ' + g.score.toLocaleString('en-US'), meter: lives / 8, rows: [
+      ['Lives', lives + ' / 8'], ['Level time', g.world ? ((g.now - s.t0) / 1000).toFixed(1) + ' s' : 'menu'],
+      ['Best this session', '$ ' + Math.max(s.best, g.score).toLocaleString('en-US')], ['Runs played', s.runs],
+      ['On screen', g.entities.length + ' objects']] };
+  }
+};
+
+const GAMES = { dive: DIVE, space: SPACE, line: LINE };
+
+// ================= WebGPU: one instanced pipeline of coloured rectangles in field pixels =================
+const SHADER = `
+struct U { size: vec2f, pad: vec2f };
+@group(0) @binding(0) var<uniform> u: U;
+struct I { @location(0) rect: vec4f, @location(1) col: vec4f, @location(2) shape: vec4f };
+struct O { @builtin(position) pos: vec4f, @location(0) col: vec4f, @location(1) uv: vec2f, @location(2) disc: f32 };
+@vertex fn vs(@builtin(vertex_index) v: u32, i: I) -> O {
+  let corner = vec2f(f32(v & 1u), f32((v >> 1u) & 1u));
+  let p = i.rect.xy + corner * i.rect.zw;
+  var o: O;
+  o.pos = vec4f(p.x / u.size.x * 2.0 - 1.0, 1.0 - p.y / u.size.y * 2.0, 0.0, 1.0);
+  o.col = i.col; o.uv = corner * 2.0 - 1.0; o.disc = i.shape.x;
+  return o;
+}
+@fragment fn fs(o: O) -> @location(0) vec4f {
+  if (o.disc > 0.5 && dot(o.uv, o.uv) > 1.0) { discard; }
+  return o.col;
+}`;
+const MAXR = 2048;
+async function initGPU() {
+  if (!navigator.gpu) throw new Error('This browser has no WebGPU. Open the page in a current Chrome, Edge or Safari 18+.');
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error('WebGPU is present but no graphics adapter was offered. Check that hardware acceleration is on.');
+  const device = await adapter.requestDevice();
+  const ctx = document.getElementById('view').getContext('webgpu');
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  ctx.configure({ device, format, alphaMode: 'opaque' });
+  const mod = device.createShaderModule({ code: SHADER });
+  const pipe = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: { module: mod, entryPoint: 'vs', buffers: [{ arrayStride: 48, stepMode: 'instance', attributes: [
+      { shaderLocation: 0, offset: 0, format: 'float32x4' }, { shaderLocation: 1, offset: 16, format: 'float32x4' },
+      { shaderLocation: 2, offset: 32, format: 'float32x4' }] }] },
+    fragment: { module: mod, entryPoint: 'fs', targets: [{ format, blend: {
+      color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } } }] },
+    primitive: { topology: 'triangle-strip' }
+  });
+  const ubuf = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const ibuf = device.createBuffer({ size: MAXR * 48, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+  const bind = device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: ubuf } }] });
+  const data = new Float32Array(MAXR * 12);
+  return function draw(size, rects) {
+    device.queue.writeBuffer(ubuf, 0, new Float32Array([size[0], size[1], 0, 0]));
+    const n = Math.min(rects.length, MAXR);
+    data.fill(0, 0, n * 12);
+    for (let i = 0; i < n; i++) data.set(rects[i], i * 12);          // [x, y, w, h, r, g, b, a, shape]
+    device.queue.writeBuffer(ibuf, 0, data, 0, n * 12);
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(),
+      clearValue: { r: 0, g: 0, b: 0, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+    pass.setPipeline(pipe); pass.setBindGroup(0, bind); pass.setVertexBuffer(0, ibuf); pass.draw(4, n);
+    pass.end(); device.queue.submit([enc.finish()]);
+  };
+}
+
+// ================= shell: fixed 60 Hz clock, game and agent pickers =================
+let game = 'dive', agent = 'plan', speed = 1, state = null, draw = null;
+const TICK = 1000 / 60;
+let acc = 0, last = performance.now();
+const $ = id => document.getElementById(id);
+function press(container, id) { for (const b of $(container).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.id === id)); }
+function setAgent(aid) {
+  agent = aid; press('agents', 'a-' + aid);
+  $('agentnote').textContent = GAMES[game].agents[aid].note;
+  state = GAMES[game].newState();
+}
+function setGame(id) {
+  game = id; const G = GAMES[id];
+  press('games', 'g-' + id);
+  const cv = $('view'), scale = 1024 / Math.max(...G.size);
+  cv.width = Math.round(G.size[0] * scale); cv.height = Math.round(G.size[1] * scale);
+  cv.style.aspectRatio = G.size[0] + ' / ' + G.size[1];
+  $('agents').innerHTML = '';
+  for (const [aid, a] of Object.entries(G.agents)) {
+    const b = document.createElement('button'); b.id = 'a-' + aid; b.textContent = a.label; b.onclick = () => setAgent(aid);
+    $('agents').appendChild(b);
+  }
+  $('clocknote').textContent = G.clock;
+  setAgent(G.agents[agent] ? agent : Object.keys(G.agents)[0]);
+}
+for (const [id, G] of Object.entries(GAMES)) {
+  const b = document.createElement('button'); b.id = 'g-' + id; b.textContent = G.name; b.onclick = () => setGame(id);
+  $('games').appendChild(b);
+}
+for (const [id, v] of [['s1', 1], ['s4', 4], ['s16', 16]]) {
+  $(id).onclick = () => { speed = v; for (const k of ['s1', 's4', 's16']) $(k).setAttribute('aria-pressed', String(k === id)); };
+}
+$('restart').onclick = () => { state = GAMES[game].newState(); };
+
+function frame(now) {
+  const G = GAMES[game], fn = G.agents[agent].fn;
+  acc += Math.min(250, now - last) * speed; last = now;
+  const t0 = performance.now(); let n = 0;
+  while (acc >= TICK && n < 1000 && performance.now() - t0 < 40) { G.tick(state, fn); acc -= TICK; n++; }   // a slow planner lowers the speed, never the rules
+  if (acc > 250) acc = 250;
+  if (draw) draw(G.size, G.scene(state));
+  const ro = G.readout(state);
+  $('score').textContent = ro.score;
+  $('hpbar').style.width = (Math.max(0, Math.min(1, ro.meter)) * 100).toFixed(1) + '%';
+  $('stats').innerHTML = ro.rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><span>' + v + '</span></div>').join('');
+  $('key').textContent = state.key || 'none';
+  requestAnimationFrame(frame);
+}
+setGame('dive');
+initGPU().then(d => { draw = d; }).catch(e => { const el = $('gpuerr'); el.textContent = e.message; el.hidden = false; $('view').hidden = true; });
+requestAnimationFrame(frame);
+</script>
