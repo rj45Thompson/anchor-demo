@@ -52,7 +52,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <div class="wrap">
   <p class="home"><a href="../">&larr; All projects</a></p>
   <h1>Agent Arena</h1>
-  <p class="lede">The test games from Kaggle's Generalist Gaming Agent challenge, rebuilt rule for rule in WebGPU with plain graphics, so an agent can be watched and timed exactly. Before a game goes here, its rules are checked step for step against the original: Line Runner over 11,324 ticks, Dungeon Dive over 261 key presses in the real game down to floor 8, Space Bounty frame for frame against the real game with its clock and dice pinned.</p>
+  <p class="lede">The test games from Kaggle's Generalist Gaming Agent challenge, rebuilt rule for rule in WebGPU with plain graphics, so an agent can be watched and timed exactly. Before a game goes here, its rules are checked step for step against the original: Line Runner over 11,324 ticks, Dungeon Dive over 261 key presses in the real game down to floor 8, Space Bounty frame for frame against the real game with its clock and dice pinned, Cave Defence over 9,386 frames against a build of the original&rsquo;s own source.</p>
 
   <div class="bench">
     <div class="screen">
@@ -95,6 +95,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <script src="blarglike_agents.js"></script>
 <script src="asteroid_rules.js"></script>
 <script src="asteroid_agents.js"></script>
+<script src="go_rand_cooked.js"></script>
+<script src="cavebots_rules.js"></script>
+<script src="cavebots_agents.js"></script>
 <script>
 'use strict';
 // ================= games =================
@@ -279,7 +282,73 @@ const SPACE = {
   }
 };
 
-const GAMES = { dive: DIVE, space: SPACE, line: LINE };
+// ---- Cave Defence (Cavebots' rules) ----
+const CR = window.CavebotsRules, CA = window.CavebotsAgents;
+const LOOT_COL = (() => { const L = CR.LOOT, c = {};
+  c[L.none] = [0.32, 0.3, 0.28, 1]; c[L.extraStones] = [0.5, 0.46, 0.4, 1]; c[L.easyDig] = [0.42, 0.36, 0.26, 1];
+  c[L.iron] = [0.55, 0.42, 0.36, 1]; c[L.largeIron] = [0.7, 0.45, 0.35, 1]; c[L.flat] = [0.4, 0.45, 0.52, 1];
+  for (const k of ['botHarvester', 'botVanguard', 'botPatrol', 'botRepair', 'botTitan', 'botGenerator']) c[L[k]] = [0.35, 0.6, 0.5, 1];
+  return c; })();
+const UNIT_COL = { Core: [0.95, 0.95, 0.85, 1], Harvester: [0.5, 0.85, 1, 1], Patrol: [0.4, 0.95, 0.6, 1], Vanguard: [0.3, 0.8, 0.95, 1],
+  Titan: [0.9, 0.9, 0.4, 1], 'Mobile generator': [0.95, 0.8, 0.3, 1], Repair: [0.7, 0.9, 0.7, 1], Generator: [1, 0.85, 0.3, 1],
+  Barricade: [0.6, 0.6, 0.65, 1], Turret: [0.95, 0.4, 0.5, 1], Smelter: [0.9, 0.55, 0.3, 1], Factory: [0.6, 0.7, 0.95, 1],
+  'Mutant base': [0.75, 0.2, 0.35, 1], 'Mutant warrior': [0.85, 0.35, 0.4, 1], 'Mutant hunter': [0.9, 0.5, 0.3, 1],
+  'Mutant gunner': [0.95, 0.3, 0.2, 1], 'Mutant warlord': [0.7, 0.2, 0.6, 1], Monster: [0.55, 0.25, 0.25, 1] };
+const DEFENCE = {
+  name: 'Cave Defence', size: [1920, 1024],
+  clock: '60 game frames per second at 1x on a fixed clock (the original advances by wall time; the check replays its own frame times). The whole cave is shown; the outline is the game camera’s 960 × 540 view, which is where clicks land.',
+  agents: {
+    builder: { label: 'Builder', fn: (B, mem) => CA.builder(B, mem), note: 'A scripted player that reads the cave from the rules: digs the best revealed loot near the core (bots, iron, building spots), builds generators then barricades, factories or turrets on flat spots, and orders harvesters then fighters from factories, panning the camera to reach what it clicks. Measured: 599 of 600 seconds survived on two of three seeds, 463 on the third.' },
+    kaggle: { label: 'Kaggle policy', fn: (B, mem) => CA.kaggle(B, mem), note: 'Stands in for what the Kaggle agent does here today: its generic policy clicks screen points and never reads the cave, so it digs nothing. Measured: 117 to 121 seconds, the same as doing nothing; the core dies at about 120 s.' }
+  },
+  newState() { return { B: new CR.Battle({ seed: (Math.random() * 1e9) | 0, difficulty: 0 }), mem: {}, best: 0, runs: 1, wait: 0 }; },
+  tick(s, agent) {
+    const B = s.B;
+    if (B.over) {
+      if (++s.wait < 180) return;
+      s.best = Math.max(s.best, B.score()); s.runs++; s.wait = 0; s.B = new CR.Battle({ seed: (Math.random() * 1e9) | 0, difficulty: 0 }); s.mem = {}; return;
+    }
+    if (B.time >= 600) { B.over = B.over || { victory: false, time: B.time, survived: true }; return; }
+    const inp = agent(B, s.mem);
+    s.key = inp.dig ? 'left click (dig)' : inp.send ? 'right click (move)' : inp.build && inp.build.some(Boolean) ? 'QWER'[inp.build.indexOf(true)] : inp.pan && (inp.pan.l || inp.pan.r || inp.pan.u || inp.pan.d) ? 'pan' : s.key || 'none';
+    B.update(1 / 60, inp);
+  },
+  scene(s) {
+    const B = s.B, r = [], rect = (x, y, w, h, c, shape) => r.push([x, y, w, h, ...c, shape || 0]);
+    const disc = (x, y, rad, c) => rect(x - rad, y - rad, 2 * rad, 2 * rad, c, 1);
+    rect(0, 0, 1920, 1024, [0.09, 0.08, 0.07, 1]);
+    rect(1280, 0, 640, 1024, [0.1, 0.16, 0.1, 1]);
+    for (let y = 0; y < CR.NUM_V; y++) for (let x = 0; x < CR.NUM_H; x++) {
+      const t = B.grid.tiles[y * B.grid.cols + x];
+      if (t === CR.TILE.FLAT) rect(x * 32 + 1, y * 32 + 1, 30, 30, [0.24, 0.28, 0.34, 1]);
+    }
+    for (const m of B.mountains.values()) {
+      if (m.disposed) continue;
+      const c = m.loot === CR.LOOT.unknown ? (m.outer ? [0.2, 0.17, 0.13, 1] : [0.16, 0.15, 0.14, 1]) : LOOT_COL[m.loot];
+      rect(m.pos.x - 15, m.pos.y - 15, 30, 30, c);
+    }
+    for (const n of B.resourceNodes) disc(n.pos.x, n.pos.y, 6 + Math.min(8, n.amount / 3), [0.75, 0.55, 0.45, 1]);
+    for (const u of B.creeps.concat(B.playerUnits)) {
+      const big = u.stats.building ? 14 : u.stats.tiny ? 6 : 10;
+      const c = UNIT_COL[u.stats.name] || [1, 1, 1, 1];
+      if (u.stats.building) rect(u.pos.x - big, u.pos.y - big, 2 * big, 2 * big, c); else disc(u.pos.x, u.pos.y, big, c);
+      if (u.health < u.stats.maxHealth) rect(u.pos.x - big, u.pos.y - big - 5, 2 * big * u.health / u.stats.maxHealth, 3, [0.4, 0.95, 0.5, 1]);
+    }
+    for (const o of B.objects) if (o.kind === 'projectile' && !o.disposed && o.fireDelay <= 0) disc(o.pos.x, o.pos.y, 3, [1, 0.95, 0.6, 1]);
+    const c = B.camera.offset, edge = [1, 1, 1, 0.5];
+    rect(c.x, c.y, 960, 2, edge); rect(c.x, c.y + 538, 960, 2, edge); rect(c.x, c.y, 2, 540, edge); rect(c.x + 958, c.y, 2, 540, edge);
+    return r;
+  },
+  readout(s) {
+    const B = s.B, mine = B.playerUnits.filter(u => !u.stats.building).length, blds = B.playerUnits.filter(u => u.stats.building).length;
+    return { score: B.score() + ' s', meter: B.core ? B.core.health / 100 : 0, rows: [
+      ['Core', B.core ? Math.round(B.core.health) + ' / 100' : 'destroyed'], ['Energy', B.energy.toFixed(1) + ' (' + (B.energyRegen() >= 0 ? '+' : '') + B.energyRegen().toFixed(1) + ' / 10 s)'],
+      ['Iron / stone', B.iron + ' / ' + B.stones], ['Bots / buildings', mine + ' / ' + blds], ['Mutants', B.creeps.length],
+      ['Digs', B.results.digs], ['Best this session', Math.max(s.best, B.score()) + ' s'], ['Battles', s.runs]] };
+  }
+};
+
+const GAMES = { dive: DIVE, space: SPACE, defence: DEFENCE, line: LINE };
 
 // ================= WebGPU: one instanced pipeline of coloured rectangles in field pixels =================
 const SHADER = `
@@ -299,7 +368,7 @@ struct O { @builtin(position) pos: vec4f, @location(0) col: vec4f, @location(1) 
   if (o.disc > 0.5 && dot(o.uv, o.uv) > 1.0) { discard; }
   return o.col;
 }`;
-const MAXR = 2048;
+const MAXR = 4096;
 async function initGPU() {
   if (!navigator.gpu) throw new Error('This browser has no WebGPU. Open the page in a current Chrome, Edge or Safari 18+.');
   const adapter = await navigator.gpu.requestAdapter();
