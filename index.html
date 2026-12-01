@@ -30,8 +30,8 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","tidewall","shatterbelt","breakout","bpgames",
-             "research","engine","gatefly","arena","vecscope","priorgpt","bossbench","warship","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
+  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","tidewall","shatterbelt","breakout","bpgames",
+             "research","engine","gatefly","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
   function route(){
@@ -374,6 +374,7 @@ h3 a:hover{color:var(--accent)}
       <li class="leaf top"><div class="rowwrap"><span class="sp"></span><a class="row" href="#top"><span class="g ring" style="--c:#F4F2EC"></span><span class="l">Start here</span></a></div></li>
       <li class="gr best"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Highlights"><span>&#9656;</span></button><span class="row"><span class="g star" style="--c:var(--accent)"></span><span class="l">Highlights</span></span></div>
         <ul>
+          <li class="leaf also"><a class="row" href="#proof"><span class="g star" style="--c:var(--accent)"></span><span class="l">Proof of work</span></a></li>
           <li class="leaf also"><a class="row" href="#u2ue-kit"><span class="g dot" style="--c:var(--c-u2ue)"></span><span class="l">u2ue: Unity to Unreal</span></a></li>
           <li class="leaf also"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
           <li class="leaf also"><a class="row" href="#blueprint"><span class="g dot" style="--c:var(--c-u2ue)"></span><span class="l">Blueprint View</span></a></li>
@@ -479,6 +480,17 @@ h3 a:hover{color:var(--accent)}
     <p class="gsub">A toolkit that ports a Unity game to Unreal Engine 5 and proves it is still the same game. The toolkit's code is private; its whole manual is public, every chapter listed below.</p>
   </header>
   <div class="cards">
+    <article id="proof" class="card lead" data-node="Proof of work">
+      <a class="shot" href="proof/" tabindex="-1" aria-hidden="true"><img src="thumbs/proof.svg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Start here</span><span>Runs in the browser</span></p>
+        <h3><a href="proof/">Proof of work</a></h3>
+        <p class="line">Thirty years of shipped software, laid out as the thing a job advert asks for next to the link that proves it.</p>
+        <p class="more">Hiring for deep C++ and engine internals, WebGPU, low-latency multiplayer, audio and DSP, LLM evaluation, or someone who can show their testing? Each one has two or three pieces of evidence under it, and every piece is a live page you can open and use, not a screenshot. There is a five-minute path at the top for anyone who only has five minutes, and the shipped titles with a name on the box are at the bottom.</p>
+        <ul class="tags"><li>For hiring</li><li>Every claim is a link</li><li>Nothing to install</li></ul>
+        <p class="links"><a class="go" href="proof/">Open proof of work</a><a href="games/RJ_Thompson_Resume.pdf">Resume (PDF)</a></p>
+      </div>
+    </article>
     <article id="u2ue-kit" class="card lead" data-node="u2ue: Unity to Unreal">
       <a class="art" href="u2ue/" tabindex="-1" aria-hidden="true">
         <svg viewBox="0 0 440 330" role="img" aria-label="Unity and Unreal Engine 5 both run one engine-free model of the game's rules; effects, scenes, UI and materials are converted from Unity to Unreal and checked against Unity.">

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-label="A grid of live work samples, each one a link">
+<defs>
+  <radialGradient id="pg" cx="50%" cy="8%" r="90%"><stop offset="0" stop-color="#16222E"/><stop offset="1" stop-color="#0B1219"/></radialGradient>
+  <filter id="pgl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="640" height="400" fill="url(#pg)"/>
+<text x="40" y="66" font-family="'Space Grotesk',system-ui,sans-serif" font-size="30" font-weight="700" fill="#F4F2EC">Thirty years.</text>
+<text x="40" y="104" font-family="'Space Grotesk',system-ui,sans-serif" font-size="30" font-weight="700" fill="#F08A3C" filter="url(#pgl)">It runs in your browser.</text>
+<g font-family="'IBM Plex Sans',system-ui,sans-serif" font-size="13" fill="#C9D3DC">
+  <g><rect x="40" y="140" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="40" y="140" width="3" height="74" rx="1.5" fill="#F08A3C"/><text x="56" y="168" fill="#F4F2EC" font-weight="600">u2ue</text><text x="56" y="190" font-size="12">Unity to Unreal 5</text></g>
+  <g><rect x="235" y="140" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="235" y="140" width="3" height="74" rx="1.5" fill="#47D1A0"/><text x="251" y="168" fill="#F4F2EC" font-weight="600">Tidewall</text><text x="251" y="190" font-size="12">WebGPU, couch co-op</text></g>
+  <g><rect x="430" y="140" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="430" y="140" width="3" height="74" rx="1.5" fill="#7FB2E5"/><text x="446" y="168" fill="#F4F2EC" font-weight="600">BossBench</text><text x="446" y="190" font-size="12">CC0 benchmark</text></g>
+  <g><rect x="40" y="232" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="40" y="232" width="3" height="74" rx="1.5" fill="#F7C873"/><text x="56" y="260" fill="#F4F2EC" font-weight="600">PhonePad</text><text x="56" y="282" font-size="12">1 ms direct link</text></g>
+  <g><rect x="235" y="232" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="235" y="232" width="3" height="74" rx="1.5" fill="#C3A8F5"/><text x="251" y="260" fill="#F4F2EC" font-weight="600">Duet Night</text><text x="251" y="282" font-size="12">Live pitch, two mics</text></g>
+  <g><rect x="430" y="232" width="170" height="74" rx="10" fill="#121C26" stroke="#2E4052"/><rect x="430" y="232" width="3" height="74" rx="1.5" fill="#47D1A0"/><text x="446" y="260" fill="#F4F2EC" font-weight="600">Star Fighter</text><text x="446" y="282" font-size="12">3D, game AI</text></g>
+</g>
+<text x="40" y="350" font-family="'JetBrains Mono',monospace" font-size="13" fill="#A9B7C4">every claim here is a link that runs</text>
+</svg>
