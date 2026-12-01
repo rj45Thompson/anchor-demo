@@ -12,7 +12,8 @@
 // three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it
 // does not, so the band is drawn by the same API as the highway under it.
 import * as THREE from "three/webgpu";
-import { abs, dot, normalView, positionView, pow, uniform, uv, vec4 } from "three/tsl";
+import { abs, dot, normalView, pass, positionView, pow, uniform, uv, vec4 } from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
 
@@ -120,6 +121,71 @@ async function startRenderer(canvas, forceWebGL) {
   return renderer;
 }
 
+// A stable pseudo-random number, so the crowd stands in the same place every run.
+function rand(n) {
+  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+export const CROWD = { perSide: 70, xFrom: 7.5, xTo: 19, zFrom: -16.5, zTo: -10.5 };
+
+function buildCrowd(scene) {
+  const n = CROWD.perSide * 2;
+  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.75, 3, 8),
+    new THREE.MeshStandardMaterial({ color: 0x0d0f1c, roughness: 0.85, metalness: 0.1 }), n);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x14162a, roughness: 0.8 }), n);
+  const lights = [];
+  const people = [];
+  for (let i = 0; i < n; i++) {
+    const side = i < CROWD.perSide ? -1 : 1;
+    const x = side * (CROWD.xFrom + rand(i) * (CROWD.xTo - CROWD.xFrom));
+    const z = CROWD.zFrom + rand(i + 500) * (CROWD.zTo - CROWD.zFrom);
+    const scale = 0.85 + rand(i + 900) * 0.3;
+    people.push({ x, z, scale, phase: rand(i + 1300) * 0.25, lighter: rand(i + 1700) < 0.22 });
+    if (people[i].lighter) { people[i].k = lights.length; lights.push(i); }
+  }
+  const flame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4),
+    addOnly(new THREE.MeshBasicMaterial({ color: 0xffc070 }), false), Math.max(1, lights.length));
+  flame.count = lights.length;
+  for (const m of [body, head, flame]) { m.frustumCulled = false; scene.add(m); }
+  const mat = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const one = new THREE.Vector3();
+  const at = new THREE.Vector3();
+  return {
+    people,
+    update(now, bpm, hype) {
+      const beat = 60 / bpm;
+      lights.forEach((i, k) => {
+        const p = people[i];
+        const sway = Math.sin(now * 1.3 + i) * 0.25;
+        at.set(p.x + sway, 2.25 * p.scale + 0.25, p.z);
+        mat.compose(at, q, one.setScalar(0.8 + 0.4 * Math.abs(Math.sin(now * 9 + i))));
+        flame.setMatrixAt(k, mat);
+      });
+      people.forEach((p, i) => {
+        const phase = ((now / beat + p.phase) % 1 + 1) % 1;
+        const jump = Math.pow(Math.sin(phase * Math.PI), 2) * (0.04 + 0.32 * hype) * p.scale;
+        at.set(p.x, 0.55 * p.scale + jump, p.z);
+        mat.compose(at, q, one.setScalar(p.scale));
+        body.setMatrixAt(i, mat);
+        at.y = 1.23 * p.scale + jump;
+        mat.compose(at, q, one.setScalar(p.scale));
+        head.setMatrixAt(i, mat);
+        if (p.lighter) {
+          flame.getMatrixAt(p.k, mat);
+          mat.elements[13] += jump;
+          flame.setMatrixAt(p.k, mat);
+        }
+      });
+      body.instanceMatrix.needsUpdate = true;
+      head.instanceMatrix.needsUpdate = true;
+      flame.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 export async function createStage(canvas, { bpm, forceWebGL = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
   const backendName = renderer.backend && renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2";
@@ -221,6 +287,26 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null };
   }
 
+  // The crowd: dark figures packed in front of the two side stages, well clear of the
+  // road and the singer, bouncing on the beat. They jump higher as the band's combo
+  // climbs, and some hold up a lighter that the bloom turns into a point of light.
+  const crowd = buildCrowd(scene);
+
+  // Bloom: the stage lights and the band's neon bleed light into the air around them.
+  // Only the colour is bloomed; alpha stays the models' own, so the glow is ADDED over
+  // the highway (lights write no alpha, rule two above) and never paints over it.
+  let post = null;
+  try {
+    post = new THREE.PostProcessing(renderer);
+    const scenePass = pass(scene, camera);
+    const color = scenePass.getTextureNode("output");
+    const glow = bloom(color, 0.45, 0.35, 0.5);
+    post.outputNode = vec4(color.rgb.add(glow.rgb), color.a);
+  } catch (e) {
+    console.warn("band bloom is off:", e);
+    post = null;
+  }
+
   const state = { cast: null, unplaced: [], bpm, drawnAt: null };
 
   function place(w, h, cam) {
@@ -272,7 +358,10 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
         m.beam.material.userData.strength.value = level * 0.32;
         m.pool.material.color.setRGB(r * level, g * level, b * level);
       }
-      renderer.render(scene, camera);
+      let hype = 0;
+      if (play) for (const seat of play.seats.values()) hype = Math.max(hype, Math.min(1, seat.combo / 40), seat.starUntil > now ? 1 : 0);
+      crowd.update(now, state.bpm, hype);
+      if (post) post.render(); else renderer.render(scene, camera);
     },
     // What the last frame drew, for the browser test: draw calls and triangles from
     // three.js itself, and each character's clip time, light and seat.

@@ -11,7 +11,7 @@ import {
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "../karaoke/js/pitch.js";
-import { Scene, build, camera } from "./js/scene.js";
+import { Scene, build, camera, cameraFeel } from "./js/scene.js";
 import { viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
@@ -32,7 +32,7 @@ const els = {
   qr: $("qr"), code: $("code"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
-  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"),
+  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -256,7 +256,10 @@ function frame() {
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
     effects: app.effects, vocalState: app.vocalState, seat: lead,
   });
-  const cam = camera(app.song, Math.max(0, t), { starLit });
+  // Only the lead seat's hits move the camera: four players would shake it constantly.
+  const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
+  const cam = camera(app.song, Math.max(0, t), { starLit, ...feel });
+  document.body.classList.toggle("starlit", starLit);
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
   if (app.stage) {
     app.stage.draw(t, app.play, cam, w, h);
@@ -289,13 +292,41 @@ function leadSeatId() {
   return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
 }
 
+// The big words over the highway: a streak, a new multiplier, star power, a lost
+// streak. One at a time; a newer one replaces what is showing.
+const STREAKS = [25, 50, 100, 150, 200, 300, 400, 500];
+function callout(text, kind = "") {
+  const el = els.callout;
+  el.textContent = text;
+  el.className = `callout ${kind}`;
+  void el.offsetWidth;          // restart the animation
+  el.classList.add("go");
+}
+
 function handle(ev, t) {
+  const lead = ev.seat === leadSeatId();
   for (const lane of ev.pressed) {
+    const seat = app.play.seats.get(ev.seat);
+    const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
-    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss" });
+    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead });
+    if (!before || !lead) continue;
+    if (r.verdict) {
+      if (r.multiplier > before.mult) {
+        app.effects.push({ lane: 0, at: t, kind: "level" });
+        callout(`${r.multiplier}x multiplier`, "level");
+      } else if (STREAKS.includes(r.combo)) {
+        callout(`${r.combo} note streak!`, "streak");
+      }
+    } else if (before.combo >= 20) {
+      callout("streak lost", "lost");
+    }
   }
   for (const lane of ev.released) release(app.play, ev.seat, lane, t);
-  if (ev.star) activateStar(app.play, ev.seat, t);
+  if (ev.star && activateStar(app.play, ev.seat, t).started) {
+    app.effects.push({ lane: 0, at: t, kind: "star" });
+    callout("Star power!", "star");
+  }
 }
 
 // ---------------------------------------------------------------- start and stop

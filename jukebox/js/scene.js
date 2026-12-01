@@ -216,25 +216,71 @@ export function addGems(scene, song, gems, now, settled, { starLit = false } = {
   return view.length;
 }
 
-// Flashes: a hit blooms at the hit line, a miss shows a dull bar. `effects` is a list
-// of { lane, at, kind } the game appends to and trims.
-export function addEffects(scene, song, effects, now, { life = 0.32 } = {}) {
+// Flashes: a hit blooms at the hit line, throws sparks and a ring; a miss shows a dull
+// bar. `level` (the multiplier went up) sweeps a bar across the hit line, and `star`
+// (star power spent) sends a gold wave down the road. `effects` is a list of
+// { lane, at, kind } the game appends to and trims. Spark paths are a hash of the
+// effect, so a hit looks the same every time and in both backends.
+export const SPARKS = 14;
+export function addEffects(scene, song, effects, now, { life = 0.32, sparkLife = 0.55 } = {}) {
   let drawn = 0;
+  const halfW = (song.lanes * LANE_WIDTH) / 2;
   for (const e of effects) {
     const age = now - e.at;
-    if (age < 0 || age > life) continue;
-    const k = 1 - age / life;
-    const x = laneX(e.lane, song.lanes);
-    if (e.kind === "miss") {
-      scene.faceQuad(x, 0.3, 0.06, 0.5, 0.06, 0.6, 0.12, 0.16, 1.6 * k, STYLE.bar);
+    const span = e.kind === "hit" ? sparkLife : e.kind === "star" ? 0.9 : e.kind === "level" ? 0.6 : life;
+    if (age < 0 || age > span) continue;
+    const k = Math.max(0, 1 - age / life);
+    if (e.kind === "level") {
+      const f = 1 - age / span;
+      scene.faceQuad(0, 0.3, 0.08, halfW * (0.4 + (age / span) * 0.9), 0.05 + 0.1 * f, 0.55, 0.9, 1.0, 3.4 * f * f, STYLE.bar);
+    } else if (e.kind === "star") {
+      const f = 1 - age / span;
+      scene.floorQuad(0, -age * 38, halfW + 0.3, 0.35 + age * 2, 1.0, 0.82, 0.3, 3.2 * f, STYLE.bar, HIT_Y + 0.02);
+      scene.faceQuad(0, 0.3, 0.08, halfW * 1.1, 0.3 * f, 1.0, 0.86, 0.35, 2.6 * f * f, STYLE.glow);
     } else {
-      const grow = 0.45 + (1 - k) * 0.85;
-      const c = LANE_COLORS[e.lane % LANE_COLORS.length];
-      scene.faceQuad(x, 0.3, 0.06, grow, grow, c[0], c[1], c[2], 3.5 * k * k, STYLE.glow);
+      const x = laneX(e.lane, song.lanes);
+      if (e.kind === "miss") {
+        if (age <= life) scene.faceQuad(x, 0.3, 0.06, 0.5, 0.06, 0.6, 0.12, 0.16, 1.6 * k, STYLE.bar);
+      } else {
+        const c = LANE_COLORS[e.lane % LANE_COLORS.length];
+        if (age <= life) {
+          const grow = 0.45 + (1 - k) * 0.85;
+          scene.faceQuad(x, 0.3, 0.06, grow, grow, c[0], c[1], c[2], 3.5 * k * k, STYLE.glow);
+          const ring = 0.42 + (1 - k) * 0.9;
+          scene.faceQuad(x, 0.3, 0.07, ring, ring, Math.min(1, c[0] + 0.4), Math.min(1, c[1] + 0.4), Math.min(1, c[2] + 0.4), 2.2 * k, STYLE.ring);
+        }
+        const f = 1 - age / sparkLife;
+        for (let i = 0; i < SPARKS; i++) {
+          const seed = e.at * 97.13 + e.lane * 13.7 + i * 5.31;
+          const ang = Math.PI * (0.12 + 0.76 * hash(seed));
+          const speed = 2.0 + hash(seed + 1) * 2.8;
+          const y = 0.3 + Math.sin(ang) * speed * age - 5.5 * age * age;
+          if (y < HIT_Y) continue;
+          const sx = x + Math.cos(ang) * speed * age;
+          const sz = 0.1 + (hash(seed + 2) - 0.5) * 1.2 * age;
+          const size = 0.03 + 0.075 * f;
+          const w = 0.55 + 0.45 * f;            // white-hot first, then the lane colour
+          scene.faceQuad(sx, y, sz, size, size, c[0] * (1 - w) + w, c[1] * (1 - w) + w, c[2] * (1 - w) + w, 3.2 * f, STYLE.glow);
+        }
+      }
     }
     drawn += 1;
   }
   return drawn;
+}
+
+// How hard the camera reacts to the latest hit and miss: { kick, shake }, each 0..1
+// and gone in a fraction of a second.
+export function cameraFeel(effects, now) {
+  let kick = 0, shake = 0;
+  for (const e of effects) {
+    const age = now - e.at;
+    if (age < 0 || age > 0.5) continue;
+    if (e.kind === "hit") kick = Math.max(kick, Math.exp(-age * 16));
+    else if (e.kind === "miss") shake = Math.max(shake, Math.exp(-age * 9));
+    else if (e.kind === "level" || e.kind === "star") kick = Math.max(kick, 1.6 * Math.exp(-age * 7));
+  }
+  return { kick, shake };
 }
 
 // The singer's ribbon: the vocal line ahead, drawn above the highway, with a marker
@@ -304,15 +350,20 @@ export function build(scene, state) {
 }
 
 // Where the camera sits. It eases back and lifts a little under star power, which is
-// the cheapest way to make the music feel like it has opened up.
-export function camera(song, now, { starLit = false } = {}) {
+// the cheapest way to make the music feel like it has opened up. It also breathes with
+// the beat, punches in on a hit (`kick`) and shudders on a miss (`shake`), from
+// cameraFeel(); the band canvas uses the same camera, so the stage moves with it.
+export function camera(song, now, { starLit = false, kick = 0, shake = 0 } = {}) {
   const lift = starLit ? 0.55 : 0;
   const sway = Math.sin(now * 0.7) * 0.12;
+  const beat = beatSeconds(song);
+  const pulse = beat > 0 ? Math.exp(-((((now % beat) + beat) % beat) / beat) * 7) : 0;
+  const sx = shake * 0.07 * Math.sin(now * 93.1), sy = shake * 0.05 * Math.cos(now * 71.7);
   return {
-    eye: [sway, 2.55 + lift, 5.4 + lift * 0.6],
-    target: [sway * 0.3, 0.45, -11],
+    eye: [sway + sx, 2.55 + lift + sy, 5.4 + lift * 0.6 - kick * 0.12],
+    target: [sway * 0.3 + sx * 0.5, 0.45 + sy * 0.5, -11],
     up: [0, 1, 0],
-    fov: (62 * Math.PI) / 180,
+    fov: ((62 - 0.9 * pulse - 1.6 * kick) * Math.PI) / 180,
     near: 0.1,
     far: 260,
   };

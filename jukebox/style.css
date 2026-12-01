@@ -106,3 +106,26 @@ kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(255,255,25
 .live { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 64ch; text-align: center; }
 .live h2 { margin: 0; }
 .live .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* Callouts: streaks, multipliers, star power. They punch in, hang, and drift up. */
+.callout { position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center;
+  pointer-events: none; opacity: 0; text-transform: uppercase; letter-spacing: .08em;
+  font: 800 clamp(28px, 5.4vw, 64px)/1 ui-sans-serif, system-ui; color: #fff;
+  text-shadow: 0 0 18px rgba(106,215,255,.9), 0 0 48px rgba(106,215,255,.55); }
+.callout.go { animation: callout 1.15s cubic-bezier(.2,.9,.25,1) forwards; }
+.callout.level { color: #bff4ff; }
+.callout.streak { color: #fff; text-shadow: 0 0 18px rgba(255,79,216,.9), 0 0 52px rgba(255,79,216,.6); }
+.callout.star { color: #ffe27a; text-shadow: 0 0 20px rgba(255,200,60,.95), 0 0 60px rgba(255,170,40,.7); }
+.callout.lost { color: #ff7a8a; font-size: clamp(20px, 3vw, 34px); text-shadow: 0 0 16px rgba(255,60,90,.7); }
+@keyframes callout {
+  0% { opacity: 0; transform: scale(1.9); filter: blur(6px); }
+  14% { opacity: 1; transform: scale(.96); filter: blur(0); }
+  22% { transform: scale(1.02); }
+  70% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-36px) scale(1); }
+}
+/* Star power tints the edges of the screen gold. */
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  transition: opacity .35s; box-shadow: inset 0 0 140px 30px rgba(255,190,60,.45); }
+body.starlit::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .callout.go { animation-duration: .01s; opacity: 1; } }

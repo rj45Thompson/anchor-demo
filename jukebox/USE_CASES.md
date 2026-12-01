@@ -71,3 +71,11 @@ the band, ends by itself).
   added four notes to its two sung ones).
 - Only measured on synthesized music. A real song from a real YouTube Music tab has not
   been played through it yet; that is the first thing to try.
+
+## Feel (stage polish)
+- F1: a hit throws white-hot sparks and a ring in the lane's colour; a miss shows a dull bar and shakes the camera.
+- F2: the camera breathes on the beat and punches in on the lead player's hits; the band moves with it (same camera).
+- F3: a new multiplier sweeps a bar across the hit line, star power sends a gold wave down the road and tints the screen edges; both, and 25/50/100+ streaks and a lost streak of 20+, get a callout.
+- F4: the band layer is bloomed (colour only, alpha kept), so the glow adds over the road and never covers it.
+- F5: a crowd in front of the side stages bounces on the beat, jumps higher as the combo climbs, and holds up lighters.
+**Checks:** `node jukebox/tests/scene.test.mjs`; in a browser, `stage.coverage()` still reads 0 over the road and the pitch band with the crowd and bloom on.
