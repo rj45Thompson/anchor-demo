@@ -35,7 +35,7 @@ const els = {
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
-  pause: $("pause"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  judge: $("judge"), pause: $("pause"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -313,6 +313,24 @@ function leadSeatId() {
   return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
 }
 
+// Early / Late: a small word over the circle when a hit was not perfect, so a player
+// can tell which way they are off. Placed by projecting the lane's circle each time.
+function judge(lane, which) {
+  const v = app.lastView;
+  if (!v || !app.song) return;
+  const r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  const p = transform(vp, [laneX(lane, app.song.lanes), 0.85, 0]);
+  const el = document.createElement("span");
+  el.className = `judge ${which}`;
+  el.textContent = which === "early" ? "Early" : "Late";
+  el.style.left = `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
+  el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+  els.judge.append(el);
+  while (els.judge.children.length > 6) els.judge.firstChild.remove();
+  setTimeout(() => el.remove(), 650);
+}
+
 // The big words over the highway: a streak, a new multiplier, star power, a lost
 // streak. One at a time; a newer one replaces what is showing.
 const STREAKS = [25, 50, 100, 150, 200, 300, 400, 500];
@@ -333,6 +351,7 @@ function handle(ev, t) {
     app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead });
     if (!before || !lead) continue;
     if (!r.verdict && app.audio && app.audio.sfx) app.audio.sfx("miss");
+    if (r.verdict && r.verdict !== "perfect") judge(lane, r.off > 0 ? "early" : "late");
     if (r.verdict) {
       if (r.multiplier > before.mult) {
         app.effects.push({ lane: 0, at: t, kind: "level" });

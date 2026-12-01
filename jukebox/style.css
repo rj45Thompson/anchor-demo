@@ -202,3 +202,12 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
   gap: 12px; pointer-events: auto; background: rgba(3,5,14,.72); backdrop-filter: blur(6px); z-index: 4; }
 .pausemenu h2 { font-size: clamp(28px, 5vw, 44px); color: var(--ink); letter-spacing: .12em; margin-bottom: 8px; }
 .pausemenu button { min-width: 220px; }
+
+/* Early / Late over a circle. */
+.judges { position: absolute; inset: 0; pointer-events: none; }
+.judge { position: absolute; transform: translate(-50%, -50%); font: 800 13px/1 ui-sans-serif, system-ui; letter-spacing: .12em;
+  text-transform: uppercase; animation: judge .65s ease-out forwards; white-space: nowrap; }
+.judge.early { color: #8fd8ff; text-shadow: 0 0 10px rgba(80,180,255,.9); }
+.judge.late { color: #ffb37a; text-shadow: 0 0 10px rgba(255,140,60,.9); }
+@keyframes judge { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
