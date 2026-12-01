@@ -5,6 +5,7 @@
 // (tests/songfile.test.mjs).
 import { createCharter, feed } from "./live.js";
 import { buildRoad, levels } from "./roadmap.js";
+import { partsFromAudio } from "./parts.js";
 
 // The decoded audio, mixed down to one channel.
 export function mono(buffer) {
@@ -58,6 +59,24 @@ export function fillBeats(guitar, bpm, energyAt, duration, { loud = 0.45, keepAw
   return out.sort((a, b) => a.t - b.t);
 }
 
+// A song with no clear voice (an instrumental) still gets a line to sing: the lead
+// melody the charter heard, moved into a singing range, one note at a time and never
+// faster than a singer can follow.
+export function vocalsFromMelody(guitar, { low = 55, high = 72, minGap = 0.3, maxLen = 0.7 } = {}) {
+  const out = [];
+  const notes = guitar.filter((e) => e.midi !== null && e.midi !== undefined && !e.filled);
+  for (let i = 0; i < notes.length; i++) {
+    const e = notes[i];
+    if (out.length && e.t - out[out.length - 1].t < minGap) continue;
+    let midi = e.midi;
+    while (midi < low) midi += 12;
+    while (midi > high) midi -= 12;
+    const next = notes.slice(i + 1).find((n) => n.t - e.t >= minGap);
+    out.push({ t: e.t, end: Math.min(e.t + maxLen, next ? next.t - 0.05 : e.t + maxLen), midi });
+  }
+  return out;
+}
+
 // `buffer`: an AudioBuffer (or anything with sampleRate, length, numberOfChannels,
 // getChannelData). Returns { song, road }. `onProgress(share)` is told how far it got.
 export async function chartFile(buffer, { title = "Your song", onProgress = () => {}, chunk = 16384, yieldEvery = 0.12 } = {}) {
@@ -89,9 +108,12 @@ export async function chartFile(buffer, { title = "Your song", onProgress = () =
   const lv = levels(samples, rate);
   const energyAt = (t) => lv.energy[Math.max(0, Math.min(lv.energy.length - 1, Math.round(t / lv.step)))];
   const guitar = fillBeats(found, st.bpm || 120, energyAt, duration);
+  const heard = partsFromAudio(samples, rate);
+  const voice = st.vocals.filter((v) => v.end < duration);
   const song = {
     title, artist: "Your music", bpm: st.bpm || 120, lanes: 5, duration,
-    guitar, vocals: st.vocals.filter((v) => v.end < duration), lyrics: [],
+    guitar, vocals: voice.length >= 8 ? voice : vocalsFromMelody(found), lyrics: [],
+    parts: { guitar, bass: fillBeats(heard.bass, st.bpm || 120, energyAt, duration, { loud: 0.5, keepAway: 0.9 }), drums: heard.drums },
   };
   const road = buildRoad(lv);
   return { song, road };

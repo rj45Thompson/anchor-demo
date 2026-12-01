@@ -300,3 +300,10 @@ body.dropping::before { content: "Drop the song to ride it"; position: fixed; in
 .songpick span { font-size: 12px; color: var(--dim); }
 .songpick:hover { border-color: #ff8f24; background: rgba(255,143,36,.16); }
 .songpick.own { border-style: dashed; background: none; }
+
+/* Your part, and the drum pads' names under the circles. */
+.topbar .levels.parts button[aria-pressed="true"] { background: #ff4fd8; color: #14020f; box-shadow: 0 0 16px rgba(255,79,216,.5); }
+.pads { position: absolute; inset: 0; pointer-events: none; }
+.pads span { position: absolute; transform: translate(-50%, 0); font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .14em;
+  text-transform: uppercase; color: #dfe6ff; text-shadow: 0 0 8px rgba(0,0,0,.9), 0 0 12px rgba(106,215,255,.6); white-space: nowrap; }
+@media (max-width: 760px) { .topbar .levels button { padding: 6px 9px; font-size: 12px; } .pads span { font-size: 9px; letter-spacing: .06em; } }

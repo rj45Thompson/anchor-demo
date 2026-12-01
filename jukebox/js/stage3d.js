@@ -448,6 +448,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     // Where a character's head is on screen, in CSS pixels, for its name tag.
     headOnScreen(part, cssW, cssH) {
       const m = members[part];
+      if (!m.holder.visible) return null;
       const p = new THREE.Vector3(0, m.height + 0.25, 0).applyMatrix4(m.holder.matrixWorld);
       p.project(camera);
       if (p.z > 1) return null;

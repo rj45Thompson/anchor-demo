@@ -18,9 +18,29 @@ export function squeezeLane(lane, from, to) {
 
 // A copy of `song` with its guitar part thinned for `level`. Vocals, lyrics and the
 // band are untouched, and `lanes` stays the same so the highway does not change shape.
+// Drums thin by pads, not by squeezing lanes (a crash squeezed onto the tom's lane
+// would be wrong): Easy is kick and snare, Medium adds hi-hat and crash, Hard is the kit.
+export const DRUM_LEVELS = {
+  easy: { pads: [0, 1], gap: 0.28 },
+  medium: { pads: [0, 1, 2, 4], gap: 0.14 },
+  hard: { pads: [0, 1, 2, 3, 4], gap: 0 },
+};
+
 export function forLevel(song, level) {
   const L = LEVELS[level];
   if (!L) throw new Error(`unknown difficulty "${level}"`);
+  if (song.partKind === "drums") {
+    const D = DRUM_LEVELS[level];
+    const guitar = [];
+    let last = -Infinity;
+    for (const e of song.guitar) {
+      const lanes = e.lanes.filter((l) => D.pads.includes(l));
+      if (!lanes.length || e.t - last < D.gap - 1e-6) continue;
+      guitar.push({ ...e, lanes });
+      last = e.t;
+    }
+    return { ...song, guitar, level };
+  }
   if (L.gap === 0 && L.chord === Infinity && L.lanes >= song.lanes) return { ...song, level };
   const keep = Math.min(L.lanes, song.lanes);
   const guitar = [];

@@ -104,3 +104,10 @@ the band, ends by itself).
 **Checks:** `node jukebox/tests/road.test.mjs`, `node jukebox/tests/songfile.test.mjs`; in a browser, a structured test song is read in ~2-3 s at its real tempo and its intro climbs, its drop plunges and its breakdown climbs again.
 - R6: three songs come with the game (songs/music/, licences and sources in songs/music/credits.json, listed in the page's credits): Megasong (CC0), Black Rock and Classic Fuzz Rock (CC BY 4.0). One click on the Song Road card rides one.
 - R7: dense, distorted music with few sharp attacks gets notes on its own beat grid wherever it is loud and the charter left a gap (songfile.js fillBeats), so a wall of guitars still plays like a song.
+
+## Pick your part
+- P1: Guitar, Bass, Drums or Vocals, picked up top and remembered (js/parts.js). The part decides which chart comes down the lanes and which character on stage is you (castBand honours a seat's part); Vocals is the singing mode.
+- P2: the built-in song's bass and drums are read off the backing track it plays (kick, snare, hi-hat, a crash every fourth bar, a tom fill every eighth). A song file's are heard in the recording: every hit is named by which bands jumped against their own loudest hits (lows a kick, mids a snare, highs alone a hat, highs with a big kick a crash, low-mids alone a tom), and the bass is its low onsets with their pitch (autocorrelation at an eighth of the rate), laid out by the bass line's shape.
+- P3: drums thin by pads, not lanes: Easy kick and snare, Medium adds hi-hat and crash, Hard the kit. The pads' names sit under the circles.
+- P4: an instrumental song still has a line to sing: its lead melody moved into a singing range (songfile.js vocalsFromMelody).
+**Checks:** `node jukebox/tests/parts.test.mjs`; in a browser each part plays with its own chart and character.

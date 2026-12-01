@@ -38,6 +38,12 @@ export function castBand(seats) {
       if (cast.singer) throw new Error(`two singers: seats ${cast.singer.id} and ${s.id}`);
       cast.singer = { id: s.id, name: s.name };
     } else if (s.role === "guitar") {
+      // A seat that picked bass or drums gets that character if it is free.
+      if (s.part && s.part !== "guitar" && PARTS.includes(s.part) && !cast[s.part]) {
+        cast[s.part] = { id: s.id, name: s.name };
+        continue;
+      }
+      while (next < GUITAR_PARTS.length && cast[GUITAR_PARTS[next]]) next++;
       if (next < GUITAR_PARTS.length) cast[GUITAR_PARTS[next++]] = { id: s.id, name: s.name };
       else unplaced.push({ id: s.id, name: s.name });
     } else {

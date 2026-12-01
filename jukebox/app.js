@@ -19,6 +19,7 @@ import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
+import { DRUM_PADS, PART_LABEL, PART_LIST, partsFromBacking } from "./js/parts.js";
 import { menuCamera } from "./js/menu3d.js";
 import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
@@ -44,7 +45,7 @@ const els = {
   pillrender: $("pillrender"), live: document.querySelector(".live"),
   roadbox: $("roadbox"), roadfile: $("roadfile"), roadprog: $("roadprog"), roadnote: $("roadnote"), roadagain: $("roadagain"),
   roadmap: $("roadmap"), roadsongs: $("roadsongs"), roadown: $("roadown"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
-  titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
+  titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"), parts: $("parts"), pads: $("pads"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -88,7 +89,7 @@ function activeSeats() {
   const out = [];
   for (const seat of [...app.known].sort((a, b) => a - b)) {
     const role = app.roles.get(seat);
-    if (role === "guitar" || role === "vocals") out.push({ id: seat, role, name: seatName(seat) });
+    if (role === "guitar" || role === "vocals") out.push({ id: seat, role, name: seatName(seat), part: seat === KEYBOARD_SEAT && role === "guitar" ? app.part : "guitar" });
   }
   return out;
 }
@@ -201,7 +202,8 @@ function renderHud() {
     const seat = app.play.seats.get(Number(card.dataset.seat));
     if (!seat) continue;
     const star = seat.starUntil > app.play.time;
-    card.querySelector(".name").textContent = `${seat.name}${seat.role === "vocals" ? " - voice" : ""}`;
+    const partName = seat.role === "vocals" ? "vocals" : seat.id === KEYBOARD_SEAT && app.part !== "guitar" ? app.part : "";
+    card.querySelector(".name").textContent = `${seat.name}${partName ? ` - ${partName}` : ""}`;
     card.querySelector(".score").textContent = Math.round(seat.score).toLocaleString();
     const mult = activeMultiplier(app.play, seat);
     card.querySelector(".combo").innerHTML = seat.combo > 0
@@ -314,6 +316,7 @@ function frame() {
 
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
+  placePads();
   showLyric(t);
 
   if (app.live) {
@@ -439,7 +442,7 @@ async function startSong(live = null) {
   if (!seats.length) return;
   app.live = live;
   const riding = !live && app.track && app.track.active;
-  app.song = live ? live.song : riding ? forLevel(app.track.song, app.level) : app.builtin.song;
+  app.song = live ? live.song : riding ? forLevel(songForPart(app.track.song), app.level) : app.builtin.song;
   app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
   if (app.stage) app.stage.setRoad(!!riding);
   els.roadmap.hidden = !riding;
@@ -734,10 +737,10 @@ async function playYouTube() {
 // the old join screen into the card (the phones' code, the YouTube steps).
 const coarse = matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
 const MENU = [
-  { id: "play", icon: "guitar", color: "#6ad7ff", kicker: "Solo or with friends", title: "Play guitar",
-    lines: ["Five lanes. One white line.", "Hit the gem as it crosses.", "Ten in a row doubles it."],
+  { id: "play", icon: "guitar", color: "#6ad7ff", kicker: "Guitar, bass, drums or vocals", title: "Join the band",
+    lines: ["Pick your part up top.", "Hit the gem as it crosses the line.", "Ten in a row doubles it."],
     action: "Play", run: () => startSolo(),
-    body: ["Five frets come down five lanes. Press the matching key as a gem crosses the white line: 1 to 5 (or A S D F G), and Space for star power. On a touch screen, tap the circles.",
+    body: ["Pick guitar, bass, drums or vocals up top. Gems come down five lanes: press the matching key as one crosses the white line, 1 to 5 (or A S D F G), and Space for star power. On a touch screen, tap the circles. On drums the lanes are kick, snare, hi-hat, tom and crash.",
       "Ten in a row doubles your score, and it climbs to four times. Hold a long gem to keep it scoring."] },
   { id: "road", icon: "road", color: "#ff8f24", kicker: "Your music", title: "Song Road",
     lines: ["Drop in any song.", "The road rises and falls with it.", "Drops plunge. Choruses fly."],
@@ -798,13 +801,15 @@ function startSolo() {
   leaveRoad();
   app.demo = false;
   app.keyboardIn = true;
-  app.roles.set(KEYBOARD_SEAT, "guitar");
+  app.roles.set(KEYBOARD_SEAT, app.part === "vocals" ? "vocals" : "guitar");
+  if (app.part === "vocals") els.usemic.checked = true;
   noticeSeat(KEYBOARD_SEAT);
   renderSeats();
   return startSong();
 }
 
 function startSing() {
+  setPart("vocals");
   leaveRoad();
   app.demo = false;
   app.keyboardIn = true;
@@ -861,7 +866,7 @@ function startRoad() {
   app.demo = false;
   app.track.active = true;
   app.keyboardIn = true;
-  app.roles.set(KEYBOARD_SEAT, "guitar");
+  app.roles.set(KEYBOARD_SEAT, app.part === "vocals" ? "vocals" : "guitar");
   noticeSeat(KEYBOARD_SEAT);
   renderSeats();
   return startSong();
@@ -898,12 +903,45 @@ function drawRoadMap(t) {
   g.shadowBlur = 0;
 }
 
+// ---------------------------------------------------------------- parts
+// Guitar, bass, drums or vocals (js/parts.js). The part picks which chart comes down
+// the lanes and which character on stage is you; vocals is the singing mode.
+function songForPart(song) {
+  const p = app.part === "vocals" ? "guitar" : app.part;
+  return song.parts && song.parts[p] ? { ...song, guitar: song.parts[p], partKind: p } : song;
+}
+
+function setPart(part) {
+  if (!PART_LIST.includes(part)) part = "guitar";
+  app.part = part;
+  try { localStorage.setItem("jukebox.part", part); } catch {}
+  for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === part));
+  if (app.written) setLevel(app.level || "medium");
+}
+
+// On drums the circles are pads: their names sit under them.
+function placePads() {
+  const on = app.part === "drums" && app.running && !app.singOnly && app.lastView;
+  els.pads.hidden = !on;
+  if (!on) return;
+  if (els.pads.children.length !== DRUM_PADS.length) {
+    els.pads.replaceChildren(...DRUM_PADS.map((name) => { const s = document.createElement("span"); s.textContent = name; return s; }));
+  }
+  const v = app.lastView, r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  [...els.pads.children].forEach((el, lane) => {
+    const p = transform(vp, [laneX(lane, app.song.lanes), -0.18, 0.15]);
+    el.style.left = `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
+    el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+  });
+}
+
 // ---------------------------------------------------------------- difficulty
 // The level picker: the song file is thinned for Easy and Medium (js/difficulty.js).
 function setLevel(level) {
   app.level = level;
   try { localStorage.setItem("jukebox.level", level); } catch {}
-  app.song = forLevel(app.written, level);
+  app.song = forLevel(songForPart(app.written), level);
   app.gems = buildGems(app.song);
   app.builtin = { song: app.song, gems: app.gems };
   els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
@@ -916,6 +954,11 @@ async function boot() {
   // The song.
   try {
     app.written = parseSong(await (await fetch("songs/neon-run.json")).json());
+    app.written.parts = { guitar: app.written.guitar, ...partsFromBacking(app.written) };
+    let savedPart = null;
+    try { savedPart = localStorage.getItem("jukebox.part"); } catch {}
+    app.part = PART_LIST.includes(savedPart) ? savedPart : "guitar";
+    for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === app.part));
     let saved = null;
     try { saved = localStorage.getItem("jukebox.level"); } catch {}
     setLevel(LEVELS[saved] ? saved : "medium");
@@ -1110,6 +1153,10 @@ document.addEventListener("pointerup", (e) => {
   const hit = app.menu.pick(app.stage.camera, x, y);
   if (hit < 0) return;
   if (hit === app.menuIndex) els.maction.click(); else selectMenu(hit);
+});
+els.parts.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-part]");
+  if (b && !app.running) setPart(b.dataset.part);
 });
 els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
