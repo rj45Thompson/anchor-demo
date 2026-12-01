@@ -19,6 +19,7 @@ import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
+import { menuCamera } from "./js/menu3d.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -35,7 +36,9 @@ const els = {
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
-  judge: $("judge"), pause: $("pause"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  judge: $("judge"), pause: $("pause"), infocard: $("infocard"), mkicker: $("mkicker"), mtitle: $("mtitle"),
+  mbody: $("mbody"), mslot: $("mslot"), mprev: $("mprev"), mnext: $("mnext"), maction: $("maction"), mcount: $("mcount"),
+  pillrender: $("pillrender"), live: document.querySelector(".live"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -64,6 +67,7 @@ function show(which) {
   els.results.hidden = which !== "results";
   els.hud.hidden = which !== "play";
   document.body.dataset.screen = which;
+  if (app.menu) app.menu.show(which === "join");
 }
 
 // ---------------------------------------------------------------- seats
@@ -127,6 +131,7 @@ function renderSeats() {
   // Nothing starts until there is a renderer to draw it (a fast click on a slow phone).
   els.play.disabled = !app.song || !app.backend;
   els.demo.disabled = !app.song || !app.backend;
+  renderMenu();
   els.play.textContent = ready ? "Start the song" : "Play solo";
 }
 
@@ -274,7 +279,7 @@ function frame() {
     song: app.song, gems: app.gems, now: Math.max(0, t),
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
-    effects: app.effects, vocalState: app.vocalState, seat: lead,
+    effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
   });
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
@@ -424,6 +429,8 @@ async function startSong(live = null) {
   const final = activeSeats();
   app.play = createPlay(app.song, app.gems, final);
   app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
+  app.singOnly = final.every((s) => s.role === "vocals");
+  document.body.classList.toggle("singing", app.singOnly);
   app.vocalState = createVocals(app.song);
   app.effects = [];
   app.paused = false;
@@ -564,7 +571,13 @@ function idleBand() {
     app.idleRaf = requestAnimationFrame(tick);
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
-    app.stage.draw(t, null, camera(app.song, t, { aspect: w / h }), w, h);
+    const cam = els.join.hidden ? camera(app.song, t, { aspect: w / h }) : menuCamera(w / h, t);
+    if (app.backend) {
+      build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true });
+      app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+    }
+    app.stage.draw(t, null, cam, w, h);
+    app.menuCam = cam;
   };
   app.idleRaf = requestAnimationFrame(tick);
 }
@@ -586,6 +599,9 @@ async function loadBand() {
     const { createStage } = await import("./js/stage3d.js");
     const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
     app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL });
+    app.menu = app.stage.addMenu(MENU);
+    app.menu.select(app.menuIndex || 0);
+    app.menu.show(!els.join.hidden);
     els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
     idleBand();
   } catch (e) {
@@ -656,6 +672,87 @@ async function playYouTube() {
   }
 }
 
+// ---------------------------------------------------------------- the menu
+// The modes, one panel each on the 3D ring (js/menu3d.js). The info card beside the
+// ring explains the selected one, and its button starts it. `slot` moves a piece of
+// the old join screen into the card (the phones' code, the YouTube steps).
+const coarse = matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
+const MENU = [
+  { id: "play", icon: "guitar", color: "#6ad7ff", kicker: "Solo or with friends", title: "Play guitar",
+    lines: ["Five lanes. One white line.", "Hit the gem as it crosses.", "Ten in a row doubles it."],
+    action: "Play", run: () => startSolo(),
+    body: ["Five frets come down five lanes. Press the matching key as a gem crosses the white line: 1 to 5 (or A S D F G), and Space for star power. On a touch screen, tap the circles.",
+      "Ten in a row doubles your score, and it climbs to four times. Hold a long gem to keep it scoring."] },
+  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Sing",
+    lines: ["The band plays. You take the lead.", "Match the pitch line.", "An octave out still counts."],
+    action: "Sing", run: () => startSing(),
+    body: ["The microphone on this device is the vocal mic; the browser asks first. The song's melody runs left to right across the road: sing the note under the bar and watch your marker lock onto it.",
+      "Headphones keep the band out of the mic."] },
+  { id: "party", icon: "phones", color: "#31f261", kicker: "Up to four players", title: "Band party",
+    lines: ["Phones are the guitars.", "Scan the code to join.", "One of you can sing."],
+    action: "Start the band", run: () => startParty(), slot: () => els.joinbox,
+    body: ["Everyone scans the code and their phone becomes a guitar. Each player gets a character on stage. Set one player to Sing and this device's microphone is theirs."] },
+  { id: "demo", icon: "play", color: "#ffd36a", kicker: "Sit back", title: "Watch a demo",
+    lines: ["The band plays the song itself.", "Sparks, star power, the crowd.", "Then it's your turn."],
+    action: "Watch", run: () => startDemo(),
+    body: ["The game plays the song on its own at the level you picked, a touch human: now and then it misses."] },
+  ...(coarse ? [] : [{ id: "youtube", icon: "wave", color: "#ff5a5a", kicker: "Any song", title: "YouTube Music",
+    lines: ["Play along to any song.", "Notes charted live", "from the sound itself."],
+    action: "Open YouTube Music", run: () => els.ytopen.click(), slot: () => els.live,
+    body: ["Open YouTube Music, pick a song, then share that tab's sound here. The notes are written from what the song actually sounds like, three seconds ahead of you."] }]),
+];
+app.menuIndex = 0;
+
+function renderMenu() {
+  const item = MENU[app.menuIndex];
+  els.mkicker.textContent = item.kicker;
+  els.mkicker.style.color = item.color;
+  els.mtitle.textContent = item.title;
+  els.mbody.replaceChildren(...item.body.map((t) => { const p = document.createElement("p"); p.textContent = t; return p; }));
+  const slot = item.slot ? item.slot() : null;
+  if (slot && slot.parentElement !== els.mslot) els.mslot.replaceChildren(slot);
+  else if (!slot) {
+    for (const el of [...els.mslot.children]) document.querySelector(".stash").append(el);
+  }
+  els.infocard.style.setProperty("--c", item.color);
+  els.maction.style.setProperty("--c", item.color);
+  const seats = activeSeats().length;
+  els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
+  els.maction.disabled = !app.song || !app.backend;
+  els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
+}
+
+function selectMenu(i) {
+  app.menuIndex = ((i % MENU.length) + MENU.length) % MENU.length;
+  if (app.menu) app.menu.select(app.menuIndex);
+  renderMenu();
+}
+
+function startSolo() {
+  app.demo = false;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "guitar");
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+function startSing() {
+  app.demo = false;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "vocals");
+  els.usemic.checked = true;
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+function startParty() {
+  app.demo = false;
+  if (!activeSeats().length) return startSolo();
+  return startSong();
+}
+
 // ---------------------------------------------------------------- difficulty
 // The level picker: the song file is thinned for Easy and Medium (js/difficulty.js).
 function setLevel(level) {
@@ -687,6 +784,7 @@ async function boot() {
     const picked = await pickBackend(els.stage, new URLSearchParams(location.search).get("backend") || "auto");
     app.backend = picked.backend;
     els.rendernote.textContent = `Drawing with ${picked.backend.name}. ${picked.why}`;
+    els.pillrender.textContent = picked.backend.name;
     renderSeats();
   } catch (e) {
     els.rendernote.textContent = `Nothing can draw the highway here: ${e.message}`;
@@ -827,6 +925,33 @@ els.play.addEventListener("click", () => {
   startSong();
 });
 els.demo.addEventListener("click", () => startDemo());
+els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
+els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
+els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
+// Arrow keys turn the ring, Enter starts; a click on a panel turns to it (or starts it
+// if it is already the one in front); a swipe turns the ring on a touch screen.
+window.addEventListener("keydown", (e) => {
+  if (els.join.hidden || e.target.closest?.("input, textarea")) return;
+  if (e.code === "ArrowLeft") { e.preventDefault(); selectMenu(app.menuIndex - 1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); selectMenu(app.menuIndex + 1); }
+  else if (e.code === "Enter" && !e.target.closest?.("button, a")) { e.preventDefault(); els.maction.click(); }
+});
+let swipe = null;
+document.addEventListener("pointerdown", (e) => {
+  if (els.join.hidden || e.target.closest("button, a, input, label, summary, aside, nav, header, footer, canvas#qr")) return;
+  swipe = { x: e.clientX, y: e.clientY };
+});
+document.addEventListener("pointerup", (e) => {
+  if (!swipe || els.join.hidden) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { selectMenu(app.menuIndex + (dx < 0 ? 1 : -1)); return; }
+  if (!app.menu || !app.stage) return;
+  const x = (e.clientX / innerWidth) * 2 - 1, y = -(e.clientY / innerHeight) * 2 + 1;
+  const hit = app.menu.pick(app.stage.camera, x, y);
+  if (hit < 0) return;
+  if (hit === app.menuIndex) els.maction.click(); else selectMenu(hit);
+});
 els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
   if (b && !app.running) setLevel(b.dataset.level);

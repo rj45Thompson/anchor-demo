@@ -211,3 +211,72 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
 .judge.late { color: #ffb37a; text-shadow: 0 0 10px rgba(255,140,60,.9); }
 @keyframes judge { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
   100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+
+/* ================================================================ the menu
+   House of Cars' showroom layout: brand and pills along the top, the 3D ring in the
+   middle (drawn on the band canvas), an info card on the right, and the big action
+   between two arrows at the bottom. Nothing here covers the panel in front. */
+#join.menu { position: absolute; inset: 0; pointer-events: none; }
+#join.menu > * { pointer-events: auto; }
+.stash { display: none !important; }
+.topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 14px 18px; background: linear-gradient(180deg, rgba(2,3,10,.75), rgba(2,3,10,0)); }
+.brand { font: 900 20px/1 ui-sans-serif, system-ui, "Segoe UI"; letter-spacing: .22em; color: #fff; white-space: nowrap; }
+.brand b { color: #ff4fd8; text-shadow: 0 0 14px rgba(255,79,216,.8); font-weight: 900; }
+.pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font: 600 13px/1 ui-sans-serif, system-ui; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(10,12,28,.7); color: #cfd6f5; white-space: nowrap; }
+.pill.song { color: var(--dim); }
+.topbar .levels { padding: 3px; }
+.topbar .levels button { padding: 6px 13px; font-size: 13px; }
+.home { display: none; }
+
+.infocard { position: absolute; right: 18px; top: 64px; width: min(360px, calc(100vw - 36px)); max-height: calc(100vh - 160px); overflow-y: auto;
+  padding: 18px 20px; border-radius: 16px; background: rgba(8,10,24,.84); border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, #6ad7ff) 30%, transparent), 0 18px 50px rgba(0,0,0,.5); backdrop-filter: blur(8px); }
+.infocard .kicker { margin: 0 0 4px; font: 800 12px/1.2 ui-sans-serif, system-ui; letter-spacing: .16em; text-transform: uppercase; }
+.infocard h2 { margin: 0 0 10px; font: 800 26px/1.1 ui-sans-serif, system-ui; color: #fff; text-transform: none; letter-spacing: 0; }
+.infocard p { margin: 0 0 10px; color: #c9d0ee; font-size: 14.5px; line-height: 1.5; }
+#mslot .joinbox { background: none; border: 0; padding: 0; gap: 14px; flex-direction: column; align-items: stretch; }
+#mslot .seats { min-width: 0; }
+#mslot #qr { width: 180px; height: 180px; }
+#mslot .live h2 { display: none; }
+#mslot .live .controls { justify-content: flex-start; }
+
+.menunav { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.navbtn { width: 48px; height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,12,28,.8);
+  color: #fff; font-size: 16px; cursor: pointer; }
+.navbtn:hover { border-color: #fff; }
+.cta { min-width: 210px; height: 52px; padding: 0 28px; border-radius: 12px; border: 0; cursor: pointer;
+  font: 900 18px/1 ui-sans-serif, system-ui; letter-spacing: .14em; text-transform: uppercase;
+  background: var(--c, #6ad7ff); color: #070912; box-shadow: 0 0 26px color-mix(in srgb, var(--c, #6ad7ff) 70%, transparent);
+  animation: ctaglow 2.4s ease-in-out infinite; }
+.cta:disabled { background: #2b3350; color: #6b779c; box-shadow: none; cursor: wait; animation: none; }
+@keyframes ctaglow { 50% { box-shadow: 0 0 44px color-mix(in srgb, var(--c, #6ad7ff) 95%, transparent); } }
+.count { font: 600 13px/1 ui-monospace, Menlo, monospace; color: var(--dim); padding: 10px 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(10,12,28,.7); }
+.menufoot { position: absolute; left: 16px; bottom: 14px; max-width: 300px; font-size: 12px; }
+.menufoot p { margin: 2px 0; }
+.menufoot details { font-size: 12px; color: var(--dim); }
+.menufoot summary { cursor: pointer; }
+
+/* A phone: the card becomes a sheet above the buttons, and the footer goes. */
+@media (max-width: 760px) {
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .brand { font-size: 15px; width: 100%; text-align: center; }
+  .pills { width: 100%; justify-content: center; }
+  .pill.song, #pillrender { display: none; }
+  .infocard { left: 12px; right: 12px; width: auto; top: auto; bottom: 88px; max-height: 34vh; padding: 14px 16px; }
+  .infocard h2 { font-size: 21px; }
+  .menufoot { display: none; }
+  .cta { min-width: 160px; }
+}
+@media (prefers-reduced-motion: reduce) { .cta { animation: none; } }
+
+/* Singing on its own: the words get bigger and sit higher, karaoke style. */
+body.singing .lyric { font-size: clamp(24px, 3.6vw, 40px); bottom: 9%; text-shadow: 0 0 18px rgba(255,79,216,.7); }
+.count { white-space: nowrap; }
+@media (max-width: 760px) {
+  .infocard { max-height: 27vh; }
+  .infocard #mbody p + p { display: none; }
+}

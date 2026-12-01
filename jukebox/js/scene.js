@@ -18,6 +18,9 @@ export const HIT_Y = 0.02;        // gems float just clear of the surface
 // Time runs left to right across the band and pitch sets the height, so the guitars
 // keep the lanes and the singer keeps the band.
 export const VOCAL_PANEL = { z: -4.6, halfX: 3.2, yLow: 2.85, yHigh: 4.15 };
+// When only a voice is playing, its band moves down into the middle of the view and
+// grows: the lanes have nothing to show, so the pitch line gets the stage.
+export const SING_PANEL = { z: -3.2, halfX: 3.6, yLow: 0.55, yHigh: 2.75 };
 
 // Quad styles, read by the fragment shader.
 export const STYLE = { flat: 0, gem: 1, ring: 2, glow: 3, bar: 4 };
@@ -304,10 +307,12 @@ export function cameraFeel(effects, now) {
 
 // The singer's ribbon: the vocal line ahead, drawn above the highway, with a marker
 // for what is actually coming out of the microphone.
-export function addVocalRibbon(scene, song, vocalState, now) {
+export function addVocalRibbon(scene, song, vocalState, now, P = VOCAL_PANEL) {
   if (!song.vocals.length) return 0;
-  const P = VOCAL_PANEL;
-  const t0 = now - 0.25, t1 = now + VIEW_AHEAD;
+  const big = P !== VOCAL_PANEL;
+  // The big (sing-only) band shows more song ahead, karaoke style: notes come in from
+  // the right and are sung as they cross the "now" line near the left.
+  const t0 = now - (big ? 0.7 : 0.25), t1 = now + (big ? 4.2 : VIEW_AHEAD);
   const xOf = (t) => (-1 + (2 * (t - t0)) / (t1 - t0)) * P.halfX;
   const midis = song.vocals.map((n) => n.midi);
   const lo = Math.min(...midis) - 2, hi = Math.max(...midis) + 2;
@@ -316,23 +321,39 @@ export function addVocalRibbon(scene, song, vocalState, now) {
 
   // The band itself, dark enough that the notes on it read.
   scene.faceQuad(0, midY, P.z, P.halfX + 0.25, halfY + 0.22, 0.05, 0.06, 0.15, 0.85, STYLE.flat);
+  if (big) {
+    // Glowing rails top and bottom, and a faint guide every two semitones.
+    const x0 = -P.halfX - 0.25, x1 = P.halfX + 0.25;
+    for (const y of [P.yLow - 0.22, P.yHigh + 0.22]) scene.line(x0, y, P.z + 0.005, x1, y, P.z + 0.005, 1.0, 0.31, 0.85, 3, 1.8);
+    for (let m = Math.ceil(lo / 2) * 2; m <= hi; m += 2) {
+      const y = yOf(m);
+      scene.line(x0 + 0.1, y, P.z + 0.004, x1 - 0.1, y, P.z + 0.004, 0.35, 0.4, 0.75, 1, m % 12 === 0 ? 0.55 : 0.25);
+    }
+  }
 
-  const notes = notesInView(song.vocals, now, VIEW_AHEAD, 0.25);
+  const notes = notesInView(song.vocals, now, t1 - now, now - t0);
   for (const n of notes) {
     const a = Math.max(-P.halfX, xOf(n.t));
     const b = Math.min(P.halfX, xOf(n.end));
     if (b - a <= 1e-4) continue;
     const sungNow = vocalState && vocalState.target === n.midi && vocalState.sung !== null;
     const on = sungNow && Math.abs(vocalState.gap) <= 1.0;
-    scene.faceQuad((a + b) / 2, yOf(n.midi), P.z + 0.01, (b - a) / 2, 0.07,
-      on ? 0.3 : 0.7, on ? 1.0 : 0.5, on ? 0.6 : 0.95, on ? 2.8 : 1.2, STYLE.bar);
+    const past = n.end < now;
+    if (big) {
+      scene.faceQuad((a + b) / 2, yOf(n.midi), P.z + 0.01, (b - a) / 2, 0.13,
+        on ? 0.35 : past ? 0.35 : 1.0, on ? 1.0 : past ? 0.3 : 0.45, on ? 0.65 : past ? 0.55 : 0.9, on ? 3.2 : past ? 0.6 : 1.9, STYLE.bar);
+    } else {
+      scene.faceQuad((a + b) / 2, yOf(n.midi), P.z + 0.01, (b - a) / 2, 0.07,
+        on ? 0.3 : 0.7, on ? 1.0 : 0.5, on ? 0.6 : 0.95, on ? 2.8 : 1.2, STYLE.bar);
+    }
   }
   // Where the song is now, and where the voice actually is against it.
-  scene.faceQuad(xOf(now), midY, P.z + 0.02, 0.022, halfY, 0.8, 0.85, 1.0, 1.6, STYLE.flat);
+  if (big) scene.line(xOf(now), P.yLow - 0.22, P.z + 0.02, xOf(now), P.yHigh + 0.22, P.z + 0.02, 0.85, 0.95, 1.0, 4, 2.2);
+  else scene.faceQuad(xOf(now), midY, P.z + 0.02, 0.022, halfY, 0.8, 0.85, 1.0, 1.6, STYLE.flat);
   if (vocalState && vocalState.sung !== null) {
     const good = vocalState.gap !== null && Math.abs(vocalState.gap) <= 1.0;
     scene.faceQuad(xOf(now), Math.max(P.yLow - 0.3, Math.min(P.yHigh + 0.3, yOf(vocalState.sung))),
-      P.z + 0.03, 0.13, 0.13, good ? 0.5 : 1.0, good ? 1.0 : 0.6, good ? 0.7 : 0.3, 3.0, STYLE.glow);
+      P.z + 0.03, big ? 0.2 : 0.13, big ? 0.2 : 0.13, good ? 0.5 : 1.0, good ? 1.0 : 0.6, good ? 0.7 : 0.3, 3.0, STYLE.glow);
   }
   return notes.length;
 }
@@ -355,16 +376,21 @@ export function addStarMeter(scene, song, seat, now) {
 // Builds the whole frame. `state` is what the game already holds, so the renderer
 // keeps no copy of the game.
 export function build(scene, state) {
-  const { song, gems, now, held, settled, effects, vocalState, seat } = state;
+  const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false } = state;
   const starLit = !!(seat && seat.starUntil > now);
   scene.reset();
   addCity(scene, now, { lanes: song.lanes, starLit });
   addHighway(scene, song, now, { starLit });
-  addHeldLanes(scene, song, held || new Set(), { starLit });
-  addGems(scene, song, gems, now, settled, { starLit });
-  addTargets(scene, song, held || new Set(), { starLit });
-  addEffects(scene, song, effects || [], now);
-  addVocalRibbon(scene, song, vocalState, now);
+  if (singOnly) {
+    addEffects(scene, song, effects || [], now);
+    addVocalRibbon(scene, song, vocalState, now, SING_PANEL);
+  } else {
+    addHeldLanes(scene, song, held || new Set(), { starLit });
+    addGems(scene, song, gems, now, settled, { starLit });
+    addTargets(scene, song, held || new Set(), { starLit });
+    addEffects(scene, song, effects || [], now);
+    addVocalRibbon(scene, song, vocalState, now);
+  }
   if (seat) addStarMeter(scene, song, seat, now);
   return scene;
 }

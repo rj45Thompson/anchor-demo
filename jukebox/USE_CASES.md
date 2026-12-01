@@ -89,3 +89,8 @@ the band, ends by itself).
 - S6: when the phone relay is down, the join screen says so in one calm line and hides the QR code.
 **Checks:** `node jukebox/tests/demo.test.mjs`, `node jukebox/tests/difficulty.test.mjs`.
 - S7: Esc or P, the Pause button, or leaving the tab pauses: the audio clock is suspended, so song time freezes exactly; Resume, Restart and Quit to results. A shared-tab song cannot pause.
+
+## The menu and singing
+- M1: the first screen is a ring of glowing 3D panels in the band's WebGPU scene (js/menu3d.js), one per mode: Play guitar, Sing, Band party, Watch a demo, YouTube Music (desktop only). Arrow keys / the arrows / a swipe turn it; Enter, the big button or a click on the front panel starts the mode. The info card beside it explains the mode; the party card holds the phones' code and seats, the YouTube card its two steps.
+- M2: Sing starts one player on this device's microphone. With only a voice playing, the guitar lanes give way to a big karaoke pitch track across the road (SING_PANEL): rails, a guide every two semitones, notes coming in from the right, a bright now-line, and the voice's marker on it.
+**Checks:** in a browser with a fake microphone, the arrows turn the ring, a click on a side panel selects it, Enter on Sing starts sing-only with the mic open.

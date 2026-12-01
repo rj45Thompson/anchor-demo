@@ -16,6 +16,7 @@ import { abs, dot, normalView, pass, positionView, pow, uniform, uv, vec4 } from
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
+import { createMenu3d } from "./menu3d.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the road runs
 // from x = -2.4 to 2.4, the hit line is z = 0 and the chart comes in from -z).
@@ -308,6 +309,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
   }
 
   const state = { cast: null, unplaced: [], bpm, drawnAt: null };
+  let menu = null, menuClock = performance.now();
 
   function place(w, h, cam) {
     renderer.setPixelRatio(1);
@@ -361,8 +363,16 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
       let hype = 0;
       if (play) for (const seat of play.seats.values()) hype = Math.max(hype, Math.min(1, seat.combo / 40), seat.starUntil > now ? 1 : 0);
       crowd.update(now, state.bpm, hype);
+      if (menu) {
+        const ms = performance.now();
+        menu.update(ms / 1000, Math.min(0.1, (ms - menuClock) / 1000));
+        menuClock = ms;
+      }
       if (post) post.render(); else renderer.render(scene, camera);
     },
+    // The menu's ring of panels, in this scene (js/menu3d.js).
+    addMenu(items) { menu = createMenu3d(scene, items); return menu; },
+    get camera() { return camera; },
     // What the last frame drew, for the browser test: draw calls and triangles from
     // three.js itself, and each character's clip time, light and seat.
     stats() {

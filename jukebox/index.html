@@ -40,20 +40,47 @@
      crisp and a screen reader can reach them. -->
 <main id="ui">
 
-  <section id="join" class="panel">
-    <h1>Juke Box <b>Legend</b></h1>
-    <p class="blurb">A five-fret rock band on a neon highway. Play solo on the keyboard or a touch screen, bring friends in on their phones, and let someone sing into the mic.</p>
-    <div class="levels" id="levels" role="group" aria-label="Difficulty">
-      <button type="button" data-level="easy" aria-pressed="false">Easy</button>
-      <button type="button" data-level="medium" aria-pressed="true">Medium</button>
-      <button type="button" data-level="hard" aria-pressed="false">Hard</button>
-    </div>
-    <div class="controls hero">
+  <section id="join" class="menu">
+    <header class="topbar">
+      <div class="brand">JUKE BOX <b>LEGEND</b></div>
+      <div class="pills">
+        <span class="pill" id="pillrender">Starting</span>
+        <div class="levels" id="levels" role="group" aria-label="Difficulty">
+          <button type="button" data-level="easy" aria-pressed="false">Easy</button>
+          <button type="button" data-level="medium" aria-pressed="true">Medium</button>
+          <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+        </div>
+        <span class="pill song" id="songline"></span>
+      </div>
+    </header>
+
+    <aside class="infocard" id="infocard" aria-live="polite">
+      <p class="kicker" id="mkicker"></p>
+      <h2 id="mtitle"></h2>
+      <div id="mbody"></div>
+      <div id="mslot"></div>
+    </aside>
+
+    <nav class="menunav" aria-label="Modes">
+      <button id="mprev" type="button" class="navbtn" aria-label="Previous mode">&#9664;</button>
+      <button id="maction" type="button" class="cta" disabled>Loading</button>
+      <button id="mnext" type="button" class="navbtn" aria-label="Next mode">&#9654;</button>
+      <span class="count" id="mcount"></span>
+    </nav>
+
+    <footer class="menufoot">
+      <details class="how credits">
+      <summary>The band's 3D models</summary>
+      <ul id="creditlist"></ul>
+    </details>
+      <p class="small"><a href="../">RJ Thompson's projects</a></p>
+      <p class="small dim" id="rendernote"></p>
+      <p class="small dim" id="bandnote"></p>
+    </footer>
+
+    <div class="stash" hidden>
       <button id="play" type="button" class="big" disabled>Loading...</button>
       <button id="demo" type="button" class="ghost" disabled>Watch a demo</button>
-      <span class="small" id="songline"></span>
-    </div>
-
     <div class="joinbox" id="joinbox">
       <div class="qr">
         <canvas id="qr" width="248" height="248" aria-label="Scan to join with your phone"></canvas>
@@ -69,7 +96,6 @@
         <p class="small" id="micnote"></p>
       </div>
     </div>
-
     <div class="live">
       <h2>Or play along to YouTube Music</h2>
       <div class="controls">
@@ -78,8 +104,6 @@
       </div>
       <p class="small" id="ytnote">Pick a song in the YouTube Music window. When the browser asks what to share, choose that tab and tick &ldquo;Also share tab audio&rdquo;. The music then plays from this page three seconds late, which is how the notes reach you on the beat. The words stay in the YouTube Music window. Chrome or Edge on a computer.</p>
     </div>
-    <p class="small dim" id="rendernote"></p>
-    <p class="small dim" id="bandnote"></p>
     <details class="how">
       <summary>How you play</summary>
       <ul>
@@ -91,10 +115,7 @@
         <li>Each player has a character on stage: the first guitar seat is the guitarist, then the bassist, then the keys. Their light climbs with the combo, flashes on a catch, dips red on a miss and goes gold under star power.</li>
       </ul>
     </details>
-    <details class="how credits">
-      <summary>The band's 3D models</summary>
-      <ul id="creditlist"></ul>
-    </details>
+    </div>
   </section>
 
   <section id="hud" hidden>
