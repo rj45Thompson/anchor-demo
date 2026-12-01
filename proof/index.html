@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R.J. Thompson - proof of work</title>
+<meta name="description" content="Thirty years of shipped software. Every claim here is a link that runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1219;--panel:#121C26;--panel2:#16222E;--line:#2E4052;--line2:#223142;--well:#0E1720;
+  --fg:#F4F2EC;--soft:#C9D3DC;--muted:#A9B7C4;--accent:#F08A3C;--blue:#7FB2E5;
+  --green:#47D1A0;--amber:#F7C873;--lav:#C3A8F5;--pink:#F2A7C3;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.6 var(--sans);font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(127,178,229,.12),transparent 62%),
+    radial-gradient(760px 460px at 30% 108%,rgba(240,138,60,.08),transparent 60%),
+    radial-gradient(rgba(201,211,220,.055) 1px,transparent 1.3px) 0 0/22px 22px,
+    var(--bg)}
+a{color:var(--blue)}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+.home{padding:14px 0 0;margin:0;font-size:13px}
+.home a{color:var(--muted);text-decoration:none}
+.home a:hover{color:var(--accent)}
+
+/* ---- hero ---- */
+header.hero{padding:34px 0 10px}
+.eyebrow{font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+h1{font-size:clamp(30px,5.4vw,50px);letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--soft);font-size:clamp(16px,2vw,19px);max-width:62ch;margin:16px 0 0}
+.who{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 0;font:13px/1.5 var(--mono);color:var(--muted)}
+.who a{color:var(--muted)}
+.who b{color:var(--fg);font-weight:500}
+
+/* ---- the five-minute path ---- */
+.fast{margin:30px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.fast h2{font-size:15px;text-transform:uppercase;letter-spacing:.09em;color:var(--amber)}
+.fast p{color:var(--soft);margin:10px 0 16px;max-width:70ch}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.steps li::before{content:counter(s);font:600 12px var(--mono);color:var(--bg);background:var(--amber);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;margin-bottom:8px}
+.steps a{font-weight:600;text-decoration:none;font-family:var(--head)}
+.steps a:hover{text-decoration:underline}
+.steps span{display:block;color:var(--muted);font-size:13.5px;margin-top:4px}
+
+/* ---- evidence sections ---- */
+section.band{margin:46px 0 0}
+section.band > h2{font-size:clamp(19px,2.6vw,25px);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+section.band > h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+section.band > h2 .ask{font:12.5px/1.4 var(--mono);color:var(--muted);font-weight:400;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(296px,1fr));gap:14px;margin-top:16px}
+.item{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--c);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:9px}
+.item h3{font-size:16.5px}
+.item h3 a{color:var(--fg);text-decoration:none}
+.item h3 a:hover{color:var(--c);text-decoration:underline}
+.item p{margin:0;color:var(--soft);font-size:14.2px}
+.item .pr{margin:0;font:12.5px/1.5 var(--mono);color:var(--muted)}
+.item .pr b{color:var(--green);font-weight:500}
+.go{margin-top:auto;font:600 13px var(--head);color:var(--c);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.go:hover{text-decoration:underline}
+.go::after{content:"\2192"}
+
+/* ---- shipped ---- */
+.shipped{display:grid;grid-template-columns:repeat(auto-fit,minmax(252px,1fr));gap:12px;margin-top:16px}
+.ship{background:var(--well);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.ship b{font-family:var(--head);display:block;font-size:15.5px}
+.ship span{color:var(--muted);font-size:13.3px;display:block;margin-top:3px}
+.ship em{font-style:normal;color:var(--green);font-family:var(--mono);font-size:12.5px}
+
+/* ---- close ---- */
+.close{margin:54px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:16px;padding:26px}
+.close h2{font-size:22px}
+.close p{color:var(--soft);max-width:68ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.cta a{background:var(--accent);color:#0B1219;font:600 14.5px var(--head);text-decoration:none;padding:11px 20px;border-radius:10px}
+.cta a.ghost{background:transparent;color:var(--soft);border:1px solid var(--line)}
+.cta a:hover{filter:brightness(1.08)}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line2);color:var(--muted);font-size:13px}
+@media (max-width:620px){.wrap{padding:0 15px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<!--home-link--><p class="home"><a href="../">&larr; Anchor demo</a></p><!--/home-link-->
+
+<header class="hero">
+  <p class="eyebrow">Proof of work</p>
+  <h1>Thirty years of shipped software.<br><em>Here it runs in your browser.</em></h1>
+  <p class="lede">Everything below is a link, not a screenshot. Each one opens something I built that you can play, fly through or read the source of, in under a minute, with nothing to install.</p>
+  <p class="who">
+    <span><b>R.J. Thompson</b></span>
+    <span>Engineering lead &middot; C++ and C# &middot; since 1996</span>
+    <span><a href="mailto:RJ45Thompson@gmail.com">RJ45Thompson@gmail.com</a></span>
+    <span><a href="https://github.com/rj45Thompson" rel="noopener">github.com/rj45Thompson</a></span>
+    <span><a href="https://www.linkedin.com/in/r-j-thompson-9531588" rel="noopener">LinkedIn</a></span>
+  </p>
+</header>
+
+<div class="fast">
+  <h2>If you have five minutes</h2>
+  <p>Most portfolios ask you to take someone's word for it. These three take about ninety seconds each and show the range: a shipped-feeling game, an engine tool with a manual, and research with a published dataset.</p>
+  <ol class="steps">
+    <li><a href="../tidewall/">Play Tidewall</a><span>A WebGPU castle game with couch co-op. Bricks knocked loose become physics rubble.</span></li>
+    <li><a href="../u2ue/">Open u2ue</a><span>A Unity to Unreal 5 porting toolkit, with its entire manual written out.</span></li>
+    <li><a href="https://zenodo.org/api/records/20221916/files/main.pdf/content" rel="noopener">Read BossBench</a><span>A 100-problem hallucination benchmark, released CC0 with clean ablations.</span></li>
+  </ol>
+</div>
+
+<section class="band" style="--c:var(--c-u2ue,#F08A3C)">
+  <h2><span class="dot"></span>C++, engines and tools<span class="ask">"deep C++", "engine internals", "tooling and pipeline"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#F08A3C">
+      <h3><a href="../u2ue/">u2ue: Unity to Unreal</a></h3>
+      <p>A porting toolkit that converts a Unity project to Unreal Engine 5, shipped with the whole manual rather than a README.</p>
+      <p class="pr">Unity &middot; Unreal Engine 5 &middot; C# &middot; UML</p>
+      <a class="go" href="../u2ue/">Open the toolkit</a>
+    </div>
+    <div class="item" style="--c:#F7C873">
+      <h3><a href="../memsentinel/">Memory Sentinel</a></h3>
+      <p>Finds and explains memory faults in an Unreal Engine 5 C++ project, with the Python side under Content/Python the way Fab's rules require.</p>
+      <p class="pr">Unreal Engine 5 &middot; C++ &middot; Memory debugging</p>
+      <a class="go" href="../memsentinel/">See it work</a>
+    </div>
+    <div class="item" style="--c:#F08A3C">
+      <h3><a href="../blueprint/">Blueprint View</a></h3>
+      <p>Reads Unreal Blueprints and shows the code they stand for, drawn with WebGPU. The graph and the code stay in step.</p>
+      <p class="pr">Unreal Blueprints &middot; Code conversion &middot; WebGPU</p>
+      <a class="go" href="../blueprint/">Open a Blueprint</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#47D1A0"></span>Real-time graphics<span class="ask">"WebGPU", "rendering", "3D", "performance"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../tidewall/">Tidewall</a></h3>
+      <p>Castles build up in falling bricks, then a raid blows the rubble apart. Couch co-op, written against an Unreal port.</p>
+      <p class="pr">WebGPU &middot; Physics &middot; Couch co-op</p>
+      <a class="go" href="../tidewall/">Play it</a>
+    </div>
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../houseofcars/">House of Cars</a></h3>
+      <p>A 3D lot you drive around, ported from Unreal to the browser, with a drag strip and real car specs.</p>
+      <p class="pr">WebGPU &middot; Unreal port &middot; three.js</p>
+      <a class="go" href="../houseofcars/">Take a car out</a>
+    </div>
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../jukebox/">Juke Box Legend</a></h3>
+      <p>A five-fret music game on a neon highway. Phones are the guitars; the backing track is synthesised from the chart so it cannot drift.</p>
+      <p class="pr">WebGPU with a WebGL&nbsp;2 fallback &middot; <b>382 tests</b></p>
+      <a class="go" href="../jukebox/">Play it</a>
+    </div>
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../arena/">Agent Arena</a></h3>
+      <p>Three Kaggle game-agent environments rebuilt rule for rule in WebGPU, then played live by the agents.</p>
+      <p class="pr">WebGPU &middot; Rule-exact ports &middot; Game agents</p>
+      <a class="go" href="../arena/">Watch a match</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#7FB2E5"></span>Networking and real-time input<span class="ask">"low-latency", "multiplayer", "WebRTC", "console networking"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../phonepad/">PhonePad</a></h3>
+      <p>Turns any phone into a gamepad for a web or Unreal game. A Cloudflare Worker opens the room, then the phone and the game talk directly over WebRTC.</p>
+      <p class="pr"><b>1 ms</b> direct &middot; <b>128 ms</b> median through the relay &middot; <b>12/12</b> Unreal checks &middot; <b>21/21</b> relay checks</p>
+      <a class="go" href="../phonepad/">Scan it with your phone</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../jukebox/">Four players, no controllers</a></h3>
+      <p>PhonePad used in anger: four phones as fret controllers plus one microphone, judged on an audio clock so input and picture stay together.</p>
+      <p class="pr">Gamepad API &middot; Web Audio clock &middot; Couch multiplayer</p>
+      <a class="go" href="../jukebox/">See the join flow</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#47D1A0"></span>Gameplay and game AI<span class="ask">"gameplay programmer", "AI", "systems design"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="https://rj45thompson.github.io/starfighter/" rel="noopener">Star Fighter</a></h3>
+      <p>A 3D space combat game with its own flight and AI model. The controls are shown before you fly; type help in its terminal for the rest.</p>
+      <p class="pr">WebGL &middot; Game AI &middot; 3D</p>
+      <a class="go" href="https://rj45thompson.github.io/starfighter/" rel="noopener">Fly it</a>
+    </div>
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../shatterbelt/">Shatterbelt</a></h3>
+      <p>Built so the rules can be played in a browser and also checked headlessly: a long game never grows its state, and a test walks everything reachable after twenty thousand steps.</p>
+      <p class="pr">three.js &middot; Game architecture &middot; Tested in Node</p>
+      <a class="go" href="../shatterbelt/">Play it</a>
+    </div>
+    <div class="item" style="--c:#47D1A0">
+      <h3><a href="../blueprint/city/#pong">Blueprint games</a></h3>
+      <p>Small games written as Unreal Blueprints, running in the browser with the live code view beside them.</p>
+      <p class="pr">Unreal Blueprints &middot; Live code view</p>
+      <a class="go" href="../blueprint/city/#pong">Open one</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#C3A8F5"></span>Audio, DSP and microphones<span class="ask">"audio programming", "signal processing", "real-time audio"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#C3A8F5">
+      <h3><a href="../karaoke/">Duet Night</a></h3>
+      <p>Co-op singing for two: take turns or sing together, one microphone or one each, with a note lane, a backing band and a team combo.</p>
+      <p class="pr">YIN pitch detection &middot; Web Audio &middot; Two live mics</p>
+      <a class="go" href="../karaoke/">Sing something</a>
+    </div>
+    <div class="item" style="--c:#C3A8F5">
+      <h3><a href="../guitar/">Chord Trainer</a></h3>
+      <p>Play real chords on your own guitar. The microphone judges each chord and the camera learns your hand shapes.</p>
+      <p class="pr">Chroma features &middot; Onset detection &middot; Camera hand tracking</p>
+      <a class="go" href="../guitar/">Pick up a guitar</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#7FB2E5"></span>Language models, evaluation and verification<span class="ask">"LLM evaluation", "benchmarks", "model reliability", "interpretability"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="https://zenodo.org/api/records/20221916/files/main.pdf/content" rel="noopener">BossBench</a></h3>
+      <p>A 100-problem adversarial benchmark for fabricated relations: real entities joined by invented ones. Released CC0 with ablations, so the result can be reproduced or knocked down.</p>
+      <p class="pr">Evaluation &middot; Hallucination &middot; <b>CC0</b></p>
+      <a class="go" href="https://zenodo.org/api/records/20221916/files/main.pdf/content" rel="noopener">Read the paper</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="https://huggingface.co/datasets/RJ45Thompson/WarShip" rel="noopener">WarShip</a></h3>
+      <p>A published dataset of reasoning traces, released under Apache-2.0 for anyone to train or evaluate against.</p>
+      <p class="pr">Reasoning traces &middot; <b>Apache-2.0</b> &middot; Hugging Face</p>
+      <a class="go" href="https://huggingface.co/datasets/RJ45Thompson/WarShip" rel="noopener">Open the dataset</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../engine.html#think">Knowledge engine</a></h3>
+      <p>Answers from a graph with a measured confidence, and refuses when the evidence runs out, rather than guessing fluently.</p>
+      <p class="pr">Knowledge graph &middot; Calibration &middot; Runs in the browser</p>
+      <a class="go" href="../engine.html#think">Ask it something</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../vecscope/vecscope.html">vecscope</a></h3>
+      <p>Watch a single vector miss inside GPT-2: where an edit lands, what it disturbs, and what it leaves alone.</p>
+      <p class="pr">WebGPU &middot; GPT-2 &middot; Model editing &middot; Interpretability</p>
+      <a class="go" href="../vecscope/vecscope.html">Look inside</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../harness/gatefly/">Gate fly-through</a></h3>
+      <p>Fly through a language model's gates and see which ones carry the decision.</p>
+      <p class="pr">Interpretability &middot; WebGL</p>
+      <a class="go" href="../harness/gatefly/">Fly through it</a>
+    </div>
+    <div class="item" style="--c:#7FB2E5">
+      <h3><a href="../priorgpt/">PriorGPT</a></h3>
+      <p>A language model wired to a knowledge graph, with a Blueprint debugger over the top so the reasoning can be stepped through.</p>
+      <p class="pr">Language model &middot; Knowledge graph</p>
+      <a class="go" href="../priorgpt/">Step through it</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#F7C873"></span>How I know it works<span class="ask">"testing", "code quality", "CI", "verification"</span></h2>
+  <div class="grid">
+    <div class="item" style="--c:#F7C873">
+      <h3><a href="../harness/fly/">Closed loop fly-through</a></h3>
+      <p>Every requirement, the test that covers it and the code that answers it, drawn as one graph you fly through. Gaps are visible rather than argued about.</p>
+      <p class="pr">WebGPU &middot; Requirements &middot; Test coverage</p>
+      <a class="go" href="../harness/fly/">Fly the loop</a>
+    </div>
+    <div class="item" style="--c:#F7C873">
+      <h3><a href="../snipershot/">Snipershot ladder</a></h3>
+      <p>Every decision in a hard problem laid out as alternatives, each with a source and a verdict, behind a gate that refuses toy answers.</p>
+      <p class="pr">Requirements &middot; Knowledge graph &middot; No-toys gate</p>
+      <a class="go" href="../snipershot/">Climb the ladder</a>
+    </div>
+    <div class="item" style="--c:#F7C873">
+      <h3><a href="../jukebox/">382 checks on one game</a></h3>
+      <p>Juke Box Legend's rules are pure functions tested in Node, plus a browser suite that plays the song with a scripted player. Two real bugs were found by the tests, not by reading the code.</p>
+      <p class="pr">Node &middot; Playwright &middot; No hardware needed</p>
+      <a class="go" href="../jukebox/">See the game</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2><span class="dot" style="background:#F2A7C3"></span>Shipped, with a name on the box</h2>
+  <div class="shipped">
+    <div class="ship"><b>Dragon Age: The Veilguard</b><span>BioWare &middot; shipped the dialog and narrative system on Frostbite</span></div>
+    <div class="ship"><b>Company of Heroes 3</b><span>SEGA / Relic &middot; optimised the C++ WPFG port</span><em>+7% performance, +10% team velocity</em></div>
+    <div class="ship"><b>Call of Duty</b><span>Activision &middot; live ops; ported networking and real-time voice to Switch</span></div>
+    <div class="ship"><b>Skylanders, Star Wars BB-8</b><span>Finger Food &middot; development lead</span><em>200% faster asset-bundle loading</em></div>
+    <div class="ship"><b>Frostbite editor</b><span>EA &middot; four years on Editor Frameworks, Cinematics, Schematics and Lighting</span></div>
+    <div class="ship"><b>Xbox One NFL, ESPN, UFC</b><span>Microsoft Big Park &middot; development team lead</span></div>
+  </div>
+</section>
+
+<div class="close">
+  <h2>What I'm looking for</h2>
+  <p>A senior, lead or principal role building real systems, permanent or contract. Games or not. I am a Canadian citizen, authorised to work in Canada with no sponsorship needed, and I relocate to the job at my own expense.</p>
+  <p>If one of the links above is closer to your problem than my resume is, start there and ask me about it.</p>
+  <div class="cta">
+    <a href="mailto:RJ45Thompson@gmail.com?subject=Role%20enquiry%20for%20R.J.%20Thompson">Email me</a>
+    <a class="ghost" href="../games/RJ_Thompson_Resume.pdf">Download the resume (PDF)</a>
+    <a class="ghost" href="../">Browse everything</a>
+  </div>
+</div>
+
+<footer>
+  <p>Every link on this page is live and runs in the browser. Nothing here is a mock-up. &middot; <a href="../">Anchor demo</a></p>
+</footer>
+</div>
+</body>
+</html>
