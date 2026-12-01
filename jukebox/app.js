@@ -11,12 +11,13 @@ import {
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "../karaoke/js/pitch.js";
-import { Scene, build, camera, cameraFeel } from "./js/scene.js";
-import { viewProjection } from "./js/mat4.js";
+import { Scene, build, camera, cameraFeel, laneX } from "./js/scene.js";
+import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
+import { createDemo, demoStep } from "./js/demo.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -32,7 +33,7 @@ const els = {
   qr: $("qr"), code: $("code"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
-  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"),
+  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -46,7 +47,7 @@ const app = {
   keyboardIn: false,
   tracker: createTracker(),
   keys: new Set(),
-  play: null, audio: null, vocalState: null, vocalSeat: null,
+  play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
   stage: null, idleRaf: 0, tagEls: new Map(),
@@ -64,7 +65,8 @@ function show(which) {
 
 // ---------------------------------------------------------------- seats
 function seatName(seat) {
-  return seat === KEYBOARD_SEAT ? "Keyboard" : `Player ${seat}`;
+  if (seat === KEYBOARD_SEAT) return app.demo ? "Autoplay" : "Keyboard";
+  return `Player ${seat}`;
 }
 
 // The seats that will actually play, in a stable order.
@@ -83,7 +85,7 @@ function renderSeats() {
   if (!seats.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.innerHTML = 'Nobody yet. Scan the code, or press <kbd>K</kbd> to play on this keyboard.';
+    li.innerHTML = 'Just you? Press <b>Play solo</b> (keys <kbd>1</kbd>-<kbd>5</kbd>, or tap the circles on a touch screen). Friends can scan the code to join.';
     els.seatlist.append(li);
   }
   for (const seat of seats) {
@@ -116,9 +118,11 @@ function renderSeats() {
     li.append(who, rtt, role);
     els.seatlist.append(li);
   }
+  // Nobody joined yet: Start still works, as one player on this keyboard (or the
+  // touch frets), so no one ever faces a dead button.
   const ready = activeSeats().length > 0;
-  els.play.disabled = !ready || !app.song;
-  els.play.textContent = ready ? "Start the song" : "Waiting for a player";
+  els.play.disabled = !app.song;
+  els.play.textContent = ready ? "Start the song" : "Play solo";
 }
 
 function noticeSeat(seat) {
@@ -259,6 +263,7 @@ function frame() {
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
   const cam = camera(app.song, Math.max(0, t), { starLit, ...feel });
+  app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
   if (app.stage) {
@@ -596,9 +601,64 @@ async function boot() {
 // Feed the keyboard seat's current keys in at `t`. Called from the key handlers, so a
 // press is judged at the moment it happened, and once more each frame as a safety net
 // for a key held across frames (which produces no edge and so costs nothing).
+// Watch a demo: the keyboard seat plays itself (js/demo.js decides the presses).
+function pumpDemo(t) {
+  if (!app.running || !app.demo) return;
+  const seat = app.play.seats.get(KEYBOARD_SEAT);
+  const ready = !!(seat && starReady(seat) && seat.starUntil <= t);
+  for (const ev of demoStep(app.demoState, app.gems, t, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, t);
+}
+
+function startDemo() {
+  app.demo = true;
+  app.demoState = createDemo();
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "guitar");
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+// Touch frets: on a phone or tablet the five circles are the buttons. A touch goes to
+// the lane whose circle is nearest on screen, and stays there until it lifts.
+app.touches = new Map();
+function laneAt(clientX, clientY) {
+  const v = app.lastView;
+  if (!v || !app.song) return null;
+  const r = els.stage.getBoundingClientRect();
+  const sx = v.w / r.width, sy = v.h / r.height;
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  let best = null, bestD = Infinity;
+  for (let lane = 0; lane < app.song.lanes; lane++) {
+    const p = transform(vp, [laneX(lane, app.song.lanes), 0.3, 0]);
+    const x = (p[0] / p[3] * 0.5 + 0.5) * v.w, y = (-p[1] / p[3] * 0.5 + 0.5) * v.h;
+    const d = Math.hypot((clientX - r.left) * sx - x, ((clientY - r.top) * sy - y) * 0.35);
+    if (d < bestD) { bestD = d; best = lane; }
+  }
+  return (clientY - r.top) / r.height > 0.45 ? best : null;   // the lower half only
+}
+function touchFret(e) {
+  if (!app.running || e.pointerType === "mouse" || (e.target.closest && e.target.closest("button, a"))) return;
+  if (e.type === "pointerdown") {
+    const lane = laneAt(e.clientX, e.clientY);
+    if (lane === null) return;
+    e.preventDefault();
+    app.keyboardIn = true;
+    app.touches.set(e.pointerId, lane);
+  } else {
+    app.touches.delete(e.pointerId);
+  }
+}
+for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
+  document.addEventListener(type, touchFret, { passive: false });
+}
+
 function pumpKeyboard(t) {
+  if (app.demo) return pumpDemo(Math.max(0, t));
   if (!app.running || !app.keyboardIn || app.roles.get(KEYBOARD_SEAT) !== "guitar") return;
-  handle(update(app.tracker, KEYBOARD_SEAT, lanesDownFromKeys(app.keys), {
+  const down = lanesDownFromKeys(app.keys);
+  for (const lane of app.touches.values()) down.add(lane);
+  handle(update(app.tracker, KEYBOARD_SEAT, down, {
     starDown: STAR_KEYS.some((k) => app.keys.has(k)),
   }), Math.max(0, t));
 }
@@ -626,9 +686,18 @@ window.addEventListener("blur", () => {
   if (app.running) pumpKeyboard(app.audio.now());
 });
 
-els.play.addEventListener("click", () => startSong());
+els.play.addEventListener("click", () => {
+  app.demo = false;
+  if (!activeSeats().length) {
+    app.keyboardIn = true;
+    app.roles.set(KEYBOARD_SEAT, "guitar");
+    noticeSeat(KEYBOARD_SEAT);
+  }
+  startSong();
+});
+els.demo.addEventListener("click", () => startDemo());
 els.quit.addEventListener("click", finishSong);
-els.again.addEventListener("click", () => startSong());
+els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { show("join"); renderSeats(); });
