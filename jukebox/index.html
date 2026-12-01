@@ -89,6 +89,8 @@
         <input type="file" id="roadfile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" hidden>
         <div class="songpicks" id="roadsongs"></div>
         <button id="roadown" type="button" class="songpick own"><b>Your own song</b><span>Choose a file, or drop one anywhere</span></button>
+        <input type="file" id="lrcfile" accept=".lrc,text/plain" hidden>
+        <button id="roadlrc" type="button" class="songpick own"><b>Add synced lyrics</b><span>An .lrc file for your song, to sing along word by word</span></button>
         <button id="roadagain" type="button" class="ghost" hidden>Ride again</button>
         <div class="roadprog" id="roadprog" hidden><i></i></div>
         <p class="small" id="roadnote"></p>
@@ -140,6 +142,7 @@
     <p class="callout" id="callout" aria-live="polite"></p>
     <div id="judge" class="judges" aria-hidden="true"></div>
     <div id="pads" class="pads" hidden aria-hidden="true"></div>
+    <div id="singwords" class="singwords" hidden aria-hidden="true"></div>
     <canvas id="roadmap" class="roadmap" hidden aria-hidden="true"></canvas>
     <div class="hudbtns">
       <button id="pausebtn" type="button" class="ghost" aria-label="Pause (Esc)">Pause</button>

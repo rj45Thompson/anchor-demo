@@ -391,16 +391,22 @@ export function cameraFeel(effects, now) {
 
 // The singer's ribbon: the vocal line ahead, drawn above the highway, with a marker
 // for what is actually coming out of the microphone.
-export function addVocalRibbon(scene, song, vocalState, now, P = VOCAL_PANEL) {
-  if (!song.vocals.length) return 0;
+// Where things sit on a singer's band: x for a time, y for a pitch. The big (sing-only)
+// band shows more song ahead, karaoke style: notes come in from the right and are sung
+// as they cross the "now" line near the left.
+export function vocalLayout(song, now, P = VOCAL_PANEL) {
   const big = P !== VOCAL_PANEL;
-  // The big (sing-only) band shows more song ahead, karaoke style: notes come in from
-  // the right and are sung as they cross the "now" line near the left.
   const t0 = now - (big ? 0.7 : 0.25), t1 = now + (big ? 4.2 : VIEW_AHEAD);
   const xOf = (t) => (-1 + (2 * (t - t0)) / (t1 - t0)) * P.halfX;
   const midis = song.vocals.map((n) => n.midi);
   const lo = Math.min(...midis) - 2, hi = Math.max(...midis) + 2;
   const yOf = (m) => P.yLow + ((m - lo) / Math.max(1, hi - lo)) * (P.yHigh - P.yLow);
+  return { big, t0, t1, xOf, yOf, lo, hi };
+}
+
+export function addVocalRibbon(scene, song, vocalState, now, P = VOCAL_PANEL) {
+  if (!song.vocals.length) return 0;
+  const { big, t0, t1, xOf, yOf, lo, hi } = vocalLayout(song, now, P);
   const midY = (P.yLow + P.yHigh) / 2, halfY = (P.yHigh - P.yLow) / 2;
 
   // The band itself, dark enough that the notes on it read.

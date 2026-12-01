@@ -11,7 +11,7 @@ import {
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "../karaoke/js/pitch.js";
-import { SPEED, Scene, build, camera, cameraFeel, laneX } from "./js/scene.js";
+import { SING_PANEL, SPEED, Scene, build, camera, cameraFeel, laneX, vocalLayout } from "./js/scene.js";
 import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
@@ -20,6 +20,7 @@ import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
 import { DRUM_PADS, PART_LABEL, PART_LIST, partsFromBacking } from "./js/parts.js";
+import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
 import { menuCamera } from "./js/menu3d.js";
 import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
@@ -44,7 +45,8 @@ const els = {
   mbody: $("mbody"), mslot: $("mslot"), mprev: $("mprev"), mnext: $("mnext"), maction: $("maction"), mcount: $("mcount"),
   pillrender: $("pillrender"), live: document.querySelector(".live"),
   roadbox: $("roadbox"), roadfile: $("roadfile"), roadprog: $("roadprog"), roadnote: $("roadnote"), roadagain: $("roadagain"),
-  roadmap: $("roadmap"), roadsongs: $("roadsongs"), roadown: $("roadown"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  roadmap: $("roadmap"), roadsongs: $("roadsongs"), roadown: $("roadown"),
+  lrcfile: $("lrcfile"), roadlrc: $("roadlrc"), singwords: $("singwords"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"), parts: $("parts"), pads: $("pads"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -215,14 +217,78 @@ function renderHud() {
   }
 }
 
+// Synced lyrics (js/lyrics.js): every word timed. A song whose singer holds one note a
+// line gets a note per word, so each word is sung on its own; the karaoke line lights
+// each word as it is due, with a fill sweeping through the one being sung, and shows
+// the next line underneath.
+function withWords(song) {
+  if (!song.lyrics || !song.lyrics.length) return { ...song, words: [] };
+  const words = timeWords(song.lyrics, song.vocals || [], song.duration);
+  const coarse = (song.vocals || []).length <= song.lyrics.length * 1.3;
+  const vocals = coarse && words.length ? wordNotes(words, song.vocals || []) : song.vocals;
+  return { ...song, words, vocals: vocals && vocals.length ? vocals : song.vocals };
+}
+
 function showLyric(t) {
   if (app.live) return;
-  const lines = app.song.lyrics;
-  let i = -1;
-  for (let k = 0; k < lines.length; k++) if (lines[k].t <= t) i = k; else break;
-  if (i === app.lyricIndex) return;
-  app.lyricIndex = i;
-  els.lyric.textContent = i >= 0 ? lines[i].text : "";
+  const k = karaokeAt(app.song.words || [], t);
+  const key = k ? `${k.line}` : "none";
+  if (key !== app.lyricIndex) {
+    app.lyricIndex = key;
+    els.lyric.replaceChildren();
+    if (k) {
+      const line = document.createElement("span");
+      line.className = "kline";
+      for (const w of k.words) {
+        const s = document.createElement("span");
+        s.className = "kw";
+        s.textContent = w.text;
+        line.append(s, " ");
+      }
+      const next = document.createElement("span");
+      next.className = "knext";
+      next.textContent = k.next;
+      els.lyric.append(line, next);
+    }
+  }
+  if (!k) return;
+  const spans = els.lyric.querySelectorAll(".kw");
+  k.words.forEach((w, i) => {
+    const s = spans[i];
+    if (!s) return;
+    s.dataset.state = w.state;
+    s.style.setProperty("--p", `${Math.round(w.progress * 100)}%`);
+  });
+}
+
+// On the singer's band each note carries its word, under the bar, karaoke style.
+function placeSingWords(t) {
+  const on = app.singOnly && app.running && app.lastView && app.song.vocals.some((n) => n.word);
+  els.singwords.hidden = !on;
+  if (!on) return;
+  const L = vocalLayout(app.song, t, SING_PANEL);
+  const v = app.lastView, r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  const shown = app.song.vocals.filter((n) => n.word && n.end >= L.t0 && n.t <= L.t1).slice(0, 14);
+  let lastRight = -Infinity;
+  while (els.singwords.children.length < shown.length) els.singwords.append(document.createElement("span"));
+  [...els.singwords.children].forEach((el, i) => {
+    const n = shown[i];
+    el.hidden = !n;
+    if (!n) return;
+    const x = Math.max(-SING_PANEL.halfX, L.xOf(n.t));
+    const p = transform(vp, [x, L.yOf(n.midi) - 0.2, SING_PANEL.z + 0.02]);
+    el.textContent = n.word;
+    el.dataset.state = t >= n.end ? "sung" : t >= n.t ? "now" : "ahead";
+    const left = (p[0] / p[3] * 0.5 + 0.5) * r.width;
+    el.style.left = `${left}px`;
+    el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+    // Fast words would sit on top of each other: one that would overlap the last label
+    // shown waits for room (it is still lit in the karaoke line below).
+    const w = el.offsetWidth || el.textContent.length * 8;
+    el.hidden = left < lastRight + 6;
+    if (!el.hidden) lastRight = left + w;
+  });
 }
 
 function sizeCanvas() {
@@ -290,7 +356,8 @@ function frame() {
   const lead = app.play.seats.get(leadSeatId());
   const starLit = !!(lead && lead.starUntil > app.play.time);
   build(app.scene, {
-    song: app.song, gems: app.gems, now: Math.max(0, t),
+    song: app.vocalSeat === null ? app.songNoVoice || (app.songNoVoice = { ...app.song, vocals: [] }) : app.song,
+    gems: app.gems, now: Math.max(0, t),
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
     effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
@@ -317,6 +384,7 @@ function frame() {
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
   placePads();
+  placeSingWords(Math.max(0, t));
   showLyric(t);
 
   if (app.live) {
@@ -444,6 +512,8 @@ async function startSong(live = null) {
   const riding = !live && app.track && app.track.active;
   app.song = live ? live.song : riding ? forLevel(songForPart(app.track.song), app.level) : app.builtin.song;
   app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
+  app.song = withWords(app.song);
+  app.songNoVoice = null;
   if (app.stage) app.stage.setRoad(!!riding);
   els.roadmap.hidden = !riding;
   document.body.classList.toggle("riding", !!riding);
@@ -846,6 +916,7 @@ async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) 
       onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
     });
     song.artist = artist;
+    if (app.pendingLyrics) { song.lyrics = app.pendingLyrics; app.pendingLyrics = null; }
     app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
     els.roadnote.textContent = `"${name}": ${Math.floor(song.duration / 60)}:${String(Math.floor(song.duration % 60)).padStart(2, "0")}, ${song.bpm} bpm, ${song.guitar.length} notes.`;
     els.roadagain.hidden = false;
@@ -870,6 +941,18 @@ function startRoad() {
   noticeSeat(KEYBOARD_SEAT);
   renderSeats();
   return startSong();
+}
+
+async function loadLyricsFile(file) {
+  try {
+    const lines = parseLrc(await file.text());
+    if (!lines.length) throw new Error("no timed lines in it (an .lrc file has [mm:ss.xx] stamps)");
+    if (app.track) app.track.song.lyrics = lines; else app.pendingLyrics = lines;
+    const wordStamped = lines.some((l) => l.words);
+    els.roadnote.textContent = `Lyrics: ${lines.length} lines${wordStamped ? ", timed word by word" : ""}${app.track ? ` for "${app.track.name}"` : ", for the next song you ride"}.`;
+  } catch (e) {
+    els.roadnote.textContent = `Those lyrics could not be read: ${e.message}`;
+  }
 }
 
 // The altitude strip: the whole song's road as a line, the part ridden bright, a dot
@@ -931,8 +1014,14 @@ function placePads() {
   const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
   [...els.pads.children].forEach((el, lane) => {
     const p = transform(vp, [laneX(lane, app.song.lanes), -0.18, 0.15]);
-    el.style.left = `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
+    const left = (p[0] / p[3] * 0.5 + 0.5) * r.width;
+    el.style.left = `${left}px`;
     el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+    // Fast words would sit on top of each other: one that would overlap the last label
+    // shown waits for room (it is still lit in the karaoke line below).
+    const w = el.offsetWidth || el.textContent.length * 8;
+    el.hidden = left < lastRight + 6;
+    if (!el.hidden) lastRight = left + w;
   });
 }
 
@@ -1117,15 +1206,20 @@ els.demo.addEventListener("click", () => startDemo());
 els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });
 els.roadagain.addEventListener("click", () => startRoad());
 els.roadown.addEventListener("click", () => els.roadfile.click());
+els.roadlrc.addEventListener("click", () => els.lrcfile.click());
+els.lrcfile.addEventListener("change", () => { if (els.lrcfile.files[0]) loadLyricsFile(els.lrcfile.files[0]); els.lrcfile.value = ""; });
 // A song file dropped anywhere on the page goes straight onto the road.
 document.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
 document.addEventListener("drop", (e) => {
   document.body.classList.remove("dropping");
-  const file = e.dataTransfer && [...e.dataTransfer.files].find((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name));
-  if (!file) return;
+  const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
+  const lrc = files.find((f) => /\.lrc$/i.test(f.name));
+  const file = files.find((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name));
+  if (!file && !lrc) return;
   e.preventDefault();
-  loadRoadFile(file);
+  // Lyrics first, so a song and its .lrc dropped together ride with their words.
+  (lrc ? loadLyricsFile(lrc) : Promise.resolve()).then(() => { if (file) loadRoadFile(file); });
 });
 els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
 els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));

@@ -307,3 +307,21 @@ body.dropping::before { content: "Drop the song to ride it"; position: fixed; in
 .pads span { position: absolute; transform: translate(-50%, 0); font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .14em;
   text-transform: uppercase; color: #dfe6ff; text-shadow: 0 0 8px rgba(0,0,0,.9), 0 0 12px rgba(106,215,255,.6); white-space: nowrap; }
 @media (max-width: 760px) { .topbar .levels button { padding: 6px 9px; font-size: 12px; } .pads span { font-size: 9px; letter-spacing: .06em; } }
+
+/* Karaoke: each word lights as it is due, a fill sweeping through the one being sung. */
+.lyric { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lyric .kline { display: block; }
+.lyric .kw { --p: 0%; color: rgba(232,236,255,.55); transition: color .08s; }
+.lyric .kw[data-state="sung"] { color: #fff; text-shadow: 0 0 14px rgba(106,215,255,.8); }
+.lyric .kw[data-state="now"] { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #6ad7ff 0, #ff4fd8 var(--p), rgba(232,236,255,.6) var(--p)); }
+.lyric .knext { font-size: .62em; color: rgba(200,208,240,.55); }
+body.singing .lyric .kw[data-state="sung"] { text-shadow: 0 0 16px rgba(255,79,216,.85); }
+/* Words under the notes on the singer's band. */
+.singwords { position: absolute; inset: 0; pointer-events: none; }
+.singwords span { position: absolute; transform: translate(0, 4px); font: 700 15px/1 ui-sans-serif, system-ui; color: rgba(255,255,255,.75);
+  text-shadow: 0 0 8px rgba(0,0,0,.9); white-space: nowrap; }
+.singwords span[data-state="now"] { color: #ffd36a; text-shadow: 0 0 12px rgba(255,200,60,.9); }
+.singwords span[data-state="sung"] { color: rgba(255,255,255,.35); }
+.lyric .kw[data-state="now"], body.singing .lyric .kw[data-state="now"] { text-shadow: none; filter: drop-shadow(0 0 10px rgba(255,79,216,.55)); }
+.singwords span { font-size: 13px; }

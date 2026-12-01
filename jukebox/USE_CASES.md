@@ -111,3 +111,11 @@ the band, ends by itself).
 - P3: drums thin by pads, not lanes: Easy kick and snare, Medium adds hi-hat and crash, Hard the kit. The pads' names sit under the circles.
 - P4: an instrumental song still has a line to sing: its lead melody moved into a singing range (songfile.js vocalsFromMelody).
 **Checks:** `node jukebox/tests/parts.test.mjs`; in a browser each part plays with its own chart and character.
+
+## Synced lyrics
+- L1: every lyric word is timed (js/lyrics.js): from a word-stamped .lrc as given, otherwise on the singer's notes when they line up one to one, otherwise shared out over the line by word length.
+- L2: a singer's line held on one note a line becomes one note per word with a small tune around the line's pitch, so each word is sung on its own.
+- L3: the karaoke line lights each word as it is due, a fill sweeping through the one being sung, with the next line underneath; on the big singer's band each note carries its word (labels that would overlap wait for room).
+- L4: Song Road takes a synced-lyrics .lrc file (a button on its card, or dropped with the song): line stamps, several stamps on a line, enhanced word stamps and [offset:].
+- L5: the small singer's band is only drawn when someone is singing.
+**Checks:** `node jukebox/tests/lyrics.test.mjs`; in a browser the karaoke line and the words on the band follow the song, and a word-stamped .lrc lights on its stamps.
