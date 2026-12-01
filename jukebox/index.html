@@ -33,9 +33,14 @@
   <section id="join" class="panel">
     <h1>Juke Box <b>Legend</b></h1>
     <p class="blurb">A five-fret rock band on a neon highway. Play solo on the keyboard or a touch screen, bring friends in on their phones, and let someone sing into the mic.</p>
+    <div class="levels" id="levels" role="group" aria-label="Difficulty">
+      <button type="button" data-level="easy" aria-pressed="false">Easy</button>
+      <button type="button" data-level="medium" aria-pressed="true">Medium</button>
+      <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+    </div>
     <div class="controls hero">
-      <button id="play" type="button" class="big">Start the song</button>
-      <button id="demo" type="button" class="ghost">Watch a demo</button>
+      <button id="play" type="button" class="big" disabled>Loading...</button>
+      <button id="demo" type="button" class="ghost" disabled>Watch a demo</button>
       <span class="small" id="songline"></span>
     </div>
 

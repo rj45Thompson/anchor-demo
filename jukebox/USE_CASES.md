@@ -79,3 +79,12 @@ the band, ends by itself).
 - F4: the band layer is bloomed (colour only, alpha kept), so the glow adds over the road and never covers it.
 - F5: a crowd in front of the side stages bounces on the beat, jumps higher as the combo climbs, and holds up lighters.
 **Checks:** `node jukebox/tests/scene.test.mjs`; in a browser, `stage.coverage()` still reads 0 over the road and the pitch band with the crowd and bloom on.
+
+## Anyone can play (solo, phones, demo, levels)
+- S1: with nobody joined, Start reads "Play solo" and starts one player on the keyboard; nothing starts before the renderer is ready.
+- S2: on a touch screen the five circles are the frets (tap the nearest circle, lower half of the screen).
+- S3: "Watch a demo" plays the song itself, a touch human (js/demo.js), at any level.
+- S4: Easy / Medium / Hard: Easy and Medium are thinned from the written chart (3 lanes single notes 0.6 s apart / 4 lanes, two-note chords, 0.3 s apart); the choice is remembered, and each level keeps its own personal best.
+- S5: a phone held upright gets its own camera, so all five lanes fit and the road fills the screen; a phone on its side keeps the words off the hit line.
+- S6: when the phone relay is down, the join screen says so in one calm line and hides the QR code.
+**Checks:** `node jukebox/tests/demo.test.mjs`, `node jukebox/tests/difficulty.test.mjs`.

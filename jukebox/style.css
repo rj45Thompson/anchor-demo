@@ -188,3 +188,11 @@ body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-s
   .hudrow { top: 6px; transform: scale(.82); transform-origin: top center; }
   .callout { top: 22%; }
 }
+
+/* Difficulty: one pill, three choices. */
+.levels { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(12,18,42,.8); border: 1px solid var(--line); }
+.levels button { font: 600 14px/1 ui-sans-serif, system-ui; padding: 9px 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: transparent; color: var(--dim); letter-spacing: .03em; }
+.levels button:hover { color: var(--ink); }
+.levels button[aria-pressed="true"] { background: var(--accent); color: #04121a; box-shadow: 0 0 16px rgba(106,215,255,.45); }
+button.ghost:disabled { opacity: .45; cursor: wait; }

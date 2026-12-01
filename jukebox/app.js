@@ -18,6 +18,7 @@ import { createAudio } from "./js/audio.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
+import { LEVELS, forLevel } from "./js/difficulty.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -34,7 +35,7 @@ const els = {
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
-  titlecard: $("titlecard"), verdict: $("verdict"),
+  titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -66,7 +67,7 @@ function show(which) {
 
 // ---------------------------------------------------------------- seats
 function seatName(seat) {
-  if (seat === KEYBOARD_SEAT) return app.demo ? "Autoplay" : "Keyboard";
+  if (seat === KEYBOARD_SEAT) return app.demo ? "Autoplay" : app.known.size > 1 ? "Keyboard" : "You";
   return `Player ${seat}`;
 }
 
@@ -122,7 +123,9 @@ function renderSeats() {
   // Nobody joined yet: Start still works, as one player on this keyboard (or the
   // touch frets), so no one ever faces a dead button.
   const ready = activeSeats().length > 0;
-  els.play.disabled = !app.song;
+  // Nothing starts until there is a renderer to draw it (a fast click on a slow phone).
+  els.play.disabled = !app.song || !app.backend;
+  els.demo.disabled = !app.song || !app.backend;
   els.play.textContent = ready ? "Start the song" : "Play solo";
 }
 
@@ -352,6 +355,7 @@ function handle(ev, t) {
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
 async function startSong(live = null) {
+  if (!app.backend || app.running) return;
   const seats = activeSeats();
   if (!seats.length) return;
   app.live = live;
@@ -397,7 +401,7 @@ function showVerdict(rows) {
   if (!top) { els.verdict.hidden = true; return; }
   const stars = starsFor(top.accuracy);
   const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
-  const key = `jukebox.best.${app.song.title}`;
+  const key = `jukebox.best.${app.song.title}.${app.song.level || "hard"}`;
   let best = 0;
   try { best = Number(localStorage.getItem(key)) || 0; } catch {}
   const isBest = !app.demo && !app.live && top.score > best;
@@ -410,7 +414,8 @@ function showVerdict(rows) {
     <div class="grade">${grade}</div>
     <div class="big"><span class="count">0</span> <small></small></div>
     <p class="best">${bestLine}</p>`;
-  els.verdict.querySelector("small").textContent = top.name;
+  const lvl = LEVELS[app.song.level];
+  els.verdict.querySelector("small").textContent = lvl && !app.live ? `${top.name} - ${lvl.label}` : top.name;
   const el = els.verdict.querySelector(".count");
   const t0 = performance.now();
   const step = () => {
@@ -595,15 +600,27 @@ async function playYouTube() {
   }
 }
 
+// ---------------------------------------------------------------- difficulty
+// The level picker: the song file is thinned for Easy and Medium (js/difficulty.js).
+function setLevel(level) {
+  app.level = level;
+  try { localStorage.setItem("jukebox.level", level); } catch {}
+  app.song = forLevel(app.written, level);
+  app.gems = buildGems(app.song);
+  app.builtin = { song: app.song, gems: app.gems };
+  els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
+  for (const b of els.levels.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.level === level));
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   show("join");
   // The song.
   try {
-    app.song = parseSong(await (await fetch("songs/neon-run.json")).json());
-    app.gems = buildGems(app.song);
-    app.builtin = { song: app.song, gems: app.gems };
-    els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
+    app.written = parseSong(await (await fetch("songs/neon-run.json")).json());
+    let saved = null;
+    try { saved = localStorage.getItem("jukebox.level"); } catch {}
+    setLevel(LEVELS[saved] ? saved : "medium");
   } catch (e) {
     els.songline.textContent = `The song did not load: ${e.message}`;
     return;
@@ -614,6 +631,7 @@ async function boot() {
     const picked = await pickBackend(els.stage, new URLSearchParams(location.search).get("backend") || "auto");
     app.backend = picked.backend;
     els.rendernote.textContent = `Drawing with ${picked.backend.name}. ${picked.why}`;
+    renderSeats();
   } catch (e) {
     els.rendernote.textContent = `Nothing can draw the highway here: ${e.message}`;
     els.play.disabled = true;
@@ -666,6 +684,7 @@ function pumpDemo(t) {
 }
 
 function startDemo() {
+  if (!app.backend || app.running) return;
   app.demo = true;
   app.demoState = createDemo();
   app.keyboardIn = true;
@@ -752,6 +771,10 @@ els.play.addEventListener("click", () => {
   startSong();
 });
 els.demo.addEventListener("click", () => startDemo());
+els.levels.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-level]");
+  if (b && !app.running) setLevel(b.dataset.level);
+});
 els.quit.addEventListener("click", finishSong);
 els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
