@@ -25,7 +25,8 @@ float shapeAlpha(vec2 uv, float style) {
     return smoothstep(0.13, 0.0, abs(r - 0.78)) * 1.5
          + smoothstep(1.0, 0.55, r) * 0.18;
   } else if (style < 3.5) {               // glow: a hit blooming
-    return exp(-r * r * 2.6) * 1.2;
+    // Faded to nothing at r = 1, so the bloom is round and never shows its square quad.
+    return exp(-r * r * 2.6) * 1.2 * smoothstep(1.0, 0.55, r);
   }
   return smoothstep(1.0, 0.80, abs(uv.x)) * smoothstep(1.0, 0.35, abs(uv.y)); // bar
 }`;

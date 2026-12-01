@@ -17,11 +17,13 @@ const SHOT_DIR = process.argv[3] || null;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const server = createServer(async (req, res) => {
   const rel = normalize(decodeURIComponent(req.url.split("?")[0])).replace(/^(\.\.[/\\])+/, "");
-  const file = join(root, rel.endsWith("/") ? `${rel}index.html` : rel);
-  try {
-    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
-    res.end(await readFile(file));
-  } catch { res.writeHead(404); res.end("not found"); }
+  // normalize() gives back-slashes on Windows, so a folder can end in either; and the file
+  // is read before any header goes out, so a missing one is a 404, not a crash.
+  const file = join(root, /[/\\]$/.test(rel) ? `${rel}index.html` : rel);
+  let body;
+  try { body = await readFile(file); } catch { res.writeHead(404); res.end("not found"); return; }
+  res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
+  res.end(body);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -33,22 +35,23 @@ const page = await (await browser.newContext({ viewport: { width: 1280, height: 
 const errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => {
-  // The relay is not reachable from a test machine; the page says so and carries on.
+  // The relay is not reachable from a test machine (or refuses its origin with a 403);
+  // the page says so and carries on.
   const text = m.text();
-  if (m.type() === "error" && !/ERR_TUNNEL|ERR_NAME|Failed to fetch dynamically imported/.test(text)) {
+  if (m.type() === "error" && !/ERR_TUNNEL|ERR_NAME|Failed to fetch dynamically imported|phonepad-relay/.test(text)) {
     errors.push(`console: ${text.slice(0, 200)}`);
   }
 });
 
 await page.goto(`${base}/jukebox/`, { waitUntil: "networkidle" });
-await page.waitForFunction(() => window.jukebox && window.jukebox.song && window.jukebox.backend, { timeout: 20000 });
+await page.waitForFunction(() => window.jukebox && window.jukebox.song && window.jukebox.backend, null, { timeout: 20000, polling: 250 });
 const backend = await page.evaluate(() => window.jukebox.backend.name);
 
 // Take the keyboard seat and start.
 await page.keyboard.press("KeyK");
-await page.waitForFunction(() => !document.getElementById("play").disabled, { timeout: 5000 });
+await page.waitForFunction(() => !document.getElementById("play").disabled, null, { timeout: 5000, polling: 250 });
 await page.click("#play");
-await page.waitForFunction(() => window.jukebox.running === true, { timeout: 10000 });
+await page.waitForFunction(() => window.jukebox.running === true, null, { timeout: 10000, polling: 250 });
 
 // A scripted player: presses each gem's lane on the beat, off the audio clock, and
 // holds a sustain for its length. Dispatching real key events means this goes through

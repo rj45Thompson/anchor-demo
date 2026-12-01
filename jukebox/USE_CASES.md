@@ -1,0 +1,73 @@
+# Juke Box Legend: use cases
+
+Requirements link to the steps below, and code links to steps (`// STEP B3` style notes
+in the source name the step a piece of code serves).
+
+## UC-B: The band plays with you (the 3D stage)
+
+**Actor:** the players on the couch (phones on the frets, one singer on the microphone).
+**Goal:** see a real band on stage, playing with them, that answers how they play.
+
+| Step | What happens | What you can see |
+|---|---|---|
+| B1 | The page loads. | The band plays behind the join screen in time with the song's tempo, dimly lit. |
+| B2 | Players take seats and the song starts. | The first guitar seat is the guitarist (front right), the second the bassist (front left), the third the keys robot (right stage); the singer seat is the singer (mid left); the drummer always plays (left stage). Each played character wears its player's name. |
+| B3 | The song runs. | Every character's loop lands on the song's beat, every frame, with no drift (band.js `loopClock`). Lights pulse on the beat. |
+| B4 | A player builds a combo. | Their character's light climbs with the multiplier; a caught note flashes it in their colour. |
+| B5 | A player misses. | Their light dips red for a moment. |
+| B6 | A player spends star power. | Their light goes gold at full strength until it runs out. |
+| B7 | The page credits the artists. | "The band's 3D models" lists every model, its author and its licence (models/credits.json). |
+
+**Alternate paths**
+
+- B2a: a fourth (or fifth) guitar seat joins. It plays without a character, and the join screen says so in words; nobody is dropped quietly.
+- B1a: three.js or a model cannot load. The song plays without the band and the page says why (`#bandnote`).
+- B3a: a browser without WebGPU draws the highway with WebGL 2; the band layer follows: WebGPU with the highway, WebGL 2 with it.
+
+**Constraints the steps rely on**
+
+- Nothing in the band layer covers the road or the singer's pitch band (measured by
+  `tests/band.browser.mjs`: 0% of either is covered). Lights only add colour.
+- Models are CC-BY from Sketchfab, original characters only, textures shrunk to 1024 px.
+
+**Checks:** `node jukebox/tests/band.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
+
+## UC-Y: Play along to YouTube Music
+
+**Actor:** the players. **Goal:** play and sing along to any song playing in YouTube Music.
+
+| Step | What happens | What you can see |
+|---|---|---|
+| Y1 | The game opens a small YouTube Music window beside itself; a player picks a song there. | The song plays, silent in that window once Y2 is done. |
+| Y2 | A player shares that window's audio with the game (one browser prompt, "share tab audio"). | The line under the highway says it is listening, then that it hears the song; with no sound after 5 s it asks whether the song is playing and the tab's sound was shared. |
+| Y3 | The game hears the music, delays it by the highway's lead time and plays it. | Gems arrive on the beat of what you hear. |
+| Y4 | Guitar players catch gems. | Scores, combos and the band answer as in UC-B. |
+| Y5 | The singer sings. | The game scores their pitch against the melody it hears in the song. |
+| Y6 | Lyrics. | Shown by YouTube Music in its own window. The game never copies or shows lyrics itself. |
+
+**Alternate paths**
+
+- Y2a: the browser cannot share tab audio (Firefox, Safari). The game says so, and the built-in songs still play.
+- Y3a: the song is too quiet or too sparse to chart. The game says so (after 6 s of sound with no note in it) rather than inventing notes.
+
+**Where each step lives:** Y1 and Y2 `app.js` (`openYouTube`, `playYouTube`), Y2 and Y3
+`js/capture.js` (the share, the 3 s DelayNode, the song clock) and `js/tap.worklet.js`
+(samples off the audio thread), Y3 and Y5 `js/live.js` (the charter), Y6 the note under
+the highway.
+
+**Checks:** `node jukebox/tests/live.test.mjs` (35 checks on synthesized music: every
+note found within 30 ms and nothing else, lanes follow the melody, sustains, chords on
+accents, tempo, the singer's notes, the end of the song, chunking does not change the
+chart) and `node jukebox/tests/live.browser.mjs` (18 checks in Chromium with a stand-in
+shared tab: charted live, every gem catchable, scored, tempo taken by the highway and
+the band, ends by itself).
+
+**Known limits, stated up front:**
+- YouTube Music refuses to load inside another page, so the "little browser" is a
+  window of its own.
+- Gems made from audio on the fly are not as tight as a hand-written chart.
+- The singer's line is the steadiest pitch in the mix. In a full band that is usually
+  the voice, but a held instrument note can land in it too (the browser test's plucks
+  added four notes to its two sung ones).
+- Only measured on synthesized music. A real song from a real YouTube Music tab has not
+  been played through it yet; that is the first thing to try.
