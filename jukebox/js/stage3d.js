@@ -156,6 +156,7 @@ function buildCrowd(scene) {
   const at = new THREE.Vector3();
   return {
     people,
+    meshes: [body, head, flame],
     update(now, bpm, hype) {
       const beat = 60 / bpm;
       lights.forEach((i, k) => {
@@ -285,13 +286,16 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), feet.clone().sub(spot.position).normalize());
     scene.add(beam);
 
-    members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null };
+    members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null,
+      base: { holder: holder.position.clone(), pool: pool.position.clone(), spot: spot.position.clone(), target: spot.target.position.clone(), beam: beam.position.clone() } };
   }
 
   // The crowd: dark figures packed in front of the two side stages, well clear of the
   // road and the singer, bouncing on the beat. They jump higher as the band's combo
   // climbs, and some hold up a lighter that the bloom turns into a point of light.
   const crowd = buildCrowd(scene);
+  const RIDERS = ["guitar", "bass"];
+  let roadMode = false;
 
   // Bloom: the stage lights and the band's neon bleed light into the air around them.
   // Only the colour is bloomed; alpha stays the models' own, so the glow is ADDED over
@@ -341,8 +345,29 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     },
     // One frame. `now` is song time, `play` the scoring state (or null on the join
     // screen), `cam` the highway camera for this frame, w and h the canvas size.
-    draw(now, play, cam, w, h) {
+    // Song Road: only the two players beside the road ride along; the stages, the crowd
+    // and the rest of the band stand aside. `bend` (roadmap.js) moves the riders with
+    // the road under them.
+    setRoad(on) {
+      roadMode = on;
+      for (const st of Object.values(stages)) st.group.visible = !on;
+      for (const mesh of crowd.meshes) mesh.visible = !on;
+      for (const part of PARTS) {
+        const m = members[part], keep = !on || RIDERS.includes(part);
+        for (const o of [m.holder, m.pool, m.spot, m.beam]) o.visible = keep;
+      }
+    },
+    draw(now, play, cam, w, h, bend = null) {
       place(w, h, cam);
+      for (const part of RIDERS) {
+        const m = members[part], b = m.base;
+        const [dx, dy] = bend && roadMode ? bend(b.holder.z) : [0, 0];
+        m.holder.position.set(b.holder.x + dx, b.holder.y + dy, b.holder.z);
+        m.pool.position.set(b.pool.x + dx, b.pool.y + dy, b.pool.z);
+        m.spot.position.set(b.spot.x + dx, b.spot.y + dy, b.spot.z);
+        m.spot.target.position.set(b.target.x + dx, b.target.y + dy, b.target.z);
+        m.beam.position.set(b.beam.x + dx, b.beam.y + dy, b.beam.z);
+      }
       state.drawnAt = now;
       const pulse = beatPulse(now, state.bpm);
       for (const part of PARTS) {

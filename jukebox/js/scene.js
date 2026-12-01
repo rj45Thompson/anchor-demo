@@ -65,14 +65,39 @@ class List {
   get bytes() { return this.data.subarray(0, this.count * this.stride); }
 }
 
+// Song Road bends the whole world: `bend(z)` gives [dx, dy] for a point z units down
+// the road (roadmap.js bender). Points move by it; anything long along the road is cut
+// into pieces first, so it follows the hills instead of cutting through them.
+const BEND_PIECE = 2.2;
+
 export class Scene {
   constructor() {
     this.quads = new List(QUAD_FLOATS);
     this.lines = new List(LINE_FLOATS, 1024);
+    this.bend = null;
   }
   reset() { this.quads.reset(); this.lines.reset(); }
 
   quad(cx, cy, cz, rx, ry, rz, ux, uy, uz, r, g, b, glow, style) {
+    if (this.bend) {
+      // A quad lying along the road (its `up` runs down z): cut it up and lay each
+      // piece on the road's slope. Anything else just moves with the road under it.
+      if (Math.abs(uz) > BEND_PIECE * 0.6) {
+        const n = Math.ceil(Math.abs(uz * 2) / BEND_PIECE);
+        for (let i = 0; i < n; i++) {
+          const z0 = cz - uz + (2 * uz * i) / n, z1 = z0 + (2 * uz) / n;
+          const [ax, ay] = this.bend(z0), [bx, by] = this.bend(z1);
+          this.put((cx + (ax + bx) / 2), (cy + (ay + by) / 2), (z0 + z1) / 2, rx, ry, rz,
+            ux / n + (bx - ax) / 2, uy / n + (by - ay) / 2, uz / n, r, g, b, glow, style);
+        }
+        return;
+      }
+      const [dx, dy] = this.bend(cz);
+      cx += dx; cy += dy;
+    }
+    this.put(cx, cy, cz, rx, ry, rz, ux, uy, uz, r, g, b, glow, style);
+  }
+  put(cx, cy, cz, rx, ry, rz, ux, uy, uz, r, g, b, glow, style) {
     const L = this.quads; L.room();
     const o = L.count * QUAD_FLOATS, d = L.data;
     d[o] = cx; d[o + 1] = cy; d[o + 2] = cz;
@@ -91,6 +116,20 @@ export class Scene {
     this.quad(cx, cy, cz, halfW, 0, 0, 0, halfH, 0, r, g, b, glow, style);
   }
   line(ax, ay, az, bx, by, bz, r, g, b, width, glow) {
+    if (this.bend) {
+      const n = Math.max(1, Math.ceil(Math.abs(bz - az) / BEND_PIECE));
+      for (let i = 0; i < n; i++) {
+        const k0 = i / n, k1 = (i + 1) / n;
+        const z0 = az + (bz - az) * k0, z1 = az + (bz - az) * k1;
+        const [dx0, dy0] = this.bend(z0), [dx1, dy1] = this.bend(z1);
+        this.seg(ax + (bx - ax) * k0 + dx0, ay + (by - ay) * k0 + dy0, z0,
+          ax + (bx - ax) * k1 + dx1, ay + (by - ay) * k1 + dy1, z1, r, g, b, width, glow);
+      }
+      return;
+    }
+    this.seg(ax, ay, az, bx, by, bz, r, g, b, width, glow);
+  }
+  seg(ax, ay, az, bx, by, bz, r, g, b, width, glow) {
     const L = this.lines; L.room();
     const o = L.count * LINE_FLOATS, d = L.data;
     d[o] = ax; d[o + 1] = ay; d[o + 2] = az;
@@ -145,6 +184,51 @@ export function addCity(scene, now, { lanes = 5, blocks = 26, spacing = 5.2, sta
       const band = h * (0.35 + hash(seed + 6) * 0.3);
       scene.line(x0, band, z0, x1, band, z0, r, g, b, 2.0, glow * 1.5);
     }
+  }
+}
+
+// Song Road's scenery: ridges of wireframe mountains either side of the road, like a
+// synthwave horizon. Each ridge stands for a moment of the song (its distance down the
+// road), and its peaks are as high as the bass is at that moment, so the hills pulse
+// with the music as they come at you. `road` is roadmap.js's road; `bassAt(t)` reads it.
+export function addMountains(scene, now, bassAt, { lanes = 5, rows = 26, spacing = 3, starLit = false } = {}) {
+  const edge = (lanes * LANE_WIDTH) / 2 + 1.4;
+  const travel = now * SPEED;
+  const cols = 12;
+  let prev = null;
+  for (let i = 0; i < rows; i++) {
+    const world = Math.floor(travel / spacing) + 3 - i;          // which ridge this is, for its shape
+    const z = world * spacing - travel;
+    if (z > 9) continue;
+    const at = now - z / SPEED;
+    const lift = 0.4 + 7 * Math.min(1.3, bassAt(at)) ** 1.5;
+    const ridge = [];
+    for (let side = -1; side <= 1; side += 2) {
+      const pts = [];
+      for (let c = 0; c <= cols; c++) {
+        const away = c / cols;                                    // 0 at the road, 1 far out
+        const x = side * (edge + away * 30);
+        const shape = 0.35 + 0.65 * hash(world * 13.1 + c * 3.7 + (side > 0 ? 50 : 0));
+        const ramp = Math.min(1, away * 2.2) * (1 - 0.25 * away);
+        pts.push([x, lift * shape * ramp * (0.6 + away)]);
+      }
+      ridge.push(pts);
+    }
+    const r = starLit ? 1.0 : 0.95, g = starLit ? 0.8 : 0.3, b = starLit ? 0.35 : 0.85;
+    const fade = Math.max(0.15, 1 - i / rows);
+    for (const pts of ridge) {
+      for (let c = 0; c < pts.length - 1; c++) {
+        scene.line(pts[c][0], pts[c][1], z, pts[c + 1][0], pts[c + 1][1], z, r, g, b, 1.4, 0.9 * fade);
+      }
+    }
+    if (prev) {
+      for (let s = 0; s < 2; s++) {
+        for (let c = 1; c < ridge[s].length; c += 2) {
+          scene.line(prev.ridge[s][c][0], prev.ridge[s][c][1], prev.z, ridge[s][c][0], ridge[s][c][1], z, 0.35, 0.45, 1.0, 1, 0.45 * fade);
+        }
+      }
+    }
+    prev = { ridge, z };
   }
 }
 
@@ -376,21 +460,26 @@ export function addStarMeter(scene, song, seat, now) {
 // Builds the whole frame. `state` is what the game already holds, so the renderer
 // keeps no copy of the game.
 export function build(scene, state) {
-  const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false } = state;
+  const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false, bend = null, bassAt = null } = state;
   const starLit = !!(seat && seat.starUntil > now);
   scene.reset();
-  addCity(scene, now, { lanes: song.lanes, starLit });
+  scene.bend = bend;
+  if (bassAt) addMountains(scene, now, bassAt, { lanes: song.lanes, starLit });
+  else addCity(scene, now, { lanes: song.lanes, starLit });
   addHighway(scene, song, now, { starLit });
   if (singOnly) {
     addEffects(scene, song, effects || [], now);
+    scene.bend = null;
     addVocalRibbon(scene, song, vocalState, now, SING_PANEL);
   } else {
     addHeldLanes(scene, song, held || new Set(), { starLit });
     addGems(scene, song, gems, now, settled, { starLit });
     addTargets(scene, song, held || new Set(), { starLit });
     addEffects(scene, song, effects || [], now);
+    scene.bend = null;                        // the singer's band floats, it is not on the road
     addVocalRibbon(scene, song, vocalState, now);
   }
+  scene.bend = null;
   if (seat) addStarMeter(scene, song, seat, now);
   return scene;
 }

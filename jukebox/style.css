@@ -280,3 +280,14 @@ body.singing .lyric { font-size: clamp(24px, 3.6vw, 40px); bottom: 9%; text-shad
   .infocard { max-height: 27vh; }
   .infocard #mbody p + p { display: none; }
 }
+
+/* Song Road */
+.roadbox { display: flex; flex-direction: column; gap: 10px; }
+.roadprog { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.roadprog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8f24, #ff4fd8); box-shadow: 0 0 12px #ff8f24; transition: width .15s; }
+.roadmap { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); width: min(420px, 70vw); height: 46px;
+  border-radius: 10px; background: rgba(8,10,24,.55); border: 1px solid rgba(255,143,36,.35); pointer-events: none; }
+body.dropping::before { content: "Drop the song to ride it"; position: fixed; inset: 14px; z-index: 50; display: grid; place-items: center;
+  border: 3px dashed #ff8f24; border-radius: 22px; background: rgba(4,6,15,.78); color: #fff; pointer-events: none;
+  font: 900 clamp(24px, 4vw, 44px)/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 22px #ff8f24; }
+@media (max-height: 520px) { .roadmap { top: 84px; height: 34px; } }

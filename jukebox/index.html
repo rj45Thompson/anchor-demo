@@ -79,6 +79,12 @@
     </footer>
 
     <div class="stash" hidden>
+      <div class="roadbox" id="roadbox">
+        <input type="file" id="roadfile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" hidden>
+        <button id="roadagain" type="button" class="ghost" hidden>Ride again</button>
+        <div class="roadprog" id="roadprog" hidden><i></i></div>
+        <p class="small" id="roadnote">Or drop a song file anywhere on this page.</p>
+      </div>
       <button id="play" type="button" class="big" disabled>Loading...</button>
       <button id="demo" type="button" class="ghost" disabled>Watch a demo</button>
     <div class="joinbox" id="joinbox">
@@ -125,6 +131,7 @@
     <p class="countdown" id="countdown" hidden></p>
     <p class="callout" id="callout" aria-live="polite"></p>
     <div id="judge" class="judges" aria-hidden="true"></div>
+    <canvas id="roadmap" class="roadmap" hidden aria-hidden="true"></canvas>
     <div class="hudbtns">
       <button id="pausebtn" type="button" class="ghost" aria-label="Pause (Esc)">Pause</button>
       <button id="quit" type="button" class="ghost">Stop</button>

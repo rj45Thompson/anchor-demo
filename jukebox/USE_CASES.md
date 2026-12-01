@@ -94,3 +94,11 @@ the band, ends by itself).
 - M1: the first screen is a ring of glowing 3D panels in the band's WebGPU scene (js/menu3d.js), one per mode: Play guitar, Sing, Band party, Watch a demo, YouTube Music (desktop only). Arrow keys / the arrows / a swipe turn it; Enter, the big button or a click on the front panel starts the mode. The info card beside it explains the mode; the party card holds the phones' code and seats, the YouTube card its two steps.
 - M2: Sing starts one player on this device's microphone. With only a voice playing, the guitar lanes give way to a big karaoke pitch track across the road (SING_PANEL): rails, a guide every two semitones, notes coming in from the right, a bright now-line, and the voice's marker on it.
 **Checks:** in a browser with a fake microphone, the arrows turn the ring, a click on a side panel selects it, Enter on Sing starts sing-only with the mic open.
+
+## Song Road (your own music)
+- R1: "Song Road" on the menu, or a song file dropped anywhere on the page: the browser decodes it on the device (never uploaded), js/songfile.js runs the live charter over the whole song (halved sample rate: a 4-minute song in ~2.5 s) for notes on its own beats and its tempo, and js/roadmap.js reads loudness, bass and treble every 50 ms.
+- R2: the road follows the music the way Audiosurf's does: quiet parts climb, loud parts descend, a sudden surge plunges, the treble/bass balance leans it into gentle curves. The whole world bends with it (Scene.bend cuts long pieces so they follow the hills); the camera looks up a climb and down a drop and leans a little into curves.
+- R3: either side, wireframe mountain ridges stand for moments of the song and are as high as its bass then; the stages and crowd stand aside, the guitarist and bassist ride along.
+- R4: an altitude strip shows the whole song's road, the part ridden lit, and where you are.
+- R5: all three levels, pause, results and "ride again" work on your song.
+**Checks:** `node jukebox/tests/road.test.mjs`, `node jukebox/tests/songfile.test.mjs`; in a browser, a structured test song is read in ~2-3 s at its real tempo and its intro climbs, its drop plunges and its breakdown climbs again.

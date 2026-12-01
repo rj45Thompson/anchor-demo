@@ -11,7 +11,7 @@ import {
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "../karaoke/js/pitch.js";
-import { Scene, build, camera, cameraFeel, laneX } from "./js/scene.js";
+import { SPEED, Scene, build, camera, cameraFeel, laneX } from "./js/scene.js";
 import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
@@ -20,6 +20,9 @@ import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
 import { menuCamera } from "./js/menu3d.js";
+import { chartFile } from "./js/songfile.js";
+import { createFileAudio } from "./js/fileaudio.js";
+import { bender, roadAt } from "./js/roadmap.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -38,7 +41,9 @@ const els = {
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
   judge: $("judge"), pause: $("pause"), infocard: $("infocard"), mkicker: $("mkicker"), mtitle: $("mtitle"),
   mbody: $("mbody"), mslot: $("mslot"), mprev: $("mprev"), mnext: $("mnext"), maction: $("maction"), mcount: $("mcount"),
-  pillrender: $("pillrender"), live: document.querySelector(".live"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  pillrender: $("pillrender"), live: document.querySelector(".live"),
+  roadbox: $("roadbox"), roadfile: $("roadfile"), roadprog: $("roadprog"), roadnote: $("roadnote"), roadagain: $("roadagain"),
+  roadmap: $("roadmap"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -68,6 +73,8 @@ function show(which) {
   els.hud.hidden = which !== "play";
   document.body.dataset.screen = which;
   if (app.menu) app.menu.show(which === "join");
+  if (which === "join" && app.stage) app.stage.setRoad(false);
+  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding"); }
 }
 
 // ---------------------------------------------------------------- seats
@@ -273,6 +280,11 @@ function frame() {
 
   // Draw.
   const { w, h } = sizeCanvas();
+  // Song Road: the world bends with the song, and the camera leans into the curves and
+  // looks up a climb or down a drop.
+  const riding = !!(app.track && app.track.active && !app.live);
+  const roadBend = riding ? bender(app.track.road, Math.max(0, t), SPEED) : null;
+  const roadBass = riding ? (tt) => roadAt(app.track.road, tt).bass : null;
   const lead = app.play.seats.get(leadSeatId());
   const starLit = !!(lead && lead.starUntil > app.play.time);
   build(app.scene, {
@@ -280,15 +292,23 @@ function frame() {
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
     effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
+    bend: roadBend, bassAt: roadBass,
   });
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
   const cam = camera(app.song, Math.max(0, t), { starLit, ...feel, aspect: w / h });
+  if (riding) {
+    const here = roadAt(app.track.road, Math.max(0, t));
+    cam.up = [Math.sin(here.roll), Math.cos(here.roll), 0];
+    cam.target[1] += roadBend(-12)[1] * 0.8;
+    cam.target[0] += roadBend(-12)[0] * 0.35;
+    drawRoadMap(Math.max(0, t));
+  }
   app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
   if (app.stage) {
-    app.stage.draw(t, app.play, cam, w, h);
+    app.stage.draw(t, app.play, cam, w, h, roadBend);
     placeTags();
   }
 
@@ -418,8 +438,12 @@ async function startSong(live = null) {
   const seats = activeSeats();
   if (!seats.length) return;
   app.live = live;
-  app.song = live ? live.song : app.builtin.song;
-  app.gems = live ? live.gems : app.builtin.gems;
+  const riding = !live && app.track && app.track.active;
+  app.song = live ? live.song : riding ? forLevel(app.track.song, app.level) : app.builtin.song;
+  app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
+  if (app.stage) app.stage.setRoad(!!riding);
+  els.roadmap.hidden = !riding;
+  document.body.classList.toggle("riding", !!riding);
   const singer = seats.find((s) => s.role === "vocals");
   if (singer && !(await openMic())) {
     // No microphone: that seat plays guitar instead rather than sitting silent.
@@ -442,7 +466,7 @@ async function startSong(live = null) {
   castBand(final);
   show("play");
 
-  app.audio = live ? live.audio : createAudio(app.song);
+  app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createAudio(app.song);
   if (app.vocalSeat !== null) await openMic();
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
@@ -683,6 +707,11 @@ const MENU = [
     action: "Play", run: () => startSolo(),
     body: ["Five frets come down five lanes. Press the matching key as a gem crosses the white line: 1 to 5 (or A S D F G), and Space for star power. On a touch screen, tap the circles.",
       "Ten in a row doubles your score, and it climbs to four times. Hold a long gem to keep it scoring."] },
+  { id: "road", icon: "road", color: "#ff8f24", kicker: "Your music", title: "Song Road",
+    lines: ["Drop in any song.", "The road rises and falls with it.", "Drops plunge. Choruses fly."],
+    action: "Choose a song", run: () => els.roadfile.click(), slot: () => els.roadbox,
+    body: ["Pick a song file and ride it: the quiet parts climb, the loud parts race downhill, a drop plunges, and the mountains either side jump with the bass. The notes are written from the song itself, on its own beats.",
+      "Your song is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
   { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Sing",
     lines: ["The band plays. You take the lead.", "Match the pitch line.", "An octave out still counts."],
     action: "Sing", run: () => startSing(),
@@ -728,7 +757,13 @@ function selectMenu(i) {
   renderMenu();
 }
 
+// Song Road is on while app.track.active; any other mode turns it off.
+function leaveRoad() {
+  if (app.track) app.track.active = false;
+}
+
 function startSolo() {
+  leaveRoad();
   app.demo = false;
   app.keyboardIn = true;
   app.roles.set(KEYBOARD_SEAT, "guitar");
@@ -738,6 +773,7 @@ function startSolo() {
 }
 
 function startSing() {
+  leaveRoad();
   app.demo = false;
   app.keyboardIn = true;
   app.roles.set(KEYBOARD_SEAT, "vocals");
@@ -748,9 +784,85 @@ function startSing() {
 }
 
 function startParty() {
+  leaveRoad();
   app.demo = false;
   if (!activeSeats().length) return startSolo();
   return startSong();
+}
+
+// ---------------------------------------------------------------- Song Road
+// A song file chosen or dropped: decoded by the browser, charted and turned into a road
+// (js/songfile.js), then ridden. The file never leaves the device.
+async function loadRoadFile(file) {
+  if (!file || app.running) return;
+  selectMenu(MENU.findIndex((m) => m.id === "road"));
+  const name = file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
+  els.roadnote.textContent = `Listening to "${name}"...`;
+  els.roadprog.hidden = false;
+  els.roadprog.firstElementChild.style.width = "0%";
+  els.maction.disabled = true;
+  try {
+    app.roadCtx = app.roadCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const buffer = await app.roadCtx.decodeAudioData(await file.arrayBuffer());
+    const { song, road } = await chartFile(buffer, {
+      title: name,
+      onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
+    });
+    app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
+    els.roadnote.textContent = `"${name}": ${Math.floor(song.duration / 60)}:${String(Math.floor(song.duration % 60)).padStart(2, "0")}, ${song.bpm} bpm, ${song.guitar.length} notes.`;
+    els.roadagain.hidden = false;
+    els.roadagain.textContent = `Ride "${name}" again`;
+    renderMenu();
+    startRoad();
+  } catch (e) {
+    els.roadnote.textContent = `That song could not be read: ${e.message}`;
+    console.error(e);
+  } finally {
+    els.roadprog.hidden = true;
+    renderMenu();
+  }
+}
+
+function startRoad() {
+  if (!app.track || !app.backend || app.running) return;
+  app.demo = false;
+  app.track.active = true;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "guitar");
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+// The altitude strip: the whole song's road as a line, the part ridden bright, a dot
+// for where you are. Audiosurf keeps this in a corner; here it sits under the score.
+function drawRoadMap(t) {
+  const c = els.roadmap, road = app.track.road;
+  const w = c.clientWidth * devicePixelRatio, h = c.clientHeight * devicePixelRatio;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; app.track.mapPath = null; }
+  const g = c.getContext("2d");
+  if (!app.track.mapPath) {
+    let lo = Infinity, hi = -Infinity;
+    for (const v of road.y) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    const pts = [];
+    for (let i = 0; i <= 200; i++) {
+      const k = Math.min(road.y.length - 1, Math.round((i / 200) * (road.y.length - 1)));
+      pts.push([(i / 200) * w, h - 4 - ((road.y[k] - lo) / Math.max(1e-6, hi - lo)) * (h - 8)]);
+    }
+    app.track.mapPath = pts;
+  }
+  const pts = app.track.mapPath, k = Math.max(0, Math.min(1, t / road.duration));
+  g.clearRect(0, 0, w, h);
+  g.lineWidth = 2 * devicePixelRatio;
+  g.strokeStyle = "rgba(255,143,36,0.3)";
+  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  g.strokeStyle = "#ff8f24"; g.shadowColor = "#ff8f24"; g.shadowBlur = 8;
+  g.beginPath();
+  for (const [x, y] of pts) { if (x > k * w) break; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  const i = Math.min(pts.length - 1, Math.round(k * (pts.length - 1)));
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(pts[i][0], pts[i][1], 4 * devicePixelRatio, 0, Math.PI * 2); g.fill();
+  g.shadowBlur = 0;
 }
 
 // ---------------------------------------------------------------- difficulty
@@ -839,6 +951,7 @@ function pumpDemo(t) {
 
 function startDemo() {
   if (!app.backend || app.running) return;
+  leaveRoad();
   app.demo = true;
   app.demoState = createDemo();
   app.keyboardIn = true;
@@ -925,6 +1038,18 @@ els.play.addEventListener("click", () => {
   startSong();
 });
 els.demo.addEventListener("click", () => startDemo());
+els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });
+els.roadagain.addEventListener("click", () => startRoad());
+// A song file dropped anywhere on the page goes straight onto the road.
+document.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", (e) => {
+  document.body.classList.remove("dropping");
+  const file = e.dataTransfer && [...e.dataTransfer.files].find((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name));
+  if (!file) return;
+  e.preventDefault();
+  loadRoadFile(file);
+});
 els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
 els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
 els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
