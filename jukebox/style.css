@@ -89,7 +89,7 @@ kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(255,255,25
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; margin: 0;
   font: 700 clamp(60px, 16vw, 150px)/1 ui-sans-serif, system-ui; color: var(--accent);
   text-shadow: 0 0 44px rgba(106,215,255,.55); }
-#quit { position: absolute; right: 16px; bottom: 16px; pointer-events: auto; }
+.hudbtns { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; pointer-events: auto; }
 
 /* ---- results ---- */
 .scoreboard { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;
@@ -196,3 +196,9 @@ body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-s
 .levels button:hover { color: var(--ink); }
 .levels button[aria-pressed="true"] { background: var(--accent); color: #04121a; box-shadow: 0 0 16px rgba(106,215,255,.45); }
 button.ghost:disabled { opacity: .45; cursor: wait; }
+
+/* Pause: the frozen frame stays behind a dimmed menu. */
+.pausemenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; pointer-events: auto; background: rgba(3,5,14,.72); backdrop-filter: blur(6px); z-index: 4; }
+.pausemenu h2 { font-size: clamp(28px, 5vw, 44px); color: var(--ink); letter-spacing: .12em; margin-bottom: 8px; }
+.pausemenu button { min-width: 220px; }

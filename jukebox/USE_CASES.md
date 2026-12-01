@@ -88,3 +88,4 @@ the band, ends by itself).
 - S5: a phone held upright gets its own camera, so all five lanes fit and the road fills the screen; a phone on its side keeps the words off the hit line.
 - S6: when the phone relay is down, the join screen says so in one calm line and hides the QR code.
 **Checks:** `node jukebox/tests/demo.test.mjs`, `node jukebox/tests/difficulty.test.mjs`.
+- S7: Esc or P, the Pause button, or leaving the tab pauses: the audio clock is suspended, so song time freezes exactly; Resume, Restart and Quit to results. A shared-tab song cannot pause.

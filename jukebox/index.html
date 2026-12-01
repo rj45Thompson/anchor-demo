@@ -93,7 +93,17 @@
     <p class="titlecard" id="titlecard" hidden><b></b><span></span></p>
     <p class="countdown" id="countdown" hidden></p>
     <p class="callout" id="callout" aria-live="polite"></p>
-    <button id="quit" type="button" class="ghost">Stop</button>
+    <div class="hudbtns">
+      <button id="pausebtn" type="button" class="ghost" aria-label="Pause (Esc)">Pause</button>
+      <button id="quit" type="button" class="ghost">Stop</button>
+    </div>
+    <div id="pause" class="pausemenu" hidden role="dialog" aria-label="Paused">
+      <h2>Paused</h2>
+      <button id="resume" type="button" class="big">Resume</button>
+      <button id="restart" type="button" class="ghost">Restart</button>
+      <button id="quit2" type="button" class="ghost">Quit to results</button>
+      <p class="small">Esc or P to pause and resume</p>
+    </div>
   </section>
 
   <section id="results" class="panel" hidden>

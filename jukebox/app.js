@@ -35,6 +35,7 @@ const els = {
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
+  pause: $("pause"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -49,7 +50,7 @@ const app = {
   keyboardIn: false,
   tracker: createTracker(),
   keys: new Set(),
-  play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null,
+  play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null, paused: false,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
   stage: null, idleRaf: 0, tagEls: new Map(),
@@ -224,6 +225,7 @@ function sizeCanvas() {
 function frame() {
   if (!app.running) return;
   app.raf = requestAnimationFrame(frame);
+  if (app.paused) return;                      // the last frame stays on screen under the menu
   const t = app.audio.now();
 
   if (t < 0) {
@@ -351,6 +353,39 @@ function handle(ev, t) {
   }
 }
 
+// ---------------------------------------------------------------- pause
+// Esc or P, the Pause button, or leaving the tab. A song from a shared tab cannot be
+// paused (that tab keeps playing), so it only stops.
+async function setPaused(on, { silent = false } = {}) {
+  if (!app.running || app.paused === on) return;
+  if (on && app.live) return;
+  app.paused = on;
+  els.pause.hidden = !on;
+  if (on) {
+    app.keys.clear();
+    app.touches.clear();
+    await app.audio.pause();
+    els.resume.focus();
+  } else {
+    // Let go of whatever was held when the menu came up, then carry on.
+    if (!silent) for (const seat of [...app.tracker.seats.keys()]) {
+      for (const lane of dropSeat(app.tracker, seat).released) release(app.play, seat, lane, app.audio.now());
+    }
+    await app.audio.resume();
+  }
+}
+function togglePause() { return setPaused(!app.paused); }
+
+// Ends the song where it is, with no results screen (Restart).
+function abortSong() {
+  app.running = false;
+  app.paused = false;
+  cancelAnimationFrame(app.raf);
+  if (app.audio) app.audio.stop();
+  els.callout.className = "callout";
+  clearTags();
+}
+
 // ---------------------------------------------------------------- start and stop
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
@@ -372,6 +407,8 @@ async function startSong(live = null) {
   app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
   app.vocalState = createVocals(app.song);
   app.effects = [];
+  app.paused = false;
+  els.pause.hidden = true;
   app.lyricIndex = -2;
   app.tracker = createTracker();
 
@@ -713,7 +750,7 @@ function laneAt(clientX, clientY) {
   return (clientY - r.top) / r.height > 0.45 ? best : null;   // the lower half only
 }
 function touchFret(e) {
-  if (!app.running || e.pointerType === "mouse" || (e.target.closest && e.target.closest("button, a"))) return;
+  if (!app.running || app.paused || e.pointerType === "mouse" || (e.target.closest && e.target.closest("button, a"))) return;
   if (e.type === "pointerdown") {
     const lane = laneAt(e.clientX, e.clientY);
     if (lane === null) return;
@@ -748,17 +785,17 @@ window.addEventListener("keydown", (e) => {
     if (e.code === "Space") e.preventDefault();
     if (e.repeat) return;                       // auto-repeat is not a new strum
     app.keys.add(e.code);
-    if (app.running) pumpKeyboard(app.audio.now());
+    if (app.running && !app.paused) pumpKeyboard(app.audio.now());
   }
-  if (e.code === "Escape" && app.running) finishSong();
+  if ((e.code === "Escape" || e.code === "KeyP") && app.running) { e.preventDefault(); togglePause(); }
 });
 window.addEventListener("keyup", (e) => {
   if (!app.keys.delete(e.code)) return;
-  if (app.running) pumpKeyboard(app.audio.now());
+  if (app.running && !app.paused) pumpKeyboard(app.audio.now());
 });
 window.addEventListener("blur", () => {
   app.keys.clear();
-  if (app.running) pumpKeyboard(app.audio.now());
+  if (app.running && !app.paused) pumpKeyboard(app.audio.now());
 });
 
 els.play.addEventListener("click", () => {
@@ -776,6 +813,16 @@ els.levels.addEventListener("click", (e) => {
   if (b && !app.running) setLevel(b.dataset.level);
 });
 els.quit.addEventListener("click", finishSong);
+els.pausebtn.addEventListener("click", () => setPaused(true));
+els.resume.addEventListener("click", () => setPaused(false));
+els.quit2.addEventListener("click", () => { setPaused(false, { silent: true }); finishSong(); });
+els.restart.addEventListener("click", async () => {
+  await setPaused(false, { silent: true });
+  abortSong();
+  if (app.demo) startDemo(); else startSong();
+});
+// Leaving the tab pauses the song rather than letting it play on to a string of misses.
+document.addEventListener("visibilitychange", () => { if (document.hidden && app.running) setPaused(true); });
 els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
