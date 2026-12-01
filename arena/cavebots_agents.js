@@ -72,6 +72,71 @@
     return { cursor: { x: p[0], y: p[1] }, dig: true };
   }
 
-  root.CavebotsAgents = { builder, kaggle, aim };
+  // REWINDER (RJ 11-30: "a fast forward rewind mechanism to make each frame optimal"): every `every` frames, list
+  // the actions worth trying now - wait, the best digs, each affordable build, each factory order - and for each one
+  // save the battle, play it `horizon` seconds into the future (the builder playing on after the first action),
+  // score the future, rewind. Take the action whose future scored best. Receding-horizon search with rollouts
+  // (model-predictive control; Monte Carlo rollouts with a default policy, Tesauro and Galperin 1996). It reads the
+  // exact rules, so it is a ceiling for teaching the Kaggle agent, never a policy that could ship.
+  function candidates(B) {
+    const out = [{ name: 'wait', act: null }];
+    const digs = [];
+    for (const m of B.mountains.values()) {
+      if (m.disposed || m.loot === L.unknown || !B.canDig(m)) continue;
+      if (B.energy < 2 && m.loot !== L.easyDig) continue;
+      digs.push([(LOOT_VALUE[m.loot] || 0) - Math.hypot(m.pos.x - B.core.pos.x, m.pos.y - B.core.pos.y) / 24, m]);
+    }
+    digs.sort((a, b) => b[0] - a[0]);
+    for (const [, m] of digs.slice(0, 6)) out.push({ name: 'dig', target: m.pos, kind: 'dig' });
+    for (const t of B.hardTerrain) {
+      if (t.building) continue;
+      t.buildOptions.forEach((s, i) => { if (B.energy >= s.energyCost && B.iron >= s.ironCost && B.stones >= s.stoneCost) out.push({ name: 'build ' + s.name, target: t.pos, kind: 'build', i }); });
+    }
+    for (const u of B.playerUnits) {
+      if (u.stats !== S.factory || u.order !== R.ORDER.none) continue;
+      [S.harvester, S.patrol, S.vanguard, S.titan].forEach((s, i) => { if (B.energy >= s.energyCost && B.iron >= s.ironCost && B.stones >= s.stoneCost) out.push({ name: 'make ' + s.name, target: u.pos, kind: 'build', i }); });
+    }
+    return out;
+  }
+  function inputFor(B, c) {                                 // the click / key that performs a candidate, or a pan towards it
+    if (!c.target) return idle();
+    const a = aim(B, c.target); if (a.pan) return a;
+    if (c.kind === 'dig') a.dig = true; else a.build = [0, 1, 2, 3].map(k => k === c.i);
+    return a;
+  }
+  function futureValue(B) {
+    if (B.over) return B.over.victory ? 1e7 - B.time * 1000 : -1e7 + B.time * 1000;
+    let v = (B.core ? B.core.health : 0) * 20;
+    for (const u of B.playerUnits) v += 40 + u.stats.botPriority * 15 + u.health * 0.5 + (u.stats.weapon ? 60 : 0);
+    v += B.iron * 4 + B.stones * 3 + B.energy * 2;
+    if (B.creepBase) v += (B.creepBase.stats.maxHealth - B.creepBase.health) * 8;
+    if (B.core) for (const c of B.creeps) { const d = Math.hypot(c.pos.x - B.core.pos.x, c.pos.y - B.core.pos.y); if (d < 320) v -= (320 - d) * 0.6; }
+    return v;
+  }
+  function rewinder(B, mem, opts) {
+    opts = opts || {};
+    const every = opts.every || 60, horizon = Math.round((opts.horizon || 15) * 60);
+    mem.t = (mem.t || 0) + 1;
+    if (!B.core || B.over) return idle();
+    if (mem.plan && mem.plan.length) return mem.plan.shift();
+    if (mem.t % every !== 0) return idle();
+    let best = null, bv = -Infinity;
+    for (const c of candidates(B)) {
+      const F = B.clone(), fm = { t: 0 };
+      let first = inputFor(F, c), steps = 0;
+      while (!F.over && steps < horizon) {
+        const inp = first || builder(F, fm); first = (first && first.pan && steps < 120) ? inputFor(F, c) : null;
+        F.update(1 / 60, inp); steps++;
+      }
+      const v = futureValue(F);
+      if (v > bv) { bv = v; best = c; }
+    }
+    mem.choice = best && best.name;
+    const inp = inputFor(B, best);
+    if (inp.pan) mem.plan = [];                           // pan this frame, re-aim on the next decision
+    return inp;
+  }
+
+  root.CavebotsAgents = { builder, kaggle, rewinder, aim };
   if (typeof module !== 'undefined') module.exports = root.CavebotsAgents;
 })(typeof window !== 'undefined' ? window : globalThis);

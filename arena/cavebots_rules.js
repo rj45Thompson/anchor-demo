@@ -335,25 +335,30 @@
 
   Battle.prototype.newUnit = function (pos, stats) {
     const B = this;
-    const u = new Unit(B, stats); u.pos = pos;
+    const u = new Unit(B, stats); u.pos = pos; u.homePos = pos;
     if (stats.building) B.grid.setTile(B.grid.posToCoord(pos.x, pos.y), TILE_BLOCKED);
-    u.onDispose.push(n => {
-      if (stats.building) B.grid.setTile(B.grid.posToCoord(pos.x, pos.y), TILE_FLAT);
-      if (n.stats.allied) {
-        if (n === B.core) { B.core = null; B.over = B.over || { victory: false, time: B.time, level: B.creepBaseLevel }; B.events.push({ ev: 'defeat', t: B.time }); }
-        swapRemove(B.playerUnits, n);
-      } else {
-        if (n === B.creepBase) { B.over = B.over || { victory: true, time: B.time, level: B.creepBaseLevel }; B.events.push({ ev: 'victory', t: B.time }); }
-        swapRemove(B.creeps, n);
-      }
-    });
     if (stats.allied) B.playerUnits.push(u); else B.creeps.push(u);
     return u;
   };
+  // EventDisposed of a unit, as data rather than a closure (so a saved battle can be restored and run on its own):
+  // first worldState's handler, then the building spot's
+  Battle.prototype.unitDisposed = function (n) {
+    const B = this;
+    if (n.stats.building) B.grid.setTile(B.grid.posToCoord(n.homePos.x, n.homePos.y), TILE_FLAT);
+    if (n.stats.allied) {
+      if (n === B.core) { B.core = null; B.over = B.over || { victory: false, time: B.time, level: B.creepBaseLevel }; B.events.push({ ev: 'defeat', t: B.time }); }
+      swapRemove(B.playerUnits, n);
+    } else {
+      if (n === B.creepBase) { B.over = B.over || { victory: true, time: B.time, level: B.creepBaseLevel }; B.events.push({ ev: 'victory', t: B.time }); }
+      swapRemove(B.creeps, n);
+    }
+    if (n.spot) n.spot.building = null;
+  };
+  function Resource(B, pos, amount) { this.B = B; this.kind = 'resource'; this.pos = pos; this.amount = amount; this.disposed = false; }
+  Resource.prototype.dispose = function () { if (this.disposed) return; swapRemove(this.B.resourceNodes, this); this.disposed = true; };
   Battle.prototype.newResource = function (pos, amount) {
-    const B = this, r = { kind: 'resource', pos, amount, disposed: false };
-    r.dispose = function () { if (r.disposed) return; swapRemove(B.resourceNodes, r); r.disposed = true; };
-    B.resourceNodes.push(r);
+    const r = new Resource(this, pos, amount);
+    this.resourceNodes.push(r);
     return r;
   };
   Battle.prototype.newHardTerrain = function (pos) {
@@ -459,7 +464,7 @@
       const s = spot.buildOptions[i];
       if (!B.tryBuy(s)) return;
       const nb = B.newUnit(spot.pos, s); B.addObject(nb); spot.building = nb;
-      nb.onDispose.push(() => { spot.building = null; });
+      nb.spot = spot;
       return;
     }
     const factory = B.playerUnits.find(u => { if (u.stats !== STATS.factory || u.order !== ORDER.none) return false; const fc = B.grid.posToCoord(u.pos.x, u.pos.y); return fc[0] === c[0] && fc[1] === c[1]; });
@@ -517,14 +522,14 @@
     this.B = B; this.stats = stats; this.kind = 'unit';
     this.reload = 0; this.health = 0; this.path = new GridPath(); this.pathDest = V(0, 0); this.waypoint = V(0, 0);
     this.order = ORDER.none; this.orderTarget = null; this.specialDelay = 0; this.chargeDelay = 0; this.pos = V(0, 0); this.cargo = 0;
-    this.disposed = false; this.onDispose = [];
+    this.disposed = false; this.spot = null;
   }
   Unit.prototype.init = function (B) {
     this.health = this.stats.maxHealth;
     if (this.stats.animated) B.rand.floatRange(0.1, 4.6);   // ge.Animation.Tick(rand) on a multi-frame sprite
     if (this.stats === STATS.mutantBase) this.reload = B.rand.floatRange(10, 20);
   };
-  Unit.prototype.dispose = function () { if (this.disposed) return; for (const f of this.onDispose.slice()) f(this); this.disposed = true; };
+  Unit.prototype.dispose = function () { if (this.disposed) return; this.B.unitDisposed(this); this.disposed = true; };
   Unit.prototype.sendTo = function (pos) {
     const B = this.B;
     const from = B.grid.posToCoord(this.pos.x, this.pos.y), to = B.grid.posToCoord(pos.x, pos.y);
@@ -847,6 +852,27 @@
     if (dist2(this.toPos, this.target.pos) > 20 * 20) return;
     this.target.onDamage(this.attacker.stats.weapon.damage, this.attacker);
   };
+
+  // SAVE / RESTORE (the rewind of a rewind search): a deep copy of the whole battle graph - units, projectiles, the
+  // grid, the A* scratch, the random generator's 607-word state - with every shared reference kept shared inside the
+  // copy and only the constant stat tables shared with the original. The copy runs on its own: running it never
+  // touches the original, so a search can fast-forward copies and keep the original as the rewind point.
+  const SHARED = new Set();
+  for (const k in STATS) { SHARED.add(STATS[k]); if (STATS[k].weapon) SHARED.add(STATS[k].weapon); }
+  function cloneGraph(x, seen) {
+    if (x === null || typeof x !== 'object') return x;              // numbers, strings, booleans, functions, BigInt
+    if (SHARED.has(x)) return x;
+    const hit = seen.get(x);
+    if (hit) return hit;
+    if (ArrayBuffer.isView(x)) { const c = x.slice(); seen.set(x, c); return c; }
+    if (Array.isArray(x)) { const c = new Array(x.length); seen.set(x, c); for (let i = 0; i < x.length; i++) c[i] = cloneGraph(x[i], seen); return c; }
+    if (x instanceof Map) { const c = new Map(); seen.set(x, c); for (const [k, v] of x) c.set(cloneGraph(k, seen), cloneGraph(v, seen)); return c; }
+    if (x instanceof Set) { const c = new Set(); seen.set(x, c); for (const v of x) c.add(cloneGraph(v, seen)); return c; }
+    const c = Object.create(Object.getPrototypeOf(x)); seen.set(x, c);
+    for (const k of Object.keys(x)) c[k] = cloneGraph(x[k], seen);
+    return c;
+  }
+  Battle.prototype.clone = function () { return cloneGraph(this, new Map()); };
 
   // the competition's score: whole seconds the core survives; destroying the mutant base counts as the whole episode
   Battle.prototype.score = function () { if (this.over && this.over.victory) return 600; return Math.floor(this.creepBaseLevel / this.evolutionRate); };
