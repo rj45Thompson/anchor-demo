@@ -22,7 +22,7 @@ in the source name the step a piece of code serves).
 
 - B2a: a fourth (or fifth) guitar seat joins. It plays without a character, and the join screen says so in words; nobody is dropped quietly.
 - B1a: three.js or a model cannot load. The song plays without the band and the page says why (`#bandnote`).
-- B3a: a browser without WebGPU draws the highway with WebGL 2; the band layer is WebGL either way.
+- B3a: a browser without WebGPU draws the highway with WebGL 2; the band layer follows: WebGPU with the highway, WebGL 2 with it.
 
 **Constraints the steps rely on**
 

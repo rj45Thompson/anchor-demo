@@ -436,8 +436,9 @@ async function loadBand() {
       return li;
     }));
     const { createStage } = await import("./js/stage3d.js");
-    app.stage = await createStage(els.band, { bpm: app.song.bpm });
-    els.bandnote.textContent = "";
+    const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
+    app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL });
+    els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
     idleBand();
   } catch (e) {
     // The game plays without the band; the page says why it is missing.

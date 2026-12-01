@@ -9,7 +9,10 @@
 //   - nobody stands over the road (|x| < 2.4) or the singer's pitch band (centre top);
 //   - lights only ADD colour. Beams and floor glows write no alpha, so where they cross
 //     the road the lanes show through them, brighter, instead of being painted over.
-import * as THREE from "three";
+// three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it
+// does not, so the band is drawn by the same API as the highway under it.
+import * as THREE from "three/webgpu";
+import { abs, dot, normalView, positionView, pow, uniform, uv, vec4 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
 
@@ -66,26 +69,15 @@ function glowTexture() {
 // The visible cone of a stage light: brightest at the lamp, fading to nothing at the
 // floor, softer at its edges than through its middle.
 function beamMaterial() {
-  return addOnly(new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
-    uniforms: { color: { value: new THREE.Color(1, 1, 1) }, strength: { value: 0.3 } },
-    vertexShader: `
-      varying float vAlong; varying vec3 vN; varying vec3 vView;
-      void main() {
-        vAlong = uv.y;
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vN = normalize(normalMatrix * normal); vView = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `
-      uniform vec3 color; uniform float strength;
-      varying float vAlong; varying vec3 vN; varying vec3 vView;
-      void main() {
-        float edge = pow(abs(dot(vN, vView)), 1.6);
-        float fall = pow(vAlong, 1.5);
-        gl_FragColor = vec4(color * strength * edge * fall, 0.0);
-      }`,
-  }), false);
+  const color = uniform(new THREE.Color(1, 1, 1));
+  const strength = uniform(0.3);
+  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+  const edge = pow(abs(dot(normalView, positionView.negate().normalize())), 1.6);
+  const fall = pow(uv().y, 1.5);
+  // The whole fragment: no lighting, no tone mapping, and alpha 0 so it only adds.
+  material.fragmentNode = vec4(color.mul(strength).mul(edge).mul(fall), 0);
+  material.userData = { color, strength };
+  return addOnly(material, false);
 }
 
 // Fits a loaded model to `height`, with its feet on y = 0 and centred on its own x and z.
@@ -113,8 +105,24 @@ function deckHeight(stageGroup, height) {
   return hit.point.y;
 }
 
-export async function createStage(canvas, { bpm }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+// `forceWebGL` keeps the band on WebGL 2 when the highway was asked to be (?backend=gl).
+async function startRenderer(canvas, forceWebGL) {
+  const make = (gl) => new THREE.WebGPURenderer({ canvas, alpha: true, antialias: true, forceWebGL: gl, powerPreference: "high-performance" });
+  let renderer = make(forceWebGL);
+  try {
+    await renderer.init();
+  } catch (e) {
+    if (forceWebGL) throw e;
+    renderer.dispose();
+    renderer = make(true);
+    await renderer.init();
+  }
+  return renderer;
+}
+
+export async function createStage(canvas, { bpm, forceWebGL = false }) {
+  const renderer = await startRenderer(canvas, forceWebGL);
+  const backendName = renderer.backend && renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2";
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -260,8 +268,8 @@ export async function createStage(canvas, { bpm }) {
         const level = Math.max(0, light.energy * (0.72 + 0.28 * pulse) + 0.9 * light.hit - 0.5 * light.miss);
         m.spot.color.setRGB(r, g, b);
         m.spot.intensity = level * 260;
-        m.beam.material.uniforms.color.value.setRGB(r, g, b);
-        m.beam.material.uniforms.strength.value = level * 0.32;
+        m.beam.material.userData.color.value.setRGB(r, g, b);
+        m.beam.material.userData.strength.value = level * 0.32;
         m.pool.material.color.setRGB(r * level, g * level, b * level);
       }
       renderer.render(scene, camera);
@@ -269,7 +277,7 @@ export async function createStage(canvas, { bpm }) {
     // What the last frame drew, for the browser test: draw calls and triangles from
     // three.js itself, and each character's clip time, light and seat.
     stats() {
-      const out = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, parts: {} };
+      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, parts: {} };
       for (const part of PARTS) {
         const m = members[part];
         out.parts[part] = { time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null };
@@ -280,16 +288,20 @@ export async function createStage(canvas, { bpm }) {
     // a frame, reads its alpha back, and for each named polygon (corners in highway
     // units) returns the share of its on-screen pixels the band paints over (alpha > 0.05).
     // Lights write no alpha, so only characters and stages can count here.
+    // Read through a 2D canvas in the same task as the draw, which works for WebGPU and
+    // WebGL alike; its rows run top-down.
     coverage(now, play, cam, w, h, polygons) {
       this.draw(now, play, cam, w, h);
-      const gl = renderer.getContext();
-      const px = new Uint8Array(w * h * 4);
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const copy = document.createElement("canvas");
+      copy.width = w; copy.height = h;
+      const g = copy.getContext("2d", { willReadFrequently: true });
+      g.drawImage(canvas, 0, 0);
+      const px = g.getImageData(0, 0, w, h).data;
       const out = {};
       for (const [name, corners] of Object.entries(polygons)) {
         const pts = corners.map((c) => {
           const v = new THREE.Vector3(...c).project(camera);
-          return [(v.x * 0.5 + 0.5) * w, (v.y * 0.5 + 0.5) * h];   // GL rows run bottom-up, as readPixels does
+          return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h];   // top-down, as getImageData is
         });
         let inside = 0, covered = 0;
         const ys = pts.map((p) => p[1]), xs = pts.map((p) => p[0]);
@@ -318,5 +330,6 @@ export async function createStage(canvas, { bpm }) {
       return { x: (p.x * 0.5 + 0.5) * cssW, y: (-p.y * 0.5 + 0.5) * cssH };
     },
     state,
+    backendName,
   };
 }
