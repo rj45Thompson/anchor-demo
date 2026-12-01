@@ -373,17 +373,27 @@ export function build(scene, state) {
 // the cheapest way to make the music feel like it has opened up. It also breathes with
 // the beat, punches in on a hit (`kick`) and shudders on a miss (`shake`), from
 // cameraFeel(); the band canvas uses the same camera, so the stage moves with it.
-export function camera(song, now, { starLit = false, kick = 0, shake = 0 } = {}) {
+// On a narrow screen (a phone held upright) the camera moves back and up and narrows
+// its lens, so all five lanes fit across and the road fills the screen rather than a
+// strip in the middle of it, with the singer's band still clear above the road. The
+// portrait numbers came from a search over camera placements that scored where the
+// hit line, the lane edges, the far end and the pitch band land on a 390x844 screen.
+export const MIN_ASPECT = 1.45;
+const PORTRAIT = { aspect: 0.46, eye: [0, 4, 16], target: [0, 2, -12], fov: 38 };
+const mix = (a, b, k) => a + (b - a) * k;
+export function camera(song, now, { starLit = false, kick = 0, shake = 0, aspect = 16 / 9 } = {}) {
   const lift = starLit ? 0.55 : 0;
   const sway = Math.sin(now * 0.7) * 0.12;
   const beat = beatSeconds(song);
   const pulse = beat > 0 ? Math.exp(-((((now % beat) + beat) % beat) / beat) * 7) : 0;
   const sx = shake * 0.07 * Math.sin(now * 93.1), sy = shake * 0.05 * Math.cos(now * 71.7);
+  const n = aspect > 0 ? Math.max(0, Math.min(1, (MIN_ASPECT - aspect) / (MIN_ASPECT - PORTRAIT.aspect))) : 0;
+  const P = PORTRAIT;
   return {
-    eye: [sway + sx, 2.55 + lift + sy, 5.4 + lift * 0.6 - kick * 0.12],
-    target: [sway * 0.3 + sx * 0.5, 0.45 + sy * 0.5, -11],
+    eye: [sway * (1 - n) + sx, mix(2.55, P.eye[1], n) + lift + sy, mix(5.4, P.eye[2], n) + lift * 0.6 - kick * 0.12],
+    target: [sway * 0.3 * (1 - n) + sx * 0.5, mix(0.45, P.target[1], n) + sy * 0.5, mix(-11, P.target[2], n)],
     up: [0, 1, 0],
-    fov: ((62 - 0.9 * pulse - 1.6 * kick) * Math.PI) / 180,
+    fov: ((mix(62, P.fov, n) - 0.9 * pulse - 1.6 * kick) * Math.PI) / 180,
     near: 0.1,
     far: 260,
   };

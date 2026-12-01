@@ -32,9 +32,14 @@
 
   <section id="join" class="panel">
     <h1>Juke Box <b>Legend</b></h1>
-    <p class="blurb">A guitar and a singer, on one screen. Phones are the guitars. The microphone on this machine is the vocal mic.</p>
+    <p class="blurb">A five-fret rock band on a neon highway. Play solo on the keyboard or a touch screen, bring friends in on their phones, and let someone sing into the mic.</p>
+    <div class="controls hero">
+      <button id="play" type="button" class="big">Start the song</button>
+      <button id="demo" type="button" class="ghost">Watch a demo</button>
+      <span class="small" id="songline"></span>
+    </div>
 
-    <div class="joinbox">
+    <div class="joinbox" id="joinbox">
       <div class="qr">
         <canvas id="qr" width="248" height="248" aria-label="Scan to join with your phone"></canvas>
         <p class="small">or open <b id="joinhost">the controller</b> and enter</p>
@@ -50,11 +55,6 @@
       </div>
     </div>
 
-    <div class="controls">
-      <button id="play" type="button" class="big">Start the song</button>
-      <button id="demo" type="button" class="ghost">Watch a demo</button>
-      <span class="small" id="songline"></span>
-    </div>
     <div class="live">
       <h2>Or play along to YouTube Music</h2>
       <div class="controls">

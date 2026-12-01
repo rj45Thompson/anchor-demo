@@ -161,3 +161,30 @@ body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-s
 @keyframes star { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes grade { 0% { transform: scale(2.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .verdict *, .titlecard, .countdown.tick { animation: none !important; } }
+
+/* Join screen: never clip the top when the panel is taller than the window, and lead
+   with the buttons that start something. */
+.panel { justify-content: safe center; }
+.controls.hero { margin-top: 2px; }
+.controls.hero #play { box-shadow: 0 0 0 0 rgba(106,215,255,.6); animation: cta 2.4s ease-in-out infinite; }
+@keyframes cta { 0%, 100% { box-shadow: 0 0 0 0 rgba(106,215,255,.0), 0 0 22px rgba(106,215,255,.35); }
+  50% { box-shadow: 0 0 0 8px rgba(106,215,255,.0), 0 0 34px rgba(106,215,255,.6); } }
+#join h1 { text-shadow: 0 0 26px rgba(106,215,255,.35); }
+#join h1 b { text-shadow: 0 0 22px rgba(106,215,255,.8), 0 0 60px rgba(255,79,216,.45); }
+.joinbox.offline .qr { display: none; }
+.joinbox.offline #padserr { display: block; color: var(--dim); }
+.joinbox.offline { flex-direction: column; align-items: stretch; gap: 10px; }
+.live .controls button:not(.ghost) { font-size: 15px; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--accent);
+  background: rgba(106,215,255,.12); color: var(--ink); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .controls.hero #play { animation: none; } }
+
+/* Sharing a tab's sound needs a desktop browser; on a phone the section is only noise. */
+@media (pointer: coarse) and (hover: none) { #join .live { display: none; } }
+
+/* A short screen (a phone on its side): the words go to the bottom edge, small, so
+   they never sit on the hit line, and the score cards shrink. */
+@media (max-height: 520px) {
+  .lyric { bottom: 8px; font-size: 15px; }
+  .hudrow { top: 6px; transform: scale(.82); transform-origin: top center; }
+  .callout { top: 22%; }
+}

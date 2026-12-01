@@ -30,7 +30,7 @@ const SMOOTHING = 5;
 const $ = (id) => document.getElementById(id);
 const els = {
   stage: $("stage"), join: $("join"), hud: $("hud"), results: $("results"),
-  qr: $("qr"), code: $("code"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
+  qr: $("qr"), code: $("code"), joinbox: $("joinbox"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
@@ -273,7 +273,7 @@ function frame() {
   });
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
-  const cam = camera(app.song, Math.max(0, t), { starLit, ...feel });
+  const cam = camera(app.song, Math.max(0, t), { starLit, ...feel, aspect: w / h });
   app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
@@ -503,7 +503,7 @@ function idleBand() {
     app.idleRaf = requestAnimationFrame(tick);
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
-    app.stage.draw(t, null, camera(app.song, t), w, h);
+    app.stage.draw(t, null, camera(app.song, t, { aspect: w / h }), w, h);
   };
   app.idleRaf = requestAnimationFrame(tick);
 }
@@ -642,8 +642,13 @@ async function boot() {
       if (!els.join.hidden) renderSeats();
     }, 700);
   } catch (e) {
+    // Phones cannot join right now: say so plainly and put the keyboard and touch
+    // play first, instead of an empty QR code. The reason stays in the console.
+    console.warn("PhonePad relay:", e.message);
+    els.joinbox.classList.add("offline");
+    els.joinbox.prepend(els.padserr);
     els.padserr.hidden = false;
-    els.padserr.textContent = `No phones: the relay could not open a room (${e.message}). Press K to play on this keyboard.`;
+    els.padserr.textContent = "Phone controllers are offline right now. Play solo on the keyboard or by tapping the circles, or watch a demo.";
   }
   renderSeats();
 }
