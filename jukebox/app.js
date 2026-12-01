@@ -1,0 +1,610 @@
+// Juke Box Legend: the page. Holds the screens, the seats, the loop, and the two
+// kinds of player — phones on the frets, and one voice on this machine's microphone.
+//
+// Everything with a rule in it lives in js/ and is tested in Node. This file is the
+// wiring: DOM, the relay, the microphone, and the frame.
+import { buildGems, parseSong } from "./js/chart.js";
+import {
+  STAR_NEEDED, activateStar, activeMultiplier, advance, createPlay,
+  multiplierFor, press, release, starReady, summary,
+} from "./js/scoring.js";
+import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
+import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
+import { detectPitch } from "../karaoke/js/pitch.js";
+import { Scene, build, camera } from "./js/scene.js";
+import { viewProjection } from "./js/mat4.js";
+import { pickBackend } from "./js/backend.js";
+import { createAudio } from "./js/audio.js";
+import { PART_COLORS, PARTS } from "./js/band.js";
+import { createLiveAudio, shareTab } from "./js/capture.js";
+
+const RELAY = "https://phonepad-relay.tami-play.workers.dev";
+const SEATS = 4;
+const KEYBOARD_SEAT = 99;          // the player at this machine, not on a phone
+const COUNT_IN = 3;                // seconds of countdown before the song starts
+// Matches karaoke/config.json; the detector is that page's, already covered by its tests.
+const PITCH = { pitchMinHz: 80, pitchMaxHz: 1000, yinThreshold: 0.15, minRms: 0.01, window: 1024 };
+const SMOOTHING = 5;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  stage: $("stage"), join: $("join"), hud: $("hud"), results: $("results"),
+  qr: $("qr"), code: $("code"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
+  seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
+  songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
+  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"),
+  scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
+  band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
+  ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
+};
+
+const app = {
+  song: null, gems: null,
+  pads: null, backend: null, scene: new Scene(),
+  roles: new Map([[KEYBOARD_SEAT, "guitar"]]),   // seat -> "guitar" | "vocals" | "out"
+  known: new Set(),                               // seats that have ever appeared
+  keyboardIn: false,
+  tracker: createTracker(),
+  keys: new Set(),
+  play: null, audio: null, vocalState: null, vocalSeat: null,
+  mic: { stream: null, analyser: null, buffer: null, recent: [] },
+  effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
+  stage: null, idleRaf: 0, tagEls: new Map(),
+  builtin: null,        // the song file's song and gems, put back after a live song
+  live: null,           // a song heard from a shared tab while it plays (UC-Y)
+};
+
+// ---------------------------------------------------------------- screens
+function show(which) {
+  els.join.hidden = which !== "join";
+  els.results.hidden = which !== "results";
+  els.hud.hidden = which !== "play";
+  document.body.dataset.screen = which;
+}
+
+// ---------------------------------------------------------------- seats
+function seatName(seat) {
+  return seat === KEYBOARD_SEAT ? "Keyboard" : `Player ${seat}`;
+}
+
+// The seats that will actually play, in a stable order.
+function activeSeats() {
+  const out = [];
+  for (const seat of [...app.known].sort((a, b) => a - b)) {
+    const role = app.roles.get(seat);
+    if (role === "guitar" || role === "vocals") out.push({ id: seat, role, name: seatName(seat) });
+  }
+  return out;
+}
+
+function renderSeats() {
+  const seats = [...app.known].sort((a, b) => a - b);
+  els.seatlist.replaceChildren();
+  if (!seats.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.innerHTML = 'Nobody yet. Scan the code, or press <kbd>K</kbd> to play on this keyboard.';
+    els.seatlist.append(li);
+  }
+  for (const seat of seats) {
+    const li = document.createElement("li");
+    const who = document.createElement("span");
+    who.className = "who";
+    who.textContent = seatName(seat);
+    const rtt = document.createElement("span");
+    rtt.className = "rtt";
+    const ms = app.pads && app.pads.rtt ? app.pads.rtt.get(seat) : null;
+    rtt.textContent = ms ? `${Math.round(ms)} ms` : "";
+    const role = document.createElement("span");
+    role.className = "role";
+    for (const [value, label] of [["guitar", "Guitar"], ["vocals", "Sing"], ["out", "Sit out"]]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(app.roles.get(seat) === value));
+      b.addEventListener("click", () => {
+        // Only one voice: this machine has one microphone.
+        if (value === "vocals") {
+          for (const [s, r] of app.roles) if (r === "vocals" && s !== seat) app.roles.set(s, "guitar");
+          els.usemic.checked = true;
+        }
+        app.roles.set(seat, value);
+        renderSeats();
+      });
+      role.append(b);
+    }
+    li.append(who, rtt, role);
+    els.seatlist.append(li);
+  }
+  const ready = activeSeats().length > 0;
+  els.play.disabled = !ready || !app.song;
+  els.play.textContent = ready ? "Start the song" : "Waiting for a player";
+}
+
+function noticeSeat(seat) {
+  if (app.known.has(seat)) return;
+  app.known.add(seat);
+  if (!app.roles.has(seat)) app.roles.set(seat, "guitar");
+  renderSeats();
+}
+
+// ---------------------------------------------------------------- the microphone
+async function openMic() {
+  if (app.mic.analyser) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    els.micnote.textContent = "This browser has no microphone API, so nobody can sing.";
+    return false;
+  }
+  try {
+    const ctx = app.audio ? app.audio.context : new (window.AudioContext || window.webkitAudioContext)();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+    });
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    app.mic = { stream, analyser, buffer: new Float32Array(analyser.fftSize), recent: [] };
+    els.micnote.textContent = "Microphone is on. Headphones help, so the speakers do not sing along.";
+    return true;
+  } catch (e) {
+    els.micnote.textContent = `Microphone not available (${e.name}). The guitars still work.`;
+    return false;
+  }
+}
+
+function readVoice() {
+  const { analyser, buffer } = app.mic;
+  if (!analyser) return null;
+  analyser.getFloatTimeDomainData(buffer);
+  const hz = detectPitch(buffer, app.audio.context.sampleRate, PITCH);
+  // A short median smooths the reading without letting it lag the singer.
+  if (hz === null) { app.mic.recent.length = 0; return null; }
+  app.mic.recent.push(hz);
+  if (app.mic.recent.length > SMOOTHING) app.mic.recent.shift();
+  const sorted = [...app.mic.recent].sort((a, b) => a - b);
+  return sorted[sorted.length >> 1];
+}
+
+// ---------------------------------------------------------------- the frame
+function hudFor(seat) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.dataset.seat = String(seat.id);
+  card.innerHTML = `<div class="name"></div><div class="score">0</div>
+    <div class="combo"></div><div class="meter"><i></i></div>`;
+  return card;
+}
+
+function renderHud() {
+  for (const card of els.hudseats.children) {
+    const seat = app.play.seats.get(Number(card.dataset.seat));
+    if (!seat) continue;
+    const star = seat.starUntil > app.play.time;
+    card.querySelector(".name").textContent = `${seat.name}${seat.role === "vocals" ? " - voice" : ""}`;
+    card.querySelector(".score").textContent = Math.round(seat.score).toLocaleString();
+    const mult = activeMultiplier(app.play, seat);
+    card.querySelector(".combo").innerHTML = seat.combo > 0
+      ? `${seat.combo} in a row &middot; <b>${mult}x</b>`
+      : (starReady(seat) ? "<b>star power ready</b>" : `<b>${mult}x</b>`);
+    card.classList.toggle("star", star);
+    card.querySelector(".meter i").style.width =
+      `${Math.round(100 * (star ? 1 : Math.min(1, seat.starCharge / STAR_NEEDED)))}%`;
+  }
+}
+
+function showLyric(t) {
+  if (app.live) return;
+  const lines = app.song.lyrics;
+  let i = -1;
+  for (let k = 0; k < lines.length; k++) if (lines[k].t <= t) i = k; else break;
+  if (i === app.lyricIndex) return;
+  app.lyricIndex = i;
+  els.lyric.textContent = i >= 0 ? lines[i].text : "";
+}
+
+function sizeCanvas() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(window.innerWidth * dpr));
+  const h = Math.max(1, Math.round(window.innerHeight * dpr));
+  if (els.stage.width !== w || els.stage.height !== h) {
+    els.stage.width = w;
+    els.stage.height = h;
+  }
+  return { w, h };
+}
+
+function frame() {
+  if (!app.running) return;
+  app.raf = requestAnimationFrame(frame);
+  const t = app.audio.now();
+
+  if (t < 0) {
+    els.countdown.hidden = false;
+    els.countdown.textContent = String(Math.max(1, Math.ceil(-t)));
+  } else if (!els.countdown.hidden) {
+    els.countdown.hidden = true;
+  }
+
+  // Input first, so a press this frame is judged against this frame's clock.
+  if (t >= 0) {
+    const fromPads = readPads(() => navigator.getGamepads());
+    for (const [seat, snapshot] of fromPads) {
+      noticeSeat(seat);
+      if (app.roles.get(seat) !== "guitar") continue;
+      handle(update(app.tracker, seat, snapshot.down, snapshot), t);
+    }
+    // A phone that slept stops holding its lanes.
+    for (const seat of [...app.tracker.seats.keys()]) {
+      if (seat !== KEYBOARD_SEAT && !fromPads.has(seat)) {
+        for (const lane of dropSeat(app.tracker, seat).released) release(app.play, seat, lane, t);
+      }
+    }
+    pumpKeyboard(t);
+    advance(app.play, t);
+    if (app.vocalSeat !== null) {
+      feedVocals(app.vocalState, app.play, app.vocalSeat, readVoice(), t);
+    }
+  }
+
+  // Draw.
+  const { w, h } = sizeCanvas();
+  const lead = app.play.seats.get(leadSeatId());
+  const starLit = !!(lead && lead.starUntil > app.play.time);
+  build(app.scene, {
+    song: app.song, gems: app.gems, now: Math.max(0, t),
+    held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
+    settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
+    effects: app.effects, vocalState: app.vocalState, seat: lead,
+  });
+  const cam = camera(app.song, Math.max(0, t), { starLit });
+  app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+  if (app.stage) {
+    app.stage.draw(t, app.play, cam, w, h);
+    placeTags();
+  }
+
+  if (app.effects.length > 40) app.effects = app.effects.slice(-24);
+  renderHud();
+  showLyric(t);
+
+  if (app.live) {
+    // UC-Y: the tempo is read as the song plays; the song ends when its music stops
+    // (six seconds of silence) or the tab stops being shared.
+    const c = app.live.audio.charter;
+    if (c.bpm && c.bpm !== app.song.bpm) {
+      app.song.bpm = c.bpm;
+      if (app.stage) app.stage.setTempo(c.bpm);
+    }
+    liveStatus(c, t);
+    if (app.live.shareEnded || (c.ended !== null && t > c.ended + 1)) finishSong();
+  } else if (t > app.song.duration + 1.5) {
+    finishSong();
+  }
+}
+
+// Which seat the highway is drawn for: the first guitar seat, since everyone reads
+// the same chart. The gems clear as that player catches them.
+function leadSeatId() {
+  for (const s of activeSeats()) if (s.role === "guitar") return s.id;
+  return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
+}
+
+function handle(ev, t) {
+  for (const lane of ev.pressed) {
+    const r = press(app.play, ev.seat, lane, t);
+    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss" });
+  }
+  for (const lane of ev.released) release(app.play, ev.seat, lane, t);
+  if (ev.star) activateStar(app.play, ev.seat, t);
+}
+
+// ---------------------------------------------------------------- start and stop
+// Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
+// brings its own song, gems and audio clock: { song, gems, audio }.
+async function startSong(live = null) {
+  const seats = activeSeats();
+  if (!seats.length) return;
+  app.live = live;
+  app.song = live ? live.song : app.builtin.song;
+  app.gems = live ? live.gems : app.builtin.gems;
+  const singer = seats.find((s) => s.role === "vocals");
+  if (singer && !(await openMic())) {
+    // No microphone: that seat plays guitar instead rather than sitting silent.
+    app.roles.set(singer.id, "guitar");
+    renderSeats();
+  }
+  const final = activeSeats();
+  app.play = createPlay(app.song, app.gems, final);
+  app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
+  app.vocalState = createVocals(app.song);
+  app.effects = [];
+  app.lyricIndex = -2;
+  app.tracker = createTracker();
+
+  els.hudseats.replaceChildren(...final.map(hudFor));
+  castBand(final);
+  show("play");
+
+  app.audio = live ? live.audio : createAudio(app.song);
+  if (app.vocalSeat !== null) await openMic();
+  // A live song needs no count-in of its own: the room hears it LEAD seconds after it
+  // starts, and those seconds count down.
+  if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
+  if (app.stage) app.stage.setTempo(app.song.bpm);
+  els.lyric.textContent = live ? "Listening to the shared tab..." : "";
+  app.running = true;
+  cancelAnimationFrame(app.idleRaf);
+  app.raf = requestAnimationFrame(frame);
+}
+
+function finishSong() {
+  if (!app.running) return;
+  app.running = false;
+  cancelAnimationFrame(app.raf);
+  if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
+  if (app.audio) app.audio.stop();
+  els.scoreboard.replaceChildren();
+  summary(app.play).forEach((row, i) => {
+    const li = document.createElement("li");
+    const pct = Math.round(row.accuracy * 100);
+    li.innerHTML = `<span class="rank">${i + 1}</span>
+      <span><b>${row.name}</b>${row.role === "vocals" ? " - voice" : ""}
+        <span class="detail">${pct}% caught &middot; best run ${row.bestCombo}
+        &middot; ${row.hits.perfect} perfect, ${row.hits.great} great, ${row.hits.good} good, ${row.hits.miss} missed</span></span>
+      <span class="pts">${row.score.toLocaleString()}</span>`;
+    els.scoreboard.append(li);
+  });
+  show("results");
+  clearTags();
+  if (app.live) {
+    // Back to the song file: a shared tab cannot be played again from the start.
+    app.live = null;
+    app.song = app.builtin.song;
+    app.gems = app.builtin.gems;
+    if (app.stage) app.stage.setTempo(app.song.bpm);
+  }
+  idleBand();
+}
+
+// ---------------------------------------------------------------- the band
+// Puts the seats onto the characters and makes a name tag for each one played. A guitar
+// seat past the third has no character, and the page says so rather than dropping it.
+function castBand(seats) {
+  if (!app.stage) return;
+  const { cast, unplaced } = app.stage.cast(seats);
+  clearTags();
+  for (const part of PARTS) {
+    if (!cast[part]) continue;
+    const tag = document.createElement("div");
+    tag.className = "tag";
+    const [r, g, b] = PART_COLORS[part];
+    tag.style.background = `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+    tag.style.color = tag.style.background;
+    const label = document.createElement("span");
+    label.style.color = "#050816";
+    label.textContent = cast[part].name;
+    tag.append(label);
+    els.tags.append(tag);
+    app.tagEls.set(part, tag);
+  }
+  els.bandnote.textContent = unplaced.length
+    ? `${unplaced.map((u) => u.name).join(", ")} ${unplaced.length === 1 ? "plays" : "play"} without a character: the band has three guitar parts.`
+    : "";
+}
+
+function clearTags() {
+  els.tags.replaceChildren();
+  app.tagEls.clear();
+}
+
+function placeTags() {
+  const W = window.innerWidth, H = window.innerHeight;
+  for (const [part, tag] of app.tagEls) {
+    const at = app.stage.headOnScreen(part, W, H);
+    tag.hidden = !at;
+    if (at) { tag.style.left = `${at.x}px`; tag.style.top = `${at.y}px`; }
+  }
+}
+
+// Between songs the band keeps playing behind the join and results screens, on the
+// page clock, with nobody steering any of it.
+function idleBand() {
+  if (!app.stage || app.running) return;
+  cancelAnimationFrame(app.idleRaf);
+  const tick = () => {
+    if (app.running) return;
+    app.idleRaf = requestAnimationFrame(tick);
+    const t = performance.now() / 1000;
+    const { w, h } = sizeCanvas();
+    app.stage.draw(t, null, camera(app.song, t), w, h);
+  };
+  app.idleRaf = requestAnimationFrame(tick);
+}
+
+async function loadBand() {
+  try {
+    const credits = await (await fetch("models/credits.json")).json();
+    els.creditlist.replaceChildren(...credits.map((c) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = c.source; a.target = "_blank"; a.rel = "noopener"; a.textContent = c.title;
+      const by = document.createElement("a");
+      by.href = c.authorUrl; by.target = "_blank"; by.rel = "noopener"; by.textContent = c.author;
+      const lic = document.createElement("a");
+      lic.href = c.licenseUrl; lic.target = "_blank"; lic.rel = "noopener"; lic.textContent = c.license;
+      li.append(a, " by ", by, " (", lic, ")");
+      return li;
+    }));
+    const { createStage } = await import("./js/stage3d.js");
+    const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
+    app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL });
+    els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
+    idleBand();
+  } catch (e) {
+    // The game plays without the band; the page says why it is missing.
+    els.bandnote.textContent = `The band could not load, so the song plays without it: ${e.message}`;
+    console.error(e);
+  }
+}
+
+// ---------------------------------------------------------------- YouTube Music (UC-Y)
+function ytNote(text, bad = false) {
+  els.ytnote.textContent = text;
+  els.ytnote.classList.toggle("err", bad);
+}
+
+// What the game can hear, on the line under the highway (Y2, Y3a, Y6). `t` is song time;
+// the tab's sound reaches the charter LEAD seconds before the room hears it.
+function liveStatus(c, t) {
+  const heard = t + app.live.audio.lead;           // how far into the tab the charter is
+  let text;
+  if (c.heardAt === null) {
+    text = heard > 5
+      ? "No sound is coming from the shared tab. Is the song playing, and was “Also share tab audio” ticked?"
+      : "Listening to the shared tab...";
+  } else if (!c.gems.length && heard - c.heardAt > 6) {
+    text = "The game hears the song but finds no notes in it to chart yet.";
+  } else {
+    text = "Hearing the song. The words are in the YouTube Music window.";
+  }
+  if (els.lyric.textContent !== text) els.lyric.textContent = text;
+}
+
+// Y1: a window of its own, because YouTube Music refuses to load inside another page.
+function openYouTube() {
+  const win = window.open("https://music.youtube.com/", "jukebox-ytm", "popup,width=560,height=880");
+  ytNote(win
+    ? "Pick a song in the YouTube Music window and let it play, then press 2."
+    : "The browser blocked the window. Open music.youtube.com in a tab of its own, then press 2.");
+}
+
+// Y2 and Y3: share that tab's sound, then play the song it is playing.
+async function playYouTube() {
+  if (!activeSeats().length) {
+    ytNote("Take a seat first: scan the code, or press K to play on this keyboard.", true);
+    return;
+  }
+  let stream;
+  try {
+    stream = await shareTab();
+  } catch (e) {
+    ytNote(`The game could not hear the tab: ${e.message}.`, true);
+    return;
+  }
+  try {
+    const live = { song: null, gems: null, audio: null, shareEnded: false };
+    live.audio = await createLiveAudio(stream, { onEnded: () => { live.shareEnded = true; } });
+    const c = live.audio.charter;
+    live.song = {
+      title: "YouTube Music", artist: "live", bpm: app.builtin.song.bpm, lanes: c.o.lanes,
+      duration: Infinity, guitar: [], vocals: c.vocals, lyrics: [],
+    };
+    live.gems = c.gems;
+    ytNote("");
+    await startSong(live);
+  } catch (e) {
+    for (const track of stream.getTracks()) track.stop();
+    ytNote(`The song could not start: ${e.message}.`, true);
+  }
+}
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  show("join");
+  // The song.
+  try {
+    app.song = parseSong(await (await fetch("songs/neon-run.json")).json());
+    app.gems = buildGems(app.song);
+    app.builtin = { song: app.song, gems: app.gems };
+    els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
+  } catch (e) {
+    els.songline.textContent = `The song did not load: ${e.message}`;
+    return;
+  }
+
+  // The renderer.
+  try {
+    const picked = await pickBackend(els.stage, new URLSearchParams(location.search).get("backend") || "auto");
+    app.backend = picked.backend;
+    els.rendernote.textContent = `Drawing with ${picked.backend.name}. ${picked.why}`;
+  } catch (e) {
+    els.rendernote.textContent = `Nothing can draw the highway here: ${e.message}`;
+    els.play.disabled = true;
+    return;
+  }
+
+  // The band, loaded alongside the phones; the game does not wait on it.
+  loadBand();
+
+  // The phones.
+  try {
+    const { PhonePad } = await import(/* webpackIgnore: true */ `${RELAY}/phonepad-host.js`);
+    app.pads = await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS });
+    app.pads.drawQR(els.qr, 8);
+    els.code.textContent = app.pads.code;
+    els.joinhost.textContent = new URL(app.pads.join).host;
+    els.joinhere.href = app.pads.join;
+    // Name the buttons for this game where the relay supports it; a layout it does
+    // not recognise just leaves the default labels on the phone.
+    try {
+      app.pads.layout("pad", { dpadLeft: "GREEN", dpadUp: "RED", dpadRight: "YELLOW", X: "BLUE", A: "ORANGE", Y: "STAR" });
+    } catch { /* the phone keeps its usual labels */ }
+    window.addEventListener("pagehide", () => app.pads.close());
+    setInterval(() => {
+      for (const seat of readPads(() => navigator.getGamepads()).keys()) noticeSeat(seat);
+      if (!els.join.hidden) renderSeats();
+    }, 700);
+  } catch (e) {
+    els.padserr.hidden = false;
+    els.padserr.textContent = `No phones: the relay could not open a room (${e.message}). Press K to play on this keyboard.`;
+  }
+  renderSeats();
+}
+
+// Keys: the desk player, and K to take a seat.
+// Feed the keyboard seat's current keys in at `t`. Called from the key handlers, so a
+// press is judged at the moment it happened, and once more each frame as a safety net
+// for a key held across frames (which produces no edge and so costs nothing).
+function pumpKeyboard(t) {
+  if (!app.running || !app.keyboardIn || app.roles.get(KEYBOARD_SEAT) !== "guitar") return;
+  handle(update(app.tracker, KEYBOARD_SEAT, lanesDownFromKeys(app.keys), {
+    starDown: STAR_KEYS.some((k) => app.keys.has(k)),
+  }), Math.max(0, t));
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "KeyK" && !els.join.hidden) {
+    app.keyboardIn = !app.keyboardIn;
+    if (app.keyboardIn) noticeSeat(KEYBOARD_SEAT); else { app.known.delete(KEYBOARD_SEAT); renderSeats(); }
+    return;
+  }
+  if (LANE_KEYS.flat().includes(e.code) || STAR_KEYS.includes(e.code)) {
+    if (e.code === "Space") e.preventDefault();
+    if (e.repeat) return;                       // auto-repeat is not a new strum
+    app.keys.add(e.code);
+    if (app.running) pumpKeyboard(app.audio.now());
+  }
+  if (e.code === "Escape" && app.running) finishSong();
+});
+window.addEventListener("keyup", (e) => {
+  if (!app.keys.delete(e.code)) return;
+  if (app.running) pumpKeyboard(app.audio.now());
+});
+window.addEventListener("blur", () => {
+  app.keys.clear();
+  if (app.running) pumpKeyboard(app.audio.now());
+});
+
+els.play.addEventListener("click", () => startSong());
+els.quit.addEventListener("click", finishSong);
+els.again.addEventListener("click", () => startSong());
+els.ytopen.addEventListener("click", openYouTube);
+els.ytplay.addEventListener("click", playYouTube);
+els.back.addEventListener("click", () => { show("join"); renderSeats(); });
+els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic(); });
+
+// The live game, for the browser test in tests/game.browser.mjs and for poking at a
+// running song from the console. Nothing in the game reads it back.
+window.jukebox = app;
+
+boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
