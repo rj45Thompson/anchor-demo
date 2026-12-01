@@ -32,6 +32,32 @@ function guitarFrom(gems) {
   return [...byT.values()].sort((a, b) => a.t - b.t).map((e) => ({ ...e, lanes: e.lanes.sort((a, b) => a - b) }));
 }
 
+// Dense, distorted music (metal, a wall of guitars) has few sharp attacks, so the
+// charter can leave long loud stretches empty. Those stretches get notes on the song's
+// own beat grid: the beat length from the tempo, its phase from the notes that were
+// found (a circular mean), placed only where the music is loud and nothing is near.
+// Lanes walk up and down by a step, the way a riff moves. Returns the filled part.
+export function fillBeats(guitar, bpm, energyAt, duration, { loud = 0.45, keepAway = 0.6 } = {}) {
+  if (!(bpm > 0) || guitar.length < 4) return guitar;
+  const p = 60 / bpm;
+  let sx = 0, sy = 0;
+  for (const e of guitar) { const a = (2 * Math.PI * e.t) / p; sx += Math.cos(a); sy += Math.sin(a); }
+  const phase = ((Math.atan2(sy, sx) / (2 * Math.PI)) * p + p) % p;
+  const times = guitar.map((e) => e.t);
+  const out = guitar.slice();
+  let j = 0, lane = 2, step = 1, n = 0;
+  for (let t = phase; t < duration - 0.5; t += p) {
+    while (j < times.length && times[j] < t - p) j++;
+    let near = false;
+    for (let k = j; k < times.length && times[k] < t + p; k++) if (Math.abs(times[k] - t) < p * keepAway) { near = true; break; }
+    if (near || energyAt(t) < loud) continue;
+    if (lane + step < 0 || lane + step > 4 || (n++ % 4 === 3)) step = -step;
+    lane = Math.max(0, Math.min(4, lane + step));
+    out.push({ t, lanes: [lane], len: 0, midi: 60, filled: true });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 // `buffer`: an AudioBuffer (or anything with sampleRate, length, numberOfChannels,
 // getChannelData). Returns { song, road }. `onProgress(share)` is told how far it got.
 export async function chartFile(buffer, { title = "Your song", onProgress = () => {}, chunk = 16384, yieldEvery = 0.12 } = {}) {
@@ -58,12 +84,15 @@ export async function chartFile(buffer, { title = "Your song", onProgress = () =
     }
   }
   onProgress(1);
-  const guitar = guitarFrom(st.gems.filter((g) => g.t < duration - 0.3));
-  if (guitar.length < 8) throw new Error("no beat could be heard in that song");
+  const found = guitarFrom(st.gems.filter((g) => g.t < duration - 0.3));
+  if (found.length < 8) throw new Error("no beat could be heard in that song");
+  const lv = levels(samples, rate);
+  const energyAt = (t) => lv.energy[Math.max(0, Math.min(lv.energy.length - 1, Math.round(t / lv.step)))];
+  const guitar = fillBeats(found, st.bpm || 120, energyAt, duration);
   const song = {
     title, artist: "Your music", bpm: st.bpm || 120, lanes: 5, duration,
     guitar, vocals: st.vocals.filter((v) => v.end < duration), lyrics: [],
   };
-  const road = buildRoad(levels(samples, rate));
+  const road = buildRoad(lv);
   return { song, road };
 }

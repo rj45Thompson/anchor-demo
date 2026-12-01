@@ -102,3 +102,5 @@ the band, ends by itself).
 - R4: an altitude strip shows the whole song's road, the part ridden lit, and where you are.
 - R5: all three levels, pause, results and "ride again" work on your song.
 **Checks:** `node jukebox/tests/road.test.mjs`, `node jukebox/tests/songfile.test.mjs`; in a browser, a structured test song is read in ~2-3 s at its real tempo and its intro climbs, its drop plunges and its breakdown climbs again.
+- R6: three songs come with the game (songs/music/, licences and sources in songs/music/credits.json, listed in the page's credits): Megasong (CC0), Black Rock and Classic Fuzz Rock (CC BY 4.0). One click on the Song Road card rides one.
+- R7: dense, distorted music with few sharp attacks gets notes on its own beat grid wherever it is loud and the charter left a gap (songfile.js fillBeats), so a wall of guitars still plays like a song.

@@ -41,4 +41,17 @@ t.check("the road follows the song", road.y.length > 0 && Math.abs(road.duration
 let threw = false;
 try { await chartFile({ sampleRate: rate, length: rate * 5, numberOfChannels: 1, getChannelData: () => new Float32Array(rate * 5) }); } catch { threw = true; }
 t.check("a clip under ten seconds is refused", threw);
+// A wall of sound: few attacks, loud throughout. The beat grid fills it, on the beat.
+{
+  const { fillBeats } = await import("../js/songfile.js");
+  const p = 60 / 150;
+  const sparse = [0, 8, 16, 24, 40].map((b) => ({ t: 1 + b * p, lanes: [2], len: 0, midi: 60 }));
+  const filled = fillBeats(sparse, 150, () => 0.9, 40);
+  t.check(`a loud, sparse stretch is filled (${sparse.length} -> ${filled.length})`, filled.length > 60);
+  const onGrid = filled.every((e) => { const k = (e.t - 1) / p; return Math.abs(k - Math.round(k)) < 0.02; });
+  t.check("every filled note is on the song's own beat", onGrid);
+  t.check("filled notes stay in the lanes", filled.every((e) => e.lanes.every((l) => l >= 0 && l <= 4)));
+  t.check("no two notes closer than half a beat", filled.every((e, i) => i === 0 || e.t - filled[i - 1].t > p * 0.5));
+  t.eq("a quiet stretch is left empty", fillBeats(sparse, 150, () => 0.1, 40).length, sparse.length);
+}
 t.done();

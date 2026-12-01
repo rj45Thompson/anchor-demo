@@ -43,7 +43,7 @@ const els = {
   mbody: $("mbody"), mslot: $("mslot"), mprev: $("mprev"), mnext: $("mnext"), maction: $("maction"), mcount: $("mcount"),
   pillrender: $("pillrender"), live: document.querySelector(".live"),
   roadbox: $("roadbox"), roadfile: $("roadfile"), roadprog: $("roadprog"), roadnote: $("roadnote"), roadagain: $("roadagain"),
-  roadmap: $("roadmap"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  roadmap: $("roadmap"), roadsongs: $("roadsongs"), roadown: $("roadown"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
@@ -606,9 +606,41 @@ function idleBand() {
   app.idleRaf = requestAnimationFrame(tick);
 }
 
+// The bundled songs for Song Road (songs/music/credits.json): one button each on the
+// Song Road card, beside "your own song".
+async function loadMusic() {
+  try {
+    app.music = await (await fetch("songs/music/credits.json")).json();
+  } catch (e) {
+    app.music = [];
+    console.warn("bundled songs:", e.message);
+  }
+  els.roadsongs.replaceChildren(...app.music.map((m) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "songpick";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = m.title;
+    b.querySelector("span").textContent = `${m.author} - ${m.blurb}`;
+    b.addEventListener("click", () => loadRoadSong(m));
+    return b;
+  }));
+}
+
+async function loadRoadSong(m) {
+  if (app.running) return;
+  els.roadnote.textContent = `Loading "${m.title}"...`;
+  try {
+    const blob = await (await fetch(`songs/music/${m.file}`)).blob();
+    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author });
+  } catch (e) {
+    els.roadnote.textContent = `"${m.title}" could not be loaded: ${e.message}`;
+  }
+}
+
 async function loadBand() {
   try {
-    const credits = await (await fetch("models/credits.json")).json();
+    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || [])];
     els.creditlist.replaceChildren(...credits.map((c) => {
       const li = document.createElement("li");
       const a = document.createElement("a");
@@ -709,9 +741,9 @@ const MENU = [
       "Ten in a row doubles your score, and it climbs to four times. Hold a long gem to keep it scoring."] },
   { id: "road", icon: "road", color: "#ff8f24", kicker: "Your music", title: "Song Road",
     lines: ["Drop in any song.", "The road rises and falls with it.", "Drops plunge. Choruses fly."],
-    action: "Choose a song", run: () => els.roadfile.click(), slot: () => els.roadbox,
+    action: "Ride", run: () => (app.track ? startRoad() : app.music && app.music[0] ? loadRoadSong(app.music[0]) : els.roadfile.click()), slot: () => els.roadbox,
     body: ["Pick a song file and ride it: the quiet parts climb, the loud parts race downhill, a drop plunges, and the mountains either side jump with the bass. The notes are written from the song itself, on its own beats.",
-      "Your song is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
+      "Pick one of the songs below, or ride your own: it is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
   { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Sing",
     lines: ["The band plays. You take the lead.", "Match the pitch line.", "An octave out still counts."],
     action: "Sing", run: () => startSing(),
@@ -793,10 +825,10 @@ function startParty() {
 // ---------------------------------------------------------------- Song Road
 // A song file chosen or dropped: decoded by the browser, charted and turned into a road
 // (js/songfile.js), then ridden. The file never leaves the device.
-async function loadRoadFile(file) {
+async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) {
   if (!file || app.running) return;
   selectMenu(MENU.findIndex((m) => m.id === "road"));
-  const name = file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
+  const name = title || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
   els.roadnote.textContent = `Listening to "${name}"...`;
   els.roadprog.hidden = false;
   els.roadprog.firstElementChild.style.width = "0%";
@@ -808,6 +840,7 @@ async function loadRoadFile(file) {
       title: name,
       onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
     });
+    song.artist = artist;
     app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
     els.roadnote.textContent = `"${name}": ${Math.floor(song.duration / 60)}:${String(Math.floor(song.duration % 60)).padStart(2, "0")}, ${song.bpm} bpm, ${song.guitar.length} notes.`;
     els.roadagain.hidden = false;
@@ -905,7 +938,7 @@ async function boot() {
   }
 
   // The band, loaded alongside the phones; the game does not wait on it.
-  loadBand();
+  loadMusic().then(loadBand);
 
   // The phones.
   try {
@@ -1040,6 +1073,7 @@ els.play.addEventListener("click", () => {
 els.demo.addEventListener("click", () => startDemo());
 els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });
 els.roadagain.addEventListener("click", () => startRoad());
+els.roadown.addEventListener("click", () => els.roadfile.click());
 // A song file dropped anywhere on the page goes straight onto the road.
 document.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
 document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });

@@ -70,7 +70,7 @@
 
     <footer class="menufoot">
       <details class="how credits">
-      <summary>The band's 3D models</summary>
+      <summary>Credits: the band's models and the music</summary>
       <ul id="creditlist"></ul>
     </details>
       <p class="small"><a href="../">RJ Thompson's projects</a></p>
@@ -81,9 +81,11 @@
     <div class="stash" hidden>
       <div class="roadbox" id="roadbox">
         <input type="file" id="roadfile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" hidden>
+        <div class="songpicks" id="roadsongs"></div>
+        <button id="roadown" type="button" class="songpick own"><b>Your own song</b><span>Choose a file, or drop one anywhere</span></button>
         <button id="roadagain" type="button" class="ghost" hidden>Ride again</button>
         <div class="roadprog" id="roadprog" hidden><i></i></div>
-        <p class="small" id="roadnote">Or drop a song file anywhere on this page.</p>
+        <p class="small" id="roadnote"></p>
       </div>
       <button id="play" type="button" class="big" disabled>Loading...</button>
       <button id="demo" type="button" class="ghost" disabled>Watch a demo</button>

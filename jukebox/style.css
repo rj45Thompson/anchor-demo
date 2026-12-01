@@ -291,3 +291,12 @@ body.dropping::before { content: "Drop the song to ride it"; position: fixed; in
   border: 3px dashed #ff8f24; border-radius: 22px; background: rgba(4,6,15,.78); color: #fff; pointer-events: none;
   font: 900 clamp(24px, 4vw, 44px)/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 22px #ff8f24; }
 @media (max-height: 520px) { .roadmap { top: 84px; height: 34px; } }
+
+.songpicks { display: flex; flex-direction: column; gap: 6px; }
+.songpick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,143,36,.35); background: rgba(255,143,36,.07);
+  color: var(--ink); cursor: pointer; font: inherit; }
+.songpick b { font-size: 15px; }
+.songpick span { font-size: 12px; color: var(--dim); }
+.songpick:hover { border-color: #ff8f24; background: rgba(255,143,36,.16); }
+.songpick.own { border-style: dashed; background: none; }
