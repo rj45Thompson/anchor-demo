@@ -190,6 +190,25 @@ export function addTargets(scene, song, held, { starLit = false } = {}) {
   }
 }
 
+// A held lane lights up: its strip of road glows in the lane's colour, fading down the
+// track, and a beam rises out of the target. Drawn under the gems.
+export function addHeldLanes(scene, song, held, { starLit = false } = {}) {
+  let n = 0;
+  for (const lane of held) {
+    if (lane < 0 || lane >= song.lanes) continue;
+    const c = LANE_COLORS[lane % LANE_COLORS.length];
+    const x = laneX(lane, song.lanes);
+    const k = starLit ? 1.3 : 1;
+    for (let i = 0; i < 4; i++) {                 // four steps that fade, cheaper than a gradient
+      const z0 = -i * 4.5, z1 = z0 - 4.5;
+      scene.floorQuad(x, (z0 + z1) / 2, LANE_WIDTH * 0.48, 2.25, c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, (0.9 - i * 0.2) * k, STYLE.flat, HIT_Y + 0.005);
+    }
+    scene.line(x, 0.3, 0.02, x, 2.6, 0.02, c[0], c[1], c[2], 7, 1.1 * k);
+    n += 1;
+  }
+  return n;
+}
+
 // The gems coming down the lanes, with their sustain tails.
 export function addGems(scene, song, gems, now, settled, { starLit = false } = {}) {
   const view = gemsInView(gems, now, VIEW_AHEAD, VIEW_BEHIND);
@@ -341,6 +360,7 @@ export function build(scene, state) {
   scene.reset();
   addCity(scene, now, { lanes: song.lanes, starLit });
   addHighway(scene, song, now, { starLit });
+  addHeldLanes(scene, song, held || new Set(), { starLit });
   addGems(scene, song, gems, now, settled, { starLit });
   addTargets(scene, song, held || new Set(), { starLit });
   addEffects(scene, song, effects || [], now);

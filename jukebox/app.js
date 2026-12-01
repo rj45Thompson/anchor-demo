@@ -34,6 +34,7 @@ const els = {
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
   lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
+  titlecard: $("titlecard"), verdict: $("verdict"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -224,9 +225,19 @@ function frame() {
 
   if (t < 0) {
     els.countdown.hidden = false;
-    els.countdown.textContent = String(Math.max(1, Math.ceil(-t)));
+    const n = String(Math.max(1, Math.ceil(-t)));
+    if (els.countdown.textContent !== n) {
+      els.countdown.textContent = n;
+      els.countdown.classList.remove("tick"); void els.countdown.offsetWidth; els.countdown.classList.add("tick");
+    }
+    if (els.titlecard.hidden && !app.live) {
+      els.titlecard.querySelector("b").textContent = app.song.title;
+      els.titlecard.querySelector("span").textContent = app.song.artist || "";
+      els.titlecard.hidden = false;
+    }
   } else if (!els.countdown.hidden) {
     els.countdown.hidden = true;
+    els.titlecard.hidden = true;
   }
 
   // Input first, so a press this frame is judged against this frame's clock.
@@ -316,12 +327,14 @@ function handle(ev, t) {
     const r = press(app.play, ev.seat, lane, t);
     app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead });
     if (!before || !lead) continue;
+    if (!r.verdict && app.audio && app.audio.sfx) app.audio.sfx("miss");
     if (r.verdict) {
       if (r.multiplier > before.mult) {
         app.effects.push({ lane: 0, at: t, kind: "level" });
         callout(`${r.multiplier}x multiplier`, "level");
       } else if (STREAKS.includes(r.combo)) {
         callout(`${r.combo} note streak!`, "streak");
+        if (r.combo >= 50 && app.audio && app.audio.sfx) app.audio.sfx("cheer");
       }
     } else if (before.combo >= 20) {
       callout("streak lost", "lost");
@@ -331,6 +344,7 @@ function handle(ev, t) {
   if (ev.star && activateStar(app.play, ev.seat, t).started) {
     app.effects.push({ lane: 0, at: t, kind: "star" });
     callout("Star power!", "star");
+    if (app.audio && app.audio.sfx) app.audio.sfx("cheer");
   }
 }
 
@@ -373,12 +387,49 @@ async function startSong(live = null) {
   app.raf = requestAnimationFrame(frame);
 }
 
+// The top of the results screen: stars and a grade for the best player, the score
+// counting up, and a personal best kept on this machine (not for the demo).
+function starsFor(accuracy) {
+  return accuracy >= 0.98 ? 5 : accuracy >= 0.9 ? 4 : accuracy >= 0.75 ? 3 : accuracy >= 0.5 ? 2 : 1;
+}
+function showVerdict(rows) {
+  const top = rows[0];
+  if (!top) { els.verdict.hidden = true; return; }
+  const stars = starsFor(top.accuracy);
+  const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
+  const key = `jukebox.best.${app.song.title}`;
+  let best = 0;
+  try { best = Number(localStorage.getItem(key)) || 0; } catch {}
+  const isBest = !app.demo && !app.live && top.score > best;
+  if (isBest) try { localStorage.setItem(key, String(top.score)); } catch {}
+  els.verdict.hidden = false;
+  const starHtml = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= stars ? "on" : ""}" style="--d:${i * 0.12}s">&#9733;</i>`).join("");
+  const bestLine = isBest ? (best ? "New personal best!" : "First score on this machine")
+    : best ? `Personal best ${best.toLocaleString()}` : "";
+  els.verdict.innerHTML = `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
+    <div class="grade">${grade}</div>
+    <div class="big"><span class="count">0</span> <small></small></div>
+    <p class="best">${bestLine}</p>`;
+  els.verdict.querySelector("small").textContent = top.name;
+  const el = els.verdict.querySelector(".count");
+  const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / 1400);
+    el.textContent = Math.round(top.score * (1 - Math.pow(1 - k, 3))).toLocaleString();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { el.textContent = top.score.toLocaleString(); }, 1600);
+}
+
 function finishSong() {
   if (!app.running) return;
   app.running = false;
   cancelAnimationFrame(app.raf);
   if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
   if (app.audio) app.audio.stop();
+  showVerdict(summary(app.play));
+  if (app.audio && app.audio.sfx) app.audio.sfx("roar");
   els.scoreboard.replaceChildren();
   summary(app.play).forEach((row, i) => {
     const li = document.createElement("li");

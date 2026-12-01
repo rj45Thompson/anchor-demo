@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juke Box Legend</title>
 <link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230b0d1a%22/%3E%3Cpath d=%22M32 10l20 22-20 22-20-22z%22 fill=%22%236ad7ff%22/%3E%3C/svg%3E">
 <!-- three.js draws the band with its WebGPU build (WebGL 2 where there is no WebGPU);
      "three" points at the same file so the loaders share one copy. -->
 <script type="importmap">
@@ -84,6 +85,7 @@
   <section id="hud" hidden>
     <div class="hudrow" id="hudseats"></div>
     <p class="lyric" id="lyric"></p>
+    <p class="titlecard" id="titlecard" hidden><b></b><span></span></p>
     <p class="countdown" id="countdown" hidden></p>
     <p class="callout" id="callout" aria-live="polite"></p>
     <button id="quit" type="button" class="ghost">Stop</button>
@@ -91,6 +93,7 @@
 
   <section id="results" class="panel" hidden>
     <h1>How that went</h1>
+    <div id="verdict" class="verdict" hidden></div>
     <ol id="scoreboard" class="scoreboard"></ol>
     <div class="controls">
       <button id="again" type="button" class="big">Play it again</button>

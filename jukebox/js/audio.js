@@ -165,6 +165,34 @@ export function createAudio(song, AudioContextClass = globalThis.AudioContext ||
       master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05);
     },
     // Classic rhythm-game feedback: drop the lead when the player is missing.
+    // One-off sounds over the band: "miss" is the dead-string clunk of a fluffed note,
+    // "cheer" the crowd going up (star power, a big streak), "roar" the end of the song.
+    sfx(kind) {
+      if (ctx.state !== "running") return;
+      const at = ctx.currentTime + 0.005;
+      if (kind === "miss") {
+        for (const hz of [92, 97.5]) {
+          const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+          o.type = "sawtooth"; o.frequency.setValueAtTime(hz, at); o.frequency.exponentialRampToValueAtTime(hz * 0.8, at + 0.14);
+          f.type = "lowpass"; f.frequency.value = 650;
+          env(g, at, 0.003, 0.14, 0.32);
+          o.connect(f); f.connect(g); g.connect(master); o.start(at); o.stop(at + 0.2);
+        }
+        return;
+      }
+      const long = kind === "roar" ? 2.6 : 1.5;
+      for (const [freq, q, peak] of [[900, 0.6, 0.22], [2300, 0.9, 0.12]]) {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = noise; s.loop = true;
+        f.type = "bandpass"; f.Q.value = q;
+        f.frequency.setValueAtTime(freq * 0.7, at);
+        f.frequency.linearRampToValueAtTime(freq, at + 0.4);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(peak, at + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + long);
+        s.connect(f); f.connect(g); g.connect(master); s.start(at); s.stop(at + long + 0.1);
+      }
+    },
     setLeadGain(v) { lead.gain.setTargetAtTime(v * 0.32, ctx.currentTime, 0.02); },
     async close() { if (timer) clearInterval(timer); await ctx.close().catch(() => {}); },
   };
