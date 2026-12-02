@@ -1,0 +1,375 @@
+<title>Head Hunt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one dark lab screen. A tilted 3D grid of 144 orbs on top, the head being inspected underneath, missions as a chase list.
+   Single look by choice: every color is a token set here, nothing depends on the host theme. */
+:root{
+  --bg:#0a0d17; --panel:#121828; --line:#243049; --fg:#e8ecf7; --dim:#93a0bd; --undisc:#3a4560;
+  --c-triv:#5b7cfa; --c-expl:#3ddc97; --c-part:#ffb454; --c-myst:#ff4fd8; --c-bord:#b39cff;
+  --arc:#cfd8f5; --ok:#3ddc97; --bad:#ff6b6b;
+  --display:"Space Grotesk",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--display);font-size:15px;line-height:1.45;padding-block:12px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(30px,7vw,46px);line-height:1;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:var(--dim);margin:6px 0 0;max-width:46ch;text-wrap:balance}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.count{font-family:var(--mono);font-size:13px;color:var(--dim);text-align:right}
+.count b{font-size:26px;color:var(--fg);font-family:var(--display)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px;min-width:150px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--c-triv),var(--c-expl),var(--c-myst));transition:width .4s}
+#stage{position:relative;height:min(62vh,520px);min-height:340px;background:radial-gradient(ellipse at 50% 40%,#16203a 0,var(--bg) 70%);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+#stage .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--dim);font-family:var(--mono);pointer-events:none}
+#stage .axes{position:absolute;right:12px;bottom:10px;font-size:12px;color:var(--dim);font-family:var(--mono);pointer-events:none;text-align:right}
+#fallback{display:none;grid-template-columns:repeat(12,1fr);gap:6px;padding:14px}
+#fallback button{aspect-ratio:1;border-radius:50%;border:0;background:var(--undisc);cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:500}
+.headline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.headline .name{font-size:22px;font-weight:700}
+.pill{font-family:var(--mono);font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid currentColor}
+select,button.btn{font:inherit;color:var(--fg);background:#0e1424;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+button.btn{cursor:pointer;font-weight:700}
+button.btn:hover,select:hover{border-color:var(--dim)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--c-expl);outline-offset:2px}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.sentence{position:relative;min-width:max-content;padding-top:150px}
+#arcs{position:absolute;left:0;top:0;width:100%;height:150px;overflow:visible}
+.toks{display:flex;gap:6px;position:relative}
+.tok{font-family:var(--mono);font-size:14px;padding:5px 7px;border-radius:6px;background:#0e1424;border:1px solid var(--line);white-space:pre}
+.tok.ok{border-color:var(--ok)} .tok.bad{border-color:var(--bad)}
+.rules{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:4px 10px;align-items:center;text-align:left;background:#0e1424;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:inherit;cursor:pointer}
+.rule.on{border-color:var(--c-expl)}
+.rule .nm{font-size:14px} .rule .pc{font-family:var(--mono);text-align:right}
+.rule .meter{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.rule .meter i{display:block;height:100%;background:var(--c-triv)}
+.rule.best .meter i{background:var(--c-expl)}
+.facts{font-size:14px;color:var(--dim);margin:12px 0 0}
+.facts b{color:var(--fg)}
+.missions{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.missions li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0e1424}
+.missions .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--dim);margin-top:2px}
+.missions li.done{border-color:var(--ok)} .missions li.done .dot{background:var(--ok);border-color:var(--ok)}
+.missions .t{font-weight:700;font-size:14px} .missions .d{font-size:13px;color:var(--dim)}
+.hook{font-size:clamp(20px,4.6vw,28px);line-height:1.15;font-weight:700;margin:2px 0 0;max-width:30ch;text-wrap:balance}
+.hook b{color:var(--c-triv);font-size:1.5em}
+.hook em{font-style:normal;color:var(--c-myst)}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--fg);color:var(--bg);font-weight:700;padding:10px 16px;border-radius:99px;transition:all .25s;z-index:20;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .45s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.insight{font-size:14px;color:var(--fg);margin:12px 0 0;padding:10px 12px;border:1px solid var(--c-myst);border-radius:8px;background:#1a1030}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);font-family:var(--mono);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.honest{font-size:13px;color:var(--dim);max-width:78ch}
+.honest b{color:var(--fg)}
+
+.ladder{margin:12px 0 0;display:flex;flex-direction:column;gap:6px}
+.lad{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px}
+.lad .nm{color:var(--dim)} .lad .pc{font-family:var(--mono);text-align:right}
+.lad .tr{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.lad .tr i{display:block;height:100%}
+.splits{font-family:var(--mono);font-size:12px;color:var(--dim);margin:10px 0 0}
+.splits b{color:var(--fg)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.note h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 8px;font-weight:500}
+details.nb{border:1px solid var(--line);border-radius:8px;background:#0e1424;padding:0 12px;margin:0 0 8px}
+details.nb summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:14px;list-style:none;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+details.nb summary::-webkit-details-marker{display:none}
+details.nb .tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid currentColor;font-weight:400}
+details.nb p{margin:0 0 10px;font-size:13px;color:var(--dim)}
+details.nb p b{color:var(--fg)}
+.tag.fail{color:var(--bad)}.tag.pass{color:var(--ok)}.tag.known{color:var(--c-part)}.tag.run{color:var(--c-triv)}
+.end{border:1px solid var(--c-myst);background:#1a1030;border-radius:12px;padding:16px;font-size:15px}
+.end b{color:var(--fg)} .end a,.credits a,.honest a{color:var(--c-triv)}
+.credits{font-size:13px;color:var(--dim);margin:0;padding-left:18px}
+.credits li{margin:3px 0}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.draw{animation:none;stroke-dashoffset:0}#toast{transition:none}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Head Hunt</h1>
+      <p class="hook" id="hook">&nbsp;</p>
+      <p class="sub">144 attention heads live inside GPT-2 small. Tap an orb to see what that head looks at.</p>
+    </div>
+    <div class="count"><b id="found">0</b> / 144 found<div class="bar"><i id="bar"></i></div><div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn" id="reveal">Show the whole map</button><button class="btn" id="copy">Copy my score</button></div></div>
+  </div>
+
+  <div id="stage">
+    <div id="fallback"></div>
+    <div class="hint">drag to spin, tap an orb</div>
+    <div class="axes">columns: layer 0 to 11<br>rows: head 0 to 11</div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="viewer">
+      <h2>Inside the head</h2>
+      <div class="headline">
+        <span class="name" id="hname">Pick an orb</span>
+        <span class="pill" id="hclass" hidden></span>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <label for="sent" style="font-size:13px;color:var(--dim)">Sentence</label>
+        <select id="sent"></select>
+        <button class="btn" id="rand">Random head</button>
+      </div>
+      <div class="scroll"><div class="sentence" id="sentence"><svg id="arcs" aria-hidden="true"></svg><div class="toks" id="toks"></div></div></div>
+      <div class="ladder" id="ladder"></div><p class="splits" id="splits"></p>
+      <p class="facts" id="facts">Each arc goes from a word to the word this head looks at most when it reads that word.</p>
+      <div class="rules" id="rules"></div>
+    </div>
+    <div class="card">
+      <h2>Missions</h2>
+      <ul class="missions" id="missions"></ul>
+      <div class="insight" id="insight" hidden></div>
+      <div class="legend">
+        <span><i style="background:var(--c-triv)"></i>looks at the first word</span>
+        <span><i style="background:var(--c-expl)"></i>a short rule explains it</span>
+        <span><i style="background:var(--c-part)"></i>partly explained</span>
+        <span><i style="background:var(--c-myst)"></i>mystery</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" id="notebook">
+    <h2>Lab notebook: what we tried, including the misses</h2>
+    <details class="nb" open><summary>Map of all 144 heads <span class="tag pass">held</span></summary><p>Each head is scored against the <b>dumb guess</b>: the best single fixed rule (look at the first word, or a fixed offset from 0 to 7 words back). A head counts as explained only if a short rule beats that guess by a margin, on text from files the rule never saw. Two different file splits agree on <b>142 of 144</b> heads. Of three pre-registered checks, two passed and one missed by four heads.</p></details>
+    <details class="nb"><summary>Layer 0 is two lookup tables <span class="tag known">known</span></summary><p>The attention scores of layer 0 follow exactly from a table per word and a table per position, plus the dot product of the two for the layer-norm scale. We recomputed it and it matches GPT-2 to <b>about 1e-6</b>. This is already in print (see credits), so it is a check, not a discovery.</p></details>
+    <details class="nb"><summary>Layer 1 as small additive tables <span class="tag fail">failed</span></summary><p>Registered before the run, predicted to fail, and it did. Word plus position tables reach <b>78.7%</b> top-1 agreement, and adding earlier words or a prefix average moves it by 0.2 points. Four heads looked exact, but always answering "first word" already scored 99% or more on them, so they were trivial. We recorded that correction ourselves.</p></details>
+    <details class="nb"><summary>Adding word similarity as a clue <span class="tag run">partial</span></summary><p>Rules on position and repeats explain many early heads. For the hard heads in layers 0 to 3 we added word similarity as a further clue, and the choice between rule sets is made on a validation slice, not on the test slice.</p></details>
+    <details class="nb"><summary>Where the mystery heads sit <span class="tag pass">observation</span></summary><p>Most heads a short rule can explain are in layers 0 to 3. Most mystery heads are in layers 4 to 11. One model, so this is a description, not a law.</p></details>
+    <details class="nb"><summary>Same test on GPT-2 medium <span class="tag run">not yet run</span></summary><p>The same registered test is set up for the 384 heads of GPT-2 medium, with predictions written down before any run. The first two attempts were cut off before finishing, so there is no result. It goes here when it is in, pass or fail.</p></details>
+  </div>
+
+  <div class="note"><h2>Standing on</h2><ul class="credits">
+    <li>Exact layer 0 attention: <a href="https://arxiv.org/abs/2501.15754" target="_blank" rel="noopener">arXiv 2501.15754</a>. Approximate layer 0 split: the LessWrong post on reverse engineering GPT-2 small layer 0.</li>
+    <li>Attention head interpretation by rules: Hayes, Andreas and Li, <a href="https://arxiv.org/abs/2606.19317" target="_blank" rel="noopener">arXiv 2606.19317</a>. Dormant heads: <a href="https://arxiv.org/abs/2504.03889" target="_blank" rel="noopener">2504.03889</a>.</li>
+    <li>Seeing inside the model: <a href="https://bbycroft.net/llm" target="_blank" rel="noopener">LLM Visualization</a> by Brendan Bycroft, <a href="https://arxiv.org/abs/2408.04619" target="_blank" rel="noopener">Transformer Explainer</a>, <a href="https://arxiv.org/abs/2601.04213" target="_blank" rel="noopener">AnimatedLLM</a>.</li>
+    <li>Tools for reading models: OpenAI Transformer Debugger, <a href="https://arxiv.org/abs/2204.12130" target="_blank" rel="noopener">LM-Debugger</a>, <a href="https://arxiv.org/abs/2301.05062" target="_blank" rel="noopener">Tracr and RASP</a>.</li>
+    <li>Layer 1 and the attention sink: <a href="https://arxiv.org/abs/2510.18148" target="_blank" rel="noopener">2510.18148</a>. Exact n-gram tables: <a href="https://arxiv.org/abs/2605.24869" target="_blank" rel="noopener">Lngram 2605.24869</a>.</li>
+  </ul></div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <p class="honest"><b>What is real.</b> The arcs are the actual attention of GPT-2 small on these sentences. The colors come from a test of all 144 heads on text the rules had never seen, run on two different splits that agreed on 142 of 144 heads. A head is "looks at the first word" when that dumb guess already scores 90% or more. The six rules above are a small starter set, not everything we tried, so a head can be explained by a rule you cannot pick here. One model, one run, not peer reviewed.</p>
+
+  <div class="end"><b>This is what we did on our own.</b> One person with an AI pair, on a lot of evenings, keeping every miss on the record. The full list of what was tried, what failed and who did it first is the <a href="https://claude.ai/artifact/LgxvNdEskZTyQpX2Ye8D7q" target="_blank" rel="noopener">Boneyard</a>. If you would like someone who does this for fun, hire me. If these findings are useful to you, message me on LinkedIn. More of my work, with the code, is on the <a href="../">anchor-demo page</a> and in the <a href="https://github.com/rj45Thompson/anchor-demo/tree/main/headhunt" target="_blank" rel="noopener">source for this page</a>.</div>
+</div>
+
+<script>
+(function(){
+const COL={TRIVIAL:'#5b7cfa',EXPLAINED:'#3ddc97',PARTIAL:'#ffb454',UNEXPLAINED:'#ff4fd8',BORDER:'#b39cff'};
+const LABEL={TRIVIAL:'looks at the first word',EXPLAINED:'a short rule explains it',PARTIAL:'partly explained',UNEXPLAINED:'mystery',BORDER:'borderline'};
+const RULENAME={first:'Looks at the first word',self:'Looks at itself',prev:'Looks at the word before',back2:'Looks two words back',copy:'Looks at an earlier copy of this word',aftercopy:'Looks at the word after an earlier copy'};
+const $=id=>document.getElementById(id);
+let D=null,ATT=null,seen=new Set(),done=new Set(),cur=null,sent=0,rule=null,showAll=false,preview=false;
+let tt=null; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2300);}
+try{const s=JSON.parse(localStorage.getItem('headhunt')||'null'); if(s){seen=new Set(s.seen);done=new Set(s.done);}}catch(e){}
+const save=()=>{try{localStorage.setItem('headhunt',JSON.stringify({seen:[...seen],done:[...done]}))}catch(e){}};
+const cls=h=>h.cls.startsWith('DISAGREE')?'BORDER':h.cls;
+const MISSIONS=[
+ {id:'m1',t:'The Starer',d:'Find a head that stares at the first word almost every time.',ok:(h,R)=>h.hit[R.indexOf('first')]>=0.9},
+ {id:'m2',t:'The Narcissist',d:'Find a head that mostly looks at itself.',ok:(h,R)=>h.hit[R.indexOf('self')]>=0.7},
+ {id:'m3',t:'Follow the Leader',d:'Find a head that follows the word before it.',ok:(h,R)=>h.hit[R.indexOf('prev')]>=0.6},
+ {id:'m4',t:'Echo',d:'Find a head that looks back at an earlier copy of the same word.',ok:(h,R)=>h.hit[R.indexOf('copy')]>=0.5},
+ {id:'m6',t:'Ground Floor',d:'Open any layer 0 head. There the whole rule can be written as two lookup tables.',ok:(h)=>h.l===0},
+ {id:'m5',t:'Nobody Knows',d:'Find a mystery head. Our rules do not beat "look at the first word" on it.',ok:(h)=>cls(h)==='UNEXPLAINED'}
+];
+function decode(b64){const bin=atob(b64),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
+function top1(si,l,h,i){const n=D.sents[si].tokens.length,A=ATT[si],base=((l*12+h)*n+i)*n;let best=0,bv=-1;for(let j=0;j<=i;j++){const v=A[base+j];if(v>bv){bv=v;best=j;}}return best;}
+function w(si,l,h,i,j){const n=D.sents[si].tokens.length;return ATT[si][((l*12+h)*n+i)*n+j]/255;}
+function predict(r,t,i){let j=null;for(let k=i-1;k>=0;k--){if(t[k]===t[i]){j=k;break;}}
+  return {first:0,self:i,prev:i>=1?i-1:null,back2:i>=2?i-2:null,copy:j,aftercopy:j===null?null:j+1}[r];}
+function renderMissions(){ $('missions').innerHTML=MISSIONS.map(m=>`<li class="${done.has(m.id)?'done':''}"><span class="dot"></span><div><div class="t">${m.t}</div><div class="d">${m.d}</div></div></li>`).join('');}
+function renderCount(){ $('found').textContent=seen.size; $('bar').style.width=(seen.size/144*100)+'%'; }
+function choose(l,h){
+  const hd=D.heads[l*12+h]; cur=hd; seen.add(l*12+h); rule=null;
+  preview=false; MISSIONS.forEach(m=>{if(m.ok(hd,D.rules)&&!done.has(m.id)){done.add(m.id);toast('Mission complete: '+m.t);}});
+  save(); renderCount(); renderMissions(); paintOrb(l*12+h); renderHead();
+}
+function peek(l,h,r){ cur=D.heads[l*12+h]; rule=r||null; preview=true; renderHead(); if(selRing&&orbs&&orbs[l*12+h]){selRing.position.copy(orbs[l*12+h].position);selRing.visible=true;} }
+function renderHead(){
+  const hd=cur; if(!hd)return; const c=cls(hd);
+  $('hname').textContent='Layer '+hd.l+', head '+hd.h+(preview?' (preview)':'');
+  const p=$('hclass'); p.hidden=false; p.textContent=LABEL[c]; p.style.color=COL[c];
+  const S=D.sents[sent],toks=S.tokens,ids=toks;
+  $('toks').innerHTML=toks.map((t,i)=>`<span class="tok" data-i="${i}">${t.replace(/</g,'&lt;')||'·'}</span>`).join('');
+  requestAnimationFrame(drawArcs); renderRules();
+  const best=Math.max(...hd.hit);
+  const DK={first:'first word',back1:'one word back',back0:'itself'}[hd.dk]||hd.dk;
+  const lad=[['Dumb guess ('+DK+')',hd.dumb,'var(--c-triv)'],['Best short rule',hd.picked,'var(--c-expl)']];
+  if(hd.l===0) lad.push(['Two lookup tables',1,'var(--c-part)']);
+  $('ladder').innerHTML=lad.map(r=>`<div class="lad"><span class="nm">${r[0]}</span><span class="tr"><i style="width:${r[1]*100}%;background:${r[2]}"></i></span><span class="pc">${Math.round(r[1]*100)}%</span></div>`).join('')+(hd.l===0?`<div class="honest" style="margin-top:2px">Layer 0 is exact: the attention follows from a table per word and a table per position, to within ${D.l0err.toExponential(0)} on these sentences. Known result, see credits.</div>`:'');
+  const short=x=>x.replace('UNEXPLAINED','mystery').replace('EXPLAINED','explained').replace('PARTIAL','partial').replace('TRIVIAL','first word');
+  $('splits').innerHTML=`Split A: <b>${short(hd.c0)}</b>, gain ${(hd.l0*100).toFixed(1)} pts. Split B: <b>${short(hd.c1)}</b>, gain ${(hd.l1*100).toFixed(1)} pts.`+(hd.c0!==hd.c1?' The two splits disagree, so this one is borderline.':' Both agree.');
+  $('facts').innerHTML=`On unseen text, the dumb guess scores <b>${Math.round(hd.dumb*100)}%</b> for this head and our best rule scores <b>${Math.round(hd.picked*100)}%</b>, a gain of <b>${(hd.lift*100).toFixed(1)} points</b>.`+(c==='UNEXPLAINED'?' No rule we tried beat the dumb guess here.':'');
+}
+function renderRules(){
+  const hd=cur,R=D.rules,best=Math.max(...hd.hit);
+  $('rules').innerHTML=R.map((r,k)=>`<button class="rule ${rule===r?'on':''} ${hd.hit[k]===best&&best>0?'best':''}" data-r="${r}"><span class="nm">${RULENAME[r]}</span><span class="pc">${Math.round(hd.hit[k]*100)}%</span><span class="meter"><i style="width:${hd.hit[k]*100}%"></i></span></button>`).join('')
+   +`<div class="honest" style="margin-top:4px">Tap a rule to lay its guesses over the real arcs. Percent = how often it matches, over the ${D.defined.slice().sort((a,b)=>a-b)[0]} to ${Math.max(...D.defined)} words where the rule applies, across all 8 sentences.</div>`;
+  $('rules').querySelectorAll('.rule').forEach(b=>b.onclick=()=>{rule=rule===b.dataset.r?null:b.dataset.r;renderRules();drawArcs();});
+}
+function drawArcs(){
+  if(!cur)return; const svg=$('arcs'),toks=[...$('toks').children],box=$('sentence').getBoundingClientRect();
+  const x=toks.map(t=>{const r=t.getBoundingClientRect();return r.left-box.left+r.width/2;});
+  const H=150,base=H-4,hd=cur,S=D.sents[sent],t=S.tokens;
+  svg.setAttribute('viewBox',`0 0 ${box.width} ${H}`); svg.setAttribute('width',box.width);
+  let out='';
+  const arc=(i,j,color,dash,wd,op,k)=>{ const an=(!dash&&k!==undefined)?` class="draw" pathLength="1" style="animation-delay:${k*40}ms"`:''; if(i===j){return `<path${an} d="M${x[i]-8} ${base} C${x[i]-22} ${base-34} ${x[i]+22} ${base-34} ${x[i]+8} ${base}" fill="none" stroke="${color}" stroke-width="${wd}" ${dash?'stroke-dasharray="4 4"':''} opacity="${op}"/>`;}
+    const hgt=Math.min(base-8,16+Math.abs(x[i]-x[j])*.38); return `<path${an} d="M${x[i]} ${base} C${x[i]} ${base-hgt} ${x[j]} ${base-hgt} ${x[j]} ${base}" fill="none" stroke="${color}" stroke-width="${wd}" ${dash?'stroke-dasharray="4 4"':''} opacity="${op}"/>`;};
+  const real=t.map((_,i)=>top1(sent,hd.l,hd.h,i));
+  real.forEach((j,i)=>{out+=arc(i,j,'var(--arc)',false,1+3*w(sent,hd.l,hd.h,i,j),rule?0.35:0.8,i);});
+  toks.forEach(e=>e.classList.remove('ok','bad'));
+  if(rule){ t.forEach((_,i)=>{const pj=predict(rule,t,i); if(pj===null||pj===undefined)return; const ok=pj===real[i]; out+=arc(i,pj,ok?'var(--ok)':'var(--bad)',true,2,0.95); toks[i].classList.add(ok?'ok':'bad');}); }
+  svg.innerHTML=out;
+}
+/* ---------- 3D world ---------- */
+let scene,cam,ren,group,orbs=[],ray,mouse,selRing,drag=null,spin=0.002,idle=0;
+function orbColor(i){ return (seen.has(i)||showAll)?new THREE.Color(COL[cls(D.heads[i])]):new THREE.Color('#3a4560'); }
+function paintOrb(i){ const o=orbs[i]; if(!o)return; const c=orbColor(i); o.material.color.copy(c); o.material.emissive.copy(c); o.material.emissiveIntensity=(seen.has(i)||showAll)?0.7:0.12; if(selRing&&!showAll&&cur&&cur.l*12+cur.h===i){selRing.position.copy(o.position);selRing.visible=true;} }
+function build3d(){
+  const st=$('stage'); let ok=true;
+  try{
+    ren=new THREE.WebGLRenderer({antialias:true,alpha:true}); ren.setPixelRatio(Math.min(devicePixelRatio,2)); st.insertBefore(ren.domElement,st.firstChild);
+  }catch(e){ok=false;}
+  if(!ok||!window.THREE){ buildFallback(); return; }
+  scene=new THREE.Scene(); cam=new THREE.PerspectiveCamera(46,1,.1,100); cam.position.set(0,0,19);
+  scene.add(new THREE.AmbientLight(0xffffff,.5)); const pl=new THREE.PointLight(0xffffff,1.1,80); pl.position.set(6,8,14); scene.add(pl);
+  group=new THREE.Group(); group.rotation.x=-.35; group.rotation.y=.45; scene.add(group);
+  const geo=new THREE.SphereGeometry(.36,24,16);
+  for(let l=0;l<12;l++)for(let h=0;h<12;h++){
+    const m=new THREE.MeshStandardMaterial({color:0x3a4560,emissive:0x3a4560,emissiveIntensity:.12,roughness:.35,metalness:.1});
+    const o=new THREE.Mesh(geo,m); o.position.set((l-5.5)*1.25,(5.5-h)*1.05,((l+h)%3-1)*.35); o.userData.i=l*12+h; group.add(o); orbs.push(o);
+  }
+  selRing=new THREE.Mesh(new THREE.TorusGeometry(.58,.04,10,36),new THREE.MeshBasicMaterial({color:0xffffff})); selRing.visible=false; group.add(selRing);
+  ray=new THREE.Raycaster(); mouse=new THREE.Vector2();
+  seen.forEach(i=>paintOrb(i)); if(cur)selRing.position.copy(orbs[cur.l*12+cur.h].position),selRing.visible=true;
+  const size=()=>{const r=st.getBoundingClientRect(); ren.setSize(r.width,r.height,false); cam.aspect=r.width/r.height; cam.position.z=Math.max(19,10.4/(0.4245*cam.aspect)); cam.updateProjectionMatrix();};
+  size(); new ResizeObserver(size).observe(st);
+  const el=ren.domElement;
+  el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0,rx:group.rotation.x,ry:group.rotation.y};el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';idle=120;});
+  el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));group.rotation.y=drag.ry+dx*.006;group.rotation.x=Math.max(-1.1,Math.min(.5,drag.rx+dy*.004));});
+  el.addEventListener('pointerup',e=>{el.style.cursor='grab'; if(drag&&drag.moved<6){const r=el.getBoundingClientRect();mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,cam);const hit=ray.intersectObjects(orbs)[0];if(hit){const i=hit.object.userData.i;choose(Math.floor(i/12),i%12);}} drag=null;});
+  const t0=performance.now();
+  (function loop(){requestAnimationFrame(loop); if(!drag){ if(idle>0)idle--; else if(!matchMedia('(prefers-reduced-motion: reduce)').matches)group.rotation.y+=spin; }
+    const t=(performance.now()-t0)/1000; orbs.forEach((o,i)=>{const s=(seen.has(i)||showAll)?1+.06*Math.sin(t*2+i):1; o.scale.setScalar(s);}); if(selRing){selRing.rotation.z=t;selRing.lookAt(cam.position);} ren.render(scene,cam);})();
+}
+
+/* ---------- WebGPU renderer: 144 sphere impostors in one instanced draw, WebGL (three.js) and a plain grid as fallbacks ---------- */
+const WGSL=`
+struct U{view:mat4x4f,proj:mat4x4f};
+struct Inst{p:vec4f,c:vec4f,k:vec4f};
+@group(0) @binding(0) var<uniform> u:U;
+@group(0) @binding(1) var<storage,read> inst:array<Inst>;
+struct VO{@builtin(position) pos:vec4f,@location(0) uv:vec2f,@location(1) c:vec4f,@location(2) k:f32};
+@vertex fn vs(@builtin(vertex_index) vi:u32,@builtin(instance_index) ii:u32)->VO{
+  var q=array<vec2f,6>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(-1,1),vec2f(1,-1),vec2f(1,1));
+  let I=inst[ii]; let v=u.view*vec4f(I.p.xyz,1.0); let cr=q[vi];
+  let lift=select(0.0,0.7,I.k.x>0.5);
+  var o:VO; o.pos=u.proj*vec4f(v.xy+cr*I.p.w,v.z+lift,1.0); o.uv=cr; o.c=I.c; o.k=I.k.x; return o;
+}
+@fragment fn fs(i:VO)->@location(0) vec4f{
+  let d=dot(i.uv,i.uv); if(d>1.0){discard;}
+  if(i.k>0.5){ let r=sqrt(d); if(r<0.8){discard;} let a=smoothstep(0.8,0.86,r)*(1.0-smoothstep(0.95,1.0,r)); return vec4f(vec3f(a),a); }
+  let n=vec3f(i.uv.x,i.uv.y,sqrt(1.0-d)); let L=normalize(vec3f(0.4,0.6,0.7));
+  let diff=max(dot(n,L),0.0); let sp=pow(max(dot(reflect(-L,n),vec3f(0.0,0.0,1.0)),0.0),24.0); let rim=pow(1.0-n.z,2.0);
+  let col=i.c.rgb*(0.25+0.75*diff)+i.c.rgb*i.c.a*0.6+vec3f(sp*0.35)+i.c.rgb*rim*0.3*i.c.a;
+  let a=1.0-smoothstep(0.9,1.0,d); return vec4f(col*a,a);
+}`;
+function hex(c){return [parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255];}
+async function buildGPU(){
+  const st=$('stage'); let cv=null;
+  try{
+    if(!navigator.gpu) return false;
+    const ad=await navigator.gpu.requestAdapter(); if(!ad) return false;
+    const dev=await ad.requestDevice(); dev.addEventListener('uncapturederror',e=>console.warn('webgpu error',e.error&&e.error.message));
+    cv=document.createElement('canvas'); st.insertBefore(cv,st.firstChild);
+    const ctx=cv.getContext('webgpu'); if(!ctx) throw new Error('no ctx');
+    const fmt=navigator.gpu.getPreferredCanvasFormat(); ctx.configure({device:dev,format:fmt,alphaMode:'premultiplied'});
+    const mod=dev.createShaderModule({code:WGSL});
+    const pipe=dev.createRenderPipeline({layout:'auto',vertex:{module:mod,entryPoint:'vs'},
+      fragment:{module:mod,entryPoint:'fs',targets:[{format:fmt,blend:{color:{srcFactor:'one',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}}]},
+      primitive:{topology:'triangle-list'},depthStencil:{format:'depth32float',depthWriteEnabled:true,depthCompare:'less'}});
+    const N=145, ibuf=dev.createBuffer({size:N*12*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+    const ubuf=dev.createBuffer({size:128,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    const bg=dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:ubuf}},{binding:1,resource:{buffer:ibuf}}]});
+    const base=[]; for(let l=0;l<12;l++)for(let h=0;h<12;h++) base.push([(l-5.5)*1.25,(5.5-h)*1.05,((l+h)%3-1)*.35]);
+    const COLS={}; Object.keys(COL).forEach(k=>COLS[k]=hex(COL[k])); const UND=hex('#3a4560');
+    let rx=-.35,ry=.45,zc=19,W=1,H=1,asp=1,depth=null,drag=null,idle=0; const data=new Float32Array(N*12), uni=new Float32Array(32);
+    const fov=46*Math.PI/180,f=1/Math.tan(fov/2),zn=.1,zf=100;
+    const size=()=>{const r=st.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2); W=Math.max(2,Math.round(r.width*dpr)); H=Math.max(2,Math.round(r.height*dpr)); cv.width=W; cv.height=H; asp=W/H; zc=1.18*Math.max(19,10.4/(0.4245*asp));
+      if(depth)depth.destroy(); depth=dev.createTexture({size:[W,H],format:'depth32float',usage:GPUTextureUsage.RENDER_ATTACHMENT});};
+    size(); new ResizeObserver(size).observe(st);
+    const rot=(p)=>{const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx); let x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy,y=p[1]; const y2=y*cx-z*sx,z2=y*sx+z*cx; return [x,y2,z2];};
+    let P=[]; const place=()=>{P=base.map(rot);};
+    const proj=(p)=>{const w=zc-p[2]; return [(f/asp*p[0]/w*.5+.5)*W,(1-(f*p[1]/w*.5+.5))*H,w];};
+    const el=cv; el.style.touchAction='none';
+    el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0,rx,ry};el.setPointerCapture(e.pointerId);el.style.cursor='grabbing';idle=120;});
+    el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.abs(dx)+Math.abs(dy));ry=drag.ry+dx*.006;rx=Math.max(-1.1,Math.min(.5,drag.rx+dy*.004));});
+    el.addEventListener('pointerup',e=>{el.style.cursor='grab'; if(drag&&drag.moved<6){const r=el.getBoundingClientRect(),sx=W/r.width,px=(e.clientX-r.left)*sx,py=(e.clientY-r.top)*sx; place(); let best=-1,bd=1e9;
+        for(let i=0;i<144;i++){const q=proj(P[i]),rad=f*.36/q[2]*H/2*1.15,dd=Math.hypot(q[0]-px,q[1]-py); if(dd<rad&&P[i][2]>-1e9&&q[2]<bd){bd=q[2];best=i;}}
+        if(best>=0)choose(Math.floor(best/12),best%12);} drag=null;});
+    st.style.cursor='grab'; cv.style.cssText+='display:block;width:100%;height:100%;';
+    $('stage').querySelector('.hint').textContent='drag to spin, tap an orb (WebGPU)';
+    const PROBE=/[?&]probe=1/.test(location.search); let ptex=null;
+    if(PROBE) window.__hhProbe=async()=>{ const bpr=Math.ceil(W*4/256)*256, buf=dev.createBuffer({size:bpr*H,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}); const enc=dev.createCommandEncoder(); enc.copyTextureToBuffer({texture:ptex},{buffer:buf,bytesPerRow:bpr},[W,H]); dev.queue.submit([enc.finish()]); await buf.mapAsync(GPUMapMode.READ); const d=new Uint8Array(buf.getMappedRange().slice(0)); buf.unmap(); const px=[]; let n=0; for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=y*bpr+x*4; if(d[o+3]>0){n++;}} return {W,H,n,bytes:Array.from(d.slice(0,0)), data:d, bpr}; };
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches, t0=performance.now();
+    orbs=[]; paintOrb=function(){};
+    function frame(){
+      requestAnimationFrame(frame); const t=(performance.now()-t0)/1000;
+      if(!drag){ if(idle>0)idle--; else if(!reduce)ry+=.002; }
+      place();
+      for(let i=0;i<144;i++){const sn=seen.has(i)||showAll, c=sn?COLS[cls(D.heads[i])]:UND, o=i*12, s=sn?1+.06*Math.sin(t*2+i):1;
+        data[o]=P[i][0];data[o+1]=P[i][1];data[o+2]=P[i][2];data[o+3]=.36*s; data[o+4]=c[0];data[o+5]=c[1];data[o+6]=c[2];data[o+7]=sn?.7:.12; data[o+8]=0;}
+      const o=144*12; if(cur&&!showAll){const i=cur.l*12+cur.h; data[o]=P[i][0];data[o+1]=P[i][1];data[o+2]=P[i][2];data[o+3]=.6;data[o+4]=1;data[o+5]=1;data[o+6]=1;data[o+7]=1;data[o+8]=1;} else {data[o+3]=0;data[o+8]=1;}
+      uni.fill(0); uni[0]=uni[5]=uni[10]=uni[15]=1; uni[14]=-zc;
+      uni[16]=f/asp;uni[21]=f;uni[26]=zf/(zn-zf);uni[27]=-1;uni[30]=zn*zf/(zn-zf);
+      dev.queue.writeBuffer(ibuf,0,data); dev.queue.writeBuffer(ubuf,0,uni);
+      const enc=dev.createCommandEncoder(), pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),clearValue:{r:0,g:0,b:0,a:0},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+      pass.setPipeline(pipe); pass.setBindGroup(0,bg); pass.draw(6,N); pass.end();
+      if(PROBE){ if(!ptex||ptex.width!==W||ptex.height!==H){ptex=dev.createTexture({size:[W,H],format:fmt,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});}
+        const p2=enc.beginRenderPass({colorAttachments:[{view:ptex.createView(),clearValue:{r:0,g:0,b:0,a:0},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'discard'}});
+        p2.setPipeline(pipe); p2.setBindGroup(0,bg); p2.draw(6,N); p2.end(); }
+      dev.queue.submit([enc.finish()]);
+    }
+    frame(); return true;
+  }catch(e){ if(cv&&cv.parentNode)cv.remove(); console.warn('webgpu unavailable',e); return false; }
+}
+function loadThree(){ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; sc.onload=()=>build3d(); sc.onerror=()=>build3d(); document.head.appendChild(sc); }
+function buildFallback(){
+  const f=$('fallback'); f.style.display='grid'; $('stage').style.height='auto'; $('stage').style.cursor='default';
+  f.innerHTML=D.heads.map((h,i)=>`<button aria-label="layer ${h.l} head ${h.h}" data-i="${i}"></button>`).join('');
+  f.querySelectorAll('button').forEach(b=>{const i=+b.dataset.i; if(seen.has(i))b.style.background=COL[cls(D.heads[i])]; b.onclick=()=>choose(Math.floor(i/12),i%12);});
+  orbs=null; paintOrb=function(i){const b=f.querySelector(`[data-i="${i}"]`); if(b)b.style.background=COL[cls(D.heads[i])];};
+}
+function pickRandom(){ const pool=[]; for(let i=0;i<144;i++) if(!seen.has(i)) pool.push(i); const i=(pool.length?pool:[...Array(144).keys()])[Math.floor(Math.random()*(pool.length||144))]; choose(Math.floor(i/12),i%12); }
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('attn.json').then(r=>r.json())]).then(([d,a])=>{
+  D=d; ATT=a.map(decode);
+  $('sent').innerHTML=D.sents.map((s,i)=>`<option value="${i}">${s.text}</option>`).join('');
+  $('sent').onchange=e=>{sent=+e.target.value;renderHead();};
+  $('rand').onclick=pickRandom; renderMissions(); renderCount(); buildGPU().then(ok=>{ if(!ok) loadThree(); });
+  const n=k=>D.heads.filter(h=>cls(h)===k).length, lay=(k,f)=>D.heads.filter(h=>cls(h)===k&&f(h.l)).length;
+  $('hook').innerHTML=`<b>${n('TRIVIAL')}</b> of these 144 heads do nothing but stare at the first word. <em>Which ones do something?</em>`;
+  $('reveal').onclick=()=>{showAll=!showAll;$('reveal').textContent=showAll?'Hide the map':'Show the whole map';
+    if(orbs)orbs.forEach((o,i)=>paintOrb(i)); else document.querySelectorAll('#fallback button').forEach(b=>{const i=+b.dataset.i;b.style.background=(showAll||seen.has(i))?COL[cls(D.heads[i])]:'';});
+    const ins=$('insight'); ins.hidden=!showAll;
+    const ex=lay('EXPLAINED',()=>true)+lay('PARTIAL',()=>true), exLow=lay('EXPLAINED',l=>l<=3)+lay('PARTIAL',l=>l<=3), my=n('UNEXPLAINED'), myHi=lay('UNEXPLAINED',l=>l>=4);
+    ins.innerHTML=`<b>${n('TRIVIAL')}</b> stare at the first word. <b>${n('EXPLAINED')}</b> are cleanly explained by a short rule and <b>${n('PARTIAL')}</b> partly. <b>${my}</b> are mysteries. ${exLow} of the ${ex} heads a rule can explain sit in layers 0 to 3. ${myHi} of the ${my} mystery heads sit in layers 4 to 11.`;
+    if(showAll)toast('The whole map');};
+  $('copy').onclick=()=>{const t=`Head Hunt: I found ${seen.size} of 144 attention heads and ${done.size} of ${MISSIONS.length} missions inside GPT-2 small. ${n('TRIVIAL')} of them just stare at the first word.`;
+    try{navigator.clipboard.writeText(t).then(()=>toast('Score copied'),()=>toast(t));}catch(e){toast(t);}};
+  if(!seen.size){ peek(2,2,'prev'); }
+  addEventListener('resize',()=>drawArcs());
+}).catch(e=>{ $('hname').textContent='Could not load the data'; });
+})();
+</script>

@@ -392,6 +392,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="#phonepad"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">PhonePad</span></a></li>
           <li class="leaf"><a class="row" href="#karaoke"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Duet Night (co-op singing)</span></a></li>
           <li class="leaf"><a class="row" href="#gga"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Game Agent Montage</span></a></li>
+          <li class="leaf"><a class="row" href="#headhunt"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Head Hunt (inside GPT-2)</span></a></li>
           <li class="leaf"><a class="row" href="#memsentinel"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Memory Sentinel</span></a></li>
         </ul></li>
       <li class="gr" data-sec="games"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Games"><span>&#9656;</span></button><a class="row" href="#games"><span class="g" style="--c:var(--c-games)"></span><span class="l">Games</span><span class="n"></span></a></div>
@@ -717,6 +718,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Every shot is from a real run through the competition's own game harness. The background is a WebGPU shader that pulses with the music (canvas 2D where there is no WebGPU). On 13 of 42 unseen games in one offline run, the agent matched the human baseline.</p>
         <ul class="tags"><li>WebGPU</li><li>Web Audio</li><li>Game AI</li></ul>
         <p class="links"><a class="go" href="gga/">Watch the montage</a></p>
+      </div>
+    </article>
+    <article id="headhunt" class="card" data-node="Head Hunt (inside GPT-2)">
+      <a class="shot" href="headhunt/" tabindex="-1" aria-hidden="true"><img src="thumbs/headhunt.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="headhunt/">Head Hunt</a></h3>
+        <p class="line">Hunt through the 144 attention heads of GPT-2 small, see what each one looks at on real sentences, and find the ones nobody can explain.</p>
+        <p class="more">The arcs are the real attention of GPT-2 small. Each head is scored against the dumb guess (always look at the first word), on text it never saw, on two different splits that agree on 142 of 144 heads. 75 of the 144 do nothing but stare at the first word. The 3D map is drawn with WebGPU (WebGL where there is none). The page keeps a lab notebook that includes what failed, and credits the prior work it stands on.</p>
+        <ul class="tags"><li>WebGPU</li><li>Interpretability</li><li>GPT-2</li></ul>
+        <p class="links"><a class="go" href="headhunt/">Start the hunt</a></p>
       </div>
     </article>
     <article id="karaoke" class="card" data-node="Duet Night (co-op singing)">
