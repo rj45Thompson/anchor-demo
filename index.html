@@ -30,7 +30,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","tidewall","shatterbelt","breakout","bpgames",
+  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","gga","tidewall","shatterbelt","breakout","bpgames",
              "research","engine","gatefly","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -391,6 +391,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
           <li class="leaf"><a class="row" href="#phonepad"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">PhonePad</span></a></li>
           <li class="leaf"><a class="row" href="#karaoke"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Duet Night (co-op singing)</span></a></li>
+          <li class="leaf"><a class="row" href="#gga"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Game Agent Montage</span></a></li>
           <li class="leaf"><a class="row" href="#memsentinel"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Memory Sentinel</span></a></li>
         </ul></li>
       <li class="gr" data-sec="games"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Games"><span>&#9656;</span></button><a class="row" href="#games"><span class="g" style="--c:var(--c-games)"></span><span class="l">Games</span><span class="n"></span></a></div>
@@ -705,6 +706,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Everything is drawn with WebGPU (WebGL 2 where there is none): the highway, the band, bloom, spark bursts and star-power waves. Easy, Medium and Hard are thinned from one chart so every level lands on the beat; there is a pause, Early/Late timing hints, a graded results screen and a personal best per level. Scan the code and a phone becomes a guitar for up to four players, and one player can sing instead: the pitch check is the karaoke page's, scored an octave either way. The backing track is synthesised from the chart, so the music never drifts from the gems.</p>
         <ul class="tags"><li>WebGPU</li><li>three.js</li><li>Couch multiplayer</li><li>Web Audio</li><li>Microphone</li></ul>
         <p class="links"><a class="go" href="jukebox/">Play Juke Box Legend</a><a href="phonepad/">About PhonePad</a></p>
+      </div>
+    </article>
+    <article id="gga" class="card" data-node="Game Agent Montage">
+      <a class="shot" href="gga/" tabindex="-1" aria-hidden="true"><img src="thumbs/gga.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Watch</span><span>Runs in the browser</span></p>
+        <h3><a href="gga/">Game Agent Montage</a></h3>
+        <p class="line">A one-minute montage of our game-playing agent at work: perfect runs on the sample games, then the language-model agent on games it has never seen, set to rock music.</p>
+        <p class="more">Every shot is from a real run through the competition's own game harness. The background is a WebGPU shader that pulses with the music (canvas 2D where there is no WebGPU). On 13 of 42 unseen games in one offline run, the agent matched the human baseline.</p>
+        <ul class="tags"><li>WebGPU</li><li>Web Audio</li><li>Game AI</li></ul>
+        <p class="links"><a class="go" href="gga/">Watch the montage</a></p>
       </div>
     </article>
     <article id="karaoke" class="card" data-node="Duet Night (co-op singing)">
