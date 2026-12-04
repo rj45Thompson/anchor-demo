@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juke Box Legend</title>
+<meta name="description" content="A five-fret rock band game on a neon WebGPU highway, with a 3D band and a crowd. Play solo in the browser, bring friends in on their phones, or watch a demo.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Juke Box Legend - a rock band game in your browser">
+<meta property="og:description" content="A five-fret rock band game on a neon WebGPU highway, with a 3D band and a crowd. Play solo, bring friends in on their phones, or watch a demo.">
+<meta property="og:url" content="https://rj45thompson.github.io/anchor-demo/jukebox/">
+<meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/share-jukebox.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04060f">
 <link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230b0d1a%22/%3E%3Cpath d=%22M32 10l20 22-20 22-20-22z%22 fill=%22%236ad7ff%22/%3E%3C/svg%3E">
 <!-- three.js draws the band with its WebGPU build (WebGL 2 where there is no WebGPU);
      "three" points at the same file so the loaders share one copy. -->
 <script type="importmap">
@@ -29,11 +40,64 @@
      crisp and a screen reader can reach them. -->
 <main id="ui">
 
-  <section id="join" class="panel">
-    <h1>Juke Box <b>Legend</b></h1>
-    <p class="blurb">A guitar and a singer, on one screen. Phones are the guitars. The microphone on this machine is the vocal mic.</p>
+  <section id="join" class="menu">
+    <header class="topbar">
+      <div class="brand">JUKE BOX <b>LEGEND</b></div>
+      <div class="pills">
+        <span class="pill" id="pillrender">Starting</span>
+        <div class="levels parts" id="parts" role="group" aria-label="Your part">
+          <button type="button" data-part="guitar" aria-pressed="true">Guitar</button>
+          <button type="button" data-part="bass" aria-pressed="false">Bass</button>
+          <button type="button" data-part="drums" aria-pressed="false">Drums</button>
+          <button type="button" data-part="vocals" aria-pressed="false">Vocals</button>
+        </div>
+        <div class="levels" id="levels" role="group" aria-label="Difficulty">
+          <button type="button" data-level="easy" aria-pressed="false">Easy</button>
+          <button type="button" data-level="medium" aria-pressed="true">Medium</button>
+          <button type="button" data-level="hard" aria-pressed="false">Hard</button>
+        </div>
+        <span class="pill song" id="songline"></span>
+      </div>
+    </header>
 
-    <div class="joinbox">
+    <aside class="infocard" id="infocard" aria-live="polite">
+      <p class="kicker" id="mkicker"></p>
+      <h2 id="mtitle"></h2>
+      <div id="mbody"></div>
+      <div id="mslot"></div>
+    </aside>
+
+    <nav class="menunav" aria-label="Modes">
+      <button id="mprev" type="button" class="navbtn" aria-label="Previous mode">&#9664;</button>
+      <button id="maction" type="button" class="cta" disabled>Loading</button>
+      <button id="mnext" type="button" class="navbtn" aria-label="Next mode">&#9654;</button>
+      <span class="count" id="mcount"></span>
+    </nav>
+
+    <footer class="menufoot">
+      <details class="how credits">
+      <summary>Credits: the band's models and the music</summary>
+      <ul id="creditlist"></ul>
+    </details>
+      <p class="small"><a href="../">RJ Thompson's projects</a></p>
+      <p class="small dim" id="rendernote"></p>
+      <p class="small dim" id="bandnote"></p>
+    </footer>
+
+    <div class="stash" hidden>
+      <div class="roadbox" id="roadbox">
+        <input type="file" id="roadfile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.opus" hidden>
+        <div class="songpicks" id="roadsongs"></div>
+        <button id="roadown" type="button" class="songpick own"><b>Your own song</b><span>Choose a file, or drop one anywhere</span></button>
+        <input type="file" id="lrcfile" accept=".lrc,text/plain" hidden>
+        <button id="roadlrc" type="button" class="songpick own"><b>Add synced lyrics</b><span>An .lrc file for your song, to sing along word by word</span></button>
+        <button id="roadagain" type="button" class="ghost" hidden>Ride again</button>
+        <div class="roadprog" id="roadprog" hidden><i></i></div>
+        <p class="small" id="roadnote"></p>
+      </div>
+      <button id="play" type="button" class="big" disabled>Loading...</button>
+      <button id="demo" type="button" class="ghost" disabled>Watch a demo</button>
+    <div class="joinbox" id="joinbox">
       <div class="qr">
         <canvas id="qr" width="248" height="248" aria-label="Scan to join with your phone"></canvas>
         <p class="small">or open <b id="joinhost">the controller</b> and enter</p>
@@ -43,15 +107,10 @@
       </div>
       <div class="seats">
         <h2>Who's playing</h2>
-        <ol id="seatlist" class="seatlist"><li class="empty">Nobody yet. Scan the code, or press <kbd>K</kbd> to play on this keyboard.</li></ol>
+        <ol id="seatlist" class="seatlist"><li class="empty">Just you? Press <b>Play solo</b> (keys <kbd>1</kbd>-<kbd>5</kbd>, or tap the circles on a touch screen). Friends can scan the code to join.</li></ol>
         <label class="check"><input id="usemic" type="checkbox"> Someone is singing (uses this machine's microphone)</label>
         <p class="small" id="micnote"></p>
       </div>
-    </div>
-
-    <div class="controls">
-      <button id="play" type="button" class="big">Start the song</button>
-      <span class="small" id="songline"></span>
     </div>
     <div class="live">
       <h2>Or play along to YouTube Music</h2>
@@ -61,8 +120,6 @@
       </div>
       <p class="small" id="ytnote">Pick a song in the YouTube Music window. When the browser asks what to share, choose that tab and tick &ldquo;Also share tab audio&rdquo;. The music then plays from this page three seconds late, which is how the notes reach you on the beat. The words stay in the YouTube Music window. Chrome or Edge on a computer.</p>
     </div>
-    <p class="small dim" id="rendernote"></p>
-    <p class="small dim" id="bandnote"></p>
     <details class="how">
       <summary>How you play</summary>
       <ul>
@@ -74,21 +131,35 @@
         <li>Each player has a character on stage: the first guitar seat is the guitarist, then the bassist, then the keys. Their light climbs with the combo, flashes on a catch, dips red on a miss and goes gold under star power.</li>
       </ul>
     </details>
-    <details class="how credits">
-      <summary>The band's 3D models</summary>
-      <ul id="creditlist"></ul>
-    </details>
+    </div>
   </section>
 
   <section id="hud" hidden>
     <div class="hudrow" id="hudseats"></div>
     <p class="lyric" id="lyric"></p>
+    <p class="titlecard" id="titlecard" hidden><b></b><span></span></p>
     <p class="countdown" id="countdown" hidden></p>
-    <button id="quit" type="button" class="ghost">Stop</button>
+    <p class="callout" id="callout" aria-live="polite"></p>
+    <div id="judge" class="judges" aria-hidden="true"></div>
+    <div id="pads" class="pads" hidden aria-hidden="true"></div>
+    <div id="singwords" class="singwords" hidden aria-hidden="true"></div>
+    <canvas id="roadmap" class="roadmap" hidden aria-hidden="true"></canvas>
+    <div class="hudbtns">
+      <button id="pausebtn" type="button" class="ghost" aria-label="Pause (Esc)">Pause</button>
+      <button id="quit" type="button" class="ghost">Stop</button>
+    </div>
+    <div id="pause" class="pausemenu" hidden role="dialog" aria-label="Paused">
+      <h2>Paused</h2>
+      <button id="resume" type="button" class="big">Resume</button>
+      <button id="restart" type="button" class="ghost">Restart</button>
+      <button id="quit2" type="button" class="ghost">Quit to results</button>
+      <p class="small">Esc or P to pause and resume</p>
+    </div>
   </section>
 
   <section id="results" class="panel" hidden>
     <h1>How that went</h1>
+    <div id="verdict" class="verdict" hidden></div>
     <ol id="scoreboard" class="scoreboard"></ol>
     <div class="controls">
       <button id="again" type="button" class="big">Play it again</button>

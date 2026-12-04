@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching AI so a teenager can see it</title>
+<meta name="description" content="A five-day arc for teaching AI and machine learning to teenagers, where every day has something they can fly through.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1219;--panel:#121C26;--panel2:#16222E;--line:#2E4052;--line2:#223142;--well:#0E1720;
+  --fg:#F4F2EC;--soft:#C9D3DC;--muted:#A9B7C4;--accent:#F08A3C;--blue:#7FB2E5;
+  --green:#47D1A0;--amber:#F7C873;--lav:#C3A8F5;--pink:#F2A7C3;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 520px at 78% -8%,rgba(127,178,229,.12),transparent 62%),
+             radial-gradient(760px 460px at 30% 108%,rgba(240,138,60,.08),transparent 60%),
+             radial-gradient(rgba(201,211,220,.055) 1px,transparent 1.3px) 0 0/22px 22px,var(--bg)}
+a{color:var(--blue)}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px 80px}
+.home{padding:14px 0 0;margin:0;font-size:13px}
+.home a{color:var(--muted);text-decoration:none}.home a:hover{color:var(--accent)}
+header.hero{padding:34px 0 8px}
+.eyebrow{font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--soft);font-size:clamp(16px,2vw,18.5px);max-width:64ch;margin:16px 0 0}
+.note{margin:26px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.note p{margin:0;color:var(--soft);max-width:72ch}
+.note b{color:var(--fg)}
+.days{margin:34px 0 0;display:flex;flex-direction:column;gap:14px}
+.day{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--c);border-radius:13px;padding:18px 20px}
+.day .tag{font:11.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--c)}
+.day h3{font-size:19px;margin:7px 0 0}
+.day .q{color:var(--muted);font-style:italic;margin:5px 0 10px}
+.day p{margin:0 0 10px;color:var(--soft);font-size:14.4px;max-width:74ch}
+.day .go{font:600 13.5px var(--head);color:var(--c);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.day .go::after{content:"\2192"}
+.day .go:hover{text-decoration:underline}
+.extra{margin:40px 0 0}
+.extra h2{font-size:21px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:12px;margin-top:14px}
+.card{background:var(--well);border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+.card b{font-family:var(--head);display:block;font-size:15px}
+.card span{display:block;color:var(--muted);font-size:13.3px;margin-top:4px}
+.card a{font-size:13px;font-weight:600;text-decoration:none;display:inline-block;margin-top:8px}
+.close{margin:44px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:24px}
+.close h2{font-size:20px}.close p{color:var(--soft);max-width:70ch}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line2);color:var(--muted);font-size:13px}
+@media (max-width:620px){.wrap{padding:0 15px 60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<!--home-link--><p class="home"><a href="../">&larr; Anchor demo</a></p><!--/home-link-->
+
+<header class="hero">
+  <p class="eyebrow">Teaching</p>
+  <h1>A model is not a black box.<br><em>It's a place you can walk around in.</em></h1>
+  <p class="lede">Most AI teaching for teenagers stops at "it predicts the next word" and then hands them an API key. The hard part &mdash; what is actually in there, why it is sometimes confidently wrong, how you'd ever know &mdash; gets skipped because it is invisible. So I built it as somewhere you can go.</p>
+</header>
+
+<div class="note">
+  <p><b>Everything linked below is mine, it runs in a browser, and there is nothing to install.</b> That matters in a classroom: no setup day, no "it works on mine", no lab machine that refuses. A student opens a link and is inside a language model in about four seconds, on a Chromebook.</p>
+</div>
+
+<div class="days">
+
+  <div class="day" style="--c:#7FB2E5">
+    <p class="tag">Day one</p>
+    <h3>What is actually inside it?</h3>
+    <p class="q">"It's just maths" is true and teaches nothing.</p>
+    <p>We fly into GPT-2 and look at it. Words become directions in a space you can move through, and you can watch a single vector <em>miss</em> &mdash; where an edit lands, what it disturbs, what it leaves alone. The abstraction becomes a thing with a shape, and after that "embedding" is a word for something they have already seen.</p>
+    <a class="go" href="../vecscope/vecscope.html">vecscope &mdash; fly through a language model</a>
+  </div>
+
+  <div class="day" style="--c:#47D1A0">
+    <p class="tag">Day two</p>
+    <h3>How does it decide?</h3>
+    <p class="q">Which part of the machine did the work?</p>
+    <p>Fly through the gates and see which ones actually carry a decision and which are along for the ride. This is where attention stops being a diagram in a slide and becomes something a student can point at. It is also the first honest conversation about why nobody can fully explain a model's answer.</p>
+    <a class="go" href="../harness/gatefly/">Gate fly-through</a>
+  </div>
+
+  <div class="day" style="--c:#F7C873">
+    <p class="tag">Day three</p>
+    <h3>Why does it make things up?</h3>
+    <p class="q">The lesson teenagers most need and least often get.</p>
+    <p>A knowledge engine that answers from a graph with a measured confidence &mdash; and <em>refuses</em> when the evidence runs out. Put it beside a chatbot that never refuses and the difference lands immediately. Then we measure it: a published benchmark of real entities joined by invented relations, which is exactly the trap a confident model falls into. Students run it and see a number.</p>
+    <a class="go" href="../engine.html#think">Knowledge engine &mdash; ask it something</a><br>
+    <a class="go" href="https://zenodo.org/records/20221916" rel="noopener">BossBench &mdash; how you measure a model lying</a>
+  </div>
+
+  <div class="day" style="--c:#C3A8F5">
+    <p class="tag">Day four</p>
+    <h3>Make something that acts</h3>
+    <p class="q">From "it answers" to "it plays".</p>
+    <p>Agents playing real games, live, with the rules rebuilt exactly so the behaviour is honest rather than a demo reel. Teenagers will sit with an agent beating a game far longer than they will sit with a notebook, and the whole vocabulary of state, action, reward and search arrives on its own while they are arguing about why it did something stupid.</p>
+    <a class="go" href="../arena/">Agent Arena &mdash; watch agents play</a>
+  </div>
+
+  <div class="day" style="--c:#F08A3C">
+    <p class="tag">Day five</p>
+    <h3>Prove it works</h3>
+    <p class="q">The part that turns a demo into engineering.</p>
+    <p>Every requirement, the test that covers it and the code that answers it, drawn as one graph you fly through, where a gap is <em>visible</em> instead of argued about. Students finish the week having written Python that does something, and having checked it &mdash; which is the habit that outlasts whichever model is fashionable by the time they graduate.</p>
+    <a class="go" href="../harness/fly/">Closed loop fly-through</a>
+  </div>
+
+</div>
+
+<div class="extra">
+  <h2>And when you need to get the room back</h2>
+  <div class="grid">
+    <div class="card"><b>Juke Box Legend</b><span>A five-fret music game. Phones become the controllers, so a whole class can play at once with no hardware.</span><a href="../jukebox/">Play it</a></div>
+    <div class="card"><b>Star Fighter</b><span>3D space combat with its own flight and AI model. Good for talking about game AI without a lecture.</span><a href="https://rj45thompson.github.io/starfighter/" rel="noopener">Fly it</a></div>
+    <div class="card"><b>Blueprint games</b><span>Small games shown as visual node graphs beside the code they stand for. A bridge for students who find text-first programming hard.</span><a href="../blueprint/city/#pong">Open one</a></div>
+    <div class="card"><b>PhonePad</b><span>Turn every phone in the room into a controller over WebRTC. A live lesson in latency, and genuinely useful on day one.</span><a href="../phonepad/">Scan it</a></div>
+  </div>
+</div>
+
+<div class="close">
+  <h2>Where this comes from</h2>
+  <p>Thirty years building software, most of it on teams &mdash; development lead at Finger Food Studios, team lead at Microsoft Big Park, and team lead with hiring and training responsibility at Neoteric and Max Integration. I have mentored developers at BioWare and on Activision's Call of Duty team. Teaching the hard thing to the person in front of you, at the speed they can take it, is most of what a lead actually does.</p>
+  <p>Everything above I wrote because I wanted to understand it and could not find a picture that helped. That is the same reason it works on a fifteen-year-old.</p>
+  <p style="margin-top:14px"><a href="../proof/">The rest of the work, by what it proves &rarr;</a> &nbsp;&middot;&nbsp; <a href="mailto:RJ45Thompson@gmail.com">RJ45Thompson@gmail.com</a></p>
+</div>
+
+<footer><p>R.J. Thompson &middot; every link here is live and runs in the browser &middot; <a href="../">Anchor demo</a></p></footer>
+</div>
+</body>
+</html>

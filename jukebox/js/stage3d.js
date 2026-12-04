@@ -12,9 +12,11 @@
 // three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it
 // does not, so the band is drawn by the same API as the highway under it.
 import * as THREE from "three/webgpu";
-import { abs, dot, normalView, positionView, pow, uniform, uv, vec4 } from "three/tsl";
+import { abs, dot, normalView, pass, positionView, pow, uniform, uv, vec4 } from "three/tsl";
+import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
+import { createMenu3d } from "./menu3d.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the road runs
 // from x = -2.4 to 2.4, the hit line is z = 0 and the chart comes in from -z).
@@ -120,6 +122,72 @@ async function startRenderer(canvas, forceWebGL) {
   return renderer;
 }
 
+// A stable pseudo-random number, so the crowd stands in the same place every run.
+function rand(n) {
+  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+export const CROWD = { perSide: 70, xFrom: 7.5, xTo: 19, zFrom: -16.5, zTo: -10.5 };
+
+function buildCrowd(scene) {
+  const n = CROWD.perSide * 2;
+  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.75, 3, 8),
+    new THREE.MeshStandardMaterial({ color: 0x0d0f1c, roughness: 0.85, metalness: 0.1 }), n);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x14162a, roughness: 0.8 }), n);
+  const lights = [];
+  const people = [];
+  for (let i = 0; i < n; i++) {
+    const side = i < CROWD.perSide ? -1 : 1;
+    const x = side * (CROWD.xFrom + rand(i) * (CROWD.xTo - CROWD.xFrom));
+    const z = CROWD.zFrom + rand(i + 500) * (CROWD.zTo - CROWD.zFrom);
+    const scale = 0.85 + rand(i + 900) * 0.3;
+    people.push({ x, z, scale, phase: rand(i + 1300) * 0.25, lighter: rand(i + 1700) < 0.22 });
+    if (people[i].lighter) { people[i].k = lights.length; lights.push(i); }
+  }
+  const flame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4),
+    addOnly(new THREE.MeshBasicMaterial({ color: 0xffc070 }), false), Math.max(1, lights.length));
+  flame.count = lights.length;
+  for (const m of [body, head, flame]) { m.frustumCulled = false; scene.add(m); }
+  const mat = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const one = new THREE.Vector3();
+  const at = new THREE.Vector3();
+  return {
+    people,
+    meshes: [body, head, flame],
+    update(now, bpm, hype) {
+      const beat = 60 / bpm;
+      lights.forEach((i, k) => {
+        const p = people[i];
+        const sway = Math.sin(now * 1.3 + i) * 0.25;
+        at.set(p.x + sway, 2.25 * p.scale + 0.25, p.z);
+        mat.compose(at, q, one.setScalar(0.8 + 0.4 * Math.abs(Math.sin(now * 9 + i))));
+        flame.setMatrixAt(k, mat);
+      });
+      people.forEach((p, i) => {
+        const phase = ((now / beat + p.phase) % 1 + 1) % 1;
+        const jump = Math.pow(Math.sin(phase * Math.PI), 2) * (0.04 + 0.32 * hype) * p.scale;
+        at.set(p.x, 0.55 * p.scale + jump, p.z);
+        mat.compose(at, q, one.setScalar(p.scale));
+        body.setMatrixAt(i, mat);
+        at.y = 1.23 * p.scale + jump;
+        mat.compose(at, q, one.setScalar(p.scale));
+        head.setMatrixAt(i, mat);
+        if (p.lighter) {
+          flame.getMatrixAt(p.k, mat);
+          mat.elements[13] += jump;
+          flame.setMatrixAt(p.k, mat);
+        }
+      });
+      body.instanceMatrix.needsUpdate = true;
+      head.instanceMatrix.needsUpdate = true;
+      flame.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
 export async function createStage(canvas, { bpm, forceWebGL = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
   const backendName = renderer.backend && renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2";
@@ -218,10 +286,34 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), feet.clone().sub(spot.position).normalize());
     scene.add(beam);
 
-    members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null };
+    members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null,
+      base: { holder: holder.position.clone(), pool: pool.position.clone(), spot: spot.position.clone(), target: spot.target.position.clone(), beam: beam.position.clone() } };
+  }
+
+  // The crowd: dark figures packed in front of the two side stages, well clear of the
+  // road and the singer, bouncing on the beat. They jump higher as the band's combo
+  // climbs, and some hold up a lighter that the bloom turns into a point of light.
+  const crowd = buildCrowd(scene);
+  const RIDERS = ["guitar", "bass"];
+  let roadMode = false;
+
+  // Bloom: the stage lights and the band's neon bleed light into the air around them.
+  // Only the colour is bloomed; alpha stays the models' own, so the glow is ADDED over
+  // the highway (lights write no alpha, rule two above) and never paints over it.
+  let post = null;
+  try {
+    post = new THREE.PostProcessing(renderer);
+    const scenePass = pass(scene, camera);
+    const color = scenePass.getTextureNode("output");
+    const glow = bloom(color, 0.45, 0.35, 0.5);
+    post.outputNode = vec4(color.rgb.add(glow.rgb), color.a);
+  } catch (e) {
+    console.warn("band bloom is off:", e);
+    post = null;
   }
 
   const state = { cast: null, unplaced: [], bpm, drawnAt: null };
+  let menu = null, menuClock = performance.now();
 
   function place(w, h, cam) {
     renderer.setPixelRatio(1);
@@ -253,8 +345,29 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     },
     // One frame. `now` is song time, `play` the scoring state (or null on the join
     // screen), `cam` the highway camera for this frame, w and h the canvas size.
-    draw(now, play, cam, w, h) {
+    // Song Road: only the two players beside the road ride along; the stages, the crowd
+    // and the rest of the band stand aside. `bend` (roadmap.js) moves the riders with
+    // the road under them.
+    setRoad(on) {
+      roadMode = on;
+      for (const st of Object.values(stages)) st.group.visible = !on;
+      for (const mesh of crowd.meshes) mesh.visible = !on;
+      for (const part of PARTS) {
+        const m = members[part], keep = !on || RIDERS.includes(part);
+        for (const o of [m.holder, m.pool, m.spot, m.beam]) o.visible = keep;
+      }
+    },
+    draw(now, play, cam, w, h, bend = null) {
       place(w, h, cam);
+      for (const part of RIDERS) {
+        const m = members[part], b = m.base;
+        const [dx, dy] = bend && roadMode ? bend(b.holder.z) : [0, 0];
+        m.holder.position.set(b.holder.x + dx, b.holder.y + dy, b.holder.z);
+        m.pool.position.set(b.pool.x + dx, b.pool.y + dy, b.pool.z);
+        m.spot.position.set(b.spot.x + dx, b.spot.y + dy, b.spot.z);
+        m.spot.target.position.set(b.target.x + dx, b.target.y + dy, b.target.z);
+        m.beam.position.set(b.beam.x + dx, b.beam.y + dy, b.beam.z);
+      }
       state.drawnAt = now;
       const pulse = beatPulse(now, state.bpm);
       for (const part of PARTS) {
@@ -272,8 +385,19 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
         m.beam.material.userData.strength.value = level * 0.32;
         m.pool.material.color.setRGB(r * level, g * level, b * level);
       }
-      renderer.render(scene, camera);
+      let hype = 0;
+      if (play) for (const seat of play.seats.values()) hype = Math.max(hype, Math.min(1, seat.combo / 40), seat.starUntil > now ? 1 : 0);
+      crowd.update(now, state.bpm, hype);
+      if (menu) {
+        const ms = performance.now();
+        menu.update(ms / 1000, Math.min(0.1, (ms - menuClock) / 1000));
+        menuClock = ms;
+      }
+      if (post) post.render(); else renderer.render(scene, camera);
     },
+    // The menu's ring of panels, in this scene (js/menu3d.js).
+    addMenu(items) { menu = createMenu3d(scene, items); return menu; },
+    get camera() { return camera; },
     // What the last frame drew, for the browser test: draw calls and triangles from
     // three.js itself, and each character's clip time, light and seat.
     stats() {
@@ -324,6 +448,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     // Where a character's head is on screen, in CSS pixels, for its name tag.
     headOnScreen(part, cssW, cssH) {
       const m = members[part];
+      if (!m.holder.visible) return null;
       const p = new THREE.Vector3(0, m.height + 0.25, 0).applyMatrix4(m.holder.matrixWorld);
       p.project(camera);
       if (p.z > 1) return null;

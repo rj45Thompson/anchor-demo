@@ -11,12 +11,20 @@ import {
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "../karaoke/js/pitch.js";
-import { Scene, build, camera } from "./js/scene.js";
-import { viewProjection } from "./js/mat4.js";
+import { SING_PANEL, SPEED, Scene, build, camera, cameraFeel, laneX, vocalLayout } from "./js/scene.js";
+import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
 import { createAudio } from "./js/audio.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
+import { createDemo, demoStep } from "./js/demo.js";
+import { LEVELS, forLevel } from "./js/difficulty.js";
+import { DRUM_PADS, PART_LABEL, PART_LIST, partsFromBacking } from "./js/parts.js";
+import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
+import { menuCamera } from "./js/menu3d.js";
+import { chartFile } from "./js/songfile.js";
+import { createFileAudio } from "./js/fileaudio.js";
+import { bender, roadAt } from "./js/roadmap.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
@@ -29,10 +37,17 @@ const SMOOTHING = 5;
 const $ = (id) => document.getElementById(id);
 const els = {
   stage: $("stage"), join: $("join"), hud: $("hud"), results: $("results"),
-  qr: $("qr"), code: $("code"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
+  qr: $("qr"), code: $("code"), joinbox: $("joinbox"), joinhost: $("joinhost"), joinhere: $("joinhere"), padserr: $("padserr"),
   seatlist: $("seatlist"), usemic: $("usemic"), micnote: $("micnote"), play: $("play"),
   songline: $("songline"), rendernote: $("rendernote"), hudseats: $("hudseats"),
-  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"),
+  lyric: $("lyric"), countdown: $("countdown"), quit: $("quit"), callout: $("callout"), demo: $("demo"),
+  judge: $("judge"), pause: $("pause"), infocard: $("infocard"), mkicker: $("mkicker"), mtitle: $("mtitle"),
+  mbody: $("mbody"), mslot: $("mslot"), mprev: $("mprev"), mnext: $("mnext"), maction: $("maction"), mcount: $("mcount"),
+  pillrender: $("pillrender"), live: document.querySelector(".live"),
+  roadbox: $("roadbox"), roadfile: $("roadfile"), roadprog: $("roadprog"), roadnote: $("roadnote"), roadagain: $("roadagain"),
+  roadmap: $("roadmap"), roadsongs: $("roadsongs"), roadown: $("roadown"),
+  lrcfile: $("lrcfile"), roadlrc: $("roadlrc"), singwords: $("singwords"), pausebtn: $("pausebtn"), resume: $("resume"), restart: $("restart"), quit2: $("quit2"),
+  titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"), parts: $("parts"), pads: $("pads"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
@@ -46,7 +61,7 @@ const app = {
   keyboardIn: false,
   tracker: createTracker(),
   keys: new Set(),
-  play: null, audio: null, vocalState: null, vocalSeat: null,
+  play: null, audio: null, vocalState: null, vocalSeat: null, demo: false, demoState: null, paused: false,
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
   stage: null, idleRaf: 0, tagEls: new Map(),
@@ -60,11 +75,15 @@ function show(which) {
   els.results.hidden = which !== "results";
   els.hud.hidden = which !== "play";
   document.body.dataset.screen = which;
+  if (app.menu) app.menu.show(which === "join");
+  if (which === "join" && app.stage) app.stage.setRoad(false);
+  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding"); }
 }
 
 // ---------------------------------------------------------------- seats
 function seatName(seat) {
-  return seat === KEYBOARD_SEAT ? "Keyboard" : `Player ${seat}`;
+  if (seat === KEYBOARD_SEAT) return app.demo ? "Autoplay" : app.known.size > 1 ? "Keyboard" : "You";
+  return `Player ${seat}`;
 }
 
 // The seats that will actually play, in a stable order.
@@ -72,7 +91,7 @@ function activeSeats() {
   const out = [];
   for (const seat of [...app.known].sort((a, b) => a - b)) {
     const role = app.roles.get(seat);
-    if (role === "guitar" || role === "vocals") out.push({ id: seat, role, name: seatName(seat) });
+    if (role === "guitar" || role === "vocals") out.push({ id: seat, role, name: seatName(seat), part: seat === KEYBOARD_SEAT && role === "guitar" ? app.part : "guitar" });
   }
   return out;
 }
@@ -83,7 +102,7 @@ function renderSeats() {
   if (!seats.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.innerHTML = 'Nobody yet. Scan the code, or press <kbd>K</kbd> to play on this keyboard.';
+    li.innerHTML = 'Just you? Press <b>Play solo</b> (keys <kbd>1</kbd>-<kbd>5</kbd>, or tap the circles on a touch screen). Friends can scan the code to join.';
     els.seatlist.append(li);
   }
   for (const seat of seats) {
@@ -116,9 +135,14 @@ function renderSeats() {
     li.append(who, rtt, role);
     els.seatlist.append(li);
   }
+  // Nobody joined yet: Start still works, as one player on this keyboard (or the
+  // touch frets), so no one ever faces a dead button.
   const ready = activeSeats().length > 0;
-  els.play.disabled = !ready || !app.song;
-  els.play.textContent = ready ? "Start the song" : "Waiting for a player";
+  // Nothing starts until there is a renderer to draw it (a fast click on a slow phone).
+  els.play.disabled = !app.song || !app.backend;
+  els.demo.disabled = !app.song || !app.backend;
+  renderMenu();
+  els.play.textContent = ready ? "Start the song" : "Play solo";
 }
 
 function noticeSeat(seat) {
@@ -180,7 +204,8 @@ function renderHud() {
     const seat = app.play.seats.get(Number(card.dataset.seat));
     if (!seat) continue;
     const star = seat.starUntil > app.play.time;
-    card.querySelector(".name").textContent = `${seat.name}${seat.role === "vocals" ? " - voice" : ""}`;
+    const partName = seat.role === "vocals" ? "vocals" : seat.id === KEYBOARD_SEAT && app.part !== "guitar" ? app.part : "";
+    card.querySelector(".name").textContent = `${seat.name}${partName ? ` - ${partName}` : ""}`;
     card.querySelector(".score").textContent = Math.round(seat.score).toLocaleString();
     const mult = activeMultiplier(app.play, seat);
     card.querySelector(".combo").innerHTML = seat.combo > 0
@@ -192,14 +217,78 @@ function renderHud() {
   }
 }
 
+// Synced lyrics (js/lyrics.js): every word timed. A song whose singer holds one note a
+// line gets a note per word, so each word is sung on its own; the karaoke line lights
+// each word as it is due, with a fill sweeping through the one being sung, and shows
+// the next line underneath.
+function withWords(song) {
+  if (!song.lyrics || !song.lyrics.length) return { ...song, words: [] };
+  const words = timeWords(song.lyrics, song.vocals || [], song.duration);
+  const coarse = (song.vocals || []).length <= song.lyrics.length * 1.3;
+  const vocals = coarse && words.length ? wordNotes(words, song.vocals || []) : song.vocals;
+  return { ...song, words, vocals: vocals && vocals.length ? vocals : song.vocals };
+}
+
 function showLyric(t) {
   if (app.live) return;
-  const lines = app.song.lyrics;
-  let i = -1;
-  for (let k = 0; k < lines.length; k++) if (lines[k].t <= t) i = k; else break;
-  if (i === app.lyricIndex) return;
-  app.lyricIndex = i;
-  els.lyric.textContent = i >= 0 ? lines[i].text : "";
+  const k = karaokeAt(app.song.words || [], t);
+  const key = k ? `${k.line}` : "none";
+  if (key !== app.lyricIndex) {
+    app.lyricIndex = key;
+    els.lyric.replaceChildren();
+    if (k) {
+      const line = document.createElement("span");
+      line.className = "kline";
+      for (const w of k.words) {
+        const s = document.createElement("span");
+        s.className = "kw";
+        s.textContent = w.text;
+        line.append(s, " ");
+      }
+      const next = document.createElement("span");
+      next.className = "knext";
+      next.textContent = k.next;
+      els.lyric.append(line, next);
+    }
+  }
+  if (!k) return;
+  const spans = els.lyric.querySelectorAll(".kw");
+  k.words.forEach((w, i) => {
+    const s = spans[i];
+    if (!s) return;
+    s.dataset.state = w.state;
+    s.style.setProperty("--p", `${Math.round(w.progress * 100)}%`);
+  });
+}
+
+// On the singer's band each note carries its word, under the bar, karaoke style.
+function placeSingWords(t) {
+  const on = app.singOnly && app.running && app.lastView && app.song.vocals.some((n) => n.word);
+  els.singwords.hidden = !on;
+  if (!on) return;
+  const L = vocalLayout(app.song, t, SING_PANEL);
+  const v = app.lastView, r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  const shown = app.song.vocals.filter((n) => n.word && n.end >= L.t0 && n.t <= L.t1).slice(0, 14);
+  let lastRight = -Infinity;
+  while (els.singwords.children.length < shown.length) els.singwords.append(document.createElement("span"));
+  [...els.singwords.children].forEach((el, i) => {
+    const n = shown[i];
+    el.hidden = !n;
+    if (!n) return;
+    const x = Math.max(-SING_PANEL.halfX, L.xOf(n.t));
+    const p = transform(vp, [x, L.yOf(n.midi) - 0.2, SING_PANEL.z + 0.02]);
+    el.textContent = n.word;
+    el.dataset.state = t >= n.end ? "sung" : t >= n.t ? "now" : "ahead";
+    const left = (p[0] / p[3] * 0.5 + 0.5) * r.width;
+    el.style.left = `${left}px`;
+    el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+    // Fast words would sit on top of each other: one that would overlap the last label
+    // shown waits for room (it is still lit in the karaoke line below).
+    const w = el.offsetWidth || el.textContent.length * 8;
+    el.hidden = left < lastRight + 6;
+    if (!el.hidden) lastRight = left + w;
+  });
 }
 
 function sizeCanvas() {
@@ -216,13 +305,24 @@ function sizeCanvas() {
 function frame() {
   if (!app.running) return;
   app.raf = requestAnimationFrame(frame);
+  if (app.paused) return;                      // the last frame stays on screen under the menu
   const t = app.audio.now();
 
   if (t < 0) {
     els.countdown.hidden = false;
-    els.countdown.textContent = String(Math.max(1, Math.ceil(-t)));
+    const n = String(Math.max(1, Math.ceil(-t)));
+    if (els.countdown.textContent !== n) {
+      els.countdown.textContent = n;
+      els.countdown.classList.remove("tick"); void els.countdown.offsetWidth; els.countdown.classList.add("tick");
+    }
+    if (els.titlecard.hidden && !app.live) {
+      els.titlecard.querySelector("b").textContent = app.song.title;
+      els.titlecard.querySelector("span").textContent = app.song.artist || "";
+      els.titlecard.hidden = false;
+    }
   } else if (!els.countdown.hidden) {
     els.countdown.hidden = true;
+    els.titlecard.hidden = true;
   }
 
   // Input first, so a press this frame is judged against this frame's clock.
@@ -248,23 +348,43 @@ function frame() {
 
   // Draw.
   const { w, h } = sizeCanvas();
+  // Song Road: the world bends with the song, and the camera leans into the curves and
+  // looks up a climb or down a drop.
+  const riding = !!(app.track && app.track.active && !app.live);
+  const roadBend = riding ? bender(app.track.road, Math.max(0, t), SPEED) : null;
+  const roadBass = riding ? (tt) => roadAt(app.track.road, tt).bass : null;
   const lead = app.play.seats.get(leadSeatId());
   const starLit = !!(lead && lead.starUntil > app.play.time);
   build(app.scene, {
-    song: app.song, gems: app.gems, now: Math.max(0, t),
+    song: app.vocalSeat === null ? app.songNoVoice || (app.songNoVoice = { ...app.song, vocals: [] }) : app.song,
+    gems: app.gems, now: Math.max(0, t),
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
-    effects: app.effects, vocalState: app.vocalState, seat: lead,
+    effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
+    bend: roadBend, bassAt: roadBass,
   });
-  const cam = camera(app.song, Math.max(0, t), { starLit });
+  // Only the lead seat's hits move the camera: four players would shake it constantly.
+  const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
+  const cam = camera(app.song, Math.max(0, t), { starLit, ...feel, aspect: w / h });
+  if (riding) {
+    const here = roadAt(app.track.road, Math.max(0, t));
+    cam.up = [Math.sin(here.roll), Math.cos(here.roll), 0];
+    cam.target[1] += roadBend(-12)[1] * 0.8;
+    cam.target[0] += roadBend(-12)[0] * 0.35;
+    drawRoadMap(Math.max(0, t));
+  }
+  app.lastView = { cam, w, h };
+  document.body.classList.toggle("starlit", starLit);
   app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
   if (app.stage) {
-    app.stage.draw(t, app.play, cam, w, h);
+    app.stage.draw(t, app.play, cam, w, h, roadBend);
     placeTags();
   }
 
   if (app.effects.length > 40) app.effects = app.effects.slice(-24);
   renderHud();
+  placePads();
+  placeSingWords(Math.max(0, t));
   showLyric(t);
 
   if (app.live) {
@@ -289,24 +409,114 @@ function leadSeatId() {
   return activeSeats()[0]?.id ?? KEYBOARD_SEAT;
 }
 
+// Early / Late: a small word over the circle when a hit was not perfect, so a player
+// can tell which way they are off. Placed by projecting the lane's circle each time.
+function judge(lane, which) {
+  const v = app.lastView;
+  if (!v || !app.song) return;
+  const r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  const p = transform(vp, [laneX(lane, app.song.lanes), 0.85, 0]);
+  const el = document.createElement("span");
+  el.className = `judge ${which}`;
+  el.textContent = which === "early" ? "Early" : "Late";
+  el.style.left = `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
+  el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+  els.judge.append(el);
+  while (els.judge.children.length > 6) els.judge.firstChild.remove();
+  setTimeout(() => el.remove(), 650);
+}
+
+// The big words over the highway: a streak, a new multiplier, star power, a lost
+// streak. One at a time; a newer one replaces what is showing.
+const STREAKS = [25, 50, 100, 150, 200, 300, 400, 500];
+function callout(text, kind = "") {
+  const el = els.callout;
+  el.textContent = text;
+  el.className = `callout ${kind}`;
+  void el.offsetWidth;          // restart the animation
+  el.classList.add("go");
+}
+
 function handle(ev, t) {
+  const lead = ev.seat === leadSeatId();
   for (const lane of ev.pressed) {
+    const seat = app.play.seats.get(ev.seat);
+    const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
-    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss" });
+    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead });
+    if (!before || !lead) continue;
+    if (!r.verdict && app.audio && app.audio.sfx) app.audio.sfx("miss");
+    if (r.verdict && r.verdict !== "perfect") judge(lane, r.off > 0 ? "early" : "late");
+    if (r.verdict) {
+      if (r.multiplier > before.mult) {
+        app.effects.push({ lane: 0, at: t, kind: "level" });
+        callout(`${r.multiplier}x multiplier`, "level");
+      } else if (STREAKS.includes(r.combo)) {
+        callout(`${r.combo} note streak!`, "streak");
+        if (r.combo >= 50 && app.audio && app.audio.sfx) app.audio.sfx("cheer");
+      }
+    } else if (before.combo >= 20) {
+      callout("streak lost", "lost");
+    }
   }
   for (const lane of ev.released) release(app.play, ev.seat, lane, t);
-  if (ev.star) activateStar(app.play, ev.seat, t);
+  if (ev.star && activateStar(app.play, ev.seat, t).started) {
+    app.effects.push({ lane: 0, at: t, kind: "star" });
+    callout("Star power!", "star");
+    if (app.audio && app.audio.sfx) app.audio.sfx("cheer");
+  }
+}
+
+// ---------------------------------------------------------------- pause
+// Esc or P, the Pause button, or leaving the tab. A song from a shared tab cannot be
+// paused (that tab keeps playing), so it only stops.
+async function setPaused(on, { silent = false } = {}) {
+  if (!app.running || app.paused === on) return;
+  if (on && app.live) return;
+  app.paused = on;
+  els.pause.hidden = !on;
+  if (on) {
+    app.keys.clear();
+    app.touches.clear();
+    await app.audio.pause();
+    els.resume.focus();
+  } else {
+    // Let go of whatever was held when the menu came up, then carry on.
+    if (!silent) for (const seat of [...app.tracker.seats.keys()]) {
+      for (const lane of dropSeat(app.tracker, seat).released) release(app.play, seat, lane, app.audio.now());
+    }
+    await app.audio.resume();
+  }
+}
+function togglePause() { return setPaused(!app.paused); }
+
+// Ends the song where it is, with no results screen (Restart).
+function abortSong() {
+  app.running = false;
+  app.paused = false;
+  cancelAnimationFrame(app.raf);
+  if (app.audio) app.audio.stop();
+  els.callout.className = "callout";
+  clearTags();
 }
 
 // ---------------------------------------------------------------- start and stop
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
 async function startSong(live = null) {
+  if (!app.backend || app.running) return;
   const seats = activeSeats();
   if (!seats.length) return;
   app.live = live;
-  app.song = live ? live.song : app.builtin.song;
-  app.gems = live ? live.gems : app.builtin.gems;
+  const riding = !live && app.track && app.track.active;
+  app.song = live ? live.song : riding ? forLevel(songForPart(app.track.song), app.level) : app.builtin.song;
+  app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
+  app.song = withWords(app.song);
+  app.songNoVoice = null;
+  if (app.stage) app.stage.setRoad(!!riding);
+  els.roadmap.hidden = !riding;
+  document.body.classList.toggle("riding", !!riding);
   const singer = seats.find((s) => s.role === "vocals");
   if (singer && !(await openMic())) {
     // No microphone: that seat plays guitar instead rather than sitting silent.
@@ -316,8 +526,12 @@ async function startSong(live = null) {
   const final = activeSeats();
   app.play = createPlay(app.song, app.gems, final);
   app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
+  app.singOnly = final.every((s) => s.role === "vocals");
+  document.body.classList.toggle("singing", app.singOnly);
   app.vocalState = createVocals(app.song);
   app.effects = [];
+  app.paused = false;
+  els.pause.hidden = true;
   app.lyricIndex = -2;
   app.tracker = createTracker();
 
@@ -325,7 +539,7 @@ async function startSong(live = null) {
   castBand(final);
   show("play");
 
-  app.audio = live ? live.audio : createAudio(app.song);
+  app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createAudio(app.song);
   if (app.vocalSeat !== null) await openMic();
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
@@ -337,12 +551,50 @@ async function startSong(live = null) {
   app.raf = requestAnimationFrame(frame);
 }
 
+// The top of the results screen: stars and a grade for the best player, the score
+// counting up, and a personal best kept on this machine (not for the demo).
+function starsFor(accuracy) {
+  return accuracy >= 0.98 ? 5 : accuracy >= 0.9 ? 4 : accuracy >= 0.75 ? 3 : accuracy >= 0.5 ? 2 : 1;
+}
+function showVerdict(rows) {
+  const top = rows[0];
+  if (!top) { els.verdict.hidden = true; return; }
+  const stars = starsFor(top.accuracy);
+  const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
+  const key = `jukebox.best.${app.song.title}.${app.song.level || "hard"}`;
+  let best = 0;
+  try { best = Number(localStorage.getItem(key)) || 0; } catch {}
+  const isBest = !app.demo && !app.live && top.score > best;
+  if (isBest) try { localStorage.setItem(key, String(top.score)); } catch {}
+  els.verdict.hidden = false;
+  const starHtml = [1, 2, 3, 4, 5].map((i) => `<i class="${i <= stars ? "on" : ""}" style="--d:${i * 0.12}s">&#9733;</i>`).join("");
+  const bestLine = isBest ? (best ? "New personal best!" : "First score on this machine")
+    : best ? `Personal best ${best.toLocaleString()}` : "";
+  els.verdict.innerHTML = `<div class="stars" aria-label="${stars} of 5 stars">${starHtml}</div>
+    <div class="grade">${grade}</div>
+    <div class="big"><span class="count">0</span> <small></small></div>
+    <p class="best">${bestLine}</p>`;
+  const lvl = LEVELS[app.song.level];
+  els.verdict.querySelector("small").textContent = lvl && !app.live ? `${top.name} - ${lvl.label}` : top.name;
+  const el = els.verdict.querySelector(".count");
+  const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / 1400);
+    el.textContent = Math.round(top.score * (1 - Math.pow(1 - k, 3))).toLocaleString();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { el.textContent = top.score.toLocaleString(); }, 1600);
+}
+
 function finishSong() {
   if (!app.running) return;
   app.running = false;
   cancelAnimationFrame(app.raf);
   if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
   if (app.audio) app.audio.stop();
+  showVerdict(summary(app.play));
+  if (app.audio && app.audio.sfx) app.audio.sfx("roar");
   els.scoreboard.replaceChildren();
   summary(app.play).forEach((row, i) => {
     const li = document.createElement("li");
@@ -416,14 +668,52 @@ function idleBand() {
     app.idleRaf = requestAnimationFrame(tick);
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
-    app.stage.draw(t, null, camera(app.song, t), w, h);
+    const cam = els.join.hidden ? camera(app.song, t, { aspect: w / h }) : menuCamera(w / h, t);
+    if (app.backend) {
+      build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true });
+      app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+    }
+    app.stage.draw(t, null, cam, w, h);
+    app.menuCam = cam;
   };
   app.idleRaf = requestAnimationFrame(tick);
 }
 
+// The bundled songs for Song Road (songs/music/credits.json): one button each on the
+// Song Road card, beside "your own song".
+async function loadMusic() {
+  try {
+    app.music = await (await fetch("songs/music/credits.json")).json();
+  } catch (e) {
+    app.music = [];
+    console.warn("bundled songs:", e.message);
+  }
+  els.roadsongs.replaceChildren(...app.music.map((m) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "songpick";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = m.title;
+    b.querySelector("span").textContent = `${m.author} - ${m.blurb}`;
+    b.addEventListener("click", () => loadRoadSong(m));
+    return b;
+  }));
+}
+
+async function loadRoadSong(m) {
+  if (app.running) return;
+  els.roadnote.textContent = `Loading "${m.title}"...`;
+  try {
+    const blob = await (await fetch(`songs/music/${m.file}`)).blob();
+    await loadRoadFile(new File([blob], m.file, { type: "audio/mpeg" }), { title: m.title, artist: m.author });
+  } catch (e) {
+    els.roadnote.textContent = `"${m.title}" could not be loaded: ${e.message}`;
+  }
+}
+
 async function loadBand() {
   try {
-    const credits = await (await fetch("models/credits.json")).json();
+    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || [])];
     els.creditlist.replaceChildren(...credits.map((c) => {
       const li = document.createElement("li");
       const a = document.createElement("a");
@@ -438,6 +728,9 @@ async function loadBand() {
     const { createStage } = await import("./js/stage3d.js");
     const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
     app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL });
+    app.menu = app.stage.addMenu(MENU);
+    app.menu.select(app.menuIndex || 0);
+    app.menu.show(!els.join.hidden);
     els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
     idleBand();
   } catch (e) {
@@ -508,15 +801,256 @@ async function playYouTube() {
   }
 }
 
+// ---------------------------------------------------------------- the menu
+// The modes, one panel each on the 3D ring (js/menu3d.js). The info card beside the
+// ring explains the selected one, and its button starts it. `slot` moves a piece of
+// the old join screen into the card (the phones' code, the YouTube steps).
+const coarse = matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
+const MENU = [
+  { id: "play", icon: "guitar", color: "#6ad7ff", kicker: "Guitar, bass, drums or vocals", title: "Join the band",
+    lines: ["Pick your part up top.", "Hit the gem as it crosses the line.", "Ten in a row doubles it."],
+    action: "Play", run: () => startSolo(),
+    body: ["Pick guitar, bass, drums or vocals up top. Gems come down five lanes: press the matching key as one crosses the white line, 1 to 5 (or A S D F G), and Space for star power. On a touch screen, tap the circles. On drums the lanes are kick, snare, hi-hat, tom and crash.",
+      "Ten in a row doubles your score, and it climbs to four times. Hold a long gem to keep it scoring."] },
+  { id: "road", icon: "road", color: "#ff8f24", kicker: "Your music", title: "Song Road",
+    lines: ["Drop in any song.", "The road rises and falls with it.", "Drops plunge. Choruses fly."],
+    action: "Ride", run: () => (app.track ? startRoad() : app.music && app.music[0] ? loadRoadSong(app.music[0]) : els.roadfile.click()), slot: () => els.roadbox,
+    body: ["Pick a song file and ride it: the quiet parts climb, the loud parts race downhill, a drop plunges, and the mountains either side jump with the bass. The notes are written from the song itself, on its own beats.",
+      "Pick one of the songs below, or ride your own: it is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
+  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Sing",
+    lines: ["The band plays. You take the lead.", "Match the pitch line.", "An octave out still counts."],
+    action: "Sing", run: () => startSing(),
+    body: ["The microphone on this device is the vocal mic; the browser asks first. The song's melody runs left to right across the road: sing the note under the bar and watch your marker lock onto it.",
+      "Headphones keep the band out of the mic."] },
+  { id: "party", icon: "phones", color: "#31f261", kicker: "Up to four players", title: "Band party",
+    lines: ["Phones are the guitars.", "Scan the code to join.", "One of you can sing."],
+    action: "Start the band", run: () => startParty(), slot: () => els.joinbox,
+    body: ["Everyone scans the code and their phone becomes a guitar. Each player gets a character on stage. Set one player to Sing and this device's microphone is theirs."] },
+  { id: "demo", icon: "play", color: "#ffd36a", kicker: "Sit back", title: "Watch a demo",
+    lines: ["The band plays the song itself.", "Sparks, star power, the crowd.", "Then it's your turn."],
+    action: "Watch", run: () => startDemo(),
+    body: ["The game plays the song on its own at the level you picked, a touch human: now and then it misses."] },
+  ...(coarse ? [] : [{ id: "youtube", icon: "wave", color: "#ff5a5a", kicker: "Any song", title: "YouTube Music",
+    lines: ["Play along to any song.", "Notes charted live", "from the sound itself."],
+    action: "Open YouTube Music", run: () => els.ytopen.click(), slot: () => els.live,
+    body: ["Open YouTube Music, pick a song, then share that tab's sound here. The notes are written from what the song actually sounds like, three seconds ahead of you."] }]),
+];
+app.menuIndex = 0;
+
+function renderMenu() {
+  const item = MENU[app.menuIndex];
+  els.mkicker.textContent = item.kicker;
+  els.mkicker.style.color = item.color;
+  els.mtitle.textContent = item.title;
+  els.mbody.replaceChildren(...item.body.map((t) => { const p = document.createElement("p"); p.textContent = t; return p; }));
+  const slot = item.slot ? item.slot() : null;
+  if (slot && slot.parentElement !== els.mslot) els.mslot.replaceChildren(slot);
+  else if (!slot) {
+    for (const el of [...els.mslot.children]) document.querySelector(".stash").append(el);
+  }
+  els.infocard.style.setProperty("--c", item.color);
+  els.maction.style.setProperty("--c", item.color);
+  const seats = activeSeats().length;
+  els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
+  els.maction.disabled = !app.song || !app.backend;
+  els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
+}
+
+function selectMenu(i) {
+  app.menuIndex = ((i % MENU.length) + MENU.length) % MENU.length;
+  if (app.menu) app.menu.select(app.menuIndex);
+  renderMenu();
+}
+
+// Song Road is on while app.track.active; any other mode turns it off.
+function leaveRoad() {
+  if (app.track) app.track.active = false;
+}
+
+function startSolo() {
+  leaveRoad();
+  app.demo = false;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, app.part === "vocals" ? "vocals" : "guitar");
+  if (app.part === "vocals") els.usemic.checked = true;
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+function startSing() {
+  setPart("vocals");
+  leaveRoad();
+  app.demo = false;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "vocals");
+  els.usemic.checked = true;
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+function startParty() {
+  leaveRoad();
+  app.demo = false;
+  if (!activeSeats().length) return startSolo();
+  return startSong();
+}
+
+// ---------------------------------------------------------------- Song Road
+// A song file chosen or dropped: decoded by the browser, charted and turned into a road
+// (js/songfile.js), then ridden. The file never leaves the device.
+async function loadRoadFile(file, { title = null, artist = "Your music" } = {}) {
+  if (!file || app.running) return;
+  selectMenu(MENU.findIndex((m) => m.id === "road"));
+  const name = title || file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || "Your song";
+  els.roadnote.textContent = `Listening to "${name}"...`;
+  els.roadprog.hidden = false;
+  els.roadprog.firstElementChild.style.width = "0%";
+  els.maction.disabled = true;
+  try {
+    app.roadCtx = app.roadCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const buffer = await app.roadCtx.decodeAudioData(await file.arrayBuffer());
+    const { song, road } = await chartFile(buffer, {
+      title: name,
+      onProgress: (p) => { els.roadprog.firstElementChild.style.width = `${Math.round(p * 100)}%`; },
+    });
+    song.artist = artist;
+    if (app.pendingLyrics) { song.lyrics = app.pendingLyrics; app.pendingLyrics = null; }
+    app.track = { song, road, buffer, ctx: app.roadCtx, name, active: false };
+    els.roadnote.textContent = `"${name}": ${Math.floor(song.duration / 60)}:${String(Math.floor(song.duration % 60)).padStart(2, "0")}, ${song.bpm} bpm, ${song.guitar.length} notes.`;
+    els.roadagain.hidden = false;
+    els.roadagain.textContent = `Ride "${name}" again`;
+    renderMenu();
+    startRoad();
+  } catch (e) {
+    els.roadnote.textContent = `That song could not be read: ${e.message}`;
+    console.error(e);
+  } finally {
+    els.roadprog.hidden = true;
+    renderMenu();
+  }
+}
+
+function startRoad() {
+  if (!app.track || !app.backend || app.running) return;
+  app.demo = false;
+  app.track.active = true;
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, app.part === "vocals" ? "vocals" : "guitar");
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+async function loadLyricsFile(file) {
+  try {
+    const lines = parseLrc(await file.text());
+    if (!lines.length) throw new Error("no timed lines in it (an .lrc file has [mm:ss.xx] stamps)");
+    if (app.track) app.track.song.lyrics = lines; else app.pendingLyrics = lines;
+    const wordStamped = lines.some((l) => l.words);
+    els.roadnote.textContent = `Lyrics: ${lines.length} lines${wordStamped ? ", timed word by word" : ""}${app.track ? ` for "${app.track.name}"` : ", for the next song you ride"}.`;
+  } catch (e) {
+    els.roadnote.textContent = `Those lyrics could not be read: ${e.message}`;
+  }
+}
+
+// The altitude strip: the whole song's road as a line, the part ridden bright, a dot
+// for where you are. Audiosurf keeps this in a corner; here it sits under the score.
+function drawRoadMap(t) {
+  const c = els.roadmap, road = app.track.road;
+  const w = c.clientWidth * devicePixelRatio, h = c.clientHeight * devicePixelRatio;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; app.track.mapPath = null; }
+  const g = c.getContext("2d");
+  if (!app.track.mapPath) {
+    let lo = Infinity, hi = -Infinity;
+    for (const v of road.y) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    const pts = [];
+    for (let i = 0; i <= 200; i++) {
+      const k = Math.min(road.y.length - 1, Math.round((i / 200) * (road.y.length - 1)));
+      pts.push([(i / 200) * w, h - 4 - ((road.y[k] - lo) / Math.max(1e-6, hi - lo)) * (h - 8)]);
+    }
+    app.track.mapPath = pts;
+  }
+  const pts = app.track.mapPath, k = Math.max(0, Math.min(1, t / road.duration));
+  g.clearRect(0, 0, w, h);
+  g.lineWidth = 2 * devicePixelRatio;
+  g.strokeStyle = "rgba(255,143,36,0.3)";
+  g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  g.strokeStyle = "#ff8f24"; g.shadowColor = "#ff8f24"; g.shadowBlur = 8;
+  g.beginPath();
+  for (const [x, y] of pts) { if (x > k * w) break; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  const i = Math.min(pts.length - 1, Math.round(k * (pts.length - 1)));
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(pts[i][0], pts[i][1], 4 * devicePixelRatio, 0, Math.PI * 2); g.fill();
+  g.shadowBlur = 0;
+}
+
+// ---------------------------------------------------------------- parts
+// Guitar, bass, drums or vocals (js/parts.js). The part picks which chart comes down
+// the lanes and which character on stage is you; vocals is the singing mode.
+function songForPart(song) {
+  const p = app.part === "vocals" ? "guitar" : app.part;
+  return song.parts && song.parts[p] ? { ...song, guitar: song.parts[p], partKind: p } : song;
+}
+
+function setPart(part) {
+  if (!PART_LIST.includes(part)) part = "guitar";
+  app.part = part;
+  try { localStorage.setItem("jukebox.part", part); } catch {}
+  for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === part));
+  if (app.written) setLevel(app.level || "medium");
+}
+
+// On drums the circles are pads: their names sit under them.
+function placePads() {
+  const on = app.part === "drums" && app.running && !app.singOnly && app.lastView;
+  els.pads.hidden = !on;
+  if (!on) return;
+  if (els.pads.children.length !== DRUM_PADS.length) {
+    els.pads.replaceChildren(...DRUM_PADS.map((name) => { const s = document.createElement("span"); s.textContent = name; return s; }));
+  }
+  const v = app.lastView, r = els.stage.getBoundingClientRect();
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  [...els.pads.children].forEach((el, lane) => {
+    const p = transform(vp, [laneX(lane, app.song.lanes), -0.18, 0.15]);
+    const left = (p[0] / p[3] * 0.5 + 0.5) * r.width;
+    el.style.left = `${left}px`;
+    el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
+    // Fast words would sit on top of each other: one that would overlap the last label
+    // shown waits for room (it is still lit in the karaoke line below).
+    const w = el.offsetWidth || el.textContent.length * 8;
+    el.hidden = left < lastRight + 6;
+    if (!el.hidden) lastRight = left + w;
+  });
+}
+
+// ---------------------------------------------------------------- difficulty
+// The level picker: the song file is thinned for Easy and Medium (js/difficulty.js).
+function setLevel(level) {
+  app.level = level;
+  try { localStorage.setItem("jukebox.level", level); } catch {}
+  app.song = forLevel(songForPart(app.written), level);
+  app.gems = buildGems(app.song);
+  app.builtin = { song: app.song, gems: app.gems };
+  els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
+  for (const b of els.levels.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.level === level));
+}
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   show("join");
   // The song.
   try {
-    app.song = parseSong(await (await fetch("songs/neon-run.json")).json());
-    app.gems = buildGems(app.song);
-    app.builtin = { song: app.song, gems: app.gems };
-    els.songline.textContent = `${app.song.title} - ${app.song.artist} - ${app.song.bpm} bpm, ${app.gems.length} notes`;
+    app.written = parseSong(await (await fetch("songs/neon-run.json")).json());
+    app.written.parts = { guitar: app.written.guitar, ...partsFromBacking(app.written) };
+    let savedPart = null;
+    try { savedPart = localStorage.getItem("jukebox.part"); } catch {}
+    app.part = PART_LIST.includes(savedPart) ? savedPart : "guitar";
+    for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === app.part));
+    let saved = null;
+    try { saved = localStorage.getItem("jukebox.level"); } catch {}
+    setLevel(LEVELS[saved] ? saved : "medium");
   } catch (e) {
     els.songline.textContent = `The song did not load: ${e.message}`;
     return;
@@ -527,6 +1061,8 @@ async function boot() {
     const picked = await pickBackend(els.stage, new URLSearchParams(location.search).get("backend") || "auto");
     app.backend = picked.backend;
     els.rendernote.textContent = `Drawing with ${picked.backend.name}. ${picked.why}`;
+    els.pillrender.textContent = picked.backend.name;
+    renderSeats();
   } catch (e) {
     els.rendernote.textContent = `Nothing can draw the highway here: ${e.message}`;
     els.play.disabled = true;
@@ -534,7 +1070,7 @@ async function boot() {
   }
 
   // The band, loaded alongside the phones; the game does not wait on it.
-  loadBand();
+  loadMusic().then(loadBand);
 
   // The phones.
   try {
@@ -555,8 +1091,13 @@ async function boot() {
       if (!els.join.hidden) renderSeats();
     }, 700);
   } catch (e) {
+    // Phones cannot join right now: say so plainly and put the keyboard and touch
+    // play first, instead of an empty QR code. The reason stays in the console.
+    console.warn("PhonePad relay:", e.message);
+    els.joinbox.classList.add("offline");
+    els.joinbox.prepend(els.padserr);
     els.padserr.hidden = false;
-    els.padserr.textContent = `No phones: the relay could not open a room (${e.message}). Press K to play on this keyboard.`;
+    els.padserr.textContent = "Phone controllers are offline right now. Play solo on the keyboard or by tapping the circles, or watch a demo.";
   }
   renderSeats();
 }
@@ -565,9 +1106,66 @@ async function boot() {
 // Feed the keyboard seat's current keys in at `t`. Called from the key handlers, so a
 // press is judged at the moment it happened, and once more each frame as a safety net
 // for a key held across frames (which produces no edge and so costs nothing).
+// Watch a demo: the keyboard seat plays itself (js/demo.js decides the presses).
+function pumpDemo(t) {
+  if (!app.running || !app.demo) return;
+  const seat = app.play.seats.get(KEYBOARD_SEAT);
+  const ready = !!(seat && starReady(seat) && seat.starUntil <= t);
+  for (const ev of demoStep(app.demoState, app.gems, t, ready)) handle({ seat: KEYBOARD_SEAT, ...ev }, t);
+}
+
+function startDemo() {
+  if (!app.backend || app.running) return;
+  leaveRoad();
+  app.demo = true;
+  app.demoState = createDemo();
+  app.keyboardIn = true;
+  app.roles.set(KEYBOARD_SEAT, "guitar");
+  noticeSeat(KEYBOARD_SEAT);
+  renderSeats();
+  return startSong();
+}
+
+// Touch frets: on a phone or tablet the five circles are the buttons. A touch goes to
+// the lane whose circle is nearest on screen, and stays there until it lifts.
+app.touches = new Map();
+function laneAt(clientX, clientY) {
+  const v = app.lastView;
+  if (!v || !app.song) return null;
+  const r = els.stage.getBoundingClientRect();
+  const sx = v.w / r.width, sy = v.h / r.height;
+  const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
+  let best = null, bestD = Infinity;
+  for (let lane = 0; lane < app.song.lanes; lane++) {
+    const p = transform(vp, [laneX(lane, app.song.lanes), 0.3, 0]);
+    const x = (p[0] / p[3] * 0.5 + 0.5) * v.w, y = (-p[1] / p[3] * 0.5 + 0.5) * v.h;
+    const d = Math.hypot((clientX - r.left) * sx - x, ((clientY - r.top) * sy - y) * 0.35);
+    if (d < bestD) { bestD = d; best = lane; }
+  }
+  return (clientY - r.top) / r.height > 0.45 ? best : null;   // the lower half only
+}
+function touchFret(e) {
+  if (!app.running || app.paused || e.pointerType === "mouse" || (e.target.closest && e.target.closest("button, a"))) return;
+  if (e.type === "pointerdown") {
+    const lane = laneAt(e.clientX, e.clientY);
+    if (lane === null) return;
+    e.preventDefault();
+    app.keyboardIn = true;
+    app.touches.set(e.pointerId, lane);
+  } else {
+    app.touches.delete(e.pointerId);
+  }
+}
+for (const type of ["pointerdown", "pointerup", "pointercancel"]) {
+  document.addEventListener(type, touchFret, { passive: false });
+}
+
 function pumpKeyboard(t) {
+  if (app.demo) return pumpDemo(Math.max(0, t));
   if (!app.running || !app.keyboardIn || app.roles.get(KEYBOARD_SEAT) !== "guitar") return;
-  handle(update(app.tracker, KEYBOARD_SEAT, lanesDownFromKeys(app.keys), {
+  const down = lanesDownFromKeys(app.keys);
+  for (const lane of app.touches.values()) down.add(lane);
+  handle(update(app.tracker, KEYBOARD_SEAT, down, {
     starDown: STAR_KEYS.some((k) => app.keys.has(k)),
   }), Math.max(0, t));
 }
@@ -582,22 +1180,94 @@ window.addEventListener("keydown", (e) => {
     if (e.code === "Space") e.preventDefault();
     if (e.repeat) return;                       // auto-repeat is not a new strum
     app.keys.add(e.code);
-    if (app.running) pumpKeyboard(app.audio.now());
+    if (app.running && !app.paused) pumpKeyboard(app.audio.now());
   }
-  if (e.code === "Escape" && app.running) finishSong();
+  if ((e.code === "Escape" || e.code === "KeyP") && app.running) { e.preventDefault(); togglePause(); }
 });
 window.addEventListener("keyup", (e) => {
   if (!app.keys.delete(e.code)) return;
-  if (app.running) pumpKeyboard(app.audio.now());
+  if (app.running && !app.paused) pumpKeyboard(app.audio.now());
 });
 window.addEventListener("blur", () => {
   app.keys.clear();
-  if (app.running) pumpKeyboard(app.audio.now());
+  if (app.running && !app.paused) pumpKeyboard(app.audio.now());
 });
 
-els.play.addEventListener("click", () => startSong());
+els.play.addEventListener("click", () => {
+  app.demo = false;
+  if (!activeSeats().length) {
+    app.keyboardIn = true;
+    app.roles.set(KEYBOARD_SEAT, "guitar");
+    noticeSeat(KEYBOARD_SEAT);
+  }
+  startSong();
+});
+els.demo.addEventListener("click", () => startDemo());
+els.roadfile.addEventListener("change", () => { loadRoadFile(els.roadfile.files[0]); els.roadfile.value = ""; });
+els.roadagain.addEventListener("click", () => startRoad());
+els.roadown.addEventListener("click", () => els.roadfile.click());
+els.roadlrc.addEventListener("click", () => els.lrcfile.click());
+els.lrcfile.addEventListener("change", () => { if (els.lrcfile.files[0]) loadLyricsFile(els.lrcfile.files[0]); els.lrcfile.value = ""; });
+// A song file dropped anywhere on the page goes straight onto the road.
+document.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", (e) => {
+  document.body.classList.remove("dropping");
+  const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
+  const lrc = files.find((f) => /\.lrc$/i.test(f.name));
+  const file = files.find((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus|webm)$/i.test(f.name));
+  if (!file && !lrc) return;
+  e.preventDefault();
+  // Lyrics first, so a song and its .lrc dropped together ride with their words.
+  (lrc ? loadLyricsFile(lrc) : Promise.resolve()).then(() => { if (file) loadRoadFile(file); });
+});
+els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
+els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
+els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
+// Arrow keys turn the ring, Enter starts; a click on a panel turns to it (or starts it
+// if it is already the one in front); a swipe turns the ring on a touch screen.
+window.addEventListener("keydown", (e) => {
+  if (els.join.hidden || e.target.closest?.("input, textarea")) return;
+  if (e.code === "ArrowLeft") { e.preventDefault(); selectMenu(app.menuIndex - 1); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); selectMenu(app.menuIndex + 1); }
+  else if (e.code === "Enter" && !e.target.closest?.("button, a")) { e.preventDefault(); els.maction.click(); }
+});
+let swipe = null;
+document.addEventListener("pointerdown", (e) => {
+  if (els.join.hidden || e.target.closest("button, a, input, label, summary, aside, nav, header, footer, canvas#qr")) return;
+  swipe = { x: e.clientX, y: e.clientY };
+});
+document.addEventListener("pointerup", (e) => {
+  if (!swipe || els.join.hidden) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { selectMenu(app.menuIndex + (dx < 0 ? 1 : -1)); return; }
+  if (!app.menu || !app.stage) return;
+  const x = (e.clientX / innerWidth) * 2 - 1, y = -(e.clientY / innerHeight) * 2 + 1;
+  const hit = app.menu.pick(app.stage.camera, x, y);
+  if (hit < 0) return;
+  if (hit === app.menuIndex) els.maction.click(); else selectMenu(hit);
+});
+els.parts.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-part]");
+  if (b && !app.running) setPart(b.dataset.part);
+});
+els.levels.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-level]");
+  if (b && !app.running) setLevel(b.dataset.level);
+});
 els.quit.addEventListener("click", finishSong);
-els.again.addEventListener("click", () => startSong());
+els.pausebtn.addEventListener("click", () => setPaused(true));
+els.resume.addEventListener("click", () => setPaused(false));
+els.quit2.addEventListener("click", () => { setPaused(false, { silent: true }); finishSong(); });
+els.restart.addEventListener("click", async () => {
+  await setPaused(false, { silent: true });
+  abortSong();
+  if (app.demo) startDemo(); else startSong();
+});
+// Leaving the tab pauses the song rather than letting it play on to a string of misses.
+document.addEventListener("visibilitychange", () => { if (document.hidden && app.running) setPaused(true); });
+els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong()));
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { show("join"); renderSeats(); });

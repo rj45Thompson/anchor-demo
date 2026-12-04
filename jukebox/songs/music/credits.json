@@ -1,0 +1,38 @@
+[
+ {
+  "id": "megasong",
+  "file": "megasong.mp3",
+  "title": "Megasong",
+  "blurb": "Metal in the style of a classic action-game soundtrack",
+  "author": "Emma_MA",
+  "authorUrl": "https://opengameart.org/content/megasong",
+  "source": "https://opengameart.org/content/megasong",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://opengameart.org/content/megasong, 2026-12-01: License(s): CC0; 'This track has been released into the public domain as of January 2017.'"
+ },
+ {
+  "id": "black-rock",
+  "file": "black-rock.mp3",
+  "title": "Black Rock",
+  "blurb": "Driving rock action track",
+  "author": "Marcelo Fernandez",
+  "authorUrl": "http://www.marcelofernandezmusic.com",
+  "source": "https://opengameart.org/content/black-rock",
+  "license": "CC BY 4.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://opengameart.org/content/black-rock, 2026-12-01: License(s): CC-BY 4.0; credit as 'Black Rock'. Music by Marcelo Fernandez (http://www.marcelofernandezmusic.com)."
+ },
+ {
+  "id": "classic-fuzz-rock",
+  "file": "classic-fuzz-rock.mp3",
+  "title": "Classic Fuzz Rock",
+  "blurb": "70s fuzz rock with guitar harmonies",
+  "author": "Bogart VGM",
+  "authorUrl": "https://opengameart.org/content/classic-fuzz-rock",
+  "source": "https://opengameart.org/content/classic-fuzz-rock",
+  "license": "CC BY 4.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+  "read_from": "https://opengameart.org/content/classic-fuzz-rock, 2026-12-01: License(s): CC-BY 4.0"
+ }
+]

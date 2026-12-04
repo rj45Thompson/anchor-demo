@@ -89,7 +89,7 @@ kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(255,255,25
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; margin: 0;
   font: 700 clamp(60px, 16vw, 150px)/1 ui-sans-serif, system-ui; color: var(--accent);
   text-shadow: 0 0 44px rgba(106,215,255,.55); }
-#quit { position: absolute; right: 16px; bottom: 16px; pointer-events: auto; }
+.hudbtns { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; pointer-events: auto; }
 
 /* ---- results ---- */
 .scoreboard { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;
@@ -106,3 +106,222 @@ kbd { font: 600 12px ui-monospace, Menlo, monospace; background: rgba(255,255,25
 .live { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 64ch; text-align: center; }
 .live h2 { margin: 0; }
 .live .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* Callouts: streaks, multipliers, star power. They punch in, hang, and drift up. */
+.callout { position: absolute; left: 0; right: 0; top: 30%; margin: 0; text-align: center;
+  pointer-events: none; opacity: 0; text-transform: uppercase; letter-spacing: .08em;
+  font: 800 clamp(28px, 5.4vw, 64px)/1 ui-sans-serif, system-ui; color: #fff;
+  text-shadow: 0 0 18px rgba(106,215,255,.9), 0 0 48px rgba(106,215,255,.55); }
+.callout.go { animation: callout 1.15s cubic-bezier(.2,.9,.25,1) forwards; }
+.callout.level { color: #bff4ff; }
+.callout.streak { color: #fff; text-shadow: 0 0 18px rgba(255,79,216,.9), 0 0 52px rgba(255,79,216,.6); }
+.callout.star { color: #ffe27a; text-shadow: 0 0 20px rgba(255,200,60,.95), 0 0 60px rgba(255,170,40,.7); }
+.callout.lost { color: #ff7a8a; font-size: clamp(20px, 3vw, 34px); text-shadow: 0 0 16px rgba(255,60,90,.7); }
+@keyframes callout {
+  0% { opacity: 0; transform: scale(1.9); filter: blur(6px); }
+  14% { opacity: 1; transform: scale(.96); filter: blur(0); }
+  22% { transform: scale(1.02); }
+  70% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-36px) scale(1); }
+}
+/* Star power tints the edges of the screen gold. */
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0;
+  transition: opacity .35s; box-shadow: inset 0 0 140px 30px rgba(255,190,60,.45); }
+body.starlit::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .callout.go { animation-duration: .01s; opacity: 1; } }
+
+/* Touch frets: no scrolling or zooming while playing. */
+body[data-screen="play"] { touch-action: none; -webkit-user-select: none; user-select: none; }
+
+/* Count-in: the song's title card, and each number punching in on the beat. */
+.titlecard { position: absolute; left: 0; right: 0; top: 16%; margin: 0; text-align: center;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none; animation: card 3s ease-out forwards; }
+.titlecard[hidden] { display: none; }
+.titlecard b { font: 800 clamp(30px, 6vw, 72px)/1 ui-sans-serif, system-ui; letter-spacing: .04em; text-transform: uppercase;
+  background: linear-gradient(90deg, #6ad7ff, #ff4fd8, #ffd36a); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255,79,216,.45)); }
+.titlecard span { font: 600 clamp(13px, 1.8vw, 18px)/1 ui-sans-serif, system-ui; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+@keyframes card { 0% { opacity: 0; transform: translateY(14px); } 15% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.countdown.tick { animation: tick .5s cubic-bezier(.2,.9,.3,1); }
+@keyframes tick { 0% { transform: scale(1.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); } }
+
+/* Results: stars, a grade, the score counting up. */
+.verdict { display: grid; grid-template-columns: auto 1fr; gap: 4px 22px; align-items: center;
+  padding: 18px 22px; border-radius: 16px; background: linear-gradient(135deg, rgba(106,215,255,.10), rgba(255,79,216,.08));
+  border: 1px solid rgba(106,215,255,.35); max-width: 620px; width: 100%; box-sizing: border-box; }
+.verdict[hidden] { display: none; }
+.verdict .grade { grid-column: 1; grid-row: 1 / 4; font: 900 clamp(64px, 10vw, 112px)/1 ui-sans-serif, system-ui; color: #fff;
+  text-shadow: 0 0 24px rgba(106,215,255,.8), 0 0 60px rgba(255,79,216,.5); animation: grade .7s .75s both cubic-bezier(.2,.9,.3,1.3); }
+.verdict .stars, .verdict .big, .verdict .best { grid-column: 2; }
+.verdict .stars i { font-style: normal; font-size: clamp(26px, 3.6vw, 38px); color: rgba(255,255,255,.14); display: inline-block; }
+.verdict .stars i.on { color: #ffd36a; text-shadow: 0 0 14px rgba(255,200,60,.8); animation: star .45s var(--d) both cubic-bezier(.2,.9,.3,1.4); }
+.verdict .big .count { font: 800 clamp(30px, 4.5vw, 46px)/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.verdict .big small { color: var(--dim); font-size: 14px; margin-left: 6px; }
+.verdict .best { margin: 0; color: #ffd36a; font-weight: 700; letter-spacing: .04em; }
+@keyframes star { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes grade { 0% { transform: scale(2.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .verdict *, .titlecard, .countdown.tick { animation: none !important; } }
+
+/* Join screen: never clip the top when the panel is taller than the window, and lead
+   with the buttons that start something. */
+.panel { justify-content: safe center; }
+.controls.hero { margin-top: 2px; }
+.controls.hero #play { box-shadow: 0 0 0 0 rgba(106,215,255,.6); animation: cta 2.4s ease-in-out infinite; }
+@keyframes cta { 0%, 100% { box-shadow: 0 0 0 0 rgba(106,215,255,.0), 0 0 22px rgba(106,215,255,.35); }
+  50% { box-shadow: 0 0 0 8px rgba(106,215,255,.0), 0 0 34px rgba(106,215,255,.6); } }
+#join h1 { text-shadow: 0 0 26px rgba(106,215,255,.35); }
+#join h1 b { text-shadow: 0 0 22px rgba(106,215,255,.8), 0 0 60px rgba(255,79,216,.45); }
+.joinbox.offline .qr { display: none; }
+.joinbox.offline #padserr { display: block; color: var(--dim); }
+.joinbox.offline { flex-direction: column; align-items: stretch; gap: 10px; }
+.live .controls button:not(.ghost) { font-size: 15px; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--accent);
+  background: rgba(106,215,255,.12); color: var(--ink); cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .controls.hero #play { animation: none; } }
+
+/* Sharing a tab's sound needs a desktop browser; on a phone the section is only noise. */
+@media (pointer: coarse) and (hover: none) { #join .live { display: none; } }
+
+/* A short screen (a phone on its side): the words go to the bottom edge, small, so
+   they never sit on the hit line, and the score cards shrink. */
+@media (max-height: 520px) {
+  .lyric { bottom: 8px; font-size: 15px; }
+  .hudrow { top: 6px; transform: scale(.82); transform-origin: top center; }
+  .callout { top: 22%; }
+}
+
+/* Difficulty: one pill, three choices. */
+.levels { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: rgba(12,18,42,.8); border: 1px solid var(--line); }
+.levels button { font: 600 14px/1 ui-sans-serif, system-ui; padding: 9px 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: transparent; color: var(--dim); letter-spacing: .03em; }
+.levels button:hover { color: var(--ink); }
+.levels button[aria-pressed="true"] { background: var(--accent); color: #04121a; box-shadow: 0 0 16px rgba(106,215,255,.45); }
+button.ghost:disabled { opacity: .45; cursor: wait; }
+
+/* Pause: the frozen frame stays behind a dimmed menu. */
+.pausemenu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; pointer-events: auto; background: rgba(3,5,14,.72); backdrop-filter: blur(6px); z-index: 4; }
+.pausemenu h2 { font-size: clamp(28px, 5vw, 44px); color: var(--ink); letter-spacing: .12em; margin-bottom: 8px; }
+.pausemenu button { min-width: 220px; }
+
+/* Early / Late over a circle. */
+.judges { position: absolute; inset: 0; pointer-events: none; }
+.judge { position: absolute; transform: translate(-50%, -50%); font: 800 13px/1 ui-sans-serif, system-ui; letter-spacing: .12em;
+  text-transform: uppercase; animation: judge .65s ease-out forwards; white-space: nowrap; }
+.judge.early { color: #8fd8ff; text-shadow: 0 0 10px rgba(80,180,255,.9); }
+.judge.late { color: #ffb37a; text-shadow: 0 0 10px rgba(255,140,60,.9); }
+@keyframes judge { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.8); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+
+/* ================================================================ the menu
+   House of Cars' showroom layout: brand and pills along the top, the 3D ring in the
+   middle (drawn on the band canvas), an info card on the right, and the big action
+   between two arrows at the bottom. Nothing here covers the panel in front. */
+#join.menu { position: absolute; inset: 0; pointer-events: none; }
+#join.menu > * { pointer-events: auto; }
+.stash { display: none !important; }
+.topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 14px 18px; background: linear-gradient(180deg, rgba(2,3,10,.75), rgba(2,3,10,0)); }
+.brand { font: 900 20px/1 ui-sans-serif, system-ui, "Segoe UI"; letter-spacing: .22em; color: #fff; white-space: nowrap; }
+.brand b { color: #ff4fd8; text-shadow: 0 0 14px rgba(255,79,216,.8); font-weight: 900; }
+.pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font: 600 13px/1 ui-sans-serif, system-ui; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(10,12,28,.7); color: #cfd6f5; white-space: nowrap; }
+.pill.song { color: var(--dim); }
+.topbar .levels { padding: 3px; }
+.topbar .levels button { padding: 6px 13px; font-size: 13px; }
+.home { display: none; }
+
+.infocard { position: absolute; right: 18px; top: 64px; width: min(360px, calc(100vw - 36px)); max-height: calc(100vh - 160px); overflow-y: auto;
+  padding: 18px 20px; border-radius: 16px; background: rgba(8,10,24,.84); border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c, #6ad7ff) 30%, transparent), 0 18px 50px rgba(0,0,0,.5); backdrop-filter: blur(8px); }
+.infocard .kicker { margin: 0 0 4px; font: 800 12px/1.2 ui-sans-serif, system-ui; letter-spacing: .16em; text-transform: uppercase; }
+.infocard h2 { margin: 0 0 10px; font: 800 26px/1.1 ui-sans-serif, system-ui; color: #fff; text-transform: none; letter-spacing: 0; }
+.infocard p { margin: 0 0 10px; color: #c9d0ee; font-size: 14.5px; line-height: 1.5; }
+#mslot .joinbox { background: none; border: 0; padding: 0; gap: 14px; flex-direction: column; align-items: stretch; }
+#mslot .seats { min-width: 0; }
+#mslot #qr { width: 180px; height: 180px; }
+#mslot .live h2 { display: none; }
+#mslot .live .controls { justify-content: flex-start; }
+
+.menunav { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.navbtn { width: 48px; height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(10,12,28,.8);
+  color: #fff; font-size: 16px; cursor: pointer; }
+.navbtn:hover { border-color: #fff; }
+.cta { min-width: 210px; height: 52px; padding: 0 28px; border-radius: 12px; border: 0; cursor: pointer;
+  font: 900 18px/1 ui-sans-serif, system-ui; letter-spacing: .14em; text-transform: uppercase;
+  background: var(--c, #6ad7ff); color: #070912; box-shadow: 0 0 26px color-mix(in srgb, var(--c, #6ad7ff) 70%, transparent);
+  animation: ctaglow 2.4s ease-in-out infinite; }
+.cta:disabled { background: #2b3350; color: #6b779c; box-shadow: none; cursor: wait; animation: none; }
+@keyframes ctaglow { 50% { box-shadow: 0 0 44px color-mix(in srgb, var(--c, #6ad7ff) 95%, transparent); } }
+.count { font: 600 13px/1 ui-monospace, Menlo, monospace; color: var(--dim); padding: 10px 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12); background: rgba(10,12,28,.7); }
+.menufoot { position: absolute; left: 16px; bottom: 14px; max-width: 300px; font-size: 12px; }
+.menufoot p { margin: 2px 0; }
+.menufoot details { font-size: 12px; color: var(--dim); }
+.menufoot summary { cursor: pointer; }
+
+/* A phone: the card becomes a sheet above the buttons, and the footer goes. */
+@media (max-width: 760px) {
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .brand { font-size: 15px; width: 100%; text-align: center; }
+  .pills { width: 100%; justify-content: center; }
+  .pill.song, #pillrender { display: none; }
+  .infocard { left: 12px; right: 12px; width: auto; top: auto; bottom: 88px; max-height: 34vh; padding: 14px 16px; }
+  .infocard h2 { font-size: 21px; }
+  .menufoot { display: none; }
+  .cta { min-width: 160px; }
+}
+@media (prefers-reduced-motion: reduce) { .cta { animation: none; } }
+
+/* Singing on its own: the words get bigger and sit higher, karaoke style. */
+body.singing .lyric { font-size: clamp(24px, 3.6vw, 40px); bottom: 9%; text-shadow: 0 0 18px rgba(255,79,216,.7); }
+.count { white-space: nowrap; }
+@media (max-width: 760px) {
+  .infocard { max-height: 27vh; }
+  .infocard #mbody p + p { display: none; }
+}
+
+/* Song Road */
+.roadbox { display: flex; flex-direction: column; gap: 10px; }
+.roadprog { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.roadprog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8f24, #ff4fd8); box-shadow: 0 0 12px #ff8f24; transition: width .15s; }
+.roadmap { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); width: min(420px, 70vw); height: 46px;
+  border-radius: 10px; background: rgba(8,10,24,.55); border: 1px solid rgba(255,143,36,.35); pointer-events: none; }
+body.dropping::before { content: "Drop the song to ride it"; position: fixed; inset: 14px; z-index: 50; display: grid; place-items: center;
+  border: 3px dashed #ff8f24; border-radius: 22px; background: rgba(4,6,15,.78); color: #fff; pointer-events: none;
+  font: 900 clamp(24px, 4vw, 44px)/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 22px #ff8f24; }
+@media (max-height: 520px) { .roadmap { top: 84px; height: 34px; } }
+
+.songpicks { display: flex; flex-direction: column; gap: 6px; }
+.songpick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
+  padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,143,36,.35); background: rgba(255,143,36,.07);
+  color: var(--ink); cursor: pointer; font: inherit; }
+.songpick b { font-size: 15px; }
+.songpick span { font-size: 12px; color: var(--dim); }
+.songpick:hover { border-color: #ff8f24; background: rgba(255,143,36,.16); }
+.songpick.own { border-style: dashed; background: none; }
+
+/* Your part, and the drum pads' names under the circles. */
+.topbar .levels.parts button[aria-pressed="true"] { background: #ff4fd8; color: #14020f; box-shadow: 0 0 16px rgba(255,79,216,.5); }
+.pads { position: absolute; inset: 0; pointer-events: none; }
+.pads span { position: absolute; transform: translate(-50%, 0); font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .14em;
+  text-transform: uppercase; color: #dfe6ff; text-shadow: 0 0 8px rgba(0,0,0,.9), 0 0 12px rgba(106,215,255,.6); white-space: nowrap; }
+@media (max-width: 760px) { .topbar .levels button { padding: 6px 9px; font-size: 12px; } .pads span { font-size: 9px; letter-spacing: .06em; } }
+
+/* Karaoke: each word lights as it is due, a fill sweeping through the one being sung. */
+.lyric { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lyric .kline { display: block; }
+.lyric .kw { --p: 0%; color: rgba(232,236,255,.55); transition: color .08s; }
+.lyric .kw[data-state="sung"] { color: #fff; text-shadow: 0 0 14px rgba(106,215,255,.8); }
+.lyric .kw[data-state="now"] { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #6ad7ff 0, #ff4fd8 var(--p), rgba(232,236,255,.6) var(--p)); }
+.lyric .knext { font-size: .62em; color: rgba(200,208,240,.55); }
+body.singing .lyric .kw[data-state="sung"] { text-shadow: 0 0 16px rgba(255,79,216,.85); }
+/* Words under the notes on the singer's band. */
+.singwords { position: absolute; inset: 0; pointer-events: none; }
+.singwords span { position: absolute; transform: translate(0, 4px); font: 700 15px/1 ui-sans-serif, system-ui; color: rgba(255,255,255,.75);
+  text-shadow: 0 0 8px rgba(0,0,0,.9); white-space: nowrap; }
+.singwords span[data-state="now"] { color: #ffd36a; text-shadow: 0 0 12px rgba(255,200,60,.9); }
+.singwords span[data-state="sung"] { color: rgba(255,255,255,.35); }
+.lyric .kw[data-state="now"], body.singing .lyric .kw[data-state="now"] { text-shadow: none; filter: drop-shadow(0 0 10px rgba(255,79,216,.55)); }
+.singwords span { font-size: 13px; }

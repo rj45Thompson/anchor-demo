@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game Agent Montage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <main>
+    <!--home-link--><p class="home"><a href="../">Anchor demo</a></p><!--/home-link-->
+    <section id="stage" aria-label="Montage">
+      <video id="clip" muted playsinline preload="auto"></video>
+      <img id="still" alt="">
+      <div id="card" class="card show">
+        <h1>One agent.<br>Thirty-two games it has never seen.</h1>
+        <p>Ten minutes each. No rules given. Just the screen and a one-line brief.</p>
+        <button id="go" type="button">&#9654; Play the montage</button>
+      </div>
+      <div id="hud" hidden>
+        <span id="gname"></span>
+        <span id="score"><b id="scoreval">0</b><i id="scorelbl">score</i></span>
+      </div>
+      <div id="flash" class="flash"></div>
+    </section>
+    <p class="credits">Footage: real runs through the competition's own game harness, recorded at 20 frames per second.
+      Sample games are played by the agent's built-in solvers; the hidden-game shots are the language-model agent's own
+      screens from offline evaluation runs. Music: <span id="songcredit"></span></p>
+  </main>
+  <script src="app.js?v=3"></script>
+</body>
+</html>

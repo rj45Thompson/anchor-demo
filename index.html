@@ -30,8 +30,8 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","tidewall","shatterbelt","breakout","bpgames",
-             "research","engine","gatefly","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
+  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","gga","tidewall","shatterbelt","breakout","bpgames",
+             "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
   function route(){
@@ -363,6 +363,7 @@ h3 a:hover{color:var(--accent)}
     <a class="who" href="#top">R.J. Thompson</a>
     <p class="by">Tools, games and research</p>
     <a class="view3d" href="3d/">3D fly-through view</a>
+    <a class="view3d" href="headhunt/">Head Hunt: inside GPT-2</a>
     <div id="findRow">
       <label class="vh" for="filter">Filter projects and documents</label>
       <input id="filter" type="search" placeholder="Filter" autocomplete="off" spellcheck="false">
@@ -391,6 +392,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
           <li class="leaf"><a class="row" href="#phonepad"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">PhonePad</span></a></li>
           <li class="leaf"><a class="row" href="#karaoke"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Duet Night (co-op singing)</span></a></li>
+          <li class="leaf"><a class="row" href="#gga"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Game Agent Montage</span></a></li>
           <li class="leaf"><a class="row" href="#memsentinel"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Memory Sentinel</span></a></li>
         </ul></li>
       <li class="gr" data-sec="games"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Games"><span>&#9656;</span></button><a class="row" href="#games"><span class="g" style="--c:var(--c-games)"></span><span class="l">Games</span><span class="n"></span></a></div>
@@ -407,6 +409,7 @@ h3 a:hover{color:var(--accent)}
         <ul>
           <li class="leaf"><a class="row" href="#engine"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Knowledge engine</span></a></li>
           <li class="leaf"><a class="row" href="#gatefly"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Gate fly-through</span></a></li>
+          <li class="leaf"><a class="row" href="#headhunt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Head Hunt (inside GPT-2)</span></a></li>
           <li class="leaf"><a class="row" href="#priorgpt"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">PriorGPT</span></a></li>
           <li class="leaf"><a class="row" href="#arena"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">Agent Arena</span></a></li>
           <li class="leaf"><a class="row" href="#vecscope"><span class="g dot" style="--c:var(--c-research)"></span><span class="l">vecscope</span></a></li>
@@ -697,14 +700,25 @@ h3 a:hover{color:var(--accent)}
       </div>
     </article>
     <article id="jukebox" class="card" data-node="Juke Box Legend">
-      <a class="shot" href="jukebox/" tabindex="-1" aria-hidden="true"><img src="thumbs/jukebox.svg" width="640" height="400" loading="lazy" alt=""></a>
+      <a class="shot" href="jukebox/" tabindex="-1" aria-hidden="true"><img src="thumbs/jukebox.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">
         <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
         <h3><a href="jukebox/">Juke Box Legend</a></h3>
-        <p class="line">A five-fret music game on a neon highway, played from the sofa: everyone's phone is a guitar and the microphone on the machine is the vocal mic.</p>
-        <p class="more">Scan the code and your phone becomes a controller, so four people can play without a controller between them. The highway is drawn with WebGPU where the browser has it and WebGL 2 where it does not, and the backing track is synthesised from the chart, so the music can never drift away from the gems. One player can sing instead: the pitch check is the karaoke page's, scored an octave either way. No phone to hand? Press K and play on the keyboard.</p>
-        <ul class="tags"><li>WebGPU</li><li>Couch multiplayer</li><li>Web Audio</li><li>Microphone</li></ul>
+        <p class="line">A five-fret rock band game on a neon highway, with a 3D band and a crowd on stage. Ride Song Road on your own music, where the road climbs and drops with the song, sing into the mic, play solo, or bring friends in on their phones.</p>
+        <p class="more">Everything is drawn with WebGPU (WebGL 2 where there is none): the highway, the band, bloom, spark bursts and star-power waves. Easy, Medium and Hard are thinned from one chart so every level lands on the beat; there is a pause, Early/Late timing hints, a graded results screen and a personal best per level. Scan the code and a phone becomes a guitar for up to four players, and one player can sing instead: the pitch check is the karaoke page's, scored an octave either way. The backing track is synthesised from the chart, so the music never drifts from the gems.</p>
+        <ul class="tags"><li>WebGPU</li><li>three.js</li><li>Couch multiplayer</li><li>Web Audio</li><li>Microphone</li></ul>
         <p class="links"><a class="go" href="jukebox/">Play Juke Box Legend</a><a href="phonepad/">About PhonePad</a></p>
+      </div>
+    </article>
+    <article id="gga" class="card" data-node="Game Agent Montage">
+      <a class="shot" href="gga/" tabindex="-1" aria-hidden="true"><img src="thumbs/gga.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Watch</span><span>Runs in the browser</span></p>
+        <h3><a href="gga/">Game Agent Montage</a></h3>
+        <p class="line">A one-minute montage of our game-playing agent at work: perfect runs on the sample games, then the language-model agent on games it has never seen, set to rock music.</p>
+        <p class="more">Every shot is from a real run through the competition's own game harness. The background is a WebGPU shader that pulses with the music (canvas 2D where there is no WebGPU). On 13 of 42 unseen games in one offline run, the agent matched the human baseline.</p>
+        <ul class="tags"><li>WebGPU</li><li>Web Audio</li><li>Game AI</li></ul>
+        <p class="links"><a class="go" href="gga/">Watch the montage</a></p>
       </div>
     </article>
     <article id="karaoke" class="card" data-node="Duet Night (co-op singing)">
@@ -802,7 +816,18 @@ h3 a:hover{color:var(--accent)}
         <p class="line">Fly around a net that plays a game and hover a neuron to see its gate: how much of what you try to write there actually arrives, once everyone else writing into the same space has taken their share.</p>
         <p class="more">Four nets, each playing while you fly it, because the page loads the weights and runs the net rather than replaying a recording: three tic-tac-toe transformers that play the best move at every one of 294,778 positions and never lose, and a pong paddle that rallies 84 times against an opponent that never misses. Hovering gives the gate and the two quantities behind it, addressability and crowding. One hovered figure was checked against the same number computed by hand from the weights: they differ by 0.00000019.</p>
         <ul class="tags"><li>Interpretability</li><li>Language model</li><li>WebGL</li></ul>
-        <p class="links"><a class="go" href="harness/gatefly/">Fly it</a><a href="harness/gatefly/?net=pong">The pong net</a><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/gatefly/REPORT.md" rel="noopener">What it measured</a></p>
+        <p class="links"><a class="go" href="harness/gatefly/">Fly it</a><a href="harness/gatefly/?net=pong">The pong net</a><a href="#headhunt">Head Hunt, the same idea on GPT-2 small</a><a href="https://github.com/rj45Thompson/anchor-demo/blob/main/gatefly/REPORT.md" rel="noopener">What it measured</a></p>
+      </div>
+    </article>
+    <article id="headhunt" class="card" data-node="Head Hunt (inside GPT-2)">
+      <a class="shot" href="headhunt/" tabindex="-1" aria-hidden="true"><img src="thumbs/headhunt.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="headhunt/">Head Hunt</a></h3>
+        <p class="line">The other net fly-through, for GPT-2 small: hunt through the 144 attention heads of GPT-2 small, see what each one looks at on real sentences, and find the ones nobody can explain.</p>
+        <p class="more">The arcs are the real attention of GPT-2 small. Each head is scored against the dumb guess (always look at the first word), on text it never saw, on two different splits that agree on 142 of 144 heads. 75 of the 144 do nothing but stare at the first word. The 3D map is drawn with WebGPU (WebGL where there is none). The page keeps a lab notebook that includes what failed, and credits the prior work it stands on.</p>
+        <ul class="tags"><li>WebGPU</li><li>Interpretability</li><li>Fly-through</li><li>GPT-2</li></ul>
+        <p class="links"><a class="go" href="headhunt/">Start the hunt</a><a href="#gatefly">Gate fly-through, the game-playing nets</a></p>
       </div>
     </article>
     <article id="snipershot" class="card" data-node="Snipershot ladder">
