@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Circuit Stream — R.J. Thompson</title>
+<meta name="description" content="How I would deliver Circuit Stream's AI and Machine Learning With Python course at the University of Alberta.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1219;--panel:#121C26;--panel2:#16222E;--line:#2E4052;--line2:#223142;--well:#0E1720;
+--fg:#F4F2EC;--soft:#C9D3DC;--muted:#A9B7C4;--accent:#F08A3C;--blue:#7FB2E5;--green:#47D1A0;--amber:#F7C873;--lav:#C3A8F5;
+--sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(900px 520px at 78% -8%,rgba(127,178,229,.12),transparent 62%),
+radial-gradient(760px 460px at 30% 108%,rgba(240,138,60,.08),transparent 60%),
+radial-gradient(rgba(201,211,220,.055) 1px,transparent 1.3px) 0 0/22px 22px,var(--bg)}
+a{color:var(--blue)}h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 80px}
+.home{padding:14px 0 0;margin:0;font-size:13px}.home a{color:var(--muted);text-decoration:none}.home a:hover{color:var(--accent)}
+.eyebrow{font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+header.hero{padding:32px 0 6px}h1{font-size:clamp(27px,4.6vw,42px);letter-spacing:-.02em}h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--soft);font-size:clamp(15.5px,1.9vw,18px);max-width:66ch;margin:16px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.facts span{font:12.5px/1.3 var(--mono);background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:7px 13px;color:var(--soft)}
+.facts span b{color:var(--green);font-weight:500}
+.note{margin:26px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.note p{margin:0 0 10px;color:var(--soft);max-width:72ch}.note p:last-child{margin:0}.note b{color:var(--fg)}
+section.band{margin:40px 0 0}section.band>h2{font-size:clamp(19px,2.5vw,24px)}
+.beat{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--c);border-radius:12px;padding:16px 18px;margin-top:12px}
+.beat h3{font-size:17px}.beat .their{font:12px/1.4 var(--mono);color:var(--c);text-transform:uppercase;letter-spacing:.08em}
+.beat p{margin:8px 0 0;color:var(--soft);font-size:14.3px;max-width:74ch}
+.beat a{font-weight:600;text-decoration:none}.beat a:hover{text-decoration:underline}
+.close{margin:46px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:24px}
+.close h2{font-size:20px}.close p{color:var(--soft);max-width:70ch}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line2);color:var(--muted);font-size:13px}
+@media (max-width:620px){.wrap{padding:0 15px 60px}}
+</style>
+</head>
+<body><div class="wrap">
+<!--home-link--><p class="home"><a href="../../">&larr; Anchor demo</a></p><!--/home-link-->
+
+<header class="hero">
+  <p class="eyebrow">For Circuit Stream &middot; Instructor, AI and Machine Learning With Python</p>
+  <h1>Your curriculum.<br><em>I'm here to make it land.</em></h1>
+  <p class="lede">You've written the course and you need someone who can deliver it to thirteen- to seventeen-year-olds for three weeks at the University of Alberta without the room drifting. This page is about your course, not mine.</p>
+  <div class="facts">
+    <span>In <b>Edmonton</b>, not flying in</span>
+    <span>Free <b>all three weeks</b> + June training</span>
+    <span>Happy with a <b>background check</b></span>
+    <span>Contracting with invoicing: <b>already do</b></span>
+  </div>
+</header>
+
+<div class="note">
+  <p><b>One thing up front, because you'd find it anyway.</b> Your posting asks for a completed Bachelor's in CS or a Master's/PhD in progress. I don't have one. I have thirty years of shipped production software instead &mdash; the dialog and narrative system for Dragon Age: The Veilguard, live ops on Call of Duty, four years inside EA's Frostbite editor &mdash; and twenty of those years leading and training other engineers.</p>
+  <p>If the degree is a hard gate, I'd rather you knew in the first ten seconds than at the interview. If it's a proxy for "can this person actually do the technical work and explain it", the rest of this page is my answer.</p>
+</div>
+
+<section class="band">
+  <h2>Your course, beat by beat</h2>
+
+  <div class="beat" style="--c:#7FB2E5">
+    <p class="their">Your curriculum: Python foundations</p>
+    <h3>Debugging beside a beginner is the whole job</h3>
+    <p>Your "not for" list says it plainly: don't apply if repeated explanation and debugging support frustrate you. Thirty years in, almost all of it on teams, and the part I've done most is sitting next to someone whose code won't run and finding the one question that unsticks them. The error message is rarely the problem. Finding where their mental model diverged from what the machine did is the problem, and that's the same work whether they're twenty-eight or fourteen.</p>
+  </div>
+
+  <div class="beat" style="--c:#47D1A0">
+    <p class="their">Your curriculum: pandas and data</p>
+    <h3>Data stops being abstract when it's about them</h3>
+    <p>I write Python daily &mdash; pandas, PyTorch, scikit-learn &mdash; and the thing that makes a dataframe land with a teenager is whose data it is. Their playlists, their game stats, their chat logs. Same operations, same lesson objectives, but they're arguing about the answer instead of copying it.</p>
+  </div>
+
+  <div class="beat" style="--c:#F7C873">
+    <p class="their">Your curriculum: recommendation systems (scikit-surprise)</p>
+    <h3>I build knowledge graphs for a living</h3>
+    <p>ARC3 is a knowledge engine I wrote that answers from a graph over 66.4M facts and 12.2M subjects, in the browser, with no neural weights. Recommendation is the friendly face of the same idea: things related to other things, and a score for how strongly. When a student asks "but <em>why</em> did it recommend that", I can open the hood rather than say it's complicated.</p>
+    <p><a href="../../engine.html#think">Open the knowledge engine &rarr;</a></p>
+  </div>
+
+  <div class="beat" style="--c:#C3A8F5">
+    <p class="their">Your curriculum: the chatbot project (OpenAI API)</p>
+    <h3>This is the week I'd most want to teach</h3>
+    <p>A student's chatbot will confidently say something false, probably on day one, and that's the most valuable teachable moment in the whole course. I published a benchmark on exactly this failure &mdash; real entities joined by invented relations &mdash; and built an engine that refuses when the evidence runs out. Put the two side by side, ask both something neither could know, and a fifteen-year-old gets it in ten seconds flat.</p>
+    <p>It stays inside your lesson objectives. It just means they leave able to tell when their own chatbot is bluffing, which is the thing their parents will ask them about at dinner.</p>
+    <p><a href="https://zenodo.org/records/20221916" rel="noopener">BossBench, CC0 &rarr;</a></p>
+  </div>
+
+  <div class="beat" style="--c:#F08A3C">
+    <p class="their">Your curriculum: the whole week, every day</p>
+    <h3>Ten-minute openers, not a rival syllabus</h3>
+    <p>I've built browser demos that make this material visible &mdash; fly inside GPT-2 and watch a single vector miss; fly through the gates and see which one carried the decision. They run on a Chromebook with nothing installed, so there's no setup day and no lab machine that refuses.</p>
+    <p>These are <b>not</b> a replacement for your curriculum. They're a ten-minute hook at the start of a session, or the thing I reach for when a concept isn't landing and the explanation in the lesson plan has already been tried twice. Your lessons, delivered; these in my back pocket.</p>
+    <p><a href="../">The full set &rarr;</a></p>
+  </div>
+</section>
+
+<section class="band">
+  <h2>The parts of the job that aren't teaching</h2>
+  <div class="beat" style="--c:#A9B7C4">
+    <h3>Supervision, behaviour, safety</h3>
+    <p>Your posting is specific that this includes supervising indoor and outdoor activities and enforcing expectations, and that it's not for someone who only wants to lecture. Understood and accepted &mdash; it's the bit that makes the week work. Twenty years of leading teams is mostly holding a standard while people still want to talk to you. I'm content doing the walking-around part of the day, not just the clever part.</p>
+  </div>
+</section>
+
+<div class="close">
+  <h2>In short</h2>
+  <p>I live in Edmonton. I'm free for all three weeks and the June training. I write Python every day, I've built the recommendation and chatbot ideas from scratch rather than only used them, and I've spent twenty years explaining hard things to people at the speed they can take them. I have no degree, and I'd rather lead with that than have it surface later.</p>
+  <p>If one part of your course is the one you worry about &mdash; the day the chatbot says something confidently wrong, or the session where recommendation stops making sense &mdash; ask me how I'd run that day.</p>
+  <p style="margin-top:14px"><b>R.J. Thompson</b> &middot; Edmonton, Alberta &middot; <a href="mailto:RJ45Thompson@gmail.com">RJ45Thompson@gmail.com</a> &middot; 236-518-2711<br>
+  <a href="../../proof/">All my work, by what it proves &rarr;</a></p>
+</div>
+
+<footer><p>Written for Circuit Stream's Instructor, AI and Machine Learning With Python posting (Edmonton, posting 52828). Every link runs in a browser.</p></footer>
+</div></body></html>
