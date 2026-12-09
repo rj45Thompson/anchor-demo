@@ -14,6 +14,7 @@ export function join(roomId,{ch,create=false},{onSnap,onBye,onWelcome}){
    input(m){if(ws.readyState===1)ws.send(JSON.stringify(m))},
    pick(ch){if(ws.readyState===1)ws.send(JSON.stringify({t:'pick',ch}))},
    again(){if(ws.readyState===1)ws.send(JSON.stringify({t:'again'}))},
+   boss(id){if(ws.readyState===1)ws.send(JSON.stringify({t:'boss',id}))},
    close(){done=true;link.closed=true;try{ws.close()}catch(_){}}};
   ws.onopen=()=>ws.send(JSON.stringify({t:'hello',ch,create}));
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}

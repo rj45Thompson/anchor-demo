@@ -6,7 +6,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP=new THREE.Vector3(0,1,0),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
@@ -30,10 +30,32 @@ export function createView(canvas){
  const rimL=new THREE.PointLight(0x7c3aed,260,70);rimL.position.set(-16,14,-24);scene.add(rimL);
  const rimR=new THREE.PointLight(0x38bdf8,220,70);rimR.position.set(16,10,-22);scene.add(rimR);
  const heroLight=new THREE.PointLight(0xc084fc,30,22);heroLight.position.set(0,6,6);scene.add(heroLight);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(400,220),new THREE.MeshStandardMaterial({color:0x0b0718,metalness:.75,roughness:.32}));floor.rotation.x=-Math.PI/2;floor.position.z=-60;scene.add(floor);
- const grid=new THREE.GridHelper(200,100,0x5b21b6,0x2a1856);grid.position.y=.01;grid.material.transparent=true;grid.material.opacity=.35;scene.add(grid);
- for(const [x,c] of [[-ARENA-.4,hdr('#ff4d5e')],[ARENA+.4,hdr('#ffd23f')]]){const m=new THREE.Mesh(new THREE.BoxGeometry(.08,3.2,.08),new THREE.MeshBasicMaterial({color:c,toneMapped:false}));m.position.set(x,1.6,0);scene.add(m)}
- const lane=new THREE.Mesh(new THREE.PlaneGeometry(ARENA*2+1,2.2),new THREE.MeshBasicMaterial({color:new THREE.Color(.5,.25,1.2),transparent:true,opacity:.08,toneMapped:false}));lane.rotation.x=-Math.PI/2;lane.position.y=.02;scene.add(lane);
+ // the stickmen fight on a floating walkway; the colossus rises out of a misty void behind it and leans over its edge
+ renderer.localClippingEnabled=true;
+ const W=ARENA*2+3,D_FRONT=3.5,D_BACK=-4.5;
+ const deckTex=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=160;const g=cv.getContext('2d');g.fillStyle='#120b26';g.fillRect(0,0,512,160);
+  g.strokeStyle='rgba(168,85,247,.55)';g.lineWidth=2;for(let x=0;x<=512;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,160);g.stroke()}for(let y=0;y<=160;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
+  g.strokeStyle='rgba(56,189,248,.35)';g.lineWidth=1;for(let i=0;i<14;i++){g.beginPath();let x=Math.random()*512,y=Math.random()*160;g.moveTo(x,y);for(let k=0;k<4;k++){x+=(Math.random()-.5)*40;y+=(Math.random()-.5)*30;g.lineTo(x,y)}g.stroke()}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(W,1.2,D_FRONT-D_BACK),[0,0,new THREE.MeshStandardMaterial({map:deckTex,emissiveMap:deckTex,emissive:0xffffff,emissiveIntensity:.4,metalness:.6,roughness:.45}),0,0,0].map(m=>m||new THREE.MeshStandardMaterial({color:0x0d0820,metalness:.7,roughness:.5})));
+ deck.position.set(0,-.6,(D_FRONT+D_BACK)/2);scene.add(deck);
+ const glowMat=c=>new THREE.MeshBasicMaterial({color:hdr(c,2.6),toneMapped:false});
+ const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
+ const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
+ const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),glowMat('#38bdf8'));ptop.position.set(0,.47,D_BACK);scene.add(ptop);
+ for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
+  const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),glowMat('#a855f7'));cap.position.set(x,1.5,D_BACK);scene.add(cap)}
+ for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,0);scene.add(py);
+  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,0);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
+ for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
+ // the void: layers of moving mist hide where the colossus's body ends
+ const mistTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');for(let i=0;i<40;i++){const x=Math.random()*256,y=Math.random()*256,r=30+Math.random()*70,gr=g.createRadialGradient(x,y,0,x,y,r);
+   gr.addColorStop(0,`rgba(${120+Math.random()*60|0},${60+Math.random()*40|0},255,.35)`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,256,256)}const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);return t})();
+ const mists=[];for(const [y,o] of [[-1.6,.22],[-3.2,.3],[-5.2,.4],[-7.5,.5]]){const t=mistTex.clone();t.needsUpdate=true;const m=new THREE.Mesh(new THREE.PlaneGeometry(220,90),new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  m.rotation.x=-Math.PI/2;m.position.set(0,y,-48);scene.add(m);mists.push({m,t,sp:.004+Math.random()*.006})}
+ const abyss=new THREE.Mesh(new THREE.PlaneGeometry(400,300),new THREE.MeshBasicMaterial({color:0x07041a,fog:false}));abyss.rotation.x=-Math.PI/2;abyss.position.set(0,-9,-60);scene.add(abyss);
+ const voidGlow=new THREE.PointLight(0x7c3aed,120,60);voidGlow.position.set(0,-4,-14);scene.add(voidGlow);
+ const CLIP=[new THREE.Plane(new THREE.Vector3(0,1,0),8.5)]; // nothing of a boss below y = -8.5 is drawn
  {const n=1800,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);
   for(let i=0;i<n;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*Math.PI*.48,r=150+Math.random()*60;
    p[i*3]=Math.cos(th)*Math.sin(ph)*r;p[i*3+1]=Math.cos(ph)*r*.9-10;p[i*3+2]=-Math.abs(Math.sin(th)*Math.sin(ph)*r)-20;const b=.5+Math.random()*1.5;c[i*3]=b*.9;c[i*3+1]=b*.8;c[i*3+2]=b}
@@ -91,14 +113,20 @@ export function createView(canvas){
  let shake=0,flashT=0;
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
- const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.add(boss.pivot);scene.add(bossRoot);
+ const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
  const eyeGlow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:new THREE.Color(2,1,4),toneMapped:false,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(eyeGlow);
  const frostShell=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color(.8,1.6,2.4),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));frostShell.scale.set(14,12,6);scene.add(frostShell);
- const loaded=new Promise((res,rej)=>new GLTFLoader().load('boss.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=BOSS_H/sz.y;
-  m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-BOSS_H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;boss.mats.push(o.material);o.frustumCulled=false}});
-  boss.pivot.add(m);boss.ready=true;res()},undefined,rej));
- const sweepBeam=makeBeam('#ff2d75'),teleLine=makeBeam('#ff2d75',.2),novaBeam=makeBeam('#c026d3');
+ // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
+ const models={},loader=new GLTFLoader();let curId=null,curGlow=1;
+ function loadBoss(id){if(models[id])return models[id].p;const def=bossDef(id),H=def.h;
+  const p=new Promise((res,rej)=>loader.load('bosses/'+id+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
+   m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;o.material.clippingPlanes=CLIP;mats.push(o.material);o.frustumCulled=false}});
+   models[id].m=m;models[id].mats=mats;res(models[id])},undefined,rej));models[id]={p};return p}
+ function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id);return}
+  if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
+ const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
+ let beamCol=null;const sweepBeam=makeBeam('#ff2d75'),teleLine=makeBeam('#ff2d75',.2),novaBeam=makeBeam('#c026d3');
  const novaZone=new THREE.Mesh(new THREE.PlaneGeometry(ARENA+1,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.3,.9),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));novaZone.rotation.x=-Math.PI/2;novaZone.position.y=.05;scene.add(novaZone);
  const hole=new THREE.Mesh(new THREE.TorusGeometry(1.2,.18,12,48),new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,.6,4),toneMapped:false}));hole.add(new THREE.Mesh(new THREE.SphereGeometry(.9,24,16),new THREE.MeshBasicMaterial({color:0})));hole.visible=false;hole.position.set(0,2.2,0);scene.add(hole);
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
@@ -243,13 +271,15 @@ export function createView(canvas){
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=dt;
   const br=Math.sin(clock*1.3);
-  boss.pivot.position.y=(b.rise??REST)+br*.25;boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
+  bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*dt*6;q.t.offset.y+=q.sp*dt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=dt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   const glow=(b.phase>2?2.6:b.phase>1?2:1.4)+Math.sin(clock*3)*.4+(b.state==='nova'?Math.min(3,b.st*1.5):0);
-  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?6:frozen?.6:glow;m.color.setScalar(b.flash>0?2:frozen?1.6:1)}
+  if(b.id)setBoss(b.id);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
+  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?6:frozen?.6:glow*curGlow;m.color.setScalar(b.flash>0?2:frozen?1.6:1)}
+  if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col)}
   aura.intensity=(b.phase>2?260:b.phase>1?140:60)*(1+.2*br);
   const H=headW();eyeGlow.position.copy(H).add(_v.set(0,0,2));eyeGlow.material.opacity=Math.min(1,b.eye||0);eyeGlow.scale.setScalar(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1);
-  frostShell.position.set(0,H.y-5,BOSS_Z+3);frostShell.material.opacity=frozen?.18+.05*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?2:.8,b.fz&&b.fz.tstop>0?2:1.6,2.4);
+  frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.18+.05*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?2:.8,b.fz&&b.fz.tstop>0?2:1.6,2.4);
   if(b.tele!=null){teleLine.setAB(H,_b.set(b.tele,0,0),.06,.5+.5*Math.sin(clock*40))}else teleLine.visible=false;
   if(b.beam&&b.beam[0]==='sweep')sweepBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]);else sweepBeam.visible=false;
   if(b.beam&&b.beam[0]==='nova')novaBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]+Math.sin(clock*50)*.15,.55);else novaBeam.visible=false;
@@ -266,7 +296,7 @@ export function createView(canvas){
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   camera.position.set(mx+sx,CAM.y+sy,CAM.z);camera.lookAt(mx*.6,CAM.ly,CAM.lz);heroLight.position.x=mx;
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
- function titleSpin(dt){clock+=dt;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=1.6+Math.sin(clock*3)*.4;
+ function titleSpin(dt){clock+=dt;setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=1.6+Math.sin(clock*3)*.4;
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
   camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);composer.render()}
- return {render,play,titleSpin,loaded,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
+ return {render,play,titleSpin,loaded,loadBoss,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}

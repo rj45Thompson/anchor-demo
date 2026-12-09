@@ -2,7 +2,7 @@
 // The host runs step(); everyone else only draws the snapshots it sends (net.js).
 // Visual and sound effects are pushed onto S.fx as small arrays and played by view.js.
 
-export const ARENA = 8.6, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
+export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
 export const MAX_HEROES = 5;
 const GRAV = 30;
 
@@ -112,31 +112,49 @@ export const ROSTER = [
       {n:'Rampage',ic:'😡',cd:26,d:'SUPER: 6 s of double speed, +50% damage, heal 30% of it',sup:1}]},
 ];
 
-/* ---------------- state ---------------- */
-export function newState(){return {t:0,elapsed:0,phase:'play',win:null,boss:newBoss(),heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0,deadT:0}}
-function newBoss(){return {hp:6000,max:6000,state:'intro',st:0,phase:1,rise:REST-30,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
- stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0}}
+/* ---------------- the bosses: pick them in any order, then the Mega Boss ----------------
+   h = height in world units (the void hides the lower half), hp = HP multiplier, spd = attack speed,
+   atk = the attacks it knows, sups = its super moves (used from phase 2), laser = laser colour.     */
+const ALL=['sweep','volley','shock','starfall'];
+export const BOSSES=[
+ {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. A good first fight.'},
+ {id:'knight',n:'Celestial Knight',stars:2,h:33,hp:.7,spd:.95,atk:ALL,sups:[],laser:'#60a5fa',tip:'Knows every basic attack, no super moves.'},
+ {id:'seraph',n:'Gilded Seraph',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall'],sups:['nova'],laser:'#fef08a',tip:'Rains shards; fires the Nova Cannon.'},
+ {id:'sovereign',n:'Void Sovereign',stars:3,h:36,hp:.9,spd:1.05,atk:ALL,sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Pulls you in with a Black Hole.'},
+ {id:'vharaxis',n:'Vharaxis the World Eater',stars:4,h:38,hp:1,spd:1.12,atk:ALL,sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast, both super moves.'},
+ {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:ALL,sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Beat the other five to face it.'}];
+export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
+export function newState(){return {t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
 const CBASE=6000, CPER=3000;
+function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
+ return {id:def.id,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
+ stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0}}
+export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
+export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
+ S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
+ S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6})});
+ fx(S,'w',def.n.toUpperCase(),def.mega?'THE MEGA BOSS RISES':'rises from the void');fx(S,'s','roar');return true}
+export function toSelect(S){if(S.complete){S.done=[];S.complete=false}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.timers=[];
+ S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0}))}
+export const restart=toSelect;
 export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
  if(S.heroes.length>=MAX_HEROES)return null;
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
   act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:{},link:0,nextX2:0};
  S.heroes.push(h);
- const n=S.heroes.length;if(n>1){S.boss.max+=CPER;S.boss.hp+=CPER;S.boss.lag=(S.boss.lag||S.boss.hp)}
+ if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
  fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
  return h}
 export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0)return;const h=S.heroes[i];
  fx(S,'b',h.x,1.2,0,'#ffffff',20,6,.6);fx(S,'w',h.name+' left','');S.heroes.splice(i,1);
  S.sums=S.sums.filter(s=>s.owner!==id);S.zones=S.zones.filter(z=>z.owner!==id)}
-export function restart(S){const keep=S.heroes.map(h=>({owner:h.owner,ch:h.ch,name:h.name,cpu:h.cpu,id:h.id}));
- Object.assign(S,newState());S.heroes=[];for(const k of keep){const h=addHero(S,k);h.id=k.id}S.nid=Math.max(S.nid,...keep.map(k=>k.id+1));S.fx=[]}
 
 /* ---------------- fx helpers ---------------- */
 // fx kinds: b burst, z zap, bm beam, tx text, w warning, s sound, k shake, f flash, r ring pulse
 export function fx(S,...a){S.fx.push(a)}
 const r2=v=>Math.round(v*100)/100;
-export function head(S){const b=S.boss;return {x:0,y:b.rise+HEAD_Y*Math.cos(b.lean),z:BOSS_Z+HEAD_Y*Math.sin(b.lean)}}
+export function head(S){const b=S.boss,hy=b.hy||HEAD_Y;return {x:0,y:b.rise+hy*Math.cos(b.lean),z:(b.z??BOSS_Z)+hy*Math.sin(b.lean)}}
 const later=(S,t,fn)=>S.timers.push({t,fn});
 const alive=S=>S.heroes.filter(h=>!h.down);
 const targetable=S=>{const a=alive(S).filter(h=>!(h.bf.stealth>0));const tt=S.heroes.find(h=>h.bf.taunt>0&&!h.down);return tt?[tt]:a};
@@ -165,7 +183,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);
  if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:9,o.big?10:6,.5);
  if(!o.dot)fx(S,'tx',(crit?'CRIT ':'')+dmg,x+(Math.random()-.5),y+1,-.5,crit?'#fb7185':o.big?'#ffe066':'#fff',o.big||crit?24:17);
- if(react){fx(S,'w',react+'!',el==='fire'&&react==='SHATTER'?'fire on a chilled boss':'shock and fire together');fx(S,'b',0,head(S).y-4,BOSS_Z+6,'#ffffff',50,14,.9);fx(S,'k',1,.08);fx(S,'s','big')}
+ if(react){fx(S,'w',react+'!',el==='fire'&&react==='SHATTER'?'fire on a chilled boss':'shock and fire together');fx(S,'b',0,head(S).y-4,head(S).z+6,'#ffffff',50,14,.9);fx(S,'k',1,.08);fx(S,'s','big')}
  if(o.big)fx(S,'k',.6,.07);
  if(h&&h.bf.ramp>0)heal(S,h,dmg*.3,true);
  const ph=b.hp/b.max<.3?3:b.hp/b.max<.6?2:1;
@@ -184,7 +202,7 @@ function bossDie(S){const b=S.boss;b.state='dying';b.st=0;b.beam=null;b.tele=nul
  fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
-function shoot(S,h,dmg,o={}){const tx=Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=head(S).y-5-Math.random()*6,tz=BOSS_Z+5;
+function shoot(S,h,dmg,o={}){const tx=Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=head(S).y-5-Math.random()*6,tz=head(S).z+5;
  const sx=h.x+h.face*.5,sy=h.y+1.7,sz=0,dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz),sp=o.sp||32;
  S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,st:o.st,big:o.big,on:o.on,s:o.s||1})}
 
@@ -254,7 +272,7 @@ const AB={
 
 /* ---------------- boss attacks ---------------- */
 function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;const dx=tx-H.x,dy=ty-H.y,dz=-H.z,L=Math.hypot(dx,dy,dz);
- S.projs.push({k:'bolt',team:'boss',x:H.x,y:H.y,z:H.z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:'#ff4fa8',s:1});fx(S,'s','laser')}
+ S.projs.push({k:'bolt',team:'boss',x:H.x,y:H.y,z:H.z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:S.boss.col||'#ff4fa8',s:1});fx(S,'s','laser')}
 const ATTACKS={
  sweep:{w:3,run(S,b,dt){const tele=1.0/b.spd,dur=1.5/b.spd;
   if(b.st===0){const t=pick(targetable(S));b.dir=t?(t.x>0?-1:1):(Math.random()<.5?1:-1);fx(S,'s','charge');b.leanT=-.06}
@@ -290,22 +308,25 @@ const ATTACKS={
    if(b.phase>2&&Math.random()<dt*2.5){const t=pick(targetable(S));if(t)bossShot(S,t,22)}}
   if(b.st>=dur){b.hole=0;S.heroes.forEach(h=>h.pull=0);b.leanT=0;return true}}}};
 
+const BOSS_DEPTH={intro:-22,shock:-12.5,starfall:-13.5,blackhole:-15,stag:-15,sweep:-21,volley:-19.5,nova:-23,dying:null};
 function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
+ {const zt=b.state in BOSS_DEPTH?BOSS_DEPTH[b.state]:-17+Math.sin(S.t*.45)*2.5;if(zt!=null&&!(b.fz.freeze>0||b.fz.tstop>0))b.z+=(zt-b.z)*Math.min(1,dt*1.1)}
  for(const k in b.fz)if(b.fz[k]>0)b.fz[k]-=dt;
  if(b.fz.burn>0){b.burnAcc=(b.burnAcc||0)+dt*(b.burnHot>0?60:15);b.burnHot-=dt;if(b.burnAcc>=10){hurtBoss(S,null,Math.floor(b.burnAcc),{dot:1,quiet:1});b.burnAcc%=1}}
  if(b.corrode>0){b.corT=(b.corT||0)+dt;if(b.corT>8){b.corrode=Math.max(0,b.corrode-1);b.corT=0}}
  const tgt=targetable(S)[0];b.yaw+=((tgt?Math.atan2(tgt.x,22)*.55:0)-b.yaw)*Math.min(1,dt*2);
  b.lean+=(b.leanT-b.lean)*Math.min(1,dt*(b.leanT>b.lean?10:3));
- if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=REST-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
+ if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=b.rest-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
  if(b.state==='dying'){b.rise-=dt*(2+b.st*6);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
-  if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true}return}
+  if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true;if(!S.done.includes(b.id))S.done.push(b.id);if(b.def&&b.def.mega)S.complete=true}return}
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;return}
- b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
+ b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
  if(b.state==='stag'){b.stagger-=dt;b.lean=-.1+Math.sin(S.t*25)*.03;if(b.stagger<=0){b.state='idle';b.st=0;b.next=.8}return}
  if(b.state==='idle'){b.leanT=0;b.next-=dt;b.supT-=dt;
   if(b.next<=0&&alive(S).length){let p;
-   if(b.phase>1&&b.supT<=0){p=b.phase>2&&Math.random()<.5?'blackhole':'nova';b.supT=b.phase>2?13:17}
-   else{const pool=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&k!==b.last);let r=Math.random()*pool.reduce((s,[,a])=>s+a.w,0);p=pool.find(([,a])=>(r-=a.w)<0)[0]}
+   const D=b.def||BOSSES[5];
+   if(b.phase>1&&b.supT<=0&&D.sups.length){p=D.sups[Math.floor(Math.random()*D.sups.length)];b.supT=b.phase>2?13:17}
+   else{const pool=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&D.atk.includes(k)&&(k!==b.last||D.atk.length<2));let r=Math.random()*pool.reduce((s,[,a])=>s+a.w,0);p=pool.find(([,a])=>(r-=a.w)<0)[0]}
    b.state=p;b.last=p;b.st=0;b.fired=0}return}
  const A=ATTACKS[b.state];if(!A)return;if(b.st===dt)b.st=0;const done=A.run(S,b,dt);if(b.st===0)b.st=1e-6;
  if(done){b.state='idle';b.st=0;b.next=(b.phase>2?.7:b.phase>1?1.0:1.5)+Math.random()*.6-.1*(S.heroes.length-1)}}
@@ -421,11 +442,11 @@ export function cpuInput(S,h,dt){const A=aiState[h.id]||(aiState[h.id]={pc:{u:0,
 /* ---------------- snapshot for the network ---------------- */
 const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
- return {t:r2(S.t),el:r2(S.elapsed),ph:S.phase,win:S.win,
+ return {t:r2(S.t),el:r2(S.elapsed),ph:S.phase,win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
    o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
-  b:(()=>{const b=S.boss,o={};for(const k of ['hp','max','state','st','phase','rise','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side'])o[k]=R(b[k]);
+  b:(()=>{const b=S.boss,o={};for(const k of ['id','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side'])o[k]=R(b[k]);
    o.beam=b.beam?b.beam.map(R):null;o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1]),
   z:S.zones.map(z=>[z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'']),

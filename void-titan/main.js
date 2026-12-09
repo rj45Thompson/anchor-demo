@@ -1,5 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,newState,addHero,removeHero,restart,step,snapshot,cpuInput,bossEffects} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput} from './sim.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 
@@ -33,15 +33,17 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
  const spHtml=(r,s,key)=>`<div class="sp${s===2?' super':''}" data-k="s${s}" title="${r.ab[s].n}"><span>${r.ab[s].ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`;
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
-   el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+(i?`<div class="btn atk" data-k="a">HIT</div><div class="btn" data-k="u">JUMP</div>`:`<div class="btn" data-k="u">JUMP</div><div class="btn atk" data-k="a">HIT</div>`)+`<div class="move"><span data-d="l">◀</span><span data-d="r">▶</span></div>`;box.appendChild(el)}
-  else{const L=document.createElement('div');L.className='ctl one L';L.dataset.slot=0;L.innerHTML=`<div class="move"><span data-d="l">◀</span><span data-d="r">▶</span></div><div class="btn" data-k="u">JUMP</div>`;
+   el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">HIT</div>`;box.appendChild(el)}
+  else{const L=document.createElement('div');L.className='ctl one L';L.dataset.slot=0;L.innerHTML=`<div class="stick"><i></i><b>JUMP ▲</b></div>`;
    const R=document.createElement('div');R.className='ctl one R';R.dataset.slot=0;R.style.setProperty('--c',r.col);R.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="btn atk" data-k="a">HIT</div>`;box.append(L,R)}});
  box.querySelectorAll('.ctl').forEach(el=>{const s=+el.dataset.slot;
   el.querySelectorAll('.btn,.sp').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();view.AC();press(s,k,true);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
    const off=()=>{press(s,k,false);b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
-  const mv=el.querySelector('.move');if(!mv)return;const L=mv.children[0],R=mv.children[1];let id=null;
-  const set=e=>{const r=mv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;press(s,'l',x<.5);press(s,'r',x>=.5);L.classList.toggle('on',x<.5);R.classList.toggle('on',x>=.5)};
-  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);L.classList.remove('on');R.classList.remove('on')};
+  // round joystick: left/right walks, pushing up jumps (push up again in the air for the double jump)
+  const mv=el.querySelector('.stick');if(!mv)return;const knob=mv.querySelector('i');let id=null;
+  const set=e=>{const r=mv.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const L=Math.hypot(dx,dy);if(L>1){dx/=L;dy/=L}
+   knob.style.transform=`translate(${dx*R*.55}px,${dy*R*.55}px)`;press(s,'l',dx<-.3);press(s,'r',dx>.3);press(s,'u',dy<-.55);mv.classList.toggle('up',dy<-.55)};
+  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);press(s,'u',false);knob.style.transform='';mv.classList.remove('up')};
   mv.addEventListener('pointerdown',e=>{e.preventDefault();view.AC();id=e.pointerId;try{mv.setPointerCapture(id)}catch(_){}set(e)});mv.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   mv.addEventListener('pointerup',off);mv.addEventListener('pointercancel',off);mv.addEventListener('lostpointercapture',off)});
  view.setSidePad(coarse?(two?6.6:6):5.2)}
@@ -60,27 +62,26 @@ $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu')show('#title');else sho
 buildGrid();
 
 /* ---------------- screens ---------------- */
-function show(id){for(const c of ['#title','#select','#end'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){for(const c of ['#title','#select','#end','#bosssel'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false});
+function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname)}
 
 /* ---------------- local + host fights ---------------- */
 function startLocal(picks,cpus){app.S=newState();app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+ROSTER[ch].n})}
- app.S.fx.push(['w','VOID COLOSSUS','rises from the floor'],['s','roar']);buildControls();show(null);goFull()}
+ app.screen=undefined;buildControls();show(null);goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
- onSnap(m){const prev=app.snap;app.snap=m.s;for(const ev of m.fx||[])view.play(ev);
-  if(m.s.ph==='end'&&(!prev||prev.ph!=='end'))showEnd(m.s);if(m.s.ph==='play'&&prev&&prev.ph==='end'&&!$('#end').hidden)show(null)},
+ onSnap(m){app.snap=m.s;for(const ev of m.fx||[])view.play(ev)},
  onBye(why){toMenu(why)},
  onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id}};
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
  try{const link=await net.join(roomId,{ch,create},guestHandlers);becomeGuest(link,ch);return true}
  catch(e){status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
-function becomeGuest(link,ch){app.link=link;app.role='guest';app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
+function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
 
 /* ---------------- menu buttons ---------------- */
@@ -91,16 +92,32 @@ $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.leng
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='quick';
  try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){status(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
-$('#bAgain').onclick=()=>{if(app.role==='guest'){app.link.again();return}restart(app.S);app.myIds=app.local.map(p=>p.heroId);app.S.fx.push(['w','ROUND TWO','the Colossus rises again'],['s','roar']);show(null)};
+$('#bAgain').onclick=()=>{if(app.role==='guest')app.link.again();else toSelect(app.S)};
 $('#bChange').onclick=()=>pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}
- buildControls();show(app.role==='guest'&&app.snap&&app.snap.ph==='play'?null:(app.S&&app.S.phase==='play'?null:'#end'))},app.local[0]&&app.local[0].ch);
+ buildControls();app.screen=null;show(null)},app.local[0]&&app.local[0].ch);
 $('#bLeave').onclick=()=>toMenu('');
 function togglePause(){if(app.role!=='local'||!app.S||app.S.phase!=='play')return;app.paused=!app.paused;$('#pause').textContent=app.paused?'Resume':'Pause';view.warn(app.paused?'PAUSED':'','')}
 $('#pause').onclick=togglePause;
-function showEnd(s){$('#endT').textContent=s.win?'VICTORY':'DEFEATED';const n=s.h.length,b=s.b;
- $('#endS').textContent=s.win?`The Void Colossus fell in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s with ${n} hero${n>1?'es':''}.`:`Everyone is down. The Colossus had ${Math.ceil(b.hp/b.max*100)}% left.`;
- $('#bAgain').textContent='FIGHT AGAIN';if(app.role==='guest')$('#endS').textContent+=' Anyone can start the next fight.';show('#end')}
+function showEnd(s){const b=s.b,def=BOSSES.find(x=>x.id===b.id)||BOSSES[5],n=s.done.filter(id=>id!=='colossus').length;
+ $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
+ $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
+  :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
+  :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
+ $('#bAgain').textContent=s.complete?'NEW RUN':'CHOOSE NEXT BOSS';show('#end')}
+/* boss select: pick any boss still standing; the mega boss opens after the other five */
+function buildBossGrid(s){const done=s.done||[];const g=$('#bgrid');g.innerHTML='';const n=done.filter(id=>id!=='colossus').length;
+ $('#bsSub').textContent=n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'');
+ for(const d of BOSSES){const beaten=done.includes(d.id),locked=d.mega&&n<5;const b=document.createElement('button');b.className='bc'+(beaten?' done':'')+(locked?' lock':'')+(d.mega?' mega':'');b.style.setProperty('--c',d.laser);
+  b.innerHTML=`<img src="bosses/${d.id}.webp" alt=""><span style="color:${d.laser}">${d.mega?'MEGA · ':''}${d.n}</span><span class="st">${'★'.repeat(d.stars)}</span><span class="tp">${d.tip}</span>`;
+  b.disabled=beaten||locked;b.onclick=()=>{view.loadBoss(d.id);if(app.role==='guest')app.link.boss(d.id);else pickBoss(app.S,d.id)};g.appendChild(b);view.loadBoss(d.id)}
+ app.gridKey=JSON.stringify(done)}
+$('#bsHero').onclick=()=>pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}buildControls();app.screen=null;show(null)},app.local[0]&&app.local[0].ch);
+$('#bsLeave').onclick=()=>toMenu('');
+// which card shows follows the fight's phase, for every role
+function syncScreens(s){if(!$('#select').hidden)return;const want=s.ph==='select'?'#bosssel':s.ph==='end'?'#end':null;
+ if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
+ if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room
 const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
@@ -108,7 +125,7 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
-function hud(s,dt){const b=s.b;bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
+function hud(s,dt){const b=s.b;if(b.id!==app.hudBoss){app.hudBoss=b.id;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+d.n}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
@@ -130,16 +147,16 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
   const inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});
   for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];
   for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);
-  const was=S.phase;step(S,DT,inputs);if(was==='play'&&S.phase==='end')setTimeout(()=>showEnd(snapshot(S)),50)}
+  step(S,DT,inputs)}
   if(app.acc>DT*15)app.acc=0}
  if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();
  if(app.role==='menu'){view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt)}else view.titleSpin(dt);return}
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap)}else view.titleSpin(dt);return}
  const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);$('#pause').hidden=app.role!=='local'}
+ view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap);$('#pause').hidden=app.role!=='local'}
 requestAnimationFrame(frame);
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 

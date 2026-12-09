@@ -76,7 +76,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .btn.atk{border-color:var(--c)}
 .move{border-radius:16px;border:2px solid #fff3;background:#140c2bcc;display:flex;touch-action:none}
 .move span{flex:1;display:grid;place-items:center;font-size:clamp(18px,3vw,26px);color:#fffb}.move span.on{background:#3b2a7acc;border-radius:14px}
-/* one player on the device: move + jump on the left, hit + specials on the right */
+/* round joystick: left/right walk, push up to jump */
+.stick{position:relative;border-radius:50%;border:2px solid #fff3;background:radial-gradient(circle,#2a1a5c99,#140c2bcc 70%);touch-action:none}
+.stick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#a78bfa 45%,#5b21b6);box-shadow:0 0 14px #a855f7;pointer-events:none}
+.stick b{position:absolute;top:6%;left:0;right:0;text-align:center;font:700 9px var(--disp);color:#fff8;letter-spacing:.08em;pointer-events:none}
+.stick.up{border-color:#c4b5fd;box-shadow:0 0 16px #a855f7}
+.one.L .stick{width:clamp(120px,min(22vw,40vh),170px);aspect-ratio:1}
+.two .stick{grid-column:span 4;aspect-ratio:1}.two .btn.atk{grid-column:span 2;align-self:center;aspect-ratio:1;border-radius:50%;height:auto}
+.desk .stick{display:none}
+/* one player on the device: stick on the left, hit + specials on the right */
 .one.L{grid-template-columns:auto auto;align-items:end}
 .one.L .move{width:min(30vw,230px);height:clamp(60px,17vh,92px)}.one.L .btn{width:clamp(64px,10vw,88px);height:clamp(60px,17vh,92px);border-radius:50%}
 .one.R{grid-template-columns:repeat(3,clamp(48px,7.4vw,64px)) clamp(70px,11vw,96px);align-items:end}
@@ -114,6 +122,15 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #dhead .nm{font:700 22px var(--disp)}#dhead .rl{font:700 11px var(--body);letter-spacing:.1em;padding:2px 8px;border-radius:9px;border:1px solid}
 #dtip{font-size:13px;color:#e9e4ff;margin:4px 0 8px}
 @media (max-height:430px){.card .in{padding:8px}#grid{gap:4px;margin:2px 0 6px}.card button.hc{padding:3px 1px 2px}.hc b{font-size:16px}#detail div{padding:5px;font-size:11px}.card button{min-height:40px;padding:8px 16px}.card h2{margin:0 0 2px;font-size:16px}#dtip{margin:2px 0 6px;font-size:12px}}
+#bgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.card button.bc{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;min-height:0;border-radius:12px;border:2px solid #4b3a8a;background:#120b2acc;font:700 11px var(--disp);letter-spacing:.02em;overflow:hidden}
+.bc img{width:100%;height:clamp(70px,24vh,160px);object-fit:contain;filter:drop-shadow(0 0 10px var(--c))}
+.bc .st{color:#fde047;font-size:11px;letter-spacing:.1em}.bc .tp{font:500 9px var(--body);color:var(--mut);line-height:1.25}
+.card button.bc:hover:not(:disabled){border-color:var(--c);box-shadow:0 0 16px var(--c)}
+.bc.done img{filter:grayscale(1) brightness(.5)}.bc.done::after{content:"DEFEATED";position:absolute;top:38%;left:-10%;right:-10%;transform:rotate(-14deg);background:#16a34aee;color:#fff;font:700 13px var(--disp);letter-spacing:.14em;padding:3px 0}
+.bc.lock img{filter:brightness(0) drop-shadow(0 0 8px #ff2d75)}.bc.lock::after{content:"🔒";position:absolute;top:30%;left:0;right:0;font-size:30px}
+.bc.mega{border-color:#ff2d75}
+@media (max-width:640px){#bgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #rot{display:none}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid;z-index:9}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
@@ -149,6 +166,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <div class="row" style="margin-top:10px"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div>
 </div></div>
 
+<div class="card" id="bosssel" hidden><div class="in">
+  <h2 id="bsTitle">CHOOSE YOUR BOSS</h2><p id="bsSub" style="margin:0 auto 8px"></p>
+  <div id="bgrid"></div>
+  <div class="row" style="margin-top:8px"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button></div>
+</div></div>
 <div class="card" id="end" hidden><div class="in"><h1 id="endT">VICTORY</h1><p id="endS"></p>
   <div class="row"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bChange">CHANGE HERO</button><button id="bLeave">LEAVE</button></div></div></div>
 <div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p></div></div>
