@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Stickman Boss Fight: up to five players online against a giant crystal colossus. Pick from 20 heroes whose abilities combine.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stickman Boss Fight">
+<meta property="og:description" content="Up to 5 players online, 20 heroes, one giant. Drop in any time.">
+<meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
+<meta name="theme-color" content="#05030f">
+<title>Stickman Boss Fight</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;700&display=swap">
+<!--
+  USE CASE UC-SBF2 - Up to five friends fight the Colossus together online
+  Actor: players on their own phones or computers (or 1-2 on one device). Goal: beat the Void Colossus together.
+  1. Open -> title: QUICK PLAY, CREATE ROOM, JOIN with a code, SOLO + CPU, COUCH 2P.               [#title, main.js menu]
+  2. Pick one of 20 heroes; each card shows role, 3 abilities and how it helps the team.            [#select, ROSTER]
+  3. Quick Play joins any open public fight or starts one; Create Room shows a 4-letter code and an
+     invite link (?room=CODE).                                                                       [net.quickPlay, net.host]
+  4. A joiner drops straight into the running fight: "X joined the fight", the boss gains HP,
+     the room badge shows n/5.                                                                       [addHero, #room]
+  5. Every screen shows the same fight 20 times a second; each player drives their own hero.        [snapshot, net.join]
+  6. Abilities put effects on the boss and combine (SHATTER, OVERLOAD, crits); heals, shields,
+     revives and team buffs reach other players.                                                     [hurtBoss, AB]
+  7. Win or lose ends it for everyone; the host starts the next fight; anyone can change hero.      [#end]
+  Alternates: 3a room full -> "Room full", offer Quick Play. 4a a guest leaves -> their hero goes, message.
+  4b the host leaves -> guests see "Host left" and return to the title.
+  (UC-SBF1, two players on one phone, is the COUCH 2P mode.)
+-->
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{--bg:#05030f;--fg:#f2efff;--mut:#a9a3d6;--vio:#a855f7;--line:#3b2c7a;--disp:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
+.hud{position:fixed;inset:0;pointer-events:none}
+#bossbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(44vw,540px);text-align:center}
+#bossname{font:700 clamp(11px,1.6vw,16px) var(--disp);letter-spacing:.22em;text-transform:uppercase;color:#d9c8ff;text-shadow:0 0 12px #a855f7}
+.bar{position:relative;height:clamp(8px,1.3vw,14px);background:#1a1033;border:1px solid #4b3a8a;border-radius:7px;overflow:hidden;margin-top:4px}
+.bar i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#7c3aed,#c084fc,#38bdf8)}
+.bar b{position:absolute;inset:0;transform-origin:left;background:#fff;opacity:.55}
+.bar s{position:absolute;top:0;bottom:0;width:2px;background:#0008}
+#effects{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
+#effects span{font:700 10px var(--body);padding:2px 6px;border-radius:9px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.04em}
+#party{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(19vw,180px);display:grid;gap:4px}
+.pf{font:700 10px var(--disp);letter-spacing:.04em}.pf .nm{display:flex;justify-content:space-between}.pf .bar{height:6px;margin-top:2px}
+.pf.me .nm span:first-child{text-decoration:underline}.pf.down{opacity:.5}
+#room{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center;pointer-events:auto;font:700 12px var(--disp)}
+#room .code{padding:5px 9px;border-radius:8px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.12em}
+#room button,#pause{font:700 11px var(--disp);padding:6px 10px;border-radius:8px;border:1px solid #6d5bd0;background:#2a1a5ccc;color:#fff;cursor:pointer}
+#pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));pointer-events:auto}
+.tag{position:fixed;left:0;top:0;font:700 11px var(--disp);letter-spacing:.04em;text-shadow:0 0 4px #000;pointer-events:none;white-space:nowrap}
+.tag.me::after{content:" ▼";color:#fff}
+.dmg{position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
+#warn{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(16px,3.2vw,34px) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff2d55,0 0 30px #ff2d55;opacity:0;transition:opacity .2s;text-align:center;white-space:nowrap;pointer-events:none}
+#warn small{display:block;font:500 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#ffd5dd;text-shadow:0 0 6px #000}
+/* controls */
+.ctl{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));display:grid;gap:7px;pointer-events:auto}
+.ctl.L{left:max(8px,env(safe-area-inset-left))}.ctl.R{right:max(8px,env(safe-area-inset-right))}
+.sp{position:relative;aspect-ratio:1;border-radius:50%;border:2px solid #fff3;background:#140c2bcc;display:grid;place-items:center;font-size:clamp(16px,2.6vw,24px);overflow:hidden;touch-action:none}
+.sp .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000c var(--a,0deg),transparent 0)}
+.sp .t{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(12px,1.8vw,17px) var(--disp);color:#fff;text-shadow:0 0 4px #000}
+.sp .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
+.sp.ready{box-shadow:0 0 14px var(--c),inset 0 0 10px var(--c);border-color:var(--c)}
+.sp.super{border-width:3px}.sp.on,.btn.on{transform:scale(.92)}
+.btn{border-radius:14px;border:2px solid #fff3;background:#140c2bcc;color:#fff;font:700 clamp(11px,1.6vw,15px) var(--disp);display:grid;place-items:center;letter-spacing:.06em;touch-action:none}
+.btn.atk{border-color:var(--c)}
+.move{border-radius:16px;border:2px solid #fff3;background:#140c2bcc;display:flex;touch-action:none}
+.move span{flex:1;display:grid;place-items:center;font-size:clamp(18px,3vw,26px);color:#fffb}.move span.on{background:#3b2a7acc;border-radius:14px}
+/* round joystick: left/right walk, push up to jump */
+.stick{position:relative;border-radius:50%;border:2px solid #fff3;background:radial-gradient(circle,#2a1a5c99,#140c2bcc 70%);touch-action:none}
+.stick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#a78bfa 45%,#5b21b6);box-shadow:0 0 14px #a855f7;pointer-events:none}
+.stick b{position:absolute;top:6%;left:0;right:0;text-align:center;font:700 9px var(--disp);color:#fff8;letter-spacing:.08em;pointer-events:none}
+.stick.up{border-color:#c4b5fd;box-shadow:0 0 16px #a855f7}
+.one.L .stick{width:clamp(120px,min(22vw,40vh),170px);aspect-ratio:1}
+.two .stick{grid-column:span 4;aspect-ratio:1}.two .btn.atk{grid-column:span 2;align-self:center;aspect-ratio:1;border-radius:50%;height:auto}
+.desk .stick{display:none}
+/* one player on the device: stick on the left, hit + specials on the right */
+.one.L{grid-template-columns:auto auto;align-items:end}
+.one.L .move{width:min(30vw,230px);height:clamp(60px,17vh,92px)}.one.L .btn{width:clamp(64px,10vw,88px);height:clamp(60px,17vh,92px);border-radius:50%}
+.one.R{grid-template-columns:repeat(3,clamp(48px,7.4vw,64px)) clamp(70px,11vw,96px);align-items:end}
+.one.R .atk{width:clamp(70px,11vw,96px);height:clamp(70px,11vw,96px);border-radius:50%}
+/* two players on one device: each edge gets a full set */
+.two{width:min(20vw,200px);grid-template-columns:repeat(6,1fr)}
+.two .sp{grid-column:span 2}.two .btn{grid-column:span 3;height:clamp(46px,12vh,70px)}.two .move{grid-column:span 6;height:clamp(46px,13vh,74px)}
+/* keyboard: just the ability icons */
+.desk .move,.desk .btn{display:none}
+.desk .ctl.one.L{display:none}.desk .one.R{grid-template-columns:repeat(3,52px)}.desk .two{width:170px}
+/* cards */
+.card{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#0b0620aa,#05030fee);pointer-events:auto;z-index:5;overflow:auto}
+.card .in{text-align:center;padding:16px;max-width:860px;width:100%}
+.card h1{font:700 clamp(26px,min(7vw,12vh),72px) var(--disp);margin:0;line-height:1;background:linear-gradient(180deg,#fff,#c4b5fd 55%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #7c3aed)}
+.card h2{font:700 clamp(18px,3vw,28px) var(--disp);margin:0 0 8px}
+.card p{color:var(--mut);margin:8px auto 14px;max-width:60ch;font-size:clamp(12px,1.7vw,15px);line-height:1.5}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+.card button{font:700 clamp(13px,1.9vw,17px) var(--disp);letter-spacing:.05em;padding:12px 20px;border-radius:12px;border:2px solid #c4b5fd;background:#1b1140;color:#fff;cursor:pointer;min-height:48px}
+.card button.go{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 24px #7c3aed}
+.card button:disabled{opacity:.4;cursor:default}
+.card input{font:700 18px var(--disp);letter-spacing:.3em;text-transform:uppercase;width:6.5em;padding:11px;border-radius:12px;border:2px solid #4b3a8a;background:#0f0a24;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
+.small{font-size:12px;color:var(--mut);margin-top:10px}
+.small kbd{font:700 11px var(--body);border:1px solid #4b3a8a;border-radius:4px;padding:1px 5px;background:#1a1033;color:#fff}
+#status{min-height:1.4em;color:#fde68a;font:700 13px var(--disp);margin-top:10px}
+/* hero select */
+#grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+@media (max-width:640px){#grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card button.hc{border-radius:10px;border:2px solid #fff2;background:#120b2a;padding:6px 2px 4px;cursor:pointer;color:#fff;font:700 10px var(--disp);letter-spacing:0;min-height:0;min-width:0;display:grid;gap:1px;justify-items:center;overflow:hidden}
+.hc b{font-size:20px;line-height:1.1}.hc i{font-style:normal;font-size:8px;color:var(--mut);letter-spacing:.06em}
+.card button.hc.sel{border-color:var(--c);box-shadow:0 0 14px var(--c),inset 0 0 10px var(--c)}
+#detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}
+#detail div{background:#120b2acc;border:1px solid #3b2c7a;border-radius:10px;padding:8px;font-size:12px;color:var(--mut)}
+#detail div strong{display:block;color:#fff;font:700 13px var(--disp);margin-bottom:2px}
+#dhead{display:flex;gap:10px;align-items:baseline;justify-content:center;margin-bottom:4px}
+#dhead .nm{font:700 22px var(--disp)}#dhead .rl{font:700 11px var(--body);letter-spacing:.1em;padding:2px 8px;border-radius:9px;border:1px solid}
+#dtip{font-size:13px;color:#e9e4ff;margin:4px 0 8px}
+@media (max-height:430px){.card .in{padding:8px}#grid{gap:4px;margin:2px 0 6px}.card button.hc{padding:3px 1px 2px}.hc b{font-size:16px}#detail div{padding:5px;font-size:11px}.card button{min-height:40px;padding:8px 16px}.card h2{margin:0 0 2px;font-size:16px}#dtip{margin:2px 0 6px;font-size:12px}}
+#bgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.card button.bc{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;min-height:0;border-radius:12px;border:2px solid #4b3a8a;background:#120b2acc;font:700 11px var(--disp);letter-spacing:.02em;overflow:hidden}
+.bc img{width:100%;height:clamp(70px,24vh,160px);object-fit:contain;filter:drop-shadow(0 0 10px var(--c))}
+.bc .st{color:#fde047;font-size:11px;letter-spacing:.1em}.bc .tp{font:500 9px var(--body);color:var(--mut);line-height:1.25}
+.card button.bc:hover:not(:disabled){border-color:var(--c);box-shadow:0 0 16px var(--c)}
+.bc.done img{filter:grayscale(1) brightness(.5)}.bc.done::after{content:"DEFEATED";position:absolute;top:38%;left:-10%;right:-10%;transform:rotate(-14deg);background:#16a34aee;color:#fff;font:700 13px var(--disp);letter-spacing:.14em;padding:3px 0}
+.bc.lock img{filter:brightness(0) drop-shadow(0 0 8px #ff2d75)}.bc.lock::after{content:"🔒";position:absolute;top:30%;left:0;right:0;font-size:30px}
+.bc.mega{border-color:#ff2d75}
+@media (max-width:640px){#bgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#rot{display:none}
+@media (orientation:portrait) and (pointer:coarse){#rot{display:grid;z-index:9}}
+#load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Stickman Boss Fight arena"></canvas>
+<div class="hud" id="hud" hidden>
+  <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div></div>
+  <div id="party"></div>
+  <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
+  <div id="warn"></div>
+  <button id="pause" hidden>Pause</button>
+</div>
+<div id="controls"></div>
+
+<div class="card" id="title"><div class="in">
+  <h1>STICKMAN<br>BOSS FIGHT</h1>
+  <p>Up to five stickmen against the Void Colossus. Pick from 20 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
+  <div class="row"><button class="go" id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
+  <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
+  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button></div>
+  <div id="status"></div>
+  <div class="small">Boss model by zdenekzak04 on Meshy (CC0). Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>F</kbd> hit <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
+</div></div>
+
+<div class="card" id="select" hidden><div class="in">
+  <h2 id="selTitle">PICK YOUR HERO</h2>
+  <div id="grid"></div>
+  <div id="dhead"><span class="nm" id="dname"></span><span class="rl" id="drole"></span></div>
+  <div id="dtip"></div>
+  <div id="detail"></div>
+  <div class="row" style="margin-top:10px"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div>
+</div></div>
+
+<div class="card" id="bosssel" hidden><div class="in">
+  <h2 id="bsTitle">CHOOSE YOUR BOSS</h2><p id="bsSub" style="margin:0 auto 8px"></p>
+  <div id="bgrid"></div>
+  <div class="row" style="margin-top:8px"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button></div>
+</div></div>
+<div class="card" id="end" hidden><div class="in"><h1 id="endT">VICTORY</h1><p id="endS"></p>
+  <div class="row"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bChange">CHANGE HERO</button><button id="bLeave">LEAVE</button></div></div></div>
+<div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p></div></div>
+<div id="load">Loading…</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
