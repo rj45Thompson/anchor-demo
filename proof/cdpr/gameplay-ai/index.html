@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gameplay AI &mdash; R.J. Thompson for CD PROJEKT RED</title>
+<meta name="description" content="Thirty years of shipping C++ game systems, two years writing agents that navigate games they have never seen. Written for CD PROJEKT RED's Gameplay Programmer &ndash; AI postings.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1219;--panel:#121C26;--panel2:#16222E;--line:#2E4052;--line2:#223142;--well:#0E1720;
+--fg:#F4F2EC;--soft:#C9D3DC;--muted:#A9B7C4;--accent:#F08A3C;--blue:#7FB2E5;--green:#47D1A0;--amber:#F7C873;--lav:#C3A8F5;
+--sans:'IBM Plex Sans',system-ui,sans-serif;--head:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+background:radial-gradient(900px 520px at 78% -8%,rgba(71,209,160,.11),transparent 62%),
+radial-gradient(760px 460px at 30% 108%,rgba(240,138,60,.09),transparent 60%),
+radial-gradient(rgba(201,211,220,.055) 1px,transparent 1.3px) 0 0/22px 22px,var(--bg)}
+a{color:var(--blue)}h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 80px}
+.home{padding:14px 0 0;margin:0;font-size:13px}.home a{color:var(--muted);text-decoration:none}.home a:hover{color:var(--accent)}
+.eyebrow{font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+header.hero{padding:32px 0 6px}h1{font-size:clamp(27px,4.6vw,42px);letter-spacing:-.02em}h1 em{font-style:normal;color:var(--accent)}
+.lede{color:var(--soft);font-size:clamp(15.5px,1.9vw,18px);max-width:66ch;margin:16px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.facts span{font:12.5px/1.3 var(--mono);background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:7px 13px;color:var(--soft)}
+.facts span b{color:var(--green);font-weight:500}
+.note{margin:26px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.note p{margin:0 0 10px;color:var(--soft);max-width:72ch}.note p:last-child{margin:0}.note b{color:var(--fg)}
+section.band{margin:40px 0 0}section.band>h2{font-size:clamp(19px,2.5vw,24px)}
+.beat{background:var(--panel);border:1px solid var(--line2);border-left:3px solid var(--c);border-radius:12px;padding:16px 18px;margin-top:12px}
+.beat h3{font-size:17px}.beat .their{font:12px/1.4 var(--mono);color:var(--c);text-transform:uppercase;letter-spacing:.08em}
+.beat p{margin:8px 0 0;color:var(--soft);font-size:14.3px;max-width:74ch}
+.beat a{font-weight:600;text-decoration:none}.beat a:hover{text-decoration:underline}
+.close{margin:46px 0 0;background:linear-gradient(180deg,var(--panel),var(--well));border:1px solid var(--line);border-radius:14px;padding:24px}
+.close h2{font-size:20px}.close p{color:var(--soft);max-width:70ch}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line2);color:var(--muted);font-size:13px}
+@media (max-width:620px){.wrap{padding:0 15px 60px}}
+</style>
+</head>
+<body><div class="wrap">
+<p class="home"><a href="../">&larr; For CD PROJEKT RED</a> &nbsp;&middot;&nbsp; <a href="../../">Proof of work</a></p>
+
+<header class="hero">
+  <p class="eyebrow">For CD PROJEKT RED &middot; Gameplay Programmer &ndash; AI, Senior and Expert &middot; Cyberpunk 2 &middot; Vancouver</p>
+  <h1>Thirty years of shipping systems.<br><em>Two years teaching software to find its own way through a world.</em></h1>
+  <p class="lede">Both of your AI gameplay postings are about the same thing from two heights: the low-level machinery that lets designers fill an open world with things that behave. I have spent thirty years building the systems and the tools designers hold, most of it in this city's studios, and the last two writing agents whose entire job is working out where to go in a game they have never seen. The one line on your list I would be growing into is at the top of this page, not buried at the bottom.</p>
+  <div class="facts">
+    <span>Shipping games since <b>1996</b></span>
+    <span><b>Four years</b> inside Frostbite's editor</span>
+    <span>C++ port, <b>+7%</b> on Company of Heroes 3</span>
+    <span>Competing on <b>Kaggle</b> game agents now</span>
+    <span>Vancouver career, remote or in-office</span>
+  </div>
+</header>
+
+<div class="note">
+  <p><b>The gap, stated plainly.</b> The Senior posting asks for deep expertise with pathfinding, navigation and avoidance, ideally in an open world. I have not owned a shipped AAA open-world navigation stack. If that subsystem has to arrive already shipped, I am not your candidate and I would rather you know in paragraph one than paragraph nine.</p>
+  <p>What I bring to it instead: an RTS C++ codebase at Relic, movement and terrain systems in a tactics game where I built the level and terrain editor myself, geometric algorithms and 3D mathematics under everything linked below, and two years of agents that have to navigate worlds they hold no map of. Plus thirty years of being handed hard systems and shipping them.</p>
+  <p><b>And Unreal.</b> Not shipped. Frostbite for four years, Unity across six studios, so I built <a href="../../../u2ue/">u2ue</a> &mdash; it reads Unity scene and script structure and lays out the Unreal equivalent. Mass and ECS in production: also not yet. Those are named gaps, not fudges.</p>
+</div>
+
+<section class="band">
+  <h2>Your list, answered</h2>
+
+  <div class="beat" style="--c:#47D1A0">
+    <p class="their">"Experience developing AI systems in games"</p>
+    <h3>Agents that meet a game cold and have to work it out</h3>
+    <p>I compete on Kaggle's Generalist Gaming Agent challenge, where the agent is handed a video game it has never seen and must work out how to play it, and on ARC-AGI-3, where every frontier model scores under one percent and humans solve all of them. Agent Arena runs two of them side by side &mdash; a ceiling that cheats by reading the rules directly, and the logic my live entry actually plays &mdash; so the distance between possible and achieved is on screen while they move. I am sitting around 200th on ARC-AGI-3 with the contest nowhere near finished, which is the honest version.</p>
+    <p><a href="../../../arena/">Agent Arena &mdash; watch both agents play &rarr;</a> &nbsp;&middot;&nbsp; <a href="../../../gga/">Game Agent Montage &rarr;</a></p>
+  </div>
+
+  <div class="beat" style="--c:#F08A3C">
+    <p class="their">"Develop debug tools, and designer tools needed for non-deterministic systemic gameplay"</p>
+    <h3>This is the part of the posting I would be strongest at</h3>
+    <p>Four years on the Frosted editor for Frostbite, across Editor Frameworks, Cinematics, Schematics and Lighting Workflows &mdash; including the artist-facing playback, rewind and preview controls, whose entire job is making something invisible legible to someone who is not a programmer. Then the level and terrain editor and pipeline tooling I built for a tactics game, plus a headless console gate that fails a change on new errors so a designer can verify without opening the editor. Non-deterministic systems are only debuggable through the instrumentation you build for them, and tool work for non-programmers is most of what I have done.</p>
+  </div>
+
+  <div class="beat" style="--c:#F7C873">
+    <p class="their">"Monitor performance and memory usage in the open world &hellip; developing strategies for other team members"</p>
+    <h3>Profiler-led, and the control published next to the number</h3>
+    <p>Company of Heroes 3: optimised the C++ port for up to 7% more performance, and fixed process issues that lifted team velocity 10%. Skylanders: accelerated asset-bundle loading by 200% and held 30fps on low-end mobile. Both profiler-led, neither a guess. The habit that matters more than either figure is that I publish the control &mdash; 91/100 end-to-end against 0/100 ablated on my own benchmark &mdash; because a number without its ablation is decoration, and that is as true of a frame budget as of a model.</p>
+    <p><a href="https://zenodo.org/records/20221916">BossBench v1 on Zenodo &rarr;</a></p>
+  </div>
+
+  <div class="beat" style="--c:#7FB2E5">
+    <p class="their">"Strong proficiency in C++" &middot; "Experience with current-gen console hardware" &middot; "Multi Threaded systems"</p>
+    <h3>C++ since 1996, consoles throughout</h3>
+    <p>C++ 11/14/17 for thirty years. Ported low-level networking and real-time voice chat to Nintendo Switch. Xbox One for Microsoft, where I led the team building real-time Lua UI for the NFL, ESPN and UFC apps. Call of Duty: shipped a new live ops system. Dragon Age: The Veilguard: shipped the dialog and narrative system on Frostbite. Across Switch, Android, iOS, Xbox and PC, in C++, C#, Lua.</p>
+  </div>
+
+  <div class="beat" style="--c:#C3A8F5">
+    <p class="their">"A good understanding of geometric algorithms and data structures" &middot; "A deep understanding of 3D mathematics"</p>
+    <h3>It is load-bearing in everything on this page</h3>
+    <p>vecscope renders high-dimensional geometry as a space you move through, written from scratch in WebGPU and WebGL. Underneath ARC3 is a graph of 66.4M facts over 12.2M subjects that answers in milliseconds inside a browser tab, which is a data-structure problem before it is anything else. The gate fly-through is an attention head drawn as geometry you can fly past. None of these are libraries I called; they are the maths written out.</p>
+    <p><a href="../../../vecscope/vecscope.html">vecscope &rarr;</a> &nbsp;&middot;&nbsp; <a href="../../../harness/gatefly/">Gate fly-through &rarr;</a> &nbsp;&middot;&nbsp; <a href="../../../headhunt/">Head Hunt: inside GPT-2 &rarr;</a></p>
+  </div>
+
+  <div class="beat" style="--c:#47D1A0">
+    <p class="their">"Oversee the technical efforts of other developers through code reviews, mentoring, and reviewing technical proposals" (Expert)</p>
+    <h3>Twenty of the thirty years were leading or mentoring</h3>
+    <p>Mentored developers on Frostbite's cinematic and narrative system through the final push to ship Veilguard. Mentored juniors on Call of Duty. Led the team at Microsoft Big Park; led Finger Food across Skylanders, Star Wars BB-8 and Call of Duty and through the studio's move to Unity; led a team of four at Neoteric where I owned hiring, training and performance review; project lead over six at Max Integration; QA lead of five at Infowave. I have also been the one writing the UML and the test plans other people's work had to pass.</p>
+  </div>
+
+  <div class="beat" style="--c:#F08A3C">
+    <p class="their">"Excellent communication &hellip; complex technical concepts to both technical and non-technical stakeholders"</p>
+    <h3>I build the explanation as a thing that runs</h3>
+    <p>Everything linked here opens in a browser with nothing installed, because a demo that runs ends an argument that slides cannot. I made each one because I could not find a picture that helped me &mdash; which is the same reason a designer needs a debug view of a spawner, and the same instinct I would bring to the first time I had to explain a navigation failure to someone who does not read C++.</p>
+  </div>
+</section>
+
+<div class="close">
+  <h2>Why these two postings</h2>
+  <p>Game AI is hard, unsolved, and the place I most want to be working &mdash; I have spent two years proving to myself I could do the AI half properly, publishing the benchmark rather than claiming the result. The Expert posting plays to the tools-and-mentorship half of my thirty years; the Senior one is a subsystem I would be climbing into with everything else already in hand. I would take either, and I would rather be judged on which you think fits than talk myself into the wrong one.</p>
+  <p>R.J. Thompson &middot; <a href="mailto:RJ45Thompson@gmail.com">RJ45Thompson@gmail.com</a> &middot; 236-518-2711 &middot; <a href="https://www.linkedin.com/in/r-j-thompson-9531588">LinkedIn</a> &middot; <a href="https://github.com/rj45Thompson">GitHub</a></p>
+</div>
+
+<footer>Written for CD PROJEKT RED's Senior and Expert Gameplay Programmer &ndash; AI postings, Vancouver, Cyberpunk 2. Every link on this page runs in the browser with nothing installed.</footer>
+</div></body></html>
