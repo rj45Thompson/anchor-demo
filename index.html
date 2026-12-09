@@ -30,7 +30,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","gga","tidewall","shatterbelt","breakout","bpgames",
+  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -402,6 +402,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="#houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">House of Cars 3D lot</span></a></li>
           <li class="leaf"><a class="row" href="#tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="#shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
+          <li class="leaf"><a class="row" href="#voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Void Titan Duel</span></a></li>
           <li class="leaf"><a class="row" href="#breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Breakout</span></a></li>
           <li class="leaf"><a class="row" href="#bpgames"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Blueprint games</span></a></li>
         </ul></li>
@@ -763,6 +764,17 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Every hit splits a rock one size down, hunters aim better as your score climbs, and a game replays exactly from its seed and its inputs. The page shows the class diagram, read from the code, and the tests that hold it.</p>
         <ul class="tags"><li>three.js</li><li>Game architecture</li><li>Tested in Node</li></ul>
         <p class="links"><a class="go" href="shatterbelt/">Play Shatterbelt</a><a href="shatterbelt/#built">How it is built</a></p>
+      </div>
+    </article>
+    <article id="voidtitan" class="card" data-node="Void Titan Duel">
+      <a class="shot" href="void-titan/" tabindex="-1" aria-hidden="true"><img src="thumbs/void-titan.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
+        <h3><a href="void-titan/">Void Titan Duel</a></h3>
+        <p class="line">Two stick figure gods, one screen, one giant. Red punches with dark lightning, yellow swings a katana.</p>
+        <p class="more">Chain three hits for a finisher, but it overheats you. The Titan calls small copies of itself. Keyboard, gamepads, or a D-pad and buttons on a phone held sideways. Drawn through WebGPU where the browser has it.</p>
+        <ul class="tags"><li>WebGPU</li><li>Canvas 2D</li><li>Touch controls</li></ul>
+        <p class="links"><a class="go" href="void-titan/">Play Void Titan Duel</a></p>
       </div>
     </article>
     <article id="breakout" class="card" data-node="Résumé Breakout">
