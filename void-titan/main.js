@@ -71,40 +71,27 @@ function startLocal(picks,cpus){app.S=newState();app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+ROSTER[ch].n})}
  app.S.fx.push(['w','VOID COLOSSUS','rises from the floor'],['s','roar']);buildControls();show(null);goFull()}
-const hostHandlers={
- onJoin(peerId,m){const S=app.S;if(!S||S.heroes.length>=MAX_HEROES)return null;const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));const h=addHero(S,{owner:peerId,ch});return h?h.id:null},
- onInput(id,m){app.remoteIn[id]={l:!!m.s.l,r:!!m.s.r,a:!!m.s.a,pc:m.c||{}}},
- onPick(id,ch,peerId){const S=app.S,h=S&&S.heroes.find(x=>x.id===id);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}return id},
- onLeave(id){if(app.S)removeHero(app.S,id);delete app.remoteIn[id]}};
-async function startHost(roomId,ch,pub){status('Opening the room…');
- try{app.link=await net.host(roomId,hostHandlers)}catch(e){status(String(e.type||e.message).includes('unavailable-id')?'That room code is taken, try again':'Could not reach the online service: '+(e.message||e.type));return false}
- becomeHost(app.link,ch,pub);return true}
-function becomeHost(link,ch,pub){app.link=link;app.role='host';app.S=newState();const h=addHero(app.S,{owner:'me',ch});app.local=[{slot:0,heroId:h.id,ch}];app.myIds=[h.id];
- app.S.fx.push(['w','VOID COLOSSUS','rises from the floor'],['s','roar']);
- $('#room').hidden=false;$('#roomCode').textContent=pub?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=pub;
- if(!pub)history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
-
-/* ---------------- guest ---------------- */
+/* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
  onSnap(m){const prev=app.snap;app.snap=m.s;for(const ev of m.fx||[])view.play(ev);
   if(m.s.ph==='end'&&(!prev||prev.ph!=='end'))showEnd(m.s);if(m.s.ph==='play'&&prev&&prev.ph==='end'&&!$('#end').hidden)show(null)},
- onBye(why){toMenu(why==='Host left'?'The host left the fight.':why)},
+ onBye(why){toMenu(why)},
  onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id}};
-async function startGuest(roomId,ch){status('Joining room '+roomId+'…');
- try{const link=await net.join(roomId,{name:ROSTER[ch].n,ch},guestHandlers);becomeGuest(link,ch);return true}
+async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
+ try{const link=await net.join(roomId,{ch,create},guestHandlers);becomeGuest(link,ch);return true}
  catch(e){status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
 function becomeGuest(link,ch){app.link=link;app.role='guest';app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
- $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');buildControls();show(null);goFull();status('')}
+ $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
 
 /* ---------------- menu buttons ---------------- */
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},(c1+1)%ROSTER.length));
-$('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';if(!await startHost(net.code4(),ch,false))show('#title')});
+$('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
 $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(c,ch)})};
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='quick';
- try{const r=await net.quickPlay({name:ROSTER[ch].n,ch},guestHandlers,hostHandlers,status);if(r.role==='host')becomeHost(r.link,ch,true);else becomeGuest(r.link,ch)}catch(e){status(e.message)}});
+ try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){status(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
-$('#bAgain').onclick=()=>{if(app.role==='guest')return;restart(app.S);app.myIds=app.local.map(p=>p.heroId);app.S.fx.push(['w','ROUND TWO','the Colossus rises again'],['s','roar']);show(null)};
+$('#bAgain').onclick=()=>{if(app.role==='guest'){app.link.again();return}restart(app.S);app.myIds=app.local.map(p=>p.heroId);app.S.fx.push(['w','ROUND TWO','the Colossus rises again'],['s','roar']);show(null)};
 $('#bChange').onclick=()=>pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}
  buildControls();show(app.role==='guest'&&app.snap&&app.snap.ph==='play'?null:(app.S&&app.S.phase==='play'?null:'#end'))},app.local[0]&&app.local[0].ch);
@@ -113,7 +100,7 @@ function togglePause(){if(app.role!=='local'||!app.S||app.S.phase!=='play')retur
 $('#pause').onclick=togglePause;
 function showEnd(s){$('#endT').textContent=s.win?'VICTORY':'DEFEATED';const n=s.h.length,b=s.b;
  $('#endS').textContent=s.win?`The Void Colossus fell in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s with ${n} hero${n>1?'es':''}.`:`Everyone is down. The Colossus had ${Math.ceil(b.hp/b.max*100)}% left.`;
- $('#bAgain').hidden=app.role==='guest';$('#bAgain').textContent='FIGHT AGAIN';if(app.role==='guest')$('#endS').textContent+=' Waiting for the host to start the next fight.';show('#end')}
+ $('#bAgain').textContent='FIGHT AGAIN';if(app.role==='guest')$('#endS').textContent+=' Anyone can start the next fight.';show('#end')}
 // invite links: ?room=CODE opens straight into the hero picker for that room
 const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
@@ -138,15 +125,15 @@ const DT=1/60;let lastSim=performance.now(),last=performance.now();app.fxLocal=[
 function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/1000);lastSim=now;pollPads();
  if(app.role==='guest'){const me=slots[0];app.sendT-=dt;const msg={t:'in',s:{l:!!me.held.l,r:!!me.held.r,a:!!me.held.a},c:{...me.pc}};const key=JSON.stringify(msg);
   if(key!==app.lastSent||app.sendT<=0){app.link.input(msg);app.lastSent=key;app.sendT=.1}return}
- if(app.role!=='local'&&app.role!=='host')return;const S=app.S;
+ if(app.role!=='local')return;const S=app.S;
  if(!app.paused){app.acc+=dt;let n=0;while(app.acc>=DT&&n<15){app.acc-=DT;n++;
   const inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});
   for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];
   for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);
   const was=S.phase;step(S,DT,inputs);if(was==='play'&&S.phase==='end')setTimeout(()=>showEnd(snapshot(S)),50)}
   if(app.acc>DT*15)app.acc=0}
- if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);if(app.role==='host')app.fxOut.push(...S.fx);S.fx.length=0}
- if(app.role==='host'){app.sendT-=dt;if(app.sendT<=0){app.sendT=.05;app.link.send({t:'snap',s:snapshot(S),fx:app.fxOut.slice(-120)});app.fxOut=[]}}}
+ if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
+ }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();
  if(app.role==='menu'){view.titleSpin(dt);return}
