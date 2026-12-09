@@ -480,6 +480,8 @@ async function initGPU(){try{if(!navigator.gpu)return;var ad=await navigator.gpu
  var tex=dev.createTexture({size:[1280,720],format:'rgba8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
  var smp=dev.createSampler({magFilter:'linear',minFilter:'linear',addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'});
  var ub=dev.createBuffer({size:16,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});var uf=new Float32Array([1280,720,0,0]);
+ var bad=function(m){console.error('WebGPU: '+m);gpu=null;document.querySelector('.arena').classList.remove('gpu');document.getElementById('rend').textContent='Canvas 2D'};
+ dev.addEventListener('uncapturederror',function(e){bad(e.error&&e.error.message)});
  var mod=dev.createShaderModule({code:WGSL});
  var pipe=dev.createRenderPipeline({layout:'auto',vertex:{module:mod,entryPoint:'vs'},fragment:{module:mod,entryPoint:'fs',targets:[{format:fmt}]},primitive:{topology:'triangle-list'}});
  var bg=dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:smp},{binding:1,resource:tex.createView()},{binding:2,resource:{buffer:ub}}]});
