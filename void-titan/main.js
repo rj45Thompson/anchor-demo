@@ -8,7 +8,7 @@ import {createSelect3d} from './select3d.js';
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
-import {createLobby} from './lobby.js';
+import {createLobby,recordKill} from './lobby.js';
 import {readProfile,addXp,fightXp,titleFor,xpToNext} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 
 const $=s=>document.querySelector(s);
@@ -159,6 +159,7 @@ function showLevel(){const p=loadProfile(),el=$('#tLevel');if(!el)return;el.text
 function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p)return app.xpLine='';
  const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
  localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();
+ if(s.win&&s.el>0)try{recordKill(localStorage,def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e)}
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
