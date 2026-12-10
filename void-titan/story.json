@@ -1,0 +1,235 @@
+{
+  "title": "Boss Bitches 4",
+  "premise": "Long ago the Void started growing bosses the way a damp basement grows mould, and every few years a hero union gets sent out onto a narrow walkway over nothing to bleed on them until they stop. This is the fourth time. Nobody remembers what happened in the first three, only that there was a lot of blood, a lot of merchandise and a cliffhanger that was never resolved. Every sequel promises to be the final one, and every sequel ends with a bigger boss and a smaller budget for healing potions. The last of them is the Void Colossus, a skyscraper-sized creditor who is owed one entire universe and has come to collect in person. The running joke is that nobody has ever asked what the bosses actually want, because the walkway has no room for a conversation and the hero contract has no clause for one.",
+  "heroes": {
+    "Storm": {
+      "tagline": "Thunder fists, zero indoor voice",
+      "backstory": "Storm trained for twenty years in a mountain monastery until a lightning bolt hit him and he decided the sky owed him a career. He now fights with his fists and a tendency to apologise to the clouds after every hit. His hair has not lain flat since the incident.",
+      "teamHook": "His shock makes the boss take 20% more from everyone, so he is the one all the damage dealers stand behind."
+    },
+    "Blade": {
+      "tagline": "Cloaked knight, crescent moon, bad knees",
+      "backstory": "Blade was a royal bodyguard until the royal in question turned out to be a very large sentient pudding. He took the cloak, the sword and the severance pay and went freelance. He still cuts things in half and then says it was the cloak.",
+      "teamHook": "Sun Shield covers every ally standing close, so the squishy ones queue up behind him like ducklings."
+    },
+    "Frost": {
+      "tagline": "Ice mage, cold hands, colder takes",
+      "backstory": "Frost froze her own homework in school and has been chilling things ever since. She once put a dragon in a block of ice and charged it rent for the freezer space. Her enemies describe her as calm, which is what they say right before they shatter.",
+      "teamHook": "Her freeze gives everyone free hits, and when Ember adds fire to a chilled boss it shatters like a dropped plate."
+    },
+    "Ember": {
+      "tagline": "Fire sorceress, fireproof opinions",
+      "backstory": "Ember was banned from three taverns, two libraries and one volcano for setting things alight and calling it ambience. She cooks every meal with her bare hands and the results are either perfect or charcoal. Smoke follows her like a very loyal, very annoying pet.",
+      "teamHook": "Her fire on a chilled boss shatters it and on a shocked one overloads it, so she sits between Frost and Storm and waits for her cue."
+    },
+    "Aegis": {
+      "tagline": "White sun knight, human traffic cone",
+      "backstory": "Aegis joined the guard because the job description said 'stands in front of things'. Nobody mentioned the things were the size of cathedrals and angry. He has been hit by a lot of lasers, and his shield has seen more action than most marriages.",
+      "teamHook": "Taunt drags every laser onto him at half damage, which lets the healers and the glass cannons breathe."
+    },
+    "Lumen": {
+      "tagline": "Staff of embers, bedside manner of gold",
+      "backstory": "Lumen is a luminarch, which is a priest with a better lighting budget. Her glowing staff has stitched more heroes back together than anyone could count, usually while they were holding their own entrails. She keeps a tally of how many people owe her their lives and sends no invoice.",
+      "teamHook": "Every shot heals the weakest ally, and Revive Pulse is the reason Rage is allowed to keep making bad decisions."
+    },
+    "Volt": {
+      "tagline": "Hooded blur with cyan daggers",
+      "backstory": "Volt was an assassin until the guild lost his paperwork and he became a freelancer by accident. His glowing cyan daggers are very impractical for stealth and he has made peace with that. He appears behind you, apologises for the stabbing and is gone again.",
+      "teamHook": "Chain Lightning grows with every effect the team has put on the boss, so he is the finisher for Frost, Ember and Brew."
+    },
+    "Titan": {
+      "tagline": "Short dwarf, tall hammer, taller grudge",
+      "backstory": "Titan is an armoured dwarf who has been told he is too small to fight giants for his entire life, which is why he picked giants. His hammer is bigger than his house and he built the house too. He leaps into battle roaring about ale and lands exactly where the ground is weakest.",
+      "teamHook": "Earth Wall stops lasers and shockwaves for everyone behind it, so Hawk and Rivet take their shots from his shadow."
+    },
+    "Shade": {
+      "tagline": "Purple robe, scythe, suspicious smile",
+      "backstory": "Shade used to run a travelling shop with a lot of 'no refunds' signs and a scythe behind the counter. After one refund request too many, the shop became a dark art. He now sells the boss a very small death in instalments.",
+      "teamHook": "Curse makes the boss hit the whole team 35% softer, which makes him a quiet second tank for anyone who forgot to bring one."
+    },
+    "Hawk": {
+      "tagline": "Elf archer, never misses, never shuts up",
+      "backstory": "Hawk is an elven archer who counts every arrow aloud and will tell you the number twice. She once pinned a hat to a tree from three valleys away and has been insufferable about it ever since. She is also the first to notice when you are about to die and the last to help.",
+      "teamHook": "Mark makes the next six hits from anyone count double, so she is best friends with whoever hits fastest, usually Zen or Volt."
+    },
+    "Echo": {
+      "tagline": "Bard whose chorus has a body count",
+      "backstory": "Echo was a medieval bard whose songs were so bad they became a weapon, and the guild gave him a medal and a restraining order. His lute has been smashed on twelve skulls and re-strung twelve times. He sings every battle as if it were an opera and the boss were a very reluctant audience.",
+      "teamHook": "Anthem lifts the team's damage by 30% and Encore hurries every ally's cooldowns, so he makes a good party-planner for a massacre.",
+      "unlockLine": "Echo joins once the Void Colossus falls. He has been writing the victory song for eleven months."
+    },
+    "Rivet": {
+      "tagline": "Steam engineer, enormous gun, no ceiling",
+      "backstory": "Rivet is a steampunk engineer who solves every problem with either a spanner or a larger gun, and the spanner is in the shop. Her steam rifle weighs more than she does and has its own name. Her workshop has burned down four times, which she describes as testing.",
+      "teamHook": "Turret keeps shooting while she dodges, and Orbital Strike is the biggest single hit in the game, so everyone buys her time."
+    },
+    "Zen": {
+      "tagline": "Shaolin monk, inner peace, outer flurry",
+      "backstory": "Zen is a Shaolin monk who meditated for forty years and reached enlightenment, then reached a boss and reached for his fists. He heals wounds with his palms and punches the same bruises back into the boss. He insists he is non-violent and cannot explain the blood on his robe.",
+      "teamHook": "Chi Transfer patches the weakest ally and revives them from the floor, which keeps the front line honest."
+    },
+    "Thorn": {
+      "tagline": "Forest druid, smells of moss, roots for you",
+      "backstory": "Thorn is a forest druid who talks to trees and is slightly alarmed by how often they answer. She keeps a small garden growing from the pockets of her cloak, which is fine until it flowers. Her Ancient Treant is a giant tree she summons, and it hates being summoned.",
+      "teamHook": "Vine Root slows every boss attack, and Regrowth keeps the whole team ticking up while everyone else is dodging."
+    },
+    "Tempo": {
+      "tagline": "Clockwork god, perpetually five minutes late",
+      "backstory": "Tempo is a clockwork time god built by a committee that never agreed on a date. He has seen the end of the fight three times and will not tell you how it goes. His clocks run backwards on Tuesdays and nobody is sure why.",
+      "teamHook": "Rewind undoes an ally's last three seconds of damage, and Time Stop freezes the boss and its lasers mid-air.",
+      "unlockLine": "Tempo arrives once the Void Colossus falls. He says he was already here, last week."
+    },
+    "Star": {
+      "tagline": "Astral sorcerer who talks to the dark",
+      "backstory": "Star is an astral sorcerer who claims to have been a star in a previous life, then a comet, then an intern. He floats an inch above the ground because he cannot be bothered to walk. When the Void looks into him, he looks back and asks it to move.",
+      "teamHook": "Gravity Lift floats the whole team over shockwaves and sweeps, and Supernova makes every effect on the boss last longer.",
+      "unlockLine": "Star shows up once the Void Colossus falls. The Void sent him, with apologies."
+    },
+    "Kage": {
+      "tagline": "Dark armour, no sound, tiny sense of humour",
+      "backstory": "Kage was trained by a clan of assassins who all wore the same mask, so no one is sure which of them taught her. She vanishes in a puff of smoke and reappears with your wallet and a fresh cut. She has never lost a staring contest and refuses to admit blinking.",
+      "teamHook": "Smoke Bomb makes every ally near her vanish for two seconds, a free panic button for the whole squad.",
+      "unlockLine": "Kage joins once the Void Colossus falls. She was in the room the whole time."
+    },
+    "Valor": {
+      "tagline": "Paladin of the sixth best order",
+      "backstory": "Valor is a paladin from an order that ranks itself on a leaderboard and has stopped telling him where he is. He heals with righteous strikes and speeches. He is genuinely good, which makes him the most annoying person on the walkway.",
+      "teamHook": "Guardian Link takes half of the weakest ally's damage, and Judgment grows with every ally still standing.",
+      "unlockLine": "Valor joins once the Void Colossus falls. He volunteers loudly and has already written the speech."
+    },
+    "Brew": {
+      "tagline": "Alchemist, emerald goggles, questionable flasks",
+      "backstory": "Brew is an alchemist whose lab was shut down by three separate governments and one very upset swamp. She hurls flasks of acid that eat through armour and occasionally her own sleeves. She has never once said what is in the green one.",
+      "teamHook": "Each corrode stack makes the boss take 5% more from everyone, so Brew is the person Volt and Rivet buy a drink for."
+    },
+    "Rage": {
+      "tagline": "Bald viking, one axe, zero patience",
+      "backstory": "Rage is a bald viking berserker whose therapist retired after the first session. He has an axe, a beard in a shape that frightens children and a very short fuse. Every battle ends with him covered in somebody else's blood, usually the boss's, sometimes not.",
+      "teamHook": "Blood Rush trades his HP for damage, so he and Lumen are a deal: she keeps him alive, he keeps hitting.",
+      "unlockLine": "Rage joins once the Void Colossus falls. He is angry that it took you this long."
+    },
+    "Doodle": {
+      "tagline": "A stickman who refuses to be drawn properly",
+      "backstory": "Doodle is a stickman who escaped from the margin of a boring spreadsheet and has been flipping ever since. He has no face, no backstory and no budget, which makes him the most relatable hero on the walkway. His kicks still hurt very real bosses.",
+      "teamHook": "Tag Team pulls every ally's specials closer, so he is the hype man for everyone with a big move waiting."
+    },
+    "Sketch": {
+      "tagline": "Stickman with an eraser and a grudge",
+      "backstory": "Sketch is a stickman who found a magic pencil and used it to draw walls. Now he draws walls for a living, which is more than anyone expected. When a boss attack arrives, he erases it and draws a very rude picture in its place.",
+      "teamHook": "Erase wipes every boss shot off the screen, and Redraw brings the whole fallen team back at 40%."
+    }
+  },
+  "bosses": {
+    "champion": {
+      "title": "The Opening Act",
+      "backstory": "The Cosmic Champion has been the first boss of every sequel since the first one, and it has started to resent that. It wears a golden mace, a sunset and the weary expression of someone who has been told this is a tutorial. It would love to be a final boss one day.",
+      "intro": [
+        "Welcome to the tutorial. I am the tutorial.",
+        "I have been the first boss four times. Not this time.",
+        "The sunset is on the house. The funeral is extra."
+      ],
+      "phaseLine": "Fine! The tutorial gloves come off!",
+      "defeatLine": "Called it. The first boss again. I want a raise.",
+      "winLine": "Wow. You lost to the tutorial. Please sit down."
+    },
+    "knight": {
+      "title": "The Shiny Sequel Boss",
+      "backstory": "The Celestial Knight is a shield and a lance with a person attached, a boss who was added in the second game to make the second game feel bigger. He lives in a starlit citadel and reflects everything, shots and criticism alike. He has never forgiven anyone who called him a re-skin.",
+      "intro": [
+        "Halt, heroes. This citadel is a no-fun zone.",
+        "I reflect lasers. I also reflect on my choices. Mostly lasers.",
+        "Behold my lance. It cost more than your whole party."
+      ],
+      "phaseLine": "My shield is not a toy. It is a feeling.",
+      "defeatLine": "Reflect on this. I shall not. I am dead.",
+      "winLine": "Another party bounced off my shield. Next."
+    },
+    "seraph": {
+      "title": "Heaven's Overpaid Bouncer",
+      "backstory": "The Gilded Seraph guards Heaven's Gate and takes tips in gold leaf. He has too many wings, too many halos and exactly one opinion about your invitation. His feathers fall out when he is angry and cut like razors.",
+      "intro": [
+        "You are not on the list. No one is on the list.",
+        "Welcome to Heaven's Gate. Please leave in a hurry.",
+        "My feathers are gold. My patience is not."
+      ],
+      "phaseLine": "You have angered the staff. Feathers out!",
+      "defeatLine": "A tip would have been nice. I accept blood.",
+      "winLine": "Denied entry. Please take your corpses with you."
+    },
+    "sovereign": {
+      "title": "The Dark Throne of Gaslighting",
+      "backstory": "The Void Sovereign sits on a throne of nothing and insists it is a very important nothing. He makes clones of himself because he cannot find an audience, and bends gravity because he cannot find a hobby. He has never won an argument, only filled the room until it stopped.",
+      "intro": [
+        "Kneel. Or float. Gravity is optional here.",
+        "I sit on a throne of nothing. It is very exclusive.",
+        "Every clone of me agrees. That is the point."
+      ],
+      "phaseLine": "I have more of me. Come meet the rest.",
+      "defeatLine": "The throne was a loan. It goes back to the Void.",
+      "winLine": "The void remembers your names. It will misspell them."
+    },
+    "vharaxis": {
+      "title": "The Edgy Fan Favourite",
+      "backstory": "Vharaxis the World Eater is the boss everyone put on a poster, an enormous collection of teeth that ate a world and considered it a starter. He is fast, he is loud and he has a very long name he says every time. He heals by devouring, so please stop standing there.",
+      "intro": [
+        "I am Vharaxis the World Eater. Yes, all of it.",
+        "This world was a snack. You look like dessert.",
+        "The Dying World is my restaurant. Heroes are the special."
+      ],
+      "phaseLine": "Now I am hungry. Before was a warm-up.",
+      "defeatLine": "I ate a world. You ate me. Fair trade.",
+      "winLine": "Delicious. Please send the next party, medium rare."
+    },
+    "colossus": {
+      "title": "The Fourth Game's Final Invoice",
+      "backstory": "The Void Colossus is a skyscraper-sized creditor from the edge of the universe, and it is here for the money. It has been waiting at the Event Horizon through three sequels for the heroes to finish the opening acts. Behind its eyes there is only a spreadsheet and a very sharp pen.",
+      "intro": [
+        "I am the Void Colossus. I am owed one universe.",
+        "You took your time. I billed you for the wait.",
+        "Fourth game, final boss, same invoice. Pay up."
+      ],
+      "phaseLine": "Overdue! The late fees are now stars!",
+      "defeatLine": "Paid in full. Bleeding is a form of payment.",
+      "winLine": "Payment received. The universe is mine. Again."
+    }
+  },
+  "loadingTips": [
+    "Fire on a chilled boss shatters it for 150. Ask Frost and Ember to hold hands.",
+    "Aegis's Taunt pulls every laser onto him. Stand behind him and dodge the rest.",
+    "Hawk's Mark doubles the next six hits from anyone. Hit fast right after it.",
+    "Sketch's Erase wipes every boss shot off the screen. Save it for Starfall.",
+    "Storm's Sky Bolt cancels a charging laser. The boss gets very rude about it.",
+    "Brew's corrode stacks make the boss take more from everyone. Stack, then burst.",
+    "Titan's Earth Wall blocks shockwaves and lasers for everyone behind it.",
+    "Lumen's Revive Pulse brings back everyone near her. Dying is not a strategy.",
+    "Tempo's Time Stop freezes the boss and its lasers mid-air. Use it on the big one.",
+    "Star's Gravity Lift floats the team over shockwaves. Jump is for the unprepared.",
+    "Zen's Chi Transfer revives a downed ally. Pick them up before the next sweep.",
+    "Frost's Nova freezes the boss. Free hits are a love language.",
+    "Heroes take turns being the tank. This is called 'a team'. Nobody enjoys it.",
+    "This is Boss Bitches 4. The first three were also on a walkway. Same walkway.",
+    "Health potions are a subscription. Cancelling means dying slowly and with feeling.",
+    "The boss is not angry. The boss is just doing its job. So are you. Aim for the eyes.",
+    "Blood is a feature. If it is dull, bump the setting to Extra.",
+    "The Void Colossus is owed an entire universe. You are the late payment.",
+    "Every sequel promises the final boss. The fifth game has promised a bigger one.",
+    "Doodle has no face, no backstory and no budget. He still lands the kick."
+  ],
+  "ui": {
+    "titleSubtitle": "The fourth time. The last time. Probably.",
+    "quickPlay": "Quick Play: Find Me Some Bleeding",
+    "createRoom": "Create Room",
+    "join": "Join the Slaughter",
+    "solo": "Solo (Brave or Lonely)",
+    "couch": "Couch Co-op (Sharing Blood)",
+    "victory": "VICTORY! The Floor Is Sticky",
+    "defeat": "DEFEAT! You Were Delicious",
+    "newRun": "New Run",
+    "chooseNextBoss": "Choose Next Boss",
+    "blood": {
+      "off": "Off (Boring)",
+      "normal": "Normal (Messy)",
+      "extra": "Extra (Please Mop)"
+    }
+  }
+}
