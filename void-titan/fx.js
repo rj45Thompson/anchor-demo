@@ -208,7 +208,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
  function stepRun(R, dt) {R.t += dt;let live = false;
   for (const S of R.steps) {const s = S.s;if (S.done) continue;live = true;if (R.t < s.t) continue;
    if (!S.on) {S.on = true;S.P = R.A(s.at, s.k);S.Q = s.to ? R.A(s.to, s.k) : null;startStep(S)}
-   S.t += dt;tickStep(S, R, dt)}
+   S.t += dt;if (!S.done) tickStep(S, R, dt)}
   return live}
  function sp(id, p, s) {return inst(id, p.x, p.y, p.z, {scale: s || 1})}
  function startStep(S) {const s = S.s, P = S.P;S.objs = [];
