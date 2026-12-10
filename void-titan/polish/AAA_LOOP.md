@@ -80,6 +80,30 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 - HELPERS section in AAA_BACKLOG.md: items listed under HELPERS are being built by a helper agent on its own branch - the loop does NOT take them;
   the session that started the helper merges its branch.
 
+## Game-dev specialization (RJ 12-10, learned from his asks today) - how a tick thinks about this game
+- FEEL FIRST: the player's verbs are light / medium / heavy (startup, active, recovery in attackData), a 0.15 s input buffer, target
+  combos on contact, hit-stop from the sim's hold values, impact scaled by weight, your own hero drawn without smoothing lag. A change
+  that touches combat is checked against these: frame data stays ordered (sim.lmh.test), the buffer and cancels still prove, hits still hold.
+- TEAMWORK IS THE POINT: new mechanics should give two players a reason to act together (DUO STRIKE, JUGGLE, TEAM REVIVE, guard breaks,
+  minion roles). Count team moves (S.team) so progression and the HUD can reward them.
+- GENRE, NEVER COPY: take mechanics from fighting games, brawlers and platform fighters (Street Fighter feel, side-scroller minions,
+  Smash-style platforms, walkable lobbies, RTS-style custom games) - never their names, characters, levels, art, sounds or UI look.
+- PRIOR ART FOR LOOKS: before a new visual system (blood, liquids, lens effects, hit sparks, lighting) find published techniques
+  (papers, GDC/SIGGRAPH talks) and write the source and the one idea taken (see BLOOD_PRIOR_ART.md). Assets: RJ's own packs, Sonniss,
+  Meshy (credits pre-approved), CC0 with the licence recorded.
+- VOICES MATCH BODIES: a hero's voice gender comes from story.json pronouns (voices.test cross-checks); never guess from a name.
+- PERFORMANCE BY THE REQUIREMENT TREE: never "rewrite it in a faster language" on instinct. Take the requirement (R9.2), go UP the chain
+  (why: target fps on which device) and DOWN it (every pass and object group measured: draw calls and ms), list EVERY solution per node
+  with ms saved, hours and risk, and take the best ms-per-hour path (OPTIMIZATION_TREE.md). Measured facts so far: the frame is CPU-bound
+  on draw submission (~60%); game JS ~11%; three.js WebGPU was 2x slower; WASM beat flat-array JS by only ~0.05 ms. Language is the last lever.
+- PARALLEL BY FILE AREA: items that touch different files go to Sonnet helpers at once (one worktree and branch each, HELPERS section);
+  items in the same area (e.g. two sim.js combat changes) go one after another. A helper brief always names: the items (quoted from the
+  list), the files, the code_index commands, the gates, "commit on your branch, do not merge/push/deploy", and what proof to report.
+- MERGING HELPERS: merge one branch at a time into polish; resolve by combining both sides; run lint.test (inline-comment slips),
+  sim/fx/story tests, sfx_check, check.py, menu_flow (+ --online when sim/server changed, + --lobby when the lobby changed) and look at
+  their frames before shipping; redeploy the room server when sim.js or server/ changed.
+- ONLINE STAYS IN STEP: sim.js runs on the room server; any sim change ships with a server deploy, and view-only effects stay view-only.
+
 ## Standing knowledge (read before building; each was paid for)
 - Shader compiles: view.js gatedRender/prewarm. New materials appear through markDirty; never toggle a light's visibility or
   castShadow mid-game (changes program keys -> a freeze). Transparent DoubleSide materials need forceSinglePass.
