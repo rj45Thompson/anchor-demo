@@ -35,6 +35,14 @@
    "why": "RJ 12-09: 'better and cooler camera effects'"
   },
   {
+   "id": "blood",
+   "pri": 97,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF17 cartoon blood: sprays from each impact point scaled by damage, bursts on supers, splats that accumulate on the walkway and the boss and fade, hero hit/down splatter and a ragdoll smear; a Blood on/off/extra option (default on)",
+   "why": "RJ 12-09: 'add a lot of blood. It's a bit of a satire'"
+  },
+  {
    "id": "godrays",
    "pri": 96,
    "status": "open",
@@ -113,6 +121,14 @@
    "kind": "feature",
    "title": "UC-SBF15 hero select as a 3D carousel: reuse the ring carousel from anchor-demo/jukebox/js/menu3d.js and House of Cars' selection screen (houseofcars/app.js, camera_rig.js) - RJ's own projects. Selected hero on a lit pedestal playing its idle, neighbours angled and dim, swipe/arrows/gamepad, info card with role, specials, backstory; locked heroes as silhouettes with the unlock hint",
    "why": "RJ 12-09: 'copy the House of Cars cool menus ... 3d carousel for selecting players'"
+  },
+  {
+   "id": "satire-tone",
+   "pri": 92,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF17 tone: story.json, boss intro lines, item and talent names written as over-the-top satire of boss-raid games (original jokes, no real people)",
+   "why": "RJ 12-09: renamed 'Boss Bitches 4', 'a bit of a satire'"
   },
   {
    "id": "carousel-bosses",
