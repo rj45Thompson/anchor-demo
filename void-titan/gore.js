@@ -1,0 +1,561 @@
+// UC-SBF17 / UC-SBF18: the satire's blood. Over-the-top cartoon blood and destructible heroes, all in the view (no sim rule changes,
+// nothing here travels over the network; a guest draws the same blood from the same fx events).
+//
+//   Blood setting   Off / Normal / Extra, default EXTRA. Stored by menus.js under localStorage 'sbf_settings' {blood}; this file reads that
+//                   same key at start and listens for the 'sbf-settings' event it dispatches. setBlood() writes the same record.
+//   Spray           every hero hit on the boss and every boss hit on a hero (read from the fx events 'tx': a number in the hit's colour)
+//                   throws droplets and streaks scaled by the damage; big hits, crits and supers burst. One instanced mesh, capped.
+//   Splats          droplets that land on the walkway leave a splat (instanced decal quads, 20 s, capped); hits on the boss leave a decal
+//                   on its surface (ray from the camera through the hit, parented to the boss pivot); every ~8 % of boss health lost
+//                   leaves a wound decal that stays. Wound mask: a noise mask in the material shader, driven by (1 - hp), darkens the
+//                   hero (and the boss) with dried blood.
+//   Dismemberment   model heroes: a big hit (or going down) can take an arm, a leg or the head. The bone chain collapses (scale ~0 at the
+//                   joint, re-applied after the animation mixer every frame), a red stump cap sits on the joint, and a COPY of the model
+//                   (SkeletonUtils.clone, pose frozen) with the chain re-parented and every other bone collapsed tumbles as a rigid body
+//                   onto the walkway. Stumps spurt, then drip, then pool. Limbs grow back with a pop on revive or at the next fight.
+//   Stickmen        Doodle and Sketch burst into their own drawn pieces (the cylinders, the head, the weapon) with ink and blood.
+import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const SET_KEY = 'sbf_settings';              // menus.js owns this record
+export const BLOOD_MODES = ['off', 'normal', 'extra'];
+export const BLOOD_DEFAULT = 'extra';
+let mode = BLOOD_DEFAULT;
+export const getBlood = () => mode;
+function readStored() {
+  try { const j = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); return j && BLOOD_MODES.includes(j.blood) ? j.blood : BLOOD_DEFAULT; }
+  catch (e) { console.error('gore: settings record unreadable, using the default', e); return BLOOD_DEFAULT; }
+}
+mode = readStored();
+// the settings screen calls this (or dispatches 'sbf-settings'); both land in the same place
+export function setBlood(m) {
+  if (!BLOOD_MODES.includes(m)) throw new Error('unknown blood setting ' + m);
+  let rec = {};
+  try { rec = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { console.error('gore: settings record unreadable, rewriting it', e); }
+  rec.blood = m;
+  try { localStorage.setItem(SET_KEY, JSON.stringify(rec)); } catch (e) { console.error('gore: could not save the blood setting', e); }
+  mode = m;
+  dispatchEvent(new CustomEvent('sbf-settings', {detail: rec}));
+}
+addEventListener('sbf-settings', (e) => { const b = e.detail && e.detail.blood; if (BLOOD_MODES.includes(b)) mode = b; });
+
+const UP = new THREE.Vector3(0, 1, 0), ZP = new THREE.Vector3(0, 0, 1);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(),
+  _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _col = new THREE.Color(), _e = new THREE.Euler();
+const CAPGEO = new THREE.SphereGeometry(1, 10, 8), CAPMAT = new THREE.MeshBasicMaterial({color: '#b3101c'}), own = (m) => { m.userData.goreOwn = 1; return m; };
+const R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DECK = {x: 12.5, z0: -4.5, z1: 3.5}, G = 20;
+const REDS = ['#e11d2a', '#c1121f', '#ff3b4a', '#9b0f1a', '#d90429'].map((c) => new THREE.Color(c));
+const DARK = new THREE.Color('#5e0a12'), INK = new THREE.Color('#0b1024');   // ink for the stickmen
+
+/* ---------- the blood-soaked mask (a material patch): dried blood where a noise field is above a threshold that falls as the wound grows ---------- */
+const WOUND = new WeakMap();   // material -> its uniforms (a cloned material must not inherit them, so not userData)
+function patchWound(m, height) {
+  if (WOUND.has(m)) return WOUND.get(m);
+  const u = {w: {value: 0}, h: {value: height || 1}};
+  WOUND.set(m, u);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uGoreW = u.w; sh.uniforms.uGoreH = u.h;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGoreP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGoreP=transformed;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGoreP;uniform float uGoreW;uniform float uGoreH;
+float gHash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float gNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(gHash(i),gHash(i+vec3(1,0,0)),f.x),mix(gHash(i+vec3(0,1,0)),gHash(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(gHash(i+vec3(0,0,1)),gHash(i+vec3(1,0,1)),f.x),mix(gHash(i+vec3(0,1,1)),gHash(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float gm=0.;if(uGoreW>.001){vec3 gp=vGoreP/uGoreH*6.;float n=gNoise(gp)*.65+gNoise(gp*2.7)*.35;float t=1.-uGoreW*1.05;gm=smoothstep(t,t+.12,n);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.0,.015),gm*.88);}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-gm*.75;');
+  };
+  m.customProgramCacheKey = () => 'sbf-gore-1';
+  m.needsUpdate = true;
+  return u;
+}
+function meshHeight(root) {
+  let h = 0;
+  root.traverse((n) => { if (n.isMesh && n.geometry) { if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); h = Math.max(h, n.geometry.boundingBox.getSize(_a).y); } });
+  return h || 1;
+}
+
+/* ---------- the splat atlas: 8 cartoon tiles (4 round, 2 streaks, 1 drip, 1 droplet cluster) drawn once ---------- */
+function makeAtlas() {
+  const T = 128, cv = document.createElement('canvas');
+  cv.width = T * 4; cv.height = T * 2;
+  const g = cv.getContext('2d');
+  const blob = (cx, cy, r, wob, stretch = 1, ang = 0) => {
+    g.save(); g.translate(cx, cy); g.rotate(ang); g.beginPath();
+    const N = 16, ph = Math.random() * 6;
+    for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, rr = r * (1 + wob * Math.sin(a * 3 + ph) * .45 + (Math.random() - .5) * wob * .5);
+      const x = Math.cos(a) * rr * stretch, y = Math.sin(a) * rr; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath(); g.fillStyle = '#c1121f'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#6b0a14'; g.stroke();
+    g.beginPath(); g.ellipse(-r * .3 * stretch, -r * .35, r * .22 * stretch, r * .12, -.5, 0, 7); g.fillStyle = 'rgba(255,170,170,.55)'; g.fill(); g.restore();
+  };
+  const dots = (cx, cy, n, d0, d1, r0, r1, ang = null, spread = 6.3) => {
+    for (let i = 0; i < n; i++) { const a = (ang == null ? Math.random() * 6.3 : ang + (Math.random() - .5) * spread), d = R(d0, d1), r = R(r0, r1);
+      g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r, 0, 7); g.fillStyle = '#b3101c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#6b0a14'; g.stroke(); }
+  };
+  for (let t = 0; t < 8; t++) {
+    const cx = (t % 4) * T + T / 2, cy = Math.floor(t / 4) * T + T / 2;
+    if (t < 4) { blob(cx, cy, R(26, 34), .5); dots(cx, cy, 5 + t, 38, 54, 2.5, 7); }
+    else if (t < 6) { const a = t === 4 ? .3 : -.4; g.save(); g.translate(cx, cy); blob(-18, 0, 22, .5, 1.4, a); g.restore(); dots(cx, cy, 9, 10, 52, 2, 6, a, .7); }
+    else if (t === 6) { blob(cx, cy - 22, 24, .45); for (let i = -1; i <= 1; i++) { const x = cx + i * 17 + R(-3, 3), L = R(26, 52);
+        g.beginPath(); g.moveTo(x - 4, cy - 22); g.lineTo(x + 4, cy - 22); g.lineTo(x + 2.5, cy - 22 + L); g.arc(x, cy - 22 + L, 3.5, 0, Math.PI); g.closePath();
+        g.fillStyle = '#c1121f'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#6b0a14'; g.stroke(); } }
+    else { dots(cx, cy, 16, 4, 50, 3, 9); }
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+
+/* ---------- decal quads: instanced, per-instance (tile, alpha, shade), fade over their life ---------- */
+class Splats {
+  constructor(parent, cap, atlas, name) {
+    this.cap = cap; this.items = [];
+    const geo = new THREE.PlaneGeometry(1, 1);
+    this.info = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.info.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aInfo', this.info);
+    const mat = new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {map: {value: atlas}},
+      vertexShader: 'attribute vec4 aInfo;varying vec2 vUv;varying vec4 vI;void main(){vUv=uv;vI=aInfo;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform sampler2D map;varying vec2 vUv;varying vec4 vI;void main(){vec2 uv=(vUv+vec2(mod(vI.x,4.),floor(vI.x/4.)))/vec2(4.,2.);vec4 t=texture2D(map,uv);gl_FragColor=vec4(t.rgb*vI.z,t.a*vI.y);}'});
+    this.mesh = new THREE.InstancedMesh(geo, mat, cap);
+    this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.raycast = () => {}; this.mesh.name = name; this.mesh.renderOrder = 2;
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    parent.add(this.mesh);
+  }
+  add(p, n, size, tile, life, o = {}) {
+    if (this.items.length >= this.cap) { const i = this.items.findIndex((s) => !s.perm); this.items.splice(i < 0 ? 0 : i, 1); }
+    const q = new THREE.Quaternion().setFromUnitVectors(ZP, n).multiply(_q.setFromAxisAngle(ZP, o.rot ?? R(0, 6.28)));
+    this.items.push({p: p.clone(), q, size, tile, life, age: 0, grow: o.grow || 0, shade: o.shade ?? 1, perm: !!o.perm, a: o.alpha ?? .92});
+  }
+  clear(permToo = true) { this.items = permToo ? [] : this.items.filter((s) => s.perm); }
+  update(dt) {
+    const it = this.items;
+    for (let i = it.length - 1; i >= 0; i--) { const s = it[i]; s.age += dt; if (!s.perm && s.age > s.life) it.splice(i, 1); }
+    for (let i = 0; i < it.length; i++) {
+      const s = it[i], fade = s.perm ? 1 : clamp((s.life - s.age) / 5, 0, 1), pop = s.grow ? 1 - Math.exp(-s.age * s.grow) : .55 + .45 * Math.min(1, s.age / .1);
+      _s.set(s.size * pop, s.size * pop, 1); _m.compose(s.p, s.q, _s); this.mesh.setMatrixAt(i, _m);
+      this.info.setXYZW(i, s.tile, Math.min(1, s.age / .05) * fade * s.a, s.perm ? .8 : 1 - .3 * Math.min(1, s.age / s.life), 0);
+    }
+    this.mesh.count = it.length; this.mesh.instanceMatrix.needsUpdate = true; this.info.needsUpdate = true;
+  }
+}
+
+/* ---------- droplets and streaks: one instanced mesh, swap-remove, gravity, a splat where they land on the walkway ---------- */
+class Drops {
+  constructor(scene, max, onLand) {
+    this.max = max; this.n = 0; this.onLand = onLand;
+    this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
+    this.life = new Float32Array(max); this.size = new Float32Array(max); this.str = new Float32Array(max);
+    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({color: 0xffffff}), max);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.raycast = () => {};
+    scene.add(this.mesh);
+  }
+  add(x, y, z, vx, vy, vz, size, col, life, str) {
+    if (this.n >= this.max) return false;
+    const i = this.n++, j = i * 3;
+    this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.v[j] = vx; this.v[j + 1] = vy; this.v[j + 2] = vz;
+    this.col[j] = col.r; this.col[j + 1] = col.g; this.col[j + 2] = col.b; this.life[i] = life; this.size[i] = size; this.str[i] = str; return true;
+  }
+  kill(i) {
+    const l = --this.n; if (i === l) return;
+    for (let k = 0; k < 3; k++) { this.p[i * 3 + k] = this.p[l * 3 + k]; this.v[i * 3 + k] = this.v[l * 3 + k]; this.col[i * 3 + k] = this.col[l * 3 + k]; }
+    this.life[i] = this.life[l]; this.size[i] = this.size[l]; this.str[i] = this.str[l];
+  }
+  update(dt) {
+    const ic = this.mesh.instanceColor.array;
+    for (let i = this.n - 1; i >= 0; i--) {
+      const j = i * 3; this.v[j + 1] -= G * dt; this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt; this.life[i] -= dt;
+      const x = this.p[j], y = this.p[j + 1], z = this.p[j + 2];
+      if (y <= .02 && y > -1 && Math.abs(x) < DECK.x && z > DECK.z0 && z < DECK.z1 && this.v[j + 1] < 0) { this.onLand(x, z, this.size[i], this.col[j], this.col[j + 1], this.col[j + 2]); this.kill(i); continue; }
+      if (y < -9 || z > 6 || this.life[i] <= 0) this.kill(i);   // z > 6: it would fly into the camera
+    }
+    for (let i = 0; i < this.n; i++) {
+      const j = i * 3, vx = this.v[j], vy = this.v[j + 1], vz = this.v[j + 2], sp = Math.hypot(vx, vy, vz) || 1e-3, s = this.size[i], f = Math.min(1, this.life[i] * 3);
+      _a.set(vx / sp, vy / sp, vz / sp); _q.setFromUnitVectors(UP, _a);
+      _s.set(s * f, s * f * (1 + Math.min(this.str[i] * sp * .1 + sp * .02, 2.2)), s * f);
+      _m.compose(_c.set(this.p[j], this.p[j + 1], this.p[j + 2]), _q, _s); this.mesh.setMatrixAt(i, _m);
+      ic[j] = this.col[j]; ic[j + 1] = this.col[j + 1]; ic[j + 2] = this.col[j + 2];
+    }
+    this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+/* ---------- a rigid chunk (a severed limb, a stick piece, a head): gravity, bounce, comes to rest lying down on the walkway ---------- */
+class Chunk {
+  constructor(g, axis, half, rad, v, ang) {
+    this.g = g; this.axis = axis.clone().normalize(); this.half = half; this.rad = rad; this.v = v; this.ang = ang; this.rest = false; this.age = 0;
+    this.bleed = null; this.pop = -1;
+  }
+  step(dt) {
+    this.age += dt;
+    if (this.pop >= 0) { this.pop += dt; const u = this.pop / .28; this.g.scale.setScalar(Math.max(0, 1 - u)); return; }
+    if (this.rest) return;
+    const g = this.g, c = g.position, v = this.v;
+    v.y -= G * dt; c.addScaledVector(v, dt);
+    const w = this.ang.length(); if (w > 1e-4) { _q.setFromAxisAngle(_a.copy(this.ang).multiplyScalar(1 / w), w * dt); g.quaternion.premultiply(_q); }
+    g.quaternion.normalize();
+    _b.copy(this.axis).applyQuaternion(g.quaternion).multiplyScalar(this.half);
+    const low = c.y - Math.abs(_b.y) - this.rad;
+    if (low < 0) {
+      c.y -= low;
+      if (v.y < 0) { v.y = v.y < -3 ? -v.y * .3 : 0; v.x *= .72; v.z *= .72; this.ang.multiplyScalar(.55); }
+      const k = Math.exp(-6 * dt); v.x *= k; v.z *= k; this.ang.multiplyScalar(Math.exp(-4 * dt));
+      if (this.half < .01) { if (Math.hypot(v.x, v.z) < .3 && w < 1.5) { this.rest = true; c.y = this.rad; } }
+      else if (Math.hypot(v.x, v.z) < 1.2) {   // slow enough: roll the long axis flat so the limb lies on the deck
+        _a.copy(_b).normalize(); _c.set(_a.x, 0, _a.z); if (_c.lengthSq() < 1e-6) _c.set(1, 0, 0); _c.normalize();
+        _q2.setFromUnitVectors(_a, _c); _q.identity().slerp(_q2, Math.min(1, dt * 9)); g.quaternion.premultiply(_q);
+        if (Math.abs(_b.y) < .04 * Math.max(.3, this.half) && Math.hypot(v.x, v.z) < .15 && w < .3) { this.rest = true; c.y = this.rad; }
+      }
+    }
+    c.z = clamp(c.z, DECK.z0 + .2, DECK.z1 - .3); c.x = clamp(c.x, -DECK.x + .3, DECK.x - .3);
+    if (c.y < -9) { this.rest = true; }
+  }
+  stump(pos, dir) { pos.copy(this.axis).multiplyScalar(this.half).applyQuaternion(this.g.quaternion).add(this.g.position); dir.copy(this.axis).applyQuaternion(this.g.quaternion); }
+}
+
+/* ---------- the model rigs: which bones form each part (HeroArt maps the bone names; a rig may lack some) ---------- */
+const PARTS = {
+  'arm.L': {root: 'UpperArm.L', ext: 'Fist.L', rad: .09}, 'arm.R': {root: 'UpperArm.R', ext: 'Fist.R', rad: .09},
+  'leg.L': {root: 'UpperLeg.L', ext: 'Foot.L', rad: .12}, 'leg.R': {root: 'UpperLeg.R', ext: 'Foot.R', rad: .12},
+  head: {root: 'Head', alt: 'Neck', ext: null, rad: .24},
+};
+const rootBone = (o, part) => { const P = PARTS[part]; return o.bones[P.root] || (P.alt && o.bones[P.alt]) || null; };
+// a rig whose weapon (or instrument) is skinned to BOTH hands cannot lose an arm without the weapon tearing (HeroArt keepRest on both hands)
+const armsOK = (o) => { const k = (o.art && o.art.keepRest) || []; return !(k.includes('LeftHand') && k.includes('RightHand')); };
+const partsFor = (o) => Object.keys(PARTS).filter((p) => {
+  const P = PARTS[p]; if (!rootBone(o, p)) return false;
+  if (p === 'head') return true;
+  return !!o.bones[P.ext] && (p.startsWith('leg') || armsOK(o));
+});
+const isDesc = (anc, n) => { for (let k = n; k; k = k.parent) if (k === anc) return true; return false; };
+
+// stick pieces: which drawn segments make each limb (names are makeStick's seg keys and joint indices)
+const STICK_PARTS = {
+  'arm.1': {segs: ['ua1', 'fa1'], joints: [4, 6], weapon: true}, 'arm.2': {segs: ['ua2', 'fa2'], joints: [5, 7]},
+  'leg.1': {segs: ['th1', 'sh1'], joints: [1]}, 'leg.2': {segs: ['th2', 'sh2'], joints: [2]}, head: {segs: ['ne'], joints: [], head: true},
+};
+
+export function createGore(ctx) {
+  const {scene, camera, heroes, boss, ROSTER, coarse, reduce, headW, puff} = ctx;
+  const atlas = makeAtlas();
+  const dens = (coarse ? .5 : 1) * (reduce ? .6 : 1);
+  const deckSplats = new Splats(scene, coarse ? 110 : 260, atlas, 'goreDeck'); deckSplats.mesh.position.y = 0;
+  const bossSplats = new Splats(boss.pivot, coarse ? 24 : 48, atlas, 'goreBoss');
+  const bossWounds = new Splats(boss.pivot, 18, atlas, 'goreWounds');
+  let landT = 0;
+  const drops = new Drops(scene, coarse ? 280 : 760, (x, z, size, r, g, b) => {
+    if (mode === 'off' || Math.random() > (mode === 'extra' ? .11 : .07)) return;
+    const big = size > .1;
+    deckSplats.add(_c.set(x, .02, z), UP, size * R(big ? 4 : 3, big ? 8 : 6), big ? (Math.random() * 4 | 0) : 7, 20, {shade: .85 + Math.random() * .15});
+  });
+  const stumps = [], chunks = [], timers = [], hstate = new Map();
+  const maxChunks = coarse ? 5 : 10;
+  const rc = new THREE.Raycaster();
+  let S = null, prevPh = null, prevBid = null, bossHpSeen = 1, lastBossHit = null, rayT = 0, rayMs = 0;
+  const M = () => mode === 'extra' ? 1 : mode === 'normal' ? .5 : 0;   // amount of blood, Extra = 1
+
+  /* ---- spray ---- */
+  function pick(cols) { return cols[Math.random() * cols.length | 0]; }
+  function spray(x, y, z, dx, dy, dz, n, speed, o = {}) {
+    if (mode === 'off') return;
+    n = Math.round(n * (mode === 'extra' ? 1 : .5) * dens);
+    for (let i = 0; i < n; i++) {
+      const st = Math.random() < (o.streaks ?? .3), sp = speed * R(.35, 1.1);
+      _a.set(dx + R(-.7, .7), dy + R(-.5, .7), dz + R(-.7, .7)).normalize();
+      const col = o.ink && Math.random() < .5 ? o.ink : (Math.random() < .15 ? DARK : pick(REDS));
+      drops.add(x, y, z, _a.x * sp, _a.y * sp, _a.z * sp, (st ? R(.035, .06) : R(.05, .13)) * (o.size || 1) * (mode === 'extra' ? 1.25 : 1), col, R(1.6, 3), st ? 1 : 0);
+    }
+  }
+  // blood on the boss: a decal where the ray from the camera through the hit meets the boss, on its pivot
+  function bossDecal(x, y, z, size, perm) {
+    if (!boss.ready) return null;
+    _a.set(x, y, z).sub(camera.position).normalize(); rc.set(camera.position, _a); rc.far = 140;
+    const t0 = performance.now(), hit = rc.intersectObject(boss.pivot, true).find((h) => h.object.isMesh && !h.object.name.startsWith('gore'));
+    rayMs = rayMs * .9 + (performance.now() - t0) * .1;
+    if (!hit || !hit.face) return null;
+    _b.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); if (_b.dot(_a) > 0) _b.negate();
+    const lp = boss.pivot.worldToLocal(_c.copy(hit.point).addScaledVector(_b, .12)), ln = boss.pivot.worldToLocal(_b.clone().add(hit.point)).sub(boss.pivot.worldToLocal(hit.point.clone())).normalize();
+    const info = {p: lp.clone(), n: ln.clone()};
+    (perm ? bossWounds : bossSplats).add(lp, ln, size, perm ? 6 : Math.random() * 4 | 0, 20, {perm, shade: perm ? .8 : 1});
+    return info;
+  }
+  function hitBoss(x, y, z, dmg, big) {
+    if (mode === 'off') return;
+    const k = clamp(dmg / 40, .25, 3);
+    spray(x, y, z, R(-1, 1), .45, .4, (big ? 22 : 3) * k + (big ? 6 : 2), big ? 10 : 6, {size: Math.min(1.4, .8 + k * .25)});
+    const now = performance.now() / 1000;
+    if (now - rayT > (big ? .5 : .9)) { rayT = now; const d = bossDecal(x, y, z, R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15), false); if (d) lastBossHit = d; }
+  }
+  function hitHero(o, h, dmg) {
+    if (mode === 'off') return;
+    const maxHp = h.maxHp || 100, big = dmg >= maxHp * .13, f = Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1), y = o.y + 1.4;
+    spray(o.x, y, 0, f * .8, .6, .3, 7 + dmg * .6 + (big ? 14 : 0), big ? 10 : 7, {ink: o.stick ? INK : null});
+    if (big) deckSplats.add(_c.set(o.x - f * R(.2, 1), .02, R(-.5, .6)), UP, R(.6, 1.2), 4 + (Math.random() * 2 | 0), 20, {rot: f > 0 ? 0 : 3.14});
+    const st = hstate.get(h.id);
+    if (st && big && (h.hp > 0)) {
+      const p = (mode === 'extra' ? .3 : .1) * (1 + (1 - h.hp / maxHp));
+      if (Math.random() < p) sever(o, h, st, null, f);
+    }
+  }
+
+  /* ---- events from view.play ---- */
+  function play(ev) {
+    if (mode === 'off' || !S) return;
+    const k = ev[0];
+    if (k === 'tx') {
+      const [, text, x, y, z, col] = ev, m = /^(CRIT )?(\d+)$/.exec(text), hm = /^-(\d+)$/.exec(text);
+      if (m && z === -.5) hitBoss(x, y - 1, -.6, +m[2], col === '#ffe066' || col === '#fb7185');
+      else if (hm && col === '#ff6b81') { let best = null; for (const h of S.h) if (!best || Math.abs(h.x - x) < Math.abs(best.x - x)) best = h; const o = best && heroes.get(best.id); if (o && Math.abs(best.x - x) < .6) hitHero(o, best, +hm[1]); }
+    } else if (k === 'ab' && ev[2] === 2) {                       // a super: it lands on the boss shortly after the cast
+      timers.push({t: .75, f: () => { const H = headW(); spray(H.x, H.y - 5, H.z + 6, 0, .3, .5, 60, 12, {size: 1.6}); const d = bossDecal(H.x, H.y - 5, -.6, 4, false); if (d) lastBossHit = d; }});
+    }
+  }
+
+  /* ---- stumps: spurt, then drip, then pool ---- */
+  function emitStump(sm, pos, dir, dt) {
+    const t = sm.t, ex = mode === 'extra';
+    let rate = 0, speed = 0;
+    if (t < 1.5) { rate = (ex ? 110 : 55) * (.35 + .65 * Math.abs(Math.sin(t * 8))); speed = 4.5 + 3 * Math.abs(Math.sin(t * 8)); }
+    else if (t < 3.5) { rate = ex ? 28 : 14; speed = 2; }
+    else if (t < (ex ? 12 : 7)) { rate = ex ? 5 : 3; speed = .5; }
+    else return false;
+    sm.acc += rate * dt * dens;
+    while (sm.acc >= 1) {
+      sm.acc -= 1;
+      _a.set(dir.x + R(-.35, .35), dir.y + R(-.35, .35), dir.z + R(-.35, .35)).normalize();
+      drops.add(pos.x, pos.y, pos.z, _a.x * speed * R(.6, 1.1), _a.y * speed * R(.6, 1.1) + (speed < 1 ? 0 : 1.2), _a.z * speed * R(.6, 1.1), R(.04, .09) * (ex ? 1.3 : 1), pick(REDS), R(1.2, 2.4), speed > 3 ? .6 : 0);
+    }
+    if (!sm.pooled && t > 2.2 && pos.y < 1.6) { sm.pooled = true; deckSplats.add(_c.set(pos.x, .02, clamp(pos.z, DECK.z0 + .5, DECK.z1 - .4)), UP, ex ? 1.7 : 1.1, 0, 20, {grow: .7, rot: R(0, 6)}); }
+    return true;
+  }
+
+  /* ---- severing a model part ---- */
+  const wp = new THREE.Vector3(), wd = new THREE.Vector3(), wq = new THREE.Quaternion();
+  function sever(o, h, st, part, f) {
+    if (mode === 'off' || !o.ready) return false;
+    if (o.stick) return severStick(o, h, st, part, f);
+    const avail = partsFor(o).filter((p) => !st.lost[p] && (p !== 'head' || part === 'head' || h.down));
+    if (!avail.length || Object.keys(st.lost).length >= 3) return false;
+    part = part || avail[Math.random() * avail.length | 0];
+    if (!avail.includes(part)) return false;
+    const P = PARTS[part], root = rootBone(o, part), ext = o.bones[P.ext];
+    o.model.updateWorldMatrix(true, true);
+    root.getWorldPosition(wp);
+    if (ext) ext.getWorldPosition(wd); else wd.copy(wp).addScaledVector(UP, .45);
+    const dirW = wd.clone().sub(wp).normalize(), len = wd.distanceTo(wp);
+    const parent = root.parent; parent.getWorldQuaternion(wq);
+    const rec = {root, parent, dirLocal: dirW.clone().applyQuaternion(wq.clone().invert()), orig: root.scale.clone(), grow: -1, sm: {t: 0, acc: 0, pooled: false}, cap: null, chunk: null, part};
+    // the red stump cap on the joint, in the parent bone's space
+    const ws = parent.getWorldScale(new THREE.Vector3()).x || 1, cr = part === 'head' ? .13 : .1;
+    rec.cap = new THREE.Mesh(CAPGEO, CAPMAT);
+    rec.cap.position.copy(root.position); rec.cap.scale.setScalar(cr / ws); parent.add(rec.cap);
+    st.lost[part] = rec;
+    root.scale.setScalar(1e-4);
+    rec.chunk = makeLimb(o, h, rec, wp.clone(), wd.clone(), len, P, f);
+    stumps.push({kind: 'hero', o, rec, sm: rec.sm});
+    spray(wp.x, wp.y, wp.z, dirW.x, dirW.y + .3, dirW.z, 46, 9, {size: 1.5});
+    return true;
+  }
+  function makeLimb(o, h, rec, a, b, len, P, f) {
+    const root = rec.root, center = part2center(rec.part, a, b);
+    const clone = SkeletonUtils.clone(o.model), rb = new THREE.Group();
+    rb.position.copy(center); scene.add(rb); rb.add(clone);
+    o.model.matrixWorld.decompose(_a, _q, _s);
+    clone.position.copy(_a).sub(center); clone.quaternion.copy(_q); clone.scale.copy(_s);
+    rb.updateMatrixWorld(true);
+    const rootC = clone.getObjectByName(root.name);
+    if (!rootC) { scene.remove(rb); throw new Error('severed limb: the clone has no bone ' + root.name); }
+    rootC.scale.copy(rec.orig);   // the hero's own bone was collapsed just before this clone was taken
+    rb.attach(rootC);
+    const bones = []; clone.traverse((n) => { if (n.isBone) bones.push(n); });
+    for (const n of bones) if (!isDesc(rootC, n)) n.scale.setScalar(1e-4);
+    clone.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh) n.visible = false; });
+    const hgt = meshHeight(clone), w = h.maxHp ? clamp(1 - h.hp / h.maxHp, 0, 1) : 0;
+    for (const root2 of [clone, rootC]) root2.traverse((n) => { if (n.isMesh) { n.material = own(n.material.clone()); patchWound(n.material, hgt).w.value = Math.min(.85, w * 1.0 + .25); n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1; } });
+    const cap = new THREE.Mesh(CAPGEO, CAPMAT), ws = rootC.getWorldScale(new THREE.Vector3()).x || 1;
+    cap.scale.setScalar((P.rad * 1.5) / ws); rootC.add(cap);
+    // the flying limb: thrown away from the hero, spinning
+    const axis = a.clone().sub(center).normalize(), half = Math.max(.12, len / 2), dirx = (f || Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1));
+    const ch = new Chunk(rb, axis, half, P.rad, new THREE.Vector3(dirx * R(2, 6) + (o.vx || 0) * .3, R(5, 9), R(-1.5, 1.5)), new THREE.Vector3(R(-9, 9), R(-9, 9), R(-9, 9)));
+    ch.bleed = {t: 0, acc: 0, pooled: false}; ch.owner = h.id; ch.part = rec.part;
+    chunks.push(ch);
+    while (chunks.length > maxChunks) popChunk(chunks.find((c) => c.pop < 0));
+    return ch;
+  }
+  const part2center = (part, a, b) => part === 'head' ? a.clone().addScaledVector(UP, .12) : a.clone().add(b).multiplyScalar(.5);
+  function popChunk(ch) {
+    if (!ch || ch.pop >= 0) return;
+    ch.pop = 0; ch.rest = false;
+    spray(ch.g.position.x, ch.g.position.y + .1, ch.g.position.z, 0, 1, 0, 14, 5, {size: .8});
+  }
+
+  /* ---- stickmen: their own drawn pieces, ink and blood ---- */
+  function pieceFromSeg(seg, mat, capAtStart, ink) {
+    const rb = new THREE.Group(), m = new THREE.Mesh(seg.geometry, mat), r = seg.scale.x, L = seg.scale.y;
+    rb.position.copy(seg.position); rb.quaternion.copy(seg.quaternion); m.scale.set(r, L, r); m.castShadow = true; rb.add(m);
+    const cap = new THREE.Mesh(CAPGEO, CAPMAT); cap.scale.setScalar(r * 1.3); cap.position.y = capAtStart ? -L / 2 : L / 2; rb.add(cap);
+    scene.add(rb);
+    return {rb, axis: new THREE.Vector3(0, capAtStart ? -1 : 1, 0), half: L / 2, rad: Math.max(.05, r)};
+  }
+  function throwChunk(c, h, o, power = 1) {
+    const f = Math.sign(h.vx) || h.face || 1;
+    c.v.set(-f * R(1, 5) * power + R(-2, 2), R(4, 9) * power, R(-1.5, 1.5)); c.ang.set(R(-10, 10), R(-10, 10), R(-10, 10));
+    chunks.push(c); while (chunks.length > maxChunks + 12) popChunk(chunks.find((x) => x.pop < 0));
+  }
+  function severStick(o, h, st, part, f) {
+    const K = o.stick, free = Object.keys(STICK_PARTS).filter((p) => !st.lost[p] && (p !== 'head' || h.down));
+    if (!free.length || Object.keys(st.lost).length >= 3) return false;
+    part = part || free[Math.random() * free.length | 0]; if (!free.includes(part)) return false;
+    const P = STICK_PARTS[part], rec = {part, sm: {t: 0, acc: 0, pooled: false}, chunks: []}, ink = INK;
+    let at = null;
+    if (P.head) {
+      const g = new THREE.Group(), hc = K.head.clone(true); hc.position.set(0, 0, 0); hc.quaternion.identity(); g.position.copy(K.head.position); g.quaternion.copy(K.head.quaternion); g.add(hc); scene.add(g);
+      at = K.head.position.clone();
+      const ch = new Chunk(g, UP.clone().negate(), 0, .26, new THREE.Vector3(), new THREE.Vector3()); throwChunk(ch, h, o); ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
+    } else {
+      P.segs.forEach((n, i) => {
+        const seg = K.seg[n], pc = pieceFromSeg(seg, own(K.mat.clone()), true, ink);
+        if (i === 0) at = seg.position.clone().addScaledVector(_a.copy(UP).applyQuaternion(seg.quaternion), -seg.scale.y / 2);
+        const ch = new Chunk(pc.rb, pc.axis, pc.half, pc.rad, new THREE.Vector3(), new THREE.Vector3()); throwChunk(ch, h, o); if (i === 0) ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
+      });
+    }
+    st.lost[part] = rec;
+    stumps.push({kind: 'stick', o, rec, sm: rec.sm, off: new THREE.Vector3(at.x - o.x, at.y - o.y, at.z), dir: _a.copy(P.head ? UP : UP).clone()});
+    spray(at.x, at.y, at.z, 0, 1, 0, 40, 8, {ink, streaks: .5, size: 1.4});
+    return true;
+  }
+  function stickBurst(o, h, st) {
+    const K = o.stick, ink = INK, rec = {part: 'all', sm: {t: 0, acc: 0, pooled: false}, chunks: []};
+    for (const n of ['to', 'ua1', 'fa1', 'ua2', 'fa2', 'th1', 'sh1', 'th2', 'sh2']) {
+      const pc = pieceFromSeg(K.seg[n], own(K.mat.clone()), true, ink), ch = new Chunk(pc.rb, pc.axis, pc.half, pc.rad, new THREE.Vector3(), new THREE.Vector3());
+      throwChunk(ch, h, o, 1.4); if (n === 'to' || n === 'sh1') ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
+    }
+    const g = new THREE.Group(), hc = K.head.clone(true); hc.position.set(0, 0, 0); hc.quaternion.identity(); g.position.copy(K.head.position); g.quaternion.copy(K.head.quaternion); g.add(hc); scene.add(g);
+    const hch = new Chunk(g, UP.clone().negate(), 0, .26, new THREE.Vector3(), new THREE.Vector3()); throwChunk(hch, h, o, 1.5); hch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(hch);
+    if (K.wpn) { const w = K.wpn.clone(true), wg = new THREE.Group(); wg.position.copy(K.wpn.position); wg.quaternion.copy(K.wpn.quaternion); w.position.set(0, 0, 0); w.quaternion.identity(); wg.add(w); scene.add(wg);
+      const wc = new Chunk(wg, UP, .5, .08, new THREE.Vector3(), new THREE.Vector3()); throwChunk(wc, h, o, 1.2); rec.chunks.push(wc); }
+    st.lost.all = rec; st.burst = true; K.g.visible = false;
+    const c = K.head.position;
+    spray(c.x, c.y - .6, c.z, 0, 1, 0, 90, 10, {ink, streaks: .45, size: 1.5});
+    deckSplats.add(_c.set(c.x, .02, o.z0 ?? 0), UP, 1.6, 1, 20, {grow: .9});
+  }
+
+  /* ---- regrow: a pop (scale in with overshoot) and a small burst ---- */
+  function regrow(o, st, why) {
+    for (const part of Object.keys(st.lost)) {
+      const rec = st.lost[part];
+      if (rec.chunks) { rec.chunks.forEach(popChunk); }
+      if (rec.chunk) popChunk(rec.chunk);
+      if (o.stick) { st.burst = false; o.stick.g.visible = true; st.popAll = 0; o.stick.g.scale.setScalar(.01); }
+      else rec.grow = 0;
+      const p = o.stick ? _c.set(o.x, o.y + 1.4, 0) : rec.root.getWorldPosition(_c), px = p.x, py = p.y, pz = p.z;
+      spray(px, py, pz, 0, 1, 0, 18, 6, {size: .9});
+      puff && puff(px, py, pz, 6);
+      delete st.lost[part];
+      if (rec.root) st.growing.push(rec);
+    }
+    if (o.stick) showStickAll(o);
+  }
+
+  /* ---- per-frame: states, wound masks, severed bones, stumps ---- */
+  const elastic = (u) => 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+  function frame(Sn, dt) {
+    S = Sn;
+    if (mode === 'off') { resetAll(); return; }
+    const newFight = (Sn.ph === 'play' && prevPh !== 'play') || (Sn.bid !== prevBid && prevBid !== null);
+    prevPh = Sn.ph; prevBid = Sn.bid;
+    if (newFight) { bossSplats.clear(); bossWounds.clear(); bossHpSeen = 1; lastBossHit = null; }
+    const seen = new Set();
+    for (const h of Sn.h) {
+      seen.add(h.id);
+      const o = heroes.get(h.id); if (!o || !o.ready) continue; o.hid = h.id;
+      let st = hstate.get(h.id); if (!st) hstate.set(h.id, st = {down: false, lost: {}, growing: [], burst: false, ch: h.ch});
+      if (st.ch !== h.ch) { hstate.delete(h.id); continue; }
+      if (!o.goreOn) { o.goreOn = true; o.goreU = []; const hgt = o.stick ? 3 : meshHeight(o.model); for (const m of (o.stick ? [o.stick.mat] : o.mats)) o.goreU.push(patchWound(m, hgt)); }
+      const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? .9 : clamp((1 - f) / .85, 0, 1) * .85 * (mode === 'extra' ? 1 : .6);
+      for (const u of o.goreU) u.w.value = w;
+      if (newFight && (Object.keys(st.lost).length)) regrow(o, st, 'fight');
+      if (h.down && !st.down) {                                   // going down: the body comes apart
+        if (o.stick) { if (!st.burst && mode !== 'off') stickBurst(o, h, st); }
+        else { sever(o, h, st, null); if (mode === 'extra' && Math.random() < .55) sever(o, h, st, null); }
+      }
+      if (!h.down && st.down) regrow(o, st, 'revive');
+      st.down = h.down;
+      // collapsed bones stay collapsed after the animation mixer wrote its pose; regrowing bones pop
+      for (const part in st.lost) { const rec = st.lost[part]; if (rec.root) rec.root.scale.setScalar(1e-4); if (o.stick && part !== 'all') hideStick(o, part); }
+      for (let i = st.growing.length - 1; i >= 0; i--) {
+        const rec = st.growing[i]; rec.grow += dt; const u = Math.min(1, rec.grow / .5), s = elastic(u);
+        rec.root.scale.copy(rec.orig).multiplyScalar(Math.max(.0001, s)); rec.cap.scale.multiplyScalar(1 - Math.min(1, dt * 14));
+        if (u >= 1) { rec.root.scale.copy(rec.orig); rec.cap.parent.remove(rec.cap); rec.cap.geometry !== undefined && 0; st.growing.splice(i, 1); }
+      }
+      if (st.popAll !== undefined) { st.popAll += dt; const u = Math.min(1, st.popAll / .5); o.stick.g.scale.setScalar(Math.max(.01, elastic(u))); if (u >= 1) { o.stick.g.scale.setScalar(1); delete st.popAll; } }
+      if (st.popStick !== undefined) delete st.popStick;
+    }
+    for (const id of [...hstate.keys()]) if (!seen.has(id) || !heroes.get(id)) { const st = hstate.get(id); for (const p in st.lost) { const r = st.lost[p]; (r.chunks || []).forEach(popChunk); if (r.chunk) popChunk(r.chunk); } hstate.delete(id); }
+    // stumps
+    for (let i = stumps.length - 1; i >= 0; i--) {
+      const sm = stumps[i];
+      sm.sm.t += dt;
+      let ok = false;
+      if (sm.kind === 'hero') {
+        const rec = sm.rec; if (!sm.o.g.parent || rec.grow >= 0 || !rec.cap.parent) { stumps.splice(i, 1); continue; }
+        rec.root.getWorldPosition(wp); rec.parent.getWorldQuaternion(wq); wd.copy(rec.dirLocal).applyQuaternion(wq);
+        ok = emitStump(sm.sm, wp, wd, dt);
+      } else if (sm.kind === 'stick') {
+        const st = hstate.get(sm.o.hid); if (!sm.o.g.parent || !st || !st.lost[sm.rec.part]) { stumps.splice(i, 1); continue; }
+        wp.set(sm.o.x + sm.off.x, sm.o.y + sm.off.y, sm.off.z); ok = emitStump(sm.sm, wp, sm.dir, dt);
+      }
+      if (!ok) stumps.splice(i, 1);
+    }
+    for (const ch of chunks) {
+      ch.step(dt);
+      if (ch.bleed && ch.pop < 0) { ch.bleed.t += dt; ch.stump(wp, wd); if (!emitStump(ch.bleed, wp, wd, dt)) ch.bleed = null; }
+    }
+    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (n.isMesh && n.material && n.material.dispose && n.material.userData.goreOwn) n.material.dispose(); }); chunks.splice(i, 1); }
+    // the boss: wound decals every ~8 % of its health, a wound mask, a fountain when it dies
+    const b = Sn.b;
+    if (b && b.max) {
+      const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * .8 * (mode === 'extra' ? 1 : .6);
+      for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
+      while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
+      if (f > bossHpSeen + .08) bossHpSeen = f;
+      if (b.state === 'dying') { dyingT += dt; if (dyingT < 4 && Math.random() < dt * 14 * M()) { const H = headW(); spray(H.x + R(-6, 6), H.y - R(2, 12), H.z + 6, R(-1, 1), .3, .5, 30, 11, {size: 1.8}); } } else dyingT = 0;
+    }
+    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt);
+    for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.f(); } }
+  }
+  let dyingT = 0;
+  const bossAim = (d) => { const w = boss.pivot.localToWorld(d.p.clone()), cam = camera.position, dir = w.clone().sub(cam).normalize(); return [w.x - dir.x * 1.0, w.y - dir.y * 1.0, w.z - dir.z * 1.0]; };
+  function hideStick(o, part) {
+    const K = o.stick, P = STICK_PARTS[part]; if (!P) return;
+    for (const n of P.segs) K.seg[n].visible = false;
+    for (const j of P.joints) K.joints[j].visible = false;
+    if (P.head) K.head.visible = false;
+    if (P.weapon && K.wpn) K.wpn.visible = false;
+  }
+  function showStickAll(o) { const K = o.stick; for (const n in K.seg) K.seg[n].visible = true; K.joints.forEach((j) => { j.visible = true; }); K.head.visible = true; if (K.wpn) K.wpn.visible = true; }
+  // the setting went to Off: everything cosmetic is undone at once
+  function resetAll() {
+    if (!(stumps.length || chunks.length || drops.n || hstate.size || deckSplats.items.length || bossSplats.items.length || bossWounds.items.length)) return;
+    for (const [id, st] of hstate) { const o = heroes.get(id); if (!o) continue; for (const p in st.lost) { const r = st.lost[p]; if (r.root) { r.root.scale.copy(r.orig); r.cap.parent && r.cap.parent.remove(r.cap); } } if (o.stick) { showStickAll(o); o.stick.g.visible = true; o.stick.g.scale.setScalar(1); } if (o.goreU) for (const u of o.goreU) u.w.value = 0; }
+    hstate.clear(); stumps.length = 0; for (const c of chunks) scene.remove(c.g); chunks.length = 0; drops.n = 0; drops.mesh.count = 0;
+    deckSplats.clear(); bossSplats.clear(); bossWounds.clear(); deckSplats.update(0); bossSplats.update(0); bossWounds.update(0);
+    for (const m of boss.mats) if (WOUND.has(m)) WOUND.get(m).w.value = 0;
+  }
+
+  // evidence and tests drive these (the browser harness in polish/tools/shot_gore.py); the game itself never calls them
+  const debug = {
+    get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs}; },
+    sever(id, part) { const h = S.h.find((x) => x.id === id), o = heroes.get(id), st = hstate.get(id); if (!h || !o || !st) throw new Error('no hero ' + id); return sever(o, h, st, part, 1); },
+    lost(id) { const st = hstate.get(id); return st ? Object.keys(st.lost) : null; },
+    parts(id) { const o = heroes.get(id); return o && !o.stick ? partsFor(o) : o ? Object.keys(STICK_PARTS) : null; },
+    regrow(id) { const o = heroes.get(id), st = hstate.get(id); regrow(o, st, 'debug'); },
+    burst(id) { const o = heroes.get(id), st = hstate.get(id), h = S.h.find((x) => x.id === id); if (o.stick) stickBurst(o, h, st); else throw new Error('not a stickman'); },
+    hitBoss(x, y, dmg, big) { hitBoss(x, y, -.6, dmg, big); }, hitHero(id, dmg) { const h = S.h.find((x) => x.id === id); hitHero(heroes.get(id), h, dmg); },
+    get chunks() { return chunks; },
+  };
+  return {play, frame, debug, get mode() { return mode; }};
+}
