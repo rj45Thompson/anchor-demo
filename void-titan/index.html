@@ -236,6 +236,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #modTag{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:700 11px var(--disp);letter-spacing:.12em;padding:4px 10px;border-radius:9px;background:#1a1033cc;border:1px solid #a855f7;color:#e9d5ff}
 @media (max-height:500px){.mgrid{height:78dvh;grid-template-columns:1fr 1.3fr}#chatLog{max-height:26dvh}}
 @media (max-width:640px){.mgrid{grid-template-columns:1fr;height:auto}}
+#title .tlevel{margin:.1em 0 .5em;font:700 clamp(10px,1.6vh,13px) var(--body,sans-serif);letter-spacing:.2em;color:#fde68a;text-align:center}   /* player-levels */
+#endXp{margin:.2em 0 .6em;font:700 clamp(12px,2vh,16px) var(--body,sans-serif);letter-spacing:.06em;color:#fde68a}#endXp:empty{display:none}   /* player-levels: the XP line */
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="cinema.css">
 </head>
@@ -255,6 +257,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <h1>BOSSRIPPER<br>PRO</h1>
   <p class="tkick">COMMUNITY GAME BUILDER</p>
   <p class="tsub" id="tSub"></p>
+  <p class="tlevel" id="tLevel"></p>
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
@@ -313,7 +316,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
   <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
 </div>
-<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><div id="endStats"></div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endStats"></div>
   <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
   <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>

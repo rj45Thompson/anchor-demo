@@ -8,7 +8,8 @@ import {createSelect3d} from './select3d.js';
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
-import {createLobby} from './lobby.js';   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {createLobby} from './lobby.js';
+import {readProfile,addXp,fightXp,titleFor,xpToNext} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -150,12 +151,26 @@ const modsUI=createModsUI({show,onBack:()=>show('#title'),
  playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{show('#title');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
 $('#bMods').onclick=()=>modsUI.open();
 if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.openLink(modsUI.pendingLink);   // a shared mod's link: ?mod=<id>
+// player-levels: the profile lives in localStorage ('brp-profile'); a broken one is shown as an error, never silently reset
+const PROFILE_KEY='brp-profile';
+function loadProfile(){try{return readProfile(localStorage.getItem(PROFILE_KEY))}catch(e){console.error('profile unreadable',e);status('Your saved level could not be read: '+e.message);return null}}
+function showLevel(){const p=loadProfile(),el=$('#tLevel');if(!el)return;el.textContent=p?`LEVEL ${p.level} · ${titleFor(p.level).toUpperCase()} · ${p.xp}/${xpToNext(p.level)} XP`:''}
+// XP once per fight end (showEnd runs every frame the end card is up): the key is the fight's boss, length and result
+function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p)return app.xpLine='';
+ const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();
+ const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
+ const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
+ if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
+ return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${up}`}
+showLevel();   // player-levels: the title card shows your level from the start
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
+ $('#endXp').textContent=awardXp(s,def)||'';
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}

@@ -1,6 +1,6 @@
 // team-roles (RJ 12-10 "focus on team work"): DUO STRIKE (two heroes' heavies within 0.8 s), JUGGLE (a teammate's hit on a launched minion
 // pays double), TEAM REVIVE (two helpers revive twice as fast). Each check drives the real sim with two heroes.
-import {ROSTER,newState,addHero,step,pickBoss,MOB} from './sim.js';
+import {ROSTER,newState,addHero,step,pickBoss,MOB,snapshot} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL team:',m)}};
 const DT=1/60,ID=n=>ROSTER.findIndex(r=>r.n===n);
 function two(){const S=newState();const a=addHero(S,{ch:ID('Storm')}),b=addHero(S,{ch:ID('Blade')});pickBoss(S,'champion');
@@ -10,7 +10,7 @@ const press=(h,k)=>({[h.id]:{pc:{...h.pc,[k]:(h.pc[k]||0)+1}}});
 const run=(S,n,inp={})=>{for(let i=0;i<n;i++)step(S,DT,inp)};
 // DUO STRIKE: heavies from two heroes landing within 0.8 s
 {const {S,a,b}=two();step(S,DT,{...press(a,'hv'),...press(b,'hv')});const hp=S.boss.hp;let duo=false;for(let i=0;i<60;i++){step(S,DT,{});if(S.fx.some(e=>e[0]==='w'&&e[1]==='DUO STRIKE!'))duo=true;S.fx.length=0}
- ok(duo,'two heavies together make a DUO STRIKE')}
+ ok(duo,'two heavies together make a DUO STRIKE');ok(S.team>=1&&snapshot(S).tm===S.team,'a DUO STRIKE is counted as a team move and sent in the snapshot (player-levels)')}
 {const {S,a,b}=two();step(S,DT,press(a,'hv'));run(S,90);S.fx.length=0;step(S,DT,press(b,'hv'));let duo=false;for(let i=0;i<60;i++){step(S,DT,{});if(S.fx.some(e=>e[0]==='w'&&e[1]==='DUO STRIKE!'))duo=true;S.fx.length=0}
  ok(!duo,'heavies 1.5 s apart are no DUO STRIKE')}
 {const {S,a}=two();step(S,DT,press(a,'hv'));run(S,35);S.fx.length=0;step(S,DT,press(a,'hv'));let duo=false;for(let i=0;i<60;i++){step(S,DT,{});if(S.fx.some(e=>e[0]==='w'&&e[1]==='DUO STRIKE!'))duo=true;S.fx.length=0}
