@@ -2,6 +2,7 @@
 import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput} from './sim.js';
 import {createView} from './view.js';
 import * as net from './net.js';
+import {sfx} from './sfx.js';
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -54,7 +55,7 @@ let selIdx=0,selCb=null;
 const UNLOCK_KEY='sbf_heroes_unlocked';
 const unlocked=()=>{try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}};
 const usable=i=>!ROSTER[i].lock||unlocked();
-function unlockAll(){if(unlocked())return false;try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){console.error('could not save the unlock',e);return false}buildGrid();return true}
+function unlockAll(){if(unlocked())return false;try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){console.error('could not save the unlock',e);return false}buildGrid();sfx.play('ui_unlock');return true}
 function buildGrid(){const g=$('#grid');g.innerHTML='';ROSTER.forEach((r,i)=>{const b=document.createElement('button');b.className='hc'+(usable(i)?'':' locked');b.style.setProperty('--c',r.col);
  b.innerHTML=`<img alt=""><span style="color:${r.col}">${r.n}</span><i>${usable(i)?r.role:'🔒 LOCKED'}</i>`;b.onclick=()=>showHero(i);b.ondblclick=()=>$('#bFight').click();g.appendChild(b);
  view.heroPortrait(i).then(u=>{b.querySelector('img').src=u}).catch(e=>console.error(e))})}
@@ -165,6 +166,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
  const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap);$('#pause').hidden=app.role!=='local'}
 requestAnimationFrame(frame);
+// UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
+document.addEventListener('click',e=>{const b=e.target.closest('#title button,#select button,#bosssel button,#end button,#invite');if(!b||b.disabled)return;
+ sfx.play(/^(bFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)||b.closest('#bgrid')?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */

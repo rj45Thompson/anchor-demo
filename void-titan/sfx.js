@@ -1,0 +1,105 @@
+// Sampled sound effects for Stickman Boss Fight (UC-SBF11 steps 3-4).
+// The sounds are cuts from the Sonniss #GameAudioGDC 2019 bundle, built by polish/tools/sfx_build.py;
+// sfx/SOURCES.md says which source file each one came from.
+//
+// BANK is the sound map: every sound name the sim (fx 's' events), view.js and main.js play.
+//   n    how many variants exist on disk (sfx/<name>_1 .. _n); they are played round-robin, never the same twice in a row
+//   v    volume (0..1) on top of the files' common -16 LUFS loudness
+//   p    priority: 0 quiet and frequent (steps, hits), 1 normal, 2 big (ducks every quieter sound for a moment)
+//   j    pitch jitter (+-), default .05
+// Files load after the first user input (the AudioContext can only start then). A file that fails to
+// load or decode is logged with console.error and its sound stays silent: there is no synth stand-in.
+export const BANK={
+ punch:{n:4,v:.75,p:1},slash:{n:3,v:.7,p:1},shot:{n:4,v:.5,p:0},
+ jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
+ hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
+ zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},
+ charge:{n:2,v:.6,p:1},beam_charge:{n:1,v:.7,p:1},beam:{n:1,v:.8,p:2},laser:{n:1,v:.55,p:1},bolt:{n:2,v:.4,p:0},
+ slam:{n:3,v:.9,p:2},shockwave:{n:2,v:.75,p:1},
+ shard:{n:2,v:.5,p:0},shard_rain:{n:1,v:.75,p:1},nova_charge:{n:1,v:.8,p:1},nova:{n:1,v:1,p:2},
+ blackhole:{n:2,v:.85,p:2},meteor:{n:1,v:.75,p:1},meteor_hit:{n:2,v:.65,p:1},
+ shield:{n:2,v:.6,p:1},revive:{n:1,v:.6,p:1,j:0},
+ roar:{n:3,v:.95,p:2,j:.06},join:{n:1,v:.6,p:1,j:0},
+ hit_phys:{n:4,v:.4,p:0},hit_fire:{n:1,v:.45,p:0},hit_ice:{n:2,v:.45,p:0},hit_shock:{n:2,v:.4,p:0},
+ hit_light:{n:2,v:.4,p:0},hit_dark:{n:1,v:.45,p:0},hit_nature:{n:2,v:.45,p:0},hit_earth:{n:3,v:.45,p:0},
+ hit_sound:{n:2,v:.4,p:0},hit_time:{n:2,v:.4,p:0},hit_cosmic:{n:2,v:.4,p:0},hit_acid:{n:3,v:.45,p:0},
+ // UC-SBF12: one sound of its own per hero special (sim fx 'ab' -> 'ab_<Hero>_<slot>'); slot 2, the super, is a stinger
+ ab_Storm_0:{n:1,v:.8,p:1,j:.03},ab_Storm_1:{n:1,v:.8,p:1,j:.03},ab_Storm_2:{n:1,v:.95,p:2,j:.015},
+ ab_Blade_0:{n:1,v:.8,p:1,j:.03},ab_Blade_1:{n:1,v:.8,p:1,j:.03},ab_Blade_2:{n:1,v:.95,p:2,j:.015},
+ ab_Frost_0:{n:1,v:.8,p:1,j:.03},ab_Frost_1:{n:1,v:.8,p:1,j:.03},ab_Frost_2:{n:1,v:.95,p:2,j:.015},
+ ab_Ember_0:{n:1,v:.8,p:1,j:.03},ab_Ember_1:{n:1,v:.8,p:1,j:.03},ab_Ember_2:{n:1,v:.95,p:2,j:.015},
+ ab_Aegis_0:{n:1,v:.8,p:1,j:.03},ab_Aegis_1:{n:1,v:.8,p:1,j:.03},ab_Aegis_2:{n:1,v:.95,p:2,j:.015},
+ ab_Lumen_0:{n:1,v:.8,p:1,j:.03},ab_Lumen_1:{n:1,v:.8,p:1,j:.03},ab_Lumen_2:{n:1,v:.95,p:2,j:.015},
+ ab_Volt_0:{n:1,v:.8,p:1,j:.03},ab_Volt_1:{n:1,v:.8,p:1,j:.03},ab_Volt_2:{n:1,v:.95,p:2,j:.015},
+ ab_Titan_0:{n:1,v:.8,p:1,j:.03},ab_Titan_1:{n:1,v:.8,p:1,j:.03},ab_Titan_2:{n:1,v:.95,p:2,j:.015},
+ ab_Shade_0:{n:1,v:.8,p:1,j:.03},ab_Shade_1:{n:1,v:.8,p:1,j:.03},ab_Shade_2:{n:1,v:.95,p:2,j:.015},
+ ab_Hawk_0:{n:1,v:.8,p:1,j:.03},ab_Hawk_1:{n:1,v:.8,p:1,j:.03},ab_Hawk_2:{n:1,v:.95,p:2,j:.015},
+ ab_Echo_0:{n:1,v:.8,p:1,j:.03},ab_Echo_1:{n:1,v:.8,p:1,j:.03},ab_Echo_2:{n:1,v:.95,p:2,j:.015},
+ ab_Rivet_0:{n:1,v:.8,p:1,j:.03},ab_Rivet_1:{n:1,v:.8,p:1,j:.03},ab_Rivet_2:{n:1,v:.95,p:2,j:.015},
+ ab_Zen_0:{n:1,v:.8,p:1,j:.03},ab_Zen_1:{n:1,v:.8,p:1,j:.03},ab_Zen_2:{n:1,v:.95,p:2,j:.015},
+ ab_Thorn_0:{n:1,v:.8,p:1,j:.03},ab_Thorn_1:{n:1,v:.8,p:1,j:.03},ab_Thorn_2:{n:1,v:.95,p:2,j:.015},
+ ab_Tempo_0:{n:1,v:.8,p:1,j:.03},ab_Tempo_1:{n:1,v:.8,p:1,j:.03},ab_Tempo_2:{n:1,v:.95,p:2,j:.015},
+ ab_Star_0:{n:1,v:.8,p:1,j:.03},ab_Star_1:{n:1,v:.8,p:1,j:.03},ab_Star_2:{n:1,v:.95,p:2,j:.015},
+ ab_Kage_0:{n:1,v:.8,p:1,j:.03},ab_Kage_1:{n:1,v:.8,p:1,j:.03},ab_Kage_2:{n:1,v:.95,p:2,j:.015},
+ ab_Valor_0:{n:1,v:.8,p:1,j:.03},ab_Valor_1:{n:1,v:.8,p:1,j:.03},ab_Valor_2:{n:1,v:.95,p:2,j:.015},
+ ab_Brew_0:{n:1,v:.8,p:1,j:.03},ab_Brew_1:{n:1,v:.8,p:1,j:.03},ab_Brew_2:{n:1,v:.95,p:2,j:.015},
+ ab_Rage_0:{n:1,v:.8,p:1,j:.03},ab_Rage_1:{n:1,v:.8,p:1,j:.03},ab_Rage_2:{n:1,v:.95,p:2,j:.015},
+ ab_Doodle_0:{n:1,v:.8,p:1,j:.03},ab_Doodle_1:{n:1,v:.8,p:1,j:.03},ab_Doodle_2:{n:1,v:.95,p:2,j:.015},
+ ab_Sketch_0:{n:1,v:.8,p:1,j:.03},ab_Sketch_1:{n:1,v:.8,p:1,j:.03},ab_Sketch_2:{n:1,v:.95,p:2,j:.015},
+ ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
+ victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0}};
+
+const PHONE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+const MAX_VOICES=PHONE?6:14;
+const DUCK=.45,DUCK_BACK=.45;   // quieter sounds drop to 45 % under a big one and come back over .45 s
+
+function pickExt(){
+ // Safari's decodeAudioData does not reliably take Ogg Vorbis, so it gets the mp3 copies
+ const a=typeof Audio==='function'?new Audio():null;
+ return a&&a.canPlayType('audio/ogg; codecs="vorbis"')==='probably'&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent)?'ogg':'mp3'}
+
+function createSfx(base=new URL('./sfx/',import.meta.url).href){
+ let ac=null,master=null,lowBus=null,bigBus=null,flag={muted:false},unlocked=false;
+ const ext=pickExt(),bufs={},loading={},bad={},rr={},voices=[],warned={};
+ function ctx(){
+  if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C){console.error('sfx: this browser has no Web Audio');return null}
+   ac=new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;master.connect(ac.destination);
+   bigBus=ac.createGain();bigBus.connect(master);lowBus=ac.createGain();lowBus.connect(master)}
+  if(ac.state==='suspended')ac.resume();return ac}
+ function url(name,i){return base+name+'_'+i+'.'+ext}
+ function load(name){
+  if(loading[name])return loading[name];const b=BANK[name];
+  loading[name]=Promise.all(Array.from({length:b.n},(_,k)=>{const u=url(name,k+1);
+   return fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
+    .then(d=>new Promise((res,rej)=>ac.decodeAudioData(d,res,rej)))
+    .catch(e=>{console.error('sfx: could not load '+u,e&&e.message||e);bad[name]=true;return null})}))
+   .then(list=>{bufs[name]=list.filter(Boolean);return bufs[name]});
+  return loading[name]}
+ function unlock(){if(unlocked)return;if(!ctx())return;unlocked=true;for(const k in BANK)load(k)}
+ if(typeof addEventListener==='function')for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,unlock,{capture:true,passive:true});
+ function nextIndex(name,n){if(n<2)return 0;let i=Math.floor(Math.random()*(n-1));if(i>=(rr[name]??-1))i++;rr[name]=i;return i}
+ function duck(){const t=ac.currentTime,g=lowBus.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(DUCK,t+.02);g.linearRampToValueAtTime(1,t+.02+DUCK_BACK)}
+ function voiceSlot(p){
+  const t=ac.currentTime;for(let i=voices.length-1;i>=0;i--)if(voices[i].end<=t)voices.splice(i,1);
+  if(voices.length<MAX_VOICES)return true;
+  // steal the oldest voice of the lowest priority, but never one that matters more than the new sound
+  let w=-1;for(let i=0;i<voices.length;i++)if(voices[i].p<=p&&(w<0||voices[i].p<voices[w].p))w=i;
+  if(w<0)return false;const v=voices.splice(w,1)[0];try{v.g.gain.setTargetAtTime(0,t,.01);v.s.stop(t+.05)}catch(e){}return true}
+ function start(name,buf,b,o){
+  if(!voiceSlot(b.p))return;
+  const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),j=b.j??.05;
+  s.buffer=buf;s.playbackRate.value=(o.rate||1)*(1+(Math.random()*2-1)*j);
+  g.gain.value=(o.vol??1)*b.v*(.9+Math.random()*.1);
+  s.connect(g);g.connect(b.p>=2?bigBus:lowBus);if(b.p>=2)duck();
+  s.start(t);const v={s,g,p:b.p,end:t+buf.duration/s.playbackRate.value};voices.push(v)}
+ function play(name,o={}){
+  const b=BANK[name];
+  if(!b){if(!warned[name]){warned[name]=1;console.error('sfx: no sound named "'+name+'" in BANK')}return}
+  if(flag.muted||!unlocked||!ac||ac.state!=='running'&&ac.state!=='suspended')return;
+  const list=bufs[name];
+  if(list){if(list.length)start(name,list[nextIndex(name,list.length)],b,o);return}
+  // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed
+  const asked=performance.now();load(name).then(l=>{if(l.length&&performance.now()-asked<120&&!flag.muted)start(name,l[nextIndex(name,l.length)],b,o)})}
+ return {play,ctx,unlock,load,useMuteFlag(a){flag=a},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
+
+export const sfx=createSfx();

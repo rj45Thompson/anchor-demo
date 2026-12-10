@@ -10,6 +10,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
+import {sfx} from './sfx.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
 
@@ -178,15 +179,9 @@ export function createView(canvas){
  function updText(dt){for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight)+'px';e.style.opacity=Math.max(0,1-e._t/.9);if(e._t>.9){e._on=false;e.style.display='none'}}}
  const warnEl=document.getElementById('warn');let warnT=0;
  function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
- let ac=null;const audio={muted:false};
- const AC=()=>{if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac};
- function tone(f0,f1,d,type,g){const a=AC();if(!a||audio.muted)return;const o=a.createOscillator(),n=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);n.gain.setValueAtTime(g,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(a.destination);o.start(t);o.stop(t+d)}
- function noise(d,g,hp=200){const a=AC();if(!a||audio.muted)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),gn=a.createGain(),f=a.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.buffer=b;gn.gain.value=g;s.connect(f);f.connect(gn);gn.connect(a.destination);s.start()}
- const SND={punch:()=>{tone(200,90,.1,'triangle',.2);noise(.05,.15,2500)},slash:()=>{tone(2000,700,.15,'triangle',.18);noise(.08,.12,5000)},shot:()=>tone(900,500,.08,'square',.05),
-  big:()=>{tone(120,30,.5,'sine',.9);noise(.35,.4,300)},jump:()=>tone(300,600,.12,'triangle',.15),zap:()=>{noise(.25,.3,4000);tone(900,120,.25,'sawtooth',.1)},
-  hurt:()=>tone(320,90,.25,'sawtooth',.22),charge:()=>tone(80,600,1.4,'sawtooth',.1),laser:()=>{tone(1400,300,.5,'square',.06);noise(.4,.1,3000)},
-  slam:()=>{tone(70,25,.9,'sine',1);noise(.6,.45,80)},shield:()=>{tone(500,900,.4,'sine',.22);tone(750,1350,.4,'sine',.12)},chord:()=>{tone(220,220,.5,'sawtooth',.1);tone(277,277,.5,'sawtooth',.08);tone(330,330,.5,'sawtooth',.08)},
-  super:()=>{tone(110,880,1,'sawtooth',.14);tone(55,440,1,'square',.07)},roar:()=>{tone(60,40,1.6,'sawtooth',.3);noise(1.4,.22,120)},join:()=>{tone(440,880,.25,'triangle',.2);tone(660,1320,.3,'sine',.12)}};
+ // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
+ const audio={muted:false};sfx.useMuteFlag(audio);
+ const AC=()=>sfx.ctx();
  const sndLast={};
 
  /* camera effects */
@@ -610,7 +605,7 @@ export function createView(canvas){
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7]}
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
   else if(k==='w')warn(a[0],a[1]);
-  else if(k==='s'){const n=a[0],now=performance.now();if(SND[n]&&(!sndLast[n]||now-sndLast[n]>40)){sndLast[n]=now;SND[n]()}}
+  else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0])}
   else if(k==='f')flashT=Math.max(flashT,a[0]);
   else if(k==='r'){const m=ringMesh(a[1],1);m.position.x=a[0];pulses.push({m,t:0,dur:a[3]||.5,r:a[2]})}}
