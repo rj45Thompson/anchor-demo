@@ -12,7 +12,6 @@ DOING: (none)
 - [ ] player-levels - RJ 12-10 "Levels ups": a persistent player level across runs (XP from damage, revives, bosses beaten, team moves), a level-up screen with a reward (a cosmetic, a starting item, a title), shown on the title card and in the lobby - long-term reason to come back - sim/progress tests for the XP curve and rewards
 - [ ] agent-webgpu - (helper DONE 12-10: WebGPU 2x SLOWER on CPU, do not move; C++ particle loop works but only ~6% of a frame, the flat-array JS ?fxsoa gets most of it; switch ?fxsoa on by default? RJ's call) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
 - [ ] agent-lobby - (helper DONE 12-10, 105 menu_flow steps with two pages; needs a rebase onto main and a Worker deploy with migration v2) walkable lobby + matchmaking + party invites on branch lobby (D:/code/anchor-demo-lobby): review, merge, deploy the Worker
-- [ ] agent-mods - (helper DONE 12-10, 29 bad mods refused, 5 built-ins, room server applies mods; needs a rebase and RJ's API key on the relay) Claude mod chat, mod schema/validator, mods screen, shared mods, relay on branch mods (D:/code/anchor-demo-mods): review, merge; the relay needs RJ's ANTHROPIC_API_KEY secret
 - [ ] chainsaw-after - Follow-ups seen while building the saw: (1) Titan and Blade hold a weapon that is part of their model, so it stays in the hand beside the saw; (2) the loops' mp3 copies (Safari) carry encoder padding, so the loop seam on Safari is unmeasured; (3) CPUs never buy the saw (CPU_BUY unchanged on purpose: balance untested); (4) at full spin for 8 s the lens covers up to ~25 % of the screen and much of the boss behind your hero - playtest whether boss tells stay readable - each one a frame or a measurement
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
 - [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models - ROUTE (12-10 tick): the Meshy MCP tools have no MESHY_API_KEY, so use HERO_UPGRADE.md PROVEN RECIPE (CC0 community model -> Rig -> Animate -> Download, in RJ's signed-in Chrome); needs a whole tick, one browser
@@ -74,6 +73,7 @@ DOING: (none)
 - [ ] title-heroes - Resting title screen: the four intro heroes stay on the walkway in idle under the Colossus - the title after the intro is empty - frame of the resting title
 
 ## WAITING ON RJ
+- [ ] mods-key - Switch the MOD CHAT on: deploy void-titan/mods-relay (npx wrangler deploy), put the ANTHROPIC_API_KEY secret on it, then set <meta name="mods-relay"> to its URL (steps in void-titan/MODS.md). Moderation of shared mods is also his call.
 - [x] name - RJ decided 12-10: BossRipperPro Community game builder (see rename)
 
 ## BLOCKED
@@ -81,6 +81,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] agent-mods - merged: mods.js schema/validator, applyMod (sim + room server), MODS screen + MOD CHAT, 5 built-ins, shared mods; relay code in mods-relay/ - 3d1aa5f
 - [x] agent-chainsaw - merged: saw upgrade + screen blood + BLOOD_PRIOR_ART.md; gates green, Off leaves the lens clean - 264dec7
 - [x] chainsaw - RJ 12-10: "chainsaw upgrade which is very loud cool wind up like a gatling and super blood spray that covers the screen and drops down the user's view port. As bloody as possible" - BUILT on branch `chainsaw` (not merged: RJ's call): shop item 'saw' (420 g); HOLD light revs it, the cut ramps 3.5 -> 14 ticks/s over 2.4 s (measured 51 / 90 / 116 / 126 damage/s by stage vs a 67/s light jab), coasts down over 1.2 s; engine + whine loops rise in pitch with the rev (Sonniss cuts, sfx/SOURCES.md); procedural saw on the hero; a blood stream out of the cut; lens blood (screenblood.js) on your big close hits that runs down in drips and dries, capped, with your hero's window cleared; Blood Off = none. Evidence: polish/tools/shot_saw.py frames + lens.json, sim.saw.test.mjs, phone_fps.py lens A/B; prior art in polish/BLOOD_PRIOR_ART.md
 - [x] real-ragdoll - hit-driven throw, reach limits, platform floors, minion ragdolls (blackout 8 fights 0 black) - f5fcd48
@@ -116,3 +117,4 @@ DOING: (none)
 - 2026-12-10 11:30 | rename (RJ) + card-number fix | shipped | d0b7f8b d3e505b | found by menu_flow (flaky victory-card number, pre-existing) |
 - 2026-12-10 11:51 | real-ragdoll + requirements-list | shipped | f5fcd48 9db1953 | +2 (levels-wire, lint-more); fixed 2 live slips found by the perf helper and the widened gate |
 - 2026-12-10 11:59 | merge chainsaw helper | shipped | 264dec7 | lint caught the helper's swallowed counter |
+- 2026-12-10 12:04 | merge mods helper | shipped | 3d1aa5f | sfx_check taught the modded-special call |
