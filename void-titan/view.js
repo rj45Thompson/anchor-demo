@@ -43,6 +43,12 @@ export function createView(canvas){
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
   const half=(ARENA+sidePad)/camera.aspect;camera.fov=Math.max(44,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix()}
  addEventListener('resize',resize);resize();
+ // Automatic resolution (fights only): a machine that cannot hold ~48 fps for a 2 s window drops the pixel ratio a quarter step, down to 1;
+ // it never climbs back (no see-saw). A fast machine never trips it and keeps full sharpness. globalThis.__sbfRes is for the polish tools.
+ // The MEDIAN frame of the window decides, so a one-off hitch (a shader link, a model arriving) cannot trip it; only sustained slowness does.
+ const res=globalThis.__sbfRes={pr:0,drops:0,sum:0,med:0},win=[];
+ function adaptRes(rdt){if(rdt>.25||document.hidden)return;res.sum+=rdt;win.push(rdt);if(res.sum<2)return;win.sort((a,b)=>a-b);const med=win[win.length>>1];res.med=+(med*1000).toFixed(1);res.sum=0;win.length=0;
+  const pr=renderer.getPixelRatio();res.pr=pr;if(med>1/48&&pr>1){const to=Math.max(1,pr-.25);renderer.setPixelRatio(to);composer.setPixelRatio(to);resize();res.pr=to;res.drops++}}
 
  /* world */
  const hemi=new THREE.HemisphereLight(0x8a7cff,0x10081f,1.1);scene.add(hemi);
@@ -101,6 +107,8 @@ export function createView(canvas){
   fragmentShader:'uniform vec3 top,hor,low;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
+ // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
+ // otherwise draws them back-then-front, flagging the material for a rebuild twice per draw, every frame (measured 2026-12-10)
  const flat=(col,o=1)=>new THREE.MeshBasicMaterial({color:col,fog:false,transparent:o<1,opacity:o,depthWrite:o>=1});
  const disc=(r,tex,col)=>new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({map:tex,color:col||0xffffff,fog:false,transparent:true,depthWrite:false}));
  const radial=(stops)=>canvasTex(256,256,(g,w)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(([u,c])=>gr.addColorStop(u,c));g.fillStyle=gr;g.fillRect(0,0,w,w)});
@@ -118,7 +126,7 @@ export function createView(canvas){
    const wall=new THREE.Mesh(new THREE.BoxGeometry(320,22,6),flat(0x0a1128));wall.position.set(0,-4,-150);g.add(wall);return g},
   heaven(){const g=new THREE.Group();const halo=new THREE.Mesh(new THREE.TorusGeometry(40,1.6,12,96),flat(0xfff1b8,.85));halo.position.set(0,52,-190);g.add(halo);g.userData.spin=halo;
    const glow=disc(60,radial([[0,'rgba(255,250,220,.9)'],[.5,'rgba(255,236,170,.35)'],[1,'rgba(255,236,170,0)']]));glow.position.set(0,52,-195);g.add(glow);
-   for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
+   for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
    const cloud=radial([[0,'rgba(255,255,255,.95)'],[.6,'rgba(255,255,255,.5)'],[1,'rgba(255,255,255,0)']]);
    for(let i=0;i<26;i++){const c=disc(14+Math.random()*16,cloud);c.position.set((Math.random()-.5)*360,-6-Math.random()*10,-90-Math.random()*110);c.scale.y=.38;g.add(c)}return g},
   throne(){const g=new THREE.Group();const throne=new THREE.Group();const m=flat(0x1b0f33);
@@ -132,7 +140,7 @@ export function createView(canvas){
    const rim=disc(78,radial([[0,'rgba(0,0,0,0)'],[.74,'rgba(0,0,0,0)'],[.78,'rgba(255,90,30,.7)'],[1,'rgba(255,60,20,0)']]));rim.position.set(70,10,-235);g.add(rim);
    const chunk=flat(0x1a0503);for(let i=0;i<14;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*5,0),chunk);r.position.set(-140+Math.random()*120,Math.random()*60,-120-Math.random()*60);g.add(r)}return g},
   hole(){const g=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(18,32,16),flat(0x000000));core.position.set(0,45,-210);g.add(core);
-   const disk=new THREE.Mesh(new THREE.RingGeometry(22,62,96),new THREE.MeshBasicMaterial({map:radial([[0,'rgba(0,0,0,0)'],[.33,'rgba(0,0,0,0)'],[.36,'#fff3c4'],[.5,'#ff9a3c'],[.75,'rgba(200,40,120,.6)'],[1,'rgba(80,20,120,0)']]),fog:false,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+   const disk=new THREE.Mesh(new THREE.RingGeometry(22,62,96),new THREE.MeshBasicMaterial({map:radial([[0,'rgba(0,0,0,0)'],[.33,'rgba(0,0,0,0)'],[.36,'#fff3c4'],[.5,'#ff9a3c'],[.75,'rgba(200,40,120,.6)'],[1,'rgba(80,20,120,0)']]),fog:false,transparent:true,forceSinglePass:true,side:THREE.DoubleSide,depthWrite:false}));
    disk.position.copy(core.position);disk.rotation.x=-1.25;g.add(disk);g.userData.spin=disk;
    const lens=disc(30,radial([[0,'rgba(0,0,0,0)'],[.58,'rgba(0,0,0,0)'],[.62,'rgba(255,220,160,.9)'],[.7,'rgba(255,160,80,.2)'],[1,'rgba(0,0,0,0)']]));lens.position.set(0,45,-205);g.add(lens);return g}};
  const STAGES={
@@ -150,7 +158,7 @@ export function createView(canvas){
   for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
   const trims=['#7c3aed','#c084fc','#38bdf8'];trimMats.forEach((m,i)=>m.color.copy(hdr(T.trim||trims[Math.min(i,2)],1.1)));
   stars.material.opacity=T.stars;stars.visible=T.stars>0;nebulae.forEach(n=>{n.material.opacity=T.neb;n.visible=T.neb>0});
-  for(const k in decos)decos[k].visible=false;if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();scene.add(g);return g})();decos[T.deco].visible=true}}
+  for(const k in decos){decos[k].visible=false;decos[k].matrixWorldAutoUpdate=false}if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();scene.add(g);return g})();decos[T.deco].visible=true;decos[T.deco].matrixWorldAutoUpdate=true}}   // a hidden stage set is skipped by the per-frame matrix walk
  function tickStage(dt){const d=STAGES[stageId]&&decos[STAGES[stageId].deco];if(!d)return;if(d.userData.spin)d.userData.spin.rotation.z+=dt*.05;
   if(d.userData.shards)for(const s of d.userData.shards){s.rotation.x+=dt*.3;s.rotation.y+=dt*.2;s.position.y+=Math.sin(clock*.5+s.userData.r*3)*dt*.6}}
  setStage('void');
@@ -188,7 +196,7 @@ export function createView(canvas){
   const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.12,w*2.2));bl.userData.t=.14;
   const el=tag&&tag!=='boss'?tag:elOfCol(col);fx.spawn((el||'shock')+'.hit',b.x,b.y,b.z,{scale:fx.doc?fx.doc.map.scale.hero:2})}
  const fxBeams=[...Array(10)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
- function ringMesh(col,r){const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,40),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.8,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.04;scene.add(m);return m}
+ function ringMesh(col,r){const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,40),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.8,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.04;scene.add(m);return m}
  const pulses=[];
 
  /* floating text, warnings, sound */
@@ -234,7 +242,10 @@ export function createView(canvas){
  // a visible material that has never been drawn (an effect, a blood drop, a severed limb made mid-fight), or one changed since its last
  // draw (gore's wound patch lands on the heroes and the boss in their first fight frame), would link on its next draw
  const props=renderer.properties,staleObjs=[];
- const stale=x=>{const p=props.get(x);return !p.currentProgram||p.__version!==x.version};
+ // __version is only stamped on a DRAW: an object compiled but never drawn (scenery the camera never frames: the champion's columns) keeps it
+ // undefined, and reading that as stale recompiled every frame (2.2 ms a frame in a fight, measured 2026-12-10). No program = new; a stamp that
+ // no longer matches = changed since its last draw.
+ const stale=x=>{const p=props.get(x);return !p.currentProgram||p.__version!==undefined&&p.__version!==x.version};
  function seeNew(o){if(!o.material)return;const m=o.material;if(Array.isArray(m)?m.some(stale):stale(m))staleObjs.push(o)}
  function findStale(){staleObjs.length=0;scene.traverseVisible(seeNew);return staleObjs.length>0}
  // An object whose shader is still linking is left out of the frame (its first draw would wait for the link) and drawn once the driver
@@ -257,7 +268,7 @@ export function createView(canvas){
  // whole=false compiles only the objects given (a model that just arrived), not the whole scene again (0.5 s of key building per call, measured)
  function prewarm(objs=[],whole=true){const prev=renderer.getRenderTarget();renderer.setRenderTarget(composer.readBuffer);const jobs=[];
   try{if(whole)jobs.push(renderer.compileAsync(scene,camera));
-   for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(renderer.compileAsync(m,camera,scene))}
+   if(whole)for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(renderer.compileAsync(m,camera,scene))}   // the unshown bosses: only with a whole warm-up, not with each new object
    for(const o of objs)jobs.push(renderer.compileAsync(o,camera,scene))}finally{renderer.setRenderTarget(prev)}
   if(atm&&whole)jobs.push(...atm.warm());
   return Promise.all(jobs)}   // each call compiles what is new now; a model that arrives while an earlier one is still linking is not skipped
@@ -529,7 +540,7 @@ export function createView(canvas){
  const TRN=14;
  function makeTrail(col){const geo=new THREE.BufferGeometry(),pos=new Float32Array(TRN*2*3),cl=new Float32Array(TRN*2*3),idx=[];
   for(let i=0;i<TRN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));
-  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
   return {m,pts:[],col:new THREE.Color(col).multiplyScalar(.9)}}
  function updTrail(T,base,tip,on){if(on)T.pts.unshift([base.clone(),tip.clone()]);else if(T.pts.length)T.pts.pop();if(T.pts.length>TRN)T.pts.length=TRN;
   const P=T.m.geometry.attributes.position,Cc=T.m.geometry.attributes.color;T.m.visible=T.pts.length>1;
@@ -734,7 +745,7 @@ export function createView(canvas){
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(crew)dropCrew();if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(crew)dropCrew();if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}

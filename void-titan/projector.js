@@ -39,7 +39,7 @@ const CONE_F='uniform float uAmt,uT;uniform vec3 uCol;varying vec3 vN,vV;varying
  'float b=.72+.28*sin(vU.x*60.+uT*2.2);gl_FragColor=vec4(uCol*a*b*uAmt,1.);}';
 const FAN_F='uniform float uAmt,uT;uniform vec3 uCol;varying vec2 vU;void main(){float a=pow(vU.y,2.6);float e=smoothstep(0.,.06,vU.x)*smoothstep(1.,.94,vU.x);gl_FragColor=vec4(uCol*(a*.2+pow(vU.y,14.)*1.0)*e*uAmt,1.);}';
 const LINE_F='uniform float uAmt;varying vec2 vU;void main(){float c=vU.x*2.-1.;float core=exp(-c*c*38.),halo=exp(-c*c*5.);float e=smoothstep(0.,.04,vU.y)*smoothstep(1.,.96,vU.y);gl_FragColor=vec4((vec3(1.4,3.,3.4)*core*1.8+vec3(.2,.9,1.2)*halo*.7)*e*uAmt,1.);}';
-const glowMat=(frag,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:GLOW_V,fragmentShader:frag,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+const glowMat=(frag,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:GLOW_V,fragmentShader:frag,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide,fog:false});
 
 export function createProjector(c){
  const {scene,deck,W,D_FRONT,D_BACK,coarse,reduce}=c;

@@ -65,15 +65,18 @@ export function createAtmos(c){
    const occluder=o.isMesh&&o!==c.sky&&m&&!m.transparent&&m.blending!==THREE.AdditiveBlending&&!o.isInstancedMesh&&!(m.map&&m.fog===false);   // the backdrop's towers and columns cut shafts; the sky, glows and sprites do not
    if(!occluder){o.visible=false;hidden.push(o)}});
   const bg=scene.background,ov=scene.overrideMaterial,sh=renderer.shadowMap.autoUpdate,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget();
+  const mw=scene.matrixWorldAutoUpdate;scene.matrixWorldAutoUpdate=false;   // the main pass already updated every matrix this frame (1 ms a frame to do it twice, measured)
   scene.background=null;scene.overrideMaterial=blackMat;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0xffffff,1);renderer.setRenderTarget(occRT);renderer.clear();renderer.render(scene,camera);
-  scene.background=bg;scene.overrideMaterial=ov;renderer.shadowMap.autoUpdate=sh;renderer.setClearColor(cc,ca);renderer.setRenderTarget(prev);
+  scene.matrixWorldAutoUpdate=mw;scene.background=bg;scene.overrideMaterial=ov;renderer.shadowMap.autoUpdate=sh;renderer.setClearColor(cc,ca);renderer.setRenderTarget(prev);
   for(const o of hidden)o.visible=true;hidden.length=0}
+ let occN=0,amountWas=false;
  const baseRender=pass.render.bind(pass);
  pass.render=function(r,w,rd,dt,mask){
   renderer.getDrawingBufferSize(size);const W=Math.max(2,Math.round(size.x*scale)),H=Math.max(2,Math.round(size.y*scale));
-  if(occRT.width!==W||occRT.height!==H){occRT.setSize(W,H);rayRT.setSize(W,H)}
-  renderOcclusion();
-  const prev=renderer.getRenderTarget();renderer.setRenderTarget(rayRT);quad.render(renderer);renderer.setRenderTarget(prev);
+  let fresh=false;if(occRT.width!==W||occRT.height!==H){occRT.setSize(W,H);rayRT.setSize(W,H);fresh=true}
+  // the shafts are a soft blur: redrawn every other frame they look the same, and the occlusion pass is a second walk of the whole scene (2 ms a frame in a fight, measured)
+  if(fresh||!amountWas||(occN++&1)===0){renderOcclusion();const prev=renderer.getRenderTarget();renderer.setRenderTarget(rayRT);quad.render(renderer);renderer.setRenderTarget(prev)}
+  amountWas=true;
   baseRender(r,w,rd,dt,mask)};
  /* ---- fog cards: a vertical gradient that fades the backdrop with depth, and soft mist cards round the boss ---- */
  const gradTex=(()=>{const cv=document.createElement('canvas');cv.width=4;cv.height=128;const g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.55,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,.95)');g.fillStyle=gr;g.fillRect(0,0,4,128);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t})();
@@ -94,7 +97,7 @@ export function createAtmos(c){
   const k=Math.min(1,dt*3);
   // rays: strength eases to the stage's; a boss intro swells them, a super lights them a moment
   const want=src.I*(1+swell*(src.I>.5?1.1:.4)+flash*.35);rays+=(want-rays)*Math.min(1,dt*4);
-  pass.enabled=rays>.02&&!document.hidden;
+  pass.enabled=rays>.02&&!document.hidden;if(!pass.enabled)amountWas=false;   // the first frame back draws fresh shafts
   if(pass.enabled){P.set(...src.pos).project(camera);const u=Math.max(-.35,Math.min(1.35,(P.x+1)/2)),v=Math.max(-.35,Math.min(1.35,(P.y+1)/2));
    blurMat.uniforms.lightUV.value.set(u,v);blurMat.uniforms.aspect.value=camera.aspect;blurMat.uniforms.radius.value=src.R;
    pass.uniforms.rayCol.value.copy(srcCol);pass.uniforms.amount.value=rays*(c.reduce?.8:1)}
@@ -118,7 +121,7 @@ export function createAtmos(c){
   // the voidGlow and the hero light follow the stage's rim colour already (view.js setStage); the flash adds to the hero light
   heroLight.intensity=30*(1+f*1.2)}
  function event(ev){if(ev[0]==='ab'&&ev[2]===2)pendingFlash=ev[1]}
- function off(){pass.enabled=false;atk.intensity=0;ember.intensity=0}
+ function off(){pass.enabled=false;amountWas=false;atk.intensity=0;ember.intensity=0}
  // Shader warm-up for the ray pass, which first runs when the rays come up after a boss intro (a 1.4 s freeze there, measured): its blur and
  // composite shaders on a stand-in quad, and the black occluder over the scene's meshes, each compiled for the target it draws into.
  // compile() is synchronous, so the materials are swapped back before anything draws. Returns the compileAsync promises.
