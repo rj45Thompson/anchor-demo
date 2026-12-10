@@ -58,15 +58,15 @@ export function createFx(scene, camera, {coarse = false} = {}) {
  function tex(file, nearest) {const k = file + (nearest ? '|n' : '');if (texCache.has(k)) return texCache.get(k);
   const t = loader.load(new URL('./fx/' + file, import.meta.url).href, undefined, undefined, e => {throw new Error('fx texture failed: ' + file)});
   t.colorSpace = THREE.SRGBColorSpace;if (nearest) {t.magFilter = THREE.NearestFilter;t.minFilter = THREE.NearestFilter}texCache.set(k, t);return t}
- function batch(L) {const key = L.tex + '|' + L.blend + '|' + L.nearest;let B = batches.get(key);if (B) return B;
+ function batch(L) {if (L._B) return L._B;const key = L.tex + '|' + L.blend + '|' + L.nearest;let B = batches.get(key);if (B) return L._B = B;   // cached on the layer: the key string was built for every particle every frame
   const g = new THREE.InstancedBufferGeometry();g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3));g.setIndex([0, 1, 2, 0, 2, 3]);
   const A = {iPos: 3, iVel: 3, iSize: 2, iRot: 1, iMode: 1, iCol: 4, iUv: 4, iStr: 2}, at = {};
   for (const n in A) {at[n] = new THREE.InstancedBufferAttribute(new Float32Array(PER_BATCH * A[n]), A[n]);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n, at[n])}
   g.instanceCount = 0;
   const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}, capK: {value: 1e6}, nearZ: {value: 1e6}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
-   blending: L.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide});m.toneMapped = false;
+   blending: L.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending, forceSinglePass: true, side: THREE.DoubleSide});m.toneMapped = false;
   const mesh = new THREE.Mesh(g, m);mesh.frustumCulled = false;mesh.renderOrder = L.blend === 'add' ? 3 : 2;scene.add(mesh);
-  B = {g, at, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return B}
+  B = {g, at, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return L._B = B}
 
  // one play of an effect: its layers emit by their own bursts / rate for their own duration
  function inst(id, x, y, z, o = {}) {if (!doc) return null;const e = doc.effects[id];if (!e) throw new Error('fx: no effect ' + id);
@@ -110,7 +110,7 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    if (!busy && I.n === 0) insts.splice(i, 1)}
   for (const I of insts) I.n = 0;
   for (const B of batches.values()) B.n = 0;
-  for (let i = parts.length - 1; i >= 0; i--) {const p = parts[i];p.a += dt;if (p.a >= p.life) {parts.splice(i, 1);live--;continue}p.I.n++;
+  for (let i = parts.length - 1; i >= 0; i--) {const p = parts[i];p.a += dt;if (p.a >= p.life) {parts[i] = parts[parts.length - 1];parts.pop();live--;continue}   // swap-remove: splice shifted the whole array per dead particlep.I.n++;
    p.vy -= p.g * dt;
    if (p.L.local && p.I.alive) {p.ox += p.vx * dt;p.oy += p.vy * dt;p.oz += p.vz * dt;p.x = p.I.x + p.ox;p.y = p.I.y + p.oy;p.z = p.I.z + p.oz}
    else {p.x += p.vx * dt;p.y += p.vy * dt;p.z += p.vz * dt}
@@ -131,7 +131,7 @@ export function createFx(scene, camera, {coarse = false} = {}) {
   const SC = doc && doc.map.scale, kk = 2 * Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1);
   if (batches.size && (!SC || SC.screenCapAlpha == null || SC.screenCapAdd == null || SC.nearZ == null)) throw new Error('fx_map.json scale needs screenCapAlpha, screenCapAdd and nearZ');
   for (const B of batches.values()) {const u = B.mesh.material.uniforms;u.capK.value = (B.add ? SC.screenCapAdd : SC.screenCapAlpha) * kk;u.nearZ.value = SC.nearZ;
-   B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;if (B.n) for (const k in B.at) {B.at[k].needsUpdate = true;B.at[k].clearUpdateRanges?.()}}}
+   B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;if (B.n) for (const k in B.at) {const A = B.at[k];A.clearUpdateRanges();A.addUpdateRange(0, B.n * A.itemSize);A.needsUpdate = true}}}   // upload only the slots in use, not all PER_BATCH
 
  /* beams: the LineRenderer body of a Hovl laser - its texture scrolled along the beam at the material's own speed */
  const BVS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -144,7 +144,7 @@ export function createFx(scene, camera, {coarse = false} = {}) {
  const beams = [];
  function makeBeam(id) {const g = new THREE.BufferGeometry();g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]), 2));g.setIndex([0, 1, 2, 0, 2, 3]);
   const m = new THREE.ShaderMaterial({uniforms: {map: {value: null}, noise: {value: null}, useNoise: {value: 0}, spd: {value: new THREE.Vector4()}, tile: {value: new THREE.Vector2(1, 1)}, time: {value: 0}, col: {value: new THREE.Vector4(1, 1, 1, 1)}},
-   vertexShader: BVS, fragmentShader: BFS, transparent: true, depthWrite: false, side: THREE.DoubleSide});
+   vertexShader: BVS, fragmentShader: BFS, transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide});
   const mesh = new THREE.Mesh(g, m);mesh.frustumCulled = false;mesh.visible = false;mesh.renderOrder = 4;scene.add(mesh);
   const o = {mesh, id, def: null, colOverride: null,
    use(bid) {if (!doc) return o;const d = doc.beams[bid];if (!d) throw new Error('fx: no beam ' + bid);if (o.def === d) return o;o.def = d;

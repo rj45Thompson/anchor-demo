@@ -55,7 +55,7 @@ export function createSelect3d({ view, sfx, usable }) {
   // The spot stays in the scene at intensity 0 off the hero screen: three.js keys every material's shader on the number of lights,
   // so hiding it rebuilt every shader in the scene at each screen change (a 2 s freeze, measured).
   const SPOT_I = 900, spot = new T.SpotLight(0xffffff, 0, 26, 0.5, 0.7, 2); scene.add(spot, spot.target);
-  const cone = new T.Mesh(new T.CylinderGeometry(0.6, 1.9, 9, 28, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
+  const cone = new T.Mesh(new T.CylinderGeometry(0.6, 1.9, 9, 28, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, depthWrite: false, blending: T.AdditiveBlending, forceSinglePass: true, side: T.DoubleSide, toneMapped: false }));
   cone.visible = false; scene.add(cone);
   let hTo = 0, hAt = 0, hSel = 0, hDrag = null;
 
