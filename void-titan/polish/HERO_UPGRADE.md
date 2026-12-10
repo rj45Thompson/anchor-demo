@@ -37,3 +37,11 @@ The Meshy tools in this app (meshy_text_to_3d, meshy_rig, meshy_animate, meshy_d
 6. `npx -y @gltf-transform/cli@4 optimize raw.glb heroes/<name>.meshy.glb --compress meshopt --texture-compress webp --texture-size 1024` (~1.2 MB).
 7. Add a HERO_ART entry in view.js (bones: MIXAMO_BONES, ownWeapon: true if the model holds one, stripRoot: true, clips: map idle/run/jump/slash/punch/shoot/cast/hit/roll/super to the clip names `npx @gltf-transform/cli inspect` prints).
 8. `py void-titan/polish/tools/shot_hero.py <Name> polish/out/<name>/new` and Read portrait, f1-f5 and down; then check.py run.
+
+## ROUTE WHEN MESHY ANIMATE REFUSES THE RIG (2026-12-09 22:15, the last 8 heroes)
+Since ~21:30 Meshy's Animate step retargets clips client-side and refuses any rig its auto-rigger made with a bone missing ("the skeletons do not both carry spine_01 / toe.L"). Do not use Animate for such a rig:
+1. Remesh to 30k and Animate -> Rig -> Humanoid -> Confirm as above. Nothing else in Meshy.
+2. The rigged character is the rig task's Character_output.glb. The Download button stays disabled when the preview fails, so take the URL from the page's own task list (hook window.fetch, re-select a model so the app refetches /web/v2/tasks, read armatureGlbUrl), pass it through localStorage, and fetch + save it from a FRESH tab. `pack_hero.sh <name> <exact file>`.
+3. Clips come from Meshy's public library: index https://cdn.meshy.ai/meshy-ani-retarget-clips/clips-index-20261119.json, files at .../<cdn_object>. Keep only used ones in void-titan/clips/.
+4. HERO_ART entry with clipFiles:{action:'<clip file without .glb>'} instead of clips; view.js retargets each onto the rig (retargetClip) and names it by the action. keepRest:[bone names without the mixamorig prefix] keeps bones at the model's rest pose (use it when a prop is skinned to both arms: lute, big gun). If the rig lacks Spine, set bones Abdomen to mixamorig:Spine1 for the ragdoll.
+5. Check every clip alone before the fight shots: `py void-titan/polish/tools/pose_sheet.py <Name> polish/out/<name>/poses.png` (every action at 3 phases), look for torn props, bent staves and feet off the floor.

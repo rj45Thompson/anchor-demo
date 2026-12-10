@@ -141,7 +141,7 @@
   {
    "id": "hero-upgrade",
    "pri": 90,
-   "status": "open",
+   "status": "done",
    "kind": "hero",
    "title": "Upgrade the remaining heroes with the proven recipe: Rage, Echo, Rivet, Thorn, Tempo, Star, Brew, Lumen (retry with another priestess; the first one's rig lacked toe bones)",
    "why": "UC-SBF10",
@@ -158,8 +158,17 @@
     "Titan",
     "Storm",
     "Volt",
-    "Kage"
-   ]
+    "Kage",
+    "Rage",
+    "Echo",
+    "Thorn",
+    "Rivet",
+    "Brew",
+    "Star",
+    "Tempo",
+    "Lumen"
+   ],
+   "note": "2026-12-09 22:15: all 8 done without Meshy's Animate step (it refuses rigs missing a bone since ~21:30): rig only in Meshy, clips from Meshy's public clip library in void-titan/clips/, retargeted onto each rig in view.js (retargetClip). Lumen is a third model (Emberstaff Luminarch); both Winged Flame Priestess models were rejected."
   },
   {
    "id": "boss-idle-life",

@@ -277,11 +277,86 @@ export function createView(canvas){
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Thrust_Slash',punch:'Thrust_Slash',shoot:'Female_Throwing_Stance_Charge',cast:'Female_Throwing_Stance_Charge',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}},
   // Valor: "Paladin Male" by hollowthicket227 on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Valor:{file:'heroes/valor.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
-   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}},
+  // From here on: rigged in Meshy (rig only, 2026-12-09), clips from Meshy's public clip library retargeted in retargetClip
+  // Rage: "Full-body Viking warrior" (bald berserker with axe) on Meshy (CC0), remeshed to 30k; its rig has no toe bones
+  Rage:{file:'heroes/rage.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,
+   clipFiles:{idle:'combat_stance-v6',run:'running',jump:'regular_jump-v6',slash:'right_hand_sword_slash-v6',punch:'charged_slash-v6',shoot:'sword_shout-v6',cast:'sword_shout-v6',hit:'hit_reaction-v6',roll:'running',super:'sword_judgment-v6'}},
+  // Echo: "Medieval Bard Playing Lute" on Meshy (CC0), remeshed to 30k; its rig has no Spine bone (Hips -> Spine1)
+  Echo:{file:'heroes/echo.meshy.glb',bones:{...MIXAMO_BONES,Abdomen:'mixamorig:Spine1'},ownWeapon:true,
+   keepRest:['LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand'],
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'mage_soell_cast-v6',punch:'mage_soell_cast-v6',shoot:'mage_soell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
+  // Star: "Astral Starbound Sorcerer" on Meshy (CC0), remeshed to 30k
+  Star:{file:'heroes/star.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'mage_soell_cast-v6',punch:'mage_soell_cast-v6',shoot:'mage_soell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
+  // Tempo: a clockwork time god (teal, orb) on Meshy (CC0), remeshed to 30k; its rig has no Spine1 bone
+  Tempo:{file:'heroes/tempo.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'mage_soell_cast-v6',punch:'mage_soell_cast-v6',shoot:'mage_soell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
+  // Thorn: "Forest Druid" on Meshy (CC0), remeshed to 30k
+  Thorn:{file:'heroes/thorn.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,keepRest:['RightArm','RightForeArm','RightHand'],
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'mage_soell_cast-v6',punch:'mage_soell_cast-v6',shoot:'mage_soell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
+  // Brew: "The Emerald Alchemist" on Meshy (CC0), remeshed to 30k; throws its flasks
+  Brew:{file:'heroes/brew.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'over_shoulder_throw-v6',punch:'over_shoulder_throw-v6',shoot:'over_shoulder_throw-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}},
+  // Rivet: "Veteran Steambound Engineer" (big gun) on Meshy (CC0), remeshed to 30k; its rig has no Head bone
+  Rivet:{file:'heroes/rivet.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,
+   keepRest:['LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand'],   // the gun is skinned to both hands
+   clipFiles:{idle:'combat_stance-v6',run:'running',jump:'regular_jump-v6',slash:'walk_forward_while_shooting_inplace-v6',punch:'walk_forward_while_shooting_inplace-v6',shoot:'walk_forward_while_shooting_inplace-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'rifle_charge_inplace-v6'}},
+  // Lumen: "Emberstaff Luminarch" by Furio on Meshy (CC0), remeshed to 30k; its rig has no Spine bone (Hips -> Spine1).
+  // Third try: both "Winged Flame Priestess" models were rejected (the first's rig had no toes; the second's floor-length staff
+  // is skinned to her legs and bends like a bow in every clip)
+  Lumen:{file:'heroes/lumen.meshy.glb',bones:{...MIXAMO_BONES,Abdomen:'mixamorig:Spine1'},ownWeapon:true,
+   clipFiles:{idle:'idle',run:'running',jump:'regular_jump-v6',slash:'mage_soell_cast-v6',punch:'mage_soell_cast-v6',shoot:'mage_soell_cast-v6',cast:'charged_spell_cast-v6',hit:'hit_reaction-v6',roll:'running',super:'mage_soell_cast_3-v6'}}};
+ // a hero with clipFiles plays library clips retargeted onto it (retargetClip below), each named by its action key
+ for(const a of Object.values(HERO_ART))if(a.clipFiles)a.clips=Object.fromEntries(Object.keys(a.clipFiles).map(k=>[k,k]));
  const artOf=ch=>HERO_ART[ROSTER[ch].n]||{file:'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb',bones:QUAT_BONES,clips:QUAT_CLIPS};
  const heroFile=ch=>artOf(ch).file;
- function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>loader.load(heroFile(ch),g=>{if(artOf(ch).stripRoot)stripRootMotion(g,artOf(ch).bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);res(g)},undefined,
-  e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)})))}
+ function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
+  const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
+  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot)stripRootMotion(g,art.bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
+ /* UC-SBF10: a hero whose clips come from Meshy's public clip library (void-titan/clips/, Mixamo-named skeleton in a T-pose) instead
+    of its own GLB. Meshy's Animate step refuses rigs its auto-rigger made with a bone missing (2026-12-09), so the clip is
+    retargeted here: each body bone gets the clip bone's WORLD rotation relative to the clip's rest, applied to the hero's rest
+    after turning the hero bone onto the clip's rest direction (the clip is a T-pose, Meshy's rigs are A-poses). Working in world
+    space folds a bone the hero lacks (Echo has no Spine) into its child; a bone the clip lacks keeps its rest. Fingers keep the
+    hero's rest grip. The hips keep the hero's rest x/z (in place) and take the clip's height scaled to the hero's hips. */
+ const RT_SIDES=['Left','Right'],RT_BODY=['Hips','Spine','Spine1','Spine2','Neck','Head',...RT_SIDES.flatMap(s=>['Shoulder','Arm','ForeArm','Hand','UpLeg','Leg','Foot','ToeBase'].map(p=>s+p))];
+ const RT_NEXT={Hips:['Spine','Spine1','Spine2'],Spine:['Spine1','Spine2','Neck'],Spine1:['Spine2','Neck'],Spine2:['Neck'],Neck:['Head']};
+ for(const s of RT_SIDES)Object.assign(RT_NEXT,{[s+'Shoulder']:[s+'Arm',s+'ForeArm'],[s+'Arm']:[s+'ForeArm',s+'Hand'],[s+'ForeArm']:[s+'Hand'],[s+'Hand']:[s+'HandMiddle1'],[s+'UpLeg']:[s+'Leg',s+'Foot'],[s+'Leg']:[s+'Foot'],[s+'Foot']:[s+'ToeBase']});
+ const clipSrc={},_rq=new THREE.Quaternion(),_rv=new THREE.Vector3();
+ function loadClip(file){return clipSrc[file]||(clipSrc[file]=new Promise((res,rej)=>loader.load('clips/'+file+'.glb',c=>{try{res(sampleClip(c,file))}catch(e){rej(e)}},undefined,e=>rej(new Error('clip failed to load: clips/'+file+'.glb ('+(e&&e.message||e)+')')))))}
+ // sample the clip once at 30 fps into world rotations of each body bone (shared by every hero that uses it)
+ function sampleClip(c,file){const clip=c.animations[0];if(!clip)throw new Error('clip file has no animation: '+file);const root=c.scene,node=b=>root.getObjectByName('mixamorig'+b);
+  if(!node('Hips'))throw new Error('clip file has no mixamorig:Hips: '+file);
+  root.updateMatrixWorld(true);const rest={},restPos={};
+  for(const b of [...RT_BODY,'LeftHandMiddle1','RightHandMiddle1']){const o=node(b);if(o){rest[b]=o.getWorldQuaternion(new THREE.Quaternion());restPos[b]=o.getWorldPosition(new THREE.Vector3())}}
+  const mx=new THREE.AnimationMixer(root);mx.clipAction(clip).play();const n=Math.max(2,Math.round(clip.duration*30)+1),times=new Float32Array(n),q={},hipY=new Float32Array(n);
+  for(const b of RT_BODY)if(rest[b])q[b]=new Float32Array(n*4);
+  for(let i=0;i<n;i++){const t=clip.duration*i/(n-1);times[i]=t;mx.setTime(t);root.updateMatrixWorld(true);
+   for(const b in q)node(b).getWorldQuaternion(_rq).toArray(q[b],i*4);hipY[i]=node('Hips').getWorldPosition(_rv).y}
+  mx.stopAllAction();mx.uncacheRoot(root);return {file,duration:clip.duration,times,rest,restPos,q,hipY}}
+ // keepRest: bones that keep the model's own rest pose (Echo's arms: they cradle a lute that is skinned to both of them)
+ function retargetClip(scene,S,name,keepRest=[]){scene.updateMatrixWorld(true);const T={},TR={},TP={};
+  for(const b of [...RT_BODY,'LeftHandMiddle1','RightHandMiddle1']){const o=scene.getObjectByName('mixamorig'+b);if(o){T[b]=o;TR[b]=o.getWorldQuaternion(new THREE.Quaternion());TP[b]=o.getWorldPosition(new THREE.Vector3())}}
+  if(!T.Hips)throw new Error('hero model has no mixamorig:Hips to retarget '+S.file+' onto');
+  const live=RT_BODY.filter(b=>T[b]&&S.q[b]&&!keepRest.includes(b)),off={};
+  for(const b of live){const c=(RT_NEXT[b]||[]).find(c=>TP[c]&&S.restPos[c]),A=new THREE.Quaternion();
+   if(c)A.setFromUnitVectors(TP[c].clone().sub(TP[b]).normalize(),S.restPos[c].clone().sub(S.restPos[b]).normalize());
+   off[b]=S.rest[b].clone().invert().multiply(A).multiply(TR[b])}
+  // each live bone's parent rotation = the nearest live ancestor's (animated) world rotation times the rest locals in between
+  const anc={},between={},set=new Set(live.map(b=>T[b]));
+  for(const b of live){let p=T[b].parent;const m=new THREE.Quaternion();while(p&&!set.has(p)){m.premultiply(p.quaternion);p=p.parent}
+   anc[b]=p?live.find(x=>T[x]===p):null;between[b]=anc[b]?m:T[b].parent.getWorldQuaternion(new THREE.Quaternion())}
+  const n=S.times.length,vals={},W={},pw=new THREE.Quaternion(),loc=new THREE.Quaternion();for(const b of live){vals[b]=new Float32Array(n*4);W[b]=new THREE.Quaternion()}
+  const hp=new Float32Array(n*3),pinv=T.Hips.parent.matrixWorld.clone().invert(),ky=TP.Hips.y/S.restPos.Hips.y;
+  for(let i=0;i<n;i++)for(const b of live){W[b].fromArray(S.q[b],i*4).multiply(off[b]);
+   pw.copy(anc[b]?W[anc[b]]:new THREE.Quaternion()).multiply(between[b]);loc.copy(pw).invert().multiply(W[b]);
+   if(i&&loc.x*vals[b][i*4-4]+loc.y*vals[b][i*4-3]+loc.z*vals[b][i*4-2]+loc.w*vals[b][i*4-1]<0)loc.set(-loc.x,-loc.y,-loc.z,-loc.w);loc.toArray(vals[b],i*4)}
+  for(let i=0;i<n;i++)_rv.set(TP.Hips.x,S.hipY[i]*ky,TP.Hips.z).applyMatrix4(pinv).toArray(hp,i*3);
+  const tracks=live.map(b=>new THREE.QuaternionKeyframeTrack(T[b].name+'.quaternion',S.times,vals[b]));tracks.push(new THREE.VectorKeyframeTrack(T.Hips.name+'.position',S.times,hp));
+  return new THREE.AnimationClip(name,S.duration,tracks)}
+   if(!art.clipFiles)return res(g);
+   Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
  function stripRootMotion(g,hips){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.position';
   for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}
