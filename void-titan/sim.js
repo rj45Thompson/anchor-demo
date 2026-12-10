@@ -166,7 +166,7 @@ function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp)
  stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0,wall:0,chain:null,opt:{}}}
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=defOf(S,id);
- S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.team=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
+ S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.team=0;S.meter=0;S.surge=0;S.fullT=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
  S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
  fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'));fx(S,'s','roar');return true}
 export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
@@ -206,6 +206,16 @@ const near=(S,h,r)=>S.heroes.filter(o=>Math.abs(o.x-h.x)<r);
 function heal(S,h,a,quiet){if(!h||h.down)return;if(CUR&&CUR.mod)a*=1+CUR.mod.heal;if(CUR&&CUR.kit)a*=CUR.kit.heal;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(CUR&&CUR!==h)credit(S,CUR,v,RATE.xpHeal,RATE.goldHeal);if(!quiet){fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15);fx(S,'b',h.x,h.y+1.2,0,'#86efac',0,0,0,'heal')}}
 function revive(S,h,frac=.5){if(!h.down)return;h.down=false;h.hp=Math.round(h.maxHp*frac);h.inv=2;h.revive=0;fx(S,'b',h.x,1.2,0,'#22d3ee',30,7,.7,'revive');fx(S,'s','revive');fx(S,'tx','BACK UP',h.x,h.y+3,0,'#67e8f9',18)}
 
+/* ---------------- team meter (h-combat 12-10) ----------------
+   Every team move (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fills the shared meter by one. At TEAM_FULL moves it is full and ANYONE (a player
+   press of 'ts', or a CPU once it has stood full for a few seconds) may spend it: TEAM SURGE - every hero's super is off cooldown and paid for
+   during TEAM_SURGE_S seconds. The meter does not fill while a surge runs. S.team still counts every team move of the fight. */
+export const TEAM_FULL=5,TEAM_SURGE_S=5;
+function teamMove(S){S.team=(S.team||0)+1;if(!(S.surge>0)&&(S.meter||0)<TEAM_FULL){S.meter=(S.meter||0)+1;if(S.meter>=TEAM_FULL){S.fullT=0;fx(S,'w','TEAM METER FULL','press TEAM SURGE')}}}
+function teamSurge(S,h){if(S.phase!=='play'||h.down||(S.meter||0)<TEAM_FULL||S.surge>0||S.boss.state==='dying')return false;S.meter=0;S.surge=TEAM_SURGE_S;S.fullT=0;
+ fx(S,'w','TEAM SURGE!',h.dn||ROSTER[h.ch].n+' calls it');fx(S,'s','combo');fx(S,'k',1.2,.12);return true}
+function surgeTick(S,dt){if((S.meter||0)>=TEAM_FULL)S.fullT=(S.fullT||0)+dt;if(S.surge>0){S.surge=Math.max(0,S.surge-dt);for(const h of S.heroes){h.cd[2]=0;h.mana=Math.max(h.mana,manaCost(h,2))}}}
+
 /* ---------------- damage ---------------- */
 const STAT_NAMES=['shock','chill','freeze','burn','weaken','root','tstop'];
 export function bossEffects(b){const out=[];for(const k of STAT_NAMES)if(b.fz[k]>0)out.push(k);if(b.marks>0)out.push('mark');if(b.corrode>0)out.push('corrode');return out}
@@ -218,8 +228,12 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  let crit=false;if(b.marks>0&&!o.dot){b.marks--;m*=2;crit=true}
  // team-roles DUO STRIKE: two different heroes' heavies on the boss within 0.8 s - the second pays 1.5x, staggers and is named
  let duo=false;if(h&&o.w===2){const L=b.lastHeavy;if(L&&L.id!==h.id&&S.t-L.t<=.8){m*=1.5;duo=true;b.lastHeavy=null}else b.lastHeavy={id:h.id,t:S.t}}
+ // counter-hit: a heavy that lands while the boss winds up an attack (an attack state that has not fired yet) pays 1.5x, is named and holds the view longer
+ let counter=false;if(h&&o.w===2&&ATTACKS[b.state]&&!b.fired){m*=1.5;counter=true}
+ if(h&&o.w!=null&&!o.quiet)fx(S,'k',0,0,o.w);   // boss-hitreact: no shake, only the weight of the hit for the view's flinch
  let dmg=Math.round(d*m);
- if(duo){S.team=(S.team||0)+1;fx(S,'w','DUO STRIKE!','two heavies together');fx(S,'s','combo');fx(S,'k',1,.1);stag(S,.8)}
+ if(duo){teamMove(S);fx(S,'w','DUO STRIKE!','two heavies together');fx(S,'s','combo');fx(S,'k',1,.1);stag(S,.8)}
+ if(counter){fx(S,'w','COUNTER!','a heavy into its wind-up');fx(S,'s','combo');fx(S,'k',1.1,.14)}
  // elemental reactions: different heroes' effects combine
  const el=o.el;let react=null;
  if(el==='fire'&&b.fz.chill>0){b.fz.chill=0;dmg+=150;react='SHATTER'}
@@ -259,7 +273,7 @@ function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=nu
 function shoot(S,h,dmg,o={}){const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
  const tx=G?G.x+(Math.random()-.5)*.6:Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=G?G.y+.3:head(S).y-5-Math.random()*6,tz=G?0:head(S).z+5;
  const sx=h.x+h.face*.5,sy=h.y+1.7,sz=0,dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz),sp=o.sp||32;
- S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,on:o.on,s:o.s||1})}
+ S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,w:o.w,on:o.on,s:o.s||1})}
 
 /* ---------------- abilities ---------------- */
 const stag=(S,t=1.2)=>{const b=S.boss;if(['sweep','volley'].includes(b.state)&&b.st<1.0){b.state='stag';b.stagger=t;b.tele=null;b.beam=null;b.eye=0;fx(S,'w','STAGGERED!','its laser broke');return true}return false};
@@ -356,9 +370,9 @@ function mobInSwing(S,h){let best=null;for(const m of S.mobs||[]){const dx=(m.x-
 function hurtMob(S,h,m,d,w){
  if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');return}
   m.guard-=w===1?2:1;m.hurt=.15;fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
-  if(m.guard<=0){S.team=(S.team||0)+1;m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo');fx(S,'b',m.x+(h?h.face:1)*.4,1.2,0,'#e2e8f0',26,10,.5,'phys.big')}return}   // mob-shields: the guard shatters
+  if(m.guard<=0){teamMove(S);m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo');fx(S,'b',m.x+(h?h.face:1)*.4,1.2,0,'#e2e8f0',26,10,.5,'phys.big')}return}   // mob-shields: the guard shatters
  // team-roles JUGGLE: a heavy launches the minion; a teammate's hit while it is still in the air pays double
- if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){S.team=(S.team||0)+1;d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
+ if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){teamMove(S);d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
  if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
  m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
  if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h)credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5)}}
@@ -661,12 +675,12 @@ function attack(S,h,w){const r=ROSTER[h.ch];
   const MT=(S.mobs||[]).filter(m=>m.y<=0&&Math.abs(m.x-h.x)<9).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
   if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);hurtMob(S,h,MT,dmg,w);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
   const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
-  shoot(S,h,dmg,{el:r.el,st,big:w===2,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
+  shoot(S,h,dmg,{el:r.el,st,big:w===2,w,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
- S.elapsed+=dt;
+ S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{});
@@ -679,13 +693,14 @@ function updHero(S,h,dt,I){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.m
  h.histT+=dt;if(h.histT>=.5){h.histT=0;h.hist.push(h.hp);if(h.hist.length>6)h.hist.shift()}
  // presses: a counter that grows on every press, so a tap shorter than a frame is never lost
  const pc=I.pc||{},edge=k=>{const v=pc[k]||0,e=v>(h.pc[k]||0);h.pc[k]=v;return e};
+ const eT=edge('ts');if(eT&&!h.down)teamSurge(S,h);   // team meter: a press of TEAM SURGE while it is full
  const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  const saw=hasSaw(h);if(h.held||h.down||h.sup||!saw){h.sawR=0;h.sawC=0;h.sawT=0}
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=gv(S)*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
   const helpers=S.heroes.filter(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1),helper=helpers[0];   // team-roles: two helpers revive twice as fast
-  if(helper){h.revive+=dt*(helpers.length>=2?2:1);if(helpers.length>=2&&!h.teamRev){h.teamRev=1;S.team=(S.team||0)+1;fx(S,'tx','TEAM REVIVE',h.x,h.y+3,0,'#67e8f9',17)}if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
+  if(helper){h.revive+=dt*(helpers.length>=2?2:1);if(helpers.length>=2&&!h.teamRev){h.teamRev=1;teamMove(S);fx(S,'tx','TEAM REVIVE',h.x,h.y+3,0,'#67e8f9',17)}if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,dt);return}
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];
@@ -770,7 +785,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
   if(p.team==='hero'){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
    if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
-    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,col:p.col});
+    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});
     if(p.on==='heal3'){const w=weakest(S);if(w)heal(S,w,3,true)}if(p.on==='corrode1')b.corrode=Math.min(10,b.corrode+1);if(p.on==='corrode3')b.corrode=Math.min(10,b.corrode+3)}}
   else if(stop){}
   else if(p.ai)gone=sigProj(S,p,dt);
@@ -830,6 +845,12 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
+ // team meter: a CPU spends a full meter once nobody has for 3 s (a player gets the first chance), the first living CPU only
+ if(S.meter>=TEAM_FULL&&S.fullT>3&&S.heroes.find(o=>o.cpu&&!o.down)===h)A.pc.ts=(A.pc.ts||0)+1;
+ // cpu-duo: a teammate (player or CPU) starts a heavy -> this CPU answers with its own heavy within 0.4 s, so DUO STRIKE (two heavies within 0.8 s) happens in CPU fights
+ {const lead=S.heroes.some(o=>o!==h&&!o.down&&o.act&&o.act.w===2&&(o.act.k==='atk'||o.act.k==='shoot')&&o.act.t<.12);
+  if(lead&&A.joinAt==null&&!(A.joinCd>S.t))A.joinAt=S.t+.1+Math.random()*.3;
+  if(A.joinAt!=null&&S.t>=A.joinAt){A.joinAt=null;A.joinCd=S.t+1.5;const reach=!r.melee||Math.abs(h.x)<6;if(reach&&!danger&&!mobT&&!guardedFor(S,h)&&!(b.wall>0&&!r.melee))A.pc.hv++}}
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
    const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(!mobT&&!guardedFor(S,h)&&(open?Math.random()<.5:Math.random()<.12))A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
@@ -838,7 +859,7 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
 /* ---------------- snapshot for the network ---------------- */
 const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd','sawR','sawC'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
- return {t:r2(S.t),el:r2(S.elapsed),tm:S.team||0,ph:S.phase,   // player-levels: tm = team moves this fight (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN)
+ return {t:r2(S.t),el:r2(S.elapsed),tm:S.team||0,mt:S.meter||0,sg:r2(S.surge||0),ph:S.phase,   // player-levels: tm = team moves this fight (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN)
  win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
    o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;o.mc=[0,1,2].map(s=>manaCost(h,s));o.bbc=buybackCost(h);

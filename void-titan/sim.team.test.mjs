@@ -1,6 +1,6 @@
 // team-roles (RJ 12-10 "focus on team work"): DUO STRIKE (two heroes' heavies within 0.8 s), JUGGLE (a teammate's hit on a launched minion
 // pays double), TEAM REVIVE (two helpers revive twice as fast). Each check drives the real sim with two heroes.
-import {ROSTER,newState,addHero,step,pickBoss,MOB,snapshot} from './sim.js';
+import {ROSTER,newState,addHero,step,pickBoss,MOB,snapshot,TEAM_FULL,TEAM_SURGE_S,manaCost,cpuInput} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL team:',m)}};
 const DT=1/60,ID=n=>ROSTER.findIndex(r=>r.n===n);
 function two(){const S=newState();const a=addHero(S,{ch:ID('Storm')}),b=addHero(S,{ch:ID('Blade')});pickBoss(S,'champion');
@@ -29,4 +29,20 @@ const run=(S,n,inp={})=>{for(let i=0;i<n;i++)step(S,DT,inp)};
 // a hero who drops in mid-fight can act at once (12-10: addHero gave held:{}, which reads as "in the boss's hand", so a mid-fight joiner was frozen
 // until the next boss - every online drop-in)
 {const {S}=two();const c=addHero(S,{ch:ID('Frost')});c.inv=999;const x0=c.x;for(let i=0;i<30;i++)step(S,DT,{[c.id]:{r:1,pc:{...c.pc}}});ok(c.x>x0+1,'a mid-fight joiner can move (moved '+(c.x-x0).toFixed(2)+')')}
-if(!fails)console.log('PASS team: DUO STRIKE (two heroes, 0.8 s), JUGGLE x2 for a teammate, TEAM REVIVE twice as fast');
+// TEAM METER (h-combat 12-10): team moves fill a shared meter; full, anyone's 'ts' press starts a TEAM SURGE (all supers free for 5 s)
+{const {S,a,b}=two();const tsP=h=>({[h.id]:{pc:{...h.pc,ts:(h.pc.ts||0)+1}}});
+ ok(S.meter===0&&snapshot(S).mt===0,'the meter starts empty and is in the snapshot');
+ step(S,DT,{...press(a,'hv'),...press(b,'hv')});run(S,40);ok(S.meter===1&&snapshot(S).mt===1,'a DUO STRIKE fills the meter by one ('+S.meter+')');
+ step(S,DT,tsP(a));ok(!(S.surge>0)&&S.meter===1,'a press while the meter is not full does nothing');
+ S.meter=TEAM_FULL;a.cd=[5,5,5];b.cd=[5,5,5];a.mana=b.mana=0;S.fx.length=0;step(S,DT,tsP(b));
+ ok(S.surge>TEAM_SURGE_S-.1&&S.meter===0&&snapshot(S).sg>0,'a full meter + a press by ANY hero starts the surge and empties the meter');
+ ok(S.fx.some(e=>e[0]==='w'&&e[1]==='TEAM SURGE!'),'the surge is named');
+ step(S,DT,{});ok(a.cd[2]===0&&b.cd[2]===0&&a.mana>=manaCost(a,2)&&b.mana>=manaCost(b,2),'during the surge every hero super is off cooldown and paid for');
+ ok(a.cd[0]>0,'only the supers are free, not the basic specials');
+ S.fx.length=0;
+ run(S,60*TEAM_SURGE_S);ok(!(S.surge>0),'the surge ends after '+TEAM_SURGE_S+' s');
+ a.cd[2]=9;run(S,2);ok(a.cd[2]>0,'after the surge supers cool down again')}
+{const {S,a,b}=two();S.surge=3;step(S,DT,{...press(a,'hv'),...press(b,'hv')});run(S,40);ok(S.meter===0&&S.team>=1,'the meter does not fill during a surge (team moves still counted)')}
+{const {S,a,b}=two();S.meter=TEAM_FULL;S.fullT=0;a.cpu=b.cpu=true;let n=0;while(!(S.surge>0)&&n<60*6){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);n++}
+ ok(S.surge>0&&n/60>3,'CPU allies spend a full meter only after it stood full 3 s ('+(n/60).toFixed(1)+' s)')}
+if(!fails)console.log('PASS team: DUO STRIKE (two heroes, 0.8 s), JUGGLE x2 for a teammate, TEAM REVIVE twice as fast, TEAM METER + SURGE');

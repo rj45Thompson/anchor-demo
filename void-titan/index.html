@@ -51,6 +51,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .bar b{position:absolute;inset:0;transform-origin:left;background:#fff;opacity:.55}
 .bar s{position:absolute;top:0;bottom:0;width:2px;background:#0008}
 #effects{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
+#team{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px;font:700 10px var(--body);letter-spacing:.06em;color:#c4b5fd}
+#team .pips{display:flex;gap:3px}
+#team .pips i{width:16px;height:7px;border-radius:3px;background:#1a1033cc;border:1px solid #4b3a8a}
+#team .pips i.on{background:linear-gradient(180deg,#a5f3fc,#22d3ee);border-color:#67e8f9;box-shadow:0 0 6px #22d3ee99}
+#team.full .pips i{animation:teamfull .6s ease-in-out infinite alternate}
+#team.surge .pips i{background:linear-gradient(180deg,#fde68a,#f59e0b);border-color:#fcd34d}
+@keyframes teamfull{to{filter:brightness(1.8)}}
+#teamGo{pointer-events:auto;font:800 11px var(--disp);padding:3px 9px;border-radius:8px;border:1px solid #67e8f9;background:#0e7490e6;color:#fff;cursor:pointer;animation:teamfull .6s ease-in-out infinite alternate}
 #effects span{font:700 10px var(--body);padding:2px 6px;border-radius:9px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.04em}
 #party{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(19vw,180px);display:grid;gap:4px}
 .pf{font:700 10px var(--disp);letter-spacing:.04em}.pf .nm{display:flex;justify-content:space-between}.pf .bar{height:6px;margin-top:2px}
@@ -251,7 +259,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <body>
 <canvas id="view" aria-label="BossRipperPro arena"></canvas>
 <div class="hud" id="hud" hidden>
-  <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div></div>
+  <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
   <div id="party"></div>
   <div id="modTag" hidden></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
