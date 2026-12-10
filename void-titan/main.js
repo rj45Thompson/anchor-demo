@@ -10,6 +10,7 @@ import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mo
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
 import {readProfile,addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -38,6 +39,7 @@ function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator
 $('#teamGo').addEventListener('click',()=>{press(0,'ts',true);press(0,'ts',false)});   // team meter: tap the button (the T key does the same)
 addEventListener('contextmenu',e=>e.preventDefault());
 const shop=createShop({app,slots,press,$,view});
+const learn=createLearn({app,slots,view,$,coarse});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
@@ -82,7 +84,7 @@ $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}
 function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
+function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname);
  if(app.backToLobby&&lobbyCh!=null){app.backToLobby=false;enterLobby(lobbyCh,msg)}}   // a fight that came from the lobby goes back to the lobby
 
@@ -145,6 +147,8 @@ $('#bCrBack').onclick=()=>show('#title');
 $('#bIntro').onclick=()=>view.replayIntro();   // plays the title flight again (cinema.js); it ends on the title card
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
 $('#bLobby').onclick=()=>pickHero('PICK YOUR HERO',ch=>enterLobby(ch),lobbyCh);
+// training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
+$('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0);if(!pickBoss(app.S,BOSSES[0].id)){console.error('training: could not start');return}learn.trainStart(app.S)});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
@@ -238,16 +242,16 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
   const inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});
   for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];
   for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);
-  step(S,DT,inputs)}
+  step(S,DT,inputs);if(app.training)learn.trainStep(S)}
   if(app.acc>DT*15)app.acc=0}
  if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);
- if(app.role==='menu'||app.role==='lobby'){view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap)}else view.titleSpin(dt);return}
+ if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap)}else view.titleSpin(dt);return}
  const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap)}
+ view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap);learn.tick(dt,snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
@@ -255,4 +259,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#t
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
-window.__sbf={app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
+window.__sbf={learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};

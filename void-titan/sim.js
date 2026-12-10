@@ -670,8 +670,10 @@ const STYLE=r=>r.heavy?[{dur:.36,a0:.12,a1:.22,dmg:22},{dur:.38,a0:.12,a1:.24,dm
 // A connected hit cancels into a HEAVIER one (light -> medium -> heavy), the genre's target combo. W = [dur, a0, a1, dmg] multipliers.
 const WEIGHT=[[.8,.75,.85,1],[1.1,1,1,1.4],[1.15,1.1,1.1,1.25]],KICK=[[.25,.03],[.45,.06],[.9,.1]];
 export function attackData(r,w,alt){const row=STYLE(r)[w===0?(alt?1:0):w===1?1:2],m=WEIGHT[w];return {dur:row.dur*m[0],a0:row.a0*m[1],a1:row.a1*m[2],dmg:Math.round(row.dmg*m[3]),multi:row.multi}}
+// ranged heroes fire on the press (no startup); the learn screens (learn.js) read these same numbers for their frame data
+export const RANGED={dmg:[13,19,34],dur:[.2,.3,.5]};
 function attack(S,h,w){const r=ROSTER[h.ch];
- if(!r.melee){const dmg=[13,19,34][w];h.act={k:'shoot',w,t:0,dur:[.2,.3,.5][w]};
+ if(!r.melee){const dmg=RANGED.dmg[w];h.act={k:'shoot',w,t:0,dur:RANGED.dur[w]};
   const MT=(S.mobs||[]).filter(m=>m.y<=0&&Math.abs(m.x-h.x)<9).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
   if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);hurtMob(S,h,MT,dmg,w);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
   const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
