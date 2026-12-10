@@ -129,3 +129,4 @@ DOING: (none)
 - 2026-12-10 12:12 | merge lobby helper + Worker deploy | shipped | b957dbc | +3 ideas (lobby-phone, lobby-life, fxsoa-default) |
 - 2026-12-10 12:20 | player-levels (RJ ask) | shipped | 5c8597c | +3 ideas (level-ring, xp-bar, profile-card) |
 - 2026-12-10 12:30 | lobby-phone | shipped | 8715154 | +3 ideas; accounts moved to WAITING ON RJ (client id) |
+- 2026-12-10 12:55 | lobby-buttons-phone | shipped | 11b8956 | +3 ideas (phone-loss-error, portal-gate, lobby-name-pencil); lobby flow PASS on a local room server
