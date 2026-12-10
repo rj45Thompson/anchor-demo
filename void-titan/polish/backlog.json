@@ -27,12 +27,44 @@
    "why": "RJ 12-09: 'make the enemy attacks cooler by using the rig, hand strike or grab'"
   },
   {
+   "id": "cam-cinematic",
+   "pri": 97,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF14 camera: super push-in, boss-intro dolly, hit punch toward impact, slow-mo orbit kill cam, subtle handheld drift; never loses the heroes",
+   "why": "RJ 12-09: 'better and cooler camera effects'"
+  },
+  {
+   "id": "godrays",
+   "pri": 96,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF14 god rays: screen-space light shafts (occlusion pass + radial blur) from each stage's light source behind the boss silhouette; half-res on phones",
+   "why": "RJ 12-09: 'godrays'. Rebuild the look of the studio project's god rays in three.js; ideas only, no studio code"
+  },
+  {
    "id": "portrait-light",
    "pri": 95,
    "status": "open",
    "kind": "polish",
    "title": "Hero-select portraits of the Meshy heroes read small and dark: frame each by its own bounding box and add a rim light",
    "why": "out/lineup_2209.png: the new models sit smaller and darker than the old chibis in the cards"
+  },
+  {
+   "id": "fog-volumetric",
+   "pri": 95,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF14 fog: stage-tinted height fog, drifting volumetric mist cards around the boss, depth fade on the backdrop",
+   "why": "RJ 12-09: 'lighting fog'"
+  },
+  {
+   "id": "light-rig",
+   "pri": 94,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF14 lighting: per-stage key/rim/bounce, attack light (lasers tint the walkway, supers flash the scene, fire flickers), contact shadows under heroes",
+   "why": "RJ 12-09: 'lighting'"
   },
   {
    "id": "hero-upgrade",
