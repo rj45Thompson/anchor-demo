@@ -314,6 +314,11 @@ export function createView(canvas){
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
   const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
   loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot)stripRootMotion(g,art.bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
+   if(!art.clipFiles)return res(g);
+   Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
+ function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
+ function stripRootMotion(g,hips){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.position';
+  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}
  /* UC-SBF10: a hero whose clips come from Meshy's public clip library (void-titan/clips/, Mixamo-named skeleton in a T-pose) instead
     of its own GLB. Meshy's Animate step refuses rigs its auto-rigger made with a bone missing (2026-12-09), so the clip is
     retargeted here: each body bone gets the clip bone's WORLD rotation relative to the clip's rest, applied to the hero's rest
@@ -355,11 +360,6 @@ export function createView(canvas){
   for(let i=0;i<n;i++)_rv.set(TP.Hips.x,S.hipY[i]*ky,TP.Hips.z).applyMatrix4(pinv).toArray(hp,i*3);
   const tracks=live.map(b=>new THREE.QuaternionKeyframeTrack(T[b].name+'.quaternion',S.times,vals[b]));tracks.push(new THREE.VectorKeyframeTrack(T.Hips.name+'.position',S.times,hp));
   return new THREE.AnimationClip(name,S.duration,tracks)}
-   if(!art.clipFiles)return res(g);
-   Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
- function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
- function stripRootMotion(g,hips){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.position';
-  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}
  function boneOf(m,n){const b=m.getObjectByName(n)||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n));if(!b)throw new Error('hero model has no bone '+n);return b}
  function hold(bone,obj,rx,rz){const g=new THREE.Group();bone.add(g);const ws=bone.getWorldScale(new THREE.Vector3());g.scale.setScalar(1/ws.x);g.rotation.set(rx,0,rz);g.add(obj);return g}
  const WLEN={blade:1.25,swordshield:1.25,hammer:1.15,axe:1.05,scythe:1.6,staff:1.3,daggers:.6,gun:.8,bow:.6,lyre:.6,flask:.3};
