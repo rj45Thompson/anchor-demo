@@ -1,13 +1,123 @@
 {
  "note": "UC-SBF10 hero upgrade queue. Each remaining hero's chosen Meshy community model (all CC0, checked on the post page). Remesh to 30k was confirmed for each on 2026-12-09 ~22:20; next steps per HERO_UPGRADE.md 'PROVEN RECIPE' from step 3 (Animate -> Rig) on the 30k copy (the remeshed copy sits just above its original in the workspace list; check Faces reads ~30,000).",
  "queue": [
-  {"hero":"Rage","post":"/posts/019e4bb0-3b5f-76af-a4fd-6b9150696aea","title":"Full-body Viking warrior (bald berserker with axe)","motions":["Combat Idle","Right-hand Sword Slash","Sword Judgment","Sword Shout","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Echo","post":"/posts/medieval-bard-playing-lute-01a1ecf6-4eb8-7490-91ee-50669cefb7a8","title":"Medieval Bard Playing Lute","motions":["Idle","Mage Spell Cast","Charged Spell Cast","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Thorn","post":"/posts/forest-druid-01a13f6c-7433-7248-919a-9965a01ecccc","title":"Forest Druid","motions":["Idle","Mage Spell Cast","Charged Spell Cast","Mage Spell Cast 3","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Rivet","post":"/posts/veteran-steambound-engineer-01a22218-0608-71cd-ba2a-2566a970d2ce","title":"Veteran Steambound Engineer (big gun)","motions":["Combat Idle","search 'shoot' or 'rifle' for a firing clip","Charged Spell Cast","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Brew","post":"/posts/the-emerald-alchemist-01a24b16-140e-7454-8ddd-71ea5ecdfe3e","title":"The Emerald Alchemist","motions":["Idle","search 'throw' (Over Shoulder Throw)","Charged Spell Cast","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Star","post":"/posts/astral-starbound-sorcerer-01a24d84-7c91-722e-9485-9509cbc8d731","title":"Astral Starbound Sorcerer (NOT the 'Cosmic Champion in Golden Armor': it looks like the Champion boss)","motions":["Idle","Mage Spell Cast","Charged Spell Cast","Mage Spell Cast 3","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Tempo","post":"/posts/01a1b4d3-ffbe-73b6-b33e-be1817a70807","title":"Clockwork time god (teal, orb)","motions":["Idle","Mage Spell Cast","Charged Spell Cast","Hit Reaction","Regular Jump"],"ownWeapon":true},
-  {"hero":"Lumen","post":"/posts/winged-flame-priestess-01a23524-9493-725f-8de9-0b59c3a42563","title":"Winged Flame Priestess (second try; the first priestess's rig had no toe bones and Meshy could not play its own run clip on it - check the same here and reject if so)","motions":["Idle","Mage Spell Cast","Charged Spell Cast","Hit Reaction","Regular Jump"],"ownWeapon":true}
- ]
+  {
+   "hero": "Rage",
+   "post": "/posts/019e4bb0-3b5f-76af-a4fd-6b9150696aea",
+   "title": "Full-body Viking warrior (bald berserker with axe)",
+   "motions": [
+    "Combat Idle",
+    "Right-hand Sword Slash",
+    "Sword Judgment",
+    "Sword Shout",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Echo",
+   "post": "/posts/medieval-bard-playing-lute-01a1ecf6-4eb8-7490-91ee-50669cefb7a8",
+   "title": "Medieval Bard Playing Lute",
+   "motions": [
+    "Idle",
+    "Mage Spell Cast",
+    "Charged Spell Cast",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Thorn",
+   "post": "/posts/forest-druid-01a13f6c-7433-7248-919a-9965a01ecccc",
+   "title": "Forest Druid",
+   "motions": [
+    "Idle",
+    "Mage Spell Cast",
+    "Charged Spell Cast",
+    "Mage Spell Cast 3",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Rivet",
+   "post": "/posts/veteran-steambound-engineer-01a22218-0608-71cd-ba2a-2566a970d2ce",
+   "title": "Veteran Steambound Engineer (big gun)",
+   "motions": [
+    "Combat Idle",
+    "search 'shoot' or 'rifle' for a firing clip",
+    "Charged Spell Cast",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Brew",
+   "post": "/posts/the-emerald-alchemist-01a24b16-140e-7454-8ddd-71ea5ecdfe3e",
+   "title": "The Emerald Alchemist",
+   "motions": [
+    "Idle",
+    "search 'throw' (Over Shoulder Throw)",
+    "Charged Spell Cast",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Star",
+   "post": "/posts/astral-starbound-sorcerer-01a24d84-7c91-722e-9485-9509cbc8d731",
+   "title": "Astral Starbound Sorcerer (NOT the 'Cosmic Champion in Golden Armor': it looks like the Champion boss)",
+   "motions": [
+    "Idle",
+    "Mage Spell Cast",
+    "Charged Spell Cast",
+    "Mage Spell Cast 3",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Tempo",
+   "post": "/posts/01a1b4d3-ffbe-73b6-b33e-be1817a70807",
+   "title": "Clockwork time god (teal, orb)",
+   "motions": [
+    "Idle",
+    "Mage Spell Cast",
+    "Charged Spell Cast",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  },
+  {
+   "hero": "Lumen",
+   "post": "/posts/winged-flame-priestess-01a23524-9493-725f-8de9-0b59c3a42563",
+   "title": "Winged Flame Priestess (second try; the first priestess's rig had no toe bones and Meshy could not play its own run clip on it - check the same here and reject if so)",
+   "motions": [
+    "Idle",
+    "Mage Spell Cast",
+    "Charged Spell Cast",
+    "Hit Reaction",
+    "Regular Jump"
+   ],
+   "ownWeapon": true
+  }
+ ],
+ "blocker": "2026-12-09 ~21:30 on: every NEW Meshy rig fails when Meshy applies any motion: 'Clip <name>.mrc1 failed from cdn.meshy.ai/meshy-ani-retarget-clips/mrc1-k1-20261116/...: goal: the skeletons do not both carry toe.L' (seen on Lumen's first priestess and on Rage's berserker, whose boots are clearly visible). Rigs made before ~21:30 (12 heroes) were fine. Likely a Meshy-side change; retry first. Fallback if it persists: a shared clip library - take the clips from a hero GLB that works (e.g. heroes/blade.meshy.glb, Mixamo bone names) and bind them to the new rig by bone name in three.js (AnimationMixer binds by name; strip the Hips position track, keep bind height). That needs only 'Rig' + 'Download with Rigged Character on' from Meshy, no motions.",
+ "state": {
+  "Rage": "rigged (30k), motions fail",
+  "Echo": "rig started",
+  "Thorn": "remesh confirmed",
+  "Rivet": "remesh confirmed",
+  "Brew": "remesh confirmed",
+  "Star": "remesh confirmed",
+  "Tempo": "remesh confirmed",
+  "Lumen": "remesh confirmed (second priestess)"
+ }
 }
