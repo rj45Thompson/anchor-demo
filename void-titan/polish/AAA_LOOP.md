@@ -111,6 +111,7 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 - ONLINE STAYS IN STEP: sim.js runs on the room server; any sim change ships with a server deploy, and view-only effects stay view-only.
 
 ## Standing knowledge (read before building; each was paid for)
+- SHARED REPOS (RJ 12-10): a separate web agent is actively fixing WebGPU and networking bugs and may be editing these repos (net.js, server/, the lobby, rendering). Never revert or overwrite changes you did not make; `git status` + diff before every commit, stage only your own hunks, re-read a file that changed under you.
 - Shader compiles: view.js gatedRender/prewarm. New materials appear through markDirty; never toggle a light's visibility or
   castShadow mid-game (changes program keys -> a freeze). Transparent DoubleSide materials need forceSinglePass.
 - Measure frame cost with polish/tools/phone_fps.py and `shot_cinema.py fps`; profile with a CDP sampling profile, not by guessing.
