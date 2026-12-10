@@ -188,7 +188,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.seg button{min-height:40px!important;padding:6px 12px!important;font-size:12px!important;border-radius:9px!important}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
-#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none}
+#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 #title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
