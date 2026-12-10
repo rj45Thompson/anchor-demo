@@ -76,7 +76,7 @@ checks (check.py, menu_flow, blackout, sfx_check) and by reading screenshots; **
 
 ## 9. Performance and platforms
 - R9.1 No freeze at screen changes: shaders link ahead and in parallel (89b79d1) - CHECKED (stall.py)
-- R9.2 Fight frames stay cheap: no per-frame recompiles, god rays at half rate, cheap particle batching, glows in one pass (perf-pass) - CHECKED (phone_fps, shot_cinema fps)
+- R9.2 Fight frames stay cheap: no per-frame recompiles, god rays at half rate, cheap particle batching, glows in one pass (perf-pass) - CHECKED (phone_fps, shot_cinema fps); optimisation tree and path: polish/OPTIMIZATION_TREE.md (stage-set/arena/platform merges, bloom skip, 12-10)
 - R9.3 Automatic resolution steps down on slow machines by the median frame (perf-pass) - CHECKED (throttled run)
 - R9.4 Phone layout works at 800x400 with touch (UC-SBF19) - CHECKED (menu_flow --phone); a real phone is unmeasured
 - R9.5 C++/WASM and WebGPU paths measured and adopted only where they win (RJ 12-10) - IN PROGRESS (helper, branch webgpu-perf)
