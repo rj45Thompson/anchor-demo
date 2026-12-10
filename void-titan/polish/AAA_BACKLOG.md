@@ -6,14 +6,15 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] lobby-phone - The lobby has no on-screen stick on phones (walk by tapping only, per the helper): add the fight's touch stick and buttons there - phone players can't walk naturally - a phone-size lobby frame with the stick
+- [ ] lobby-buttons-phone - On a phone the lobby's FIND MATCH / PLAY NOW panel and the action bar take ~40% of the screen (seen this tick at 800x400): collapse the party panel to an icon and shrink the bar - the hub is hidden behind its own UI on phones - an 800x400 frame with most of the ring visible
+- [ ] lobby-camera-phone - At 800x400 the camera sits so close the ring fills one side and the hero stands at the edge (seen this tick): pull the camera back on narrow screens - you can't see who is near you - phone frame with the whole hub
+- [ ] lobby-run-anim - Walking in the lobby by stick is full speed at any push; walk speed by stick distance (slow at a light push, run at full) like the analog fight stick - fine positioning near another player to invite - stick at 30% moves slower (measured)
 - [ ] lobby-life - The hub is empty when alone (seen this tick: 2/16 here, a bare ring): idle CPU heroes sparring at the edge, a leaderboard of today's fastest kills on a pillar, the next mod of the day by the gate - a lobby should feel alive even at 3 am - frame with one player
 - [ ] fxsoa-default - The perf helper measured the flat-array particle path (?fxsoa) at ~0.55 ms a frame saved with identical output; make it the default (RJ's call was asked; it is a pure speed change) - cheaper frames - phone_fps before/after, fx output identical
 - [ ] level-ring - The ring styles that levels unlock (progress.js RINGS: double at 5, spiked 10, flame 15, void 20, gold 30) are not drawn yet: draw them under your hero (own-hero-read ring) - a reward you can't see isn't one - frames of each ring style
 - [ ] xp-bar - The end card says "+233 XP" but shows no bar (seen this tick): an animated XP bar that fills, rolls over on a level-up with a short sting - the payoff moment - a 3-frame strip of the bar
 - [ ] profile-card - A profile panel from the title (level, title, wins, fights, bosses beaten, team moves) - the progress exists but you can only see one line of it - a frame of the panel
 - [ ] lint-more - The comment gate missed ++ and an assignment until 12-10's third slip: run it over every .js in the repo (lobby, mods, wasm branches too) before each merge - three slips in one day, all mine - the gate runs in sim.test and on the helper branches
-- [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down)
 - [ ] agent-webgpu - (helper DONE 12-10: WebGPU 2x SLOWER on CPU, do not move; C++ particle loop works but only ~6% of a frame, the flat-array JS ?fxsoa gets most of it; switch ?fxsoa on by default? RJ's call) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
 - [ ] chainsaw-after - Follow-ups seen while building the saw: (1) Titan and Blade hold a weapon that is part of their model, so it stays in the hand beside the saw; (2) the loops' mp3 copies (Safari) carry encoder padding, so the loop seam on Safari is unmeasured; (3) CPUs never buy the saw (CPU_BUY unchanged on purpose: balance untested); (4) at full spin for 8 s the lens covers up to ~25 % of the screen and much of the boss behind your hero - playtest whether boss tells stay readable - each one a frame or a measurement
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
@@ -76,6 +77,7 @@ DOING: (none)
 - [ ] title-heroes - Resting title screen: the four intro heroes stay on the walkway in idle under the Colossus - the title after the intro is empty - frame of the resting title
 
 ## WAITING ON RJ
+- [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down) - BLOCKED ON: a Google OAuth client id (Google Cloud console) for the site origin
 - [ ] mods-key - Switch the MOD CHAT on: deploy void-titan/mods-relay (npx wrangler deploy), put the ANTHROPIC_API_KEY secret on it, then set <meta name="mods-relay"> to its URL (steps in void-titan/MODS.md). Moderation of shared mods is also his call.
 - [x] name - RJ decided 12-10: BossRipperPro Community game builder (see rename)
 
@@ -84,6 +86,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] lobby-phone - touch stick in the lobby; measured: drag right moves +x, release stops - 8715154
 - [x] player-levels - XP per fight on the end card, level-ups with new titles, level on the title card, team-move counter in the sim (tested) - 5c8597c
 - [x] agent-lobby - merged + Worker deployed with the Lobby class: live two-page test 105 steps PASS, live lobby screenshot read - b957dbc
 - [x] agent-mods - merged: mods.js schema/validator, applyMod (sim + room server), MODS screen + MOD CHAT, 5 built-ins, shared mods; relay code in mods-relay/ - 3d1aa5f
@@ -125,3 +128,4 @@ DOING: (none)
 - 2026-12-10 12:04 | merge mods helper | shipped | 3d1aa5f | sfx_check taught the modded-special call |
 - 2026-12-10 12:12 | merge lobby helper + Worker deploy | shipped | b957dbc | +3 ideas (lobby-phone, lobby-life, fxsoa-default) |
 - 2026-12-10 12:20 | player-levels (RJ ask) | shipped | 5c8597c | +3 ideas (level-ring, xp-bar, profile-card) |
+- 2026-12-10 12:30 | lobby-phone | shipped | 8715154 | +3 ideas; accounts moved to WAITING ON RJ (client id) |
