@@ -92,7 +92,7 @@ export function createShop3d({ view }) {
     lights.forEach((l, i) => { l.intensity = (i ? 36 : 54) * (1 + Math.sin(t * (i ? 1.7 : 2.3)) * 0.08); });
     V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
     V.tickFx(dt);
-    V.composer.render();
+    V.draw();
   }
 
   async function show() {

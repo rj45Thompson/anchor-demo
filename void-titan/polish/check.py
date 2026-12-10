@@ -106,7 +106,7 @@ def serve(root):
 def measure_browser(root, outdir):
     from playwright.sync_api import sync_playwright
     srv = serve(root)
-    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"
+    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html?shadercheck=1"
     errors, frames, stats, portraits, scene = [], {}, {}, {}, {}
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
@@ -118,7 +118,7 @@ def measure_browser(root, outdir):
             portraits = pg.evaluate("""async()=>{const R=__sbf.ROSTER,out={};await Promise.all(R.map((r,i)=>__sbf.view.heroPortrait(i)
                 .then(u=>{out[r.n]=typeof u==='string'&&u.length>2000}).catch(e=>{out[r.n]=false})));return out}""")
             for b in BOSSES:
-                pg.goto(url + "?b=" + b); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
+                pg.goto(url + "&b=" + b); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
                 pg.evaluate("""async(id)=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],2);
                     await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss(id);if(id==='colossus')A.S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);m.pickBoss(A.S,id)}""", b)
                 pg.wait_for_timeout(4500)

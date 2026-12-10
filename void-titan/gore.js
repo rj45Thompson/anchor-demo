@@ -54,7 +54,11 @@ function patchWound(m, height) {
   if (WOUND.has(m)) return WOUND.get(m);
   const u = {w: {value: 0}, h: {value: height || 1}};
   WOUND.set(m, u);
-  m.onBeforeCompile = (sh) => {
+  // chain onto a patch the material already has (view.js's void clip on the bosses) instead of replacing it
+  const prevPatch = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null;
+  const prevKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : '';
+  m.onBeforeCompile = (sh, r) => {
+    if (prevPatch) prevPatch(sh, r);
     sh.uniforms.uGoreW = u.w; sh.uniforms.uGoreH = u.h;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGoreP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGoreP=transformed;');
@@ -69,11 +73,14 @@ float gm=0.;if(uGoreW>.001){vec3 gp=vGoreP/uGoreH*6.;float n=gNoise(gp)*.65+gNoi
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.12,.12)+vec3(.10,.0,.005),gm*.7);}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-gm*.75;');
   };
-  m.customProgramCacheKey = () => 'sbf-gore-1';
+  m.customProgramCacheKey = () => prevKey + 'sbf-gore-1';
   m.needsUpdate = true;
   return u;
 }
-function meshHeight(root) {
+// view.js puts the wound patch on hero and boss materials when it makes them (at no wound), so the shader a fight needs is the one
+// compiled behind the title and in hero select, not a new one linked in the fight's first frame (a ~1 s held frame, measured)
+export function prepareWound(m, height) { return patchWound(m, height); }
+export function meshHeight(root) {
   let h = 0;
   root.traverse((n) => { if (n.isMesh && n.geometry) { if (!n.geometry.boundingBox) n.geometry.computeBoundingBox(); h = Math.max(h, n.geometry.boundingBox.getSize(_a).y); } });
   return h || 1;
