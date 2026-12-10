@@ -11,6 +11,18 @@ import * as THREE from 'three';
 const V=()=>new THREE.Vector3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();
 const BONES=['Hips','Spine','Spine1','Spine2','Neck','Head','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'];
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* Per-rig limits on the procedural arm pose (final pass 2026-12-10, from looking at out/bossbody frames). Side keys: '-1' = the model's
+   Right arm, '1' = its Left arm (BossBody.bind side()). open = how far the arm swings outward in the rear (x the 0.5 rad default);
+   rear = how high the hand is raised before a slam (x 0.85 arm length up; the rest of the reach goes forward instead);
+   reach = how far the acting hand travels toward its goal (1 = all the way).
+   - champion '1': its cape is skinned to the left arm, so a wide or high left arm lifts the cape like a sheet: the left arm stays low.
+   - sovereign '-1': the sword fist; at full opening the blade swung out past the stage edge: half the opening, a lower rear. */
+// - champion slam: the cape is skinned to BOTH arms (seen: raising either arm lifts it, a forward reach stands it up like a wall), so its
+//   Mace Slam is struck with the staff arm ('-1') whichever side the sim picks, and that arm only goes 35 % of the way: the long staff
+//   carries the mace head down to the walkway while the shoulder barely moves. The sim still says where the blow lands (b.body x).
+const POSE={champion:{slamArm:'-1','-1':{reach:.35},'1':{open:.15,rear:.25}},sovereign:{'-1':{open:0,rear:.6}}};
+const lim=(id,s,k)=>{const p=POSE[id]&&POSE[id][s];return p&&p[k]!=null?p[k]:1};
+const armOf=(id,body)=>{const p=POSE[id];return String(p&&p.slamArm&&body[0]==='slam'?p.slamArm:body[1])};
 
 /* The measured points of one boss model. Each point rides the triangle of the skinned mesh nearest to it (three vertex indices and
    barycentric weights) plus the small rest offset from that triangle, so it follows the surface under it in any pose. */
@@ -82,21 +94,21 @@ export class BossBody{
   st.yaw+=(yaw-st.yaw)*Math.min(1,dt*4);st.pitch+=(pitch-st.pitch)*Math.min(1,dt*4);
   if(B.Neck)rot(B.Neck,up,st.yaw*.4);rot(B.Head,up,dying?0:st.yaw*.6);rot(B.Head,right,(dying?-.4:st.pitch*.45-.25*st.ant)+.015*br);
   // arms
-  for(const s of ['-1','1']){const A=c.arms[s],acting=body&&String(body[1])===s;st.arm[s]+=((acting?1:0)-st.arm[s])*Math.min(1,dt*(acting?14:5));
+  for(const s of ['-1','1']){const A=c.arms[s],acting=body&&armOf(c.id,body)===s;st.arm[s]+=((acting?1:0)-st.arm[s])*Math.min(1,dt*(acting?14:5));
    // idle and anticipation: the arms open outward a little with the breath and a lot in the rear
-   rot(A.arm,fwd,A.s*(.06+.03*br+.5*st.ant*(acting?0:1)));}
-  if(body){const s=String(body[1]),A=c.arms[s],w=st.arm[s];
+   rot(A.arm,fwd,A.s*(.06+.03*br+.5*lim(c.id,s,'open')*st.ant*(acting?0:1)));}
+  if(body){const s=armOf(c.id,body),A=c.arms[s],w=st.arm[s];
    const S0=A.arm.getWorldPosition(V()),reach=S0.distanceTo(A.fore.getWorldPosition(_a))+A.fore.getWorldPosition(_a).distanceTo(A.hand.getWorldPosition(_b));
-   const goal=this.armGoal(body,S0,reach,right,up,fwd,A.s,clock);
+   const goal=this.armGoal(body,S0,reach,right,up,fwd,A.s,clock,lim(c.id,s,'rear'));
    // lunge: how far the shoulder must come forward so the hand reaches the walkway
    const need=Math.max(0,S0.distanceTo(goal)-.97*reach);lunge=Math.min(need,.3*reach)*w;
    if(lunge>1e-4){const hp0=B.Hips.parent.worldToLocal(B.Hips.getWorldPosition(_c).addScaledVector(fwd,lunge));B.Hips.position.copy(hp0);B.Hips.updateMatrixWorld(true)}
-   const S1=A.arm.getWorldPosition(V()),handRest=A.hand.getWorldPosition(V()),T=handRest.lerp(goal,w);ik(A,S1,T,_d.copy(right).multiplyScalar(A.s).addScaledVector(up,-.6).addScaledVector(fwd,-.8))}
+   const S1=A.arm.getWorldPosition(V()),handRest=A.hand.getWorldPosition(V()),T=handRest.lerp(goal,w*lim(c.id,s,'reach'));ik(A,S1,T,_d.copy(right).multiplyScalar(A.s).addScaledVector(up,-.6).addScaledVector(fwd,-.8))}
   st.lunge=lunge;R.updateWorldMatrix(false,true)}
 
  /* where the acting hand goes, in world units, from the sim's [kind, side, phase, u, x, y] */
- armGoal(body,S0,reach,right,up,fwd,side,clock){const [k,,ph,u,x,y]=body,floor=V().set(x,.4,0);
-  if(k==='slam'){const high=V().copy(S0).addScaledVector(up,reach*.85).addScaledVector(right,side*reach*.25).addScaledVector(fwd,-reach*.3);
+ armGoal(body,S0,reach,right,up,fwd,side,clock,rear=1){const [k,,ph,u,x,y]=body,floor=V().set(x,.4,0);
+  if(k==='slam'){const high=V().copy(S0).addScaledVector(up,reach*.85*rear).addScaledVector(right,side*reach*.25*rear).addScaledVector(fwd,-reach*.3*rear+reach*.5*(1-rear));
    if(ph===0)return u<.82?high:high.lerp(floor,smooth(.82,1,u));   // rear and hold high, then strike in the last part of the tell
    return floor}   // phase 1 impact, phase 2 recover (the arm weight falls back to rest)
   const hold=V().set(x,y+1.1,-.5);
