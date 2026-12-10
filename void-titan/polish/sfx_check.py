@@ -24,7 +24,13 @@ def bank(src):
     m = re.search(r"export const BANK=\{(.*?)\};", src, re.S)
     if not m:
         raise SystemExit("sfx.js: no BANK")
-    return {k: int(n) for k, n in re.findall(r"(\w+):\{n:(\d+)", m.group(1))}
+    out = {k: int(n) for k, n in re.findall(r"(\w+):\{n:(\d+)", m.group(1))}
+    # a key with from:'<other>' plays another key's files at a pitch (lmh-attacks): it has no files of its own, and its source must exist
+    for k, src in re.findall(r"(\w+):\{from:'(\w+)'", m.group(1)):
+        if src not in out:
+            raise SystemExit(f"sfx.js: {k} plays from unknown {src}")
+        out[k] = 0
+    return out
 
 
 def call_args(src, head):
@@ -198,11 +204,11 @@ def edit(g, rel, a, b):
     open(p, "w", encoding="utf-8").write(s.replace(a, b, 1))
 
 
-PROBE = """async()=>{const {sfx,BANK}=await import('./sfx.js');const keys=Object.keys(BANK);
+PROBE = """async()=>{const {sfx,BANK}=await import('./sfx.js');const keys=Object.keys(BANK).filter(k=>!BANK[k].from);
  const t0=performance.now();while(sfx.loaded.length<keys.length&&!sfx.broken.length&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,100));
  const out={ext:sfx.ext,loaded:sfx.loaded.length,keys:keys.length,broken:sfx.broken};
  // the Safari copies: Chrome decodes mp3 too, so every one must decode here
- const ac=sfx.ctx(),bad=[];for(const k of keys)for(let i=1;i<=BANK[k].n;i++){const u='./sfx/'+k+'_'+i+'.mp3';
+ const ac=sfx.ctx(),bad=[];for(const k of keys)for(let i=1;i<=(BANK[k].n||0);i++){const u='./sfx/'+k+'_'+i+'.mp3';
   try{const d=await (await fetch(u)).arrayBuffer();await new Promise((res,rej)=>ac.decodeAudioData(d,res,rej))}catch(e){bad.push(u)}}
  out.mp3bad=bad;
  // voice cap: 40 sounds at once never exceed it

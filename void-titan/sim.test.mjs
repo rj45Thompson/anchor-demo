@@ -114,6 +114,8 @@ console.log(res.join('\n'));
  if(fails===f0)console.log('PASS UC-SBF8 signature attacks: 12 attacks, tells, counters, freeze, scaling')}
 // UC-SBF16: the MOBA layer has its own file
 {const m=await import('./sim.moba.test.mjs');fails+=m.fails}
+// light / medium / heavy, the input buffer and target combos (2026-12-10)
+{const m=await import('./sim.lmh.test.mjs');fails+=m.fails}
 // platform-fighter stages (2026-12-10) have their own file
 {const m=await import('./sim.plats.test.mjs');fails+=m.fails}
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file

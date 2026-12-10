@@ -17,18 +17,18 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 // app.local: [{slot, heroId, ch}] players on THIS device
 
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
-const slots=[{held:{},pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
-const PRESS=['u','d','a','s0','s1','s2','i0','i1','i2','i3'];
+const slots=[{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
+const PRESS=['u','d','a','m','hv','s0','s1','s2','i0','i1','i2','i3'];
 function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
-const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
-const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
+const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
+const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
- const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
+ const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 addEventListener('contextmenu',e=>e.preventDefault());
 const shop=createShop({app,slots,press,$,view});
@@ -38,9 +38,9 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
  const spHtml=(r,s,key)=>`<div class="sp${s===2?' super':''}" data-k="s${s}" title="${r.ab[s].n}"><span>${r.ab[s].ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`;
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
-   el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">HIT</div>`;box.appendChild(el)}
+   el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
   else{const L=document.createElement('div');L.className='ctl one L';L.dataset.slot=0;L.innerHTML=`<div class="stick"><i></i><b>JUMP ▲</b></div>`;
-   const R=document.createElement('div');R.className='ctl one R';R.dataset.slot=0;R.style.setProperty('--c',r.col);R.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="btn atk" data-k="a">HIT</div>`;box.append(L,R)}});
+   const R=document.createElement('div');R.className='ctl one R';R.dataset.slot=0;R.style.setProperty('--c',r.col);R.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="wts"><div class="btn atk hvy" data-k="hv">HVY</div><div class="btn atk med" data-k="m">MED</div></div><div class="btn atk" data-k="a">LIGHT</div>`;box.append(L,R)}});
  box.querySelectorAll('.ctl').forEach(el=>{const s=+el.dataset.slot;
   el.querySelectorAll('.btn,.sp').forEach(b=>{const k=b.dataset.k;const on=e=>{e.preventDefault();view.AC();press(s,k,true);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
    const off=()=>{press(s,k,false);b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});

@@ -11,6 +11,8 @@
 // load or decode is logged with console.error and its sound stays silent: there is no synth stand-in.
 export const BANK={
  punch:{n:4,v:.75,p:1},slash:{n:3,v:.7,p:1},shot:{n:4,v:.5,p:0},
+ // lmh-attacks: the heavy swing reuses its light recording played 22 % lower and louder (from + rate: no new file) until impact-sf cuts its own
+ punch_heavy:{from:'punch',rate:.78,v:.95,p:1},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
  jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
  hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},
@@ -75,7 +77,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
     .catch(e=>{console.error('sfx: could not load '+u,e&&e.message||e);bad[name]=true;return null})}))
    .then(list=>{bufs[name]=list.filter(Boolean);return bufs[name]});
   return loading[name]}
- function unlock(){if(unlocked)return;if(!ctx())return;unlocked=true;for(const k in BANK)load(k)}
+ function unlock(){if(unlocked)return;if(!ctx())return;unlocked=true;for(const k in BANK)if(!BANK[k].from)load(k)}
  if(typeof addEventListener==='function')for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,unlock,{capture:true,passive:true});
  function nextIndex(name,n){if(n<2)return 0;let i=Math.floor(Math.random()*(n-1));if(i>=(rr[name]??-1))i++;rr[name]=i;return i}
  function duck(){const t=ac.currentTime,g=lowBus.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(DUCK,t+.02);g.linearRampToValueAtTime(1,t+.02+DUCK_BACK)}
@@ -96,6 +98,8 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
   const b=BANK[name];
   if(!b){if(!warned[name]){warned[name]=1;console.error('sfx: no sound named "'+name+'" in BANK')}return}
   if(flag.muted||!unlocked||!ac||ac.state!=='running'&&ac.state!=='suspended')return;
+  if(b.from){o={...o,rate:(o.rate||1)*b.rate};const src=b.from,base=BANK[src];if(!base)throw new Error('sfx: '+name+' plays from unknown '+src);const l=bufs[src];
+   if(l){if(l.length)start(src,l[nextIndex(src,l.length)],b,o)}else load(src);return}
   const list=bufs[name];
   if(list){if(list.length)start(name,list[nextIndex(name,list.length)],b,o);return}
   // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed

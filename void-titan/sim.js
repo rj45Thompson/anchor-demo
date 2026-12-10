@@ -582,10 +582,17 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
 const STYLE=r=>r.heavy?[{dur:.36,a0:.12,a1:.22,dmg:22},{dur:.38,a0:.12,a1:.24,dmg:24},{dur:.55,a0:.2,a1:.36,dmg:44}]
  :r.fast?[{dur:.2,a0:.05,a1:.12,dmg:10},{dur:.2,a0:.05,a1:.12,dmg:11},{dur:.32,a0:.08,a1:.2,dmg:22}]
  :[{dur:.26,a0:.07,a1:.16,dmg:14},{dur:.28,a0:.08,a1:.18,dmg:15},{dur:.42,a0:.12,a1:.28,dmg:30}];
-function basic(S,h){const r=ROSTER[h.ch];
- if(!r.melee){h.act={k:'shoot',t:0,dur:.28};const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
-  shoot(S,h,16,{el:r.el,st,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});fx(S,'s','shot');return}
- const v=h.comboGap<.45?(h.combo+1)%3:0;h.combo=v;const d=STYLE(r)[v];h.act={k:'atk',v,t:0,dur:d.dur,d,hit:0};h.comboGap=9;fx(S,'s',r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield'?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
+// lmh-attacks (RJ 12-10: "light medium and heavy attacks. Light attacks are quick"): three weights built from each hero's STYLE rows.
+// Light: row 0/1 alternating, 20 % faster startup and recovery, row damage (more damage per second than before, chains fast).
+// Medium: row 1, 40 % more damage, a little slower. Heavy: the finisher row 2, 25 % more damage, slower, big hit, stagger, the longest hit-stop.
+// A connected hit cancels into a HEAVIER one (light -> medium -> heavy), the genre's target combo. W = [dur, a0, a1, dmg] multipliers.
+const WEIGHT=[[.8,.75,.85,1],[1.1,1,1,1.4],[1.15,1.1,1.1,1.25]],KICK=[[.25,.03],[.45,.06],[.9,.1]];
+export function attackData(r,w,alt){const row=STYLE(r)[w===0?(alt?1:0):w===1?1:2],m=WEIGHT[w];return {dur:row.dur*m[0],a0:row.a0*m[1],a1:row.a1*m[2],dmg:Math.round(row.dmg*m[3]),multi:row.multi}}
+function attack(S,h,w){const r=ROSTER[h.ch];
+ if(!r.melee){const dmg=[13,19,34][w];h.act={k:'shoot',w,t:0,dur:[.2,.3,.5][w]};const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
+  shoot(S,h,dmg,{el:r.el,st,big:w===2,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
+ const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
+ h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2)fx(S,'s',edged?'slash_heavy':'punch_heavy');else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=r.ab[s].cd;fx(S,'s','ab_'+r.n+'_'+s);fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1);AB[r.n][s](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;
@@ -600,7 +607,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  h.histT+=dt;if(h.histT>=.5){h.histT=0;h.hist.push(h.hp);if(h.hist.length>6)h.hist.shift()}
  // presses: a counter that grows on every press, so a tap shorter than a frame is never lost
  const pc=I.pc||{},edge=k=>{const v=pc[k]||0,e=v>(h.pc[k]||0);h.pc[k]=v;return e};
- const eU=edge('u'),eD=edge('d'),eA=edge('a'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
+ const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=GRAV*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
@@ -609,13 +616,15 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,dt);return}
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];
+ // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.15 s and fires the first step it can, instead of being lost
+ const pw=eH?2:eM?1:eA?0:-1;if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
  if(h.act){const a=h.act;a.t+=dt;
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));
    if(idx>=0&&a.hit<=idx){a.hit=idx+1;
     const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
-    if(G&&Math.abs(h.x-G.x)<2.4)hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
-    else if(Math.abs(h.x)<BOSS_REACH){const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
-     hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.v===2,el:r.el,st});
+    if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
+    else if(Math.abs(h.x)<BOSS_REACH){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
+     hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
     else fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);
@@ -624,10 +633,13 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&Math.abs(h.x)<BOSS_REACH){a.hit=1;hurtBoss(S,h,70,{el:'shock',st:['shock',3],big:1,y:4})}
    fx(S,'z',h.x-h.face*1.5,h.y+1.2,0,h.x,h.y+1.2,0,r.col,.06,.5)}
   if(a.k==='cast'||a.k==='wave'||a.k==='shoot')h.vx*=.8;
-  if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
+  // lmh-attacks target combo: once this swing has connected, a buffered HEAVIER press cancels straight into it
+  if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
+{const w=h.buf.w;h.buf=null;attack(S,h,w)}
+  else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
  else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
-  if(h.hurtT<=0&&(eA||(I.a&&h.comboGap>.04)))basic(S,h)}
+  if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
@@ -690,7 +702,7 @@ function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t
 // per fight state: hero ids restart at 1 in every newState(), so a module-wide table let one fight's CPU press counters and timers leak
 // into the next (found 2026-12-10: the same seed gave different boss fights in one process)
 const aiStates=new WeakMap();
-export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
+export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
  if(h.down&&h.cpu&&S.phase==='play'&&h.downT<8.5)buyback(S,h.id);
  if(h.down||h.sup||S.phase!=='play')return I;const b=S.boss,r=ROSTER[h.ch];
  const down=S.heroes.find(o=>o.down&&o!==h);
@@ -711,7 +723,8 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(danger&&h.ground)A.pc.u++;
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
- A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee))I.a=1;if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
+ A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
+   const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(open?Math.random()<.5:Math.random()<.12)A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}
 

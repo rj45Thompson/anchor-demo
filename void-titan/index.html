@@ -86,7 +86,10 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 /* one player on the device: stick on the left, hit + specials on the right */
 .one.L{grid-template-columns:auto auto;align-items:end}
 .one.L .move{width:min(30vw,230px);height:clamp(60px,17vh,92px)}.one.L .btn{width:clamp(64px,10vw,88px);height:clamp(60px,17vh,92px);border-radius:50%}
-.one.R{grid-template-columns:repeat(3,clamp(48px,7.4vw,64px)) clamp(70px,11vw,96px);align-items:end}
+.one.R{grid-template-columns:repeat(3,clamp(48px,7.4vw,64px)) auto clamp(70px,11vw,96px);align-items:end}
+/* lmh-attacks: medium and heavy stacked beside the big light button */
+.one.R .wts{display:flex;flex-direction:column;gap:6px}.one.R .wts .btn{width:clamp(46px,7vw,62px);height:clamp(46px,7vw,62px);border-radius:50%;font-size:clamp(12px,1.8vw,16px)}
+.btn.hvy{border-color:#f87171;color:#fecaca}.btn.med{border-color:#fbbf24;color:#fde68a}
 .one.R .atk{width:clamp(70px,11vw,96px);height:clamp(70px,11vw,96px);border-radius:50%}
 /* two players on one device: each edge gets a full set */
 .two{width:min(20vw,200px);grid-template-columns:repeat(6,1fr)}
@@ -210,7 +213,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
   <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
   <div id="status"></div>
-  <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> hit <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
+  <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> light <kbd>R</kbd> medium <kbd>E</kbd> heavy <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
 </div></div>
 
 <div class="card menu" id="credits" hidden><div class="in">
