@@ -244,7 +244,10 @@ export function createView(canvas){
  const HERO_ART={
   // Blade: "Fantasy Warrior Knight" by chris.velevski on Meshy (CC0), remeshed to 30k triangles and rigged + animated in Meshy, 2026-12-09
   Blade:{file:'heroes/blade.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
-   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}},
+  // Aegis: a white sun knight from the Meshy community (CC0, rashil0422), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
+  Aegis:{file:'heroes/aegis.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
  const artOf=ch=>HERO_ART[ROSTER[ch].n]||{file:'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb',bones:QUAT_BONES,clips:QUAT_CLIPS};
  const heroFile=ch=>artOf(ch).file;
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>loader.load(heroFile(ch),g=>{if(artOf(ch).stripRoot)stripRootMotion(g,artOf(ch).bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);res(g)},undefined,
