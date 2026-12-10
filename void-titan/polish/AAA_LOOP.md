@@ -111,6 +111,7 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 - ONLINE STAYS IN STEP: sim.js runs on the room server; any sim change ships with a server deploy, and view-only effects stay view-only.
 
 ## Standing knowledge (read before building; each was paid for)
+- ALIGNMENT IS CHECKED AT 5 ASPECTS, never one (RJ 12-10, screenshot at ~920x1000: info panel covered the hero carousel, arrows at different heights). Any UI change: shoot 1280x640, 920x1000, 1000x1000, 800x400 touch, 390x844 touch, and read them.
 - NEVER KILL BY NAME (12-10: a helper ran `taskkill /F /IM python.exe` and `/IM chrome.exe` and closed RJ's Chrome and other agents' jobs): stop only processes YOU started, by their PID. Never kill python.exe, chrome.exe, node.exe or workerd.exe by image name.
 - SHARED REPOS (RJ 12-10): a separate web agent is actively fixing WebGPU and networking bugs and may be editing these repos (net.js, server/, the lobby, rendering). Never revert or overwrite changes you did not make; `git status` + diff before every commit, stage only your own hunks, re-read a file that changed under you.
 - Shader compiles: view.js gatedRender/prewarm. New materials appear through markDirty; never toggle a light's visibility or
