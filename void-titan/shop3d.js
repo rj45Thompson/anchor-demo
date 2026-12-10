@@ -16,8 +16,10 @@ export const P = {
   shopW: 11,                     // world width of the armory
   shopRotY: 0,                   // turns the armory so its open side faces the camera
   shopY: 0,
-  keeper: { x: 0.1, y: 0.45, z: -0.7, h: 4.6, rotY: 0 },
-  cam: { x: 0, y: 4.6, z: 12.5, ly: 2.5, lz: 0, fov: 40 },
+  // final pass 2026-12-10: the camera came in on the counter so the keeper is the figure of the frame, not a speck in a whole-shop
+  // long shot that was cut off at the screen's left edge anyway (polish/out/final/shop_*); he stands nearer the counter (taller and his waving hand goes through the roof)
+  keeper: { x: 0.1, y: 0.45, z: 0.1, h: 4.6, rotY: 0 },
+  cam: { x: 0, y: 3.8, z: 6.8, ly: 3.2, lz: 0, fov: 40 },
   panelShare: 0.56,              // fraction of a wide screen the shop panel covers (the scene is centred in the rest)
 };
 
