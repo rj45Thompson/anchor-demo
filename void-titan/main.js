@@ -3,6 +3,7 @@ import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,s
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
+import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -14,11 +15,11 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 // app.local: [{slot, heroId, ch}] players on THIS device
 
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
-const slots=[{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0}},{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0}}];
-const PRESS=['u','a','s0','s1','s2'];
+const slots=[{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
+const PRESS=['u','a','s0','s1','s2','i0','i1','i2','i3'];
 function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
-const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2'};
-const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2'};
+const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
+const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){togglePause();return}const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
@@ -28,6 +29,7 @@ function pollPads(){const g=navigator.getGamepads?navigator.getGamepads():[];for
  const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 addEventListener('contextmenu',e=>e.preventDefault());
+const shop=createShop({app,slots,press,$});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
@@ -133,15 +135,15 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
-function hud(s,dt){const b=s.b;if(b.id!==app.hudBoss){app.hudBoss=b.id;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+d.n}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
+function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id!==app.hudBoss){app.hudBoss=b.id;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+d.n}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}"><div class="nm"><span style="color:${r.col}">${r.ic} ${h.cpu?'CPU ':''}${r.n}</span><span>${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}"><div class="nm"><span style="color:${r.col}">${r.ic} ${h.cpu?'CPU ':''}${r.n}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span>${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  // ability icons for this device's players
  document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
-  el.querySelectorAll('.sp').forEach(sp=>{const k=+sp.dataset.k[1],c=h.cd[k],max=ROSTER[h.ch].ab[k].cd;sp.style.setProperty('--a',(c/max*360)+'deg');sp.querySelector('.t').textContent=c>0?Math.ceil(c):'';sp.classList.toggle('ready',c<=0&&!h.down)})})}
+  el.querySelectorAll('.sp').forEach(sp=>{const k=+sp.dataset.k[1],c=h.cd[k],max=ROSTER[h.ch].ab[k].cd;sp.style.setProperty('--a',(c/max*360)+'deg');sp.querySelector('.t').textContent=c>0?Math.ceil(c):'';sp.classList.toggle('ready',c<=0&&!h.down);const mc=h.mc[k];sp.dataset.mc=mc;sp.classList.toggle('nomana',h.mana<mc)})})}
 
 /* ---------------- the fight ticks on a worker timer, the screen redraws on animation frames ----------------
    A background tab gets no animation frames, so a host who switches apps would freeze the fight for everyone.

@@ -1,0 +1,86 @@
+// Boss Bitches 4 - the MOBA layer's DATA: levels, items, talents and the rates every rule uses.
+// Pure data and pure helpers, no fight state: sim.js applies them (and runs on the room server), shop.js draws them.
+// Genre mechanics only (levels, mana, talents, gold, a shop, buyback). Every name, joke and icon here is original.
+
+export const LV_MAX=10, MAX_ITEMS=4, TAL_LV=[3,6,9], SUPER_LV=6;
+// XPT[lv] = experience needed to go from level lv to lv+1
+export const XPT=[0,120,300,540,840,1200,1640,2160,2760,3440];
+export const RATE={
+ hpLv:7, mmLv:6, dmgLv:.035,            // each level: +7 health, +6 mana, +3.5% damage
+ mana:100, regen:4, regenLv:.3,         // base mana pool, mana per second, per level bonus
+ mcost:1.7, costFloor:.4,               // an ability costs round(cooldown*1.7) mana; talents/items cut at most 60%
+ supWin:6, supBonus:.3,                 // level 6: for 6 s after casting the super, damage +30%
+ xpDmg:.09, xpHeal:.09, goldDmg:.06, goldHeal:.08,   // per point of damage dealt / health healed
+ killGold:80, killGoldStar:40, killXp:40,            // per hero when a boss falls, plus per star of the boss
+ buyback:160, buybackLv:50, sell:.7};   // buyback = 160 + 50*level gold; a sold item refunds 70%
+
+export const lvOf=xp=>{let l=1;while(l<LV_MAX&&xp>=XPT[l])l++;return l};
+
+const Z={hp:0,mana:0,regen:0,dmg:0,cdr:0,spd:0,heal:0,arm:0,ls:0,gold:0,cost:0,sup:0,bb:0,bbf:0};
+
+/* ---------------- items: 16 stat items and 4 with a button ---------------- */
+// act: {k,cd} - the item has a button (i0..i3 = the item's slot); cd in seconds
+export const ITEMS=[
+ {id:'trophy',  n:'Participation Trophy',          ic:'🏆',cost:80, d:'+25 health. Everyone gets one. Yours is bigger.',mod:{hp:25}},
+ {id:'kettle',  n:'Emotional Support Kettlebell',  ic:'🏋️',cost:180,d:'+50 health. It listens, and it is heavy.',mod:{hp:50}},
+ {id:'vest',    n:"Ambulance Chaser's Vest",       ic:'🦺',cost:330,d:'+90 health. You may be entitled to compensation.',mod:{hp:90}},
+ {id:'gaunt',   n:'Passive-Aggressive Gauntlets',  ic:'🧤',cost:140,d:'+8% damage. "Per my last punch."',mod:{dmg:.08}},
+ {id:'sword',   n:'Redundant Sword of Redundancy', ic:'⚔️',cost:290,d:'+15% damage. A second sword for the first sword.',mod:{dmg:.15}},
+ {id:'sheet',   n:'Cursed Spreadsheet',            ic:'📊',cost:450,d:'+24% damage, -15 health. Do not open the macros.',mod:{dmg:.24,hp:-15}},
+ {id:'thermos', n:'Overpriced Thermos',            ic:'🥤',cost:100,d:'+40 mana. Keeps drinks lukewarm for 40 hours.',mod:{mana:40}},
+ {id:'latte',   n:'Bottomless Oat Latte',          ic:'☕',cost:250,d:'+70 mana, +1.5 mana per second.',mod:{mana:70,regen:1.5}},
+ {id:'app',     n:'Meditation App Subscription',   ic:'📱',cost:130,d:'+2.2 mana per second. Renews automatically.',mod:{regen:2.2}},
+ {id:'coupon',  n:'Coupon for Free Cooldowns',     ic:'🎟️',cost:170,d:'Abilities recharge 10% faster. Expires never.',mod:{cdr:.10}},
+ {id:'lanyard', n:'Lanyard of Authority',          ic:'🪪',cost:360,d:'Abilities recharge 20% faster, +20 health.',mod:{cdr:.20,hp:20}},
+ {id:'spinner', n:'Fidget Spinner of Speed',       ic:'🌀',cost:110,d:'+10% move speed. Spins itself.',mod:{spd:.10}},
+ {id:'helmet',  n:'Skateboard Helmet',             ic:'⛑️',cost:150,d:'Take 8% less damage. Safety first, tricks never.',mod:{arm:.08}},
+ {id:'hug',     n:'Corporate Hug',                 ic:'🫂',cost:160,d:'Your healing is 20% stronger. Mandatory.',mod:{heal:.20}},
+ {id:'vamp',    n:'Vampire Coupon',                ic:'🧛',cost:240,d:'Heal 5% of the damage you deal. Valid on bosses only.',mod:{ls:.05}},
+ {id:'calc',    n:'Gold-Plated Calculator',        ic:'🧮',cost:200,d:'+25% gold from everything. The math checks out.',mod:{gold:.25}},
+ {id:'tele',    n:'Emergency Teleporter Bracelet', ic:'✨',cost:220,d:'BUTTON: blink 4.5 forward, untargetable for a moment. 11 s.',mod:{},act:{k:'blink',cd:11}},
+ {id:'panic',   n:'Panic Button',                  ic:'🔴',cost:300,d:'BUTTON: pop a shield for 1.8 s and heal 15%. 24 s.',mod:{},act:{k:'pop',cd:24}},
+ {id:'chair',   n:'Office Chair of Chaos',         ic:'🪑',cost:260,d:'BUTTON: cleave the boss for 160 and stagger it. 13 s.',mod:{},act:{k:'cleave',cd:13}},
+ {id:'burp',    n:'Energy Drink Coupon',           ic:'🥫',cost:190,d:'BUTTON: gulp 45 mana at once. 28 s.',mod:{},act:{k:'burp',cd:28}}];
+export const ITEM_BY=Object.assign(Object.create(null),Object.fromEntries(ITEMS.map(i=>[i.id,i])));   // no prototype: a message naming '__proto__' finds nothing
+
+/* ---------------- talents: pick one of two at levels 3, 6 and 9 ---------------- */
+// levels 3 and 6: one pair per role (8 pairs). Level 9: one pair for everybody. 9 pairs, 18 talents.
+export const TALENTS={
+ TANK:[[{id:'skull',n:'Thick Skull',d:'+40 health. Thinking was never the plan.',mod:{hp:40}},
+        {id:'aura',n:'Passive-Aggressive Aura',d:'Take 10% less damage. Nobody knows why.',mod:{arm:.10}}],
+       [{id:'bond',n:'Trauma Bonding',d:'+30 health, take 6% less damage.',mod:{hp:30,arm:.06}},
+        {id:'beer',n:'Hold My Beer',d:'+18% damage, +15 health.',mod:{dmg:.18,hp:15}}]],
+ HEAL:[[{id:'bedside',n:'Bedside Manner',d:'Your healing is 25% stronger.',mod:{heal:.25}},
+        {id:'samples',n:'Free Samples',d:'Abilities cost 25% less mana.',mod:{cost:.25}}],
+       [{id:'opinion',n:'Second Opinion',d:'Your healing is 35% stronger.',mod:{heal:.35}},
+        {id:'malprac',n:'Malpractice Insurance',d:'+50 health, +1.5 mana per second.',mod:{hp:50,regen:1.5}}]],
+ SUP:[[{id:'hottake',n:'Hot Take',d:'+15% damage. Mostly wrong, always loud.',mod:{dmg:.15}},
+       {id:'email',n:'This Could Have Been an Email',d:'Abilities recharge 15% faster.',mod:{cdr:.15}}],
+      [{id:'synergy',n:'Synergy',d:'+30 mana, +3 mana per second. Leverage it.',mod:{mana:30,regen:3}},
+       {id:'buyout',n:'Leveraged Buyout',d:'+20% gold, abilities recharge 10% faster.',mod:{gold:.20,cdr:.10}}]],
+ DPS:[[{id:'main',n:'Main Character Energy',d:'+15% damage. The camera loves you.',mod:{dmg:.15}},
+       {id:'cardio',n:'Cardio Day',d:'+12% move speed, abilities recharge 8% faster.',mod:{spd:.12,cdr:.08}}],
+      [{id:'crunch',n:'Crunch Time',d:'Your super surge hits 25% harder (+55% total).',mod:{sup:.25}},
+       {id:'hustle',n:'Hustle Culture',d:'+8% damage, +2 mana per second.',mod:{dmg:.08,regen:2}}]],
+ ALL:[[{id:'promo',n:'Promoted to Regional Manager',d:'+10% damage, +30 health. No raise.',mod:{dmg:.10,hp:30}},
+       {id:'chute',n:'Golden Parachute',d:'Buyback costs half and revives you at full health. +15% gold.',mod:{bb:.5,bbf:1,gold:.15}}]]};
+// tier 0..2 -> the pair [a,b] a hero of this role chooses from
+export const talentPair=(role,tier)=>tier>=2?TALENTS.ALL[0]:(TALENTS[role]||TALENTS.DPS)[tier];
+export const talentList=()=>{const o=[];for(const r in TALENTS)TALENTS[r].forEach((p,t)=>p.forEach((x,c)=>o.push({role:r,tier:t,c,...x})));return o};
+
+/* ---------------- sums and prices ---------------- */
+// tal: three entries, -1 (not picked) or 0/1 (which of the pair)
+export function sumMods(items,tal,role){const m={...Z};
+ const add=x=>{if(!x)return;for(const k in x)m[k]+=x[k]};
+ for(const id of items||[]){const it=ITEM_BY[id];if(it)add(it.mod)}
+ for(let t=0;t<3;t++)if(tal&&tal[t]>=0){const p=talentPair(role,t);if(p&&p[tal[t]])add(p[tal[t]].mod)}
+ m.cost=Math.min(1-RATE.costFloor,m.cost);m.bbf=m.bbf>0?1:0;m.bb=Math.min(.9,m.bb);return m}
+export const manaCostOf=(cd,mod)=>Math.max(1,Math.round(cd*RATE.mcost*(1-(mod?mod.cost:0))));
+export const buybackCostOf=(lv,mod)=>Math.round((RATE.buyback+RATE.buybackLv*lv)*(1-(mod?mod.bb:0)));
+export const talentsPending=(lv,tal)=>TAL_LV.map((l,t)=>lv>=l&&(!tal||tal[t]<0)?t:-1).filter(t=>t>=0);
+// what the CPU heroes buy, in this order, saving up for the first one they cannot afford yet
+export const CPU_BUY={
+ TANK:['kettle','helmet','vest','panic','gaunt','trophy','lanyard','latte'],
+ HEAL:['hug','app','latte','thermos','panic','coupon','lanyard','vest'],
+ SUP:['coupon','app','latte','lanyard','tele','thermos','kettle','gaunt'],
+ DPS:['gaunt','sword','tele','vamp','sheet','chair','spinner','coupon','burp']};

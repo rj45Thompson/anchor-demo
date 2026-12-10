@@ -7,7 +7,7 @@ function run(S,sec,extra){for(let i=0;i<sec*60&&S.phase==='play';i++){const inp=
 // 1. every ability of every hero fires, and the snapshot stays JSON-safe
 for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);
  run(S,4);const hp0=S.boss.hp;
- for(let s=0;s<3;s++){h.cd[s]=0;h.act=null;h.sup=null;h.down=false;h.hp=100;h.inv=99;h.bf={};const pc={...(h.pc)};pc['s'+s]=(pc['s'+s]||0)+1;
+ for(let s=0;s<3;s++){h.cd[s]=0;h.act=null;h.sup=null;h.down=false;h.hp=100;h.inv=99;h.bf={};h.mana=h.mm;const pc={...(h.pc)};pc['s'+s]=(pc['s'+s]||0)+1;
   let err=null;try{step(S,DT,{[h.id]:{pc}});for(let i=0;i<240;i++)step(S,DT,{[h.id]:{pc}});S.fx.length=0}catch(e){err=e}
   ok(!err,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} threw ${err&&err.stack}`);ok(h.cd[s]>0||ROSTER[c].ab[s].cd<4.1,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} did not go on cooldown`)}
  const js=JSON.stringify(snapshot(S));ok(js.length<60000,'snapshot size '+js.length);
@@ -16,9 +16,9 @@ for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});ad
 {const S=newState();const h=addHero(S,{ch:9});go(S);run(S,4,()=>({}));h.cd=[0,0,0];h.act=null;const b0=h.pc.s0||0;step(S,DT,{[h.id]:{pc:{s0:b0+1}}});const cd=h.cd[0];ok(cd>3.9,'first press fired');step(S,DT,{[h.id]:{pc:{s0:b0+2}}});ok(h.cd[0]<cd&&h.cd[0]>cd-.1,'cooldown restarted early')}
 // 2b. UC-SBF7: Sketch's Erase clears boss shots, Redraw revives the downed
 {const S=newState();const sk=addHero(S,{ch:ROSTER.findIndex(r=>r.n==='Sketch')}),o=addHero(S,{ch:0});go(S);run(S,5,()=>({}));
- S.projs.push({team:'boss',k:'shard',x:0,y:5,z:0,vx:0,vy:-1,t:0});sk.cd=[0,0,0];sk.act=null;sk.sup=null;
+ S.projs.push({team:'boss',k:'shard',x:0,y:5,z:0,vx:0,vy:-1,t:0});sk.cd=[0,0,0];sk.act=null;sk.sup=null;sk.mana=sk.mm;
  step(S,DT,{[sk.id]:{pc:{s1:(sk.pc.s1||0)+1}}});ok(S.projs.filter(p=>p.team==='boss').length===0,'Erase left boss shots');
- o.down=true;o.hp=0;o.downT=99;sk.cd=[0,0,0];sk.act=null;step(S,DT,{[sk.id]:{pc:{s2:(sk.pc.s2||0)+1}}});ok(!o.down&&o.hp>0,'Redraw did not revive');console.log('PASS Sketch erase + redraw')}
+ o.down=true;o.hp=0;o.downT=99;sk.cd=[0,0,0];sk.act=null;sk.mana=sk.mm;step(S,DT,{[sk.id]:{pc:{s2:(sk.pc.s2||0)+1}}});ok(!o.down&&o.hp>0,'Redraw did not revive');console.log('PASS Sketch erase + redraw')}
 // 3. CPU teams: time to win, deaths
 const res=[];
 for(const n of [1,2,3,5]){const times=[];let wins=0;for(let k=0;k<4;k++){const S=newState();const used=new Set();for(let i=0;i<n;i++){let c;do c=Math.floor(Math.random()*ROSTER.length);while(used.has(c));used.add(c);addHero(S,{ch:c,cpu:true})}go(S);
@@ -106,4 +106,6 @@ console.log(res.join('\n'));
   if(D.stars>=4)ok(chains>0,bid+' never chained its signature attacks');
   console.log(`  ${bid}: ${seq.length} attacks, ${seq.filter(s=>BOSS_ATTACKS[s]&&BOSS_ATTACKS[s].sig).length} signature, ${chains} back-to-back signature pairs`)}
  if(fails===f0)console.log('PASS UC-SBF8 signature attacks: 12 attacks, tells, counters, freeze, scaling')}
+// UC-SBF16: the MOBA layer has its own file
+{const m=await import('./sim.moba.test.mjs');fails+=m.fails}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)

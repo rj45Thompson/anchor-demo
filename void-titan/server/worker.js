@@ -2,8 +2,9 @@
 // The Room runs the same fight code the browsers use (../sim.js) 60 times a second and sends every
 // player a snapshot 20 times a second. Players only send their presses. Protocol (JSON over a WebSocket):
 //   player -> room : {t:'hello',ch,create} {t:'in',s:{l,r,a},c:{u,a,s0,s1,s2}} {t:'pick',ch} {t:'boss',id} {t:'again'}
+//                    {t:'buy',id} {t:'sell',i} {t:'talent',tier,c} {t:'buyback'}   (UC-SBF16: shop, talents, buyback; sim.js shopAct validates every one)
 //   room -> player : {t:'welcome',id,room} {t:'full'} {t:'noroom'} {t:'snap',s,fx}
-import {newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,ROSTER,MAX_HEROES} from '../sim.js';
+import {newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,shopAct,ROSTER,MAX_HEROES} from '../sim.js';
 
 const ORIGINS=[/^https:\/\/rj45thompson\.github\.io$/,/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/];
 const DT=1/60;
@@ -34,7 +35,8 @@ export class Room{
   else if(m.t==='in'){const id=this.socks.get(ws);if(id!=null&&m.s)this.inputs[id]={l:!!m.s.l,r:!!m.s.r,a:!!m.s.a,pc:m.c||{}}}
   else if(m.t==='pick'){const id=this.socks.get(ws),h=this.S&&this.S.heroes.find(x=>x.id===id);if(h){const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}
   else if(m.t==='again'){if(this.S&&this.S.phase==='end')toSelect(this.S)}
-  else if(m.t==='boss'){if(this.S)pickBoss(this.S,String(m.id))}}
+  else if(m.t==='boss'){if(this.S)pickBoss(this.S,String(m.id))}
+  else if(m.t==='buy'||m.t==='sell'||m.t==='talent'||m.t==='buyback'){const id=this.socks.get(ws);if(id!=null&&this.S)shopAct(this.S,id,m)}}
  onClose(ws){const id=this.socks.get(ws);if(id==null)return;this.socks.delete(ws);delete this.inputs[id];if(this.S)removeHero(this.S,id);
   if(!this.socks.size){this.stop();this.S=null}}
  start(){if(this.timer)return;this.last=Date.now();this.acc=0;this.sendT=0;this.timer=setInterval(()=>this.tick(),16)}

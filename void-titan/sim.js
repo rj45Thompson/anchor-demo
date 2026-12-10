@@ -5,6 +5,10 @@
 export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
 export const MAX_HEROES = 5;
 const GRAV = 30;
+// UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
+import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending} from './moba.js';
+export * from './moba.js';
+let CUR=null;   // the hero whose ability is running right now: heals and kills are credited to it
 
 /* ---------------- the 20 heroes ----------------
    role: TANK holds the boss, HEAL keeps people up, SUP buffs the team or debuffs the boss,
@@ -144,17 +148,17 @@ function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp)
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
  S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
- S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6})});
+ S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
  fx(S,'w',def.n.toUpperCase(),def.mega?'THE MEGA BOSS RISES':'rises from the void');fx(S,'s','roar');return true}
-export function toSelect(S){if(S.complete){S.done=[];S.complete=false}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.timers=[];
- S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0}))}
+export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.timers=[];
+ S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
 export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
  if(S.heroes.length>=MAX_HEROES)return null;
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
-  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:{},link:0,nextX2:0};
- S.heroes.push(h);
+  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:{},link:0,nextX2:0,...mobaInit(S,ROSTER[ch].role)};
+ S.heroes.push(h);recalc(S,h,true);
  if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
  fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
  return h}
@@ -167,13 +171,13 @@ export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0
 export function fx(S,...a){S.fx.push(a)}
 const r2=v=>Math.round(v*100)/100;
 export function head(S){const b=S.boss,hy=b.hy||HEAD_Y;return {x:0,y:b.rise+hy*Math.cos(b.lean),z:(b.z??BOSS_Z)+hy*Math.sin(b.lean)}}
-const later=(S,t,fn)=>S.timers.push({t,fn});
+const later=(S,t,fn)=>{const c=CUR;S.timers.push({t,fn:()=>{const o=CUR;CUR=c;try{fn()}finally{CUR=o}}})};
 const alive=S=>S.heroes.filter(h=>!h.down);
 const targetable=S=>{const a=alive(S).filter(h=>!(h.bf.stealth>0));const tt=S.heroes.find(h=>h.bf.taunt>0&&!h.down);return tt?[tt]:a};
 const pick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
 const weakest=S=>{let b=null;for(const h of S.heroes){const v=h.down?-1:h.hp/h.maxHp;if(!b||v<(b.down?-1:b.hp/b.maxHp))b=h}return b};
 const near=(S,h,r)=>S.heroes.filter(o=>Math.abs(o.x-h.x)<r);
-function heal(S,h,a,quiet){if(!h||h.down)return;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(!quiet)fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15)}
+function heal(S,h,a,quiet){if(!h||h.down)return;if(CUR&&CUR.mod)a*=1+CUR.mod.heal;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(CUR&&CUR!==h)credit(S,CUR,v,RATE.xpHeal,RATE.goldHeal);if(!quiet)fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15)}
 function revive(S,h,frac=.5){if(!h.down)return;h.down=false;h.hp=Math.round(h.maxHp*frac);h.inv=2;h.revive=0;fx(S,'b',h.x,1.2,0,'#22d3ee',30,7,.7);fx(S,'s','revive');fx(S,'tx','BACK UP',h.x,h.y+3,0,'#67e8f9',18)}
 
 /* ---------------- damage ---------------- */
@@ -182,7 +186,7 @@ export function bossEffects(b){const out=[];for(const k of STAT_NAMES)if(b.fz[k]
 function status(S,k,t){const b=S.boss;b.fz[k]=Math.max(b.fz[k]||0,t)}
 function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;
  let m=1;
- if(h){if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}
+ if(h){m*=dmgMul(h);if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}
  if(b.fz.shock>0)m*=1.2;if(b.fz.freeze>0||b.fz.tstop>0)m*=1.3;m*=1+.05*b.corrode;
  let crit=false;if(b.marks>0&&!o.dot){b.marks--;m*=2;crit=true}
  let dmg=Math.round(d*m);
@@ -192,7 +196,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  else if(b.ovCd<=0&&((el==='fire'&&b.fz.shock>0)||(el==='shock'&&b.fz.burn>0))){dmg+=120;b.ovCd=2;react='OVERLOAD'}
  if(o.st)status(S,o.st[0],o.st[1]);
  if(!o.dot){if(b.state==='devour')b.brk=(b.brk||0)+dmg;if(b.wall>0){b.wallHp-=dmg;if(b.wallHp<=0)breakWall(S)}}   // UC-SBF8 counters: damage breaks Devour; a direct hit chips the Shield Wall
- b.hp=Math.max(0,b.hp-dmg);b.flash=.1;
+ const real=Math.min(dmg,b.hp);b.hp=Math.max(0,b.hp-dmg);b.flash=.1;if(h)dealt(S,h,real);
  const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);
  if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:9,o.big?10:6,.5);
  if(!o.dot&&!o.quiet&&h)fx(S,'s','hit_'+(el||ROSTER[h.ch].el));   // UC-SBF11: the hit is heard as the hitter's element
@@ -206,12 +210,12 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
 function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;
  if(h.bf.stealth>0||h.bf.blink>0)return false;
  if(h.bf.inv>0||h.bf.shield>0){fx(S,'b',h.x,1.3,0,h.bf.inv>0?'#e2e8f0':'#ffd23f',8,5,.3);return false}
- if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;
+ if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt');fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4);fx(S,'k',.35,.05);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
  if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8);fx(S,'s','down')}return true}
-function bossDie(S){const b=S.boss;b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;
+function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
  fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
 
@@ -525,21 +529,21 @@ function basic(S,h){const r=ROSTER[h.ch];
  if(!r.melee){h.act={k:'shoot',t:0,dur:.28};const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
   shoot(S,h,16,{el:r.el,st,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});fx(S,'s','shot');return}
  const v=h.comboGap<.45?(h.combo+1)%3:0;h.combo=v;const d=STYLE(r)[v];h.act={k:'atk',v,t:0,dur:d.dur,d,hit:0};h.comboGap=9;fx(S,'s',r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield'?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
-function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];h.cd[s]=r.ab[s].cd;fx(S,'s','ab_'+r.n+'_'+s);AB[r.n][s](S,h)}
+function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=r.ab[s].cd;fx(S,'s','ab_'+r.n+'_'+s);AB[r.n][s](S,h)}
 export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{});
- updBoss(S,dt);updProjs(S,dt);updZones(S,dt);updSums(S,dt);
- if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>1.6){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
-function updHero(S,h,dt,I){h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
- const cdRate=h.bf.oc>0?2:1;for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
+ CUR=null;updBoss(S,dt);updProjs(S,dt);updZones(S,dt);CUR=null;updSums(S,dt);CUR=null;
+ if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
+function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
+ const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
  for(const k in h.bf)if(h.bf[k]>0)h.bf[k]-=dt;if(!(h.bf.guard>0)&&h.link&&!(h.bf.linked>0))h.link=0;
  if(h.bf.hot>0)heal(S,h,6*dt,true);
  h.histT+=dt;if(h.histT>=.5){h.histT=0;h.hist.push(h.hp);if(h.hist.length>6)h.hist.shift()}
  // presses: a counter that grows on every press, so a tap shorter than a frame is never lost
  const pc=I.pc||{},edge=k=>{const v=pc[k]||0,e=v>(h.pc[k]||0);h.pc[k]=v;return e};
- const eU=edge('u'),eA=edge('a'),eS=[edge('s0'),edge('s1'),edge('s2')];
+ const eU=edge('u'),eA=edge('a'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;
   const helper=S.heroes.find(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground);
   if(helper){h.revive+=dt;if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
@@ -560,11 +564,11 @@ function updHero(S,h,dt,I){h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
    fx(S,'z',h.x-h.face*1.5,h.y+1.2,0,h.x,h.y+1.2,0,r.col,.06,.5)}
   if(a.k==='cast'||a.k==='wave'||a.k==='shoot')h.vx*=.8;
   if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1);h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd);h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
   if(h.hurtT<=0&&(eA||(I.a&&h.comboGap>.04)))basic(S,h)}
  if(h.hurtT>0)h.vx*=.9;
- for(let s=0;s<3;s++)if(eS[s])special(S,h,s);
+ for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.y<=0){if(!h.ground&&h.vy<-6){fx(S,'b',h.x,0,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=0;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
@@ -588,7 +592,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;
   if(gone){S.projs.splice(i,1);continue}
   if(p.team==='hero'){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-   if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);
+   if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
     hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,col:p.col});
     if(p.on==='heal3'){const w=weakest(S);if(w)heal(S,w,3,true)}if(p.on==='corrode1')b.corrode=Math.min(10,b.corrode+1);if(p.on==='corrode3')b.corrode=Math.min(10,b.corrode+3)}}
@@ -608,6 +612,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
   if(gone)S.projs.splice(i,1)}}
 function updZones(S,dt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zones[i];z.t-=dt;
  if(z.src&&!S.projs.includes(z.src)){S.zones.splice(i,1);continue}   // a meteor's floor mark goes with its rock
+ if(z.k==='sanct'){CUR=S.heroes.find(o=>o.id===z.owner)||null}
  if(z.k==='sanct')S.heroes.forEach(h=>{if(Math.abs(h.x-z.x)<z.w/2){if(h.down&&z.t<z.dur-1)revive(S,h,.3);heal(S,h,15*dt,true)}});
  if(z.t<=0)S.zones.splice(i,1)}}
 function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t-=dt;s.cd-=dt;const o=S.heroes.find(h=>h.id===s.owner);
@@ -619,6 +624,7 @@ function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t
 /* ---------------- CPU allies ---------------- */
 const aiState={};
 export function cpuInput(S,h,dt){const A=aiState[h.id]||(aiState[h.id]={pc:{u:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
+ if(h.down&&h.cpu&&S.phase==='play'&&h.downT<8.5)buyback(S,h.id);
  if(h.down||h.sup||S.phase!=='play')return I;const b=S.boss,r=ROSTER[h.ch];
  const down=S.heroes.find(o=>o.down&&o!==h);
  let goal=r.melee?(Math.abs(h.x)>5?Math.sign(h.x)*3.5:h.x):(Math.abs(h.x)<3||Math.abs(h.x)>7?Math.sign(h.x||1)*5:h.x);
@@ -632,18 +638,73 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
  if(danger&&h.ground)A.pc.u++;
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee))I.a=1;
-  for(let s=0;s<3;s++)if(h.cd[s]<=0&&Math.random()<.35)A.pc['s'+s]++}
+  for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
-const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link'];
+const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','lv','xp','mana','mm','gold','bbU','tal','items','icd'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
  return {t:r2(S.t),el:r2(S.elapsed),ph:S.phase,win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
-   o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;
+   o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;o.mc=[0,1,2].map(s=>manaCost(h,s));o.bbc=buybackCost(h);
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
   b:(()=>{const b=S.boss,o={};for(const k of ['id','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
    o.beam=b.beam?b.beam.map(R):null;o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1]),
   z:S.zones.map(z=>[z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'']),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner])}}
+
+/* ---------------- UC-SBF16: levels, mana, talents, gold, the shop and buyback ----------------
+   Everything is sim state, so the room server runs it and the snapshot carries it. The numbers live in moba.js.
+   Hero fields: lv xp (level, experience)  mana mm (now, max)  gold  items (up to 4 ids)  icd (item button cooldowns)
+   tal (3 picks, -1 none, 0/1 the side taken)  bbU (buyback used this fight)  supx (level-6 super surge timer)  mod (sums, rebuilt by recalc). */
+function mobaInit(S,role){const xs=S.heroes.map(x=>x.xp),xp=xs.length?Math.min(...xs):0;   // a drop-in joins at the weakest level of the team
+ return {lv:lvOf(xp),xp,gold:0,mana:RATE.mana,mm:RATE.mana,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],tr:role,bbU:0,supx:0,mod:null,_k:''}}
+// rebuild what level, items and talents give; cheap because it only runs when one of them changed
+function recalc(S,h,fill){const role=ROSTER[h.ch].role;
+ if(h.tr!==role){h.tr=role;h.tal=[-1,-1,-1];if(h.cpu)autoTalent(h)}   // talents belong to a role: a new role starts the picks again
+ const key=h.lv+'|'+h.items.join()+'|'+h.tal.join()+'|'+role;if(key===h._k&&!fill)return;h._k=key;
+ const m=h.mod=sumMods(h.items,h.tal,role);
+ const mh=Math.max(40,Math.round(100+RATE.hpLv*(h.lv-1)+m.hp)),mm=Math.round(RATE.mana+RATE.mmLv*(h.lv-1)+m.mana);
+ const dh=mh-h.maxHp;h.maxHp=mh;if(fill)h.hp=mh;else if(!h.down&&dh>0)h.hp+=dh;if(h.hp>mh)h.hp=mh;
+ const dm=mm-h.mm;h.mm=mm;if(fill)h.mana=mm;else if(dm>0)h.mana+=dm;if(h.mana>mm)h.mana=mm}
+function fresh(S,h){recalc(S,h);h.hp=h.maxHp;h.mana=h.mm;h.icd=[0,0,0,0];h.bbU=0;h.supx=0}
+function newRun(S,h){Object.assign(h,{lv:1,xp:0,gold:0,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],bbU:0,supx:0});recalc(S,h,true)}
+const dmgMul=h=>h.mod?(1+RATE.dmgLv*((h.lv||1)-1))*(1+h.mod.dmg)*(h.supx>0?1+RATE.supBonus+h.mod.sup:1):1;
+export const manaCost=(h,s)=>manaCostOf(ROSTER[h.ch].ab[s].cd,h.mod);
+export const buybackCost=h=>buybackCostOf(h.lv,h.mod);
+const canBuyback=h=>h.down&&!h.bbU&&h.gold>=buybackCost(h);
+function noMana(S,h){if(!(h.nmT>S.t-1)){h.nmT=S.t;fx(S,'tx','NO MANA',h.x,h.y+3,0,'#60a5fa',16)}}
+function earn(S,h,g){h.gold+=g*(1+(h.mod?h.mod.gold:0))}
+function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.lv<LV_MAX&&h.xp>=XPT[h.lv]){h.lv++;up=1}
+ if(up){fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
+function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
+function dealt(S,h,dmg){credit(S,h,dmg,RATE.xpDmg,RATE.goldDmg);if(h.mod&&h.mod.ls>0&&!h.down)h.hp=Math.min(h.maxHp,h.hp+dmg*h.mod.ls)}
+function killBonus(S){const st=(S.boss.def&&S.boss.def.stars)||1;for(const h of S.heroes){earn(S,h,RATE.killGold+RATE.killGoldStar*st);gain(S,h,RATE.killXp*st)}}
+function autoTalent(h){for(const t of talentsPending(h.lv,h.tal))h.tal[t]=(h.id+h.ch+t)%2}   // the CPU picks without asking
+export function pickTalent(S,id,tier,c){const h=S.heroes.find(o=>o.id===id);
+ if(!h||!Number.isInteger(tier)||(c!==0&&c!==1)||!talentsPending(h.lv,h.tal).includes(tier)||!talentPair(ROSTER[h.ch].role,tier))return false;h.tal[tier]=c;recalc(S,h);return true}
+export function buyItem(S,id,itemId){const h=S.heroes.find(o=>o.id===id),it=typeof itemId==='string'?ITEM_BY[itemId]:null;
+ if(!h||!it||S.phase!=='select'||h.items.includes(itemId)||h.items.length>=MAX_ITEMS||h.gold<it.cost)return false;
+ h.gold-=it.cost;h.items.push(itemId);recalc(S,h);return true}
+export function sellItem(S,id,slot){const h=S.heroes.find(o=>o.id===id);const it=h&&Number.isInteger(slot)&&ITEM_BY[h.items[slot]];
+ if(!it||S.phase!=='select')return false;h.items.splice(slot,1);h.gold+=Math.floor(it.cost*RATE.sell);recalc(S,h);return true}
+export function buyback(S,id){const h=S.heroes.find(o=>o.id===id);if(!h||S.phase!=='play'||!canBuyback(h))return false;
+ const c=buybackCost(h);h.gold-=c;h.bbU=1;revive(S,h,h.mod.bbf?1:.6);fx(S,'tx','BUYBACK -'+c+'g',h.x,h.y+3.6,0,'#fde047',18);return true}
+// one entry for the room server: the shop and talent messages of a player
+export function shopAct(S,id,m){if(!S||!m)return false;
+ if(m.t==='buy')return buyItem(S,id,String(m.id));if(m.t==='sell')return sellItem(S,id,m.i);
+ if(m.t==='talent')return pickTalent(S,id,m.tier,m.c);if(m.t==='buyback')return buyback(S,id);return false}
+function useItem(S,h,k){const it=ITEM_BY[h.items[k]];if(!it||!it.act||h.icd[k]>0||h.down||h.sup||S.phase!=='play')return;const a=it.act.k;
+ if(a==='blink'){fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink');h.x=Math.max(-ARENA,Math.min(ARENA,h.x+h.face*4.5));h.bf.blink=.35;fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink')}
+ else if(a==='pop'){h.bf.shield=1.8;heal(S,h,h.maxHp*.15);fx(S,'b',h.x,1.3,0,'#ffd23f',30,6,.6,'light.cast')}
+ else if(a==='cleave'){if(Math.abs(h.x)>=BOSS_REACH){fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);return}
+  hurtBoss(S,h,160,{x:h.x+h.face*.8,big:1,col:'#fdba74'});stag(S,.8);fx(S,'k',.5,.06);fx(S,'s','slam')}
+ else if(a==='burp'){h.mana=Math.min(h.mm,h.mana+45);fx(S,'tx','+45 mana',h.x,h.y+3,0,'#60a5fa',16);fx(S,'b',h.x,1.3,0,'#38bdf8',16,5,.4)}
+ h.icd[k]=it.act.cd;fx(S,'s','jump')}
+// the CPU shops between bosses: the first item on its role's list it does not own, saving up when it cannot pay yet
+function cpuShop(S,h){const list=CPU_BUY[ROSTER[h.ch].role]||CPU_BUY.DPS;
+ for(let n=0;n<MAX_ITEMS;n++){const next=list.find(id=>!h.items.includes(id));if(!next||!buyItem(S,h.id,next))break}}
+function cpuItems(h,A,danger){h.items.forEach((id,k)=>{const it=ITEM_BY[id];if(!it||!it.act||h.icd[k]>0)return;const a=it.act.k;
+ const go=a==='blink'?danger:a==='pop'?h.hp<h.maxHp*.45:a==='cleave'?Math.abs(h.x)<BOSS_REACH-1:a==='burp'?h.mana<h.mm*.3:false;
+ if(go)A.pc['i'+k]=(A.pc['i'+k]||0)+1})}

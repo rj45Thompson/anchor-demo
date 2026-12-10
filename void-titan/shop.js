@@ -1,0 +1,139 @@
+// UC-SBF16: the screens of the MOBA layer - the between-boss shop and talent board, the level-up talent chip,
+// the buttons for items that have one, and the buyback chip. Draws from the snapshot only; every action goes through
+// sim.js (locally) or a message the room server forwards (online). main.js only calls createShop() and shop.sync(snap).
+import {ROSTER,ITEMS,ITEM_BY,TAL_LV,SUPER_LV,MAX_ITEMS,RATE,XPT,LV_MAX,talentPair,talentsPending,shopAct} from './sim.js';
+import {sfx} from './sfx.js';
+
+const CSS=`
+.pf small{font:700 9px var(--disp);color:#fde68a;margin-left:4px;letter-spacing:.04em}
+.pf .nm .g{color:#fde047;font-weight:700;margin-left:6px}
+.pf .bar.mana{height:4px;margin-top:2px}.pf .bar.mana i{background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.pf .bar.xp{height:2px;margin-top:2px;border:0;background:#2a1a5c}.pf .bar.xp i{background:#fde047}
+.sp[data-mc]::after{content:attr(data-mc);position:absolute;top:2px;right:6px;font:700 9px var(--disp);color:#7dd3fc;text-shadow:0 0 3px #000}
+.sp.nomana{filter:grayscale(.85) brightness(.7);border-color:#2563eb88}.sp.nomana::after{color:#f87171}
+#mbbar{position:fixed;left:50%;top:max(74px,calc(env(safe-area-inset-top) + 66px));transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#mbbar>div{pointer-events:auto;display:flex;gap:6px;align-items:stretch;background:#140c2bee;border:2px solid #fde047;border-radius:12px;padding:6px 8px;box-shadow:0 0 18px #fde04755;font:700 11px var(--disp);color:#fff;letter-spacing:.04em}
+#mbbar b.lbl{align-self:center;color:#fde047;font-size:11px;max-width:92px;line-height:1.15}
+#mbbar button{font:700 11px var(--disp);border-radius:9px;border:2px solid #c4b5fd;background:#1b1140;color:#fff;padding:6px 9px;cursor:pointer;text-align:left;max-width:190px;min-height:44px}
+#mbbar button small{display:block;font:500 9px var(--body);color:#c9c3ee;margin-top:1px;letter-spacing:0;line-height:1.2}
+#mbbar button:hover{border-color:#fde047}#mbbar .bb{border-color:#f87171;box-shadow:0 0 18px #f8717155}#mbbar .bb button{border-color:#f87171;background:#3b1020}
+#mbitems{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;z-index:3;pointer-events:none}
+#mbitems .ib{position:relative;width:46px;height:46px;border-radius:12px;border:2px solid #fde04788;background:#140c2bcc;display:grid;place-items:center;font-size:20px;overflow:hidden;pointer-events:auto;touch-action:none}
+#mbitems .ib .cd{position:absolute;inset:0;background:conic-gradient(#000c var(--a,0deg),transparent 0)}
+#mbitems .ib .t{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp);color:#fff;text-shadow:0 0 4px #000}
+#mbitems .ib .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
+#mbitems .ib.ready{border-color:#fde047;box-shadow:0 0 12px #fde047}#mbitems .ib.on{transform:scale(.92)}
+#shop{z-index:7;background:#07041af2}#shop .in{max-width:1120px;text-align:left;padding:10px 14px}
+#shop h2{margin:0;font:700 clamp(18px,2.6vw,26px) var(--disp)}#shop .sub{color:var(--mut);font-size:12px;margin:2px 0 8px}
+#shop .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#shop .gold{font:700 clamp(18px,2.4vw,24px) var(--disp);color:#fde047;text-shadow:0 0 12px #f59e0b88;margin-left:auto}
+#shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:0 0 12px #fde04777}
+#shop .cols{display:grid;grid-template-columns:minmax(250px,320px) 1fr;gap:12px}
+@media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
+#shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
+#shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
+#shop .stats{display:flex;gap:10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
+#shop .xpb{height:6px;border-radius:4px;background:#2a1a5c;overflow:hidden;margin:4px 0 8px}#shop .xpb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
+#shop .tier{display:grid;grid-template-columns:34px 1fr 1fr;gap:5px;margin-bottom:5px;align-items:stretch}
+#shop .tier>b{font:700 10px var(--disp);color:#a9a3d6;align-self:center;text-align:center}
+#shop .tal,#shop .it,#shop .slot{font:700 11px var(--disp);text-align:left;color:#fff;background:#1b1140;border:2px solid #4b3a8a;border-radius:9px;padding:5px 6px;cursor:pointer;min-height:0;letter-spacing:0;line-height:1.2}
+#shop .tal small,#shop .it small,#shop .slot small{display:block;font:500 9.5px var(--body);color:#b9b3de;margin-top:2px;line-height:1.25}
+#shop .tal.pick{border-color:#fde047;box-shadow:0 0 14px #fde04788}#shop .tal.got{border-color:#86efac;background:#12301f}#shop .tal.lock{opacity:.4;cursor:default}#shop .tal.off{opacity:.35;cursor:default}
+#shop .bag{display:grid;grid-template-columns:1fr 1fr;gap:5px}#shop .slot{min-height:46px}#shop .slot.empty{border-style:dashed;color:#7d76ad;cursor:default;display:grid;place-items:center}
+#shop .slot em{float:right;font:700 9px var(--disp);color:#fca5a5;font-style:normal}
+#shop .items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:900px){#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#shop .it{display:grid;grid-template-columns:26px 1fr;gap:1px 6px;align-items:start;padding:6px}
+#shop .it .ic{grid-row:span 2;font-size:20px;line-height:1.1}#shop .it .pr{color:#fde047;font-weight:700}#shop .it .pr.no{color:#f87171}
+#shop .it small{grid-column:1/-1}#shop .it.own{border-color:#86efac;background:#12301f;cursor:default}#shop .it.dim{opacity:.45;cursor:default}
+#shop .it:hover:not(.own):not(.dim){border-color:#fde047}#shop .it .tg{font:700 8px var(--disp);color:#0b0620;background:#fde047;border-radius:4px;padding:0 4px;margin-left:4px}
+#shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px}`;
+
+export function createShop({app,slots,press,$}){
+ const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+ const el=document.createElement('div');el.id='shop';el.className='card';el.hidden=true;document.body.appendChild(el);
+ const bar=document.createElement('div');bar.id='mbbar';document.body.appendChild(bar);
+ const ibar=document.createElement('div');ibar.id='mbitems';document.body.appendChild(ibar);
+ // the button on the boss-select card
+ const open=document.createElement('button');open.id='bShop';open.className='go';open.textContent='SHOP & TALENTS';
+ const row=document.querySelector('#bosssel .row');if(row)row.insertBefore(open,row.firstChild);
+ let snap=null,tab=0,keyShop='',keyBar='',keyItems='',t10=0,isOpen=false;
+
+ const mine=()=>{const out=[];for(const p of app.local){const h=snap&&snap.h.find(x=>x.id===p.heroId);if(h)out.push({slot:p.slot,h})}return out};
+ // every action: a local fight applies it directly, an online one asks the room server, which runs the same sim.js function
+ function send(heroId,m){if(app.role==='guest'){if(app.link)app.link.input(m)}else if(app.S)shopAct(app.S,heroId,m)}
+ const roleOf=h=>ROSTER[h.ch].role;
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+ /* ---- the shop ---- */
+ function renderShop(){const m=mine();if(!m.length){el.innerHTML='';return}
+  tab=Math.min(tab,m.length-1);const h=m[tab].h,r=ROSTER[h.ch],gold=Math.floor(h.gold),role=roleOf(h);
+  const lo=XPT[h.lv-1]||0,hi=h.lv>=LV_MAX?lo:XPT[h.lv],pct=h.lv>=LV_MAX?100:Math.round((h.xp-lo)/(hi-lo)*100);
+  const pend=talentsPending(h.lv,h.tal);
+  const tiers=[0,1,2].map(t=>{const pair=talentPair(role,t);const got=h.tal[t];const open=pend.includes(t);
+   const btn=(c)=>{const x=pair[c];const cls=got===c?'got':got>=0?'off':open?'pick':'lock';
+    return `<button class="tal ${cls}" data-tal="${t}:${c}" ${open?'':'disabled'}>${got===c?'✔ ':''}${esc(x.n)}<small>${open||got>=0?esc(x.d):'Unlocks at level '+TAL_LV[t]}</small></button>`};
+   return `<div class="tier"><b>LV ${TAL_LV[t]}</b>${btn(0)}${btn(1)}</div>`}).join('');
+  const bag=[0,1,2,3].map(i=>{const id=h.items[i],it=id&&ITEM_BY[id];
+   return it?`<button class="slot" data-sell="${i}" title="Sell for ${Math.floor(it.cost*RATE.sell)} gold">${it.ic} ${esc(it.n)}<em>SELL ${Math.floor(it.cost*RATE.sell)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
+  const full=h.items.length>=MAX_ITEMS;
+  const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const own=h.items.includes(it.id),poor=gold<it.cost,cls=own?'own':(poor||full)?'dim':'';
+   return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'}</span><small>${esc(it.d)}</small></button>`}).join('');
+  el.innerHTML=`<div class="in">
+   <div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">Between bosses. All sales final, except the ones where you sell it back for 70%.</div></div>
+    <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ROSTER[x.h.ch].ic} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
+    <div class="gold">💰 ${gold}</div></div>
+   <div class="cols">
+    <div><div class="pan"><h3>${r.ic} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
+      <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span><span>Buyback <i>${h.bbc}g</i></span></div>
+      <div class="xpb"><i style="width:${pct}%"></i></div>
+      ${h.lv>=SUPER_LV?'<div class="sub" style="margin:0 0 6px;color:#fde68a">Level 6+: your super sets off a 6 s surge (+30% damage).</div>':''}
+      <h3>TALENTS · pick one at 3, 6, 9</h3>${tiers}</div>
+     <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
+    <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
+   <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
+ function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}}
+ function tickShop(){if(!isOpen)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
+  if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
+ open.onclick=()=>setOpen(true);
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=mine()[tab];
+  if(b.dataset.close){setOpen(false);return}
+  if(b.dataset.tab!=null){tab=+b.dataset.tab;keyShop='';tickShop();return}
+  if(!m)return;
+  if(b.dataset.buy){send(m.h.id,{t:'buy',id:b.dataset.buy});sfx.play('ui_confirm')}
+  else if(b.dataset.sell!=null){send(m.h.id,{t:'sell',i:+b.dataset.sell});sfx.play('ui_click')}
+  else if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(m.h.id,{t:'talent',tier:t,c});sfx.play('ui_confirm')}
+  if(app.role==='guest')setTimeout(()=>{keyShop=''},150)});   // an online answer arrives with the next snapshot
+
+ /* ---- the chip: a talent waiting, or a buyback on offer ---- */
+ bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=+b.dataset.h;
+  if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(h,{t:'talent',tier:t,c});sfx.play('ui_confirm')}
+  else if(b.dataset.bb){send(h,{t:'buyback'});sfx.play('ui_confirm')}});
+ function renderBar(){const m=mine(),out=[];
+  if(snap.ph==='play')for(const {h} of m)if(h.down&&!h.bbU){const ok=h.gold>=h.bbc;
+   out.push(`<div class="bb"><b class="lbl">${ROSTER[h.ch].n} is down</b><button data-bb="1" data-h="${h.id}" ${ok?'':'disabled style="opacity:.5"'}>BUY BACK · ${h.bbc} gold<small>${ok?'Back on your feet at once. Once per fight.':'You have '+Math.floor(h.gold)+'. Poverty kills.'}</small></button></div>`)}
+  if(snap.ph==='play')for(const {h} of m){const p=talentsPending(h.lv,h.tal);if(!p.length)continue;const t=p[0],pair=talentPair(roleOf(h),t);
+   out.push(`<div><b class="lbl">LEVEL ${h.lv}<br>PICK A TALENT</b>${pair.map((x,c)=>`<button data-tal="${t}:${c}" data-h="${h.id}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')}</div>`)}
+  return out.join('')}
+ /* ---- buttons for items that have one ---- */
+ const KEYS=[['K','L','I','O'],['4','5','6','7']];
+ function renderItems(){const out=[];
+  if(snap.ph==='play')for(const {slot,h} of mine())h.items.forEach((id,k)=>{const it=ITEM_BY[id];if(!it||!it.act)return;
+   out.push(`<div class="ib" data-slot="${slot}" data-k="i${k}" title="${esc(it.n)}"><span>${it.ic}</span><div class="cd"></div><div class="t"></div><div class="k">${KEYS[slot]?KEYS[slot][k]:''}</div></div>`)});
+  return out.join('')}
+ ibar.addEventListener('pointerdown',e=>{const b=e.target.closest('.ib');if(!b)return;e.preventDefault();press(+b.dataset.slot,b.dataset.k,true);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+ const up=e=>{const b=e.target.closest('.ib');if(!b)return;press(+b.dataset.slot,b.dataset.k,false);b.classList.remove('on')};
+ ibar.addEventListener('pointerup',up);ibar.addEventListener('pointercancel',up);ibar.addEventListener('lostpointercapture',up);
+
+ /* ---- called every frame by main.js with the newest snapshot ---- */
+ function sync(s,dt){snap=s;if(isOpen&&s.ph!=='select')setOpen(false);open.hidden=s.ph!=='select';if(s.ph==='select'){const n=mine().reduce((a,x)=>a+talentsPending(x.h.lv,x.h.tal).length,0);const g=Math.floor(mine().reduce((a,x)=>a+x.h.gold,0));const label='SHOP & TALENTS · '+g+'g'+(n?' · '+n+' TALENT'+(n>1?'S':'')+' WAITING':'');if(open.textContent!==label)open.textContent=label}
+  t10-=dt||.016;if(t10>0&&!isOpen)return;t10=.1;
+  if(isOpen){tickShop();return}
+  const m=mine();
+  const kb=JSON.stringify([s.ph,m.map(x=>[x.h.id,x.h.down,x.h.bbU,x.h.lv,x.h.tal,Math.floor(x.h.gold)>=x.h.bbc,Math.floor(x.h.gold)])]);
+  if(kb!==keyBar){keyBar=kb;bar.innerHTML=renderBar()}
+  const ki=JSON.stringify([s.ph,m.map(x=>[x.slot,x.h.items])]);if(ki!==keyItems){keyItems=ki;ibar.innerHTML=renderItems()}
+  ibar.querySelectorAll('.ib').forEach(b=>{const x=m.find(q=>q.slot===+b.dataset.slot);if(!x)return;const k=+b.dataset.k[1],it=ITEM_BY[x.h.items[k]],c=x.h.icd[k]||0;
+   b.style.setProperty('--a',(it?c/it.act.cd*360:0)+'deg');b.querySelector('.t').textContent=c>0?Math.ceil(c):'';b.classList.toggle('ready',c<=0&&!x.h.down)})}
+ const api={sync,open:()=>setOpen(true),close:()=>setOpen(false),get isOpen(){return isOpen}};
+ window.__sbfShop=api;return api}
