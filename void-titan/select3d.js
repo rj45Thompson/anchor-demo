@@ -169,7 +169,9 @@ export function createSelect3d({ view, sfx, usable }) {
   function applyBossLook() {
     const d = BOSSES.find((b) => b.id === shown); if (!d) return;
     const beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
-    const k = lockd ? 0 : beaten ? 0.08 : 1;
+    // a beaten boss is a dark shape (final pass 2026-12-10): at 0.08 the sunset stage's strong key light still drew the Champion in full colour
+    // (polish/out/final/beaten_*); 0.015 keeps the silhouette and the rim readable and the colour gone
+    const k = lockd ? 0 : beaten ? 0.015 : 1;
     for (const m of V.boss.mats) { m.color.setScalar(k); m.emissiveIntensity = lockd ? 0 : (beaten ? 0 : 0.5 * Math.min(1, V.bossGlow)); }
   }
   function placeBoss(dt) {
