@@ -8,7 +8,7 @@
 <meta name="description" content="Final Boss Hunter: a bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Final Boss Hunter">
-<meta property="og:description" content="Up to 5 players online, 20 heroes, one giant. Drop in any time.">
+<meta property="og:description" content="Up to 5 players online, 22 heroes, six bosses. Drop in any time.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
 <title>Final Boss Hunter</title>
@@ -16,7 +16,7 @@
   USE CASE UC-SBF2 - Up to five friends fight the Colossus together online
   Actor: players on their own phones or computers (or 1-2 on one device). Goal: beat the Void Colossus together.
   1. Open -> title: QUICK PLAY, CREATE ROOM, JOIN with a code, SOLO + CPU, COUCH 2P.               [#title, main.js menu]
-  2. Pick one of 20 heroes; each card shows role, 3 abilities and how it helps the team.            [#select, ROSTER]
+  2. Pick one of 22 heroes; each card shows role, 3 abilities and how it helps the team.            [#select, ROSTER]
   3. Quick Play joins any open public fight or starts one; Create Room shows a 4-letter code and an
      invite link (?room=CODE).                                                                       [net.quickPlay, net.host]
   4. A joiner drops straight into the running fight: "X joined the fight", the boss gains HP,
@@ -204,12 +204,19 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 
 <div class="card menu" id="title"><div class="in">
   <h1>FINAL BOSS<br>HUNTER</h1>
-  <p>Up to five stickmen against the Void Colossus. Pick from 20 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
+  <p class="tsub" id="tSub"></p>
+  <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
-  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button></div>
+  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bCredits">CREDITS</button></div>
   <div id="status"></div>
-  <div class="small">Boss model by zdenekzak04 on Meshy (CC0). Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>F</kbd> hit <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
+  <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>F</kbd> hit <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
+</div></div>
+
+<div class="card menu" id="credits" hidden><div class="in">
+  <h2>CREDITS</h2>
+  <div id="crList" tabindex="0" aria-label="Credits list"></div>
+  <div class="row" style="margin-top:10px"><button class="go" id="bCrBack">BACK</button></div>
 </div></div>
 
 <div class="card s3" id="select" hidden>

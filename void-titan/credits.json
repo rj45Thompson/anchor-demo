@@ -1,0 +1,548 @@
+{
+ "_about": "Built by polish/tools/build_credits.py from the project's own records; null author = author not recorded when the model was taken (CC0, Meshy community)",
+ "heroes": [
+  {
+   "hero": "Blade",
+   "model": "Fantasy Warrior Knight",
+   "author": "chris.velevski",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Aegis",
+   "model": "white sun knight",
+   "author": "rashil0422",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Frost",
+   "model": "Frost Mage",
+   "author": "adriano.henriquegt",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Ember",
+   "model": "stylized fire sorceress",
+   "author": "xvjtbknxgzurrofefz",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Zen",
+   "model": "Flowing Sunset Shaolin Monk",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 20:52",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Hawk",
+   "model": "Elves Archer",
+   "author": "Nilux",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Shade",
+   "model": "Hooded Merchant in Purple Robe",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 21:12",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Titan",
+   "model": "Dwarf Hammer Warrior",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 21:22",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Storm",
+   "model": "Shaolin man",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 21:40",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Volt",
+   "model": "Dark Hooded Assassin Figure",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 21:55",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Kage",
+   "model": "Female Assassin in Dark Armor",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART, NIGHT 22:05",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "hero": "Valor",
+   "model": "Paladin Male",
+   "author": "hollowthicket227",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "view.js HERO_ART"
+  },
+  {
+   "hero": "Rage",
+   "model": "Full-body Viking warrior",
+   "author": "frandproductions",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Echo",
+   "model": "Medieval Bard Playing Lute",
+   "author": "Drift Studio 63",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Thorn",
+   "model": "Forest Druid",
+   "author": "DNAres",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Rivet",
+   "model": "Veteran Steambound Engineer",
+   "author": "gilded.cobble601",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Brew",
+   "model": "The Emerald Alchemist",
+   "author": "Reid Ines",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Star",
+   "model": "Astral Starbound Sorcerer",
+   "author": "Nolan Lennox",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Tempo",
+   "model": "Bog vremeni Khronos",
+   "author": "tambriataydem914",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Lumen",
+   "model": "Emberstaff Luminarch",
+   "author": "Furio",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "hero_queue.json"
+  },
+  {
+   "hero": "Doodle",
+   "model": "drawn by the game (stickman)",
+   "author": null,
+   "licence": null,
+   "via": null,
+   "read": "view.js stickmen",
+   "why": "no model"
+  },
+  {
+   "hero": "Sketch",
+   "model": "drawn by the game (stickman)",
+   "author": null,
+   "licence": null,
+   "via": null,
+   "read": "view.js stickmen",
+   "why": "no model"
+  }
+ ],
+ "bosses": [
+  {
+   "boss": "Cosmic Champion",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "commit eed8611",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "boss": "Celestial Knight",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "commit eed8611",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "boss": "Gilded Seraph",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "commit eed8611",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "boss": "Void Sovereign",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "commit eed8611",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "boss": "Vharaxis the World Eater",
+   "author": null,
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "commit eed8611",
+   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+  },
+  {
+   "boss": "Void Colossus",
+   "author": "zdenekzak04",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "index.html title card"
+  }
+ ],
+ "shop": [
+  {
+   "what": "Weapon shop (cutaway bullet armory)",
+   "author": "bitstyler",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "NIGHT 23:20"
+  },
+  {
+   "what": "Shopkeeper: Dieselpunk Workshop Robot",
+   "author": "MintFern",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "NIGHT 23:20"
+  }
+ ],
+ "animation": "Rigging and animation clips: Meshy (Meshy's own Animate clips and its public animation clip library), retargeted in the game.",
+ "uiArt": "Menu frames: generated for this game with Meshy text-to-image.",
+ "sound": {
+  "bundle": "Sonniss #GameAudioGDC 2019 Game Audio Bundle",
+  "licence": "royalty-free, no attribution required (credited anyway)",
+  "publishers": [
+   {
+    "publisher": "2496SoundEffects",
+    "packs": [
+     "Super Heroes Sound Design",
+     "Whoosh Pack 1"
+    ]
+   },
+   {
+    "publisher": "344 Audio",
+    "packs": [
+     "Low Frequency Elements"
+    ]
+   },
+   {
+    "publisher": "3maze",
+    "packs": [
+     "Ac Guitar FX",
+     "FINAL IMPACT",
+     "IMPACTUS",
+     "Sci-Fi FX",
+     "UI FX",
+     "Zwoosh"
+    ]
+   },
+   {
+    "publisher": "Airborne Sound",
+    "packs": [
+     "Airy Whooshes",
+     "Battlefield Howitzers",
+     "Crisis Accents",
+     "Eclectic Whooshes 2",
+     "Eclectic Whooshes 3",
+     "Electric-Magnetic",
+     "Elements Glass",
+     "Elements Metal",
+     "Manic Glitches",
+     "Organic Whooshes",
+     "Power Accents",
+     "Transmission - Interference"
+    ]
+   },
+   {
+    "publisher": "Articulated Sounds",
+    "packs": [
+     "Fight Vocalizations",
+     "Ghosts Return",
+     "Magic Elements vol.1",
+     "Special Double Bass Fx"
+    ]
+   },
+   {
+    "publisher": "AudioDesire",
+    "packs": [
+     "Voice Pack One - Emma"
+    ]
+   },
+   {
+    "publisher": "BlueZone",
+    "packs": [
+     "Alien Planet Ambiences and Sound Effects",
+     "Cinematic Dark Sound Effects",
+     "Dark Cinematic Soundscapes and Sound Effects",
+     "District 10 Mothership Sound Effects",
+     "Heavy Metal Impact Sound Effects",
+     "Sci-Fi Interface Sound Effects",
+     "Spectral Density Cinematic Samples",
+     "Ultimate Trailer Sound Effects",
+     "Wood Sound Effects"
+    ]
+   },
+   {
+    "publisher": "Chris Logsdon",
+    "packs": [
+     "Ambient Puzzle SFX Pack",
+     "Sci-Fi SFX Pack"
+    ]
+   },
+   {
+    "publisher": "Coll Anderson",
+    "packs": [
+     "Cymbal Flash"
+    ]
+   },
+   {
+    "publisher": "Eiravaein Works",
+    "packs": [
+     "Nocked",
+     "Unfathomed"
+    ]
+   },
+   {
+    "publisher": "fascinatedsound",
+    "packs": [
+     "Video Game SFX Mega Pack"
+    ]
+   },
+   {
+    "publisher": "Federico Soler Fernández",
+    "packs": [
+     "Effective Trailer Booms",
+     "Effective Trailer Clocks",
+     "Effective Trailer Hits & Impacts"
+    ]
+   },
+   {
+    "publisher": "Gage Freeman",
+    "packs": [
+     "Alien Voices",
+     "Bathroom Sounds"
+    ]
+   },
+   {
+    "publisher": "Glitchedtones",
+    "packs": [
+     "Bass Weight - Low End Elements",
+     "Paranormal",
+     "Retro Video Game FX",
+     "Scene Switch- Transitions & Textures",
+     "Zombie"
+    ]
+   },
+   {
+    "publisher": "Impact Soundworks",
+    "packs": [
+     "Super FX 8 and 16-bit Video Game SFX"
+    ]
+   },
+   {
+    "publisher": "InspectorJ",
+    "packs": [
+     "44.1 General Library",
+     "Piano Mallet Strikes and FX",
+     "UI - Mechanical",
+     "Wooden Fence Destruction"
+    ]
+   },
+   {
+    "publisher": "L.A. Sounds",
+    "packs": [
+     "Game & UI Interface 001",
+     "Transition Movement Pack 002",
+     "Transitions 003"
+    ]
+   },
+   {
+    "publisher": "MatiasMacSD",
+    "packs": [
+     "Eradication - Small Pack",
+     "INFILTRATION",
+     "Sense",
+     "The Transition"
+    ]
+   },
+   {
+    "publisher": "Matt Script",
+    "packs": [
+     "Destroyed Piano",
+     "You Me & Debris"
+    ]
+   },
+   {
+    "publisher": "Olivier Girardot",
+    "packs": [
+     "Natural Disasters"
+    ]
+   },
+   {
+    "publisher": "PMSFX",
+    "packs": [
+     "BLOODBATH",
+     "Cinenergy",
+     "Forgotten Neons",
+     "Foundation Series SCI-FI",
+     "Industrial Terror",
+     "Obscure Frequencies",
+     "STEPS Dirt & Gravel",
+     "SynthAssault"
+    ]
+   },
+   {
+    "publisher": "Red Libraries",
+    "packs": [
+     "Bodyfall"
+    ]
+   },
+   {
+    "publisher": "Rock The Speakerbox",
+    "packs": [
+     "Melee"
+    ]
+   },
+   {
+    "publisher": "Sound Ex Machina",
+    "packs": [
+     "UI SOUNDS - FUTURISTIC"
+    ]
+   },
+   {
+    "publisher": "Sound Spark LLC",
+    "packs": [
+     "Forge Sound Design Toolkit",
+     "GLITCH FACTORY 1- BOOM, CRACKLE AND SCREAM",
+     "Gore",
+     "Magic Spells, Buffs and Attacks",
+     "Metal Hits, Scrapes and Squeaks"
+    ]
+   },
+   {
+    "publisher": "SoundBits",
+    "packs": [
+     "Tiny Transitions 2"
+    ]
+   },
+   {
+    "publisher": "SoundMorph",
+    "packs": [
+     "Robotic Lifeforms 2"
+    ]
+   },
+   {
+    "publisher": "Soundopolis",
+    "packs": [
+     "Icy Snow 2 HD"
+    ]
+   },
+   {
+    "publisher": "The Chris Alan",
+    "packs": [
+     "Analog Synthesized UI & SFX",
+     "Gliss Bliss"
+    ]
+   },
+   {
+    "publisher": "The Sound Pack Tree",
+    "packs": [
+     "Trains"
+    ]
+   },
+   {
+    "publisher": "Total Khéops",
+    "packs": [
+     "Dark Atmo And Digital Glitch Vol.2"
+    ]
+   }
+  ]
+ },
+ "vfx": [
+  {
+   "publisher": "Hovl Studio",
+   "packs": [
+    "AAA Projectiles Vol 1",
+    "3D Lasers Pack",
+    "AOE Magic spells Vol.1",
+    "Magic circles",
+    "RPG VFX Bundle"
+   ]
+  },
+  {
+   "publisher": "Piloto Studio",
+   "packs": [
+    "Elemental VFX Mega Bundle"
+   ]
+  },
+  {
+   "publisher": "Vefects",
+   "packs": [
+    "Pixel Craft VFX URP"
+   ]
+  }
+ ],
+ "fonts": [
+  {
+   "font": "Cinzel",
+   "author": "Natanael Gama",
+   "licence": "SIL Open Font License 1.1"
+  },
+  {
+   "font": "Chakra Petch",
+   "author": "Cadson Demak",
+   "licence": "SIL Open Font License 1.1"
+  }
+ ],
+ "code": [
+  {
+   "what": "three.js",
+   "licence": "MIT"
+  }
+ ]
+}

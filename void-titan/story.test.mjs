@@ -51,5 +51,15 @@ mut('a caption over 90 chars',s=>{s.bosses.knight.intro[0]='x'.repeat(91)});
 mut('a missing unlockLine',s=>{delete s.heroes.Echo.unlockLine});
 mut('19 loading tips',s=>{s.loadingTips.pop()});
 mut('a missing ui label',s=>{delete s.ui.blood.extra});
+// the title screen's CREDITS card (credits.json, polish/tools/build_credits.py): every hero and boss model is credited, an unrecorded
+// author says why instead of carrying a made-up name, and the sound, VFX and font credits are there
+{const cr=JSON.parse(readFileSync(new URL('./credits.json',import.meta.url),'utf8'));
+ for(const r of ROSTER)ok(cr.heroes.some(h=>h.hero===r.n),'credits: hero '+r.n+' missing');
+ for(const b of BOSSES)ok(cr.bosses.some(c=>c.boss===b.n),'credits: boss '+b.n+' missing');
+ for(const e of [...cr.heroes,...cr.bosses])ok(e.author?typeof e.author==='string'&&e.author.trim().length>0:typeof e.why==='string'&&e.why.length>0,'credits: '+(e.hero||e.boss)+' has no author and no reason');
+ ok(cr.shop.length===2&&cr.shop.every(s=>s.author),'credits: the shop and its keeper need their authors');
+ ok(cr.sound&&/Sonniss/.test(cr.sound.bundle)&&cr.sound.publishers.length>0,'credits: Sonniss bundle and its publishers');
+ ok(['Hovl Studio','Piloto Studio','Vefects'].every(p=>cr.vfx.some(v=>v.publisher===p)),'credits: the three VFX publishers');
+ ok(['Cinzel','Chakra Petch'].every(f=>cr.fonts.some(x=>x.font===f&&/Open Font/.test(x.licence))),'credits: both OFL fonts')}
 if(!fails)console.log('PASS story: '+ROSTER.length+' heroes, '+BOSSES.length+' bosses, '+story.loadingTips.length+' tips, captions <= '+CAPTION+' chars; 7 mutations all caught');
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)

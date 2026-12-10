@@ -1,4 +1,4 @@
-"""UC-SBF20 evidence: title, hero select, boss select, shop (3D scene + keeper), pause and end screens with the
+"""UC-SBF20 evidence: title, credits, hero select, boss select, shop (3D scene + keeper), pause and end screens with the
 ancient-meets-high-tech theme, at 1280x720 and 800x400.
     py void-titan/polish/tools/theme_shots.py [--out DIR]
 One headless Chromium, closed at the end. Exit 1 on any page error, console.error or HTTP >= 400."""
@@ -23,9 +23,13 @@ def main():
                 pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)[:300]))
                 pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text[:300]))
                 pg.on("response", lambda r: r.status >= 400 and errors.append(f"HTTP {r.status} {r.url}"))
+                pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")   # the first-visit title flight hides the card for 17 s
                 pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view&&window.__sbfShop", timeout=30000); pg.wait_for_timeout(2500)
                 def shot(n): pg.screenshot(path=str(OUT / f"{n}_{name}.png")); print(OUT / f"{n}_{name}.png")
                 shot("title")
+                pg.click("#bCredits"); pg.wait_for_function("document.querySelector('#crList').children.length>4", timeout=10000); pg.wait_for_timeout(600); shot("credits")
+                pg.evaluate("()=>{const l=document.querySelector('#crList');l.scrollTop=l.scrollHeight}"); pg.wait_for_timeout(300); shot("credits_end")
+                pg.click("#bCrBack"); pg.wait_for_timeout(600)
                 pg.click("#bSolo"); pg.wait_for_timeout(3500); shot("select")
                 pg.evaluate("""()=>{const A=__sbf.app;A.role='local';A.mode='solo';document.querySelector('#bBack').click();__sbf.startLocal([0],2);A.S.done=['champion']}""")
                 pg.wait_for_timeout(4500); shot("bosssel")

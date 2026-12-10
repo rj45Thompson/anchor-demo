@@ -32,7 +32,7 @@ body{font-family:var(--body);font-weight:500}
 .card:not(.s3){background:radial-gradient(ellipse at 50% 40%,#0a08108c,#05040aee 78%),linear-gradient(180deg,#59e6ff08,transparent 30%)}
 
 /* ---- panels ---- */
-body .panel,body .mpanel,body .s3 .side,body #title .in,body #shop .pan{
+body .panel,body .mpanel,body .s3 .side,body #title .in,body #credits .in,body #shop .pan{
  border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;
  background:linear-gradient(180deg,#201b27f0,#0d0a13f2);box-shadow:0 10px 40px #000a,0 0 30px color-mix(in srgb,var(--c,#59e6ff) 22%,transparent)}
 body .mpanel{padding:calc(var(--pf)*.55) calc(var(--pf)*.6)!important}
@@ -120,3 +120,16 @@ body .mnote{color:var(--mut)}
 @media (max-height:470px){body #title .in{padding:8px 20px}#title h1{font-size:clamp(24px,10vh,40px)}#title h1::after{display:none}.card p{margin:4px auto 8px}body .card button{min-height:38px;padding-top:6px;padding-bottom:6px}#title .row{margin-top:6px!important}#title .small{display:none}}
 body #title{align-items:safe center}
 @media (prefers-reduced-motion:reduce){body .card button{transition:none}}
+/* ---- title subtitle (story.json ui.titleSubtitle) and the credits card ---- */
+#title .tsub{font-family:var(--title);font-style:italic;color:var(--gold);margin:4px auto 0;font-size:clamp(13px,1.9vw,18px);letter-spacing:.04em;text-shadow:0 0 12px #59e6ff44}
+#title .tsub:empty{display:none}
+body #credits .in{max-width:min(94vw,860px);margin:0 auto;padding:calc(var(--pf)*.5) calc(var(--pf)*.7)}
+#crList{max-height:min(62vh,560px);overflow-y:auto;text-align:left;padding:4px 10px 4px 4px;font-size:clamp(11px,1.45vw,14px);line-height:1.45;color:#d8d0c2;scrollbar-color:var(--bronze) transparent}
+#crList:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#crList h3{font-family:var(--title);color:var(--gold);font-size:clamp(13px,1.8vw,17px);margin:12px 0 4px;letter-spacing:.06em}
+#crList h3:first-child{margin-top:0}
+#crList ul{list-style:none;margin:0;padding:0;columns:2 260px;column-gap:24px}
+#crList li{break-inside:avoid;margin:0 0 3px}
+#crList b{color:#fff3d0}#crList i{color:var(--mut);font-style:normal}
+#crList p{margin:2px 0 6px;max-width:none;text-align:left}
+@media (max-height:470px){body #credits .in{padding:8px 18px}#crList{max-height:58vh}#credits h2{margin:0 0 4px}#title #tBlurb{display:none}}

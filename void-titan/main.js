@@ -70,7 +70,7 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
@@ -93,6 +93,23 @@ function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefine
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
 
 /* ---------------- menu buttons ---------------- */
+// title card text from the story bible (story.json ui), and the credits card from credits.json (polish/tools/build_credits.py)
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('story.json').then(r=>{if(!r.ok)throw new Error('story.json '+r.status);return r.json()}).then(st=>{const u=st.ui||{};$('#tSub').textContent=u.titleSubtitle||'';
+ for(const [id,k] of [['bQuick','quickPlay'],['bCreate','createRoom'],['bJoin','join'],['bSolo','solo'],['bCouch','couch']])if(u[k])$('#'+id).textContent=u[k].toUpperCase()}).catch(e=>console.error('title text',e));
+let credits=null;
+function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an author the project never recorded is left out (credits.json says why), never guessed
+ L.push('<h3>Heroes</h3><ul>'+c.heroes.map(h=>'<li><b>'+esc(h.hero)+'</b>: '+(h.via?'"'+esc(h.model)+'" '+who(h.author)+' <i>('+esc(h.licence)+', '+esc(h.via)+')</i>':'<i>'+esc(h.model)+'</i>')+'</li>').join('')+'</ul>');
+ L.push('<h3>Bosses</h3><ul>'+c.bosses.map(b=>'<li><b>'+esc(b.boss)+'</b> '+who(b.author)+' <i>('+esc(b.licence)+', '+esc(b.via)+')</i></li>').join('')+'</ul>');
+ L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+'</p>');
+ L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
+ L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul>');
+ L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
+ $('#crList').innerHTML=L.join('')}
+$('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits)return;
+ fetch('credits.json').then(r=>{if(!r.ok)throw new Error('credits.json '+r.status);return r.json()}).then(c=>{credits=c;renderCredits(c)}).catch(e=>{console.error('credits',e);$('#crList').textContent='Credits could not be loaded: '+e.message})};
+$('#bCrBack').onclick=()=>show('#title');
+addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
@@ -164,7 +181,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
  view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
-document.addEventListener('click',e=>{const b=e.target.closest('#title button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
  sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
