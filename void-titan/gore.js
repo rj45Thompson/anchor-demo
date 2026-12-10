@@ -398,10 +398,14 @@ export function createGore(ctx) {
     const ch = new Chunk(rb, axis, half, P.rad, new THREE.Vector3(dirx * R(2, 6) + (o.vx || 0) * .3, R(4, 6.5), R(-1.5, 1.5)), new THREE.Vector3(R(-9, 9), R(-9, 9), R(-9, 9)));
     ch.bleed = {t: 0, acc: 0, pooled: false}; ch.owner = h.id; ch.part = rec.part;
     chunks.push(ch);
-    while (chunks.length > maxChunks) popChunk(chunks.find((c) => c.pop < 0));
+    trimChunks(maxChunks);
     return ch;
   }
   const part2center = (part, a, b) => part === 'head' ? a.clone().addScaledVector(UP, .12) : a.clone().add(b).multiplyScalar(.5);
+  // over the cap: start popping the oldest pieces that are not popping yet. When every piece is already popping there is nothing left to
+  // start, and the cap is met when they finish; the old loop ('while over the cap, pop the first not-popping piece') never ended in that
+  // case and froze the page (final pass 2026-12-10: a 5-hero Extra fight hung here ~24 s in, stack in makeLimb; NIGHT final pass)
+  function trimChunks(max) { let over = chunks.length - max - chunks.filter((c) => c.pop >= 0).length; for (const c of chunks) { if (over <= 0) break; if (c.pop < 0) { popChunk(c); over--; } } }
   function popChunk(ch) {
     if (!ch || ch.pop >= 0) return;
     ch.pop = 0; ch.rest = false;
@@ -419,7 +423,7 @@ export function createGore(ctx) {
   function throwChunk(c, h, o, power = 1) {
     const f = Math.sign(h.vx) || h.face || 1;
     c.v.set(-f * R(1, 5) * power + R(-2, 2), R(4, 9) * power, R(-1.5, 1.5)); c.ang.set(R(-10, 10), R(-10, 10), R(-10, 10));
-    chunks.push(c); while (chunks.length > maxChunks + 12) popChunk(chunks.find((x) => x.pop < 0));
+    chunks.push(c); trimChunks(maxChunks + 12);
   }
   function severStick(o, h, st, part, f) {
     const K = o.stick, free = Object.keys(STICK_PARTS).filter((p) => !st.lost[p] && (p !== 'head' || h.down));
