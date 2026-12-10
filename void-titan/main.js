@@ -211,7 +211,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
  s3.bosses.set({done,n,sub:n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
-  id=>{view.loadBoss(id);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
+  id=>{view.loadBoss(id,true);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};

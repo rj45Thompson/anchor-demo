@@ -303,11 +303,16 @@ export function createView(canvas){
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
  const bodyRig=new BossBody(),_eyes=[];   // UC-SBF13 (bossbody.js); a model is ready only once its anchors (bosses/anchors.json) are
- function loadBoss(id){if(models[id])return models[id].p;const def=bossDef(id),H=def.h;
-  const p=new Promise((res,rej)=>loader.load('bosses/'+id+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
+ // preload-order: boss models download one at a time, and none starts while a hero model the next screen needs is downloading
+ // (holdFetch); a boss the player picks jumps the queue (urgent). Five 2 MB rigs at once left the hero card empty on a slow link.
+  const bossQ=[];let bossBusy=false,fetchHold=0;
+ function pumpBoss(){if(bossBusy||fetchHold||!bossQ.length)return;bossBusy=true;bossQ.shift()().then(()=>{bossBusy=false;pumpBoss()})}
+ function holdFetch(p){fetchHold++;const go=()=>{fetchHold--;pumpBoss()};Promise.resolve(p).then(go,go);return p}
+ function loadBoss(id,urgent=false){const M0=models[id];if(M0){if(urgent&&M0.job){const i=bossQ.indexOf(M0.job);if(i>0){bossQ.splice(i,1);bossQ.unshift(M0.job)}}return M0.p}const def=bossDef(id),H=def.h,M=models[id]={};
+  M.p=new Promise((res,rej)=>{const job=()=>new Promise(done=>loader.load('bosses/'+id+'.glb',gl=>{done();const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
    m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;voidClip(o.material);prepareWound(o.material,40);mats.push(o.material);o.frustumCulled=false}});
-   bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,rej));models[id]={p};return p}
- function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id);return}
+   bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,e=>{done();rej(e)}));M.job=job;if(urgent)bossQ.unshift(job);else bossQ.push(job);pumpBoss()});return M.p}
+ function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id,true);return}
   if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;markDirty();bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
  const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
  // Shader warm-up. three.js links a material's shader the first time it is drawn and waits for it on the main thread (getProgramParameter):
@@ -987,4 +992,4 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}
+ return {mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}

@@ -393,7 +393,7 @@ export function createSelect3d({ view, sfx, usable }) {
       refresh() { buildDots(); if (mode === 'hero') heroText(); },
       text: heroText,
       // select-model-pop: load hero i and the neighbours the ring shows beside it (HR.SHOW - 0.4 = 2.9 slots) before the card opens
-      warm(i) { const n = slots.length; Promise.resolve(loadSlot(slots[mod(i, n)])).then(() => { for (const d of [-1, 1, -2, 2]) loadSlot(slots[mod(i + d, n)]); }); },   // the opening hero alone first: five at once shared the bandwidth with the boss preloads and none arrived in time (shot_selpop.py --net)
+      warm(i) { const n = slots.length; Promise.resolve(view.holdFetch(loadSlot(slots[mod(i, n)]))).then(() => { for (const d of [-1, 1, -2, 2]) loadSlot(slots[mod(i + d, n)]); }); },   // the opening hero alone first: five at once shared the bandwidth with the boss preloads and none arrived in time (shot_selpop.py --net)
     },
     bosses: {
       // info = {done:[ids], n:beaten of the five, guest:bool}; pick(id) starts that fight
