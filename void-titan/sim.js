@@ -110,25 +110,37 @@ export const ROSTER = [
   ab:[{n:'Cleave',ic:'🪓',cd:3.5,d:'2 hits of 35'},
       {n:'Blood Rush',ic:'🩸',cd:12,d:'Lose 15 HP: +50% damage and speed 6 s'},
       {n:'Rampage',ic:'😡',cd:26,d:'SUPER: 6 s of double speed, +50% damage, heal 30% of it',sup:1}]},
+ // UC-SBF7 step 1: the two stickmen, drawn and animated procedurally rather than from a model
+ {n:'Doodle', stick:1, role:'DPS', col:'#f1f5f9', w:'fists', el:'phys', melee:1, ic:'✏️',
+  tip:'Tag Team pulls every ally’s specials closer. Scribble Storm shreds a frozen or rooted boss.',
+  ab:[{n:'Flip Kick',ic:'🦶',cd:3.5,d:'2 kicks of 40 that launch you up'},
+      {n:'Tag Team',ic:'🤝',cd:10,d:'Allies within 6: specials 1.5 s closer'},
+      {n:'Scribble Storm',ic:'🌀',cd:26,d:'SUPER: 24 strikes of 14, then 120',sup:1}]},
+ {n:'Sketch', stick:1, role:'SUP', col:'#fbbf24', w:'staff', el:'phys', melee:0, ic:'📐',
+  tip:'Erase wipes every boss shot off the screen. Redraw brings the whole team back.',
+  ab:[{n:'Draw Wall',ic:'🧱',cd:9,d:'A wall that blocks lasers, shards and shock waves 5 s'},
+      {n:'Erase',ic:'🧽',cd:12,d:'Every boss shot and shard on screen vanishes'},
+      {n:'Redraw',ic:'✍️',cd:28,d:'SUPER: revive every downed ally at 40%, heal everyone 25',sup:1}]},
 ];
 
 /* ---------------- the bosses: pick them in any order, then the Mega Boss ----------------
    h = height in world units (the void hides the lower half), hp = HP multiplier, spd = attack speed,
-   atk = the attacks it knows, sups = its super moves (used from phase 2), laser = laser colour.     */
+   atk = the attacks it knows (basic ones plus its two signature attacks, UC-SBF8), sups = its super moves
+   (used from phase 2), laser = laser colour.                                                        */
 const ALL=['sweep','volley','shock','starfall'];
 export const BOSSES=[
- {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. A good first fight.'},
- {id:'knight',n:'Celestial Knight',stars:2,h:33,hp:.7,spd:.95,atk:ALL,sups:[],laser:'#60a5fa',tip:'Knows every basic attack, no super moves.'},
- {id:'seraph',n:'Gilded Seraph',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall'],sups:['nova'],laser:'#fef08a',tip:'Rains shards; fires the Nova Cannon.'},
- {id:'sovereign',n:'Void Sovereign',stars:3,h:36,hp:.9,spd:1.05,atk:ALL,sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Pulls you in with a Black Hole.'},
- {id:'vharaxis',n:'Vharaxis the World Eater',stars:4,h:38,hp:1,spd:1.12,atk:ALL,sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast, both super moves.'},
- {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:ALL,sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Beat the other five to face it.'}];
+ {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
+ {id:'knight',n:'Celestial Knight',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
+ {id:'seraph',n:'Gilded Seraph',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers and the Nova Cannon.'},
+ {id:'sovereign',n:'Void Sovereign',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones and the Black Hole.'},
+ {id:'vharaxis',n:'Vharaxis the World Eater',stars:4,h:38,hp:1,spd:1.12,atk:[...ALL,'devour','meteors'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, both super moves.'},
+ {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse and Event Horizon. Beat the other five to face it.'}];
 export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
 export function newState(){return {t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
 const CBASE=6000, CPER=3000;
 function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
  return {id:def.id,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
- stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0}}
+ stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0,wall:0,chain:null,opt:{}}}
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
  S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
@@ -179,6 +191,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(el==='fire'&&b.fz.chill>0){b.fz.chill=0;dmg+=150;react='SHATTER'}
  else if(b.ovCd<=0&&((el==='fire'&&b.fz.shock>0)||(el==='shock'&&b.fz.burn>0))){dmg+=120;b.ovCd=2;react='OVERLOAD'}
  if(o.st)status(S,o.st[0],o.st[1]);
+ if(!o.dot){if(b.state==='devour')b.brk=(b.brk||0)+dmg;if(b.wall>0){b.wallHp-=dmg;if(b.wallHp<=0)breakWall(S)}}   // UC-SBF8 counters: damage breaks Devour; a direct hit chips the Shield Wall
  b.hp=Math.max(0,b.hp-dmg);b.flash=.1;
  const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);
  if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:9,o.big?10:6,.5);
@@ -198,7 +211,7 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
  fx(S,'s','hurt');fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4);fx(S,'k',.35,.05);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
  if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8)}return true}
 function bossDie(S){const b=S.boss;b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;
- S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});S.zones=S.zones.filter(z=>z.k!=='nova');S.heroes.forEach(h=>h.pull=0);
+ S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
  fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
@@ -268,7 +281,13 @@ const AB={
   (S,h)=>{h.sup={t:0,dur:1,k:0,st:'float'};later(S,.5,()=>{const b=S.boss,n=bossEffects(b).length+b.corrode;for(const k in b.fz)if(b.fz[k]>0)b.fz[k]+=4;const H=head(S);hurtBoss(S,h,40*n+40,{big:1,x:H.x,y:H.y-4,col:'#e9d5ff'});fx(S,'w','CATALYST',n+' effects detonated')})}],
  Rage:[(S,h)=>{h.act={k:'atk',v:2,t:0,dur:.42,d:{a0:.1,a1:.3,dmg:35,multi:2},hit:0}},
   (S,h)=>{h.hp=Math.max(1,h.hp-15);h.bf.rush=6;fx(S,'b',h.x,1.3,0,'#dc2626',30,6,.5);fx(S,'tx','-15',h.x,h.y+2.8,0,'#ff6b81',15)},
-  (S,h)=>{h.bf.ramp=6;fx(S,'w','RAMPAGE','');fx(S,'s','roar');fx(S,'b',h.x,1.3,0,'#dc2626',40,8,.7)}]};
+  (S,h)=>{h.bf.ramp=6;fx(S,'w','RAMPAGE','');fx(S,'s','roar');fx(S,'b',h.x,1.3,0,'#dc2626',40,8,.7)}],
+ Doodle:[(S,h)=>{h.act={k:'atk',v:2,t:0,dur:.42,d:{a0:.08,a1:.3,dmg:40,multi:2},hit:0};h.vy=Math.max(h.vy,7);h.ground=false;fx(S,'s','punch')},
+  (S,h)=>{h.act={k:'cast',t:0,dur:.35};near(S,h,6).forEach(o=>{if(o!==h&&!o.down)o.cd=o.cd.map(c=>Math.max(0,c-1.5))});fx(S,'r',h.x,'#f1f5f9',6,.5);fx(S,'tx','TAG!',h.x,h.y+3,0,'#f1f5f9',16);fx(S,'s','join')},
+  (S,h)=>{h.sup={t:0,dur:2.2,k:0,st:'flurry',n:24,per:14,fin:120};fx(S,'w','SCRIBBLE STORM','');fx(S,'s','super')}],
+ Sketch:[(S,h)=>{h.act={k:'cast',t:0,dur:.4};S.zones.push({k:'wall',x:h.x+h.face*1.2,w:.85,t:5,dur:5,owner:h.id,col:'#fbbf24',stopWaves:1})},
+  (S,h)=>{h.act={k:'cast',t:0,dur:.4};let n=0;for(const p of S.projs)if(p.team==='boss'&&!p.dead){p.dead=1;n++;fx(S,'b',p.x,p.y,p.z||0,'#fbbf24',6,4,.3)}fx(S,'w','ERASED',n+' boss shots gone');fx(S,'s','shield')},
+  (S,h)=>{h.sup={t:0,dur:1,k:0,st:'float'};S.heroes.forEach(o=>{if(o.down)revive(S,o,.4);else heal(S,o,25)});fx(S,'w','REDRAW','the whole team is back');fx(S,'s','super')}]};
 
 /* ---------------- boss attacks ---------------- */
 function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;const dx=tx-H.x,dy=ty-H.y,dz=-H.z,L=Math.hypot(dx,dy,dz);
@@ -308,7 +327,169 @@ const ATTACKS={
    if(b.phase>2&&Math.random()<dt*2.5){const t=pick(targetable(S));if(t)bossShot(S,t,22)}}
   if(b.st>=dur){b.hole=0;S.heroes.forEach(h=>h.pull=0);b.leanT=0;return true}}}};
 
-const BOSS_DEPTH={intro:-22,shock:-12.5,starfall:-13.5,blackhole:-15,stag:-15,sweep:-21,volley:-19.5,nova:-23,dying:null};
+/* ---------------- signature attacks (UC-SBF8): two per boss, and no boss uses another's ----------------
+   Every one has a tell (a 'w' banner plus a floor mark, a tele line, a beam outline or a ring) and a counter.
+   They are drawn only with what view.js already draws: boss-owned floor zones (a zone kind other than 'wall'
+   is a coloured floor strip), projectile kinds from projGeo, fx 'bm' beams, 'r' rings, 'b' bursts, and the
+   boss fields b.tele / b.beam / b.hole / b.eye. Everything is timed on b.st inside run(), so a frozen or
+   time-stopped boss (updBoss returns early) stops its signature attacks the same way it stops the basic ones.
+   Scaling: lvl() = stars + phase - 1, so a 1-star boss in phase 1 is 1 and the Mega Boss in phase 3 is 7.   */
+const lvl=b=>((b.def&&b.def.stars)||5)+b.phase-1;
+const SIG_W=[0,1,1.3,2,2.5,2.6];   // how often a boss picks a signature attack, by stars (basic attacks weigh 2-3)
+const every=(b,dt,p)=>Math.floor(b.st/p)!==Math.floor((b.st-dt)/p);
+const fromSide=(h,x)=>Math.sign(h.x-x)||1;
+function bossZone(S,k,x,w,col,o={}){const z={k,x:r2(x),w:r2(w),t:99,dur:99,col,owner:'boss',bad:1,...o};S.zones.push(z);return z}
+function setZone(z,x,w){z.x=r2(x);z.w=r2(Math.max(.05,w))}
+function dropZones(S,k){S.zones=S.zones.filter(z=>!(z.owner==='boss'&&!z.src&&(!k||z.k===k)))}
+function shotFrom(S,x,y,z,t,sp,col){const dx=t.x+t.vx*.25-x,dy=t.y+1.3-y,dz=-z,L=Math.hypot(dx,dy,dz)||1;
+ S.projs.push({k:'bolt',team:'boss',x,y,z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:col||S.boss.col||'#ff4fa8',s:1});fx(S,'s','laser')}
+function ring(S,x,sp,col){for(const d of[-1,1])S.projs.push({k:'wave',team:'boss',x:x+d*1.5,y:.55,z:0,vx:d*sp,vy:0,vz:0,l:3,col,s:1})}
+function meteor(S,tx,dmg){const side=Math.random()<.5?-1:1,fall=1.3,x0=tx+side*7,y0=22;
+ const p={k:'comet',ai:'meteor',team:'boss',x:x0,y:y0,z:0,vx:(tx-x0)/fall,vy:(.3-y0)/fall,vz:0,l:fall,col:'#ff4d2e',s:2.4,dmg};S.projs.push(p);
+ bossZone(S,'meteor',tx,2.6,'#ff4d2e',{src:p});fx(S,'b',tx,.3,0,'#ff4d2e',6,4,.4)}
+function sigCleanup(S){const b=S.boss;dropZones(S);b.beam=null;b.tele=null;b.hole=0;b.wall=0;b.eye=0;S.heroes.forEach(h=>h.pull=0)}
+function breakWall(S){const b=S.boss,H=head(S);sigCleanup(S);b.state='stag';b.stagger=1.6;b.st=0;
+ fx(S,'w','SHIELD BROKEN','hit it while it reels');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',H.x,H.y-4,H.z+5,b.col,50,12,.8)}
+function reflect(S,p,h){const b=S.boss;fx(S,'b',p.x,p.y,p.z,b.col,8,5,.3);if(h&&!h.down){shotFrom(S,p.x,p.y,p.z,h,22,b.col);if(Math.random()<.4)fx(S,'tx','REFLECTED',p.x,p.y+1,p.z,b.col,15)}}
+const popHit=h=>h.act&&h.act.k==='atk'||h.sup&&['cuts','flurry'].includes(h.sup.st);
+// boss projectiles with a behaviour of their own (p.ai); p.k only picks how view.js draws them. Returns true when gone.
+function sigProj(S,p,dt){const b=S.boss;
+ const wallHit=(pad,yMax)=>{for(const z of S.zones)if(z.k==='wall'&&Math.abs(p.x-z.x)<z.w+pad&&p.y<yMax&&Math.abs(p.z)<1.5){fx(S,'b',p.x,p.y,p.z,z.col,12,6,.4);return true}return false};
+ if(p.ai==='hoop'){p.x+=p.vx*dt;   // Halo Rings: the rim hits low and high, the hollow middle is safe
+  for(const z of S.zones)if(z.k==='wall'&&z.stopWaves&&Math.abs(p.x-z.x)<z.w){fx(S,'b',p.x,1.8,0,z.col,16,6,.4);return true}
+  for(const h of S.heroes)if(!h.down&&Math.abs(h.x-p.x)<.55&&(h.y<.45||h.y>3))hitHero(S,h,p.dmg,Math.sign(p.vx)||1);
+  if(Math.random()<.25)fx(S,'b',p.x,.2,0,p.col,1,3,.3);return Math.abs(p.x)>ARENA+2}
+ if(p.ai==='home'){p.l-=dt;let t=S.heroes.find(h=>h.id===p.tid&&!h.down);if(!t){t=pick(targetable(S));if(t)p.tid=t.id}   // Champion's Rally
+  if(t){const dx=t.x-p.x,dy=t.y+1.3-p.y,dz=-p.z,L=Math.hypot(dx,dy,dz)||1,k=Math.min(1,dt*1.6);p.vx+=(dx/L*p.sp-p.vx)*k;p.vy+=(dy/L*p.sp-p.vy)*k;p.vz+=(dz/L*p.sp-p.vz)*k}
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(wallHit(.2,5))return true;
+  if(Math.abs(p.z)<1.5)for(const h of S.heroes){if(h.down)continue;const dx=Math.abs(h.x-p.x),dy=Math.abs(h.y+1.3-p.y);
+   if(dx<1.5&&dy<1.8&&popHit(h)){fx(S,'b',p.x,p.y,p.z,p.col,18,7,.5);fx(S,'tx','POP',p.x,p.y+1,0,p.col,16);fx(S,'s','punch');return true}
+   if(dx<.7&&dy<1.2){hitHero(S,h,p.dmg,Math.sign(p.vx)||1);fx(S,'b',p.x,p.y,p.z,p.col,14,6,.4);return true}}
+  return p.l<=0||p.y<-.5}
+ if(p.ai==='fall'){p.y+=p.vy*dt;if(wallHit(.3,8))return true;   // Judgement Feathers
+  for(const h of S.heroes)if(!h.down&&Math.abs(h.x-p.x)<.55&&p.y<h.y+2.6&&p.y>h.y-.2){hitHero(S,h,p.dmg,fromSide(h,p.x));fx(S,'b',p.x,p.y,0,p.col,6,4,.3);return true}
+  if(p.y<=.1){fx(S,'b',p.x,.1,0,p.col,3,3,.3);return true}return false}
+ if(p.ai==='meteor'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(wallHit(.6,8))return true;   // Meteor Swarm
+  if(p.l<=0){fx(S,'b',p.x,.3,0,p.col,30,10,.6);fx(S,'s','slam');fx(S,'k',.4,0);S.heroes.forEach(h=>{if(Math.abs(h.x-p.x)<1.3&&h.y<2)hitHero(S,h,p.dmg,fromSide(h,p.x))});return true}return false}
+ if(p.ai==='clone'){p.l-=dt;p.vy=Math.cos(S.t*3+p.x)*.6;p.y+=p.vy*dt;   // Void Clones: a floating head that shoots; jump into it to pop it
+  for(const h of S.heroes)if(!h.down&&Math.abs(h.x-p.x)<1&&Math.abs(h.y+1.3-p.y)<1.5){fx(S,'b',p.x,p.y,0,p.col,30,9,.6);fx(S,'tx','CLONE POPPED',p.x,p.y+1.2,0,'#e9d5ff',17);fx(S,'s','slash');hurtBoss(S,h,40,{x:p.x,y:p.y,quiet:1});return true}
+  if(!(b.fz.freeze>0)){p.cd-=dt;if(p.cd<=0){p.cd=p.rate;const t=pick(targetable(S));if(t){shotFrom(S,p.x,p.y,p.z,t,20,p.col);fx(S,'b',p.x,p.y,0,p.col,6,4,.3)}}}
+  if(p.l<=0){fx(S,'b',p.x,p.y,0,p.col,16,6,.5);return true}return false}
+ throw new Error('boss projectile with unknown ai '+p.ai)}
+
+const SIG={
+ // Cosmic Champion: a gold circle marks where the mace lands, then a shock ring runs out of it
+ maceslam:{sig:'champion',n:'Mace Slam',run(S,b,dt){const tele=1.4/b.spd;
+  if(b.st===0){const t=pick(targetable(S));b.tx=Math.max(-9,Math.min(9,t?t.x:0));b.k=0;bossZone(S,'mace',b.tx,4.4,'#fde047');
+   fx(S,'w','MACE SLAM','get out of the gold circle, then jump the shock ring');fx(S,'s','charge');fx(S,'b',b.tx,.3,0,'#fde047',12,5,.5);b.leanT=-.2}
+  if(b.st<tele){b.tele=b.tx;b.eye=b.st/tele;if(every(b,dt,.35))fx(S,'r',b.tx,'#fde047',2.2,.35)}
+  else if(!b.fired){b.fired=1;b.tele=null;b.eye=0;b.leanT=.25;dropZones(S,'mace');fx(S,'s','slam');fx(S,'k',1.2,.06);fx(S,'b',b.tx,.3,0,'#fde047',40,12,.7);fx(S,'r',b.tx,'#fde047',2.6,.4);
+   S.heroes.forEach(h=>{if(Math.abs(h.x-b.tx)<2.2&&h.y<1.5)hitHero(S,h,28,fromSide(h,b.tx))});ring(S,b.tx,7*b.spd,'#fde047')}
+  else if(lvl(b)>=3&&!b.k&&b.st>tele+.5){b.k=1;ring(S,b.tx,9*b.spd,'#fde047');fx(S,'s','slam');fx(S,'r',b.tx,'#fde047',2.6,.4)}
+  if(b.st>tele+1){b.leanT=0;return true}}},
+ // Cosmic Champion: slow homing stars; a melee swing pops them, running outpaces them, walls and Erase stop them
+ rally:{sig:'champion',n:"Champion's Rally",run(S,b,dt){
+  if(b.st===0){const H=head(S),n=3+(lvl(b)>=3?1:0);fx(S,'w',"CHAMPION'S RALLY",'slow homing stars: smack them or outrun them');fx(S,'s','roar');b.leanT=-.1;
+   for(let i=0;i<n;i++){const t=pick(targetable(S)),x=H.x+(i-(n-1)/2)*3,y=H.y-3;
+    S.projs.push({k:'star',ai:'home',team:'boss',x,y,z:H.z+2,vx:0,vy:2,vz:0,sp:5.2,l:9,tid:t?t.id:0,col:'#fde047',s:2.4,dmg:14});fx(S,'b',x,y,H.z+2,'#fde047',14,6,.5)}}
+  b.eye=.5;if(b.st>1.2/b.spd){b.eye=0;b.leanT=0;return true}}},
+ // Celestial Knight: a lance across the whole arena at a shown height; low = jump it, high = stay on the ground
+ lance:{sig:'knight',n:'Lance Charge',run(S,b,dt){const tele=1.3/b.spd,act=.35,per=tele+act+.25,n=lvl(b)>=3?2:1;
+  if(b.st===0){b.k=-1;b.hi=b.opt&&b.opt.hi!=null?b.opt.hi:(Math.random()<.5?1:0)}
+  const i=Math.floor(b.st/per),u=b.st-i*per;b.lu=u;b.ltele=tele;
+  if(i>=n){b.tele=null;b.eye=0;b.leanT=0;return true}
+  if(i!==b.k){b.k=i;if(i>0)b.hi=1-b.hi;b.lside=Math.random()<.5?-1:1;b.fired=0;
+   fx(S,'w','LANCE CHARGE',b.hi?'HIGH - stay on the ground':'LOW - jump over it');fx(S,'s','charge');b.leanT=-.08}
+  const y=b.hi?3.1:.55,x0=b.lside*(ARENA+1);
+  if(u<tele){b.tele=x0;b.eye=u/tele;if(every(b,dt,.12)){fx(S,'bm',-ARENA-1,y,0,ARENA+1,y,0,b.col,.05,.14);fx(S,'b',x0,y,0,b.col,3,4,.3)}}
+  else if(u<tele+act){b.tele=null;b.eye=1;if(!b.fired){b.fired=1;fx(S,'s','laser');fx(S,'k',.5,.03);b.leanT=.1}
+   if(every(b,dt,.1))fx(S,'bm',-ARENA-1,y,0,ARENA+1,y,0,b.col,.35,.13);
+   S.heroes.forEach(h=>{if(b.hi?h.y>.35:h.y<.9)hitHero(S,h,24,-b.lside)})}
+  else{b.eye=0;b.leanT=0}}},
+ // Celestial Knight: for 2 s every hero shot bounces back at its shooter; direct hits (melee, zaps) break it
+ shieldwall:{sig:'knight',n:'Shield Wall',run(S,b,dt){const up=.5,dur=2+(lvl(b)>=4?.6:0);
+  if(b.st===0){fx(S,'w','SHIELD WALL','shots bounce back - hit it up close to break it');fx(S,'s','shield');b.leanT=-.05;
+   b.wallHp=140+50*S.heroes.length;bossZone(S,'aegis',0,BOSS_REACH*2,b.col,{bad:0})}
+  if(b.st<up){b.eye=b.st/up}
+  else if(b.st<up+dur){if(!b.fired){b.fired=1;b.wall=1;fx(S,'r',0,b.col,BOSS_REACH,.4)}
+   b.eye=.7;if(every(b,dt,.3)){const H=head(S);fx(S,'b',H.x,H.y-4,H.z+5,b.col,10,6,.4);fx(S,'r',0,b.col,BOSS_REACH,.3)}}
+  else{b.wall=0;b.eye=0;b.leanT=0;dropZones(S,'aegis');return true}}},
+ // Gilded Seraph: golden hoops roll out of the boss; their rim hits feet and heads, a single jump goes through the middle
+ halo:{sig:'seraph',n:'Halo Rings',run(S,b,dt){const tele=.9/b.spd,gap=.9/b.spd,n=lvl(b)>=4?3:2;
+  if(b.st===0){b.k=0;fx(S,'w','HALO RINGS','jump THROUGH the hoops, not over them');fx(S,'s','charge');b.leanT=-.1}
+  if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.3))fx(S,'r',0,'#fef08a',3,.3)}
+  else if(b.k<n&&b.st>=tele+b.k*gap){b.k++;fx(S,'s','slam');fx(S,'r',0,'#fef08a',6,.5);
+   for(const d of[-1,1])S.projs.push({k:'wave',ai:'hoop',team:'boss',x:d*1.2,y:1.8,z:0,vx:d*Math.min(8,6*b.spd),vy:0,vz:0,l:4,col:'#fef08a',s:2,dmg:18})}
+  if(b.k>=n&&b.st>tele+n*gap+.4){b.eye=0;b.leanT=0;return true}}},
+ // Gilded Seraph: feathers rain down every lane with a gold mark; the unmarked lanes (and a Draw Wall) are safe
+ feathers:{sig:'seraph',n:'Judgement Feathers',run(S,b,dt){const tele=1.5/b.spd,LN=8,lw=ARENA*2/LN;
+  if(b.st===0){const safe=new Set(b.opt&&b.opt.safe||[]),ns=lvl(b)>=5?1:2;while(safe.size<ns)safe.add(Math.floor(Math.random()*LN));
+   b.lanes=[];for(let i=0;i<LN;i++)if(!safe.has(i)){const x=-ARENA+lw*(i+.5);b.lanes.push(x);bossZone(S,'feather',x,lw-.2,'#fef08a')}
+   fx(S,'w','JUDGEMENT FEATHERS','stand in a lane with no gold mark');fx(S,'s','charge');b.leanT=-.12}
+  if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.15))fx(S,'b',pick(b.lanes),14,0,'#fef08a',3,3,.5)}
+  else if(!b.fired){b.fired=1;fx(S,'s','laser');for(const x of b.lanes)for(let j=0;j<3;j++)S.projs.push({k:'arrow',ai:'fall',team:'boss',x:x+(j-1)*lw*.3,y:15+j*2.5,z:0,vx:0,vy:-24,vz:0,col:'#fef08a',s:2.2,dmg:12})}
+  if(b.st>tele+1.3){dropZones(S,'feather');b.eye=0;b.leanT=0;return true}}},
+ // Void Sovereign: everyone is dragged toward a point at the side, which then implodes; walk against the pull
+ gravwell:{sig:'sovereign',n:'Gravity Well',run(S,b,dt){const tele=.7/b.spd,dur=3,pull=lvl(b)>=4?5.4:4.6;
+  if(b.st===0){const A=alive(S),avg=A.reduce((s,h)=>s+h.x,0)/Math.max(1,A.length);b.px=b.opt&&b.opt.px!=null?b.opt.px:(avg>0?-1:1)*(5+Math.random()*2.5);
+   bossZone(S,'well',b.px,2.4,'#c084fc');fx(S,'w','GRAVITY WELL','walk against the pull - it implodes');fx(S,'s','roar');b.leanT=.1}
+  if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.25))fx(S,'r',b.px,'#c084fc',2.4,.25)}
+  else if(b.st<tele+dur){b.eye=.6;S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=b.px-h.x;h.vx+=Math.sign(dx)*12*dt;h.pull=Math.sign(dx)*pull;if(Math.abs(dx)<1.1&&h.y<3)hitHero(S,h,10,-Math.sign(dx)||1)});
+   if(every(b,dt,.3)){fx(S,'r',b.px,'#c084fc',3,.3);fx(S,'b',b.px,1.5,0,'#c084fc',6,3,.4)}}
+  else if(!b.fired){b.fired=1;S.heroes.forEach(h=>{h.pull=0;if(Math.abs(h.x-b.px)<2.6&&h.y<3)hitHero(S,h,26,fromSide(h,b.px))});dropZones(S,'well');
+   fx(S,'s','slam');fx(S,'k',1,.06);fx(S,'b',b.px,1.2,0,'#c084fc',50,12,.8);fx(S,'r',b.px,'#c084fc',2.6,.4)}
+  if(b.st>tele+dur+.4){b.eye=0;b.leanT=0;return true}}},
+ // Void Sovereign: floating heads at the sides fire bolts until popped (jump into one), erased, or they fade
+ clones:{sig:'sovereign',n:'Void Clones',run(S,b,dt){
+  if(b.st===0){const xs=lvl(b)>=5?[-6.5,0,6.5]:[-6,6];fx(S,'w','VOID CLONES','jump into the floating heads to pop them');fx(S,'s','roar');b.leanT=-.06;
+   xs.forEach((x,i)=>{S.projs.push({k:'comet',ai:'clone',team:'boss',x,y:3.4,z:0,vx:0,vy:0,vz:0,l:7,cd:1+i*.45,rate:1.4/b.spd,col:'#c084fc',s:3});fx(S,'b',x,3.4,0,'#c084fc',24,8,.6);fx(S,'r',x,'#c084fc',1.6,.5)})}
+  b.eye=.4;if(b.st>1){b.eye=0;b.leanT=0;return true}}},
+ // Vharaxis: a slow beam follows one hero, drains them and heals the boss; outrun it or deal enough damage to break it
+ devour:{sig:'vharaxis',n:'Devour',run(S,b,dt){const tele=1/b.spd,dur=3.2,L=lvl(b);
+  if(b.st===0){const t=pick(targetable(S));b.tid=t?t.id:0;b.bx=t?t.x:0;b.brk=0;b.need=Math.round((200+70*S.heroes.length)*(1+.1*Math.max(0,L-4)));
+   b.dz=bossZone(S,'devour',b.bx,1.8,'#ff4d2e');fx(S,'w','DEVOUR','it drains you to heal - deal '+b.need+' damage to break it');fx(S,'s','charge');b.leanT=.08}
+  if(b.brk>=b.need){fx(S,'w','DEVOUR BROKEN','it reels');fx(S,'s','slam');fx(S,'k',.8,.05);sigCleanup(S);b.state='stag';b.stagger=1.8;b.st=0;return false}
+  const t=S.heroes.find(h=>h.id===b.tid&&!h.down)||pick(targetable(S));if(t){b.tid=t.id;const sp=b.st<tele?1.2:2.6+.4*Math.max(0,L-4);b.bx+=Math.max(-sp*dt,Math.min(sp*dt,t.x-b.bx))}
+  setZone(b.dz,b.bx,1.8);
+  if(b.st<tele){b.tele=b.bx;b.eye=b.st/tele}
+  else if(b.st<tele+dur){b.tele=null;b.eye=1;b.beam=['sweep',b.bx,.7];if(!b.fired){b.fired=1;fx(S,'s','laser');fx(S,'k',.4,0)}
+   const H=head(S);S.heroes.forEach(h=>{if(Math.abs(h.x-b.bx)<.9&&h.y<2.8){const hp=h.hp;if(hitHero(S,h,10,fromSide(h,b.bx))){const got=Math.round((hp-h.hp)*5);b.hp=Math.min(b.max,b.hp+got);
+    fx(S,'z',h.x,h.y+1.3,0,H.x,H.y-3,H.z+3,'#ff4d2e',.1,.6);fx(S,'tx','+'+got,H.x,H.y-2,H.z+4,'#86efac',20)}}})}
+  else{b.beam=null;b.eye=0;b.leanT=0;dropZones(S,'devour');return true}}},
+ // Vharaxis: rocks fall at an angle onto red floor marks, half of them aimed at heroes; walls catch them
+ meteors:{sig:'vharaxis',n:'Meteor Swarm',run(S,b,dt){const L=lvl(b),n=5+S.heroes.length+2*Math.max(0,L-4),gap=.32/b.spd;
+  if(b.st===0){b.k=0;fx(S,'w','METEOR SWARM','get off the red marks');fx(S,'s','roar');b.leanT=-.1}
+  b.eye=.5;
+  if(b.k<n&&b.st>=.5+b.k*gap){const t=b.k%2===0?pick(targetable(S)):null;meteor(S,Math.max(-ARENA,Math.min(ARENA,t?t.x+(Math.random()-.5)*1.5:(Math.random()*2-1)*ARENA)),22);b.k++}
+  if(b.k>=n&&b.st>.5+n*gap+.3){b.eye=0;b.leanT=0;return true}}},
+ // Void Colossus: both edges of the walkway burn inward until only the middle is safe, then open again
+ collapse:{sig:'colossus',n:'Collapse',run(S,b,dt){const tele=1.2/b.spd,close=2.2/b.spd,hold=.7,open=.6,L=lvl(b),hw=L>=7?1.3:L>=6?1.7:2.2,E=ARENA+1;
+  if(b.st===0){b.zl=bossZone(S,'collapse',-E,.05,'#ff2d75');b.zr=bossZone(S,'collapse',E,.05,'#ff2d75');fx(S,'w','COLLAPSE','both edges close in - get to the middle');fx(S,'s','roar');b.leanT=.06}
+  let e=E,live=false;
+  if(b.st<tele){b.eye=b.st/tele;b.tele=(Math.floor(b.st*4)%2?1:-1)*ARENA}
+  else if(b.st<tele+close){b.tele=null;b.eye=1;e=E-(b.st-tele)/close*(E-hw);live=true}
+  else if(b.st<tele+close+hold){e=hw;live=true}
+  else if(b.st<tele+close+hold+open){e=hw+(b.st-tele-close-hold)/open*(E-hw)}
+  else{dropZones(S,'collapse');b.eye=0;b.tele=null;b.leanT=0;return true}
+  setZone(b.zl,-(E+e)/2,E-e);setZone(b.zr,(E+e)/2,E-e);b.ce=e;
+  if(every(b,dt,.12))for(const s of[-1,1])fx(S,'bm',s*e,0,0,s*e,9,0,b.col,live?.3:.08,.15);
+  if(live){if(every(b,dt,.5))fx(S,'s','laser');S.heroes.forEach(h=>{if(Math.abs(h.x)>e&&h.y<1.6)hitHero(S,h,14,-Math.sign(h.x))})}}},
+ // Void Colossus: a hole at the centre pulls everyone in and pushes shock rings out; at 6+ meteors land on every hero too
+ horizon:{sig:'colossus',n:'Event Horizon',run(S,b,dt){const dur=4.6,L=lvl(b),gap=Math.max(.75,1.15-.15*(L-5))/b.spd*1.2;
+  if(b.st===0){b.k=0;fx(S,'w','EVENT HORIZON','stay off the core and jump the rings');fx(S,'s','super');b.leanT=.12}
+  b.hole=Math.min(1,b.st*2)*Math.max(0,1-Math.max(0,b.st/dur-.9)*10);
+  if(b.st>.5&&b.st<dur){S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=-h.x;h.vx+=Math.sign(dx)*10*dt;h.pull=Math.sign(dx)*3.4;if(Math.abs(h.x)<1.4&&h.y<3.4)hitHero(S,h,14,-Math.sign(dx)||1)});
+   if(b.st>=.9+b.k*gap){b.k++;ring(S,0,8,'#ff2d75');fx(S,'r',0,'#ff2d75',5,.4);fx(S,'s','slam')}
+   if(L>=6&&!b.fired&&b.st>dur/2){b.fired=1;for(const h of alive(S))meteor(S,h.x,18)}}
+  if(b.st>=dur){b.hole=0;S.heroes.forEach(h=>h.pull=0);b.leanT=0;return true}}}};
+Object.assign(ATTACKS,SIG);
+/* what each boss attack is called and whose signature it is (read-only, for the UI and the tests) */
+export const BOSS_ATTACKS=Object.fromEntries(Object.entries(ATTACKS).map(([k,a])=>[k,{n:a.n||k,sig:a.sig||null,sup:!!a.sup}]));
+/* start a boss attack now (tests, debugging). opt: lance {hi:0|1}, feathers {safe:[lane..]}, gravwell {px} */
+export function forceAttack(S,k,opt={}){const b=S.boss;if(!ATTACKS[k]||b.state==='dying')return false;sigCleanup(S);b.state=k;b.last=k;b.st=0;b.fired=0;b.opt=opt;b.chain=null;return true}
+
+const BOSS_DEPTH={intro:-22,shock:-12.5,starfall:-13.5,blackhole:-15,stag:-15,sweep:-21,volley:-19.5,nova:-23,dying:null,
+ maceslam:-12.5,rally:-17,lance:-19,shieldwall:-15,halo:-17,feathers:-20,gravwell:-16,clones:-19,devour:-15.5,meteors:-20,collapse:-19,horizon:-15};
 function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  {const zt=b.state in BOSS_DEPTH?BOSS_DEPTH[b.state]:-17+Math.sin(S.t*.45)*2.5;if(zt!=null&&!(b.fz.freeze>0||b.fz.tstop>0))b.z+=(zt-b.z)*Math.min(1,dt*1.1)}
  for(const k in b.fz)if(b.fz[k]>0)b.fz[k]-=dt;
@@ -319,17 +500,21 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=b.rest-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
  if(b.state==='dying'){b.rise-=dt*(2+b.st*6);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
   if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true;if(!S.done.includes(b.id))S.done.push(b.id);if(b.def&&b.def.mega)S.complete=true}return}
- if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;return}
+ if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull
  b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
  if(b.state==='stag'){b.stagger-=dt;b.lean=-.1+Math.sin(S.t*25)*.03;if(b.stagger<=0){b.state='idle';b.st=0;b.next=.8}return}
  if(b.state==='idle'){b.leanT=0;b.next-=dt;b.supT-=dt;
   if(b.next<=0&&alive(S).length){let p;
    const D=b.def||BOSSES[5];
-   if(b.phase>1&&b.supT<=0&&D.sups.length){p=D.sups[Math.floor(Math.random()*D.sups.length)];b.supT=b.phase>2?13:17}
-   else{const pool=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&D.atk.includes(k)&&(k!==b.last||D.atk.length<2));let r=Math.random()*pool.reduce((s,[,a])=>s+a.w,0);p=pool.find(([,a])=>(r-=a.w)<0)[0]}
-   b.state=p;b.last=p;b.st=0;b.fired=0}return}
+   if(b.chain&&D.atk.includes(b.chain)){p=b.chain;b.chain=null}
+   else if(b.phase>1&&b.supT<=0&&D.sups.length){p=D.sups[Math.floor(Math.random()*D.sups.length)];b.supT=b.phase>2?13:17}
+   else{const wt=a=>a.sig?SIG_W[D.stars]||2:a.w;const pool=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&D.atk.includes(k)&&(k!==b.last||D.atk.length<2));let r=Math.random()*pool.reduce((s,[,a])=>s+wt(a),0);p=(pool.find(([,a])=>(r-=wt(a))<0)||pool[pool.length-1])[0]}
+   b.state=p;b.last=p;b.st=0;b.fired=0;b.opt={}}return}
  const A=ATTACKS[b.state];if(!A)return;if(b.st===dt)b.st=0;const done=A.run(S,b,dt);if(b.st===0)b.st=1e-6;
- if(done){b.state='idle';b.st=0;b.next=(b.phase>2?.7:b.phase>1?1.0:1.5)+Math.random()*.6-.1*(S.heroes.length-1)}}
+ if(done){const D=b.def||BOSSES[5];b.chain=null;
+  // stars 4-5 chain their signature attacks: one ends, the other starts at once
+  if(A.sig&&D.stars>=4&&Math.random()<.25+.15*(b.phase-1)){const o=D.atk.filter(k=>ATTACKS[k]&&ATTACKS[k].sig&&k!==b.state);if(o.length)b.chain=pick(o)}
+  b.state='idle';b.st=0;b.next=b.chain?.35:(b.phase>2?.7:b.phase>1?1.0:1.5)+Math.random()*.6-.1*(S.heroes.length-1)}}
 
 /* ---------------- heroes ---------------- */
 const STYLE=r=>r.heavy?[{dur:.36,a0:.12,a1:.22,dmg:22},{dur:.38,a0:.12,a1:.24,dmg:24},{dur:.55,a0:.2,a1:.36,dmg:44}]
@@ -401,9 +586,12 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;
   if(gone){S.projs.splice(i,1);continue}
   if(p.team==='hero'){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-   if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,col:p.col});
+   if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);
+    if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
+    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,col:p.col});
     if(p.on==='heal3'){const w=weakest(S);if(w)heal(S,w,3,true)}if(p.on==='corrode1')b.corrode=Math.min(10,b.corrode+1);if(p.on==='corrode3')b.corrode=Math.min(10,b.corrode+3)}}
   else if(stop){}
+  else if(p.ai)gone=sigProj(S,p,dt);
   else if(p.k==='bolt'){let sp=1;for(const z of S.zones)if(z.k==='slow'&&Math.abs(p.x-z.x)<z.w/2&&p.z>-3)sp=.3;
    p.l-=dt;p.x+=p.vx*dt*sp;p.y+=p.vy*dt*sp;p.z+=p.vz*dt*sp;gone=p.l<=0||p.y<.1;
    if(p.y<.3)fx(S,'b',p.x,.2,p.z,'#ff5ca8',8,6,.35);
@@ -417,6 +605,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
    if(!gone&&p.t>=fall){gone=true;fx(S,'b',p.x,.3,0,'#c084fc',22,9,.6);fx(S,'s','slam');fx(S,'k',.35,0);S.heroes.forEach(h=>{if(Math.abs(h.x-p.x)<1.25&&h.y<2)hitHero(S,h,20,Math.sign(h.x-p.x)||1)})}}
   if(gone)S.projs.splice(i,1)}}
 function updZones(S,dt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zones[i];z.t-=dt;
+ if(z.src&&!S.projs.includes(z.src)){S.zones.splice(i,1);continue}   // a meteor's floor mark goes with its rock
  if(z.k==='sanct')S.heroes.forEach(h=>{if(Math.abs(h.x-z.x)<z.w/2){if(h.down&&z.t<z.dur-1)revive(S,h,.3);heal(S,h,15*dt,true)}});
  if(z.t<=0)S.zones.splice(i,1)}}
 function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t-=dt;s.cd-=dt;const o=S.heroes.find(h=>h.id===s.owner);
@@ -432,10 +621,15 @@ export function cpuInput(S,h,dt){const A=aiState[h.id]||(aiState[h.id]={pc:{u:0,
  const down=S.heroes.find(o=>o.down&&o!==h);
  let goal=r.melee?(Math.abs(h.x)>5?Math.sign(h.x)*3.5:h.x):(Math.abs(h.x)<3||Math.abs(h.x)>7?Math.sign(h.x||1)*5:h.x);
  if(down)goal=down.x;if(b.state==='nova')goal=-b.side*5;if(b.state==='blackhole')goal=Math.sign(h.x||1)*7;
+ // signature attacks (UC-SBF8): keep off the boss's floor marks, hug the middle in Collapse, stay off the Event Horizon core
+ if(b.state==='horizon')goal=Math.sign(h.x||1)*6;if(b.state==='collapse')goal=Math.max(-1,Math.min(1,h.x));
+ {const bad=S.zones.filter(z=>z.owner==='boss'&&z.bad),inBad=x=>bad.some(z=>Math.abs(x-z.x)<z.w/2+.4);
+  if(bad.length&&(inBad(goal)||inBad(h.x)))for(let d=0;d<=2*ARENA;d+=.5){const c=[goal-d,goal+d].find(x=>Math.abs(x)<=ARENA&&!inBad(x));if(c!=null){goal=c;break}}}
  if(goal-h.x>.4)I.r=1;else if(goal-h.x<-.4)I.l=1;
- const danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
+let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.state==='sweep'&&b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
+ if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
  if(danger&&h.ground)A.pc.u++;
- A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6))I.a=1;
+ A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&Math.random()<.35)A.pc['s'+s]++}
  return I}
 
@@ -446,7 +640,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
    o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
-  b:(()=>{const b=S.boss,o={};for(const k of ['id','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side'])o[k]=R(b[k]);
+  b:(()=>{const b=S.boss,o={};for(const k of ['id','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
    o.beam=b.beam?b.beam.map(R):null;o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1]),
   z:S.zones.map(z=>[z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'']),

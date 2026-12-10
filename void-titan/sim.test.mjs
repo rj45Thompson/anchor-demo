@@ -5,18 +5,23 @@ const DT=1/60;
 const go=(S,id='vharaxis')=>{ok(pickBoss(S,id),'pick '+id);return S};
 function run(S,sec,extra){for(let i=0;i<sec*60&&S.phase==='play';i++){const inp={};for(const h of S.heroes)inp[h.id]=extra&&extra(h)||cpuInput(S,h,DT);step(S,DT,inp);S.fx.length=0}}
 // 1. every ability of every hero fires, and the snapshot stays JSON-safe
-for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%20});go(S);
+for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);
  run(S,4);const hp0=S.boss.hp;
  for(let s=0;s<3;s++){h.cd[s]=0;h.act=null;h.sup=null;h.down=false;h.hp=100;h.inv=99;h.bf={};const pc={...(h.pc)};pc['s'+s]=(pc['s'+s]||0)+1;
   let err=null;try{step(S,DT,{[h.id]:{pc}});for(let i=0;i<240;i++)step(S,DT,{[h.id]:{pc}});S.fx.length=0}catch(e){err=e}
   ok(!err,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} threw ${err&&err.stack}`);ok(h.cd[s]>0||ROSTER[c].ab[s].cd<4.1,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} did not go on cooldown`)}
  const js=JSON.stringify(snapshot(S));ok(js.length<60000,'snapshot size '+js.length);
- if(c===0||c===19)console.log('snapshot bytes with 2 heroes',js.length)}
+ if(c===0||c===ROSTER.length-1)console.log('snapshot bytes with 2 heroes',js.length)}
 // 2. cooldowns refuse an early second press
 {const S=newState();const h=addHero(S,{ch:9});go(S);run(S,4,()=>({}));h.cd=[0,0,0];h.act=null;const b0=h.pc.s0||0;step(S,DT,{[h.id]:{pc:{s0:b0+1}}});const cd=h.cd[0];ok(cd>3.9,'first press fired');step(S,DT,{[h.id]:{pc:{s0:b0+2}}});ok(h.cd[0]<cd&&h.cd[0]>cd-.1,'cooldown restarted early')}
+// 2b. UC-SBF7: Sketch's Erase clears boss shots, Redraw revives the downed
+{const S=newState();const sk=addHero(S,{ch:ROSTER.findIndex(r=>r.n==='Sketch')}),o=addHero(S,{ch:0});go(S);run(S,5,()=>({}));
+ S.projs.push({team:'boss',k:'shard',x:0,y:5,z:0,vx:0,vy:-1,t:0});sk.cd=[0,0,0];sk.act=null;sk.sup=null;
+ step(S,DT,{[sk.id]:{pc:{s1:(sk.pc.s1||0)+1}}});ok(S.projs.filter(p=>p.team==='boss').length===0,'Erase left boss shots');
+ o.down=true;o.hp=0;o.downT=99;sk.cd=[0,0,0];sk.act=null;step(S,DT,{[sk.id]:{pc:{s2:(sk.pc.s2||0)+1}}});ok(!o.down&&o.hp>0,'Redraw did not revive');console.log('PASS Sketch erase + redraw')}
 // 3. CPU teams: time to win, deaths
 const res=[];
-for(const n of [1,2,3,5]){const times=[];let wins=0;for(let k=0;k<4;k++){const S=newState();const used=new Set();for(let i=0;i<n;i++){let c;do c=Math.floor(Math.random()*20);while(used.has(c));used.add(c);addHero(S,{ch:c,cpu:true})}go(S);
+for(const n of [1,2,3,5]){const times=[];let wins=0;for(let k=0;k<4;k++){const S=newState();const used=new Set();for(let i=0;i<n;i++){let c;do c=Math.floor(Math.random()*ROSTER.length);while(used.has(c));used.add(c);addHero(S,{ch:c,cpu:true})}go(S);
   let err=null;try{run(S,600)}catch(e){err=e}ok(!err,'cpu fight threw '+(err&&err.stack));if(S.win)wins++;times.push(Math.round(S.elapsed))}
  res.push(`${n} CPU heroes: ${wins}/4 wins, seconds ${times.join(',')}`)}
 console.log(res.join('\n'));
@@ -40,4 +45,65 @@ console.log(res.join('\n'));
 // UC-SBF6: six heroes start locked, the rest are open
 {const {ROSTER}=await import('./sim.js');const L=ROSTER.filter(r=>r.lock).map(r=>r.n);
  if(L.join()!=='Echo,Tempo,Star,Kage,Valor,Rage')throw new Error('locked heroes wrong: '+L);console.log('PASS locked heroes',L.join(' '))}
+// UC-SBF8: every boss has two signature attacks of its own, each with a tell and a counter
+{const {BOSS_ATTACKS,forceAttack,ARENA}=await import('./sim.js');const f0=fails;
+ const sigs=Object.entries(BOSS_ATTACKS).filter(([,a])=>a.sig);ok(sigs.length>=12,'want 12 signature attacks, got '+sigs.length);
+ // a. no boss can pick another boss's signature attack
+ for(const B of BOSSES){const mine=sigs.filter(([,a])=>a.sig===B.id).map(([k])=>k);ok(mine.length>=2,B.id+' has '+mine.length+' signature attacks');
+  for(const k of mine)ok(B.atk.includes(k),B.id+' does not list its own '+k);
+  for(const k of [...B.atk,...B.sups]){ok(BOSS_ATTACKS[k],B.id+' knows an attack that does not exist: '+k);const s=BOSS_ATTACKS[k]&&BOSS_ATTACKS[k].sig;ok(!s||s===B.id,B.id+' can pick '+s+"'s "+k)}}
+ const arena=(bid,heroes)=>{const S=newState();for(const [ch] of heroes)addHero(S,{ch});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);ok(pickBoss(S,bid),'pick '+bid);
+  Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});heroes.forEach(([,x],i)=>Object.assign(S.heroes[i],{x,inv:0}));return S};
+ const hold=S=>{if(S.boss.state==='idle'){S.boss.next=99;S.boss.supT=99}};
+ const stepFor=(S,sec,inp=()=>({}))=>{for(let i=0;i<sec*60&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=inp(h,i,S);step(S,DT,I);hold(S);S.fx.length=0}};
+ const lost=h=>h.maxHp-h.hp;
+ // b. every signature attack, forced, in phase 1 and phase 3, runs 10 s with a CPU team without throwing; the snapshot stays JSON-safe
+ for(const [k,a] of sigs)for(const ph of [1,3]){const S=arena(a.sig,[[0,-4],[2,0],[9,4]]);S.boss.phase=ph;let err=null;
+  try{ok(forceAttack(S,k),'force '+k);for(let i=0;i<600&&S.phase==='play';i++){const I={};for(const h of S.heroes){h.inv=Math.max(h.inv,0);I[h.id]=cpuInput(S,h,DT)}step(S,DT,I);S.fx.length=0}
+   const js=JSON.stringify(snapshot(S));ok(js.length<60000&&!js.includes('null,null,null'),k+' snapshot '+js.length)}catch(e){err=e}ok(!err,`${a.sig} ${k} phase ${ph} threw ${err&&err.stack}`)}
+ // c. a frozen or time-stopped boss does not start, move or land its signature attacks
+ for(const [k,a] of sigs)for(const st of ['freeze','tstop']){const S=arena(a.sig,[[0,0],[2,3],[3,9]]);forceAttack(S,k,{px:0});S.boss.fz[st]=3;stepFor(S,2.5);
+  ok(S.heroes.every(h=>lost(h)===0)&&!S.projs.some(p=>p.team==='boss')&&S.boss.st<.05,`${k} ran while the boss was ${st} (st ${S.boss.st.toFixed(2)})`)}
+ // d. each attack hurts a hero standing in it, and at least one counter per boss works
+ const hit=(bid,k,x,opt,sec=6,ch=0,inp)=>{const S=arena(bid,[[ch,x]]);if(opt&&opt.hp)S.boss.hp=Math.round(S.boss.max*opt.hp);forceAttack(S,k,opt||{});stepFor(S,sec,inp);return S};
+ const A=(S,m)=>ok(lost(S.heroes[0])>0,m+' did not hurt a hero standing in it'),Z=(S,m)=>ok(lost(S.heroes[0])===0,m+' counter failed: hero lost '+lost(S.heroes[0]));
+ A(hit('champion','maceslam',3),'Mace Slam');
+ {let u=0;Z(hit('champion','maceslam',3,null,5,0,(h,i,S)=>{const near=S.projs.some(p=>p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<1.2&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {r:i<60,pc:{u}}}),'Mace Slam (walk out, jump the ring)')}
+ A(hit('champion','rally',0,null,10),"Champion's Rally");
+ {const S=hit('champion','rally',0,null,10,0,()=>({a:1}));Z(S,"Champion's Rally (swing at the stars)");ok(!S.projs.some(p=>p.ai==='home'),'rally stars left after being swung at')}
+ A(hit('knight','lance',0,{hi:0},2.2),'low Lance Charge');
+ {let u=0;Z(hit('knight','lance',0,{hi:0},2.2,0,(h,i,S)=>{const b=S.boss;if(b.state==='lance'&&b.lu>b.ltele-.14&&h.ground)u++;return {pc:{u}}}),'low Lance Charge (jump it)')}
+ Z(hit('knight','lance',0,{hi:1},2.2),'high Lance Charge (stay on the ground)');
+ {let u=0;A(hit('knight','lance',0,{hi:1},2.2,0,(h,i,S)=>{const b=S.boss;if(b.state==='lance'&&b.lu>b.ltele-.14&&h.ground)u++;return {pc:{u}}}),'high Lance Charge (when jumped into)')}
+ {const S=hit('knight','shieldwall',3,null,2.5,2,()=>({a:1}));A(S,'Shield Wall (reflected shots)')}
+ {const S=arena('knight',[[0,0],[1,1]]);forceAttack(S,'shieldwall');let broke=false;for(let i=0;i<180&&!broke;i++){step(S,DT,{[S.heroes[0].id]:{a:1},[S.heroes[1].id]:{a:1}});S.fx.length=0;broke=S.boss.state==='stag'}ok(broke,'melee did not break the Shield Wall')}
+ A(hit('seraph','halo',4),'Halo Rings');
+ {let u=0;Z(hit('seraph','halo',4,null,6,0,(h,i,S)=>{const near=S.projs.some(p=>p.ai==='hoop'&&Math.abs(p.x-h.x)<1.1&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {pc:{u}}}),'Halo Rings (jump through)')}
+ A(hit('seraph','feathers',-ARENA+22/8*3.5,{safe:[0,7]}),'Judgement Feathers (marked lane)');
+ Z(hit('seraph','feathers',-ARENA+22/8*.5,{safe:[0,7]}),'Judgement Feathers (safe lane)');
+ A(hit('sovereign','gravwell',2,{px:-7}),'Gravity Well');
+ Z(hit('sovereign','gravwell',2,{px:-7},5,0,()=>({r:1})),'Gravity Well (walk against the pull)');
+ A(hit('sovereign','clones',-6,null,4),'Void Clones');
+ {let u=0;const S=hit('sovereign','clones',-6,null,1.5,0,(h,i)=>{if(i===20)u++;return {pc:{u}}});ok(S.projs.filter(p=>p.ai==='clone').length===1,'jumping into a Void Clone did not pop it')}
+ {const S=hit('vharaxis','devour',0,{hp:.5},4.5);A(S,'Devour');ok(S.boss.hp>Math.round(S.boss.max*.5),'Devour did not heal the boss')}
+ {const mel=ROSTER.map((r,i)=>r.melee&&!r.lock?i:-1).filter(i=>i>=0).slice(0,5);const S=arena('vharaxis',mel.map((c,i)=>[c,(i-2)*.8]));S.boss.hp=Math.round(S.boss.max*.9);forceAttack(S,'devour');
+  let broke=false;for(let i=0;i<300&&!broke;i++){const I={};for(const h of S.heroes)I[h.id]={a:1};step(S,DT,I);S.fx.length=0;broke=S.boss.state==='stag'}ok(broke,'five heroes hitting did not break Devour')}
+ A(hit('vharaxis','meteors',0,null,6),'Meteor Swarm');
+ A(hit('colossus','collapse',9,null,5),'Collapse');
+ Z(hit('colossus','collapse',0,null,5),'Collapse (stand in the middle)');
+ A(hit('colossus','horizon',4,null,5),'Event Horizon');
+ {let u=0;Z(hit('colossus','horizon',8,null,5,0,(h,i,S)=>{const near=S.projs.some(p=>p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {r:1,pc:{u}}}),'Event Horizon (walk out, jump the rings)')}
+ // e. scaling: a stronger phase throws more; a 4-5 star boss chains its two signatures back to back
+ {const count=(ph)=>{const S=arena('champion',[[0,9]]);S.heroes[0].inv=99;S.boss.phase=ph;forceAttack(S,'maceslam');let n=0;for(let i=0;i<180;i++){step(S,DT,{});S.fx.length=0;n=Math.max(n,S.projs.filter(p=>p.k==='wave').length)}return n};
+  ok(count(3)>count(1),'Mace Slam does not scale with phase')}
+ for(const bid of ['champion','knight','vharaxis','colossus']){const S=arena(bid,[[0,-3],[2,3]]);S.boss.next=1;S.boss.phase=3;const seq=[];let prev='idle';
+  for(let i=0;i<60*150&&S.phase==='play';i++){const I={};for(const h of S.heroes){h.inv=9;h.hp=h.maxHp;I[h.id]=cpuInput(S,h,DT)}step(S,DT,I);S.fx.length=0;S.boss.hp=Math.max(S.boss.hp,S.boss.max*.2);
+   if(S.boss.state!==prev&&S.boss.state!=='idle'){seq.push(S.boss.state)}prev=S.boss.state}
+  const D=BOSSES.find(b=>b.id===bid),allowed=new Set([...D.atk,...D.sups,'stag','dying','intro']);
+  ok(seq.every(s=>allowed.has(s)),bid+' used attacks it does not know: '+[...new Set(seq)].join(','));
+  ok(seq.some(s=>BOSS_ATTACKS[s]&&BOSS_ATTACKS[s].sig===bid),bid+' never used a signature attack in 150 s');
+  let chains=0;for(let i=1;i<seq.length;i++)if(BOSS_ATTACKS[seq[i]]&&BOSS_ATTACKS[seq[i]].sig&&BOSS_ATTACKS[seq[i-1]]&&BOSS_ATTACKS[seq[i-1]].sig&&seq[i]!==seq[i-1])chains++;
+  if(D.stars>=4)ok(chains>0,bid+' never chained its signature attacks');
+  console.log(`  ${bid}: ${seq.length} attacks, ${seq.filter(s=>BOSS_ATTACKS[s]&&BOSS_ATTACKS[s].sig).length} signature, ${chains} back-to-back signature pairs`)}
+ if(fails===f0)console.log('PASS UC-SBF8 signature attacks: 12 attacks, tells, counters, freeze, scaling')}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)
