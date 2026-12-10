@@ -100,7 +100,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     const nm = name || $('#lName').value || localStorage.getItem('sbf_name') || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; try { localStorage.setItem('sbf_name', nm); } catch (_) {}
     link = await net.enterLobby({name: nm, ch: c}, {onMsg, onBye: (why) => { link = null; leave(); onExit(why); }}, status);
-    myId = link.id; $('#lShard').textContent = 'LOBBY ' + link.shard.slice(1); open = true; attach(); ui(); note('Walk with WASD or click the floor. Walk up to someone and press F to invite them.');
+    myId = link.id; $('#lShard').textContent = 'LOBBY ' + link.shard.slice(1); open = true; attach(); ui(); note(document.body.classList.contains('desk') ? 'Walk with WASD or click the floor. Walk up to someone and press F to invite them.' : 'Drag the stick or tap the floor to walk. Walk up to someone and tap INVITE.');   // lobby-buttons-phone: touch screens get touch words
     return link;
   }
   function leave() { open = false; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
@@ -124,6 +124,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     const find = $('#lFind'); find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; $('#lNow').disabled = !lead;
     $('#lSearch').textContent = q ? 'Searching for players… ' + pt[3] + ' s' : lead ? (pt[2].length > 1 ? 'You lead this party.' : 'Find a match, or play now alone.') : 'Your party leader starts the search.';
     $('#lLeaveP').hidden = !pt || pt[2].length < 2;
+    $('#lobby .lparty').classList.toggle('q', !!q);   // lobby-buttons-phone: a folded party panel still shows the search line
     $('#lInviteBox').hidden = !invite; if (invite) $('#lInviteWho').textContent = invite.name + ' invites you to their party';
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -140,6 +141,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   };
   $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
   $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lHero').onclick = act.hero; $('#lExit').onclick = act.exit;
+  $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
   $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; try { localStorage.setItem('sbf_name', v); } catch (_) {} send({t: 'name', name: v}); $('#lName').blur(); };
   const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};
   function key(e, down) {
