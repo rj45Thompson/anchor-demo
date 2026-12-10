@@ -144,11 +144,11 @@ class Splats {
 
 /* ---------- droplets and streaks: one instanced mesh, swap-remove, gravity, a splat where they land on the walkway ---------- */
 class Drops {
-  constructor(scene, max, onLand) {
-    this.max = max; this.n = 0; this.onLand = onLand;
+  constructor(scene, max, onLand, camera) {
+    this.max = max; this.n = 0; this.onLand = onLand; this.camera = camera;
     this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
     this.life = new Float32Array(max); this.size = new Float32Array(max); this.str = new Float32Array(max);
-    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial({color: 0xffffff}), max);
+    this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshLambertMaterial({color: 0xffffff, emissive: 0x4a0508}), max);   // lit: a dark side and a lighter rim, so it reads as a round drop
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.raycast = () => {};
     scene.add(this.mesh);
@@ -170,12 +170,15 @@ class Drops {
       const j = i * 3; this.v[j + 1] -= G * dt; this.p[j] += this.v[j] * dt; this.p[j + 1] += this.v[j + 1] * dt; this.p[j + 2] += this.v[j + 2] * dt; this.life[i] -= dt;
       const x = this.p[j], y = this.p[j + 1], z = this.p[j + 2];
       if (y <= .02 && y > -1 && Math.abs(x) < DECK.x && z > DECK.z0 && z < DECK.z1 && this.v[j + 1] < 0) { this.onLand(x, z, this.size[i], this.col[j], this.col[j + 1], this.col[j + 2]); this.kill(i); continue; }
-      if (y < -9 || z > 6 || this.life[i] <= 0) this.kill(i);   // z > 6: it would fly into the camera
+      if (y < -9 || z > 4.5 || this.life[i] <= 0) this.kill(i);   // z > 4.5: nothing between the camera and the arena
     }
     for (let i = 0; i < this.n; i++) {
       const j = i * 3, vx = this.v[j], vy = this.v[j + 1], vz = this.v[j + 2], sp = Math.hypot(vx, vy, vz) || 1e-3, s = this.size[i], f = Math.min(1, this.life[i] * 3);
       _a.set(vx / sp, vy / sp, vz / sp); _q.setFromUnitVectors(UP, _a);
-      _s.set(s * f, s * f * (1 + Math.min(this.str[i] * sp * .1 + sp * .02, 2.2)), s * f);
+      // world sizes for a 2.9 tall hero: drops <= .22 across, streaks <= .45 long; never grown with distance, and shrunk close to the camera
+      const cd = Math.hypot(this.p[j] - this.camera.position.x, this.p[j + 1] - this.camera.position.y, this.p[j + 2] - this.camera.position.z), near = clamp(cd / 12, .15, 1);
+      const w = Math.min(s, .22) * f * near, ln = Math.min(w * (1 + Math.min(this.str[i] * sp * .1 + sp * .02, 2.2)), .225 * near);
+      _s.set(w, Math.max(w, ln), w);
       _m.compose(_c.set(this.p[j], this.p[j + 1], this.p[j + 2]), _q, _s); this.mesh.setMatrixAt(i, _m);
       ic[j] = this.col[j]; ic[j + 1] = this.col[j + 1]; ic[j + 2] = this.col[j + 2];
     }
@@ -250,7 +253,7 @@ export function createGore(ctx) {
     if (mode === 'off' || Math.random() > (mode === 'extra' ? .11 : .07)) return;
     const big = size > .1;
     deckSplats.add(_c.set(x, .02, z), UP, size * R(big ? 4 : 3, big ? 8 : 6), big ? (Math.random() * 4 | 0) : 7, 20, {shade: .85 + Math.random() * .15});
-  });
+  }, camera);
   const stumps = [], chunks = [], timers = [], hstate = new Map();
   const maxChunks = coarse ? 5 : 10;
   const rc = new THREE.Raycaster();
@@ -370,8 +373,21 @@ export function createGore(ctx) {
     if (!rootC) { scene.remove(rb); throw new Error('severed limb: the clone has no bone ' + root.name); }
     rootC.scale.copy(rec.orig);   // the hero's own bone was collapsed just before this clone was taken
     rb.attach(rootC);
-    const bones = []; clone.traverse((n) => { if (n.isBone) bones.push(n); });
-    for (const n of bones) if (!isDesc(rootC, n)) n.scale.setScalar(1e-4);
+    // keep only the triangles skinned (mostly) to the chain: a subset index over the same attributes. (Collapsing every other bone
+    // to ~0 scale instead left degenerate skin matrices; with several limbs out they made NaN pixels and the bloom pass blacked out the frame.)
+    const chain = new Set(); rootC.traverse((n) => { if (n.isBone) chain.add(n); });
+    clone.traverse((n) => {
+      if (!n.isSkinnedMesh) return;
+      const g = n.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ind = g.index;
+      if (!si || !sw || !ind) throw new Error('severed limb: the model mesh has no skin attributes / index');
+      const mine = new Set(); n.skeleton.bones.forEach((b, i) => { if (chain.has(b)) mine.add(i); });
+      const w = new Float32Array(si.count);
+      for (let v = 0; v < si.count; v++) { let t = 0; for (let k = 0; k < 4; k++) if (mine.has(si.getComponent(v, k))) t += sw.getComponent(v, k); w[v] = t; }
+      const keep = []; for (let i = 0; i < ind.count; i += 3) { const a = ind.getX(i), b = ind.getX(i + 1), c = ind.getX(i + 2); if ((w[a] + w[b] + w[c]) / 3 > .5) keep.push(a, b, c); }
+      if (!keep.length) { n.visible = false; return; }
+      const ng = new THREE.BufferGeometry(); for (const name in g.attributes) ng.setAttribute(name, g.attributes[name]);
+      ng.setIndex(keep); ng.userData.goreOwn = 1; n.geometry = ng;
+    });
     clone.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh) n.visible = false; });
     const hgt = meshHeight(clone), w = h.maxHp ? clamp(1 - h.hp / h.maxHp, 0, 1) : 0;
     for (const root2 of [clone, rootC]) root2.traverse((n) => { if (n.isMesh) { n.material = own(n.material.clone()); patchWound(n.material, hgt).w.value = Math.min(.85, w * 1.0 + .25); n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1; } });
@@ -379,7 +395,7 @@ export function createGore(ctx) {
     cap.scale.setScalar((P.rad * 1.5) / ws); rootC.add(cap);
     // the flying limb: thrown away from the hero, spinning
     const axis = a.clone().sub(center).normalize(), half = Math.max(.12, len / 2), dirx = (f || Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1));
-    const ch = new Chunk(rb, axis, half, P.rad, new THREE.Vector3(dirx * R(2, 6) + (o.vx || 0) * .3, R(5, 9), R(-1.5, 1.5)), new THREE.Vector3(R(-9, 9), R(-9, 9), R(-9, 9)));
+    const ch = new Chunk(rb, axis, half, P.rad, new THREE.Vector3(dirx * R(2, 6) + (o.vx || 0) * .3, R(4, 6.5), R(-1.5, 1.5)), new THREE.Vector3(R(-9, 9), R(-9, 9), R(-9, 9)));
     ch.bleed = {t: 0, acc: 0, pooled: false}; ch.owner = h.id; ch.part = rec.part;
     chunks.push(ch);
     while (chunks.length > maxChunks) popChunk(chunks.find((c) => c.pop < 0));
@@ -514,7 +530,7 @@ export function createGore(ctx) {
       ch.step(dt);
       if (ch.bleed && ch.pop < 0) { ch.bleed.t += dt; ch.stump(wp, wd); if (!emitStump(ch.bleed, wp, wd, dt)) ch.bleed = null; }
     }
-    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (n.isMesh && n.material && n.material.dispose && n.material.userData.goreOwn) n.material.dispose(); }); chunks.splice(i, 1); }
+    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (!n.isMesh) return; if (n.material && n.material.userData.goreOwn) n.material.dispose(); if (n.geometry && n.geometry.userData.goreOwn) n.geometry.dispose(); }); chunks.splice(i, 1); }
     // the boss: wound decals every ~8 % of its health, a wound mask, a fountain when it dies
     const b = Sn.b;
     if (b && b.max) {
