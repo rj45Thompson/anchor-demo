@@ -6,7 +6,6 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] rename - RJ 12-10 "The name of the game is BossRipperPro Community game builder": rename everywhere (title card logo, page title, story.json title, credits, anchor-demo card and nav, share text) - the new name is RJ's decision - no "Final Boss Hunter" left in the shipped game or the site card
 - [ ] real-ragdoll - RJ 12-10 "implement the actual ragdoll": today a downed Meshy hero plays a canned fall (modelRagdoll) and stickmen use a Verlet chain; build a physical ragdoll (bones as rigid capsules with joint limits, gravity, collision with the walkway and platforms, impulse from the killing hit's direction) for every hero model and minion - deaths should look physical - frame strips of 3 different deaths from different hit directions; sim untouched (view only)
 - [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down)
 - [ ] player-levels - RJ 12-10 "Levels ups": a persistent player level across runs (XP from damage, revives, bosses beaten, team moves), a level-up screen with a reward (a cosmetic, a starting item, a title), shown on the title card and in the lobby - long-term reason to come back - sim/progress tests for the XP curve and rewards
@@ -82,6 +81,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] rename - BossRipperPro / Community Game Builder on the title card, page, share text, end and pause cards, story, site card and nav - d0b7f8b; plus numbers hidden over cards - d3e505b
 - [x] mob-shields - shields face the camera with a pale rim, guard pips (in front of the platforms), a shard burst on guard break - c437c0d
 - [x] team-roles - DUO STRIKE, JUGGLE x2, TEAM REVIVE (sim.team.test.mjs, mutants caught); fixed mid-fight joiners frozen by held:{} - 1558cb4
 - [x] minions - Brood waves (grunts + shield-bearers), guards block heavies within 4, light/medium break guards, stun, grunts telegraph, ranged clears, CPUs split roles; sim.mobs.test.mjs - 744ff75
@@ -109,3 +109,4 @@ DOING: (none)
 - 2026-12-10 11:08 | minions (RJ ask) | shipped | 744ff75 | +3 ideas (mob-models, mob-shields, mob-banner-hint) |
 - 2026-12-10 11:14 | team-roles (RJ ask) | shipped | 1558cb4 | +3 ideas (team-hud, cpu-duo, numbers-stack); found + fixed frozen drop-in heroes |
 - 2026-12-10 11:22 | mob-shields | shipped | c437c0d | +9 RJ asks (rename, real-ragdoll, accounts, player-levels, requirements-list, 4 helper agents) |
+- 2026-12-10 11:30 | rename (RJ) + card-number fix | shipped | d0b7f8b d3e505b | found by menu_flow (flaky victory-card number, pre-existing) |
