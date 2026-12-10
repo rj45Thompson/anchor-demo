@@ -272,6 +272,9 @@ export function createView(canvas){
   // Volt: "Dark Hooded Assassin Figure" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09 (glowing cyan daggers are part of the model)
   Volt:{file:'heroes/volt.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'mage_soell_cast',cast:'mage_soell_cast',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}},
+  // Kage: "Female Assassin in Dark Armor" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
+  Kage:{file:'heroes/kage.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Thrust_Slash',punch:'Thrust_Slash',shoot:'Female_Throwing_Stance_Charge',cast:'Female_Throwing_Stance_Charge',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}},
   // Valor: "Paladin Male" by hollowthicket227 on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Valor:{file:'heroes/valor.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
