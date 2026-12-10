@@ -6,7 +6,9 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] own-hero-read - Your own hero is always easy to find: a coloured ground ring + a thin rim light on the local player(s) only - in a 5-hero fight with blood and effects you lose yourself (seen in every check.py frame) - a 5-hero Extra-blood frame where each local hero is found at a glance
+- [ ] plat-occlude - Heroes walking under a platform vanish behind its front face (seen this tick: the Vharaxis middle platform hid two heroes): fade the slab to see-through while a hero is under or behind it - you must never lose a hero behind scenery - a frame with a hero under a platform shows the hero
+- [ ] giant-shape - A huge flat yellow-green figure covered the heroes in one 5-hero Vharaxis frame (before shot, 10:30 tick): find which effect or super draws it that big and cap it - a screen-filling sprite hides the fight - the same moment shows a normal-size effect
+- [ ] banner-plate - Attack banners' second line (e.g. DEVOUR "it drains you to heal...") is hard to read on bright red and white skies (seen this tick): a soft dark plate behind banner text - the counter hint is the most useful text in the fight - frames on the Vharaxis and Seraph skies
 - [ ] blood-read - Blood drops in the air read as big round red balloons (seen in this tick's platform frames, Vharaxis and Colossus): stretch each drop along its velocity, smaller in flight, splat on landing - gore should read as spray, not confetti - a frame where airborne blood is streaks
 - [ ] hud-cards - The top-left hero bars are tiny at 1280x640 (seen in every frame this tick): hero cards with portrait, HP, mana and level, bigger for local players - you cannot read your own health mid-fight - frame at 1280x640 and phone size
 - [ ] rumble - Gamepad rumble on heavy hits and when your own hero is hurt (Gamepad API vibrationActuator), strength from the same hold values as hit-stop - pad players feel the hits - a pad test logs the pulses; no pad = nothing
@@ -54,6 +56,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] own-hero-read - a ring on the floor under each local hero: dark outline, hero colour, white line; follows platforms - 3304a06
 - [x] hit-stop - heavy impacts hold the view for the sim's own hold time, one per 0.6 s at most; sim never pauses - 5bafac9
 - [x] reconcile-old - the old overnight list (backlog.json) reconciled: 27 built, 25 carried here - 5bafac9
 - [x] title-intro-story - the title intro tells the story in five captions with the hero crew landing and the Colossus rising; WATCH INTRO button - e280361
@@ -63,3 +66,4 @@ DOING: (none)
 ## TICK LOG
 - 2026-12-10 | loop created | list seeded with 27 ideas |
 - 2026-12-10 10:55 | reconcile-old + hit-stop | shipped | 5bafac9 | +4 ideas (blood-read, hud-cards, rumble, cpu-plats) |
+- 2026-12-10 10:50 | own-hero-read | shipped | 3304a06 | +3 ideas (plat-occlude, giant-shape, banner-plate) |
