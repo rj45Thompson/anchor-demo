@@ -12,6 +12,9 @@
 //   win      Choose Next Boss (the boss carousel, where the shop panel lives), Change Hero, Main Menu.
 //   complete run summary + the unlocks, New Run or Main Menu (which is the title).
 import {toSelect, pickBoss, BOSSES, ROSTER} from './sim.js';
+import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
+import {music, STAGES} from './music.js';
+import {createSoundTest} from './soundtest.js';
 
 const $ = (s) => document.querySelector(s);
 const SET_KEY = 'sbf_settings';
@@ -72,13 +75,17 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     showCard('#pausemenu'); app.menuOpen = true; return true;
   }
   function closePause() {
+    soundTest.show(false);
     hideCard('#pausemenu'); hideCard('#settings'); app.menuOpen = false; document.body.classList.remove('incard');
     if (app.role === 'local') app.paused = false;
   }
   const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { hideCard('#settings'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
   $('#pmSet').onclick = () => { hideCard('#pausemenu'); buildSettings(); showCard('#settings'); };
-  $('#stBack').onclick = () => { hideCard('#settings'); showCard('#pausemenu'); };
+  // h-sound sound-test-page: Settings > Sound test lists and plays every sound; opening the game with ?soundtest shows it with no fight behind it
+  const soundTest = createSoundTest({root: $('#stTest'), btn: $('#stTestBtn'), now: view.audio, sfx, BANK, classOf, CLASSES, music, STAGES});
+  const standalone = () => app.role === 'menu' && !inFight();
+  $('#stBack').onclick = () => { soundTest.show(false); hideCard('#settings'); if (standalone()) document.body.classList.remove('incard'); else showCard('#pausemenu'); };
   $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
   $('#pmHero').onclick = () => { hideCard('#pausemenu'); app.menuOpen = false; app.pickFrom = 'pause'; changeHero(); };
   $('#pmRestart').onclick = () => {
@@ -197,5 +204,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); for (const k in s.pc) s.pc[k] = 0; });
     app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
   }
-  return {togglePause, openPause, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
+  // (after main.js's own start-up has put the title up, which resets the menus)
+  if (/[?&]soundtest(&|$)/.test(location.search)) setTimeout(() => { buildSettings(); showCard('#settings'); soundTest.show(true); }, 300);
+  return {soundTest, togglePause, openPause, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
 }

@@ -14,6 +14,6 @@ for(const r of ROSTER){const v=VOICE[r.n];if(!v){ok(false,r.n+' has no voice');c
  ok(v.p>=.8&&v.p<=1.35,r.n+': pitch '+v.p+' out of range')}
 for(const n in VOICE)ok(ROSTER.some(r=>r.n===n),'voice for unknown hero '+n);
 // both genders can attack, be hurt and go down; every key that exists is either a file set or plays from one that does
-for(const g of ['m','f'])for(const k of ['attack','hurt','down','super'])ok(BANK[voiceKey(g,k)],'no sound for '+voiceKey(g,k));
+for(const g of ['m','f'])for(const k of ['attack','hurt','down','super','jump','land'])ok(BANK[voiceKey(g,k)],'no sound for '+voiceKey(g,k));
 for(const g of ['m','f'])for(const k in VOICE_KIND){const b=BANK[voiceKey(g,k)];if(b&&b.from)ok(BANK[b.from]&&BANK[b.from].n>0,voiceKey(g,k)+' plays from '+b.from+' which has no files')}
-if(!fails)console.log('PASS voices: 22 heroes voiced, genders match story.json, both genders attack/hurt/down/super');
+if(!fails)console.log('PASS voices: 22 heroes voiced, genders match story.json, both genders attack/hurt/down/super/jump/land');

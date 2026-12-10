@@ -12,6 +12,9 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {sfx,BANK} from './sfx.js';
 import {VOICE,voiceKey} from './voices.js';   // voices-mf
+import {music} from './music.js';   // h-sound: the music bed per stage
+import {createRumble} from './rumble.js';   // h-sound: gamepad rumble
+import {createSoundtrack} from './soundtrack.js';   // h-sound: music intensity, jump/land efforts, rumble from the frame state
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
@@ -227,6 +230,8 @@ export function createView(canvas){
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
  const AC=()=>sfx.ctx();
+ const rumble=createRumble({reduce:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
+ const snd=createSoundtrack({sfx,music,rumble,VOICE,ROSTER,voiceKey,BANK,pausedEl:()=>!!document.querySelector('#pausemenu:not([hidden]),#settings:not([hidden])')});
  const sndLast={};
 
  /* camera effects */
@@ -790,7 +795,7 @@ export function createView(canvas){
  function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
   for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
  function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
- function play(ev){gore.play(ev);cin.event(ev);proj.event(ev);const [k,...a]=ev;
+ function play(ev){gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -829,6 +834,7 @@ export function createView(canvas){
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   mineNow=myIds;saws.frame(S,dt,myIds);   // chainsaw upgrade
+  snd.frame(S,myIds);   // h-sound: music bed, jump/land efforts, pad rumble
   drawMobs(S.mb,dt);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
@@ -893,4 +899,4 @@ export function createView(canvas){
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}
+ return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}

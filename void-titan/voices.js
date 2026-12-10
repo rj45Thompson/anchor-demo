@@ -8,5 +8,5 @@ export const VOICE={
  Zen:{g:'m',p:.97},Thorn:{g:'m',p:.94},Tempo:{g:'m',p:.96},Star:{g:'m',p:1.06},Kage:{g:'f',p:.95},Valor:{g:'m',p:.95},
  Brew:{g:'m',p:1.04},Rage:{g:'m',p:.88},Doodle:{g:'m',p:1.3},Sketch:{g:'m',p:1.22}};
 // what each voice can say: the sim's fx 'vo' kinds -> a sfx.js BANK key per gender (a kind a gender has no recording for stays silent)
-export const VOICE_KIND={attack:1,super:1,hurt:1,down:1,win:1};
+export const VOICE_KIND={attack:1,super:1,hurt:1,down:1,win:1,jump:1,land:1};   // jump and land are not sim events: soundtrack.js plays them from the hero's state (voice-jump)
 export const voiceKey=(g,kind)=>'vo_'+g+'_'+kind;

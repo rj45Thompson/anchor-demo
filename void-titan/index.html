@@ -211,6 +211,8 @@ body:not(.desk) .card.lobby kbd{display:none}
 .mnote{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.5}.mnote kbd{font:700 11px var(--body);border:1px solid #4b3a8a;border-radius:4px;padding:1px 5px;background:#1a1033;color:#fff}
 .setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;text-align:left;font:700 14px var(--disp)}
 .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.seg button{min-height:40px!important;padding:6px 12px!important;font-size:12px!important;border-radius:9px!important}
+#stTest{max-height:42vh;overflow:auto;text-align:left;margin:2px 0 8px;padding:6px 8px;border:1px solid #4b3a8a;border-radius:10px;background:#0b0620}#stTest h4{margin:8px 0 4px;font:700 11px var(--disp);letter-spacing:.08em;color:var(--mut)}#stTest .stnow{font:600 12px var(--body);color:#e9d5ff;min-height:16px}
+#stTest .stb{display:flex;flex-wrap:wrap;gap:4px}#stTest .stb button{all:unset;display:inline-block;cursor:pointer;font:600 11px var(--body);padding:3px 7px;border:1px solid #4b3a8a;border-radius:6px;background:#1a1033;color:#fff}#stTest .stb button:hover,#stTest .stb button.kf{background:#5b21b6;border-color:#e9d5ff}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
 #pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
@@ -331,6 +333,8 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
   <div class="setrow"><span>Blood</span><div class="seg" id="stBlood"></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
+  <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
+  <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>
   <div class="mlist"><button class="go" id="stBack" data-back>BACK</button></div></div></div>
 <div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p></div></div>
