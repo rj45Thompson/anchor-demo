@@ -131,9 +131,9 @@ export const ROSTER = [
    h = height in world units (the void hides the lower half), hp = HP multiplier, spd = attack speed,
    atk = the attacks it knows (basic ones plus its two signature attacks, UC-SBF8), sups = its super moves
    (used from phase 2), laser = laser colour.                                                        */
-const ALL=['sweep','volley','shock','starfall'];
+const ALL=['sweep','volley','shock','starfall','brood'];
 export const BOSSES=[
- {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
+ {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
  {id:'knight',n:'Celestial Knight',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
  {id:'seraph',n:'Gilded Seraph',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
  {id:'sovereign',n:'Void Sovereign',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
@@ -160,10 +160,10 @@ function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp)
  stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0,wall:0,chain:null,opt:{}}}
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
- S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
+ S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
  S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
  fx(S,'w',def.n.toUpperCase(),def.mega?'THE MEGA BOSS RISES':'rises from the void');fx(S,'s','roar');return true}
-export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.timers=[];
+export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
 export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
@@ -318,6 +318,40 @@ const AB={
 /* ---------------- boss attacks ---------------- */
 function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;const dx=tx-H.x,dy=ty-H.y,dz=-H.z,L=Math.hypot(dx,dy,dz);
  S.projs.push({k:'bolt',team:'boss',x:H.x,y:H.y,z:H.z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:S.boss.col||'#ff4fa8',s:1});fx(S,'s','bolt')}
+/* ---------------- minions (AAA backlog minions; RJ 12-10: "minions that fire out ... he'll block heavy attacks ... focus on team work") ----------------
+   The boss's Brood attack spits a wave onto the walkway (a genre mechanic of side-scrolling brawlers; our own design). Grunts chase the nearest
+   hero and claw after a short wind-up (jump or step back). Shield-bearers hold a guard in front of the boss: while a guarding shield-bearer stands
+   within GUARD_R of a hero, that hero's HEAVY on the boss is BLOCKED. Light and medium hits break a guard (a light takes 1, a medium 2 of its 3);
+   a broken guard leaves it stunned for 3 s, then the guard comes back. A heavy into a raised guard is blocked too. So the team splits:
+   quick hits clear guards while heavies wait for the boss. Ranged basics aim at the nearest minion. */
+export const MOB={grunt:{hp:60,spd:3.2,dmg:8,cd:1.3,reach:1.1,wind:.38},shield:{hp:110,spd:2.2,dmg:6,cd:1.8,reach:1.2,wind:.45,guard:3}},GUARD_R=4;
+function spawnMobs(S,grunts,shields){const b=S.boss;S.mobs=S.mobs||[];
+ for(let i=0;i<grunts+shields;i++){const k=i<shields?'shield':'grunt',d=MOB[k];
+  S.mobs.push({id:S.mobN=(S.mobN||0)+1,k,x:r2((Math.random()*2-1)*7),y:7+Math.random()*2,vy:0,vx:0,face:1,hp:d.hp,max:d.hp,cd:.8+Math.random()*.6,wind:0,hurt:0,stun:0,guard:d.guard||0})}
+ fx(S,'s','roar')}
+const guarding=m=>m.k==='shield'&&m.guard>0&&!(m.stun>0);
+export const guardedFor=(S,h)=>(S.mobs||[]).some(m=>guarding(m)&&Math.abs(m.x-h.x)<GUARD_R);
+// the minion a hero's swing touches: in front, within reach, on the walkway level
+function mobInSwing(S,h){let best=null;for(const m of S.mobs||[]){const dx=(m.x-h.x)*(h.face||1);if(dx>-.3&&dx<1.6&&Math.abs(m.y-h.y)<1.4&&(!best||dx<(best.x-h.x)*(h.face||1)))best=m}return best}
+function hurtMob(S,h,m,d,w){
+ if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');return}
+  m.guard-=w===1?2:1;m.hurt=.15;fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
+  if(m.guard<=0){m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo')}return}
+ m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
+ if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h)credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5)}}
+function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
+ for(const m of S.mobs){const d=MOB[m.k];m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
+  if(m.y>0||m.vy){m.vy-=GRAV*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
+  m.x+=m.vx*dt;m.vx*=.85;m.x=Math.max(-ARENA,Math.min(ARENA,m.x));
+  if(m.stun>0){m.stun-=dt;if(m.stun<=0){m.guard=d.guard;fx(S,'tx','GUARD UP',m.x,2.2,0,'#93c5fd',15)}continue}
+  if(m.y>0)continue;
+  const t=alive(S).sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x))[0];if(!t)continue;
+  // a grunt chases; a shield-bearer holds a post between the heroes and the boss (|x| < 5), facing the nearest hero
+  const goal=m.k==='shield'?Math.max(-5,Math.min(5,t.x*.55)):t.x-Math.sign(t.x-m.x||1)*.8;m.face=Math.sign(t.x-m.x)||m.face;
+  if(m.wind>0){m.wind-=dt;if(m.wind<=0){if(Math.abs(t.x-m.x)<d.reach+.3&&t.y<1.4)hitHero(S,t,d.dmg,m.face);m.cd=d.cd}continue}
+  if(Math.abs(goal-m.x)>.25)m.x+=Math.sign(goal-m.x)*d.spd*dt;
+  if(m.cd<=0&&Math.abs(t.x-m.x)<d.reach&&t.y<1.4){m.wind=d.wind;fx(S,'s','charge')}}}
+
 const ATTACKS={
  sweep:{w:3,run(S,b,dt){const tele=1.0/b.spd,dur=1.5/b.spd;
   if(b.st===0){const t=pick(targetable(S));b.dir=t?(t.x>0?-1:1):(Math.random()<.5?1:-1);fx(S,'s','beam_charge');b.leanT=-.06}
@@ -326,6 +360,10 @@ const ATTACKS={
   else if(b.st<tele+dur){if(!b.fired){b.fired=1;fx(S,'s','beam');fx(S,'k',.3,0)}b.tele=null;const u=(b.st-tele)/dur,x=x0+b.dir*u*(ARENA+1)*2;b.beam=['sweep',x,.45];b.eye=1;
    if(Math.random()<.5)fx(S,'b',x,.1,0,'#ff2d75',3,6,.35);S.heroes.forEach(h=>{if(Math.abs(h.x-x)<.75&&h.y<1.3)hitHero(S,h,18,Math.sign(h.x-x)||1)})}
   else{b.beam=null;b.tele=null;b.eye=0;return true}}},
+ // minions: Brood spits a wave (grunts + shield-bearers); skipped while a wave is still standing
+ brood:{w:2,run(S,b,dt){if(b.st===0){if((S.mobs||[]).length>=2)return true;b.leanT=-.1;fx(S,'w','BROOD','shield-bearers block heavies: break their guard with light hits')}
+  if(b.st>.8&&!b.fired){b.fired=1;const n=S.heroes.length;spawnMobs(S,Math.min(4,1+n),n>=3||b.phase>1?2:1)}
+  return b.st>1.6}},
  volley:{w:3,run(S,b,dt){const n=(b.phase>1?6:4)+S.heroes.length-1,gap=.3/b.spd;
   if(b.st===0){b.k=0;b.leanT=.04;fx(S,'s','charge')}b.eye=.6+.4*Math.sin(S.t*30);
   if(b.st>.6/b.spd+b.k*gap&&b.k<n){const t=pick(targetable(S));if(t)bossShot(S,t);b.k++}
@@ -593,7 +631,10 @@ const STYLE=r=>r.heavy?[{dur:.36,a0:.12,a1:.22,dmg:22},{dur:.38,a0:.12,a1:.24,dm
 const WEIGHT=[[.8,.75,.85,1],[1.1,1,1,1.4],[1.15,1.1,1.1,1.25]],KICK=[[.25,.03],[.45,.06],[.9,.1]];
 export function attackData(r,w,alt){const row=STYLE(r)[w===0?(alt?1:0):w===1?1:2],m=WEIGHT[w];return {dur:row.dur*m[0],a0:row.a0*m[1],a1:row.a1*m[2],dmg:Math.round(row.dmg*m[3]),multi:row.multi}}
 function attack(S,h,w){const r=ROSTER[h.ch];
- if(!r.melee){const dmg=[13,19,34][w];h.act={k:'shoot',w,t:0,dur:[.2,.3,.5][w]};const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
+ if(!r.melee){const dmg=[13,19,34][w];h.act={k:'shoot',w,t:0,dur:[.2,.3,.5][w]};
+  const MT=(S.mobs||[]).filter(m=>m.y<=0&&Math.abs(m.x-h.x)<9).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
+  if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);hurtMob(S,h,MT,dmg,w);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
+  const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
   shoot(S,h,dmg,{el:r.el,st,big:w===2,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
@@ -602,7 +643,7 @@ export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&
  S.elapsed+=dt;
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{});
- CUR=null;updBoss(S,dt);updProjs(S,dt);updZones(S,dt);CUR=null;updSums(S,dt);CUR=null;
+ CUR=null;updBoss(S,dt);updMobs(S,dt);updProjs(S,dt);updZones(S,dt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
 function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
@@ -626,7 +667,9 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));
    if(idx>=0&&a.hit<=idx){a.hit=idx+1;
     const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
-    if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
+    const MB=G?null:mobInSwing(S,h);if(MB){a.con=1;hurtMob(S,h,MB,d.dmg,a.w??0)}   // minions: the swing hits the minion in front first
+    else if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
+    else if(Math.abs(h.x)<BOSS_REACH&&a.w===2&&guardedFor(S,h)){a.con=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
     else if(Math.abs(h.x)<BOSS_REACH){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
      hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
@@ -721,14 +764,21 @@ export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={}
   if(bad.length&&(inBad(goal)||inBad(h.x)))for(let d=0;d<=2*ARENA;d+=.5){const c=[goal-d,goal+d].find(x=>Math.abs(x)<=ARENA&&!inBad(x));if(c!=null){goal=c;break}}}
  const G=grabHand(S);   // UC-SBF13: a friend is in the boss's hand - melee get under it, everyone hits it
  if(G)goal=r.melee?G.x+(h.x<G.x?-1:1)*1.1:h.x;
+ // minions: a CPU fights a minion within 3; the first living CPU is the hunter and goes for shield-bearers (then anything) wherever they are,
+ // so the rest keep the boss busy - the team split the guards were built for. A grunt winding up next to it is jumped.
+ const mobs=(S.mobs||[]).filter(m=>m.y<=0);let mobT=null;
+ if(mobs.length&&!G){const hunter=S.heroes.find(o=>o.cpu&&!o.down)===h,near=mobs.filter(m=>Math.abs(m.x-h.x)<3);
+  const pool=near.length?near:hunter?(mobs.filter(m=>m.k==='shield').length?mobs.filter(m=>m.k==='shield'):mobs):[];
+  mobT=pool.sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0]||null;if(mobT&&r.melee)goal=mobT.x-Math.sign(mobT.x-h.x||1)*.9}
  if(goal-h.x>.4)I.r=1;else if(goal-h.x<-.4)I.l=1;
 let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.state==='sweep'&&b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
  if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
+ if(mobs.some(m=>m.wind>0&&Math.abs(m.x-h.x)<1.5))danger=true;   // minions: a grunt's wind-up is jumped
  if(danger&&h.ground)A.pc.u++;
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
-   const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(open?Math.random()<.5:Math.random()<.12)A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
+   const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(!mobT&&!guardedFor(S,h)&&(open?Math.random()<.5:Math.random()<.12))A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}
 
@@ -743,7 +793,8 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
    o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
-  m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner])}}
+  m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
+  mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?1:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions
 
 /* ---------------- UC-SBF16: levels, mana, talents, gold, the shop and buyback ----------------
    Everything is sim state, so the room server runs it and the snapshot carries it. The numbers live in moba.js.

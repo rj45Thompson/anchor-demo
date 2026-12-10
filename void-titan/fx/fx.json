@@ -33773,6 +33773,10 @@
    "down": "<el>.big"
   },
   "attacks": {
+   "brood": [
+    "dark.big",
+    "phys.hit"
+   ],
    "sweep": [
     "laser.red",
     "boss.hit"

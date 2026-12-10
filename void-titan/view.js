@@ -18,7 +18,7 @@ import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {createGore,prepareWound,meshHeight} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS,MOB} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -598,6 +598,21 @@ export function createView(canvas){
   if(act==='run')o.cur.timeScale=Math.max(.6,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
+ /* minions (AAA backlog): the boss's brood, drawn with the stick rig in a dark void ink, a step behind the heroes. A shield-bearer carries a round
+    shield: raised and pale while it guards, dropped and tilted while its guard is broken. A wind-up is the stick rig's heavy swing pose. */
+ const DOODLE=ROSTER.findIndex(r=>r.n==='Doodle'),mobObjs=new Map(),MOB_Z=-.45;
+ const MOB_LOOK={grunt:{...ROSTER[DOODLE],col:'#2b1645',w:'fists'},shield:{...ROSTER[DOODLE],col:'#1d2b4f',w:'fists'}};
+ const mobShieldMat=new THREE.MeshStandardMaterial({color:0x9fb4d8,metalness:.7,roughness:.35});
+ function drawMobs(list,dt){const seen=new Set();
+  for(const [id,k,x,y,face,hp,guard,wind,hurt,stun] of list||[]){seen.add(id);let o=mobObjs.get(id);
+   if(!o){const K=makeStick(MOB_LOOK[k]);scene.add(K.g);let sh=null;if(k==='shield'){sh=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.08,24),mobShieldMat);sh.castShadow=true;scene.add(sh)}
+    o={K,sh,t:0,ph:0,x,h:{ch:DOODLE,ground:true,vx:0,face,hurtT:0,act:null}};mobObjs.set(id,o)}
+   o.t+=dt;const px=o.x;o.x+=(x-o.x)*Math.min(1,dt*20);const vx=(o.x-px)/Math.max(dt,1e-3);o.ph+=dt*(2+Math.abs(vx)*1.75);const W=MOB[k].wind;
+   Object.assign(o.h,{vx,face,hurtT:hurt,ground:y<=0,act:wind>0?{k:'atk',v:2,t:W-wind,dur:W}:null});
+   const P=stickPose(o.h,o);drawStick(o.K,stickPoints(P,o.x,y,MOB_Z,face,0),face,P.wp);
+   o.K.mat.emissive.setScalar(hurt>0?.6:0);o.K.mat.color.set(MOB_LOOK[k].col).multiplyScalar(.6+.4*hp);
+   if(o.sh){o.sh.position.set(o.x+face*.42,y+(guard?1.15:.55),MOB_Z+.1);o.sh.rotation.set(0,0,guard?Math.PI/2:Math.PI/2+face*.9);o.sh.material=mobShieldMat}}
+  for(const [id,o] of mobObjs)if(!seen.has(id)){scene.remove(o.K.g);if(o.sh)scene.remove(o.sh);mobObjs.delete(id)}}
  let asClient=false;
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
@@ -774,6 +789,7 @@ export function createView(canvas){
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
+  drawMobs(S.mb,dt);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   const br=Math.sin(clock*1.3);
@@ -829,7 +845,7 @@ export function createView(canvas){
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
-  setHook(f){hook=f;if(!f)return;dropCrew();showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
+  setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}
