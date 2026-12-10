@@ -33552,7 +33552,7 @@
     {
      "t": 0,
      "m": "burst",
-     "fx": "blink",
+     "fx": "shock.cast",
      "at": "hero"
     },
     {
@@ -33569,7 +33569,7 @@
     {
      "t": 0.1,
      "m": "burst",
-     "fx": "blink",
+     "fx": "shock.cast",
      "at": "front",
      "k": 5
     }
@@ -33712,7 +33712,7 @@
     {
      "t": 0,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dark.cast",
      "at": "hero",
      "s": 1.2
     },
@@ -34385,7 +34385,7 @@
     {
      "t": 0,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dust",
      "at": "tip",
      "s": 0.6
     }
@@ -34394,7 +34394,7 @@
     {
      "t": 0,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dust",
      "at": "hero",
      "s": 1.5
     },
@@ -34414,7 +34414,7 @@
     {
      "t": 0,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dust",
      "at": "hero",
      "s": 1.2,
      "phase": "windup"
@@ -34422,7 +34422,7 @@
     {
      "t": 0.2,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dust",
      "at": "clones",
      "phase": "payoff"
     },
@@ -34439,7 +34439,7 @@
     {
      "t": 4,
      "m": "burst",
-     "fx": "blink",
+     "fx": "dust",
      "at": "clones",
      "phase": "afterglow"
     }
