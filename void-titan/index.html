@@ -45,7 +45,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #view{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
 .hud{position:fixed;inset:0;pointer-events:none}
 #bossbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(44vw,540px);text-align:center}
-#bossname{font:700 clamp(11px,1.6vw,16px) var(--disp);letter-spacing:.22em;text-transform:uppercase;color:#d9c8ff;text-shadow:0 0 12px #a855f7}
+#bossbar{padding:2px 14px 6px;border-radius:10px;background:radial-gradient(ellipse at center,#05030fcc 0,#05030f99 65%,#05030f00 100%)}   /* hud-contrast: a soft dark backing so the title reads on a white sky */
+#bossname{font:700 clamp(11px,1.6vw,16px) var(--disp);letter-spacing:.22em;text-transform:uppercase;color:#e9deff;text-shadow:0 0 6px #000,0 0 12px #a855f7,0 1px 2px #000}
 .bar{position:relative;height:clamp(8px,1.3vw,14px);background:#1a1033;border:1px solid #4b3a8a;border-radius:7px;overflow:hidden;margin-top:4px}
 .bar i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(90deg,#7c3aed,#c084fc,#38bdf8)}
 .bar b{position:absolute;inset:0;transform-origin:left;background:#fff;opacity:.55}
@@ -60,9 +61,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 @keyframes teamfull{to{filter:brightness(1.8)}}
 #teamGo{pointer-events:auto;font:800 11px var(--disp);padding:3px 9px;border-radius:8px;border:1px solid #67e8f9;background:#0e7490e6;color:#fff;cursor:pointer;animation:teamfull .6s ease-in-out infinite alternate}
 #effects span{font:700 10px var(--body);padding:2px 6px;border-radius:9px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.04em}
-#party{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(19vw,180px);display:grid;gap:4px}
-.pf{font:700 10px var(--disp);letter-spacing:.04em}.pf .nm{display:flex;justify-content:space-between}.pf .bar{height:6px;margin-top:2px}
-.pf.me .nm span:first-child{text-decoration:underline}.pf.down{opacity:.5}
+#party{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(24vw,250px);display:grid;gap:3px}
+/* hero cards (hud-cards): a dark card each with a portrait disc, name + level, HP number, HP and mana bars; the local player's card is the big one */
+.pf{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:center;padding:3px 6px;border-radius:7px;background:linear-gradient(90deg,#07050ccc,#07050c99);border:1px solid #ffffff1a;font:700 11px var(--disp);letter-spacing:.03em;text-shadow:0 1px 2px #000}
+.pf .pt{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:#120d24;border:2px solid var(--c,#fff)}
+.pf .nm{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}.pf .nm small{margin-left:4px;color:#ffe08a}.pf .hpn{font-variant-numeric:tabular-nums}
+.pf .bars{display:grid;gap:2px}.pf .bar{height:6px;margin-top:0}
+.pf.cpuc{opacity:.8}
+.pf.me{padding:5px 8px;font-size:14px;border-color:#ffffff55;background:linear-gradient(90deg,#07050cee,#07050cbb)}.pf.me .pt{width:38px;height:38px;font-size:22px}.pf.me .bar{height:10px}
+.pf.down{opacity:.5}
+@media (max-height:470px){#party{width:min(26vw,210px)}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}}
 /* the lobby hub: a see-through card, panels at the edges */
 .card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
 .card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
@@ -90,11 +98,11 @@ body:not(.desk) .card.lobby kbd{display:none}
 #room .code{padding:5px 9px;border-radius:8px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.12em}
 #room button,#pause{font:700 11px var(--disp);padding:6px 10px;border-radius:8px;border:1px solid #6d5bd0;background:#2a1a5ccc;color:#fff;cursor:pointer}
 #pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));pointer-events:auto}
-.tag{position:fixed;left:0;top:0;font:700 11px var(--disp);letter-spacing:.04em;text-shadow:0 0 4px #000;pointer-events:none;white-space:nowrap}
-.tag.me::after{content:" ▼";color:#fff}
+.tag{position:fixed;left:0;top:0;font:700 10px var(--disp);letter-spacing:.03em;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;pointer-events:none;white-space:nowrap}
+.tag.me::after{content:" ▼";color:#fff}.tag.me{font-size:12px}.tag.cpu{opacity:.72;font-size:9px}   /* tags-clutter: yours is the biggest, CPU heroes fade */
 .dmg{position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
-#warn{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(16px,3.2vw,34px) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff2d55,0 0 30px #ff2d55;opacity:0;transition:opacity .2s;text-align:center;white-space:nowrap;pointer-events:none}
-#warn small{display:block;font:500 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#ffd5dd;text-shadow:0 0 6px #000}
+#warn{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(16px,3.2vw,34px) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff2d55,0 0 30px #ff2d55,0 2px 3px #000;opacity:0;transition:opacity .2s;text-align:center;white-space:nowrap;padding:.15em 1.6em .3em;background:radial-gradient(ellipse at center,#000d 0,#000a 55%,#0000 100%);pointer-events:none}
+#warn small{display:block;font:600 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#fff0f3;text-shadow:0 0 4px #000,0 1px 3px #000}
 /* controls */
 .ctl{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));display:grid;gap:7px;pointer-events:auto}
 .ctl.L{left:max(8px,env(safe-area-inset-left))}.ctl.R{right:max(8px,env(safe-area-inset-right))}

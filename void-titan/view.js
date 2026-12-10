@@ -663,6 +663,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    if(d.t>4){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g);deadMobs.splice(i,1)}}
   if(!list||!list.length&&!dt){for(const d of deadMobs){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g)}deadMobs.length=0}}
  let asClient=false;
+ // tags-clutter: tags sorted left to right; a tag whose box meets an earlier one steps up by one line until clear (a CPU tag steps, a local player's never does)
+ function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
+  const placed=[];for(const o of L){const w=o.tag.textContent.length*(innerHeight<500?5.2:6)+8,hh=innerHeight<500?11:14;let y=o.ty;
+   for(let n=0;n<8;n++){const hit=placed.find(p=>Math.abs(p.x-o.tx)<(p.w+w)/2&&Math.abs(p.y-y)<hh);if(!hit)break;y=hit.y-hh}
+   placed.push({x:o.tx,y,w});o.tag.style.transform=`translate(${o.tx}px,${y}px) translate(-50%,-50%)`}}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
@@ -709,7 +714,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.3+o.y,z);o.bubble.scale.setScalar(1+.04*Math.sin(clock*12));o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
-  const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tag.style.transform=`translate(${(tp.x+1)/2*innerWidth}px,${(1-tp.y)/2*innerHeight}px) translate(-50%,-50%)`;o.tag.classList.toggle('me',!!mine)}
+  const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine)}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
@@ -848,6 +853,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  placeTags()   // tags-clutter: after every hero has its screen spot, no two name tags overlap
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   mineNow=myIds;saws.frame(S,dt,myIds);   // chainsaw upgrade
   drawMobs(S.mb,dt);
