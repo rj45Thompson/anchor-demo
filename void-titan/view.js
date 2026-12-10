@@ -75,11 +75,11 @@ export function createView(canvas){
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
- const platTops=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
+ const platTops=[],platSlabs=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
  function buildPlats(list){const g=new THREE.Group();g.visible=false;scene.add(g);
   for(const [x0,x1,y] of list){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
-   const side=deck.material[0],T=.5;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,platFace,side]);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
+   const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);platSlabs.push({g,x0,x1,y,mats:[side,face,top],a:1});
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
    const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),glowMat('#c084fc'));edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
    for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),glowMat('#c084fc'));e.position.set(ex,y+.02,0);g.add(e)}
@@ -87,6 +87,9 @@ export function createView(canvas){
  for(const id in PLATS)platSets[id]=buildPlats(PLATS[id]);
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
+ // a slab turns see-through (down to .22) while a hero stands under it, so a hero is never lost behind scenery; it eases back when the hero walks out
+ function fadePlats(S,dt){for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
+  p.a+=((under?.22:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}}}
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),glowMat('#38bdf8'));ptop.position.set(0,.47,D_BACK);scene.add(ptop);
  for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
@@ -192,8 +195,24 @@ export function createView(canvas){
  function burst(x,y,z,col,n,sp=8,life=.6,size=1,grav=-6,tag){const M=fx.doc&&fx.doc.map;if(!M)return;
   if(tag){const id=/\.(hit|big|cast|proj)$/.test(tag)?tag:M.tags[tag];if(!id)throw new Error('no fx for burst tag '+tag);
    const now=performance.now();if(!/\.big$/.test(tag)&&now-(burstLast[tag]||0)<80)return;burstLast[tag]=now;   // fx_map.json "throttle"
-   const big=/\.big$/.test(tag),onBoss=z<-1||y>6,K=M.scale;fx.spawn(id,x,y,z,{scale:big?(onBoss?K.bossBig:K.heroBig):onBoss?K.boss:K.hero});return}
+   const big=/\.big$/.test(tag),onBoss=z<-1||y>6,K=M.scale;const sc=big?(onBoss?K.bossBig:K.heroBig):onBoss?K.boss:K.hero;fx.spawn(id,x,y,z,{scale:sc});if(/\.(hit|big)$/.test(id)&&!/^(hurt|heal|block|crit|revive)/.test(id))hitSpark(x,y,z,col,n,id);for(const [also,mul] of (M.hitAlso&&M.hitAlso[id])||[])fx.spawn(also,x,y,z,{scale:sc*mul});return}
   if(n<=0)return;const onBoss=z<-1||y>6;fx.spawn('spark',x,y,z,{tint:col,scale:(onBoss?M.scale.boss:M.scale.hero)*Math.min(1.4,.6+n/30),density:Math.min(1,n/12)})}
+ // our own crisp hit sparks (spark-shapes): a sharp starburst (4 / 6 / 8 points for light / medium / heavy) with a white core and speed lines between the points,
+ // flat colour (no glow), drawn over everything for ~0.1 s (5 frames at 50 fps) so the hit reads as a shape; the pack bursts stay for the soft part of the hit
+ const sparkGeo=[4,6,8].map(N=>{const star=[],lines=[],tri=(o,ax,ay,bx,by,cx,cy)=>o.push(ax,ay,0,bx,by,0,cx,cy,0),P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+  for(let i=0;i<2*N;i++){const a0=i/(2*N)*6.2832,a1=(i+1)/(2*N)*6.2832,r0=i%2?.3:1,r1=i%2?1:.3;tri(star,0,0,...P(a0,r0),...P(a1,r1))}
+  for(let i=0;i<N;i++){const a=(i+.5)/N*6.2832,tip=1.25+(i%3)*.32;tri(lines,...P(a-.05,1.12),...P(a+.05,1.12),...P(a,tip+.5))}
+  const mk=arr=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));return g};return {star:mk(star),lines:mk(lines)}});
+ const sparkMat=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,forceSinglePass:true});
+ const sparkPool=[];for(let i=0;i<10;i++){const g=new THREE.Group(),om=sparkMat(0xffffff),cm=sparkMat(0xffffff),st=new THREE.Mesh(sparkGeo[0].star,om),ln=new THREE.Mesh(sparkGeo[0].lines,om),co=new THREE.Mesh(sparkGeo[0].star,cm);
+  st.renderOrder=ln.renderOrder=40;co.renderOrder=41;co.scale.setScalar(.42);g.add(st,ln,co);g.visible=false;g.frustumCulled=false;scene.add(g);sparkPool.push({g,st,ln,co,om,cm,age:9,life:.1,r:1,rot:0})}
+ const SPARK_R=[.9,1.3,1.8],sparkSeen=[];
+ function hitSpark(x,y,z,col,n,tag){const now=performance.now();for(let i=sparkSeen.length-1;i>=0;i--){const q=sparkSeen[i];if(now-q.t>40)sparkSeen.splice(i,1);else if(Math.hypot(q.x-x,q.y-y)<1.2)return}   // the white impact burst and the element burst of one hit make one spark
+  sparkSeen.push({t:now,x,y});const w=n>=22?2:n>=12?1:0,onBoss=z<-1||y>6,sp=sparkPool.find(q=>q.age>=q.life);if(!sp)return;
+  sp.age=0;sp.life=.1;sp.r=SPARK_R[w]*(/^ice\./.test(tag)?1.3:1)*(onBoss?1.8:1);sp.rot=Math.random()*6.28;sp.om.color.set(col||'#ffffff');sp.cm.color.set('#ffffff');
+  sp.st.geometry=sparkGeo[w].star;sp.co.geometry=sparkGeo[w].star;sp.ln.geometry=sparkGeo[w].lines;sp.g.position.set(x,y,Math.max(z,-.4)+.5);sp.g.visible=true}
+ function updSparks(dt){for(const sp of sparkPool){if(!sp.g.visible)continue;sp.age+=dt;const u=sp.age/sp.life;if(u>=1){sp.g.visible=false;sp.age=9;continue}
+  const k=u<.3?.55+.45*u/.3:u<.7?1+.15*(u-.3)/.4:1.15-.45*(u-.7)/.3;sp.g.quaternion.copy(camera.quaternion);sp.g.rotateZ(sp.rot);sp.g.scale.setScalar(sp.r*k);sp.om.opacity=sp.cm.opacity=u>.7?1-(u-.7)/.3:1}}
  function updParts(dt){let k=0;for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.05&&p.g<0){p.y=.05;p.vy*=-.3}}
   for(const p of parts){const f=p.l/p.L;_s.setScalar(p.size*(.4+f));_q.setFromEuler(_e.set(p.l*9,p.l*7,0));_m.compose(_v.set(p.x,p.y,p.z),_q,_s);pMesh.setMatrixAt(k,_m);_c.copy(p.c).multiplyScalar(2.2*f+.2);pMesh.setColorAt(k,_c);k++}
   pMesh.count=k;pMesh.instanceMatrix.needsUpdate=true;pMesh.instanceColor.needsUpdate=true;
@@ -735,7 +754,7 @@ export function createView(canvas){
     m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
   for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff';
    if(k==='turret'){const m=pooled('turret',()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.5,8),new THREE.MeshStandardMaterial({color:0x444455,metalness:.8})));const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.7,.14),new THREE.MeshBasicMaterial({color:hdr('#fb923c'),toneMapped:false}));b.position.y=.45;b.rotation.x=-.6;g.add(b);return g});m.position.set(x,.25,.5);m.visible=true}
-   if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:hdr('#a3e635',2),toneMapped:false});const tr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,4,8),mt);tr.position.y=2;g.add(tr);
+   if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:'#5f8a2b',roughness:.85});g.scale.setScalar(.5);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,4,8),mt);tr.position.y=2;g.add(tr);
      const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,0),mt);cr.position.y=4.6;g.add(cr);for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,2.2,6),mt);a.position.set(s*.9,3,0);a.rotation.z=s*.8;g.add(a)}return g});
     m.position.set(x,0,-1.2);m.rotation.z=Math.sin(S.t*5)*.12;m.visible=true}
    if(k==='clone'){const m=pooled('clone',()=>{const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:hdr('#f43f5e',1.2),toneMapped:false,transparent:true,opacity:.6});const b=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.6,6),mt);b.position.y=1.2;g.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mt);hd.position.y=2.25;g.add(hd);
@@ -765,7 +784,7 @@ export function createView(canvas){
    // zones and summons (map.zones / map.summons): their pack effect replays while they last
    for(const z of S.z){const [k,x,w,t,dur,col,el]=z,id=M.zones[k];if(!id)throw new Error('no fx for zone '+k);
     if(every('z'+k+x,k==='wall'?.22:.55,dt))fx.spawn(id.replace('<el>',el||'phys'),x+rs(w*.4),k==='wall'?.4+Math.random()*3.2:.12,0,{scale:M.scale.zone*(k==='wall'?.8:Math.max(1,Math.min(3,w/3)))})}
-   for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?4.6:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?1.6:.8)})}
+   for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
     if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8})}
@@ -823,7 +842,7 @@ export function createView(canvas){
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
@@ -862,7 +881,7 @@ export function createView(canvas){
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
   drawProjs(S,dt,client);gore.frame(S,dt);
-  updParts(dt);packFrame(S,dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
+  updParts(dt);updSparks(dt);packFrame(S,dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=dt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
   updText(dt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
@@ -877,7 +896,7 @@ export function createView(canvas){
   if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
   if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
-  cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);fx.update(dt);gatedRender()}
+  cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);updSparks(dt);fx.update(dt);gatedRender()}
  /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
  function showcaseHero(ch){const r=ROSTER[ch];
@@ -892,5 +911,5 @@ export function createView(canvas){
   bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
-  setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
+  setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}

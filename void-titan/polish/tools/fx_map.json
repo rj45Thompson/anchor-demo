@@ -2217,5 +2217,9 @@
     "ice.hit": 1.8,
     "ice.hit_why": "final pass 2026-12-10: Hovl 'Hit 26 blue crystal' draws its hit as crystal MESH particles, which are not ported (fx.json skipped), so what is left is a 0.15 s flash and a few sparks; its sparks and glow points play 1.8x so a Frost hit reads on the boss (the flash is already at the 2.5x size cap)"
  },
+ "hitAlso": {
+  "_about": "GAME choice (ice-basic): Hovl Hit 26 blue crystal is a 0.15 s flash and a few sparks once its crystal meshes are left out, so a Frost basic hit read as nothing next to the fire hit (a 0.4 s orange puff). A tagged burst named here also plays these effects at the same point, [effect, size as a multiple of the hit scale]; every effect named must exist (fx.test.mjs).",
+  "ice.hit": [["ice.cast", 2.2]]
+ },
  "throttle": "GAME choice: the same burst tag plays at most once per 0.08 s (a flurry of 24 hits reads as a stream, not a white wall over the hero)"
 }
