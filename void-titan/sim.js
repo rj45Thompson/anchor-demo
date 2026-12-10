@@ -140,6 +140,19 @@ export const BOSSES=[
  {id:'vharaxis',n:'Vharaxis the World Eater',stars:4,h:38,hp:1,spd:1.12,atk:[...ALL,'devour','meteors','grab'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, grabs, both super moves.'},
  {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
 export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
+// Platform-fighter stages (2026-12-10): soft platforms over the walkway, one layout per boss, [x0, x1, top y]. A hero jumps up through
+// them from below and lands when falling onto the top; Down drops through. One jump (apex 2.4) reaches 2.2, the double jump (about 4.2)
+// reaches the high ones. Floor shockwaves pass under them; the high lance, beams and anything aimed still reach a hero on one.
+export const PLATS={
+ champion:[[-7.2,-3.6,2.2],[3.6,7.2,2.2]],
+ knight:[[-9,-5.6,2.2],[-1.9,1.9,3.6],[5.6,9,2.2]],
+ seraph:[[-6.4,-2.4,2.6],[2.4,6.4,2.6]],
+ sovereign:[[-8.6,-5,2.4],[-1.4,1.4,3.8],[5,8.6,2.4]],
+ vharaxis:[[-3.4,3.4,2.4]],
+ colossus:[[-9.6,-6.2,2.2],[-4.2,-1,3.7],[1,4.2,3.7],[6.2,9.6,2.2]]};
+export const platsOf=id=>PLATS[id]||[];
+// the platform top a falling hero lands on between y0 (last step) and y1 (this step), or null; the walkway (0) is handled by the caller
+function landOn(S,x,y0,y1){let best=null;for(const p of platsOf(S.boss&&S.boss.id))if(x>=p[0]&&x<=p[1]&&p[2]<=y0+1e-4&&p[2]>=y1&&(best==null||p[2]>best))best=p[2];return best}
 export function newState(){return {t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
 const CBASE=6000, CPER=3000;
 function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
@@ -587,11 +600,11 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  h.histT+=dt;if(h.histT>=.5){h.histT=0;h.hist.push(h.hp);if(h.hist.length>6)h.hist.shift()}
  // presses: a counter that grows on every press, so a tap shorter than a frame is never lost
  const pc=I.pc||{},edge=k=>{const v=pc[k]||0,e=v>(h.pc[k]||0);h.pc[k]=v;return e};
- const eU=edge('u'),eA=edge('a'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
+ const eU=edge('u'),eD=edge('d'),eA=edge('a'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
- if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;
-  const helper=S.heroes.find(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground);
+ if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=GRAV*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
+  const helper=S.heroes.find(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1);
   if(helper){h.revive+=dt;if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,dt);return}
@@ -618,7 +631,11 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
- h.x+=h.vx*dt;h.y+=h.vy*dt;if(h.y<=0){if(!h.ground&&h.vy<-6){fx(S,'b',h.x,0,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=0;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
+ if(h.dropT>0)h.dropT-=dt;
+ if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2)}   // Down on a platform: fall through it
+ const y0=h.y;h.x+=h.vx*dt;h.y+=h.vy*dt;
+ const top=h.vy<=0&&!(h.dropT>0)?landOn(S,h.x,y0,h.y):null;
+ if(top!=null||h.y<=0){const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
  h.x=Math.max(-ARENA,Math.min(ARENA,h.x))}
 function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=head(S);
@@ -673,7 +690,7 @@ function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t
 // per fight state: hero ids restart at 1 in every newState(), so a module-wide table let one fight's CPU press counters and timers leak
 // into the next (found 2026-12-10: the same seed gave different boss fights in one process)
 const aiStates=new WeakMap();
-export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
+export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
  if(h.down&&h.cpu&&S.phase==='play'&&h.downT<8.5)buyback(S,h.id);
  if(h.down||h.sup||S.phase!=='play')return I;const b=S.boss,r=ROSTER[h.ch];
  const down=S.heroes.find(o=>o.down&&o!==h);
@@ -692,6 +709,8 @@ export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={}
 let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.state==='sweep'&&b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
  if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
  if(danger&&h.ground)A.pc.u++;
+ // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
+ if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee))I.a=1;if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}

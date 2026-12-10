@@ -17,18 +17,18 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 // app.local: [{slot, heroId, ch}] players on THIS device
 
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
-const slots=[{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
-const PRESS=['u','a','s0','s1','s2','i0','i1','i2','i3'];
+const slots=[{held:{},pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,d:0,a:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
+const PRESS=['u','d','a','s0','s1','s2','i0','i1','i2','i3'];
 function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
-const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
-const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
+const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
+const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
- const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
+ const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 addEventListener('contextmenu',e=>e.preventDefault());
 const shop=createShop({app,slots,press,$,view});
@@ -47,8 +47,8 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
   // round joystick: left/right walks, pushing up jumps (push up again in the air for the double jump)
   const mv=el.querySelector('.stick');if(!mv)return;const knob=mv.querySelector('i');let id=null;
   const set=e=>{const r=mv.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const L=Math.hypot(dx,dy);if(L>1){dx/=L;dy/=L}
-   knob.style.transform=`translate(${dx*R*.55}px,${dy*R*.55}px)`;press(s,'l',dx<-.3);press(s,'r',dx>.3);press(s,'u',dy<-.55);mv.classList.toggle('up',dy<-.55)};
-  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);press(s,'u',false);knob.style.transform='';mv.classList.remove('up')};
+   knob.style.transform=`translate(${dx*R*.55}px,${dy*R*.55}px)`;press(s,'l',dx<-.3);press(s,'r',dx>.3);press(s,'u',dy<-.55);press(s,'d',dy>.6);mv.classList.toggle('up',dy<-.55)};   // pulling down drops through a platform
+  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);press(s,'u',false);press(s,'d',false);knob.style.transform='';mv.classList.remove('up')};
   mv.addEventListener('pointerdown',e=>{e.preventDefault();view.AC();id=e.pointerId;try{mv.setPointerCapture(id)}catch(_){}set(e)});mv.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   mv.addEventListener('pointerup',off);mv.addEventListener('pointercancel',off);mv.addEventListener('lostpointercapture',off)});
  view.setSidePad(coarse?(two?6.6:6):5.2)}

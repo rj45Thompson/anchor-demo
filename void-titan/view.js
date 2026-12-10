@@ -17,7 +17,7 @@ import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {createGore,prepareWound,meshHeight} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,6 +69,18 @@ export function createView(canvas){
  deck.position.set(0,-.6,(D_FRONT+D_BACK)/2);deck.receiveShadow=true;scene.add(deck);
  const trimMats=[],glowMat=c=>{const m=new THREE.MeshBasicMaterial({color:hdr(c,1.1),toneMapped:false});trimMats.push(m);return m};
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
+ // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
+ // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
+ const platTops=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
+ for(const id in PLATS){const g=new THREE.Group();g.visible=false;scene.add(g);platSets[id]=g;
+  for(const [x0,x1,y] of PLATS[id]){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
+   const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
+   const side=deck.material[0],T=.5;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,platFace,side]);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
+   // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),glowMat('#c084fc'));edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
+   for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),glowMat('#c084fc'));e.position.set(ex,y+.02,0);g.add(e)}
+   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),glowMat('#38bdf8'));under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}}
+ let platId=null;function showPlats(id){if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),glowMat('#38bdf8'));ptop.position.set(0,.47,D_BACK);scene.add(ptop);
  for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
@@ -155,7 +167,7 @@ export function createView(canvas){
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);scene.fog.color.set(T.fog);
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
-  for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
+  for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');for(const m of platTops)m.emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
   const trims=['#7c3aed','#c084fc','#38bdf8'];trimMats.forEach((m,i)=>m.color.copy(hdr(T.trim||trims[Math.min(i,2)],1.1)));
   stars.material.opacity=T.stars;stars.visible=T.stars>0;nebulae.forEach(n=>{n.material.opacity=T.neb;n.visible=T.neb>0});
   for(const k in decos){decos[k].visible=false;decos[k].matrixWorldAutoUpdate=false}if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();scene.add(g);return g})();decos[T.deco].visible=true;decos[T.deco].matrixWorldAutoUpdate=true}}   // a hidden stage set is skipped by the per-frame matrix walk
@@ -745,7 +757,7 @@ export function createView(canvas){
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(crew)dropCrew();if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
@@ -791,7 +803,7 @@ export function createView(canvas){
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
- function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');
+ function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
   const showB=!fl||!!fl.boss;if(!fl||fl.boss)setBoss(fl?fl.boss:'colossus');boss.pivot.visible=showB;bossRoot.position.z=BOSS_Z;
   if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
   if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}
@@ -805,7 +817,7 @@ export function createView(canvas){
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
-  setHook(f){hook=f;if(!f)return;dropCrew();atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
+  setHook(f){hook=f;if(!f)return;dropCrew();showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}
