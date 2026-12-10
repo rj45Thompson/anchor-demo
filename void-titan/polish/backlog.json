@@ -27,6 +27,14 @@
    "why": "RJ 12-09: 'make the enemy attacks cooler by using the rig, hand strike or grab'"
   },
   {
+   "id": "blood",
+   "pri": 98,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF17 cartoon blood: sprays from each impact point scaled by damage, bursts on supers, splats that accumulate on the walkway and the boss and fade, hero hit/down splatter and a ragdoll smear; a Blood on/off/extra option (default EXTRA)",
+   "why": "RJ 12-09: 'add a lot of blood. It's a bit of a satire' ; 12-09 later: 'Make extra blood by default'"
+  },
+  {
    "id": "cam-cinematic",
    "pri": 97,
    "status": "open",
@@ -35,12 +43,12 @@
    "why": "RJ 12-09: 'better and cooler camera effects'"
   },
   {
-   "id": "blood",
+   "id": "dismember",
    "pri": 97,
    "status": "open",
    "kind": "feature",
-   "title": "UC-SBF17 cartoon blood: sprays from each impact point scaled by damage, bursts on supers, splats that accumulate on the walkway and the boss and fade, hero hit/down splatter and a ragdoll smear; a Blood on/off/extra option (default on)",
-   "why": "RJ 12-09: 'add a lot of blood. It's a bit of a satire'"
+   "title": "UC-SBF18 destructible heroes: on big hits or when downed a limb (arm, leg, head) can come off - collapse that bone chain on the skinned body (scale to 0), spawn a copy of just that limb (clone with the other chains collapsed) into the Verlet ragdoll physics, a blood emitter on the stump bone that spurts then drips and pools on the deck; limbs regrow with a comedic pop on revive; wounded heroes show cuts and blood-soaked clothes (decal/tint), still fight one-armed; stickmen burst into ink-and-blood pieces; boss chunks break off at weak points with lasting wounds",
+   "why": "RJ 12-09: 'if the users can lose limbs and they leak blood ... make the characters destructible and very bloody' (satire, cartoon gore)"
   },
   {
    "id": "godrays",
