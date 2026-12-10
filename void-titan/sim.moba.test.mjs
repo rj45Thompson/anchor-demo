@@ -110,9 +110,14 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
   ok(!shopAct(S,12345,{t:'buy',id:'trophy'}),'unknown hero')}catch(e){thrown=e}ok(!thrown,'junk threw '+(thrown&&thrown.stack));
  a.lv=3;a.xp=XPT[2];S.phase='play';ok(shopAct(S,a.id,{t:'talent',tier:0,c:1})&&a.tal[0]===1,'a talent message works')}
 // 9. CPU heroes pick talents and shop by themselves, within the limits
-{const S=newState();const c=addHero(S,{ch:idx('Aegis'),cpu:true}),d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
+// seeded (2026-12-10): unseeded, about 1 fight in 100-200 was lost by bad luck (300-600 seeded fights measured; polish NIGHT final pass),
+// which failed the suite now and then. Three fixed seeds, each must be won, so the check is deterministic and asks more than one lucky run.
+{const realRandom=Math.random;let S,c,d;
+ for(const seed of [101,202,303]){let a=seed>>>0;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+ S=newState();c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
  c.xp=XPT[1]-1;d.xp=XPT[1]-1;for(let i=0;i<60*120&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
- ok(S.win,'two CPU heroes beat the champion');ok(c.lv>=3&&c.tal[0]>=0&&d.tal[0]>=0,'CPU heroes picked their level-3 talent without being asked: '+c.tal+' / '+d.tal+' at levels '+c.lv+'/'+d.lv);
+ ok(S.win,'two CPU heroes beat the champion (seed '+seed+')')}
+ Math.random=realRandom;ok(c.lv>=3&&c.tal[0]>=0&&d.tal[0]>=0,'CPU heroes picked their level-3 talent without being asked: '+c.tal+' / '+d.tal+' at levels '+c.lv+'/'+d.lv);
  ok(talentsPending(c.lv,c.tal).length===0||c.lv<6,'no CPU pick left waiting');
  const g=[c.gold,d.gold];ok(g[0]>100,'the CPU earned gold: '+g[0].toFixed(0));toSelect(S);
  ok(c.items.length+d.items.length>0&&c.items.length<=MAX_ITEMS&&c.gold+d.gold<g[0]+g[1],'the CPU shopped between bosses: '+c.items+' / '+d.items+', gold '+g[0].toFixed(0)+' -> '+c.gold.toFixed(0));

@@ -5,8 +5,10 @@ const DT=1/60;
 const go=(S,id='vharaxis')=>{ok(pickBoss(S,id),'pick '+id);return S};
 function run(S,sec,extra){for(let i=0;i<sec*60&&S.phase==='play';i++){const inp={};for(const h of S.heroes)inp[h.id]=extra&&extra(h)||cpuInput(S,h,DT);step(S,DT,inp);S.fx.length=0}}
 // 1. every ability of every hero fires, and the snapshot stays JSON-safe
-for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);
- run(S,4);const hp0=S.boss.hp;
+// the boss skips its intro and is kept from starting attacks here (2026-12-10; the intro's end would set its next attack): since the Grab (UC-SBF13) it could hold the caster, whose presses are then used up,
+// and the check failed about 1 run in 12 with "<hero> <ability> did not go on cooldown". This block is about abilities firing; the Grab has its own tests.
+for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});
+ run(S,4);if(S.boss.state!=='idle')ok(false,'the boss attacked during the ability check: '+S.boss.state);const hp0=S.boss.hp;
  for(let s=0;s<3;s++){h.cd[s]=0;h.act=null;h.sup=null;h.down=false;h.hp=100;h.inv=99;h.bf={};h.mana=h.mm;const pc={...(h.pc)};pc['s'+s]=(pc['s'+s]||0)+1;
   let err=null;try{step(S,DT,{[h.id]:{pc}});for(let i=0;i<240;i++)step(S,DT,{[h.id]:{pc}});S.fx.length=0}catch(e){err=e}
   ok(!err,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} threw ${err&&err.stack}`);ok(h.cd[s]>0||ROSTER[c].ab[s].cd<4.1,`${ROSTER[c].n} ${ROSTER[c].ab[s].n} did not go on cooldown`)}

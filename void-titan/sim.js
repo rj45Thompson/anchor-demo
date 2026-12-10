@@ -681,7 +681,10 @@ export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={}
  if(down)goal=down.x;if(b.state==='nova')goal=-b.side*5;if(b.state==='blackhole')goal=Math.sign(h.x||1)*7;
  // signature attacks (UC-SBF8): keep off the boss's floor marks, hug the middle in Collapse, stay off the Event Horizon core
  if(b.state==='horizon')goal=Math.sign(h.x||1)*6;if(b.state==='collapse')goal=Math.max(-1,Math.min(1,h.x));
- {const bad=S.zones.filter(z=>z.owner==='boss'&&z.bad),inBad=x=>bad.some(z=>Math.abs(x-z.x)<z.w/2+.4);
+ // UC-SBF13: a slam's hand comes down at b.body x and hurts anyone under it (1.2): during the rear the CPU keeps off that spot like a floor mark
+ // (2026-12-10: after the hand slam landed, 2-CPU Champion runs were lost about 1 in 60-100 by CPUs standing under the Shock hand)
+ {const bad=S.zones.filter(z=>z.owner==='boss'&&z.bad);if(b.body&&b.body[0]==='slam'&&b.body[2]===0)bad.push({x:b.body[4],w:8});
+  const inBad=x=>bad.some(z=>Math.abs(x-z.x)<z.w/2+.4);
   if(bad.length&&(inBad(goal)||inBad(h.x)))for(let d=0;d<=2*ARENA;d+=.5){const c=[goal-d,goal+d].find(x=>Math.abs(x)<=ARENA&&!inBad(x));if(c!=null){goal=c;break}}}
  const G=grabHand(S);   // UC-SBF13: a friend is in the boss's hand - melee get under it, everyone hits it
  if(G)goal=r.melee?G.x+(h.x<G.x?-1:1)*1.1:h.x;

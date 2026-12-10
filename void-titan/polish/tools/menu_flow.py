@@ -51,6 +51,21 @@ def serve():
 class Walker:
     def __init__(self, pg, name, errors):
         self.pg, self.name, self.errors, self.steps = pg, name, errors, 0
+        # a debugger session opened up front: if the page ever stops answering, a click failure says WHERE its main thread is stuck
+        # (Debugger.enable has to be in place before the hang; Debugger.pause is served even while a script loops)
+        self.cdp = pg.context.new_cdp_session(pg); self.cdp.send("Debugger.enable"); self._paused = {}
+        self.cdp.on("Debugger.paused", lambda ev: self._paused.setdefault("f", ev["callFrames"]))
+
+    def stuck_where(self):
+        try:
+            self.pg.wait_for_function("()=>true", timeout=4000); return ""
+        except Exception:
+            self.cdp.send("Debugger.pause")
+            for _ in range(60):
+                if "f" in self._paused: break
+                self.cdp.send("Debugger.setBreakpointsActive", {"active": True})
+            fr = self._paused.get("f", [])
+            return " | PAGE FROZEN, main thread at: " + " < ".join(f"{f['functionName'] or '(anon)'} {f['url'].split('/')[-1]}:{f['location']['lineNumber'] + 1}" for f in fr[:8])
 
     def st(self): return self.pg.evaluate(STATE_JS)
 
@@ -79,7 +94,7 @@ class Walker:
         try:
             self.pg.click(sel, timeout=int(os.environ.get("MF_CLICK_MS", "3000")))
         except Exception as e:
-            raise Fail(f"[{self.name}] {what or sel}: cannot click {sel} (dead end?): {" | ".join(str(e).splitlines()[:8])[:900]}")
+            raise Fail(f"[{self.name}] {what or sel}: cannot click {sel} (dead end?): {" | ".join(str(e).splitlines()[:8])[:900]}{self.stuck_where()}")
 
     def clean(self, what):
         """nothing from a previous fight is left on screen while a card is up"""
