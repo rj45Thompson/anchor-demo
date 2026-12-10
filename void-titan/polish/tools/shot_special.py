@@ -33,11 +33,13 @@ def main():
             pg = br.new_page(viewport={"width": 1280, "height": 640})
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text))
+            pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")   # no 17 s title flight on the first load
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
             started = pg.evaluate("""async([hero,boss,x])=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
                 const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss(boss);
                 if(boss==='colossus')A.S.done=m.BOSSES.filter(b=>!b.mega).map(b=>b.id);if(!m.pickBoss(A.S,boss))return 'pick failed';
-                await new Promise(r=>setTimeout(r,4200));const h=A.S.heroes[0];if(x!==null)h.x=x;h.hp=h.maxHp=9999;h.inv=99;A.S.boss.next=99;return 'ok'}""", [hero, boss, xpos])
+                const t0=performance.now();while(A.S.boss.state==='intro'&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,50));   // a boss cannot be hurt in its intro
+                A.S.boss.next=99;await new Promise(r=>setTimeout(r,1800));const h=A.S.heroes[0];if(x!==null)h.x=x;h.hp=h.maxHp=9999;h.inv=99;A.S.boss.next=99;return 'ok'}""", [hero, boss, xpos])
             if started != "ok":
                 print("FAILED:", started); sys.exit(2)
             key = "a" if ab == "basic" else "s" + ab
