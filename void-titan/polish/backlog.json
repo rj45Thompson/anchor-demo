@@ -2,6 +2,14 @@
  "note": "The overnight polish loop's work list (UC-SBF9). Highest priority first; status open|doing|done|blocked. Ideas added by brainstorm ticks start as status 'idea' and are built only after RJ or a later tick promotes them to 'open'.",
  "items": [
   {
+   "id": "final-pass",
+   "pri": 100,
+   "status": "open",
+   "kind": "release",
+   "title": "FINAL PASS before launch: (1) title card subtitle from story.json ui (still says 'five stickmen... 20 heroes') and a credits screen listing every CC0 model author (heroes, bosses, shop, keeper) + Sonniss + the VFX packs; (2) shopkeeper too small in frame; (3) circuit lines stretch on long buttons; (4) Inferno leaves the boss orange/hazy; (5) Shade Reaper red flecks re-shoot; (6) ice basic hit small; (7) Champion cape lifts with the arm, Sovereign sword arm swings wide; (8) stabilise the ~5% flaky 'vharaxis never chained' test; (9) menu_flow.py on a quiet machine incl. --online after the server redeploy, without --ignore; (10) phone-size FPS measurement; (11) beaten Champion still bright on boss select; (12) merge polish -> main, deploy the room server (sim.js/worker.js changed), push, verify live",
+   "why": "collected from the helpers' reports and my reviews 12-09/10"
+  },
+  {
    "id": "hero-pilot",
    "pri": 100,
    "status": "done",
