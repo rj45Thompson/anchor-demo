@@ -1,4 +1,4 @@
-// Final Boss Hunter - the camera director and the intros (UC-SBF14, UC-SBF15 step 4, UC-SBF16 step 1).
+// BossRipperPro - the camera director and the intros (UC-SBF14, UC-SBF15 step 4, UC-SBF16 step 1).
 // Own code, built for this game. view.js builds it once (createCinema) and, every fight frame, asks it where the camera goes.
 // Everything here is the VIEW: the fight (sim.js) never waits for it and online play stays in step, because it only reads the
 // state it is handed and never writes any. Slow motion is a scale on the view's own clock, not on the sim.

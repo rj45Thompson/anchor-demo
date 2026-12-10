@@ -1,4 +1,4 @@
-// Final Boss Hunter - atmosphere (UC-SBF14): god rays, stage fog and mist, the per-stage light rig and attack light.
+// BossRipperPro - atmosphere (UC-SBF14): god rays, stage fog and mist, the per-stage light rig and attack light.
 // Own code, built for this game. view.js builds it once (createAtmos) and calls update() every fight frame; nothing here changes a fight.
 //  - god rays: an occlusion render at half resolution (quarter on phones) where the boss, the heroes and the walkway are black and
 //    everything else white, a radial blur of the stage's light source through that picture, composited in front of the grade pass.

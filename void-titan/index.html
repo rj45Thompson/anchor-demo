@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Final Boss Hunter: a bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
+<meta name="description" content="BossRipperPro, the community game builder: a bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Final Boss Hunter">
+<meta property="og:title" content="BossRipperPro - Community Game Builder">
 <meta property="og:description" content="Up to 5 players online, 22 heroes, six bosses. Drop in any time.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
-<title>Final Boss Hunter</title>
+<title>BossRipperPro</title>
 <!--
   USE CASE UC-SBF2 - Up to five friends fight the Colossus together online
   Actor: players on their own phones or computers (or 1-2 on one device). Goal: beat the Void Colossus together.
@@ -191,11 +191,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none}
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
+#title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="cinema.css">
 </head>
 <body>
-<canvas id="view" aria-label="Final Boss Hunter arena"></canvas>
+<canvas id="view" aria-label="BossRipperPro arena"></canvas>
 <div class="hud" id="hud" hidden>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div></div>
   <div id="party"></div>
@@ -206,7 +207,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 <div id="controls"></div>
 
 <div class="card menu" id="title"><div class="in">
-  <h1>FINAL BOSS<br>HUNTER</h1>
+  <h1>BOSSRIPPER<br>PRO</h1>
+  <p class="tkick">COMMUNITY GAME BUILDER</p>
   <p class="tsub" id="tSub"></p>
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
@@ -248,9 +250,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
   <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
 </div>
-<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">FINAL BOSS HUNTER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><div id="endStats"></div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><div id="endStats"></div>
   <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
-<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>FINAL BOSS HUNTER</h2>
+<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
   <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>

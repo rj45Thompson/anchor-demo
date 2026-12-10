@@ -1,4 +1,4 @@
-// Final Boss Hunter - the projector disc (UC-SBF21): the arena opening.
+// BossRipperPro - the projector disc (UC-SBF21): the arena opening.
 // Own code, written for this game from the idea only ("a flying disc projects the battleground grid onto the walkway").
 // view.js builds it once (createProjector) and calls frame() every fight frame and event() for every fx event; nothing here
 // touches the fight: it only reads the state it is handed, so the sim never waits for it and online play stays in step.

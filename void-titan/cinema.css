@@ -1,4 +1,4 @@
-/* Final Boss Hunter - cinema overlay: the boss intro card and captions, the title flight and the logo slam (UC-SBF15 step 4, UC-SBF16 step 1).
+/* BossRipperPro - cinema overlay: the boss intro card and captions, the title flight and the logo slam (UC-SBF15 step 4, UC-SBF16 step 1).
    Linked after theme.css. The logo is the #title h1 from index.html; theme.css still styles it, this file only moves it. */
 #cinema{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:var(--title,Cinzel,serif)}
 #cinema .cinCard{position:absolute;left:0;right:0;top:10%;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;text-shadow:0 2px 12px #000,0 0 28px #000a}
