@@ -76,12 +76,17 @@ const s3=createSelect3d({view,sfx,usable});
 s3.heroes.onChange=i=>{selIdx=i};
 function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
-function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const open=ROSTER.map((_,i)=>i).filter(usable);showHero(start!=null&&usable(start)?start:open[Math.floor(Math.random()*open.length)])}
+// select-model-pop: the hero the card opens on is rolled ahead of time and its model (and its neighbours) loads while the title or end card is up, so the pedestal is never empty when the card opens
+let heroNext=-1;
+function rollHero(){const open=ROSTER.map((_,i)=>i).filter(usable);return heroNext=open[Math.floor(Math.random()*open.length)]}
+function warmHero(){view.loaded.then(()=>(globalThis.requestIdleCallback||setTimeout)(()=>s3.heroes.warm(heroNext>=0&&usable(heroNext)?heroNext:rollHero()),{timeout:1500}))}
+function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
+warmHero();   // select-model-pop: the first card of the page too
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};

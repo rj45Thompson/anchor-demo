@@ -60,13 +60,14 @@ export function createSelect3d({ view, sfx, usable }) {
   let hTo = 0, hAt = 0, hSel = 0, hDrag = null;
 
   function loadSlot(s) {
-    if (s.hero || s.loading) return;
+    if (s.hero || s.loading) return s.p;
     s.loading = true;
-    V.showcaseHero(s.ch).then((h) => {
+    return s.p = V.showcaseHero(s.ch).then((h) => {
       s.hero = h; h.group.position.y = 0.22; h.group.rotation.y = s.r.stick ? -1.1 : 0; s.holder.add(h.group);
       const seen = new Set();
       h.group.traverse((n) => { if (n.isMesh) { s.meshes.push(n); n.userData.orig = n.material; if (!seen.has(n.material)) { seen.add(n.material); s.mats.push(n.material); n.material.userData.base = n.material.color.clone(); } } });
       s.lockedNow = null;
+      view.prewarm([s.holder], false).catch((e) => console.error('select3d: hero ' + s.r.n + ' shader warm-up failed', e));   // select-model-pop: compiled before the card shows it
     }).catch((e) => { s.loading = false; console.error('select3d: hero ' + s.r.n + ' did not load', e); });
   }
   function look3(s, k) {            // dim by k; a locked hero is a dark silhouette
@@ -366,7 +367,7 @@ export function createSelect3d({ view, sfx, usable }) {
         if (!s.holder.visible || Math.abs(shortest(s.ch - hAt, slots.length)) > 1.5) continue;
         const q = screenRect(s.holder); heroes.push(q); ring.l = Math.min(ring.l, q.l); ring.t = Math.min(ring.t, q.t); ring.r = Math.max(ring.r, q.r); ring.b = Math.max(ring.b, q.b);
       }
-      return { mode, subject: sel, base: screenRect(slots[hSel].holder.children[0]), carousel: ring, heroes, settled: Math.abs(hAt - hTo) < 0.01 && kick < 0.02 && entered >= 1 && !!slots[hSel].hero };
+      return { mode, subject: sel, base: screenRect(slots[hSel].holder.children[0]), carousel: ring, heroes, settled: Math.abs(hAt - hTo) < 0.01 && kick < 0.02 && entered >= 1 && !!slots[hSel].hero, ready: !!slots[hSel].hero, loaded: slots.filter((s) => s.hero).length };   // ready: select-model-pop (shot_selpop.py)
     }
     const q = screenRect(V.boss.pivot, true);
     return { mode, subject: q, carousel: q, settled: Math.abs(bx) < 0.05 && bState === 'in' && kick < 0.02 && entered >= 1 };
@@ -391,6 +392,8 @@ export function createSelect3d({ view, sfx, usable }) {
       go(i) { const first = mode !== 'hero'; heroGo(i, true); if (first || true) { hAt = hTo; } buildDots(); heroText(); },
       refresh() { buildDots(); if (mode === 'hero') heroText(); },
       text: heroText,
+      // select-model-pop: load hero i and the neighbours the ring shows beside it (HR.SHOW - 0.4 = 2.9 slots) before the card opens
+      warm(i) { const n = slots.length; Promise.resolve(loadSlot(slots[mod(i, n)])).then(() => { for (const d of [-1, 1, -2, 2]) loadSlot(slots[mod(i + d, n)]); }); },   // the opening hero alone first: five at once shared the bandwidth with the boss preloads and none arrived in time (shot_selpop.py --net)
     },
     bosses: {
       // info = {done:[ids], n:beaten of the five, guest:bool}; pick(id) starts that fight
