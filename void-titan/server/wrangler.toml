@@ -10,3 +10,12 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# the lobby hub: one Durable Object per lobby shard (/lobby/L1..L8), see ../polish/LOBBY.md
+[[durable_objects.bindings]]
+name = "LOBBIES"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]

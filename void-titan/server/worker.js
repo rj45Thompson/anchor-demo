@@ -7,8 +7,11 @@
 // BossRipperPro mods: the player who CREATES a private room may send a mod; the room checks it with the game's own validateMod (../mods.js),
 // applies it to the fight before anyone joins, and hands it to every joiner in 'welcome' (mod: {mod,id} or null), so every screen
 // shows the same names. A mod that fails is refused with its reasons ('badmod') and the room is not opened. Public rooms never run mods.
+// The lobby hub (UC lobby, polish/LOBBY.md): one Lobby Durable Object per shard (/lobby/L1..L8) holds who walks the hub, parties and the
+// match queue (rules in ./lobby.js); a match sends each member {t:'match',room} and they join that room here like a room code.
 import {newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,shopAct,setHeroCh,ROSTER,MAX_HEROES} from '../sim.js';
 import {validateMod,applyMod} from '../mods.js';
+import {createLobby} from './lobby.js';
 
 const ORIGINS=[/^https:\/\/rj45thompson\.github\.io$/,/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/];
 const DT=1/60;
@@ -16,11 +19,43 @@ const DT=1/60;
 export default {
  async fetch(req,env){const u=new URL(req.url);
   if(u.pathname==='/health')return new Response('ok');
-  const m=u.pathname.match(/^\/room\/([A-Z0-9]{3,8})$/);
-  if(!m)return new Response('Stickman Boss Fight room server',{status:404});
+  const m=u.pathname.match(/^\/room\/([A-Z0-9]{3,8})$/),l=u.pathname.match(/^\/lobby\/(L[1-8])$/);
+  if(!m&&!l)return new Response('Stickman Boss Fight room server',{status:404});
   const origin=req.headers.get('Origin')||'';if(!ORIGINS.some(r=>r.test(origin)))return new Response('forbidden origin',{status:403});
   if(req.headers.get('Upgrade')!=='websocket')return new Response('expected a websocket',{status:426});
+  if(l)return env.LOBBIES.get(env.LOBBIES.idFromName(l[1])).fetch(req);
   return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req)}};
+
+export class Lobby{
+ constructor(state,env){this.state=state;this.L=createLobby({heroes:ROSTER.length});this.socks=new Map();this.byId=new Map();this.timer=null;this.beat=0}
+ async fetch(req){const shard=new URL(req.url).pathname.split('/').pop();const [client,ws]=Object.values(new WebSocketPair());ws.accept();
+  ws.addEventListener('message',e=>{try{this.onMsg(ws,JSON.parse(e.data),shard)}catch(err){console.log('bad lobby message',String(err))}});
+  const gone=()=>this.onClose(ws);ws.addEventListener('close',gone);ws.addEventListener('error',gone);
+  return new Response(null,{status:101,webSocket:client})}
+ now(){return Date.now()/1000}
+ send(ws,o){try{ws.send(JSON.stringify(o))}catch(_){}}
+ onMsg(ws,m,shard){const L=this.L,id=this.socks.get(ws),t=this.now();
+  if(m.t==='hello'){if(id!=null)return;const nid=L.join(null,{name:m.name,ch:m.ch},t);
+   if(nid==null){this.send(ws,{t:'full'});ws.close(1000,'full');return}
+   this.socks.set(ws,nid);this.byId.set(nid,ws);this.send(ws,{t:'lwelcome',id:nid,shard});this.send(ws,L.state(t));this.start()}
+  else if(id==null)return;
+  else if(m.t==='pos')L.move(id,m);
+  else if(m.t==='hero')L.hero(id,m.ch);
+  else if(m.t==='name')L.rename(id,m.name);
+  else if(m.t==='emote')L.emote(id);
+  else if(m.t==='invite')L.invite(id,m.to|0,t);
+  else if(m.t==='accept')L.accept(id,m.from|0,t);
+  else if(m.t==='leaveParty')L.leaveParty(id);
+  else if(m.t==='queue')L.queue(id,t);
+  else if(m.t==='unqueue')L.unqueue(id);
+  else if(m.t==='now')L.now(id);
+  this.flush()}
+ flush(){for(const {to,m} of this.L.drain()){if(to==='*')for(const ws of this.socks.keys())this.send(ws,m);else{const ws=this.byId.get(to);if(ws)this.send(ws,m)}}}
+ onClose(ws){const id=this.socks.get(ws);if(id==null)return;this.socks.delete(ws);this.byId.delete(id);this.L.leave(id);this.flush();if(!this.socks.size)this.stop()}
+ start(){if(!this.timer)this.timer=setInterval(()=>this.tick(),100)}
+ stop(){if(this.timer)clearInterval(this.timer);this.timer=null}
+ tick(){const t=this.now();this.L.tick(t);this.flush();this.beat-=.1;
+  if(this.L.dirty||this.beat<=0){this.beat=1;const msg=JSON.stringify(this.L.state(t));for(const ws of this.socks.keys())try{ws.send(msg)}catch(_){}}}}
 
 export class Room{
  constructor(state,env){this.state=state;this.S=null;this.modMsg=null;this.socks=new Map();this.inputs={};this.timer=null;this.fxOut=[]}

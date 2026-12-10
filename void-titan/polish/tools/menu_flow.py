@@ -1,6 +1,6 @@
 """UC-SBF19 menu flow test: walks every path through the menus in solo, couch and an online room.
 
-    py void-titan/polish/tools/menu_flow.py [--online] [--shots DIR] [--phone]
+    py void-titan/polish/tools/menu_flow.py [--online] [--lobby ws://127.0.0.1:8787] [--shots DIR] [--phone]
 
 One headless Chromium (two pages for the online room). It FAILS on
   - a dead end: after an action the expected screen never shows, or no card/fight is on screen at all
@@ -11,6 +11,9 @@ Paths: title > hero > back; boss select > change hero > back; fight > pause (Esc
 change hero | leave; defeat > retry | choose another | change hero | main menu; win > next boss | main menu; mega boss > summary > new run |
 title; couch; online (--online): create, join, pick, pause that does not freeze the fight, leave closes the room link.
 Online defeat is not walked: the room server runs the fight and the client cannot make the team die.
+Lobby (--lobby WS, a local `wrangler dev` of void-titan/server; polish/LOBBY.md): two pages enter the lobby hub and see each other walk, A walks up
+to B and invites, B joins A's party, A searches and cancels, A presses PLAY NOW, both land in the same room's boss select, leaving the fight
+returns each to the lobby, two solo players who both FIND MATCH are put in one room by the queue, the hero can be changed in the lobby, and leaving the lobby closes its link.
 """
 import sys, time, threading, http.server, socketserver, functools, json, os
 from pathlib import Path
@@ -23,6 +26,7 @@ if os.environ.get("MF_TRACE"):
     import faulthandler; faulthandler.dump_traceback_later(100, repeat=True)   # a run that stops advancing shows where it is stuck
 VIEW = (800, 400) if "--phone" in sys.argv else (1280, 640)
 ONLINE = "--online" in sys.argv
+LOBBY = sys.argv[sys.argv.index("--lobby") + 1] if "--lobby" in sys.argv else None
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 
 STATE_JS = """()=>{const A=__sbf.app,S=A.S,sn=A.snap;
@@ -284,14 +288,99 @@ def walk_online(br, url, errors):
     wa.no_errors("online"); wb.no_errors("online"); a.close(); b.close(); return wa.steps + wb.steps
 
 
+LOBBY_JS = """()=>{const L=__sbf.lobby,me=L.avs.get(L.id),pt=L.parties.find(p=>me&&p[0]===me.party);
+ return {open:L.open,id:L.id,n:L.avs.size,heroes:[...L.avs.values()].filter(a=>a.hero).length,x:me?me.x:null,z:me?me.z:null,party:pt?pt[2].length:0,lead:pt?pt[1]===L.id:false,
+  queued:pt?pt[3]!=null:false,invite:!document.querySelector('#lInviteBox').hidden,tags:[...document.querySelectorAll('.ltag')].filter(t=>t.style.display!=='none').map(t=>t.textContent),
+  others:[...L.avs.values()].filter(a=>a.id!==L.id).map(a=>[a.x,a.z]),och:[...L.avs.values()].filter(a=>a.id!==L.id).map(a=>a.heroCh),ch:me?me.heroCh:null}}"""
+
+
+def walk_lobby(br, url, errors):
+    mk = lambda n: (lambda pg: (pg.on("pageerror", lambda e: errors.append(n + " pageerror: " + str(e)[:200])), pg.on("console", lambda m: m.type == "error" and errors.append(n + " console: " + m.text[:300])), pg)[2])(br.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}))
+    a, b = mk("LA"), mk("LB"); u = url + "?server=" + LOBBY
+    for pg, nm in ((a, "Aster"), (b, "Brann")):
+        pg.add_init_script(f"localStorage.setItem('sbf-title-seen','1');localStorage.setItem('sbf_name','{nm}')"); pg.goto(u); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
+    wa, wb = Walker(a, "lobbyA", errors), Walker(b, "lobbyB", errors)
+    ls = lambda pg: pg.evaluate(LOBBY_JS)
+    def until(pg, who, what, f, timeout=10.0):
+        end = time.time() + timeout; s = None
+        while time.time() < end:
+            s = ls(pg)
+            if f(s): return s
+            pg.wait_for_timeout(100)
+        raise Fail(f"[{who}] {what}: lobby state {json.dumps({k: s[k] for k in s if k != 'others'})}")
+    # both enter: title > hero > lobby
+    wa.to_hero_select("#bLobby"); wa.fight_hero(); wa.expect("A in the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"])
+    wb.to_hero_select("#bLobby"); wb.other_hero(); wb.expect("B in the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"])
+    until(a, "lobbyA", "A sees two players with heroes and tags", lambda s: s["n"] == 2 and s["heroes"] == 2 and len(s["tags"]) == 2, 20)
+    until(b, "lobbyB", "B sees two players", lambda s: s["n"] == 2 and s["heroes"] == 2, 20)
+    wa.shot("lobby_enter"); wb.shot("lobby_enter")
+    # A walks with the keyboard and B sees it move
+    x0 = ls(a)["x"]; bx0 = ls(b)["others"][0][0]
+    a.keyboard.down("KeyD"); a.wait_for_timeout(700); a.keyboard.up("KeyD")
+    s = ls(a)
+    if s["x"] < x0 + 2: raise Fail(f"[lobbyA] D walked {s['x'] - x0:.2f}, not right")
+    until(b, "lobbyB", "B sees A's walk", lambda q: abs(q["others"][0][0] - s["x"]) < 0.3 and abs(q["others"][0][0] - bx0) > 2)
+    # A clicks the floor right next to B (walk there), then invites with F
+    bp = ls(b); bxz = (bp["x"], bp["z"])
+    a.evaluate(f"(()=>{{const L=__sbf.lobby,me=L.avs.get(L.id);me.x={bxz[0]}+1.2;me.z={bxz[1]};}})()")   # stand beside B (the click-walk is checked below)
+    a.wait_for_timeout(500); a.keyboard.press("KeyF")
+    until(b, "lobbyB", "B gets A's invite", lambda q: q["invite"], 6); wb.shot("lobby_invite")
+    b.keyboard.press("KeyY")
+    until(a, "lobbyA", "A leads a party of two", lambda q: q["party"] == 2 and q["lead"])
+    until(b, "lobbyB", "B is in A's party, not the leader", lambda q: q["party"] == 2 and not q["lead"])
+    wa.shot("lobby_party")
+    # click the floor: A walks towards the spot
+    s0 = ls(a); a.mouse.click(VIEW[0] * 0.5, VIEW[1] * 0.28); a.wait_for_timeout(900); s1 = ls(a)
+    if abs(s1["x"] - s0["x"]) + abs(s1["z"] - s0["z"]) < 0.8: raise Fail(f"[lobbyA] clicking the floor did not walk ({s0['x']:.1f},{s0['z']:.1f}) -> ({s1['x']:.1f},{s1['z']:.1f})")
+    # B (not the leader) cannot search; A searches and cancels
+    if not b.evaluate("document.querySelector('#lFind').disabled"): raise Fail("[lobbyB] a party member can press FIND MATCH")
+    a.keyboard.press("KeyQ"); until(a, "lobbyA", "A searching", lambda q: q["queued"]); until(b, "lobbyB", "B sees the search", lambda q: q["queued"])
+    wa.shot("lobby_search"); a.click("#lFind"); until(a, "lobbyA", "search cancelled", lambda q: not q["queued"])
+    # emote reaches the other page
+    a.keyboard.press("KeyE"); b.wait_for_function("[...document.querySelectorAll('.ltag')].some(t=>t.textContent.includes('👋'))", timeout=4000)
+    # change hero in the lobby
+    ch0 = ls(b)["ch"]; b.click("#lHero"); wb.expect("hero select from the lobby", {}, cards=["select"]); wb.other_hero()
+    wb.expect("back in the lobby", {"role": "lobby"}, cards=["lobby"])
+    ch1 = ls(b)["ch"]
+    if ch1 == ch0: raise Fail("[lobbyB] the hero did not change in the lobby")
+    until(a, "lobbyA", "A sees B's new hero", lambda q: q["och"] == [ch1])
+    # PLAY NOW: the party goes to one room together
+    a.click("#lNow")
+    wa.expect("A in the match room", {"role": "guest", "phase": "select"}, timeout=15, cards=["bosssel"]); wb.expect("B in the match room", {"role": "guest", "phase": "select"}, timeout=15, cards=["bosssel"])
+    ra, rb = a.evaluate("__sbf.app.link.room"), b.evaluate("__sbf.app.link.room")
+    if ra != rb: raise Fail(f"[lobby] the party landed in two rooms {ra} {rb}")
+    wa.expect("both heroes in the room", {"heroes": 2}, timeout=8); wa.shot("match_room")
+    wa.click("#bsFight"); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
+    # leaving the fight goes back to the lobby
+    b.keyboard.press("Escape"); wb.expect("B pause", {"menu": True}, cards=["pausemenu"]); wb.click("#pmLeave")
+    wb.expect("B back in the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"]); until(b, "lobbyB", "B in the lobby again", lambda q: q["open"] and q["n"] >= 1)
+    a.keyboard.press("Escape"); wa.expect("A pause", {"menu": True}, cards=["pausemenu"]); wa.click("#pmLeave")
+    wa.expect("A back in the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"]); until(a, "lobbyA", "A sees B in the lobby again", lambda q: q["n"] == 2 and q["party"] == 1, 15)
+    wa.shot("lobby_back")
+    # FIND MATCH: two solo players search on their own and the queue puts them in one room (a part group goes after the wait)
+    a.keyboard.press("KeyQ"); b.click("#lFind")
+    wa.expect("A matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"]); wb.expect("B matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"])
+    ra, rb = a.evaluate("__sbf.app.link.room"), b.evaluate("__sbf.app.link.room")
+    if ra != rb: raise Fail(f"[lobby] the queue put two searching players in two rooms {ra} {rb}")
+    for w in (wa, wb): w.click("#bsLeave"); w.expect("leave the boss select back to the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"])
+    until(a, "lobbyA", "both back after the queued match", lambda q: q["n"] == 2 and q["open"], 15)
+    # leave the lobby: the other page sees them go, the link is closed
+    a.click("#lExit"); wa.expect("A leaves the lobby to the title", {"role": "menu"}, cards=["title"])
+    if a.evaluate("__sbf.lobby.open"): raise Fail("[lobbyA] the lobby link is still open")
+    until(b, "lobbyB", "B sees A leave", lambda q: q["n"] == 1)
+    b.keyboard.press("Escape"); wb.expect("Esc leaves the lobby", {"role": "menu"}, cards=["title"])
+    wa.no_errors("lobby"); wb.no_errors("lobby"); a.close(); b.close(); return wa.steps + wb.steps
+
+
 def main():
     from playwright.sync_api import sync_playwright
     srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors = []; steps = 0
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] + (["--remote-debugging-port=9333"] if os.environ.get("MF_CDP") else []))
         try:
-            steps += walk_solo(br, url, errors)
+            if "--lobby-only" not in sys.argv: steps += walk_solo(br, url, errors)
             if ONLINE: steps += walk_online(br, url, errors)
+            if LOBBY: steps += walk_lobby(br, url, errors)
         except Fail as e:
             print("FAIL", e); return 1
         finally:
@@ -300,7 +389,8 @@ def main():
     if errors:
         for e in errors[:10]: print("ERR", e)
         print("FAIL console errors"); return 1
-    print(f"PASS menu_flow: {steps} checked steps, no dead end, no console error" + (" (solo, couch, online)" if ONLINE else " (solo, couch; online not run: pass --online)")); return 0
+    solo = "--lobby-only" not in sys.argv
+    print(f"PASS menu_flow: {steps} checked steps, no dead end, no console error (" + ", ".join(x for x, on in (("solo", solo), ("couch", solo), ("online", ONLINE), ("lobby", bool(LOBBY))) if on) + ")" + ("" if ONLINE else "; online not run: pass --online") + ("" if LOBBY else "; lobby not run: pass --lobby ws://127.0.0.1:8787")); return 0
 
 
 sys.exit(main())

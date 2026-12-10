@@ -881,12 +881,16 @@ export function createView(canvas){
  /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
  function showcaseHero(ch){const r=ROSTER[ch];
-  if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};return Promise.resolve({group:k.g,update(dt,t){const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
-  return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch};dressHero(o,src,r);const idle=o.acts[artOf(ch).clips.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
-   return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
+  // lobby.js walks these too: update(dt,t,run) blends idle and run, emote() plays the hero's cast once (a stick figure floats up for it)
+  if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};let emT=0;return Promise.resolve({group:k.g,emote(){emT=1.4},update(dt,t,run){h.vx=run?7:0;emT=Math.max(0,emT-(dt||0));h.sup=emT>0?{st:'emote',t}:null;const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
+  return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch},C=artOf(ch).clips;dressHero(o,src,r);const idle=o.acts[C.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
+   const runA=o.acts[C.run],emA=o.acts[C.cast]||o.acts[C.super];if(!runA)throw new Error('no run clip in '+heroFile(ch));let cur=idle,emT=0;
+   const to=a=>{if(a===cur)return;a.reset().setEffectiveWeight(1).fadeIn(.15).play();cur.fadeOut(.15);cur=a};
+   return {group:o.g,update(dt,t,run){if(emT>0)emT-=dt;else to(run?runA:idle);o.mixer.update(dt)},
+    emote(){if(!emA)return;emA.setLoop(THREE.LoopOnce,1);emA.clampWhenFinished=true;to(emA);emA.reset().play();emT=Math.min(2.5,emA.getClip().duration)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
-   [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
+   [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}
