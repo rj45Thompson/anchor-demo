@@ -52,7 +52,9 @@ const CSS=`
 /* a narrow landscape screen keeps the scene on the left: the panel takes 64vw and stacks its two columns; a portrait phone gets the panel over the scene */
 @media (max-width:900px) and (min-width:641px){#shop .in{max-width:64vw}#shop .cols{grid-template-columns:1fr}}
 @media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
-@media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+@media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* STACK layout (tall or square window, aspect <= 5:4; shop3d.js frames the keeper in the band above): the panel is a scrolling card along the bottom */
+@media (max-aspect-ratio:5/4){#shop{background:linear-gradient(180deg,#05030f00 0,#05030f00 30%,#05030f88 100%)}#shop .in{align-self:end;margin:0 auto 6px;width:min(96vw,680px);max-width:none;max-height:62dvh;overflow:auto;box-sizing:border-box}#shop .cols{grid-template-columns:1fr}}`;
 
 export function createShop({app,slots,press,$,view}){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);

@@ -212,6 +212,27 @@ body:not(.desk) .card.lobby kbd{display:none}
 #bchain{position:absolute;left:28%;top:42%;transform:translate(-50%,-50%);font:800 clamp(22px,4.4vw,46px) var(--disp);letter-spacing:.2em;color:#ff2d75;text-shadow:0 0 16px #ff2d75;pointer-events:none;animation:s3in .4s both}
 @media (max-width:900px),(max-height:470px){.s3 .side{padding:8px 10px;width:min(40vw,330px);max-height:calc(100dvh - 160px);margin-top:-38px}#bsSub{display:none}#dstory,#bstory{font-size:11px;line-height:1.35;margin-bottom:5px}#detail div{padding:4px 6px!important;font-size:10px!important}#detail div strong{font-size:11px!important}#dtip{font-size:11px!important;margin:3px 0 5px!important}
  .s3 .arrow{width:40px;height:56px;font-size:30px}.s3 .arrow.R{right:calc(min(40vw,330px) + 22px)}.s3 .s3foot{gap:4px}.s3 .s3foot .row button{min-height:38px;padding:6px 14px}#bsig span{font-size:10px;padding:2px 6px}}
+/* STACK layout (RJ 12-10): a tall or square window (aspect <= 5:4) cannot hold the carousel and a side panel. The panel becomes a compact card under the
+   carousel, the foot controls sit under it, and select3d.js frames the 3D scene in the space above the card (--s3cy is the centre of that space,
+   so the two arrows sit on one line at the carousel's height). A wide window keeps the side panel exactly as before. */
+@media (max-aspect-ratio:5/4){
+ .card.s3{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ .s3 .side{position:relative;right:auto;top:auto;transform:none;margin:0;width:min(94vw,620px);max-height:min(40dvh,380px);flex:0 1 auto;animation:s3up .4s cubic-bezier(.2,.8,.2,1) both;padding:10px 14px}
+ #bsel.side{max-height:min(34dvh,330px)}
+ @keyframes s3up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+ .s3 .s3foot{position:relative;left:auto;right:auto;bottom:auto;width:100%;flex:0 0 auto;gap:6px}
+ .s3 .s3foot .row{gap:6px}.s3 .s3foot .row button{min-height:38px;padding:6px 12px}
+ .s3 .arrow,.s3 .arrow:active{top:var(--s3cy,40%)}.s3 .arrow.L{left:max(4px,env(safe-area-inset-left))}.s3 .arrow.R{right:max(4px,env(safe-area-inset-right))}
+ .s3 .arrow{width:38px;height:54px;font-size:28px}
+ #dhead .nm,#bname{font-size:clamp(20px,5.4vw,28px)}#dstory,#bstory{font-size:12px;line-height:1.35;margin-bottom:5px}#dtag,#btitle{margin:1px 0 4px}
+ #hside #detail{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#hside #detail div{padding:4px 6px!important;font-size:10px!important}#hside #detail div strong{font-size:11px!important}
+ #dtip{font-size:11px!important;margin:3px 0 5px!important}#bsSub{display:none}#bsig span{font-size:10px;padding:2px 6px}
+ #bstamp,#bchain{left:50%;top:var(--s3cy,40%)}
+ #hdots{max-width:96vw}#bthumbs button.bt{width:clamp(40px,12vw,64px)}.bt img{height:clamp(28px,9vw,46px)}
+}
+@media (max-aspect-ratio:5/4) and (max-width:520px){#dstory,#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#dtip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+/* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
+@media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])) #rot{display:grid;z-index:9}}
 /* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
 .card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
 @keyframes cardin{from{opacity:0}to{opacity:1}}@keyframes cardout{to{opacity:0;transform:scale(1.03)}}

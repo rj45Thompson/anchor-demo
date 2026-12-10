@@ -10,6 +10,7 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const ORG = [900, 0, 0];
+const STACK_ASPECT = 1.25;     // the same cut-off as index.html's @media (max-aspect-ratio:5/4)
 const CLIPS = { idle: 'idle', greet: 'big_wave_hello-v6', buy: 'cheer_with_one_hand_up-v6', sell: 'agree_gesture-v6' };
 // every number that places things lives here, so the screenshots can be tuned from the page console (window.__sbfShop3d.P)
 export const P = {
@@ -80,15 +81,25 @@ export function createShop3d({ view }) {
     const w = innerWidth, h = innerHeight, asp = w / h;
     // the panel covers the right part of a wide screen: shift the picture so the scene is centred in what is left
     const el = document.getElementById('shop'), inner = el && el.querySelector('.in');
+    const C = P.cam, intro = 1 - (1 - opened) ** 3, narrow = Math.max(0, Math.min(1, (1.7 - asp) / 0.9));
+    if (asp <= STACK_ASPECT && inner) {
+      // tall window (shop.js CSS stacks the panel under the scene): frame the keeper in the band above the panel, the way select3d.js frames a hero
+      const top = Math.max(60, inner.getBoundingClientRect().top - 6), cy = top / 2;
+      cam.aspect = asp; cam.setViewOffset(w, h, 0, h / 2 - cy, w, h); cam.fov = 40;
+      const ppu = Math.min(0.85 * top / 6.4, 1.3 * w / P.shopW), d = (h / ppu) / (2 * Math.tan(cam.fov * Math.PI / 360)) * (1 + (1 - intro) * 0.3);
+      eye.set(ORG[0] + Math.sin(t * 0.25) * 0.5 * intro, 3.3 + (1 - intro) * 1.2, ORG[2] + d);
+      look.set(ORG[0], 2.6, ORG[2] + C.lz);
+      cam.position.copy(eye); cam.lookAt(look); cam.updateProjectionMatrix();
+    } else {
     const left = inner ? Math.max(0, inner.getBoundingClientRect().left) : w;
     const share = left > w * 0.2 && w > 600 ? left / w : 1;
     cam.aspect = asp; cam.setViewOffset(w, h, w * (1 - share) / 2, 0, w, h);
-    const C = P.cam, intro = 1 - (1 - opened) ** 3, narrow = Math.max(0, Math.min(1, (1.7 - asp) / 0.9));
     cam.fov = C.fov + narrow * 10;
     const back = 1 / (0.35 + 0.65 * share);          // with the panel up, the shop has to fit in what is left of the width
     eye.set(ORG[0] + C.x + Math.sin(t * 0.25) * 0.5 * intro, C.y * (0.5 + 0.5 * back) + (1 - intro) * 1.6, ORG[2] + (C.z + (1 - intro) * 4 + narrow * 2.5) * back);
     look.set(ORG[0] + C.x * 0.5, C.ly, ORG[2] + C.lz);
     cam.position.copy(eye); cam.lookAt(look); cam.updateProjectionMatrix();
+    }
     lights.forEach((l, i) => { l.intensity = (i ? 36 : 54) * (1 + Math.sin(t * (i ? 1.7 : 2.3)) * 0.08); });
     V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
     V.tickFx(dt);
@@ -106,7 +117,16 @@ export function createShop3d({ view }) {
     if (V.hook === frame) { cam.clearViewOffset(); V.setHook(prevHook); }
     prevHook = null; if (mixer) { mixer.stopAllAction(); acts.idle && acts.idle.reset().play(); cur = acts.idle; }
   }
-  const api = { show, hide, react, P, layout, get ready() { return ready; }, get open() { return open; } };
+  function probe() {              // the keeper's projected screen rect (polish/tools/select_layout.py)
+    const c = new T.Vector3(), b = new T.Box3().setFromObject(keeper), r = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+    for (let i = 0; i < 8; i++) {
+      c.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam);
+      const x = (c.x * 0.5 + 0.5) * innerWidth, y = (0.5 - c.y * 0.5) * innerHeight;
+      r.l = Math.min(r.l, x); r.r = Math.max(r.r, x); r.t = Math.min(r.t, y); r.b = Math.max(r.b, y);
+    }
+    return { subject: r, settled: opened >= 1 && !!keeper };
+  }
+  const api = { show, hide, react, P, layout, probe, get ready() { return ready; }, get open() { return open; } };
   window.__sbfShop3d = api;
   return api;
 }
