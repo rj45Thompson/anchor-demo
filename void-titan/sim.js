@@ -170,7 +170,7 @@ export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
  if(S.heroes.length>=MAX_HEROES)return null;
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
-  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:{},link:0,nextX2:0,...mobaInit(S,ROSTER[ch].role)};
+  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,...mobaInit(S,ROSTER[ch].role)};
  S.heroes.push(h);recalc(S,h,true);
  if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
  fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
@@ -204,7 +204,10 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(h){m*=dmgMul(h);if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}
  if(b.fz.shock>0)m*=1.2;if(b.fz.freeze>0||b.fz.tstop>0)m*=1.3;m*=1+.05*b.corrode;
  let crit=false;if(b.marks>0&&!o.dot){b.marks--;m*=2;crit=true}
+ // team-roles DUO STRIKE: two different heroes' heavies on the boss within 0.8 s - the second pays 1.5x, staggers and is named
+ let duo=false;if(h&&o.w===2){const L=b.lastHeavy;if(L&&L.id!==h.id&&S.t-L.t<=.8){m*=1.5;duo=true;b.lastHeavy=null}else b.lastHeavy={id:h.id,t:S.t}}
  let dmg=Math.round(d*m);
+ if(duo){fx(S,'w','DUO STRIKE!','two heavies together');fx(S,'s','combo');fx(S,'k',1,.1);stag(S,.8)}
  // elemental reactions: different heroes' effects combine
  const el=o.el;let react=null;
  if(el==='fire'&&b.fz.chill>0){b.fz.chill=0;dmg+=150;react='SHATTER'}
@@ -234,7 +237,7 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt');if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
- if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down');fx(S,'vo',h.id,'down')}return true}
+ if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.teamRev=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down');fx(S,'vo',h.id,'down')}return true}
 function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
  fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
@@ -337,11 +340,14 @@ function hurtMob(S,h,m,d,w){
  if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');return}
   m.guard-=w===1?2:1;m.hurt=.15;fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
   if(m.guard<=0){m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo')}return}
+ // team-roles JUGGLE: a heavy launches the minion; a teammate's hit while it is still in the air pays double
+ if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
+ if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
  m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
  if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h)credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5)}}
 function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
  for(const m of S.mobs){const d=MOB[m.k];m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
-  if(m.y>0||m.vy){m.vy-=GRAV*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
+  if(m.y>0||m.vy){m.vy-=GRAV*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;m.launcher=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
   m.x+=m.vx*dt;m.vx*=.85;m.x=Math.max(-ARENA,Math.min(ARENA,m.x));
   if(m.stun>0){m.stun-=dt;if(m.stun<=0){m.guard=d.guard;fx(S,'tx','GUARD UP',m.x,2.2,0,'#93c5fd',15)}continue}
   if(m.y>0)continue;
@@ -656,8 +662,8 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=GRAV*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
-  const helper=S.heroes.find(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1);
-  if(helper){h.revive+=dt;if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
+  const helpers=S.heroes.filter(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1),helper=helpers[0];   // team-roles: two helpers revive twice as fast
+  if(helper){h.revive+=dt*(helpers.length>=2?2:1);if(helpers.length>=2&&!h.teamRev){h.teamRev=1;fx(S,'tx','TEAM REVIVE',h.x,h.y+3,0,'#67e8f9',17)}if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,dt);return}
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];

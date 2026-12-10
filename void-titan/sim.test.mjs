@@ -120,6 +120,8 @@ console.log(res.join('\n'));
 {const m=await import('./lint.test.mjs');fails+=m.fails}
 // minions (2026-12-10)
 {const m=await import('./sim.mobs.test.mjs');fails+=m.fails}
+// teamwork: DUO STRIKE, JUGGLE, TEAM REVIVE, mid-fight joiners (2026-12-10)
+{const m=await import('./sim.team.test.mjs');fails+=m.fails}
 // platform-fighter stages (2026-12-10) have their own file
 {const m=await import('./sim.plats.test.mjs');fails+=m.fails}
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file
