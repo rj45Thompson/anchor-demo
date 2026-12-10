@@ -281,13 +281,19 @@ export function createView(canvas){
    if(!linking.size){const d=performance.now()-G.t0;G.t0=0;G.holds++;G.ms+=d;G.max=Math.max(G.max,d);G.last=d}}
   composer.render();
   for(const o of _tmpHide)o.visible=true;_tmpHide.length=0}
+ // renderer.compileAsync() polls its materials from a timer and reads currentProgram.isReady() with no guard. A material disposed while it polls
+ // (a gore chunk's own material, freed when the chunk expires - the defeat screen on a slow phone link) has no program any more, so the timer
+ // threw a page error out of three.js. Same wait, but a material that lost its program is simply done: nothing is left to link.
+ function compileLive(obj,cam,tgt){const mats=renderer.compile(obj,cam,tgt);
+  return new Promise(res=>{const tick=()=>{for(const m of mats){const p=props.get(m).currentProgram;if(!p||p.isReady())mats.delete(m)}
+   if(!mats.size)res(obj);else setTimeout(tick,10)};tick()})}
  // The scene is drawn into the composer's linear target, not the screen, and the program key carries the output colour space and tone
  // mapping, so the compile must see that target too (compiled for the screen, every warmed program was a variant nothing drew).
  // whole=false compiles only the objects given (a model that just arrived), not the whole scene again (0.5 s of key building per call, measured)
  function prewarm(objs=[],whole=true){const prev=renderer.getRenderTarget();renderer.setRenderTarget(composer.readBuffer);const jobs=[];
-  try{if(whole)jobs.push(renderer.compileAsync(scene,camera));
-   if(whole)for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(renderer.compileAsync(m,camera,scene))}   // the unshown bosses: only with a whole warm-up, not with each new object
-   for(const o of objs)jobs.push(renderer.compileAsync(o,camera,scene))}finally{renderer.setRenderTarget(prev)}
+  try{if(whole)jobs.push(compileLive(scene,camera));
+   if(whole)for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(compileLive(m,camera,scene))}   // the unshown bosses: only with a whole warm-up, not with each new object
+   for(const o of objs)jobs.push(compileLive(o,camera,scene))}finally{renderer.setRenderTarget(prev)}
   if(atm&&whole)jobs.push(...atm.warm());
   return Promise.all(jobs)}   // each call compiles what is new now; a model that arrives while an earlier one is still linking is not skipped
  // every boss model is needed by boss select anyway; load them behind the title and warm their shaders while it is idle
