@@ -6,9 +6,17 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models
-- [ ] mob-shields - The shield-bearer's shield is hard to see at fight distance (seen this tick): bigger, a pale rim, and a clear guard-up pose; a crack effect when the guard breaks - the whole mechanic depends on seeing who is guarding - a frame where every guarding minion is obvious
+- [ ] rename - RJ 12-10 "The name of the game is BossRipperPro Community game builder": rename everywhere (title card logo, page title, story.json title, credits, anchor-demo card and nav, share text) - the new name is RJ's decision - no "Final Boss Hunter" left in the shipped game or the site card
+- [ ] real-ragdoll - RJ 12-10 "implement the actual ragdoll": today a downed Meshy hero plays a canned fall (modelRagdoll) and stickmen use a Verlet chain; build a physical ragdoll (bones as rigid capsules with joint limits, gravity, collision with the walkway and platforms, impulse from the killing hit's direction) for every hero model and minion - deaths should look physical - frame strips of 3 different deaths from different hit directions; sim untouched (view only)
+- [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down)
+- [ ] player-levels - RJ 12-10 "Levels ups": a persistent player level across runs (XP from damage, revives, bosses beaten, team moves), a level-up screen with a reward (a cosmetic, a starting item, a title), shown on the title card and in the lobby - long-term reason to come back - sim/progress tests for the XP curve and rewards
+- [ ] requirements-list - RJ 12-10 "show me the full requirements bullet list" and "finish it all using the light loop (or ultimate loop if better)": a REQUIREMENTS.md for the whole game (every feature as a numbered requirement linked to its use case step and its test), and the light loop (closed_loop_lite spec_check through a JS bridge, the way House of Cars runs it) proving the requirements against the code with planted faults - RJ sees every requirement and which are proven - the list renders and spec_check reports 0 PROVEN faults
+- [ ] agent-webgpu - (helper agent running 12-10) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
+- [ ] agent-lobby - (helper agent running 12-10) walkable lobby + matchmaking + party invites on branch lobby (D:/code/anchor-demo-lobby): review, merge, deploy the Worker
+- [ ] agent-mods - (helper agent running 12-10) Claude mod chat, mod schema/validator, mods screen, shared mods, relay on branch mods (D:/code/anchor-demo-mods): review, merge; the relay needs RJ's ANTHROPIC_API_KEY secret
+- [ ] agent-chainsaw - (helper agent running 12-10) chainsaw gatling upgrade + screen blood + prior-art doc on branch chainsaw (D:/code/anchor-demo-chainsaw): review, merge
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
+- [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models - ROUTE (12-10 tick): the Meshy MCP tools have no MESHY_API_KEY, so use HERO_UPGRADE.md PROVEN RECIPE (CC0 community model -> Rig -> Animate -> Download, in RJ's signed-in Chrome); needs a whole tick, one browser
 - [ ] sound-mix - With voices, heavies, thumps and combo cues all new today, the mix needs a pass: measure loudness per event class in a 5-hero fight (Web Audio analyser on the buses) and make sure voices sit above hits and the boss below specials - nobody has listened yet; louder layers can bury the counters' tells - a per-class loudness table before/after
 - [ ] own-sounds - Every new sound today is an old recording at a new pitch (from + rate): cut real heavy swings, thumps and UI cues from the Sonniss library with their own sources - pitched copies of the same take repeat - BANK has no from: entries left except deliberate ones
 - [ ] sound-test-page - A sound test in the pause menu (or a dev URL flag) that plays every BANK key with its name - lets RJ listen to every sound in one place, which no one has done - the page lists and plays all keys
@@ -67,13 +75,14 @@ DOING: (none)
 - [ ] title-heroes - Resting title screen: the four intro heroes stay on the walkway in idle under the Colossus - the title after the intro is empty - frame of the resting title
 
 ## WAITING ON RJ
-- [ ] name - New name before buying the domain: finalbossfight.com is taken; Final Final Boss (finalfinalboss.com free on 12-10) is proposed - his call
+- [x] name - RJ decided 12-10: BossRipperPro Community game builder (see rename)
 
 ## BLOCKED
 
 ## PARKED
 
 ## DONE
+- [x] mob-shields - shields face the camera with a pale rim, guard pips (in front of the platforms), a shard burst on guard break - c437c0d
 - [x] team-roles - DUO STRIKE, JUGGLE x2, TEAM REVIVE (sim.team.test.mjs, mutants caught); fixed mid-fight joiners frozen by held:{} - 1558cb4
 - [x] minions - Brood waves (grunts + shield-bearers), guards block heavies within 4, light/medium break guards, stun, grunts telegraph, ranged clears, CPUs split roles; sim.mobs.test.mjs - 744ff75
 - [x] sfx-more - sounds for level-up, drop-through, target-combo cancel, Blink, Bubble and Rally stars (tests assert combo and drop are heard) - 2d2823f
@@ -99,3 +108,4 @@ DOING: (none)
 - 2026-12-10 11:01 | sfx-more (RJ ask) | shipped | 2d2823f | +3 ideas (sound-mix, own-sounds, sound-test-page) |
 - 2026-12-10 11:08 | minions (RJ ask) | shipped | 744ff75 | +3 ideas (mob-models, mob-shields, mob-banner-hint) |
 - 2026-12-10 11:14 | team-roles (RJ ask) | shipped | 1558cb4 | +3 ideas (team-hud, cpu-duo, numbers-stack); found + fixed frozen drop-in heroes |
+- 2026-12-10 11:22 | mob-shields | shipped | c437c0d | +9 RJ asks (rename, real-ragdoll, accounts, player-levels, requirements-list, 4 helper agents) |
