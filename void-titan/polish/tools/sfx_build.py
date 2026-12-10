@@ -144,6 +144,13 @@ RECIPE = {
     "vo_f_hurt_1": ("VO_001_Female_Pain_20.wav", 0.0, 0.6),
     "vo_f_down_1": ("VO_001_Female_Scream_High_03.wav", 0.05, 1.4),
     "vo_f_win_1": ("VO_001_Female_Laugh_03.wav", 0.05, 1.05),
+    # voice-jump (h-sound): short efforts so jumping and landing are not silent. Each is a ~0.2 s slice of a recording above, cut where the
+    # 50 ms RMS envelope of its source is steady (measured), at a place the attack / hurt cuts do not use: the man's jump = the middle of his
+    # power grunt, the woman's jump = one "ha" of her laugh, and both land efforts = the first breath of that gender's pain grunt.
+    "vo_m_jump_1": ("EMOTE David, Man, Anger Fight Grunt Special Power 03.wav", 0.30, 0.22),
+    "vo_f_jump_1": ("VO_001_Female_Laugh_03.wav", 0.42, 0.20),
+    "vo_m_land_1": ("EMOTE Joshua, Man, Pain Hurt Grunt Big 03.wav", 0.04, 0.18),
+    "vo_f_land_1": ("VO_001_Female_Pain_20.wav", 0.04, 0.18),
 }
 
 # UC-SBF12: every hero special has its own sound, played on the special's cast (sim fx 'ab' ->

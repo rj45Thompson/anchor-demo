@@ -13,7 +13,7 @@ What it proves, reading the code rather than trusting it:
            a layer set no other special has, and an .ogg whose bytes no other special's file has
   size     sfx/ stays under 4 MB
 """
-import os, re, shutil, sys, tempfile
+import json, os, re, shutil, sys, tempfile
 import soundfile as sf
 
 GAME = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -128,6 +128,15 @@ def check(game):
                 names.add(g); where.setdefault(g, "chainsaw.js")
                 if g in B and g not in loops:
                     faults.append(f"names: chainsaw.js loops '{g}' but BANK does not mark it loop:1")
+    # h-sound sound-mix: every key belongs to a mix class (sfx.js classOf) that has a trim; an unclassified key would play on no bus
+    import subprocess
+    r = subprocess.run(["node", "-e", "import('./sfx.js').then(m=>console.log(JSON.stringify(Object.keys(m.BANK).filter(k=>!m.CLASSES.includes(m.classOf(k)))))).catch(e=>{console.error(e);process.exit(1)})"],
+                       cwd=game, capture_output=True, text=True)
+    if r.returncode:
+        faults.append("classes: node could not import sfx.js: " + r.stderr.strip()[:200])
+    else:
+        for k in json.loads(r.stdout):
+            faults.append(f"classes: BANK key '{k}' has no mix class (sfx.js classOf)")
     for n in sorted(B.keys() - names):
         faults.append(f"names: BANK key '{n}' is never played")
     d = os.path.join(game, "sfx")
