@@ -263,6 +263,9 @@ export function createView(canvas){
   // Shade: "Hooded Merchant in Purple Robe" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09; holds the game's scythe
   Shade:{file:'heroes/shade.meshy.glb',bones:MIXAMO_BONES,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Charged_Spell_Cast',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Running',super:'mage_soell_cast_3'}},
+  // Titan: "Dwarf Hammer Warrior" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
+  Titan:{file:'heroes/titan.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Basic_Jump'}},
   // Valor: "Paladin Male" by hollowthicket227 on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Valor:{file:'heroes/valor.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
@@ -301,7 +304,10 @@ export function createView(canvas){
  function dressHero(o,src,r){const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);const mats=[];
   m.traverse(n=>{if(n.isMesh){n.material=n.material.clone();mats.push(n.material);n.frustumCulled=false;n.castShadow=true}});
   o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
-  o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES)o.bones[n]=boneOf(m,o.art.bones[n]);
+  // a skeleton may lack a body part (Meshy's dwarf has no head bone: the head hangs off the neck). The hips and both hands are
+  // required (position, weapons); any other part that is absent is left out of the ragdoll, and the links through it with it.
+  o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES){const b=m.getObjectByName(o.art.bones[n])||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(o.art.bones[n]));
+   if(b)o.bones[n]=b;else if(RAG_REQUIRED.includes(n))throw new Error(r.n+' model has no '+n+' bone ('+o.art.bones[n]+')')}
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
@@ -310,8 +316,10 @@ export function createView(canvas){
   if(!o.art.ownWeapon&&(r.w==='shield'||r.w==='swordshield')){const sh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),wmat);sh.castShadow=true;hold(fl,sh,0,Math.PI/2)}
   o.tip=new THREE.Object3D();o.tip.position.set(0,tipHolder===fr?(o.art.ownWeapon?.9/fr.getWorldScale(new THREE.Vector3()).x:0):(WLEN[r.w]||.8),0);tipHolder.add(o.tip);o.tipBase=fr;
   o.ready=true}
- function modelRagdoll(o,h){const P={};for(const n of RAG_BONES)P[n]=o.bones[n].getWorldPosition(new THREE.Vector3());
-  const rd=new Ragdoll(P,RAG_LINKS);rd.aim=RAG_AIM.map(([b,c])=>({b:o.bones[b],c,bn:b,d0:P[c].clone().sub(P[b]).normalize(),q0:o.bones[b].getWorldQuaternion(new THREE.Quaternion())}));
+ const RAG_REQUIRED=['Hips','Fist.L','Fist.R'];
+ function modelRagdoll(o,h){const P={},has=([a,b])=>o.bones[a]&&o.bones[b];for(const n of RAG_BONES)if(o.bones[n])P[n]=o.bones[n].getWorldPosition(new THREE.Vector3());
+  if(!o.bones.Head&&o.bones.Neck&&o.bones.Torso){P.Head=P.Neck.clone().addScaledVector(P.Neck.clone().sub(P.Torso).normalize(),.3)}   // a head point for the ragdoll even without a head bone
+  const links=RAG_LINKS.filter(l=>P[l[0]]&&P[l[1]]),rd=new Ragdoll(P,links);rd.aim=RAG_AIM.filter(has).map(([b,c])=>({b:o.bones[b],c,bn:b,d0:P[c].clone().sub(P[b]).normalize(),q0:o.bones[b].getWorldQuaternion(new THREE.Quaternion())}));
   const f=h.face||1;rd.kick([-f*1.5+(Math.random()-.5)*.6,3,.5],1/60,{Head:[-f*1.4,1.6,0],Torso:[-f*.8,.8,0]});return rd}
  const _q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_d=new THREE.Vector3();
  function poseFromRagdoll(o,rd){const hips=o.bones.Hips;hips.position.copy(hips.parent.worldToLocal(rd.p.Hips.clone()));hips.updateMatrixWorld(true);
