@@ -43,6 +43,14 @@
    "why": "RJ 12-09: 'godrays'. Rebuild the look of the studio project's god rays in three.js; ideas only, no studio code"
   },
   {
+   "id": "title-intro",
+   "pri": 96,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF16 cinematic title intro: camera flight past the six stage sets, boss silhouettes rising, logo slam with sound stinger, then the menu; skippable on any key; under 20 s",
+   "why": "RJ 12-09: 'make a cool intro'"
+  },
+  {
    "id": "portrait-light",
    "pri": 95,
    "status": "open",
@@ -59,6 +67,14 @@
    "why": "RJ 12-09: 'lighting fog'"
   },
   {
+   "id": "ui-slick",
+   "pri": 95,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF16 slick everywhere: animated screen transitions, button hover/press motion and sound, number count-ups, card reveals, consistent type scale and spacing, loading screen with tips from story.json",
+   "why": "RJ 12-09: 'make every part tidbit slick'"
+  },
+  {
    "id": "light-rig",
    "pri": 94,
    "status": "open",
@@ -67,12 +83,28 @@
    "why": "RJ 12-09: 'lighting'"
   },
   {
+   "id": "moba-kit",
+   "pri": 94,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF16 MOBA genre mechanics (Dota-style but original): Q/W/E/R ability layout with an ultimate unlocked at level 6, mana bar, levels from boss damage, a talent choice every few levels",
+   "why": "RJ 12-09: 'copy Dota elements in' - genre mechanics only, no Dota names/art/icons/music/logo (recreation guardrail)"
+  },
+  {
    "id": "story-bible",
    "pri": 93,
    "status": "open",
    "kind": "feature",
    "title": "UC-SBF15 story: void-titan/story.json - a short world premise (why the walkway over the void exists, who the bosses serve, why the Void Colossus is last) and for every hero (22) and boss (6): a 2-3 sentence backstory, a team hook, and 2-3 boss intro lines that tie into the story; writing reviewed for tone (heroic, a little funny), no names of real people",
    "why": "RJ 12-09: 'a backstory for each character and boss'"
+  },
+  {
+   "id": "shop-items",
+   "pri": 93,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF16 between-boss shop: gold from damage and kills, ~20 original items (stat boosts, active items like a blink, a shield, a cleave), a team-wide aura item; items shown on the HUD",
+   "why": "Dota-style itemization as a genre mechanic, original items"
   },
   {
    "id": "carousel-heroes",
@@ -136,6 +168,14 @@
    "kind": "feature",
    "title": "Weak points: glowing spots on the boss mesh (crown gem, core, hand) that take double damage while lit; breaking one staggers the boss and changes its moves (part break)",
    "why": "Monster Hunter part breaks, Zelda boss weak points"
+  },
+  {
+   "id": "buyback-roshan",
+   "pri": 88,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF16 buyback (pay gold to revive at once) and a mid-run 'vault guardian' optional boss that drops a one-time revive charm (Roshan/Aegis as a genre idea, original name and art)",
+   "why": "Dota genre ideas, original content"
   },
   {
    "id": "phase-transition",
