@@ -273,10 +273,24 @@ export function createGore(ctx) {
     }
   }
   // blood on the boss: a decal where the ray from the camera through the hit meets the boss, on its pivot
+  const proxyOf = new WeakMap();
+  function restProxies() {
+    const out = [];
+    boss.pivot.traverse((n) => {
+      if (!n.isMesh || n.name.startsWith('gore') || !n.visible) return;
+      if (!n.isSkinnedMesh) { out.push(n); return; }
+      let p = proxyOf.get(n); if (!p) { p = new THREE.Mesh(n.geometry, n.material); p.matrixAutoUpdate = false; proxyOf.set(n, p); }
+      p.matrixWorld.copy(n.matrixWorld); out.push(p);
+    });
+    return out;
+  }
   function bossDecal(x, y, z, size, perm) {
     if (!boss.ready) return null;
     _a.set(x, y, z).sub(camera.position).normalize(); rc.set(camera.position, _a); rc.far = 140;
-    const t0 = performance.now(), hit = rc.intersectObject(boss.pivot, true).find((h) => h.object.isMesh && !h.object.name.startsWith('gore'));
+    // the ray meets the boss in its BIND pose: a skinned raycast skins every vertex on the CPU (measured ~60 ms a call on the 30k-triangle
+    // Meshy rigs, a hitch every 0.5-0.9 s of a fight; final pass 2026-12-10), the plain mesh over the same geometry costs a few ms. The
+    // decal is parented to the pivot, not to a bone, so it never followed the posed arms anyway.
+    const t0 = performance.now(), hit = rc.intersectObjects(restProxies(), false)[0];
     rayMs = rayMs * .9 + (performance.now() - t0) * .1;
     if (!hit || !hit.face) return null;
     _b.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); if (_b.dot(_a) > 0) _b.negate();
