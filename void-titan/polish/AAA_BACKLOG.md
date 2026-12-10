@@ -6,13 +6,13 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] real-ragdoll - RJ 12-10 "implement the actual ragdoll": today a downed Meshy hero plays a canned fall (modelRagdoll) and stickmen use a Verlet chain; build a physical ragdoll (bones as rigid capsules with joint limits, gravity, collision with the walkway and platforms, impulse from the killing hit's direction) for every hero model and minion - deaths should look physical - frame strips of 3 different deaths from different hit directions; sim untouched (view only)
+- [ ] levels-wire - Wire progress.js into the game: XP on the end screen ("+240 XP, LEVEL 3 Union Member"), level and title on the title card, the ring style under your hero, a team-move counter in the sim feeding fightXp - the logic is tested but nobody can see it yet - end-screen frame with the XP line; title-card frame with the level
+- [ ] lint-more - The comment gate missed ++ and an assignment until 12-10's third slip: run it over every .js in the repo (lobby, mods, wasm branches too) before each merge - three slips in one day, all mine - the gate runs in sim.test and on the helper branches
 - [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down)
 - [ ] player-levels - RJ 12-10 "Levels ups": a persistent player level across runs (XP from damage, revives, bosses beaten, team moves), a level-up screen with a reward (a cosmetic, a starting item, a title), shown on the title card and in the lobby - long-term reason to come back - sim/progress tests for the XP curve and rewards
-- [ ] requirements-list - RJ 12-10 "show me the full requirements bullet list" and "finish it all using the light loop (or ultimate loop if better)": a REQUIREMENTS.md for the whole game (every feature as a numbered requirement linked to its use case step and its test), and the light loop (closed_loop_lite spec_check through a JS bridge, the way House of Cars runs it) proving the requirements against the code with planted faults - RJ sees every requirement and which are proven - the list renders and spec_check reports 0 PROVEN faults
-- [ ] agent-webgpu - (helper agent running 12-10) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
-- [ ] agent-lobby - (helper agent running 12-10) walkable lobby + matchmaking + party invites on branch lobby (D:/code/anchor-demo-lobby): review, merge, deploy the Worker
-- [ ] agent-mods - (helper agent running 12-10) Claude mod chat, mod schema/validator, mods screen, shared mods, relay on branch mods (D:/code/anchor-demo-mods): review, merge; the relay needs RJ's ANTHROPIC_API_KEY secret
+- [ ] agent-webgpu - (helper DONE 12-10: WebGPU 2x SLOWER on CPU, do not move; C++ particle loop works but only ~6% of a frame, the flat-array JS ?fxsoa gets most of it; switch ?fxsoa on by default? RJ's call) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
+- [ ] agent-lobby - (helper DONE 12-10, 105 menu_flow steps with two pages; needs a rebase onto main and a Worker deploy with migration v2) walkable lobby + matchmaking + party invites on branch lobby (D:/code/anchor-demo-lobby): review, merge, deploy the Worker
+- [ ] agent-mods - (helper DONE 12-10, 29 bad mods refused, 5 built-ins, room server applies mods; needs a rebase and RJ's API key on the relay) Claude mod chat, mod schema/validator, mods screen, shared mods, relay on branch mods (D:/code/anchor-demo-mods): review, merge; the relay needs RJ's ANTHROPIC_API_KEY secret
 - [ ] agent-chainsaw - (helper agent running 12-10) chainsaw gatling upgrade + screen blood + prior-art doc on branch chainsaw (D:/code/anchor-demo-chainsaw): review, merge
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
 - [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models - ROUTE (12-10 tick): the Meshy MCP tools have no MESHY_API_KEY, so use HERO_UPGRADE.md PROVEN RECIPE (CC0 community model -> Rig -> Animate -> Download, in RJ's signed-in Chrome); needs a whole tick, one browser
@@ -81,6 +81,8 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] real-ragdoll - hit-driven throw, reach limits, platform floors, minion ragdolls (blackout 8 fights 0 black) - f5fcd48
+- [x] requirements-list - REQUIREMENTS.md + the light loop on RJ's 12-10 words: 8 rules, 0 proven faults, planted fault proven; spec_check got a JavaScript analyser (.opus-tools 68e32126) - 9db1953
 - [x] rename - BossRipperPro / Community Game Builder on the title card, page, share text, end and pause cards, story, site card and nav - d0b7f8b; plus numbers hidden over cards - d3e505b
 - [x] mob-shields - shields face the camera with a pale rim, guard pips (in front of the platforms), a shard burst on guard break - c437c0d
 - [x] team-roles - DUO STRIKE, JUGGLE x2, TEAM REVIVE (sim.team.test.mjs, mutants caught); fixed mid-fight joiners frozen by held:{} - 1558cb4
@@ -110,3 +112,4 @@ DOING: (none)
 - 2026-12-10 11:14 | team-roles (RJ ask) | shipped | 1558cb4 | +3 ideas (team-hud, cpu-duo, numbers-stack); found + fixed frozen drop-in heroes |
 - 2026-12-10 11:22 | mob-shields | shipped | c437c0d | +9 RJ asks (rename, real-ragdoll, accounts, player-levels, requirements-list, 4 helper agents) |
 - 2026-12-10 11:30 | rename (RJ) + card-number fix | shipped | d0b7f8b d3e505b | found by menu_flow (flaky victory-card number, pre-existing) |
+- 2026-12-10 11:51 | real-ragdoll + requirements-list | shipped | f5fcd48 9db1953 | +2 (levels-wire, lint-more); fixed 2 live slips found by the perf helper and the widened gate |
