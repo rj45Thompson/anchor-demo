@@ -104,7 +104,7 @@ Columns: ms = CPU ms per frame saved at fight load (basis letter in `opt_tree.js
 |---|---|---|---|---|---|---|---|
 | D1 | main | merge the stage set's flat boxes into one mesh per look | 0.70 D | 2 | 0 | 0 | **done** |
 | D2 | main | merge arena rail/posts/caps/supports, one shared glow material | 0.35 D | 1.5 | 0 | 0 | **done** |
-| D2b | main | platform glow edges merged; same-material box faces drawn as one group | 0.20 D | 1.5 | 0 | 0 | **done** |
+| D2b | main | platform glow edges merged (one mesh per platform set; edges are not part of the fade); each slab keeps its own side/face/top materials, faces drawn as 3 groups not 6 | 0.20 D | 1.5 | 0 | 0 | **done** |
 | D3 | walk | scene root stops forcing matrices; statics `matrixAutoUpdate=false` | 0.20 E | 1 | 0 | 0 | **done** |
 | D4 | post | skip bloom while strength < 0.001 | 0.15 E | 0.7 | 0 | 0 | **done** |
 | M1 | walk | detach hidden stage/platform sets and hidden pooled fx meshes | 0.10 E | 2 | 0 | 0 | open (keep warm-up, R9.1) |
@@ -166,6 +166,11 @@ Look check, three ways, all in `polish/out/` (PNGs read):
 - **Bloom skip** (`tree_bloom_check.py`, strength 0, pass on vs off, 21 frames): **0 differing pixels**.
 - Cross-page builds (`tree_look.py`, seeded Math.random): differ at 0.1-2% of pixels at low amplitude for the freeze/root change, and heavily for the merges. The merge difference is a harness artefact, not the code: three's `generateUUID` consumes `Math.random`, so building extra geometry shifts the seeded stream and every later random texture (mist, deck lightning) differs. Same-page A/B is the authority. The freeze/root difference was not separately proven pixel-exact in a same-page test: **open item**.
 
+### 5b. Rebased onto main's platform fade (2026-12-10, branch h-tree2)
+
+main made each platform slab its own transparent side/face/top materials (`fadePlats`: opacity .22 while a hero stands under it). D2b is kept in a form that does not touch the fade: the slab keeps its three own materials and `mergeFaces` only reorders the index groups (side x4 / top / face = 3 draws instead of 6, per slab); the glow edges (not faded, as on main) share `platGlow` and `mergeStatic` makes them ONE mesh per platform set. Slabs themselves are never merged (array material).
+Same method as section 5 (frozen sim, fx silenced, fx/particles/gore hidden, 5 interleaved runs, medians; before = `?nomerge`, which is main's draw path): composer.render **4.20 -> 3.02 ms**, view.render 5.35 -> 4.17 ms, draw calls **254 -> 69** (runs `polish/out/tree/m1_*`). Same-page look diff (`tree_look_samepage.py`, 7 stages x 3 cameras): 13 pixels above 3/255 of 19.4 million, max 8. Fade check (`tree_fade_check.py`): hero under the left slab -> that slab's materials read opacity 0.22, the other 1.0, and the reverse when the hero moves; frame read, slab see-through with the hero visible through it.
+
 ## 6. The path (Pareto front, then ms per hour)
 
 Front over (ms up, hours down, look risk down, online risk down), computed by `tree_pareto.py`: **D1, D2, D3, D4, O1, W1**. The others are dominated on all four
@@ -188,4 +193,4 @@ I stopped at step 4 because steps 5 and 6 are open work, not design calls, but e
 ## 7. Files
 
 `view.js` (D1-D4: `mergeFaces`, `mergeStatic`, `freezeStatic`, `?nomerge`, `showcase.tree`), `polish/opt_tree.json`, tools `tree_probe.py`, `tree_shaders.py`,
-`tree_ab.sh`, `tree_knockout.sh`, `tree_look.py`, `tree_look_diff.py`, `tree_look_samepage.py`, `tree_bloom_check.py`, `tree_pareto.py`, `tree_find.py`, `perf_profile.py` (copied), outputs in `polish/out/tree/` and `polish/out/same/`.
+`tree_ab.sh`, `tree_knockout.sh`, `tree_look.py`, `tree_look_diff.py`, `tree_look_samepage.py`, `tree_bloom_check.py`, `tree_pareto.py`, `tree_find.py`, `tree_fade_check.py`, `perf_profile.py` (copied), outputs in `polish/out/tree/` and `polish/out/same/`.
