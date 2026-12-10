@@ -454,15 +454,23 @@ export function createView(canvas){
   if(!(Math.abs(o.x)<lim)){o.x=Math.max(-lim,Math.min(lim,o.x||0));o.v=0}return o.x};
 
  /* Verlet ragdoll: points joined by fixed-length links, pulled by gravity, resting on the walkway (UC-SBF7 step 4) */
+ // the floor under a ragdoll point: a platform top of the current stage when the point came down onto it from above (its depth is z -1.1..1.1), else the walkway
+ function ragFloor(x,yPrev,z){let f=0;const L=platId&&PLATS[platId];if(L&&Math.abs(z)<1.1)for(const [x0,x1,y] of L)if(x>=x0&&x<=x1&&yPrev>=y-.05&&y>f)f=y;return f}
+ // the push of the killing hit: the sim leaves the hit's knock-back in h.vx (dir * 7); the body is thrown that way and up, else it falls back from where it faced
+ function deathKick(h,f){const vx=h.vx||0;return Math.abs(vx)>1?[vx*.5+(Math.random()-.5)*.5,3.6,(Math.random()-.5)*.8]:[-f*1.6+(Math.random()-.5)*.6,3.2,(Math.random()-.5)*.8]}
  class Ragdoll{
-  constructor(pts,links){this.n=Object.keys(pts);this.p={};this.q={};for(const k of this.n){this.p[k]=pts[k].clone();this.q[k]=pts[k].clone()}
-   this.l=links.map(([a,b])=>[a,b,this.p[a].distanceTo(this.p[b])]);this.t=0}
+  // real-ragdoll (RJ 12-10 "implement the actual ragdoll"): reach = [a, c, via b]: a knee or elbow may bend, but a and c stay at least 55 % of the
+  // a-b-c chain apart, so limbs never fold through themselves; floors = the walkway and the platform tops of the stage being fought on
+  constructor(pts,links,reach=[]){this.n=Object.keys(pts);this.p={};this.q={};for(const k of this.n){this.p[k]=pts[k].clone();this.q[k]=pts[k].clone()}
+   this.l=links.map(([a,b])=>[a,b,this.p[a].distanceTo(this.p[b])]);this.t=0;
+   this.m=reach.filter(([a,c,b])=>this.p[a]&&this.p[b]&&this.p[c]).map(([a,c,b])=>[a,c,.55*(this.p[a].distanceTo(this.p[b])+this.p[b].distanceTo(this.p[c]))])}
   kick(v,dt,extra={}){for(const k of this.n){const e=extra[k]||[0,0,0];this.q[k].set(this.p[k].x-(v[0]+e[0])*dt,this.p[k].y-(v[1]+e[1])*dt,this.p[k].z-(v[2]+e[2])*dt)}}
   step(dt){this.t+=dt;const h=Math.min(dt,1/30)/2;
    for(let s=0;s<2;s++){for(const k of this.n){const p=this.p[k],q=this.q[k],vx=(p.x-q.x)*.995,vy=(p.y-q.y)*.995,vz=(p.z-q.z)*.995;q.copy(p);p.x+=vx;p.y+=vy-22*h*h;p.z+=vz}
     for(let it=0;it<8;it++){for(const [a,b,L] of this.l){const A=this.p[a],B=this.p[b];_a.subVectors(B,A);const d=_a.length()||1e-6,f=(d-L)/d*.5;A.addScaledVector(_a,f);B.addScaledVector(_a,-f)}
-     for(const k of this.n){const p=this.p[k],r=k==='head'||k==='Head'?.22:.07;
-      if(p.y<r){p.y=r;const q=this.q[k];q.x+=(p.x-q.x)*.6;q.z+=(p.z-q.z)*.6}   // floor with friction
+     for(const [a,c,M] of this.m){const A=this.p[a],C=this.p[c];_a.subVectors(C,A);const d=_a.length()||1e-6;if(d<M){const f=(d-M)/d*.5;A.addScaledVector(_a,f);C.addScaledVector(_a,-f)}}
+     for(const k of this.n){const p=this.p[k],r=k==='head'||k==='Head'||k==='hd'?.22:.07,fl=ragFloor(p.x,this.q[k].y,p.z);
+      if(p.y<fl+r){p.y=fl+r;const q=this.q[k];q.x+=(p.x-q.x)*.6;q.z+=(p.z-q.z)*.6}   // floor with friction (walkway or a platform top)
       p.z=Math.max(-3.8,Math.min(3,p.z));p.x=Math.max(-ARENA-1,Math.min(ARENA+1,p.x))}}}}}
 
  /* model heroes */
@@ -487,8 +495,8 @@ export function createView(canvas){
  const RAG_REQUIRED=['Hips','Fist.L','Fist.R'];
  function modelRagdoll(o,h){const P={},has=([a,b])=>o.bones[a]&&o.bones[b];for(const n of RAG_BONES)if(o.bones[n])P[n]=o.bones[n].getWorldPosition(new THREE.Vector3());
   if(!o.bones.Head&&o.bones.Neck&&o.bones.Torso){P.Head=P.Neck.clone().addScaledVector(P.Neck.clone().sub(P.Torso).normalize(),.3)}   // a head point for the ragdoll even without a head bone
-  const links=RAG_LINKS.filter(l=>P[l[0]]&&P[l[1]]),rd=new Ragdoll(P,links);rd.aim=RAG_AIM.filter(has).map(([b,c])=>({b:o.bones[b],c,bn:b,d0:P[c].clone().sub(P[b]).normalize(),q0:o.bones[b].getWorldQuaternion(new THREE.Quaternion())}));
-  const f=h.face||1;rd.kick([-f*1.5+(Math.random()-.5)*.6,3,.5],1/60,{Head:[-f*1.4,1.6,0],Torso:[-f*.8,.8,0]});return rd}
+  const links=RAG_LINKS.filter(l=>P[l[0]]&&P[l[1]]),rd=new Ragdoll(P,links,[['UpperLeg.L','Foot.L','LowerLeg.L'],['UpperLeg.R','Foot.R','LowerLeg.R'],['UpperArm.L','Fist.L','LowerArm.L'],['UpperArm.R','Fist.R','LowerArm.R']]);rd.aim=RAG_AIM.filter(has).map(([b,c])=>({b:o.bones[b],c,bn:b,d0:P[c].clone().sub(P[b]).normalize(),q0:o.bones[b].getWorldQuaternion(new THREE.Quaternion())}));
+  const f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);rd.kick(v,1/60,{Head:[s*1.4,1.6,0],Torso:[s*.8,.8,0]});return rd}
  const _q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_d=new THREE.Vector3();
  function poseFromRagdoll(o,rd){const hips=o.bones.Hips;hips.position.copy(hips.parent.worldToLocal(rd.p.Hips.clone()));hips.updateMatrixWorld(true);
   for(const a of rd.aim){_d.subVectors(rd.p[a.c],rd.p[a.bn]).normalize();_q2.setFromUnitVectors(a.d0,_d).multiply(a.q0);
@@ -497,6 +505,7 @@ export function createView(canvas){
  /* stickmen: a pose is a set of joint angles; springs chase it, then the joints are built from the angles */
  const LEN={th:.64,sh:.62,to:.9,ne:.13,hr:.28,ua:.5,fa:.48};
  const STICK_PTS=['hip','k1','f1','k2','f2','ch','hd','e1','n1','e2','n2'];
+ const STICK_REACH=[['hip','f1','k1'],['hip','f2','k2'],['ch','n1','e1'],['ch','n2','e2']];   // real-ragdoll: knees and elbows keep a minimum reach
  const STICK_LINKS=[['hip','k1'],['k1','f1'],['hip','k2'],['k2','f2'],['hip','ch'],['ch','hd'],['ch','e1'],['e1','n1'],['ch','e2'],['e2','n2'],['hd','hip'],['k1','k2']];
  const cyl=new THREE.CylinderGeometry(1,1,1,10),sph=new THREE.SphereGeometry(1,14,10);
  function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:r.col,roughness:.42,metalness:.08}),g=new THREE.Group();
@@ -592,7 +601,8 @@ export function createView(canvas){
  function animate(o,h,r,dt){const [act,once,sp]=clipFor(h,r),a=h.act,name=o.art.clips[act];if(!name)throw new Error(r.n+' has no clip for '+act);
   const key=name+'|'+(once?o.n:0)+'|'+(h.jumps||0);
   if(key!==o.key){const next=o.acts[name];if(!next)throw new Error('hero model has no clip '+name);
-   const fade=once?.08:.1;next.reset();   // controls-feel: run/idle blend .18 -> .1 s so a run starts as you pressnext.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);next.clampWhenFinished=true;
+   const fade=once?.08:.1;next.reset();   // controls-feel: run/idle blend .18 -> .1 s so a run starts as you press
+   next.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);next.clampWhenFinished=true;
    next.timeScale=sp||Math.max(1,Math.min(5,next.getClip().duration/((a?a.dur:.3)*1.6)));
    next.setEffectiveWeight(1).fadeIn(fade).play();if(o.cur&&o.cur!==next)o.cur.fadeOut(fade);o.cur=next;o.key=key}
   if(act==='run')o.cur.timeScale=Math.max(.6,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground
@@ -600,7 +610,7 @@ export function createView(canvas){
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog): the boss's brood, drawn with the stick rig in a dark void ink, a step behind the heroes. A shield-bearer carries a round
     shield: raised and pale while it guards, dropped and tilted while its guard is broken. A wind-up is the stick rig's heavy swing pose. */
- const DOODLE=ROSTER.findIndex(r=>r.n==='Doodle'),mobObjs=new Map(),MOB_Z=-.45;
+ const DOODLE=ROSTER.findIndex(r=>r.n==='Doodle'),mobObjs=new Map(),deadMobs=[],MOB_Z=-.45;
  const MOB_LOOK={grunt:{...ROSTER[DOODLE],col:'#2b1645',w:'fists'},shield:{...ROSTER[DOODLE],col:'#1d2b4f',w:'fists'}};
  const mobShieldMat=new THREE.MeshStandardMaterial({color:0x9fb4d8,metalness:.7,roughness:.35});
  // mob-shields: a bigger shield with a pale rim (painted, not lit), and guard pips over the head - one per guard point left
@@ -613,11 +623,18 @@ export function createView(canvas){
     o={K,sh,t:0,ph:0,x,h:{ch:DOODLE,ground:true,vx:0,face,hurtT:0,act:null}};mobObjs.set(id,o)}
    o.t+=dt;const px=o.x;o.x+=(x-o.x)*Math.min(1,dt*20);const vx=(o.x-px)/Math.max(dt,1e-3);o.ph+=dt*(2+Math.abs(vx)*1.75);const W=MOB[k].wind;
    Object.assign(o.h,{vx,face,hurtT:hurt,ground:y<=0,act:wind>0?{k:'atk',v:2,t:W-wind,dur:W}:null});
-   const P=stickPose(o.h,o);drawStick(o.K,stickPoints(P,o.x,y,MOB_Z,face,0),face,P.wp);
+   const P=stickPose(o.h,o);o.pts=stickPoints(P,o.x,y,MOB_Z,face,0);o.vx=vx;o.face=face;drawStick(o.K,o.pts,face,P.wp);
    o.K.mat.emissive.setScalar(hurt>0?.6:0);o.K.mat.color.set(MOB_LOOK[k].col).multiplyScalar(.6+.4*hp);
    if(o.sh){o.sh.g.position.set(o.x+face*.5,y+(guard?1.2:.45),MOB_Z+.15);o.sh.g.rotation.set(Math.PI/2,0,0);o.sh.g.rotateZ(guard?face*.55:face*1.3);o.sh.g.rotateX(guard?0:.9);   // the disc faces the camera, turned toward its foe (edge-on it was invisible); dropped and tipped when broken
     o.sh.pips.forEach((p,i)=>{p.visible=i<guard;p.position.set(o.x+(i-1)*.3,y+2.1,1.35)})}}
-  for(const [id,o] of mobObjs)if(!seen.has(id)){scene.remove(o.K.g);if(o.sh){scene.remove(o.sh.g);o.sh.pips.forEach(p=>scene.remove(p))}mobObjs.delete(id)}}
+  // real-ragdoll: a minion that leaves the snapshot died - it ragdolls from its last pose, thrown the way it was being knocked, then sinks away
+  for(const [id,o] of mobObjs)if(!seen.has(id)){mobObjs.delete(id);if(o.sh){o.sh.pips.forEach(p=>scene.remove(p))}
+   if(!o.pts||!dt){scene.remove(o.K.g);if(o.sh)scene.remove(o.sh.g);continue}
+   const rd=new Ragdoll(o.pts,STICK_LINKS,STICK_REACH),k=Math.sign(o.vx||-(o.face||1));rd.kick([k*5+(Math.random()-.5),5,(Math.random()-.5)*.6],1/60,{hd:[k*2,2.5,0]});deadMobs.push({o,rd,t:0})}
+  for(let i=deadMobs.length-1;i>=0;i--){const d=deadMobs[i];d.t+=dt;d.rd.step(dt);const sink=Math.max(0,d.t-2.5)*.6;
+   if(sink)for(const k of d.rd.n)d.rd.p[k].y-=sink*dt*4;drawStick(d.o.K,d.rd.p,d.o.face||1,.9);if(d.o.sh)d.o.sh.g.position.y=Math.max(-1,.1-sink);
+   if(d.t>4){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g);deadMobs.splice(i,1)}}
+  if(!list||!list.length&&!dt){for(const d of deadMobs){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g)}deadMobs.length=0}}
  let asClient=false;
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
@@ -667,8 +684,8 @@ export function createView(canvas){
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
   const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tag.style.transform=`translate(${(tp.x+1)/2*innerWidth}px,${(1-tp.y)/2*innerHeight}px) translate(-50%,-50%)`;o.tag.classList.toggle('me',!!mine)}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
-  const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS),f=h.face||1;
-  rd.kick([-f*1.6+(Math.random()-.5)*.6,3.2,(Math.random()-.5)*.8],1/60,{hd:[-f*1.6,2,0],ch:[-f*.9,.8,0]});return rd}
+  const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
+  rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
  // dust: small grey puffs at the feet (running, landing)
  function dust(x,z,n){puff(x,.1,z,n)}
 

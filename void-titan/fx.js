@@ -110,7 +110,8 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    if (!busy && I.n === 0) insts.splice(i, 1)}
   for (const I of insts) I.n = 0;
   for (const B of batches.values()) B.n = 0;
-  for (let i = parts.length - 1; i >= 0; i--) {const p = parts[i];p.a += dt;if (p.a >= p.life) {parts[i] = parts[parts.length - 1];parts.pop();live--;continue}   // swap-remove: splice shifted the whole array per dead particlep.I.n++;
+  for (let i = parts.length - 1; i >= 0; i--) {const p = parts[i];p.a += dt;if (p.a >= p.life) {parts[i] = parts[parts.length - 1];parts.pop();live--;continue}   // swap-remove: splice shifted the whole array per dead particle
+   p.I.n++;
    p.vy -= p.g * dt;
    if (p.L.local && p.I.alive) {p.ox += p.vx * dt;p.oy += p.vy * dt;p.oz += p.vz * dt;p.x = p.I.x + p.ox;p.y = p.I.y + p.oy;p.z = p.I.z + p.oz}
    else {p.x += p.vx * dt;p.y += p.vy * dt;p.z += p.vz * dt}

@@ -1,0 +1,39 @@
+// player-levels (RJ 2026-12-10 "Levels ups"): a persistent player level across runs. Pure functions here (progress.test.mjs proves them);
+// main.js saves the profile in localStorage now, and the accounts item will sync the same object to the server for signed-in players.
+// The curve and the rewards are authored for this game (not taken from any source): each level costs a little more than the last.
+
+export const LEVEL_CAP = 50;
+// XP needed to go from level n to n+1
+export const xpToNext = n => Math.round(120 + 40 * (n - 1) + 6 * (n - 1) ** 2);
+// a title at every level; a ring style unlocked at some (the ring under your hero, own-hero-read)
+const TITLES = ['Walkway Intern', 'Walkway Rookie', 'Union Member', 'Shift Supervisor', 'Boss Botherer', 'Hazard Pay', 'Floor Mopper', 'Void Tourist',
+ 'Overtime Hero', 'Raid Regular', 'Sequel Survivor', 'Merch Collector', 'Invoice Ignorer', 'Colossus Creditor', 'Union Steward', 'Ripper', 'Senior Ripper',
+ 'Boss Ripper', 'BossRipper Pro', 'Final Final Boss'];
+export const titleFor = n => TITLES[Math.min(TITLES.length - 1, Math.floor((n - 1) / 2.5))];
+export const RINGS = {1: 'plain', 5: 'double', 10: 'spiked', 15: 'flame', 20: 'void', 30: 'gold'};
+export const ringFor = n => {let r = 'plain'; for (const k in RINGS) if (n >= +k) r = RINGS[k]; return r};
+
+export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: []}}
+
+// the XP one fight is worth, from what the fight did (all read from the sim's snapshot by main.js)
+export function fightXp({win, stars = 1, seconds = 0, team = 0}) {
+ if (!(seconds >= 0) || !(stars >= 1) || !(team >= 0)) throw new Error('fightXp: bad fight record ' + JSON.stringify({win, stars, seconds, team}));
+ return Math.round((win ? 150 : 40) + stars * 40 + Math.min(300, seconds) * 0.8 + team * 12)}
+
+// add XP: returns the new profile and what was gained (levels and their rewards) - never mutates the one it was given
+export function addXp(p, amount, rec = {}) {
+ if (!(amount >= 0)) throw new Error('addXp: amount must be >= 0, got ' + amount);
+ const q = {...p, beaten: [...(p.beaten || [])], total: p.total + amount, fights: p.fights + 1, wins: p.wins + (rec.win ? 1 : 0), team: p.team + (rec.team || 0)};
+ if (rec.win && rec.boss && !q.beaten.includes(rec.boss)) q.beaten.push(rec.boss);
+ let xp = p.xp + amount, level = p.level;const gained = [];
+ while (level < LEVEL_CAP && xp >= xpToNext(level)) {xp -= xpToNext(level);level++;gained.push({level, title: titleFor(level), ring: RINGS[level] || null})}
+ if (level >= LEVEL_CAP) xp = 0;
+ q.xp = xp;q.level = level;return {profile: q, gained}}
+
+// a stored profile is checked before use: a broken one is an error the caller shows, not a silent reset
+export function readProfile(json) {
+ if (json == null) return newProfile();
+ const p = JSON.parse(json);
+ for (const k of ['level', 'xp', 'total', 'wins', 'fights', 'team']) if (typeof p[k] !== 'number' || p[k] < 0) throw new Error('profile: bad ' + k);
+ if (!Array.isArray(p.beaten)) throw new Error('profile: bad beaten');
+ return p}
