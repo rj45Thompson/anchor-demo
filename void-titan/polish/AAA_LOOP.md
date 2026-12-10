@@ -1,0 +1,75 @@
+# The AAA loop for Final Boss Hunter (UC-SBF22)
+
+RJ 2026-12-10: *"I want you to keep working on it. That's the main thing. I want you to make it a AAA game and keep brainstorming every
+loop. Make a new loop ... that one doesn't stop. It keeps running. That's the main issue that I have, is that it just stops running. I
+need it to keep running, number one, and number two, doing useful things. So brainstorm how to make the game better. At the end of each
+loop, add it to a list which is checked in, and burn it down."*
+
+Replaces the overnight polish loop (POLISH.md, UC-SBF9). Why that one failed, so this one does not:
+- It never ran at all: 0 runs. It was limited to 23:20-06:20, it was switched off, and it was saved without a permission mode, so a run
+  would have stopped at its first prompt.
+- The loop that does keep running (the ratchet lane tick, every 30 min) answers "found nothing it is allowed to work" tick after tick.
+  A loop that can run dry stops being useful. This one cannot run dry: every tick ENDS by brainstorming new items into the list.
+
+## Use case UC-SBF22 - the loop makes the game better, nonstop
+Actor: one scheduled tick at a time (task `aaa-game-loop`, every 30 min, all day). Stakeholder: RJ, who reads AAA_BACKLOG.md.
+Goal: every tick ships one verified improvement to the live game and leaves the list longer in good ideas than it found it.
+1. Tick starts -> guards: weekly usage under 95 %, no live lock -> it takes the lock. (Outcome: `.aaa.lock` holds this tick's time.)
+2. Sync -> the polish worktree is clean and has main merged in. (Outcome: `git status` clean, `git log main..polish` shows only our work.)
+3. Pick -> the top unchecked item under NEXT in AAA_BACKLOG.md; first it is checked for ALREADY DONE (read the code, look at the game).
+   (Outcome: either the item is moved to DONE with "already done, evidence: ..." or work starts on it.)
+4. Build -> one change, small enough to verify inside this tick. (Outcome: a diff in void-titan.)
+5. Verify -> tests, check.py, the menu flow, and a LOOK at screenshots of what changed, before and after. (Outcome: all PASS and the
+   picture shows the improvement; otherwise revert.)
+6. Ship -> commit on polish, merge into main, push, redeploy the room server if sim.js or server/ changed. (Outcome: the live site
+   serves the change.)
+7. Brainstorm -> play a fight in a headless browser, look at the frames, and add at least 3 NEW ideas to the list, ranked. (Outcome:
+   new items under NEXT with why and done-when.)
+8. Record -> the item moves to DONE with its commit, the list is committed and pushed, the lock is released.
+- 1a. Usage at or over 95 %, or unreadable: append one line to the TICK LOG in AAA_BACKLOG.md and stop (RJ's token rule).
+- 1b. A lock younger than 90 min: another tick is working; stop at once, write nothing.
+- 3a. The item needs RJ (a name, a purchase, his taste on something public): move it to WAITING ON RJ with the question; take the next.
+- 5a. Verification fails: revert, save the patch to polish/out/, and try ONE more approach. Two fails -> BLOCKED with the reason; take the
+  next item in the same tick when time allows (never end a tick having shipped nothing if there was time to ship).
+- 6a. A push or deploy fails: fix it; if it cannot be fixed, the commit stays on polish and the reason goes in the TICK LOG.
+- 7a. Brainstorming never repeats a DONE, BLOCKED or parked item; it must name what it SAW in this tick's frames that led to the idea.
+
+## The tick, exactly
+0. Guards. `mcp__ccd_session_mgmt__get_usage`: "Weekly · all models" percentUsed >= 95 or unreadable -> 1a. Read
+   `D:/code/anchor-demo-polish/void-titan/polish/.aaa.lock`: younger than 90 min -> 1b. Else write the ISO time into it. Delete it
+   at the end whatever happens (including after a failure).
+1. Git (Git Bash): `cd D:/code/anchor-demo-polish` and always `env -u GIT_EXEC_PATH git ...` (GIT_EXEC_PATH is wrong on this machine).
+   Dirty tree from a crashed tick: save `git diff` to polish/out/abandoned-<stamp>.patch, then `git checkout -- void-titan`.
+   `git merge --no-edit main` (main lives in D:/code/anchor-demo; the polish worktree shares its repository).
+2. Pick per step 3. Write `DOING: <id>` into the list's DOING line.
+3. Build. Rules, all from RJ, none optional:
+   - No guessing, no fallbacks: an error is fixed, never swallowed into a default. No placeholder art presented as final.
+   - No copying studio code from D:/code/Tami. RJ's own bought VFX packs (Hovl, Piloto, Vefects) and the Sonniss sounds are fine.
+     Other packs or assets need his word. Meshy credits are pre-approved.
+   - Genre mechanics only: never recreate a specific existing game (its names, characters, levels, art, music or look).
+   - No glow except while something burns or a super fires.
+   - Online play must keep working: sim.js changes stay compatible with server/worker.js.
+   - No sign that an AI helped: no Co-Authored-By or similar trailers, no AI wording in commits, code or the list.
+   - One headless browser at a time; never several agents; no Unity; never touch RJ's own Chrome tabs.
+   - New code carries a comment naming the item id it serves.
+4. Verify, all required:
+   - `node sim.test.mjs`, `node fx.test.mjs`, `node story.test.mjs` (in void-titan) -> ALL PASS.
+   - `py void-titan/polish/check.py run` -> 7/7 PASS.
+   - `py void-titan/polish/tools/menu_flow.py` (add `--online` when sim.js, net.js or server/ changed) -> PASS.
+   - LOOK: capture before and after frames of what changed (polish/tools/ has shot_*.py; write a short Playwright script if none fits)
+     and Read both images. A metric alone is not proof; an image alone is not proof. Worse or not visible -> 5a.
+   - A new rule in sim.js gets a test in a sim.*.test.mjs that FAILS when the rule is broken (break it once in a copy to prove it).
+5. Ship: commit `<id>: <what changed, plain words>`; `cd D:/code/anchor-demo && env -u GIT_EXEC_PATH git merge --no-edit polish &&
+   env -u GIT_EXEC_PATH git push origin main`. sim.js or server/ changed -> `cd D:/code/anchor-demo/void-titan/server && npx -y wrangler@4 deploy`.
+6. Brainstorm per step 7, into AAA_BACKLOG.md NEXT, ranked by (player impact x confidence) / cost. Keep NEXT at 15-40 items; park the
+   weakest under PARKED rather than deleting.
+7. Record: move the item to DONE (`- [x] id - title - <commit>`), add a TICK LOG line
+   (`YYYY-MM-DD HH:MM | <id> | shipped/blocked/already done | <commit> | +N ideas`), commit `loop: list`, merge, push. Release the lock.
+
+## Standing knowledge (read before building; each was paid for)
+- Shader compiles: view.js gatedRender/prewarm. New materials appear through markDirty; never toggle a light's visibility or
+  castShadow mid-game (changes program keys -> a freeze). Transparent DoubleSide materials need forceSinglePass.
+- Measure frame cost with polish/tools/phone_fps.py and `shot_cinema.py fps`; profile with a CDP sampling profile, not by guessing.
+- The title flight is cinema.js (beats void/boss/crew/last); captions come from story.json titleIntro (story.test.mjs checks them).
+- Platforms: sim.js PLATS, tests in sim.plats.test.mjs; the view draws them per boss (view.js platSets).
+- GitHub Pages takes ~4-5 min after a push; check the live file with curl before calling a change live.
