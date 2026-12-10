@@ -38,6 +38,7 @@ export function check(doc) {
    if (st.to && !M.anchors[st.to]) bad.push(`special ${key}: unknown target '${st.to}'`);has(st.fx, `special ${key} (${a.n})`)}
   if (a.sup) for (const ph of ['windup', 'payoff', 'afterglow']) if (!rec.some(st => st.phase === ph)) bad.push(`super ${key} (${a.n}) has no ${ph}`);
   const sig = JSON.stringify(rec);if (seen.has(sig)) bad.push(`special ${key} (${a.n}) has the identical recipe of ${seen.get(sig)}`);else seen.set(sig, key)}));
+ for (const [k, list] of Object.entries(M.hitAlso || {})) {if (k !== '_about') {has(k, `hitAlso key '${k}'`);for (const [e2] of list) has(e2, `hitAlso '${k}' plays '${e2}'`)}}
  for (const t of used.tags) has(/\.(hit|big|cast|proj)$/.test(t) ? t : M.tags[t], `burst tag '${t}'`);
  for (const el of used.elements) {if (!M.elements.includes(el)) bad.push(`element '${el}' missing from map.elements`);
   for (const a of Object.keys(M.actions)) has(E[`${el}.${a}`] ? `${el}.${a}` : null, `element ${el} x action ${a}`)}
@@ -59,7 +60,7 @@ export function check(doc) {
 if (process.argv.includes('--selftest')) {
  // each plant deletes ONE mapping from a copy; the check must refuse every one
  const plants = {
-  'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
+  'hitAlso effect': d => {d.map.hitAlso['ice.hit'] = [['ice.nope', 1]]}, 'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
   'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
