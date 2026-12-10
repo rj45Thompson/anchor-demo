@@ -115,6 +115,7 @@ kbd{font:500 12px var(--body);background:#221b52;border:1px solid var(--line);bo
         <button id="pause">Pause</button>
         <button id="mute">Sound on</button>
         <button id="fs" class="coarse-only">Full screen</button>
+        <button id="tnt" class="coarse-only">Taunt</button>
         <button id="tm" class="coarse-only">Touch: Red solo</button>
         <span class="rend" id="rend">Canvas 2D</span>
       </div>
@@ -133,6 +134,7 @@ kbd{font:500 12px var(--body);background:#221b52;border:1px solid var(--line);bo
         <dt>Punch</dt><dd><kbd>F</kbd> dark lightning arcs out only while the fist is out</dd>
         <dt>Dash kick</dt><dd><kbd>G</kbd> no lightning, covers ground</dd>
         <dt>Combo</dt><dd>Chain three fast: Thunder Smash (punches) or Meteor Kick (kicks)</dd>
+        <dt>Taunt</dt><dd><kbd>T</kbd> a random move, 19 of them</dd>
       </dl>
     </section>
     <section class="card">
@@ -143,6 +145,7 @@ kbd{font:500 12px var(--body);background:#221b52;border:1px solid var(--line);bo
         <dt>Slash</dt><dd><kbd>,</kbd> quick katana cut</dd>
         <dt>Spin slash</dt><dd><kbd>.</kbd> hits both sides</dd>
         <dt>Combo</dt><dd>Chain three fast: Cross Slash (slashes) or Cyclone (spins)</dd>
+        <dt>Taunt</dt><dd><kbd>/</kbd> a random move, 20 of them</dd>
       </dl>
     </section>
   </div>
@@ -162,7 +165,7 @@ var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var now=0,shake=0,mode='title',elapsed=0,paused=false;
 var kb=[{},{}],tc=[{},{}],pd=[{},{}],prev=[{},{}],tx=[{},{}],ai=[{},{}],tmode=0,aiT=1,aiFire=0,aiK='a';
 var KEYS={KeyA:[0,'l'],KeyD:[0,'r'],KeyW:[0,'u'],KeyS:[0,'d'],KeyF:[0,'a'],KeyG:[0,'b'],
- ArrowLeft:[1,'l'],ArrowRight:[1,'r'],ArrowUp:[1,'u'],ArrowDown:[1,'d'],Comma:[1,'a'],Period:[1,'b']};
+ ArrowLeft:[1,'l'],ArrowRight:[1,'r'],ArrowUp:[1,'u'],ArrowDown:[1,'d'],Comma:[1,'a'],Period:[1,'b'],KeyT:[0,'t'],Slash:[1,'t']};
 function inp(p,k){if(show)return !!ai[p][k];return !!(kb[p][k]||tc[p][k]||pd[p][k]||tx[p][k]||ai[p][k])}
 function edge(p,k){return inp(p,k)&&!prev[p][k]}
 var ac=null,muted=false;
@@ -264,7 +267,7 @@ function updMinions(dt){
 function nearest(){var al=P.filter(function(q){return !q.down});if(!al.length)return null;return al[Math.floor(Math.random()*al.length)]}
 function updT(dt){
  if(T.dead>0){T.dead+=dt;if(T.kind==='titan'){T.fx+=(545-T.fx)*dt*3;T.fy+=(210-T.fy)*dt*3;T.lfx+=(95-T.lfx)*dt*3;T.lfy+=(260-T.lfy)*dt*3}if(T.dead>3.6&&mode==='play')endBoss();return}
- if(T.hp<=0){T.hp=0;T.dead=.001;T.state='dead';T.waves=[];T.mets=[];T.beam=false;T.minions.forEach(function(m){spark(m.x,m.y-30,'#a5b4fc',14)});T.minions=[];T.proj=[];T.spikes=[];T.rings=[];T.beam=false;SND.slam();SND.boom();hitStop=.2;if(show){TA.pend.push({i:0,t:1.1,k:'flex',tgt:T.x},{i:1,t:1.7,k:'twirl',tgt:T.x})}if(!reduce){shake=10;slow=.25;slowT=1.4;flashA=.85;barsHold=3.6;camKick=.1;camFx=T.kind==='titan'?320:T.x;camFy=T.kind==='titan'?150:(T.kind==='wraith'?GY-60:T.y)}return}
+ if(T.hp<=0){T.hp=0;T.dead=.001;T.state='dead';T.waves=[];T.mets=[];T.beam=false;T.minions.forEach(function(m){spark(m.x,m.y-30,'#a5b4fc',14)});T.minions=[];T.proj=[];T.spikes=[];T.rings=[];T.beam=false;SND.slam();SND.boom();hitStop=.2;if(show){TA.pend.push({i:0,t:1.0,k:pickTaunt(P[0],true),tgt:T.x},{i:1,t:1.25,k:pickTaunt(P[1],true),tgt:T.x},{i:0,t:2.4,k:pickTaunt(P[0],true),tgt:T.x},{i:1,t:2.65,k:pickTaunt(P[1],true),tgt:T.x})}if(!reduce){shake=10;slow=.25;slowT=1.4;flashA=.85;barsHold=3.6;camKick=.1;camFx=T.kind==='titan'?320:T.x;camFy=T.kind==='titan'?150:(T.kind==='wraith'?GY-60:T.y)}return}
  if(T.kind==='wraith'){updWraith(dt);return}if(T.kind==='warden'){updWarden(dt);return}
  var sp=1+(1-T.hp/T.max)*.6;T.flash-=dt;T.eyeFlash-=dt;T.st+=dt;
  if(T.state==='idle'){T.fx+=(545-T.fx)*dt*4;T.fy+=(210-T.fy)*dt*4;T.lfx+=(95-T.lfx)*dt*4;T.lfy+=(260-T.lfy)*dt*4;T.tm-=dt;
@@ -318,6 +321,7 @@ function updP(p,dt){
   if(dir&&!p.act)p.face=dir;
   if(edge(p.i,'u')&&ground&&!p.act){p.vy=-345}
   if(edge(p.i,'d')&&p.cd<=0&&!p.act&&ground){p.rollT=.38;p.inv=Math.max(p.inv,.42);p.cd=.9;if(dir)p.face=dir}
+  if(edge(p.i,'t')&&!p.act&&ground&&p.over<=0)tauntNow(p,pickTaunt(p),T.x);
   if(!p.act&&p.over<=0&&p.hurtT<=0){
    if(edge(p.i,'a'))startAct(p,p.i?'slash':'punch');
    else if(edge(p.i,'b'))startAct(p,p.i?'spin':'kick')}}
@@ -328,7 +332,7 @@ function updP(p,dt){
 function poll(){var g=navigator.getGamepads?navigator.getGamepads():[];
  for(var i=0;i<2;i++){var q=g[i];if(!q){pd[i]={};continue}
   pd[i]={l:q.axes[0]<-.4||(q.buttons[14]&&q.buttons[14].pressed),r:q.axes[0]>.4||(q.buttons[15]&&q.buttons[15].pressed),
-   u:q.buttons[0]&&q.buttons[0].pressed,d:q.buttons[1]&&q.buttons[1].pressed,a:q.buttons[2]&&q.buttons[2].pressed,b:q.buttons[3]&&q.buttons[3].pressed}}}
+   t:q.buttons[4]&&q.buttons[4].pressed,u:q.buttons[0]&&q.buttons[0].pressed,d:q.buttons[1]&&q.buttons[1].pressed,a:q.buttons[2]&&q.buttons[2].pressed,b:q.buttons[3]&&q.buttons[3].pressed}}}
 
 
 function endBoss(){if(bossIdx<B.length-1){mode='next';nextT=3.2;SND.hiss()}else mode='win'}
@@ -395,8 +399,8 @@ function update(dt){
  if(mode==='play'&&introT>0){introT-=dt;P.forEach(function(p){p.t+=dt;p.vx=0;tauntStep(p,dt)})}
  else if(mode==='play'){elapsed+=dt;P.forEach(function(p){updP(p,dt)});updT(dt);
   if(P[0].down&&P[1].down){loseT+=dt;if(loseT>1.4)mode='lose'}else loseT=0}
- else if(mode==='win'){P.forEach(function(p){p.t+=dt;p.y=GY;p.vy=0})}
- else if(mode==='next'){P.forEach(function(p){p.t+=dt;p.y=GY;p.vy=0});nextT-=dt;if(nextT<=0)startBoss(bossIdx+1)}
+ else if(mode==='win'){P.forEach(function(p){p.t+=dt;p.y=GY;p.vy=0;tauntStep(p,dt)})}
+ else if(mode==='next'){P.forEach(function(p){p.t+=dt;p.y=GY;p.vy=0;tauntStep(p,dt)});nextT-=dt;if(nextT<=0)startBoss(bossIdx+1)}
  else if(mode==='title'){P.forEach(function(p){p.t+=dt})}
  parts.forEach(function(s){s.l-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=420*dt});parts=parts.filter(function(s){return s.l>0});
  shake*=Math.pow(.02,dt)}
@@ -497,15 +501,30 @@ function drawHero(p){
  ctx.scale(f,1);
  var a1=1.6,a2=1.3,l1=.15,l2=-.15,crouch=0,lean=0,bladeA=-1.2,arms=[18,18],legExt=null,spin=false,tuck=false,kt=null,legSweep=null;
  var act=p.act,u=act?act.t/act.dur:0,ud=act?act.d:null,active=act&&act.t>=ud.a0&&act.t<=ud.a1;
- if(mode==='win'||mode==='next'||mode==='title'){var w=Math.sin(t*6);if(mode==='title'){a1=-1.1+w*.3;a2=-2.0-w*.3}
+ if(p.taunt&&mode!=='title'){var tk=p.taunt.k,tt=p.taunt.t,tu=tt/p.taunt.dur,sw=Math.sin;
+  if(tk==='point'){a1=-.12+sw(tt*14)*.05;arms=[36,12];a2=.9;lean=3;l1=.3;l2=-.3;bladeA=-.12}
+  else if(tk==='beckon'){a1=-.55+sw(tt*12)*.45;arms=[26,12];a2=1.2;lean=-3;l1=.25;l2=-.25;bladeA=a1}
+  else if(tk==='flex'){a1=-2.5;a2=-2.5;arms=[17,17];lean=-5;crouch=2;bladeA=-2.2;ctx.translate(0,-Math.abs(sw(tt*10))*2)}
+  else if(tk==='shadowbox'){var jb=sw(tt*16)>0;a1=-.1;a2=-.2;arms=[jb?34:12,jb?12:34];lean=sw(tt*16)*3;crouch=4;l1=.5;l2=-.5;bladeA=-.1}
+  else if(tk==='chestpound'){a1=-1.0+sw(tt*18)*.3;a2=-1.0-sw(tt*18)*.3;arms=[10,10];lean=-3;crouch=1;bladeA=-1.0;ctx.translate(0,-Math.abs(sw(tt*9))*2)}
+  else if(tk==='dance'){var dd=sw(tt*9);ctx.translate(0,-Math.abs(dd)*10);a1=-1.9+dd*.5;a2=-1.9-dd*.5;arms=[18,18];l1=dd*.6;l2=-dd*.6;lean=dd*4;bladeA=a1}
+  else if(tk==='bow'){lean=16;crouch=10;a1=.9;a2=.9;arms=[16,16];l1=.2;l2=-.2;bladeA=.9}
+  else if(tk==='shrug'){a1=-.4;a2=2.7;arms=[20,20];ctx.translate(0,-Math.abs(sw(tt*6))*3);bladeA=-.4}
+  else if(tk==='comehere'){a1=-.5+sw(tt*12)*.4;a2=-.4-sw(tt*12+1)*.4;arms=[24,24];lean=-2;bladeA=a1}
+  else if(tk==='moonwalk'){a1=-.9;a2=-1.0;arms=[18,18];lean=-2;l1=sw(tt*10)*.7;l2=-sw(tt*10)*.7;bladeA=-.9}
+  else if(tk==='backflip'){ctx.translate(0,-30);ctx.rotate(-Math.min(1,tu/.9)*6.2832);ctx.translate(0,30);a1=-1.6;a2=-1.6;arms=[14,14];tuck=true;bladeA=-1.6}
+  else if(tk==='yawn'){var ys=sw(Math.PI*Math.min(1,tu));a1=1.5-ys*4.0;a2=1.4-ys*3.7;arms=[18,18];lean=-6*ys;bladeA=a1}
+  else if(tk==='dust'){a1=-1.9+sw(tt*20)*.2;arms=[10,12];a2=1.5;lean=-2;bladeA=a1}
+  else if(tk==='iaido'){crouch=10;if(tu<.55){a1=.5;bladeA=1.45;arms=[12,12];a2=.9}else{var q=Math.min(1,(tu-.55)/.2);a1=.5-q*.7;bladeA=1.45-q*2.7;arms=[18+q*6,12];a2=.9;crouch=10*(1-q)}l1=.4;l2=-.4}
+  else if(tk==='salute'){a1=-1.2;bladeA=-1.55;arms=[16,12];a2=1.5;lean=-1}
+  else if(tk==='sheathe'){a1=-1.4+tu*2.6;bladeA=tu<.6?tt*12:1.25;arms=[20,12];a2=1.3;lean=1}
+  else if(tk==='fistpump'){ctx.translate(0,-Math.abs(sw(tt*14))*5);a1=-1.9+sw(tt*14)*.35;arms=[22,12];a2=1.3;l1=.3;l2=-.3;bladeA=a1}
+  else if(tk==='thunder'){a1=-.5;a2=2.6;arms=[26,26];lean=-6;crouch=4;bladeA=-.5}
+  else if(p.i){bladeA=tt*16;a1=-1.0;arms=[22,14];a2=1.2;lean=-2;l1=.3;l2=-.3}
+  else{a1=-.4+sw(tt*20)*.1;a2=-.4-sw(tt*20)*.1;arms=[11,11];lean=2;crouch=3;l1=.3;l2=-.3}}
+ else if(mode==='win'||mode==='next'||mode==='title'){var w=Math.sin(t*6);if(mode==='title'){a1=-1.1+w*.3;a2=-2.0-w*.3}
   else if(p.i){a1=-1.3;a2=-2.0+Math.sin(t*5)*.4;bladeA=t*8;arms=[22,20];ctx.translate(0,-Math.abs(Math.sin(t*4))*20)}
   else{a1=-1.2+Math.sin(t*9)*.7;a2=-2.0-Math.sin(t*9)*.7;ctx.translate(0,-Math.abs(Math.sin(t*6))*30)}}
- else if(p.taunt){var tk=p.taunt.k,tt=p.taunt.t;
-  if(tk==='point'){a1=-.12+Math.sin(tt*14)*.05;arms=[36,12];a2=.9;lean=3;l1=.3;l2=-.3;bladeA=-.12}
-  else if(tk==='beckon'){a1=-.55+Math.sin(tt*12)*.45;arms=[26,12];a2=1.2;lean=-3;l1=.25;l2=-.25;bladeA=a1}
-  else if(tk==='flex'){a1=-2.5;a2=-2.5;arms=[17,17];lean=-5;crouch=2;bladeA=-2.2;ctx.translate(0,-Math.abs(Math.sin(tt*10))*2)}
-  else if(p.i){bladeA=tt*16;a1=-1.0;arms=[22,14];a2=1.2;lean=-2;l1=.3;l2=-.3}
-  else{a1=-.4+Math.sin(tt*20)*.1;a2=-.4-Math.sin(tt*20)*.1;arms=[11,11];lean=2;crouch=3;l1=.3;l2=-.3}}
  else if(p.over>0){crouch=18;a1=1.5;a2=1.65;bladeA=1.57;arms=[14,14]}
  else if(p.rollT>0){ctx.restore();ctx.save();ctx.translate(p.x,p.y-18);ctx.rotate(f*(.38-p.rollT)/.38*12.5);
   ctx.strokeStyle=col;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,12,0,6.2832);ctx.stroke();ln(-8,-6,8,6,col,5);ln(-6,8,6,-8,col,4);
@@ -617,16 +636,23 @@ function draw(){
 
 function soloIdx(){return document.body.classList.contains('solo')?tmode:-1}
 
-function tauntStep(p,dt){if(p.taunt){p.taunt.t+=dt;if(p.taunt.t>=p.taunt.dur)p.taunt=null}}
-function tauntNow(p,k,tx){if(p.down||p.act||p.over>0||p.rollT>0||p.hurtT>0||p.taunt||p.y<GY-1)return false;p.taunt={k:k,t:0,dur:1.05};p.face=tx>=p.x?1:-1;if(!reduce)tone(700,260,.16,'triangle',.12);return true}
-var TK=['point','beckon','flex','twirl'];
-function introTaunts(){TA.pend.push({i:0,t:.7,k:'point',tgt:320},{i:1,t:1.5,k:'twirl',tgt:320})}
+var TD={point:1,beckon:1.1,flex:1.1,twirl:1.2,shadowbox:1.2,chestpound:1.1,dance:1.6,bow:1,shrug:.9,comehere:1.1,moonwalk:1.4,backflip:.7,yawn:1.3,dust:1,iaido:1.2,salute:1,sheathe:1.2,fistpump:1,thunder:1.3};
+var TS=['point','beckon','flex','twirl','shadowbox','chestpound','dance','bow','shrug','comehere','moonwalk','backflip','yawn','dust'],TY=['iaido','salute','sheathe'],TR=['fistpump','thunder'];
+function pickTaunt(p,safe){var pool=TS.concat(p.i?TY:TR);if(safe)pool=pool.filter(function(k){return k!=='backflip'&&k!=='moonwalk'&&k!=='dance'});var k;do{k=pool[Math.floor(Math.random()*pool.length)]}while(k===p.lastT&&pool.length>1);p.lastT=k;return k}
+function tauntStep(p,dt){var z=p.taunt;if(!z)return;z.t+=dt;var k=z.k;
+ if(k==='moonwalk')p.vx=-p.face*60;else if(k==='dance')p.vx=Math.sin(z.t*9)*45;else if(k==='backflip'&&z.t<=dt*1.5&&p.y>=GY-1)p.vy=-300;
+ else if(k==='thunder'&&Math.random()<dt*28)spark(p.x+(Math.random()-.5)*34,p.y-30-Math.random()*50,VOLT,2);
+ else if(k==='iaido'&&z.t>=z.dur*.55&&!z.fl){z.fl=1;spark(p.x+p.face*30,p.y-40,'#c8f5ff',10);if(!reduce)tone(1900,700,.14,'triangle',.18)}
+ if(z.t>=z.dur)p.taunt=null}
+function banter(a,b,n){var t=.15,pk=[];for(var j=0;j<n;j++){var who=j%2?b:a,oth=j%2?a:b,k=pickTaunt(who);TA.pend.push({i:who.i,t:t,k:k,tgt:oth.x});t+=(TD[k]||1)+.2}return t}
+function tauntNow(p,k,tx){if(p.down||p.act||p.over>0||p.rollT>0||p.hurtT>0||p.taunt||p.y<GY-1)return false;p.taunt={k:k,t:0,dur:TD[k]||1.05};p.face=tx>=p.x?1:-1;if(!reduce)tone(700,260,.16,'triangle',.12);return true}
+function introTaunts(){TA.pend.push({i:0,t:.5,k:pickTaunt(P[0],true),tgt:320},{i:1,t:1.4,k:pickTaunt(P[1],true),tgt:320})}
 function showDirector(dt){
- TA.pend.forEach(function(e){e.t-=dt;if(e.t<=0){var m=P[e.i];if(m)tauntNow(m,e.k,e.tgt);e.done=true}});TA.pend=TA.pend.filter(function(e){return !e.done});
+ TA.pend.forEach(function(e){e.t-=dt;if(e.t<=0){var m=P[e.i];if(m&&mode==='play'&&introT<=0&&T.dead<=0&&hazard(m)){e.t=.25;return}if(m)tauntNow(m,e.k,e.tgt);e.done=true}});TA.pend=TA.pend.filter(function(e){return !e.done});
  if(mode!=='play'||introT>0||T.dead>0)return;
  TA.t-=dt;
- if(TA.t<=0&&T.state==='idle'&&!P[0].down&&!P[1].down){var a=P[Math.random()<.5?0:1],b=P[1-a.i],k=TK[Math.floor(Math.random()*4)];
-  if(Math.abs(a.x-b.x)>40&&tauntNow(a,k,b.x)){TA.pend.push({i:b.i,t:.6,k:TK[Math.floor(Math.random()*4)],tgt:a.x});TA.t=8+Math.random()*6}else TA.t=1}}
+ if(TA.t<=0&&T.state==='idle'&&!P[0].down&&!P[1].down&&!TA.pend.length){var a=P[Math.random()<.5?0:1],b=P[1-a.i];
+  if(Math.abs(a.x-b.x)>40){var len=banter(a,b,2+Math.floor(Math.random()*3));TA.t=len+2.5+Math.random()*3}else TA.t=1}}
 function hazard(m){
  var k=T.kind,dx;
  if(k==='titan'){
@@ -710,7 +736,7 @@ function loop(ts){var raw=Math.min(.033,(ts-last)/1000||0),dt=raw;last=ts;now=ts
  if(hitStop>0){hitStop-=raw;dt=0}else if(slowT>0){slowT-=raw;dt*=slowT>.15?slow:slow+(1-slow)*(1-slowT/.15)}
  fxStep(raw);try{musTick()}catch(e){}
  if(!paused)update(dt);
- for(var i=0;i<2;i++){prev[i]={l:inp(i,'l'),r:inp(i,'r'),u:inp(i,'u'),d:inp(i,'d'),a:inp(i,'a'),b:inp(i,'b')}}
+ for(var i=0;i<2;i++){prev[i]={l:inp(i,'l'),r:inp(i,'r'),u:inp(i,'u'),d:inp(i,'d'),a:inp(i,'a'),b:inp(i,'b'),t:inp(i,'t')}}
  draw();if(gpu){try{gpu()}catch(e){gpu=null;document.querySelector('.arena').classList.remove('gpu');document.getElementById('rend').textContent='Canvas 2D'}}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
@@ -722,6 +748,7 @@ addEventListener('keydown',function(e){
 addEventListener('keyup',function(e){var m=KEYS[e.code];if(m){kb[m[0]][m[1]]=false}});
 addEventListener('blur',function(){kb=[{},{}];if(mode==='play')paused=true});
 document.getElementById('start').addEventListener('click',function(){AC();reset()});
+document.getElementById('tnt').addEventListener('click',function(){AC();var q=soloIdx();if(q<0||show||mode!=='play')return;var m=P[q];tauntNow(m,pickTaunt(m),T.x)});
 document.getElementById('show').addEventListener('click',function(){AC();if(show){show=false;mode='title';ai=[{},{}];this.textContent='Watch show'}else reset(true)});
 document.getElementById('pause').addEventListener('click',function(){if(mode==='play')paused=!paused;this.textContent=paused?'Resume':'Pause'});
 document.getElementById('fs').addEventListener('click',function(){var el=document.documentElement;
