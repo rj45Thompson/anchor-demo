@@ -7,6 +7,25 @@
 //   keys: WASD / arrows walk (or click the floor), E wave, F invite the nearest player, Y join an invite, Q search for a match, Esc leave
 import {ROSTER, MAX_HEROES} from './sim.js';
 import {HUB_R, SHARD_CAP} from './server/lobby.js';
+import {EXAMPLES} from './mod_examples.js';
+
+// lobby-life: the pillar's board of today's fastest kills is kept on this device (no server list exists), and the mod by the gate is the day's pick
+export const FAST_KEY = 'sbf_fastest';
+export const dayKey = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+export const modOfDay = (d = new Date()) => EXAMPLES[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % EXAMPLES.length].mod;
+export function recordKill(store, boss, secs, d = new Date()) {
+  let rec; try { rec = JSON.parse(store.getItem(FAST_KEY)); } catch (_) { rec = null; }
+  if (!rec || rec.day !== dayKey(d) || !Array.isArray(rec.rows)) rec = {day: dayKey(d), rows: []};
+  rec.rows.push({boss: String(boss).slice(0, 18), s: Math.round(secs * 10) / 10}); rec.rows.sort((a, b) => a.s - b.s); rec.rows = rec.rows.slice(0, 3);
+  store.setItem(FAST_KEY, JSON.stringify(rec)); return rec.rows;
+}
+export function fastestToday(store, d = new Date()) {
+  try { const rec = JSON.parse(store.getItem(FAST_KEY)); return rec && rec.day === dayKey(d) && Array.isArray(rec.rows) ? rec.rows : []; } catch (_) { return []; }
+}
+// lobby-run-anim: walk speed follows how far the stick is pushed (keys and a floor tap are a full push)
+export const walkSpeed = (push) => SPEED * Math.min(1, Math.max(0, push));
+// lobby-camera-phone: a short or narrow screen pulls the camera back, 1 at a desktop size up to 1.45 on a phone
+export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160), Math.min(1, (900 - w) / 300), 0);
 
 const ORG = [0, 0, -170];
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
@@ -16,10 +35,21 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera, $ = (s) => document.querySelector(s);
   const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
   const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
-  let built = false, open = false, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
+  let built = false, open = false, gateQ = false, gateIn = false, board = null, spar = [], sparT = 0, gateLbl = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
   const held = {};
 
   /* ---------------- the hub ---------------- */
+  // a lit text board: a plane carrying a canvas texture of centered lines; set(lines) redraws it
+  function signBoard(w, h, x, y, z) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const g = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, side: T.DoubleSide})); mesh.position.set(x, y, z);
+    return {mesh, set(lines) {
+      g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#120d1ecc'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = '#f0cd7a'; g.lineWidth = 6; g.strokeRect(3, 3, cv.width - 6, cv.height - 6);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; const step = cv.height / (lines.length + 1);
+      lines.forEach((ln, i) => { g.fillStyle = i === 0 ? '#f0cd7a' : '#e8dcc0'; g.font = (i === 0 ? '700 40px' : '600 32px') + ' sans-serif'; g.fillText(ln, cv.width / 2, step * (i + 1), cv.width - 30); });
+      tex.needsUpdate = true;
+    }};
+  }
   function build() {
     if (built) return; built = true;
     const stone = new T.MeshStandardMaterial({color: 0x241d33, roughness: 0.85, metalness: 0.1});
@@ -52,6 +82,18 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     const veil = new T.Mesh(new T.CircleGeometry(2.85, 48), new T.MeshBasicMaterial({map: tex, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide}));
     veil.position.y = 3.3; gate.add(veil); gate.userData.veil = veil;
     for (const x of [-3.4, 3.4]) { const b = new T.Mesh(new T.BoxGeometry(0.9, 1.2, 0.9), stone); b.position.set(x, 0.6, 0); gate.add(b); }
+    // portal-gate: a ring on the portal that turns while the party searches, and a sign saying what stepping in does
+    const sring = new T.Mesh(new T.RingGeometry(2.3, 2.55, 64, 1, 0, Math.PI * 1.5), new T.MeshBasicMaterial({color: 0xf0cd7a, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}));
+    sring.position.set(0, 3.3, 0.05); sring.visible = false; gate.add(sring); gate.userData.sring = sring;
+    gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateLbl.set(['RIFT GATE', 'step in to find a match']);
+    const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
+    // lobby-life: a pillar with today's fastest kills, and two CPU heroes sparring at the edge
+    const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(-9.2, 1.8, -5.2); root.add(pil);
+    board = signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = 0.54; root.add(board.mesh); board.refresh = () => { const r = fastestToday(localStorage); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    for (const [c, side] of [[0, -1], [Math.min(1, ROSTER.length - 1), 1]]) {
+      const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side}; spar.push(o);
+      V.showcaseHero(c).then((hh) => { o.hero = hh; h.add(hh.group); }).catch((e) => console.error('lobby sparrer', e));
+    }
     // rocks drifting in the Void below
     for (let i = 0; i < 14; i++) {
       const r = new T.Mesh(new T.DodecahedronGeometry(0.6 + (i % 4) * 0.5), stone), a = i * 2.4, d = HUB_R + 4 + (i % 5) * 3;
@@ -96,7 +138,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     else if (m.t === 'match') { const room = m.room; note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
   }
   async function enter(c, name) {
-    build(); ch = c; myId = null; avs.forEach((_, id) => drop(id)); parties = []; invite = null;
+    build(); if (board) board.refresh(); ch = c; myId = null; avs.forEach((_, id) => drop(id)); parties = []; invite = null;
     const nm = name || $('#lName').value || localStorage.getItem('sbf_name') || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; try { localStorage.setItem('sbf_name', nm); } catch (_) {}
     link = await net.enterLobby({name: nm, ch: c}, {onMsg, onBye: (why) => { link = null; leave(); onExit(why); }}, status);
@@ -177,9 +219,13 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
       let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z;
       if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
-      const L = Math.hypot(vx, vz); a.m = L > 0 ? 1 : 0;
-      if (L) { a.x += vx / L * SPEED * dt; a.z += vz / L * SPEED * dt; a.tf = Math.atan2(vx, vz); const d = Math.hypot(a.x, a.z); if (d > HUB_R) { a.x *= HUB_R / d; a.z *= HUB_R / d; } }
+      const L = Math.hypot(vx, vz), push = stickV.x || stickV.z ? L : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
+      if (L) { const sp = walkSpeed(push); a.x += vx / L * sp * dt; a.z += vz / L * sp * dt; a.tf = Math.atan2(vx, vz); const d = Math.hypot(a.x, a.z); if (d > HUB_R) { a.x *= HUB_R / d; a.z *= HUB_R / d; } }
       a.tx = a.x; a.tz = a.z;
+      // portal-gate: walking the party leader into the gate starts the search, walking out stops the one it started
+      const zin = a.z < -HUB_R + 3 && Math.abs(a.x) < 3.2, zout = a.z > -HUB_R + 4.2 || Math.abs(a.x) > 4.4, gp = myParty();
+      if (!gateIn && zin) { gateIn = true; if (gp && gp[1] === myId) { if (gp[3] == null) { act.find(); gateQ = true; } } else if (gp) note('Your party leader walks into the gate to start the search.'); }
+      else if (gateIn && zout) { gateIn = false; if (gateQ) { gateQ = false; if (gp && gp[3] != null) act.find(); } }
       sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();
       if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +a.tf.toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
     }
@@ -206,9 +252,15 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     // the hub moves a little: embers bob, rocks drift, the gate's veil breathes
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
+    if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq) { gateLbl.q = qq; gateLbl.set(qq ? ['RIFT GATE', 'Searching... ' + pt[3] + ' s'] : ['RIFT GATE', 'step in to find a match']); } else if (qq && gateLbl.s !== pt[3]) gateLbl.set(['RIFT GATE', 'Searching... ' + pt[3] + ' s']); gateLbl.s = pt && pt[3]; }
+    sparT += dt; const alone = avs.size <= 3, A0 = 2.0;   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
+    spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const ph = sparT % 6, close = ph < 2.2 ? 1 : 0, gap = close ? 1.5 : 3.2, cx = Math.sin(A0) * 9.6, cz = Math.cos(A0) * 9.6;
+      const ox = -Math.cos(A0) * o.side * gap / 2, oz = Math.sin(A0) * o.side * gap / 2; o.holder.position.set(cx + ox, 0, cz + oz); o.hero.group.rotation.y = Math.atan2(-ox, -oz) + P.yawOff;
+      if (close && ph > 1 && !o.hit && o.side === (Math.floor(sparT / 6) % 2 ? 1 : -1)) { o.hit = true; o.hero.emote && o.hero.emote(); } if (ph > 3) o.hit = false;
+      o.hero.update(dt, t, !close && ph > 3 && ph < 5); });
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
     // camera: behind and above this player's hero, easing after it
-    const C = P.cam, fx = a ? a.x : 0, fz = a ? a.z : 0;
+    const C0 = P.cam, pull = camPull(innerWidth, innerHeight), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = a ? a.x : 0, fz = a ? a.z : 0;
     cam.aspect = innerWidth / innerHeight; cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
     eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, C.ly, ORG[2] + fz + C.lz);
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);

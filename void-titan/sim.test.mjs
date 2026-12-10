@@ -131,4 +131,5 @@ console.log(res.join('\n'));
 {const m=await import('./sim.saw.test.mjs');fails+=m.fails}
 // the lobby hub's server rules (server/lobby.js: shards, parties, matchmaking) and the Lobby Durable Object's message path
 {const m=await import('./server/lobby.test.mjs');fails+=m.fails}
+{const m=await import('./lobby.test.mjs');fails+=m.fails}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)
