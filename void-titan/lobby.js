@@ -149,6 +149,16 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     const k = {KeyE: 'emote', KeyF: 'invite', KeyY: 'accept', KeyQ: 'find', Escape: 'exit'}[e.code]; if (k) { e.preventDefault(); act[k](); }
     return true;
   }
+  // lobby-phone: a touch stick (index.html #lStick, shown only on touch screens): its direction walks like the keys, analog
+  const stickV = {x: 0, z: 0}, stickEl = $('#lStick'), knob = stickEl && stickEl.querySelector('i');let stickId = null;
+  if (stickEl) {
+    const set = (e) => {const r = stickEl.getBoundingClientRect(), R = r.width / 2;let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;const L = Math.hypot(dx, dy);if (L > 1) {dx /= L;dy /= L}
+      stickV.x = Math.abs(dx) > .15 ? dx : 0;stickV.z = Math.abs(dy) > .15 ? dy : 0;target = null;knob.style.transform = `translate(${dx * R * .55}px,${dy * R * .55}px)`};
+    const off = () => {stickId = null;stickV.x = stickV.z = 0;knob.style.transform = ''};
+    stickEl.addEventListener('pointerdown', (e) => {e.preventDefault();stickId = e.pointerId;try {stickEl.setPointerCapture(stickId)} catch (_) {}set(e)});
+    stickEl.addEventListener('pointermove', (e) => {if (e.pointerId === stickId) set(e)});
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(ev, off);
+  }
   // click / tap the floor to walk there
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), ndc = new T.Vector2();
   addEventListener('pointerdown', (e) => {
@@ -163,7 +173,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
     const a = me();
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
-      let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0), vz = (held.d ? 1 : 0) - (held.u ? 1 : 0);
+      let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z;
       if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
       const L = Math.hypot(vx, vz); a.m = L > 0 ? 1 : 0;
       if (L) { a.x += vx / L * SPEED * dt; a.z += vz / L * SPEED * dt; a.tf = Math.atan2(vx, vz); const d = Math.hypot(a.x, a.z); if (d > HUB_R) { a.x *= HUB_R / d; a.z *= HUB_R / d; } }
