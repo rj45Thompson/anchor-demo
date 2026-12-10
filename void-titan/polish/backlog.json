@@ -67,6 +67,30 @@
    "why": "RJ 12-09: 'lighting'"
   },
   {
+   "id": "story-bible",
+   "pri": 93,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF15 story: void-titan/story.json - a short world premise (why the walkway over the void exists, who the bosses serve, why the Void Colossus is last) and for every hero (22) and boss (6): a 2-3 sentence backstory, a team hook, and 2-3 boss intro lines that tie into the story; writing reviewed for tone (heroic, a little funny), no names of real people",
+   "why": "RJ 12-09: 'a backstory for each character and boss'"
+  },
+  {
+   "id": "carousel-heroes",
+   "pri": 92,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF15 hero select as a 3D carousel: reuse the ring carousel from anchor-demo/jukebox/js/menu3d.js and House of Cars' selection screen (houseofcars/app.js, camera_rig.js) - RJ's own projects. Selected hero on a lit pedestal playing its idle, neighbours angled and dim, swipe/arrows/gamepad, info card with role, specials, backstory; locked heroes as silhouettes with the unlock hint",
+   "why": "RJ 12-09: 'copy the House of Cars cool menus ... 3d carousel for selecting players'"
+  },
+  {
+   "id": "carousel-bosses",
+   "pri": 91,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF15 boss select as a 3D carousel: each boss at scale in front of its own stage set (all 6 sets: colosseum, citadel, heaven, throne, dying world, event horizon), stars, signature moves, backstory; beaten bosses stamped, the Mega Boss chained until unlocked",
+   "why": "RJ 12-09: '... and boss. Include all sets'"
+  },
+  {
    "id": "hero-upgrade",
    "pri": 90,
    "status": "open",
@@ -96,6 +120,14 @@
    "kind": "feature",
    "title": "Bosses breathe, track the heroes with the head, and wind up before every attack (anticipation pose); a hit flinch on the boss on big hits",
    "why": "Monster Hunter / Shadow of the Colossus body language"
+  },
+  {
+   "id": "boss-intros",
+   "pri": 90,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF15 boss intros: each boss rises into its stage with a camera dolly, god rays and fog swell, a name card, and a captioned (and voiced if a fitting free voice is found) line from story.json; skippable after the first time",
+   "why": "RJ 12-09: 'each boss has an intro where they come in and say something to do with the story line'"
   },
   {
    "id": "weak-points",
