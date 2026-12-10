@@ -1,0 +1,2190 @@
+{
+ "_about": "UC-SBF11 step 3: which pack effect draws each visual case of the game, by element and action. Hand-written GAME choices (not pack data). fx_build.py copies it into fx/fx.json; void-titan/fx.test.mjs fails if any case has no effect or names one that does not exist. 'exempt' is allowed only where nothing is drawn (text, sound, camera shake), with the reason.",
+ "elements": [
+  "shock",
+  "light",
+  "ice",
+  "fire",
+  "phys",
+  "earth",
+  "dark",
+  "sound",
+  "time",
+  "cosmic",
+  "acid",
+  "nature",
+  "boss"
+ ],
+ "actions": {
+  "proj": "the projectile itself, attached to it while it flies",
+  "cast": "at the hero's hand when a shot or spell starts, and around a hero during a super",
+  "hit": "a hit on the boss (sim hurtBoss) or a status ticking on it",
+  "big": "a big hit, a super's finale, a reaction, a hero going down"
+ },
+ "kinds": {
+  "b": {
+   "effect": "spark",
+   "tagged": "the burst's tag names the effect (fire.hit, hurt, heal, ...); an untagged burst is the spark in the event's colour"
+  },
+  "z": {
+   "beam": "laser.electro",
+   "byTag": {
+    "boss": "laser.red"
+   },
+   "end": "<el>.hit at the far end, el from the colour's hero"
+  },
+  "bm": {
+   "beam": "laser.red",
+   "tagged": "laser.dark / laser.fire / laser.ray name their beam"
+  },
+  "r": {
+   "effect": "ring"
+  },
+  "f": {
+   "effect": "flare",
+   "where": "at the boss head (every 'f' event is a boss hit)"
+  },
+  "k": {
+   "exempt": "camera shake - moves the camera, draws nothing"
+  },
+  "tx": {
+   "exempt": "floating damage text - DOM text, not a particle"
+  },
+  "w": {
+   "exempt": "warning banner - DOM text, not a particle"
+  },
+  "s": {
+   "exempt": "sound - played by sfx.js"
+  },
+  "ab": {
+   "specials": "map.specials - the special's own recipe (UC-SBF12)"
+  }
+ },
+ "tags": {
+  "hurt": "hurt",
+  "heal": "heal",
+  "revive": "revive",
+  "block": "block",
+  "blink": "dark.cast",
+  "crit": "crit",
+  "_element": "<el>.hit / <el>.big / <el>.cast are taken as they are"
+ },
+ "proj": {
+  "hero:orb": "<el>.proj",
+  "hero:lance": "<el>.proj",
+  "hero:fire": "<el>.proj",
+  "hero:arrow": "<el>.proj",
+  "hero:bullet": "<el>.proj",
+  "hero:note": "<el>.proj",
+  "hero:flask": "<el>.proj",
+  "hero:rocket": "<el>.proj",
+  "hero:comet": "<el>.proj",
+  "hero:star": "<el>.proj",
+  "hero:wave": "<el>.proj",
+  "boss:bolt": "boss.proj",
+  "boss:wave": "circle.pink",
+  "boss:wave:hoop": "circle.sun",
+  "boss:shard": "meteor",
+  "boss:comet:meteor": "meteor",
+  "boss:comet:clone": "boss.cast",
+  "boss:star:home": "light.proj",
+  "boss:arrow:fall": "light.proj",
+  "_unused_in_play": [
+   "boss:lance",
+   "boss:fire",
+   "boss:orb",
+   "boss:bullet",
+   "boss:note",
+   "boss:flask",
+   "boss:rocket",
+   "boss:shock"
+  ]
+ },
+ "projGeoKinds": [
+  "orb",
+  "bolt",
+  "lance",
+  "fire",
+  "arrow",
+  "bullet",
+  "note",
+  "flask",
+  "rocket",
+  "comet",
+  "star",
+  "wave",
+  "shock",
+  "shard"
+ ],
+ "projGeoKindsDrawnAs": {
+  "shock": "boss:wave",
+  "bolt": "boss:bolt"
+ },
+ "zones": {
+  "wall": "<el>.cast",
+  "sanct": "circle.nature",
+  "slow": "circle.water",
+  "mace": "circle.sun",
+  "aegis": "shield.runes",
+  "feather": "circle.sun",
+  "well": "circle.dark",
+  "devour": "circle.blood",
+  "meteor": "circle.fire",
+  "collapse": "circle.blood",
+  "nova": "circle.pink"
+ },
+ "summons": {
+  "turret": "phys.cast",
+  "treant": "nature.cast",
+  "clone": "dark.cast"
+ },
+ "status": {
+  "burn": "fire.hit",
+  "chill": "ice.hit",
+  "freeze": "ice.hit",
+  "shock": "shock.hit",
+  "weaken": "dark.hit",
+  "root": "nature.hit",
+  "tstop": "time.hit",
+  "corrode": "corrode",
+  "mark": "crit"
+ },
+ "boss": {
+  "sweepBeam": "laser.red",
+  "teleLine": "laser.red",
+  "novaBeam": "laser.magic",
+  "novaZone": "circle.pink",
+  "blackHole": "blackhole",
+  "shieldWall": "shield.runes",
+  "frostShell": "ice.hit",
+  "eyeGlow": "boss.cast",
+  "beamFloor": "boss.hit",
+  "intro": "boss.hit",
+  "death": "boss.big"
+ },
+ "hero": {
+  "dust": "dust",
+  "land": "dust",
+  "jump2": "phys.cast",
+  "superAura": "<el>.cast",
+  "castStart": "<el>.cast",
+  "hitSpark": "hurt",
+  "down": "<el>.big"
+ },
+ "attacks": {
+  "sweep": [
+   "laser.red",
+   "boss.hit"
+  ],
+  "volley": [
+   "boss.proj",
+   "boss.hit"
+  ],
+  "shock": [
+   "circle.pink",
+   "boss.big"
+  ],
+  "starfall": [
+   "meteor",
+   "circle.fire"
+  ],
+  "nova": [
+   "laser.magic",
+   "circle.pink"
+  ],
+  "blackhole": [
+   "blackhole",
+   "boss.proj"
+  ],
+  "maceslam": [
+   "circle.sun",
+   "ring",
+   "light.big",
+   "circle.pink"
+  ],
+  "rally": [
+   "light.proj",
+   "light.hit"
+  ],
+  "lance": [
+   "laser.red"
+  ],
+  "shieldwall": [
+   "shield.runes",
+   "ring",
+   "boss.big"
+  ],
+  "halo": [
+   "circle.sun",
+   "ring"
+  ],
+  "feathers": [
+   "circle.sun",
+   "light.proj"
+  ],
+  "gravwell": [
+   "circle.dark",
+   "ring",
+   "boss.big"
+  ],
+  "clones": [
+   "boss.cast",
+   "boss.proj",
+   "boss.hit"
+  ],
+  "devour": [
+   "circle.blood",
+   "laser.red",
+   "laser.electro"
+  ],
+  "meteors": [
+   "meteor",
+   "circle.fire",
+   "earth.big"
+  ],
+  "collapse": [
+   "circle.blood",
+   "laser.red"
+  ],
+  "horizon": [
+   "blackhole",
+   "circle.pink",
+   "ring",
+   "meteor"
+  ]
+ },
+ "specials": {
+  "Storm.0": [
+   {
+    "t": 0,
+    "m": "line",
+    "fx": "shock.cast",
+    "at": "hero",
+    "to": "front",
+    "k": 8,
+    "n": 7,
+    "d": 0.3
+   },
+   {
+    "t": 0,
+    "m": "link",
+    "fx": "laser.electro",
+    "at": "hero",
+    "to": "front",
+    "k": 8,
+    "w": 0.35,
+    "d": 0.32
+   }
+  ],
+  "Storm.1": [
+   {
+    "t": 0.12,
+    "m": "column",
+    "fx": "laser.electro",
+    "at": "boss",
+    "n": 3,
+    "r": 3,
+    "h": 48,
+    "w": 0.9,
+    "d": 0.25,
+    "every": 0.17
+   },
+   {
+    "t": 0.12,
+    "m": "burst",
+    "fx": "shock.hit",
+    "at": "boss",
+    "n": 3,
+    "r": 3,
+    "every": 0.17,
+    "s": 1.6
+   }
+  ],
+  "Storm.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "shock.proj",
+    "at": "hero",
+    "n": 4,
+    "r": 1.3,
+    "d": 2.8,
+    "s": 1.2,
+    "phase": "windup"
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "circle.electro",
+    "at": "ground",
+    "s": 1.2,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "column",
+    "fx": "laser.electro",
+    "at": "boss",
+    "n": 10,
+    "r": 6,
+    "h": 50,
+    "w": 0.6,
+    "d": 0.2,
+    "every": 0.22,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.5,
+    "m": "column",
+    "fx": "laser.electro",
+    "at": "boss",
+    "n": 5,
+    "r": 2,
+    "h": 55,
+    "w": 1.6,
+    "d": 0.45,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.55,
+    "m": "burst",
+    "fx": "shock.big",
+    "at": "boss",
+    "s": 2.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.7,
+    "m": "rise",
+    "fx": "shock.cast",
+    "at": "boss",
+    "n": 6,
+    "r": 4,
+    "h": 6,
+    "d": 1,
+    "phase": "afterglow"
+   }
+  ],
+  "Blade.0": [
+   {
+    "t": 0,
+    "m": "sweep",
+    "fx": "laser.ray",
+    "at": "tip",
+    "r": 2.4,
+    "a": [
+     70,
+     -50
+    ],
+    "w": 0.3,
+    "d": 0.16
+   },
+   {
+    "t": 0,
+    "m": "arc",
+    "fx": "light.proj",
+    "at": "tip",
+    "to": "boss",
+    "n": 1,
+    "h": 1.5,
+    "d": 0.55,
+    "s": 1.4
+   }
+  ],
+  "Blade.1": [
+   {
+    "t": 0,
+    "m": "dome",
+    "fx": "light.cast",
+    "at": "hero",
+    "r": 4,
+    "n": 10,
+    "d": 0.5
+   },
+   {
+    "t": 0.1,
+    "m": "ring",
+    "fx": "block",
+    "at": "hero",
+    "n": 8,
+    "r": 4,
+    "d": 0.3
+   }
+  ],
+  "Blade.2": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "flare",
+    "at": "hero",
+    "s": 1.4,
+    "phase": "windup"
+   },
+   {
+    "t": 0.15,
+    "m": "slashes",
+    "fx": "laser.ray",
+    "at": "boss",
+    "n": 14,
+    "r": 6,
+    "len": 9,
+    "w": 0.35,
+    "d": 2.3,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.4,
+    "m": "sweep",
+    "fx": "laser.ray",
+    "at": "boss",
+    "r": 16,
+    "a": [
+     150,
+     20
+    ],
+    "w": 1.2,
+    "d": 0.25,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.45,
+    "m": "burst",
+    "fx": "light.big",
+    "at": "boss",
+    "s": 2.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.6,
+    "m": "rain",
+    "fx": "light.cast",
+    "at": "boss",
+    "n": 10,
+    "r": 7,
+    "h": 8,
+    "d": 1,
+    "phase": "afterglow"
+   }
+  ],
+  "Frost.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "ice.cast",
+    "at": "tip",
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "line",
+    "fx": "ice.hit",
+    "at": "tip",
+    "to": "boss",
+    "k": 0,
+    "n": 4,
+    "d": 0.3,
+    "s": 0.7
+   }
+  ],
+  "Frost.1": [
+   {
+    "t": 0.25,
+    "m": "ring",
+    "fx": "ice.hit",
+    "at": "boss",
+    "n": 10,
+    "r": 6,
+    "grow": 1,
+    "d": 0.5,
+    "s": 1.3
+   },
+   {
+    "t": 0.25,
+    "m": "burst",
+    "fx": "ice.big",
+    "at": "boss",
+    "s": 1.6
+   }
+  ],
+  "Frost.2": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "ice.cast",
+    "at": "hero",
+    "n": 6,
+    "r": 1,
+    "h": 3,
+    "d": 1,
+    "phase": "windup"
+   },
+   {
+    "t": 0.4,
+    "m": "dome",
+    "fx": "ice.hit",
+    "at": "boss",
+    "n": 18,
+    "r": 8,
+    "d": 1.4,
+    "s": 1.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.4,
+    "m": "pulse",
+    "fx": "ice.proj",
+    "at": "boss",
+    "r": 5,
+    "every": 0.4,
+    "d": 3.5,
+    "s": 1.3,
+    "phase": "payoff"
+   },
+   {
+    "t": 4,
+    "m": "burst",
+    "fx": "ice.big",
+    "at": "boss",
+    "s": 2.6,
+    "phase": "afterglow"
+   },
+   {
+    "t": 4,
+    "m": "rain",
+    "fx": "ice.proj",
+    "at": "boss",
+    "n": 8,
+    "r": 7,
+    "h": 10,
+    "d": 0.8,
+    "phase": "afterglow"
+   }
+  ],
+  "Ember.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "fire.cast",
+    "at": "tip",
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "fire.proj",
+    "at": "hero",
+    "n": 1,
+    "r": 0.6,
+    "h": 2,
+    "d": 0.4
+   }
+  ],
+  "Ember.1": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "fire.hit",
+    "at": "front",
+    "k": 1.2,
+    "n": 8,
+    "r": 0.6,
+    "h": 4,
+    "d": 0.8
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "circle.fire",
+    "at": "front",
+    "k": 1.2,
+    "ground": 1
+   }
+  ],
+  "Ember.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "fire.proj",
+    "at": "hero",
+    "n": 5,
+    "r": 1.6,
+    "d": 1,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "rain",
+    "fx": "fire.proj",
+    "at": "boss",
+    "n": 12,
+    "r": 7,
+    "h": 14,
+    "d": 0.8,
+    "s": 1.5,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "burst",
+    "fx": "fire.big",
+    "at": "boss",
+    "s": 2.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.3,
+    "m": "pulse",
+    "fx": "fire.hit",
+    "at": "boss",
+    "r": 6,
+    "every": 0.4,
+    "d": 3,
+    "s": 1.4,
+    "phase": "afterglow"
+   }
+  ],
+  "Aegis.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "block",
+    "at": "tip",
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "phys.hit",
+    "at": "tip",
+    "n": 5,
+    "r": 1,
+    "d": 0.15
+   }
+  ],
+  "Aegis.1": [
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "ring",
+    "at": "hero",
+    "n": 1,
+    "r": 2,
+    "s": 1.6
+   },
+   {
+    "t": 0,
+    "m": "link",
+    "fx": "laser.red",
+    "at": "bossTop",
+    "to": "hero",
+    "w": 0.12,
+    "d": 1,
+    "op": 0.5
+   }
+  ],
+  "Aegis.2": [
+   {
+    "t": 0,
+    "m": "dome",
+    "fx": "block",
+    "at": "hero",
+    "n": 10,
+    "r": 3,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "burst",
+    "fx": "shield.runes",
+    "at": "team",
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.3,
+    "m": "column",
+    "fx": "laser.ray",
+    "at": "team",
+    "h": 20,
+    "w": 0.8,
+    "d": 0.5,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.8,
+    "m": "orbit",
+    "fx": "light.proj",
+    "at": "team",
+    "n": 3,
+    "r": 1.4,
+    "d": 2.4,
+    "phase": "afterglow"
+   }
+  ],
+  "Lumen.0": [
+   {
+    "t": 0,
+    "m": "arc",
+    "fx": "heal",
+    "at": "tip",
+    "to": "ally",
+    "n": 1,
+    "h": 2,
+    "d": 0.45
+   },
+   {
+    "t": 0.45,
+    "m": "burst",
+    "fx": "light.hit",
+    "at": "ally",
+    "s": 0.9
+   }
+  ],
+  "Lumen.1": [
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "revive",
+    "at": "hero",
+    "n": 8,
+    "r": 5,
+    "grow": 1,
+    "d": 0.5
+   },
+   {
+    "t": 0.2,
+    "m": "burst",
+    "fx": "light.hit",
+    "at": "team",
+    "s": 1
+   }
+  ],
+  "Lumen.2": [
+   {
+    "t": 0,
+    "m": "column",
+    "fx": "laser.ray",
+    "at": "hero",
+    "h": 30,
+    "w": 1.2,
+    "d": 0.6,
+    "phase": "windup"
+   },
+   {
+    "t": 0.4,
+    "m": "burst",
+    "fx": "circle.nature",
+    "at": "ground",
+    "s": 2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.4,
+    "m": "dome",
+    "fx": "heal",
+    "at": "ground",
+    "n": 10,
+    "r": 3.5,
+    "d": 0.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "orbit",
+    "fx": "heal",
+    "at": "ground",
+    "n": 4,
+    "r": 3,
+    "d": 5,
+    "phase": "afterglow"
+   }
+  ],
+  "Volt.0": [
+   {
+    "t": 0,
+    "m": "chain",
+    "fx": "laser.electro",
+    "at": "tip",
+    "to": "boss",
+    "n": 4,
+    "w": 0.25,
+    "d": 0.3
+   },
+   {
+    "t": 0.1,
+    "m": "burst",
+    "fx": "shock.hit",
+    "at": "boss",
+    "s": 1.4
+   }
+  ],
+  "Volt.1": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "blink",
+    "at": "hero"
+   },
+   {
+    "t": 0,
+    "m": "line",
+    "fx": "shock.proj",
+    "at": "hero",
+    "to": "front",
+    "k": 5,
+    "n": 5,
+    "d": 0.15,
+    "s": 0.8
+   },
+   {
+    "t": 0.1,
+    "m": "burst",
+    "fx": "blink",
+    "at": "front",
+    "k": 5
+   }
+  ],
+  "Volt.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "shock.cast",
+    "at": "hero",
+    "n": 6,
+    "r": 1.2,
+    "d": 0.8,
+    "phase": "windup"
+   },
+   {
+    "t": 0.4,
+    "m": "links",
+    "fx": "laser.electro",
+    "at": "hero",
+    "to": "team",
+    "w": 0.2,
+    "d": 0.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.4,
+    "m": "burst",
+    "fx": "shock.big",
+    "at": "hero",
+    "s": 1.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "orbit",
+    "fx": "shock.proj",
+    "at": "team",
+    "n": 2,
+    "r": 1,
+    "d": 5,
+    "phase": "afterglow"
+   }
+  ],
+  "Titan.0": [
+   {
+    "t": 0.2,
+    "m": "ring",
+    "fx": "dust",
+    "at": "ground",
+    "n": 10,
+    "r": 4,
+    "grow": 1,
+    "d": 0.35
+   },
+   {
+    "t": 0.2,
+    "m": "ring",
+    "fx": "earth.hit",
+    "at": "ground",
+    "n": 6,
+    "r": 2.5,
+    "d": 0.2
+   }
+  ],
+  "Titan.1": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "earth.hit",
+    "at": "front",
+    "k": 1.2,
+    "n": 6,
+    "r": 0.5,
+    "h": 4,
+    "d": 0.6
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "dust",
+    "at": "front",
+    "k": 1.2,
+    "ground": 1,
+    "s": 1.5
+   }
+  ],
+  "Titan.2": [
+   {
+    "t": 0,
+    "m": "trail",
+    "fx": "earth.proj",
+    "at": "hero",
+    "d": 1.2,
+    "every": 0.06,
+    "phase": "windup"
+   },
+   {
+    "t": 1.1,
+    "m": "burst",
+    "fx": "earth.big",
+    "at": "ground",
+    "s": 2.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.1,
+    "m": "ring",
+    "fx": "dust",
+    "at": "ground",
+    "n": 14,
+    "r": 6,
+    "grow": 1,
+    "d": 0.5,
+    "s": 1.5,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.15,
+    "m": "ring",
+    "fx": "ring",
+    "at": "ground",
+    "n": 1,
+    "s": 3,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.4,
+    "m": "rise",
+    "fx": "dust",
+    "at": "ground",
+    "n": 8,
+    "r": 4,
+    "h": 3,
+    "d": 1.2,
+    "phase": "afterglow"
+   }
+  ],
+  "Shade.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "blink",
+    "at": "hero",
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "dark.proj",
+    "at": "hero",
+    "n": 2,
+    "r": 0.8,
+    "h": 2.5,
+    "d": 0.6
+   }
+  ],
+  "Shade.1": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "dark.cast",
+    "at": "boss",
+    "n": 6,
+    "r": 5,
+    "d": 1.5,
+    "s": 1.4
+   },
+   {
+    "t": 0.3,
+    "m": "burst",
+    "fx": "dark.big",
+    "at": "boss",
+    "s": 1.8
+   }
+  ],
+  "Shade.2": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "dark.cast",
+    "at": "hero",
+    "n": 5,
+    "r": 1,
+    "h": 3,
+    "d": 0.6,
+    "phase": "windup"
+   },
+   {
+    "t": 0.6,
+    "m": "sweep",
+    "fx": "laser.dark",
+    "at": "boss",
+    "r": 24,
+    "a": [
+     160,
+     20
+    ],
+    "w": 1.6,
+    "d": 0.32,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.75,
+    "m": "burst",
+    "fx": "dark.big",
+    "at": "boss",
+    "s": 2.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.9,
+    "m": "rise",
+    "fx": "dark.hit",
+    "at": "boss",
+    "n": 8,
+    "r": 6,
+    "h": 8,
+    "d": 1,
+    "phase": "afterglow"
+   }
+  ],
+  "Hawk.0": [
+   {
+    "t": 0,
+    "m": "arc",
+    "fx": "phys.proj",
+    "at": "tip",
+    "to": "boss",
+    "n": 5,
+    "h": 3,
+    "d": 0.5,
+    "every": 0.06
+   }
+  ],
+  "Hawk.1": [
+   {
+    "t": 0.1,
+    "m": "ring",
+    "fx": "crit",
+    "at": "boss",
+    "n": 6,
+    "r": 3,
+    "d": 0.3,
+    "s": 1.3
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "phys.cast",
+    "at": "tip"
+   }
+  ],
+  "Hawk.2": [
+   {
+    "t": 0,
+    "m": "arc",
+    "fx": "phys.proj",
+    "at": "tip",
+    "to": "sky",
+    "n": 6,
+    "h": 0,
+    "d": 0.4,
+    "every": 0.05,
+    "phase": "windup"
+   },
+   {
+    "t": 0.4,
+    "m": "rain",
+    "fx": "phys.proj",
+    "at": "boss",
+    "n": 30,
+    "r": 8,
+    "h": 16,
+    "d": 2.6,
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.6,
+    "m": "pulse",
+    "fx": "phys.hit",
+    "at": "boss",
+    "r": 6,
+    "every": 0.25,
+    "d": 2.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 3,
+    "m": "burst",
+    "fx": "phys.big",
+    "at": "boss",
+    "s": 1.8,
+    "phase": "afterglow"
+   }
+  ],
+  "Echo.0": [
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "sound.hit",
+    "at": "tip",
+    "n": 8,
+    "r": 3,
+    "grow": 1,
+    "d": 0.4
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "sound.cast",
+    "at": "tip",
+    "s": 1.2
+   }
+  ],
+  "Echo.1": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "sound.proj",
+    "at": "team",
+    "n": 3,
+    "r": 1.2,
+    "d": 2,
+    "s": 0.8
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "ring",
+    "at": "hero",
+    "n": 1,
+    "s": 1.4
+   }
+  ],
+  "Echo.2": [
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "sound.proj",
+    "at": "hero",
+    "n": 4,
+    "r": 1.4,
+    "h": 4,
+    "d": 0.8,
+    "phase": "windup"
+   },
+   {
+    "t": 0.5,
+    "m": "burst",
+    "fx": "sound.big",
+    "at": "hero",
+    "s": 1.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.5,
+    "m": "ring",
+    "fx": "sound.hit",
+    "at": "team",
+    "n": 6,
+    "r": 2,
+    "grow": 1,
+    "d": 0.4,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "rain",
+    "fx": "sound.proj",
+    "at": "team",
+    "n": 10,
+    "r": 2,
+    "h": 6,
+    "d": 1.5,
+    "phase": "afterglow"
+   }
+  ],
+  "Rivet.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "phys.cast",
+    "at": "front",
+    "k": 0.8,
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "dust",
+    "at": "front",
+    "k": 0.8,
+    "ground": 1
+   }
+  ],
+  "Rivet.1": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "flare",
+    "at": "tip",
+    "s": 0.8
+   },
+   {
+    "t": 0,
+    "m": "line",
+    "fx": "dust",
+    "at": "tip",
+    "to": "front",
+    "k": -2,
+    "n": 4,
+    "d": 0.3,
+    "s": 0.8
+   }
+  ],
+  "Rivet.2": [
+   {
+    "t": 0,
+    "m": "pulse",
+    "fx": "circle.electro",
+    "at": "bossGround",
+    "every": 0.3,
+    "d": 1,
+    "s": 1.8,
+    "phase": "windup"
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "ring",
+    "at": "boss",
+    "n": 1,
+    "s": 2,
+    "phase": "windup"
+   },
+   {
+    "t": 1,
+    "m": "column",
+    "fx": "laser.fire",
+    "at": "boss",
+    "h": 70,
+    "w": 3,
+    "d": 0.7,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "burst",
+    "fx": "earth.big",
+    "at": "boss",
+    "s": 2.8,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.6,
+    "m": "rise",
+    "fx": "fire.hit",
+    "at": "boss",
+    "n": 8,
+    "r": 5,
+    "h": 8,
+    "d": 1.2,
+    "phase": "afterglow"
+   }
+  ],
+  "Zen.0": [
+   {
+    "t": 0,
+    "m": "scribble",
+    "fx": "phys.hit",
+    "at": "boss",
+    "n": 8,
+    "r": 3,
+    "d": 0.8,
+    "s": 0.8
+   }
+  ],
+  "Zen.1": [
+   {
+    "t": 0,
+    "m": "link",
+    "fx": "laser.nature",
+    "at": "tip",
+    "to": "ally",
+    "w": 0.2,
+    "d": 0.5
+   },
+   {
+    "t": 0.2,
+    "m": "burst",
+    "fx": "heal",
+    "at": "ally",
+    "s": 1.2
+   }
+  ],
+  "Zen.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "phys.cast",
+    "at": "hero",
+    "n": 4,
+    "r": 1,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "scribble",
+    "fx": "phys.hit",
+    "at": "boss",
+    "n": 20,
+    "r": 5,
+    "d": 1.7,
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.3,
+    "m": "pulse",
+    "fx": "ring",
+    "at": "boss",
+    "every": 0.35,
+    "d": 1.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 2,
+    "m": "burst",
+    "fx": "phys.big",
+    "at": "boss",
+    "s": 2.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.2,
+    "m": "rise",
+    "fx": "dust",
+    "at": "boss",
+    "n": 6,
+    "r": 5,
+    "h": 4,
+    "d": 1,
+    "phase": "afterglow"
+   }
+  ],
+  "Thorn.0": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "nature.hit",
+    "at": "bossGround",
+    "n": 6,
+    "r": 3,
+    "h": 6,
+    "d": 0.6,
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "nature.cast",
+    "at": "tip"
+   }
+  ],
+  "Thorn.1": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "heal",
+    "at": "team",
+    "n": 2,
+    "r": 1.1,
+    "d": 2,
+    "s": 0.8
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "nature.cast",
+    "at": "hero",
+    "n": 6,
+    "r": 2,
+    "d": 0.3
+   }
+  ],
+  "Thorn.2": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "circle.nature",
+    "at": "ground",
+    "s": 2.2,
+    "phase": "windup"
+   },
+   {
+    "t": 0.4,
+    "m": "rise",
+    "fx": "nature.big",
+    "at": "ground",
+    "n": 3,
+    "r": 1,
+    "h": 5,
+    "d": 0.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.4,
+    "m": "spiral",
+    "fx": "nature.cast",
+    "at": "ground",
+    "n": 3,
+    "r": 1.5,
+    "h": 6,
+    "d": 1,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.2,
+    "m": "orbit",
+    "fx": "nature.proj",
+    "at": "ground",
+    "n": 4,
+    "r": 2,
+    "d": 4,
+    "phase": "afterglow"
+   }
+  ],
+  "Tempo.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "circle.water",
+    "at": "ground",
+    "s": 1.6
+   },
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "time.proj",
+    "at": "ground",
+    "n": 3,
+    "r": 2,
+    "d": 2
+   }
+  ],
+  "Tempo.1": [
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "time.proj",
+    "at": "ally",
+    "n": 3,
+    "r": 1,
+    "h": -3,
+    "d": 0.6
+   },
+   {
+    "t": 0.5,
+    "m": "burst",
+    "fx": "time.cast",
+    "at": "ally"
+   }
+  ],
+  "Tempo.2": [
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "time.cast",
+    "at": "hero",
+    "n": 10,
+    "r": 3,
+    "grow": 1,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.5,
+    "m": "dome",
+    "fx": "time.hit",
+    "at": "boss",
+    "n": 16,
+    "r": 8,
+    "d": 1,
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.5,
+    "m": "burst",
+    "fx": "circle.water",
+    "at": "bossGround",
+    "s": 3,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.2,
+    "m": "orbit",
+    "fx": "time.proj",
+    "at": "boss",
+    "n": 6,
+    "r": 7,
+    "d": 3,
+    "phase": "afterglow"
+   }
+  ],
+  "Star.0": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "cosmic.cast",
+    "at": "tip",
+    "s": 1.2
+   },
+   {
+    "t": 0,
+    "m": "line",
+    "fx": "cosmic.proj",
+    "at": "tip",
+    "to": "boss",
+    "k": 0,
+    "n": 5,
+    "d": 0.35,
+    "s": 0.6
+   }
+  ],
+  "Star.1": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "cosmic.proj",
+    "at": "team",
+    "n": 3,
+    "r": 0.6,
+    "h": 3,
+    "d": 0.6
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "ring",
+    "at": "hero",
+    "n": 1,
+    "r": 5,
+    "s": 1.8
+   }
+  ],
+  "Star.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "cosmic.proj",
+    "at": "boss",
+    "n": 8,
+    "r": 10,
+    "shrink": 1,
+    "d": 1,
+    "phase": "windup"
+   },
+   {
+    "t": 1,
+    "m": "burst",
+    "fx": "cosmic.big",
+    "at": "boss",
+    "s": 3,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "burst",
+    "fx": "flare",
+    "at": "boss",
+    "s": 3,
+    "phase": "payoff"
+   },
+   {
+    "t": 1,
+    "m": "ring",
+    "fx": "ring",
+    "at": "boss",
+    "n": 1,
+    "s": 5,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.3,
+    "m": "rain",
+    "fx": "cosmic.cast",
+    "at": "boss",
+    "n": 12,
+    "r": 10,
+    "h": 10,
+    "d": 1.5,
+    "phase": "afterglow"
+   }
+  ],
+  "Kage.0": [
+   {
+    "t": 0,
+    "m": "fan",
+    "fx": "phys.hit",
+    "at": "tip",
+    "n": 3,
+    "r": 2.5,
+    "a": [
+     20,
+     -20
+    ],
+    "d": 0.1
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "blink",
+    "at": "tip",
+    "s": 0.6
+   }
+  ],
+  "Kage.1": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "blink",
+    "at": "hero",
+    "s": 1.5
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "dust",
+    "at": "ground",
+    "n": 10,
+    "r": 4,
+    "grow": 1,
+    "d": 0.4,
+    "s": 1.3
+   }
+  ],
+  "Kage.2": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "blink",
+    "at": "hero",
+    "s": 1.2,
+    "phase": "windup"
+   },
+   {
+    "t": 0.2,
+    "m": "burst",
+    "fx": "blink",
+    "at": "clones",
+    "phase": "payoff"
+   },
+   {
+    "t": 0.3,
+    "m": "scribble",
+    "fx": "dark.proj",
+    "at": "boss",
+    "n": 3,
+    "r": 5,
+    "d": 3.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 4,
+    "m": "burst",
+    "fx": "blink",
+    "at": "clones",
+    "phase": "afterglow"
+   }
+  ],
+  "Valor.0": [
+   {
+    "t": 0.12,
+    "m": "burst",
+    "fx": "light.hit",
+    "at": "tip",
+    "s": 1.2
+   },
+   {
+    "t": 0.12,
+    "m": "ring",
+    "fx": "heal",
+    "at": "hero",
+    "n": 6,
+    "r": 4,
+    "grow": 1,
+    "d": 0.4
+   }
+  ],
+  "Valor.1": [
+   {
+    "t": 0,
+    "m": "link",
+    "fx": "laser.ray",
+    "at": "tip",
+    "to": "ally",
+    "w": 0.15,
+    "d": 1
+   },
+   {
+    "t": 0.1,
+    "m": "burst",
+    "fx": "block",
+    "at": "ally"
+   }
+  ],
+  "Valor.2": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "circle.sun",
+    "at": "bossGround",
+    "s": 3,
+    "phase": "windup"
+   },
+   {
+    "t": 0.6,
+    "m": "column",
+    "fx": "laser.ray",
+    "at": "boss",
+    "h": 70,
+    "w": 2.2,
+    "d": 0.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.6,
+    "m": "column",
+    "fx": "laser.ray",
+    "at": "team",
+    "h": 30,
+    "w": 0.4,
+    "d": 0.5,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.65,
+    "m": "burst",
+    "fx": "light.big",
+    "at": "boss",
+    "s": 2.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.1,
+    "m": "rain",
+    "fx": "light.cast",
+    "at": "boss",
+    "n": 10,
+    "r": 8,
+    "h": 12,
+    "d": 1.2,
+    "phase": "afterglow"
+   }
+  ],
+  "Brew.0": [
+   {
+    "t": 0,
+    "m": "arc",
+    "fx": "acid.proj",
+    "at": "tip",
+    "to": "boss",
+    "n": 1,
+    "h": 4,
+    "d": 0.6,
+    "s": 1.2
+   },
+   {
+    "t": 0.6,
+    "m": "burst",
+    "fx": "acid.hit",
+    "at": "boss",
+    "s": 1.4
+   }
+  ],
+  "Brew.1": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "acid.cast",
+    "at": "team",
+    "n": 3,
+    "r": 0.5,
+    "h": 2,
+    "d": 0.5
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "heal",
+    "at": "hero"
+   }
+  ],
+  "Brew.2": [
+   {
+    "t": 0,
+    "m": "orbit",
+    "fx": "acid.proj",
+    "at": "boss",
+    "n": 5,
+    "r": 6,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.5,
+    "m": "burst",
+    "fx": "acid.big",
+    "at": "boss",
+    "s": 2.6,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.5,
+    "m": "ring",
+    "fx": "corrode",
+    "at": "boss",
+    "n": 6,
+    "r": 5,
+    "d": 0.3,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.9,
+    "m": "rise",
+    "fx": "corrode",
+    "at": "boss",
+    "n": 6,
+    "r": 6,
+    "h": 6,
+    "d": 1.4,
+    "phase": "afterglow"
+   }
+  ],
+  "Rage.0": [
+   {
+    "t": 0.1,
+    "m": "slashes",
+    "fx": "laser.red",
+    "at": "tip",
+    "n": 2,
+    "r": 1,
+    "len": 2.4,
+    "w": 0.3,
+    "d": 0.25
+   }
+  ],
+  "Rage.1": [
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "crit",
+    "at": "hero",
+    "n": 2,
+    "r": 0.8,
+    "h": 2.5,
+    "d": 0.5
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "hurt",
+    "at": "hero"
+   }
+  ],
+  "Rage.2": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "crit",
+    "at": "hero",
+    "n": 4,
+    "r": 0.8,
+    "h": 3,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "orbit",
+    "fx": "fire.proj",
+    "at": "hero",
+    "n": 3,
+    "r": 1.1,
+    "d": 5.5,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.3,
+    "m": "burst",
+    "fx": "phys.big",
+    "at": "hero",
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.6,
+    "m": "pulse",
+    "fx": "crit",
+    "at": "hero",
+    "every": 0.6,
+    "d": 5,
+    "s": 0.7,
+    "phase": "afterglow"
+   }
+  ],
+  "Doodle.0": [
+   {
+    "t": 0,
+    "m": "spiral",
+    "fx": "phys.cast",
+    "at": "hero",
+    "n": 2,
+    "r": 0.7,
+    "h": 2,
+    "d": 0.3
+   },
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "dust",
+    "at": "ground"
+   }
+  ],
+  "Doodle.1": [
+   {
+    "t": 0,
+    "m": "links",
+    "fx": "laser.nature",
+    "at": "hero",
+    "to": "team",
+    "w": 0.12,
+    "d": 0.5
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "ring",
+    "at": "hero",
+    "n": 1,
+    "r": 6,
+    "s": 1.6
+   }
+  ],
+  "Doodle.2": [
+   {
+    "t": 0,
+    "m": "scribble",
+    "fx": "phys.proj",
+    "at": "hero",
+    "n": 3,
+    "r": 1.2,
+    "d": 0.5,
+    "phase": "windup"
+   },
+   {
+    "t": 0.3,
+    "m": "slashes",
+    "fx": "laser.dark",
+    "at": "boss",
+    "n": 24,
+    "r": 6,
+    "len": 4,
+    "w": 0.25,
+    "d": 1.8,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.3,
+    "m": "scribble",
+    "fx": "spark",
+    "at": "boss",
+    "n": 10,
+    "r": 5,
+    "d": 1.8,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.15,
+    "m": "burst",
+    "fx": "phys.big",
+    "at": "boss",
+    "s": 2.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 2.3,
+    "m": "rain",
+    "fx": "magic",
+    "at": "boss",
+    "n": 6,
+    "r": 6,
+    "h": 6,
+    "d": 0.8,
+    "phase": "afterglow"
+   }
+  ],
+  "Sketch.0": [
+   {
+    "t": 0,
+    "m": "rise",
+    "fx": "magic",
+    "at": "front",
+    "k": 1.2,
+    "n": 6,
+    "r": 0.4,
+    "h": 4,
+    "d": 0.5
+   },
+   {
+    "t": 0,
+    "m": "column",
+    "fx": "laser.soul",
+    "at": "front",
+    "k": 1.2,
+    "h": 4,
+    "w": 0.15,
+    "d": 0.6
+   }
+  ],
+  "Sketch.1": [
+   {
+    "t": 0,
+    "m": "burst",
+    "fx": "magic",
+    "at": "boss",
+    "s": 2
+   },
+   {
+    "t": 0,
+    "m": "ring",
+    "fx": "spark",
+    "at": "boss",
+    "n": 14,
+    "r": 10,
+    "grow": 1,
+    "d": 0.5
+   }
+  ],
+  "Sketch.2": [
+   {
+    "t": 0,
+    "m": "slashes",
+    "fx": "laser.dark",
+    "at": "hero",
+    "n": 6,
+    "r": 1.5,
+    "len": 2,
+    "w": 0.12,
+    "d": 0.6,
+    "phase": "windup"
+   },
+   {
+    "t": 0.5,
+    "m": "column",
+    "fx": "laser.dark",
+    "at": "team",
+    "h": 4,
+    "w": 0.18,
+    "d": 0.8,
+    "phase": "payoff"
+   },
+   {
+    "t": 0.6,
+    "m": "burst",
+    "fx": "revive",
+    "at": "team",
+    "s": 1.2,
+    "phase": "payoff"
+   },
+   {
+    "t": 1.2,
+    "m": "rise",
+    "fx": "magic",
+    "at": "team",
+    "n": 3,
+    "r": 0.6,
+    "h": 3,
+    "d": 0.8,
+    "phase": "afterglow"
+   }
+  ]
+ },
+ "motions": {
+  "burst": "spawn at the anchor",
+  "ring": "n spawns on a flat circle (grow: radius widens over d)",
+  "dome": "rings at rising heights forming a half sphere",
+  "column": "a beam from the sky down to the anchor",
+  "link": "a beam from the anchor to \"to\"",
+  "links": "one beam to each team member",
+  "chain": "a zigzag of beams in n hops",
+  "arc": "n effects flying in an arc to \"to\"",
+  "rain": "n effects falling from h onto the anchor area",
+  "orbit": "n effects circling the anchor (shrink: closing in)",
+  "rise": "n effects rising from the ground to h",
+  "spiral": "n effects spiralling up (or down) h",
+  "sweep": "a beam swinging through angles a about the anchor",
+  "scribble": "n effects darting at random around the anchor",
+  "slashes": "n short beams crossing the anchor at random angles",
+  "trail": "an effect following the hero",
+  "line": "n spawns along a line to \"to\"",
+  "fan": "n spawns along rays at the angles a",
+  "pulse": "one spawn every \"every\" seconds for d"
+ },
+ "anchors": {
+  "hero": "hero chest",
+  "tip": "hero hand, a little in front",
+  "front": "k units ahead of the hero",
+  "ground": "the floor under the hero",
+  "boss": "the boss hit point (head - 4, toward the walkway)",
+  "bossTop": "the boss head",
+  "bossGround": "the walkway under the boss",
+  "ally": "the most hurt other hero (else the hero)",
+  "team": "every hero standing",
+  "clones": "the 3 Shadow Clone spots",
+  "sky": "high above the hero"
+ },
+ "scale": {
+  "_about": "GAME choice: the packs are authored for a ~1.8 m character; the heroes here are 2.9 units and the boss 40, seen from 17 units away. Every pack size is multiplied by the scale of where it plays.",
+  "hero": 2.2,
+  "heroBig": 3.2,
+  "proj": 2.2,
+  "bossProj": 3,
+  "boss": 4,
+  "bossBig": 5.5,
+  "zone": 2.5,
+  "status": 4.5,
+  "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway"
+ },
+ "effectScale": {
+  "_about": "GAME choice: Vefects Pixel Craft sprites are pixel art authored large; drawn at the Hovl/Piloto scale they cover the fighters (owner rule: effects never hide the characters), so they play smaller.",
+  "revive": 0.45,
+  "block": 0.45,
+  "heal": 0.5,
+  "crit": 0.5,
+  "corrode": 0.5,
+  "magic": 0.5,
+  "spark": 0.5,
+  "dust": 0.6,
+  "phys.cast": 0.45
+ },
+ "throttle": "GAME choice: the same burst tag plays at most once per 0.08 s (a flurry of 24 hits reads as a stream, not a white wall over the hero)"
+}

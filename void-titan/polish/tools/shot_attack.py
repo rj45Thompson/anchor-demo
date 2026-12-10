@@ -21,7 +21,7 @@ def main():
         def log_message(self, *a): pass
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"
+    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html?cpus=" + __import__("os").environ.get("SHOT_CPUS", "2")   # SHOT_CPUS=0: no random CPU heroes, so a frame shows only the attack
     errors = []
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
@@ -29,7 +29,7 @@ def main():
             pg = br.new_page(viewport={"width": 1280, "height": 640})
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
-            started = pg.evaluate("""async([id,atk])=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],2);
+            started = pg.evaluate("""async([id,atk])=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],+(new URLSearchParams(location.search).get('cpus')??2));
                 await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss(id);if(id==='colossus')A.S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);
                 if(!m.pickBoss(A.S,id))return 'pick failed';await new Promise(r=>setTimeout(r,4000));
                 if(!m.BOSS_ATTACKS||!m.BOSS_ATTACKS[atk])return 'no attack '+atk;m.forceAttack(A.S,atk);return 'ok'}""", [boss, atk])

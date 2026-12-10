@@ -12,6 +12,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {sfx} from './sfx.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {createFx} from './fx.js';
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -139,11 +140,18 @@ export function createView(canvas){
  setStage('void');
  nebula(-50,40,-120,150,'rgba(124,58,237,.55)');nebula(55,25,-110,130,'rgba(56,189,248,.35)');nebula(0,70,-140,170,'rgba(236,72,153,.25)');
 
- /* particles */
+ /* particles: every effect is a pack effect (UC-SBF11, fx.js) */
+ const fx=createFx(scene,camera,{coarse});globalThis.__sbfFx=fx;
+ const elOfCol=c=>{const r=ROSTER.find(r=>r.col===c);return r?r.el:null};
  const MAXP=800,pMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.09,0),new THREE.MeshBasicMaterial({toneMapped:false,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}),MAXP);
  pMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);pMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXP*3),3);pMesh.frustumCulled=false;scene.add(pMesh);const parts=[];
- function burst(x,y,z,col,n,sp=8,life=.6,size=1,grav=-6){const c=new THREE.Color(col);for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*Math.PI*2,b=Math.random()*Math.PI-Math.PI/2,s=sp*(.3+Math.random()*.7);
-  parts.push({x,y,z,vx:Math.cos(a)*Math.cos(b)*s,vy:Math.sin(b)*s+sp*.3,vz:Math.sin(a)*Math.cos(b)*s*.5,l:life*(.6+Math.random()*.6),L:life,c,size:size*(.6+Math.random()*.8),g:grav})}}
+ const burstLast={};
+ // a burst: the tagged pack effect when the sim names one, else the pack spark (Vefects Impact Sparks) in the event's colour
+ function burst(x,y,z,col,n,sp=8,life=.6,size=1,grav=-6,tag){const M=fx.doc&&fx.doc.map;if(!M)return;
+  if(tag){const id=/\.(hit|big|cast|proj)$/.test(tag)?tag:M.tags[tag];if(!id)throw new Error('no fx for burst tag '+tag);
+   const now=performance.now();if(!/\.big$/.test(tag)&&now-(burstLast[tag]||0)<80)return;burstLast[tag]=now;   // fx_map.json "throttle"
+   const big=/\.big$/.test(tag),onBoss=z<-1||y>6,K=M.scale;fx.spawn(id,x,y,z,{scale:big?(onBoss?K.bossBig:K.heroBig):onBoss?K.boss:K.hero});return}
+  if(n<=0)return;const onBoss=z<-1||y>6;fx.spawn('spark',x,y,z,{tint:col,scale:(onBoss?M.scale.boss:M.scale.hero)*Math.min(1.4,.6+n/30),density:Math.min(1,n/12)})}
  function updParts(dt){let k=0;for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.05&&p.g<0){p.y=.05;p.vy*=-.3}}
   for(const p of parts){const f=p.l/p.L;_s.setScalar(p.size*(.4+f));_q.setFromEuler(_e.set(p.l*9,p.l*7,0));_m.compose(_v.set(p.x,p.y,p.z),_q,_s);pMesh.setMatrixAt(k,_m);_c.copy(p.c).multiplyScalar(2.2*f+.2);pMesh.setColorAt(k,_c);k++}
   pMesh.count=k;pMesh.instanceMatrix.needsUpdate=true;pMesh.instanceColor.needsUpdate=true;
@@ -153,22 +161,16 @@ export function createView(canvas){
   dMesh.count=k;dMesh.instanceMatrix.needsUpdate=true;if(dMesh.instanceColor)dMesh.instanceColor.needsUpdate=true}
  const MAXD=240,dMesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16,1),new THREE.MeshStandardMaterial({color:0x9a93a8,roughness:1,transparent:true,opacity:.5,depthWrite:false}),MAXD);
  dMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);dMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXD*3),3);dMesh.frustumCulled=false;dMesh.count=0;scene.add(dMesh);const puffs=[];
- function puff(x,y,z,n,sp=1.6){for(let i=0;i<n&&puffs.length<MAXD;i++){const a=Math.random()*Math.PI*2;puffs.push({x,y,z,vx:Math.cos(a)*sp*(.4+Math.random()*.6),vy:.4+Math.random()*.8,vz:Math.sin(a)*sp*.4,l:.5+Math.random()*.3,L:.8,size:.8+Math.random()*.6})}}
- /* beams and bolts */
- function makeBeam(col,core=1){const g=new THREE.Group();
-  const outer=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12,1,true),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-  const inner=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,8,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(4,4,4),transparent:true,opacity:.9*core,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
-  g.add(outer,inner);g.visible=false;scene.add(g);
-  g.setAB=(a,b,w,o=1)=>{const d=_v.subVectors(b,a),L=d.length();g.position.copy(a).addScaledVector(d,.5);g.quaternion.setFromUnitVectors(UP,d.normalize());outer.scale.set(w,L,w);inner.scale.set(w*.35,L,w*.35);outer.material.opacity=.55*o;inner.material.opacity=.9*core*o;g.visible=true};
-  g.setColor=c=>outer.material.color.copy(hdr(c,2.5));return g}
- const BN=10,bolts=[];let boltI=0;
- for(let i=0;i<10;i++){const g=new THREE.Group(),segs=[],mat=new THREE.MeshBasicMaterial({color:new THREE.Color(3,3,3),toneMapped:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
-  for(let j=0;j<BN;j++){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,5,1,true),mat);g.add(m);segs.push(m)}g.visible=false;g.userData={t:0,mat,segs};scene.add(g);bolts.push(g)}
- function zap(a,b,col,w=.09,jit=.7){const bl=bolts[boltI++%bolts.length];bl.userData.mat.color.copy(hdr(col));let prev=a.clone();
-  for(let i=0;i<BN;i++){const u=(i+1)/BN,p=a.clone().lerp(b,u);if(i<BN-1){p.x+=(Math.random()-.5)*jit*2;p.y+=(Math.random()-.5)*jit;p.z+=(Math.random()-.5)*jit*.5}
-   const s=bl.userData.segs[i],d=new THREE.Vector3().subVectors(p,prev),L=d.length();s.position.copy(prev).addScaledVector(d,.5);s.quaternion.setFromUnitVectors(UP,d.normalize());s.scale.set(w,L,w);prev=p}
-  bl.visible=true;bl.userData.t=.12}
- const fxBeams=[...Array(4)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
+ function puff(x,y,z,n,sp=1.6){fx.spawn('dust',x,y,z,{scale:(fx.doc?fx.doc.map.scale.hero:2)*(.5+Math.min(1,n/8)*.5),density:Math.min(1,n/6)})}   // Vefects Dust (UC-SBF11)
+ /* beams and bolts: the LineRenderer bodies of Hovl's lasers (UC-SBF11; fx.js, fx/fx.json "beams") */
+ function makeBeam(col,core=1,id='laser.red'){const o=fx.beam();fx.ready.then(()=>o.use(id));o.setColor(col);const g={userData:{},core,o,
+  get visible(){return o.mesh.visible},set visible(v){o.mesh.visible=v},
+  setAB(a,b,w,op=1){o.setAB(a,b,w,op*core)},setColor(c){o.setColor(c)},use(bid){o.use(bid);return g}};return g}
+ // a zap: a pack lightning beam (Hovl Laser beam 2 electro) with the event's colour, and the element's hit at its far end
+ const bolts=[...Array(10)].map(()=>{const b=makeBeam('#ffffff',1,'laser.electro');b.userData={t:0};return b});let boltI=0;
+ function zap(a,b,col,w=.09,jit=.7,tag){const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.12,w*2.2));bl.userData.t=.14;
+  const el=tag&&tag!=='boss'?tag:elOfCol(col);fx.spawn((el||'shock')+'.hit',b.x,b.y,b.z,{scale:fx.doc?fx.doc.map.scale.hero:2})}
+ const fxBeams=[...Array(6)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
  function ringMesh(col,r){const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,40),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.8,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.04;scene.add(m);return m}
  const pulses=[];
 
@@ -202,7 +204,7 @@ export function createView(canvas){
  function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id);return}
   if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
  const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
- let beamCol=null;const sweepBeam=makeBeam('#ff2d75'),teleLine=makeBeam('#ff2d75',.2),novaBeam=makeBeam('#c026d3');
+ let beamCol=null;const sweepBeam=makeBeam('#ff2d75',1,'laser.red'),teleLine=makeBeam('#ff2d75',.2,'laser.red'),novaBeam=makeBeam('#c026d3',1,'laser.magic');
  const novaZone=new THREE.Mesh(new THREE.PlaneGeometry(ARENA+1,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.3,.9),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));novaZone.rotation.x=-Math.PI/2;novaZone.position.y=.05;scene.add(novaZone);
  const hole=new THREE.Mesh(new THREE.TorusGeometry(1.2,.18,12,48),new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,.6,4),toneMapped:false}));hole.add(new THREE.Mesh(new THREE.SphereGeometry(.9,24,16),new THREE.MeshBasicMaterial({color:0})));hole.visible=false;hole.position.set(0,2.2,0);scene.add(hole);
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
@@ -575,10 +577,12 @@ export function createView(canvas){
   for(const p of S.p){let [k,x,y,z,col,vx,vy,vz,t,sc]=p;
    if(client){p[1]+=vx*dt;p[2]+=vy*dt;p[3]+=vz*dt;if(k==='shard'){p[8]+=dt;const fall=1.25;if(p[8]>fall-.45)p[2]=22*(1-Math.min(1,(p[8]-(fall-.45))/.45))+.5}x=p[1];y=p[2];z=p[3];t=p[8]}
    if(k==='shard'){const r=pooled('shardRing',()=>ringMesh('#ff7a1a',1.15));r.position.set(x,.04,0);r.visible=t>-.05;r.material.opacity=.4+.4*Math.sin(S.t*25);
-    if(t>1.25-.45){const m=pooled('shard',()=>new THREE.Mesh(projGeo.shard,shardMat));m.position.set(x,y,0);m.rotation.y=S.t*8;m.scale.set(1,1.8,1);m.visible=true}continue}
+    if(t>-.05)fx.attach('pr'+p[12],'circle.fire',x,.1,0,{scale:2.2});if(t>1.25-.45)fx.attach('p'+p[12],projFx(p),x,y,0,{scale:3,noDecals:1});continue}   // UC-SBF11: Hovl Meteor falling onto a Hovl fire circle
    if(k==='wave'&&vy===0&&y<1){const m=pooled('shock',()=>new THREE.Mesh(projGeo.shock,new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,.8,4),toneMapped:false,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})));m.position.set(x,.55,0);m.scale.y=1+.15*Math.sin(S.t*30);m.visible=true;
     // polish shockring-colour: a ring wears the colour its attack sends (Mace Slam gold, Event Horizon orange); purple stays the default shock wave
-    if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}continue}
+    if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
+   // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
+   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
    m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
@@ -586,7 +590,7 @@ export function createView(canvas){
    if(k==='wall'){const m=pooled('wall'+col,()=>new THREE.Mesh(new THREE.BoxGeometry(1,4,2.4),new THREE.MeshBasicMaterial({color:hdr(col,1.6),transparent:true,opacity:.35,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending})));
     m.position.set(x,2,0);m.scale.set(w*.6,1+.05*Math.sin(S.t*14),1);m.material.opacity=.35*Math.min(1,t);m.visible=true}
    else{const m=pooled('zone'+k,()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,3),new THREE.MeshBasicMaterial({color:hdr(col||'#86efac',1.4),transparent:true,opacity:.3,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));q.rotation.x=-Math.PI/2;return q});
-    m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true;if(Math.random()<.25)burst(x+(Math.random()-.5)*w,.2,0,col||'#86efac',1,2,.8,1,3)}}
+    m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
   for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff';
    if(k==='turret'){const m=pooled('turret',()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.5,8),new THREE.MeshStandardMaterial({color:0x444455,metalness:.8})));const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.7,.14),new THREE.MeshBasicMaterial({color:hdr('#fb923c'),toneMapped:false}));b.position.y=.45;b.rotation.x=-.6;g.add(b);return g});m.position.set(x,.25,.5);m.visible=true}
    if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:hdr('#a3e635',2),toneMapped:false});const tr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,4,8),mt);tr.position.y=2;g.add(tr);
@@ -597,18 +601,59 @@ export function createView(canvas){
     m.position.set(x+Math.sin(S.t*9+x)*.4,Math.abs(Math.sin(S.t*7+x))*.8,.6);m.rotation.y=S.t*12;m.visible=true}}
   for(const k in pools){const P=pools[k];for(let i=P.n;i<P.list.length;i++)P.list[i].visible=false}}
 
+ /* UC-SBF11: the pack effects that live with the fight's state (fx/fx.json "map" names each one) */
+ const fxT={},fxAct={};let lastS=null;
+ const every=(k,p,dt)=>{fxT[k]=(fxT[k]??0)-dt;if(fxT[k]<=0){fxT[k]=p;return true}return false};
+ function projFx(p){const M=fx.doc&&fx.doc.map;if(!M)return null;const boss=p[10]==='boss',id=boss?(M.proj['boss:'+p[0]+(p[11]?':'+p[11]:'')]||M.proj['boss:'+p[0]]):M.proj['hero:'+p[0]];
+  if(!id)throw new Error('no fx for projectile '+p[0]+' '+p[10]+' '+p[11]);return id.replace('<el>',p[10])}
+ const handOf=(h,o)=>{if(o&&o.tip&&o.ready){o.tip.getWorldPosition(_tp);return _tp.clone()}return new THREE.Vector3(h.x+(h.face||1)*.7,h.y+1.6,.3)};
+ function packFrame(S,dt){lastS=S;const M=fx.doc&&fx.doc.map;if(!M){fx.update(dt);return}
+  const b=S.b,H=headW(),hp=new THREE.Vector3(H.x,H.y-4,H.z+5),rs=r=>(Math.random()*2-1)*r;
+  if(S.ph==='play'){
+   // statuses on the boss tick as their element's pack hit (map.status)
+   const st=Object.keys(b.fz||{}).filter(k=>b.fz[k]>0);if(b.marks>0)st.push('mark');if(b.corrode>0)st.push('corrode');
+   for(const k of st){const id=M.status[k];if(!id)throw new Error('no fx for status '+k);if(every('st'+k,.4,dt))fx.spawn(id,hp.x+rs(5),hp.y+rs(5),hp.z,{scale:M.scale.status})}
+   if((b.hole||0)>0)fx.attach('hole',M.boss.blackHole,hole.position.x,hole.position.y,hole.position.z,{scale:M.scale.hero*b.hole});
+   if((b.wall||0)>0&&every('wall',.45,dt))fx.spawn(M.boss.shieldWall,rs(5),H.y-8+rs(4),(b.z??BOSS_Z)+7,{scale:M.scale.boss});
+   if((b.nova||0)>0&&every('nova',.25,dt))fx.spawn(M.boss.novaZone,novaZone.position.x+rs(4),.12,0,{scale:M.scale.zone*1.4});
+   if(b.beam&&every('bf',.12,dt))fx.spawn(M.boss.beamFloor,b.beam[1],.2,0,{scale:M.scale.hero});
+   if((b.eye||0)>.5&&every('eye',.3,dt))fx.spawn(M.boss.eyeGlow,eyeGlow.position.x,eyeGlow.position.y,eyeGlow.position.z,{scale:M.scale.boss});
+   if(b.state==='intro'&&every('intro',.25,dt))fx.spawn(M.boss.intro,rs(8),.2,-10,{scale:M.scale.boss});
+   if(b.state==='dying'&&every('die',.3,dt))fx.spawn(M.boss.death,rs(6),H.y-6+rs(6),H.z+4,{scale:M.scale.bossBig});
+   // zones and summons (map.zones / map.summons): their pack effect replays while they last
+   for(const z of S.z){const [k,x,w,t,dur,col,el]=z,id=M.zones[k];if(!id)throw new Error('no fx for zone '+k);
+    if(every('z'+k+x,k==='wall'?.22:.55,dt))fx.spawn(id.replace('<el>',el||'phys'),x+rs(w*.4),k==='wall'?.4+Math.random()*3.2:.12,0,{scale:M.scale.zone*(k==='wall'?.8:Math.max(1,Math.min(3,w/3)))})}
+   for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?4.6:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?1.6:.8)})}
+   // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
+   for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8})}
+    fxAct[h.id]=a?a.t:null;
+    if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
+  fx.update(dt)}
+ /* UC-SBF12: a special's own recipe (map.specials), its anchors resolved from the latest fight state */
+ function special(id,s){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],rec=M.specials[r.n+'.'+s];
+  if(!rec)throw new Error('no effect recipe for '+r.n+' special '+s);
+  const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
+  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=h.face||1,H=headW(),up=lastS.h.filter(o=>!o.down);
+   switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
+    case 'ground':return[new THREE.Vector3(h.x,.1,0)];case 'boss':return[new THREE.Vector3(H.x,H.y-4,H.z+5)];case 'bossTop':return[H.clone()];case 'bossGround':return[new THREE.Vector3(0,.1,-2.5)];
+    case 'ally':{const o=lastS.h.filter(o=>o.id!==id&&!o.down).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||h;return[chest(o)]}
+    case 'team':return(up.length?up:[h]).map(chest);case 'clones':return[-3,0,3].map(x=>new THREE.Vector3(x,1.3,.6));case 'sky':return[new THREE.Vector3(h.x,30,0)];
+    default:throw new Error('unknown fx anchor '+at)}})}
+
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
  function play(ev){const [k,...a]=ev;
-  if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6]);
-  else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8]);
-  else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7]}
+  if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
+  else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
+  else if(k==='ab')special(a[0],a[1]);
+  else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7]}
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
   else if(k==='w')warn(a[0],a[1]);
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0])}
-  else if(k==='f')flashT=Math.max(flashT,a[0]);
-  else if(k==='r'){const m=ringMesh(a[1],1);m.position.x=a[0];pulses.push({m,t:0,dur:a[3]||.5,r:a[2]})}}
+  else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}
+  else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
 
  /* frame */
  let clock=0;
@@ -638,10 +683,10 @@ export function createView(canvas){
   if(b.beam&&b.beam[0]==='sweep')sweepBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]);else sweepBeam.visible=false;
   if(b.beam&&b.beam[0]==='nova')novaBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]+Math.sin(clock*50)*.15,.55);else novaBeam.visible=false;
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
-  hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));if(Math.random()<.6){const a=Math.random()*6.28;burst(Math.cos(a)*5,2.2+Math.sin(a)*3,0,'#a855f7',1,1,.4,1,0)}}
+  hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
   drawProjs(S,dt,client);
-  updParts(dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
+  updParts(dt);packFrame(S,dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=dt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
   updText(dt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
@@ -652,5 +697,5 @@ export function createView(canvas){
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
  function titleSpin(dt){clock+=dt;setStage('void');setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=.3;
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
-  camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);composer.render()}
+  camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);fx.update(dt);composer.render()}
  return {render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
