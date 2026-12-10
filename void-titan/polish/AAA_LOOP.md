@@ -66,6 +66,20 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 7. Record: move the item to DONE (`- [x] id - title - <commit>`), add a TICK LOG line
    (`YYYY-MM-DD HH:MM | <id> | shipped/blocked/already done | <commit> | +N ideas`), commit `loop: list`, merge, push. Release the lock.
 
+## Token saving (RJ 12-10: "make sure token saving techniques are on and in the loop like Roslyn or code cache") - REQUIRED every tick
+- LOOK UP, DON'T READ: the game is long one-line statements (a line can pass 1,000 characters). Before reading any game file use
+  `py void-titan/polish/tools/code_index.py find NAME` (where it is declared), `grep TEXT [N]` (snippets around hits), `around FILE LINE [K]`
+  and `list FILE`. Each prints at most 220 characters of a line. Read a file directly only for the few lines you will edit, with offset/limit.
+  A `find` miss is UNKNOWN, not ABSENT: try `grep`.
+- CACHE GATES: run every gate through `py void-titan/polish/tools/gate_cache.py NAME -- <command>` (check.py, sfx_check.py, menu_flow.py,
+  the node tests). A gate that already passed on exactly these game files is skipped; a failure is never cached.
+- SMALL IMAGES: crop or resize screenshots before reading them (a 640x320 strip or a crop of the area that changed), never full-size sheets.
+- QUIET COMMANDS: pipe long outputs through `tail`/`grep` for the PASS/FAIL lines; never print whole files or JSON dumps.
+- SONNET FOR BUILDING: a tick may hand a self-contained item to a Sonnet subagent (Agent tool, model "sonnet") with a tight brief that names
+  the files, the code_index commands and the exact gates; the tick itself reviews, verifies and ships.
+- HELPERS section in AAA_BACKLOG.md: items listed under HELPERS are being built by a helper agent on its own branch - the loop does NOT take them;
+  the session that started the helper merges its branch.
+
 ## Standing knowledge (read before building; each was paid for)
 - Shader compiles: view.js gatedRender/prewarm. New materials appear through markDirty; never toggle a light's visibility or
   castShadow mid-game (changes program keys -> a freeze). Transparent DoubleSide materials need forceSinglePass.
