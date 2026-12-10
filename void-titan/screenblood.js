@@ -9,6 +9,9 @@
 //   drips           a few dozen CPU drips per screen (Kaneda et al. 1993's droplet on glass, Bebber 2015's canvas drops): each starts in
 //                   a splat with a mass, stick-slips down the glass (it stops and goes), loses mass to the trail it leaves (the trail is
 //                   just the head stamped every frame into the map, which is never cleared), wobbles sideways and dies as a bead.
+//   fresh centre    the map's blue channel holds how much of the thickness is FRESH (stamped within about FRESH s). The composite reads old = 1 - fresh/thickness
+//                   and clears the INSIDE of a splat (thick, flat: no rim gradient) as it ages, so within ~0.4 s the game behind shows through the middle
+//                   of every splat while its thick rim and its drips stay (RJ 12-10: "make the inside of it fade much quicker so that you can see through").
 //   fade            one multiply pass a frame: thickness dries on a time constant, wetness faster (fresh blood glossy, old blood dull),
 //                   and much faster over your own hero (a grace of HERO_GRACE s, then HERO_TAU), so the hero is never hidden for long.
 //   composite       a post pass after the colour grade: normals from the thickness gradient refract the scene behind it (Bebber's lens
@@ -24,6 +27,7 @@ const SET = {
   extra: {amt: 1, tau: 3.4, wet: 1.6, cap: .42, drips: 1},
   normal: {amt: .5, tau: 2, wet: 1, cap: .22, drips: .5},
 };
+const FRESH = {extra: .17, normal: .14};                  // seconds for a splat's fresh part to fall to a third: the middle is clear after about 2.4 of these
 const HERO_GRACE = .35, HERO_TAU = .45, HERO_R = .085;   // the hero window: radius in screen heights around your hero's chest
 const MAXI = 192;                                         // stamps per frame (splats + drip heads and their sub-steps)
 
@@ -69,10 +73,10 @@ export function createScreenBlood({renderer, composer, coarse, reduce, getMode})
 
   // the fade: dst *= (fR, fG) - computed per pixel so the hero window dries faster
   const fadeMat = new THREE.ShaderMaterial({
-    uniforms: {uF: {value: new THREE.Vector2(1, 1)}, uFH: {value: 1}, uHero: {value: new THREE.Vector3(-9, -9, 0)}, uAsp: {value: 1}},
+    uniforms: {uF: {value: new THREE.Vector2(1, 1)}, uFB: {value: 1}, uFH: {value: 1}, uHero: {value: new THREE.Vector3(-9, -9, 0)}, uAsp: {value: 1}},
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',
-    fragmentShader: `varying vec2 vUv;uniform vec2 uF;uniform float uFH;uniform vec3 uHero;uniform float uAsp;
-void main(){vec2 d=vUv-uHero.xy;d.x*=uAsp;float m=(1.-smoothstep(uHero.z*.6,uHero.z,length(d)));float f=mix(uF.x,uFH,m);gl_FragColor=vec4(f,min(uF.y,f),1.,1.);}`,
+    fragmentShader: `varying vec2 vUv;uniform vec2 uF;uniform float uFB;uniform float uFH;uniform vec3 uHero;uniform float uAsp;
+void main(){vec2 d=vUv-uHero.xy;d.x*=uAsp;float m=(1.-smoothstep(uHero.z*.6,uHero.z,length(d)));float f=mix(uF.x,uFH,m);gl_FragColor=vec4(f,min(uF.y,f),min(uFB,f),1.);}`,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, depthTest: false, depthWrite: false,
   });
   const fadeScene = new THREE.Scene(); { const m = new THREE.Mesh(quad, fadeMat); m.frustumCulled = false; fadeScene.add(m); }
@@ -86,7 +90,7 @@ void main(){vec2 d=vUv-uHero.xy;d.x*=uAsp;float m=(1.-smoothstep(uHero.z*.6,uHer
     vertexShader: `attribute vec4 aP;attribute vec4 aK;uniform float uAsp;varying vec2 vUv;varying vec2 vK;
 void main(){vec2 p=position.xy;p.y*=aK.z;float c=cos(aP.w),s=sin(aP.w);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)*aP.z;p.x/=uAsp;
  float cell=aK.x;vUv=(uv+vec2(mod(cell,2.),floor(cell/2.)))*.5;vUv.y=1.-vUv.y;vK=aK.yw;gl_Position=vec4((aP.xy+p)*2.-1.,0.,1.);}`,
-    fragmentShader: 'uniform sampler2D tAtlas;varying vec2 vUv;varying vec2 vK;void main(){float m=texture2D(tAtlas,vUv).r;gl_FragColor=vec4(m*vK.x,m*vK.y,0.,1.);}',
+    fragmentShader: 'uniform sampler2D tAtlas;varying vec2 vUv;varying vec2 vK;void main(){float m=texture2D(tAtlas,vUv).r;gl_FragColor=vec4(m*vK.x,m*vK.y,m*vK.x,1.);}',
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true,
   });
   const stamps = new THREE.Mesh(geo, stampMat); stamps.frustumCulled = false; const stampScene = new THREE.Scene(); stampScene.add(stamps);
@@ -106,7 +110,10 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
  float hx=texture2D(tBlood,vUv+vec2(uTexel.x,0.)).r-texture2D(tBlood,vUv-vec2(uTexel.x,0.)).r;
  float hy=texture2D(tBlood,vUv+vec2(0.,uTexel.y)).r-texture2D(tBlood,vUv-vec2(0.,uTexel.y)).r;
  vec2 g=vec2(hx,hy);vec3 n=normalize(vec3(-g*2.2,1.));
- float body=smoothstep(.004,.06,h);
+ // the inside clears with age: thick and flat (no rim gradient) and no longer fresh
+ float old=1.-clamp(b.b/max(h,.001),0.,1.);
+ float inner=smoothstep(.22,.6,h)*(1.-smoothstep(.03,.14,length(g)));
+ float body=smoothstep(.004,.06,h)*(1.-.97*inner*smoothstep(.3,.9,old));
  vec3 sc=texture2D(tDiffuse,vUv+n.xy*.045*body).rgb;                 // the lens refracts what is behind it
  vec3 tr=exp(-vec3(.55,6.,5.2)*min(h,1.6));                          // Beer-Lambert: blood eats green and blue, passes red
  vec3 col=sc*tr+vec3(.30,.006,.01)*(1.-tr.g)*(.55+.45*b.g);          // plus its own deep red where thick, brighter while wet
@@ -186,7 +193,7 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
     }
     // dry: thickness on tau, wetness faster; your hero's window after its grace much faster
     const fR = Math.exp(-dt / s.tau), fG = Math.exp(-dt / s.wet), fH = heroT > HERO_GRACE ? Math.exp(-dt / HERO_TAU) : fR;
-    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
+    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFB.value = Math.exp(-dt / FRESH[getMode()]); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
     if (hero) fadeMat.uniforms.uHero.value.set(hero[0], hero[1], HERO_R * 2); else fadeMat.uniforms.uHero.value.set(-9, -9, 0);
     cov *= fR;
     stampMat.uniforms.uAsp.value = aspect;

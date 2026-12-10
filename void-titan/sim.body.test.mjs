@@ -5,7 +5,7 @@
 import {BOSSES,BOSS_ATTACKS,newState,addHero,pickBoss,step,snapshot,cpuInput,forceAttack,toSelect} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
 const DT=1/60,STORM=0,FROST=2,TITAN=7,RAGE=19;
-function arena(bid,heroes){const S=newState();for(const [ch] of heroes)addHero(S,{ch});
+function arena(bid,heroes){const S=newState({pace:1});for(const [ch] of heroes)addHero(S,{ch});
  if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);ok(pickBoss(S,bid),'pick '+bid);
  Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});heroes.forEach(([,x],i)=>Object.assign(S.heroes[i],{x,inv:0}));return S}
 const hold=S=>{if(S.boss.state==='idle'){S.boss.next=99;S.boss.supT=99}};
