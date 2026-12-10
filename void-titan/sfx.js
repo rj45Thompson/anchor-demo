@@ -56,6 +56,10 @@ export const BANK={
  ab_Rage_0:{n:1,v:.8,p:1,j:.03},ab_Rage_1:{n:1,v:.8,p:1,j:.03},ab_Rage_2:{n:1,v:.95,p:2,j:.015},
  ab_Doodle_0:{n:1,v:.8,p:1,j:.03},ab_Doodle_1:{n:1,v:.8,p:1,j:.03},ab_Doodle_2:{n:1,v:.95,p:2,j:.015},
  ab_Sketch_0:{n:1,v:.8,p:1,j:.03},ab_Sketch_1:{n:1,v:.8,p:1,j:.03},ab_Sketch_2:{n:1,v:.95,p:2,j:.015},
+ // chainsaw upgrade (RJ 12-10 "very loud cool wind up like a gatling"): the wind-up one-shot and a wet hit while it cuts (sim fx 's');
+ // loop:1 keys are held LOOPS that view.js (chainsaw.js) runs with sfx.loop(): pitch and volume follow the rev every frame
+ saw_start:{n:1,v:1,p:2,j:.02},saw_gore:{from:'hit_acid',rate:.8,v:.75,p:0},
+ saw_run:{n:1,v:1,p:1,loop:1},saw_whine:{n:1,v:.6,p:1,loop:1},saw_cut:{n:1,v:.85,p:1,loop:1},
  ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
  victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0}};
 
@@ -112,6 +116,16 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
   if(list){if(list.length)start(name,list[nextIndex(name,list.length)],b,o);return}
   // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed
   const asked=performance.now();load(name).then(l=>{if(l.length&&performance.now()-asked<120&&!flag.muted)start(name,l[nextIndex(name,l.length)],b,o)})}
- return {play,ctx,unlock,load,useMuteFlag(a){flag=a},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
+ // loop(name) -> {set(rate, vol), stop(fall s)}: a held sound outside the one-shot voice cap (the chainsaw keeps one set per hero).
+ // set() each frame glides pitch and volume there (30 ms); stop(fall) lets the pitch sink as it fades (a gatling spin-down) over fall s.
+ function loop(name){const b=BANK[name];if(!b||!b.loop)throw new Error('sfx: '+name+' is not a loop in BANK');let s=null,g=null;
+  const end=(fall)=>{if(!s)return;const t=ac.currentTime;if(fall>0)s.playbackRate.setTargetAtTime(Math.max(.2,s.playbackRate.value*.35),t,fall/3);
+   g.gain.setTargetAtTime(0,t,Math.max(.02,fall/3));try{s.stop(t+Math.max(.1,fall)+.15)}catch(e){}s=null;g=null};
+  return {set(rate,vol){if(flag.muted||!unlocked||!ac||ac.state!=='running'){end(0);return}
+    const l=bufs[name];if(!l){load(name);return}if(!l.length)return;const t=ac.currentTime;
+    if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(bigBus);s.playbackRate.value=rate;s.start(t)}
+    s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v,t,.03)},
+   stop(fall=0){end(fall)},get on(){return !!s}}}
+ return {play,loop,ctx,unlock,load,useMuteFlag(a){flag=a},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
 
 export const sfx=createSfx();

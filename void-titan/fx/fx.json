@@ -33650,6 +33650,13 @@
    "w": {
     "exempt": "warning banner - DOM text, not a particle"
    },
+   "saw": {
+    "effect": "spark",
+    "where": "chainsaw upgrade: chain sparks at the cut, in the hero colour; gore.js runs the blood stream and screenblood.js the lens blood from the same event"
+   },
+   "gb": {
+    "exempt": "big close hit by a hero - drives screenblood.js (the lens blood overlay) and gore.js, not a pack particle"
+   },
    "vo": {
     "exempt": "hero voice - played by sfx.js through voices.js (voices-mf)"
    },

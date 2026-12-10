@@ -18,7 +18,7 @@ export const lvOf=xp=>{let l=1;while(l<LV_MAX&&xp>=XPT[l])l++;return l};
 
 const Z={hp:0,mana:0,regen:0,dmg:0,cdr:0,spd:0,heal:0,arm:0,ls:0,gold:0,cost:0,sup:0,bb:0,bbf:0};
 
-/* ---------------- items: 16 stat items and 4 with a button ---------------- */
+/* ---------------- items: 16 stat items, 4 with a button, and the chainsaw upgrade ---------------- */
 // act: {k,cd} - the item has a button (i0..i3 = the item's slot); cd in seconds
 export const ITEMS=[
  {id:'trophy',  n:'Participation Trophy',          ic:'🏆',cost:80, d:'+25 health. Everyone gets one. Yours is bigger.',mod:{hp:25}},
@@ -40,7 +40,17 @@ export const ITEMS=[
  {id:'tele',    n:'Emergency Teleporter Bracelet', ic:'✨',cost:220,d:'BUTTON: blink 4.5 forward, untargetable for a moment. 11 s.',mod:{},act:{k:'blink',cd:11}},
  {id:'panic',   n:'Panic Button',                  ic:'🔴',cost:300,d:'BUTTON: pop a shield for 1.8 s and heal 15%. 24 s.',mod:{},act:{k:'pop',cd:24}},
  {id:'chair',   n:'Office Chair of Chaos',         ic:'🪑',cost:260,d:'BUTTON: cleave the boss for 160 and stagger it. 13 s.',mod:{},act:{k:'cleave',cd:13}},
- {id:'burp',    n:'Energy Drink Coupon',           ic:'🥫',cost:190,d:'BUTTON: gulp 45 mana at once. 28 s.',mod:{},act:{k:'burp',cd:28}}];
+ {id:'burp',    n:'Energy Drink Coupon',           ic:'🥫',cost:190,d:'BUTTON: gulp 45 mana at once. 28 s.',mod:{},act:{k:'burp',cd:28}},
+ // chainsaw upgrade (RJ 12-10): HOLD light attack to rev it; the cut speeds up the longer it runs (SAW below). Any hero, ranged ones too.
+ {id:'saw',     n:'Chainsaw of Corporate Restructuring', ic:'🪚',cost:420,d:'HOLD light attack: rev a chainsaw. Cuts faster the longer it runs, up to 4x. Very loud. Very wet.',mod:{},saw:1}];
+/* ---------------- the chainsaw upgrade: a gatling-style spin-up ----------------
+   rev 0..1 climbs while light attack is HELD (spin s to full) and coasts down when let go (coast s from full), so a quick re-grip keeps
+   the spin. The cut ticks at rate(rev) per second, linear from r0 to r1, dmg per tick before the hero's multipliers. While the trigger
+   is held the hero walks at move x speed. Stage 1..4 names the rev band for sound, view and the shop text (4 = full spin).          */
+export const SAW={spin:2.4,coast:1.2,r0:3.5,r1:14,dmg:9,move:.45,num:.35,gore:.3};
+export const sawRate=rev=>SAW.r0+(SAW.r1-SAW.r0)*Math.max(0,Math.min(1,rev));
+export const sawDps=rev=>SAW.dmg*sawRate(rev);
+export const sawStage=rev=>rev<=0?0:rev<1/3?1:rev<2/3?2:rev<1?3:4;
 export const ITEM_BY=Object.assign(Object.create(null),Object.fromEntries(ITEMS.map(i=>[i.id,i])));   // no prototype: a message naming '__proto__' finds nothing
 
 /* ---------------- talents: pick one of two at levels 3, 6 and 9 ---------------- */

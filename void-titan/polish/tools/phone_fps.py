@@ -26,6 +26,16 @@ MEASURE = """(n)=>new Promise(res=>{const cp=__sbf.view.showcase.composer,gl=doc
   res({render:q(c,.5),renderP90:q(c,.9),frame:q(a,.5),frameP90:q(a,.9),samples:c.length,dpr:__sbf.view.showcase.composer.renderer?__sbf.view.showcase.composer.renderer.getPixelRatio():null,live:window.__sbfFx?__sbfFx.live:null})}};requestAnimationFrame(f)})"""
 
 
+LENS_AB = """(n)=>new Promise(res=>{const cp=__sbf.view.showcase.composer,gl=document.querySelector('#view').getContext('webgl2'),r0=cp.render,L=__sbfLens,f0=L.frame,on=[],off=[],upd=[];let k=0;
+ cp.render=function(...x){const skip=k%2===1,was=L.pass.enabled;if(skip)L.pass.enabled=false;const t=performance.now();const o=r0.apply(this,x);gl.finish();if(was)(skip?off:on).push(performance.now()-t);L.pass.enabled=was;return o};
+ L.frame=function(...x){gl.finish();const t=performance.now();const o=f0.apply(this,x);gl.finish();if(L.on)upd.push(performance.now()-t);return o};
+ const q=v=>{v.sort((a,b)=>a-b);return v.length?+v[v.length>>1].toFixed(2):null};
+ // and the composite pass by itself: 60 runs back to back on the current frame, against the colour-grade pass (another full-screen pass) the same way
+ const bench=p=>{const R=cp.renderer;gl.finish();const t=performance.now();for(let i=0;i<60;i++)p.render(R,cp.writeBuffer,cp.readBuffer,0,false);gl.finish();return +((performance.now()-t)/60).toFixed(3)};
+ const grade=cp.passes.find(p=>p!==L.pass&&p.material&&p.material.fragmentShader&&p.material.fragmentShader.includes('dot(d,d)*.55'));
+ const step=()=>{if(++k<n)requestAnimationFrame(step);else{cp.render=r0;L.frame=f0;res({renderWithLens:q(on),renderWithoutLens:q(off),lensUpdate:q(upd),lensPassAlone:bench(L.pass),gradePassAlone:grade?bench(grade):null,samples:[on.length,off.length,upd.length],lens:L.measure(null)})}};requestAnimationFrame(step)})"""
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "void-titan/polish/out/phone_fps.json"
 
@@ -61,12 +71,27 @@ def main():
                 pg.wait_for_timeout(6000)
                 pg.evaluate("()=>{for(const h of __sbf.app.S.heroes){h.hp=h.maxHp=99999;h.inv=999}}")
                 res["fight_" + b] = pg.evaluate(MEASURE, 150)
+            # chainsaw upgrade (12-10): the same Champion fight with your hero at full spin on the boss - the saw, its blood stream and the
+            # lens blood all running - then the same again with only the lens switched off, which prices the screen-blood overlay alone
+            pg.evaluate("()=>{__sbf.app.S&&(__sbf.app.S.phase='select')}"); pg.wait_for_timeout(200)
+            if pg.evaluate(START, ["Storm", "champion", 2]) != "ok": print("FAILED saw stage"); sys.exit(2)
+            pg.wait_for_timeout(4000)
+            pg.evaluate("()=>{const S=__sbf.app.S,h=S.heroes[0];h.items.push('saw');h.x=0;for(const o of S.heroes){o.hp=o.maxHp=99999;o.inv=999}__sbf.press(0,'a',true)}")
+            pg.wait_for_timeout(3500); res["fight_champion_saw"] = pg.evaluate(MEASURE, 150)
+            res["fight_champion_saw"]["lens"] = pg.evaluate("()=>__sbfLens.measure(null)")
+            # the lens alone, A/B on alternate frames of the same fight: its composite pass skipped on odd frames, and its own per-frame
+            # update (drips, fade, stamps into the thickness map) timed with gl.finish
+            res["lens_ab"] = pg.evaluate(LENS_AB, 200)
+            pg.evaluate("()=>{__sbf.press(0,'a',false)}")
             ctx.close()
         finally:
             br.close(); srv.shutdown()
     out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1))
+    ab = res.pop("lens_ab", None)
     over = [k for k, v in res.items() if v["render"] > BUDGET]
+    if ab: print("lens A/B (alternate frames, saw at full spin):", json.dumps(ab)); res["lens_ab"] = ab
     for k, v in res.items():
+        if k == "lens_ab": continue
         print(f"{k:16s} render median {v['render']:6.2f} ms  p90 {v['renderP90']:6.2f}  frame {v['frame']:6.2f} ms  particles {v['live']}{'  <-- OVER' if k in over else ''}")
     if errors: print("PAGE ERRORS:", errors[:6]); sys.exit(1)
     print("RESULT", "FAIL" if over else "PASS", f"(budget {BUDGET} ms median render; {out})")

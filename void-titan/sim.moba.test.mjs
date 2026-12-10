@@ -61,8 +61,8 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
  const stars=S.boss.def.stars;ok(S.heroes.every((h,i)=>h.gold-g0[i]>=RATE.killGold+RATE.killGoldStar*stars-.01),'every hero gets the kill gold: '+S.heroes.map((h,i)=>(h.gold-g0[i]).toFixed(0)))}
 {const gold=bid=>{const S=newState();addHero(S,{ch:0});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);pickBoss(S,bid);win(S);return S.heroes[0].gold};
  ok(gold('colossus')>gold('champion')+60,'a bigger boss pays more: '+gold('champion').toFixed(0)+' vs '+gold('colossus').toFixed(0))}
-// 6. the shop: 20 original items, 4 per hero, only between bosses, persists through the run, resets with a new run
-{ok(ITEMS.length===20&&new Set(ITEMS.map(i=>i.id)).size===20&&new Set(ITEMS.map(i=>i.n)).size===20,'20 items, all different');
+// 6. the shop: 21 original items (20 + the chainsaw upgrade, 12-10), 4 per hero, only between bosses, persists through the run, resets with a new run
+{ok(ITEMS.length===21&&new Set(ITEMS.map(i=>i.id)).size===21&&new Set(ITEMS.map(i=>i.n)).size===21,'21 items, all different');
  ok(ITEMS.filter(i=>i.act).length===4&&ITEMS.every(i=>i.cost>0&&i.d&&i.ic&&i.n),'4 have a button, all are priced and described');
  const banned=/(dota|blink dagger|black king bar|bkb|shadow blade|town portal|refresher|mekansm|battle fury|desolator|butterfly|daedalus|radiance|manta|euls?|force staff|roshan|armlet|orchid|bloodstone|midas|vladmir|crimson guard|linken|satanic|skadi|moon shard|diffusal|hand of|boots of travel|magic wand|bottle|observer ward|sentry)/i;
  ok(ITEMS.every(i=>!banned.test(i.n)&&!banned.test(i.d)),'no other game\'s item names');

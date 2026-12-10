@@ -124,6 +124,17 @@ RECIPE = {
     "ui_unlock_1": ("UI_Level_Up.wav", 0.02, 2.4),
     "victory_1": ("Success 2a.wav", 0.0, 1.65),
     "defeat_1": ("GameOver01.wav", 0.0, 1.22),
+    # chainsaw upgrade (RJ 12-10: "very loud cool wind up like a gatling"): a wind-up one-shot, then three LOOPS (see LOOPS) that
+    # view.js runs while the saw revs: the engine and the whine rise in pitch with the rev (gatling spin-up), the cut bites on contact.
+    # The circular saw recording's own motor spin-up (0.3-1.6 s, measured -32 -> -25 dB) under a 2-stroke snowmobile engine rev.
+    "saw_start_1": [("Saw,Circular,Porter-Cable,315,7 1 4 inch blade,16 tooth,On,Cut,Plywood,Off.wav", 0.3, 1.3, 0.0, 0.0),
+                    ("arctic_cat_m_8000_t15_ext_start_fast_reverse_up_rev_off_wide_AB_MKH8060.wav", 2.4, 1.1, 0.2, -3.0)],
+    # 2-stroke engine, its loudest steady stretch (3.25-4.25 s, -15 dB, measured)
+    "saw_run_1": ("arctic_cat_m_8000_t15_ext_start_fast_reverse_up_rev_off_wide_AB_MKH8060.wav", 3.25, 1.0),
+    # electric motor whine, steady from 1.5 s (148 Hz line, measured)
+    "saw_whine_1": ("motor_long_006.wav", 2.0, 0.8),
+    # the circular saw biting plywood (5-11.3 s is the loud cut, measured -19..-21 dB)
+    "saw_cut_1": ("Saw,Circular,Porter-Cable,315,7 1 4 inch blade,16 tooth,On,Cut,Plywood,Off.wav", 6.0, 0.9),
     # voices-mf (RJ 12-10 "unique male vs female is important to match"): hero voices by the hero's gender as story.json writes it
     # (voices.js VOICE). Cut points are the voiced segments measured from each file (RMS envelope above 5 % of its peak).
     "vo_m_attack_1": ("EMOTE David, Man, Anger Fight Grunt Special Power 03.wav", 0.0, 0.6),
@@ -299,6 +310,12 @@ for _k, _layers in ABILITIES.items():
     RECIPE[_k + "_1"] = [(A[a], at, ln, off, g) for a, at, ln, off, g in _layers]
 
 
+# keys cut as seamless LOOPS: no fades; the cut reads LOOP_XF seconds more and crossfades that tail into the head (equal power),
+# so sample N-1 runs into sample 0 without a click. view.js plays them with AudioBufferSourceNode.loop.
+LOOPS = {"saw_run_1", "saw_whine_1", "saw_cut_1"}
+LOOP_XF = 0.12
+
+
 def find_sources(src):
     by_name = {}
     for p in glob.glob(os.path.join(src, "**", "*.wav"), recursive=True):
@@ -311,10 +328,10 @@ def true_peak_db(y):
     return 20 * np.log10(np.abs(up).max() + 1e-12)
 
 
-def cut(path, at, length):
+def cut(path, at, length, loop=False):
     x, sr = sf.read(path, always_2d=True, dtype="float64")
     m = x.mean(axis=1)
-    a, b = int(at * sr), int((at + length) * sr)
+    a, b = int(at * sr), int((at + length + (LOOP_XF if loop else 0)) * sr)
     if b > len(m):
         raise SystemExit(f"cut {at}+{length}s runs past the end of {path} ({len(m) / sr:.2f}s)")
     y = m[a:b]
@@ -322,6 +339,12 @@ def cut(path, at, length):
         from math import gcd
         g = gcd(SR, sr)
         y = resample_poly(y, SR // g, sr // g)
+    if loop:
+        n, xf = int(round(length * SR)), int(round(LOOP_XF * SR))
+        th = np.linspace(0, np.pi / 2, xf)
+        head = y[:n].copy()
+        head[:xf] = y[:xf] * np.sin(th) + y[n:n + xf] * np.cos(th)   # i=0 is the sample after N-1; at i=xf the head is itself
+        return head
     n = len(y)
     fi = int(SR * 0.003)
     y[:fi] *= np.linspace(0, 1, fi)
@@ -391,6 +414,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="D:/_sonniss/raw")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "..", "sfx"))
+    ap.add_argument("--only", nargs="*", default=None, help="write the audio of these keys only (SOURCES.md is still written whole); "
+                    "re-encoding every file changes their bytes for nothing")
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -403,16 +428,17 @@ def main():
             hits = srcs.get(src, [])
             if len(hits) != 1:
                 raise SystemExit(f"{name}: source {src!r} found {len(hits)} times under {a.src}")
-            parts.append((int(off * SR), cut(hits[0], at, length) * 10 ** (gain_db / 20)))
+            parts.append((int(off * SR), cut(hits[0], at, length, name in LOOPS) * 10 ** (gain_db / 20)))
             rel = os.path.relpath(hits[0], a.src).replace(os.sep, "/").replace("|", "/")
             prov.append(f"{rel} [{at:.2f} + {length:.2f}]" + (f" at +{off:.2f} s, {gain_db:+.0f} dB" if len(layers) > 1 else ""))
         mix = np.zeros(max(o + len(y) for o, y in parts))
         for o, y in parts:
             mix[o:o + len(y)] += y
         y, lufs, tp, limited = normalise(mix)
-        sf.write(os.path.join(out, name + ".ogg"), y.astype("float32"), SR, format="OGG", subtype="VORBIS", compression_level=0.55)
-        open(os.path.join(out, name + ".mp3"), "wb").write(mp3(y))
-        rows.append((name, "<br>".join(prov), len(y) / SR, lufs, tp, limited))
+        if a.only is None or name in a.only:
+            sf.write(os.path.join(out, name + ".ogg"), y.astype("float32"), SR, format="OGG", subtype="VORBIS", compression_level=0.55)
+            open(os.path.join(out, name + ".mp3"), "wb").write(mp3(y))
+        rows.append((name, "<br>".join(prov) + (" (seamless loop)" if name in LOOPS else ""), len(y) / SR, lufs, tp, limited))
         print(f"{name:16s} {lufs:6.1f} LUFS {tp:5.1f} dBTP{' (peak-limited)' if limited else ''}")
     with open(os.path.join(out, "SOURCES.md"), "w", encoding="utf-8") as f:
         f.write("# Sound sources (internal provenance)\n\n")

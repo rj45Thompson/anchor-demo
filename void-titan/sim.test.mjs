@@ -126,4 +126,5 @@ console.log(res.join('\n'));
 {const m=await import('./sim.plats.test.mjs');fails+=m.fails}
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file
 {const m=await import('./sim.body.test.mjs');fails+=m.fails}
+{const m=await import('./sim.saw.test.mjs');fails+=m.fails}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)
