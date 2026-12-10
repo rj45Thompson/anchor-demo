@@ -119,5 +119,6 @@
   "Star": "remesh confirmed",
   "Tempo": "remesh confirmed",
   "Lumen": "remesh confirmed (second priestess)"
- }
+ },
+ "diagnosis": "2026-12-09 22:50, measured in the Meshy page: animation is retargeted CLIENT-SIDE from clips listed in cdn.meshy.ai/meshy-ani-retarget-clips/clips-index-20261119.json (clip files mrc1-k1-20261116/*.mrc1). The error means the TARGET rig lacks a bone the clip's skeleton has. Echo's rig (Character_output.glb, 52 joints) has Hips->Spine1->Spine2, NO mixamorig:Spine (= spine_01); Rage's rig lacks a toe. Meshy's auto-rigger sometimes drops a short bone (Titan's rig also lacked Spine1 and Head but animated fine at 21:20), so the stricter check seems new. Workaround that does not depend on Meshy: download the rig without motions ('Rigged Character' on) and bind clips from a working hero GLB by bone name in three.js / a gltf-transform script, folding a missing bone's rotation into its child. view.js already tolerates missing bones in the ragdoll."
 }
