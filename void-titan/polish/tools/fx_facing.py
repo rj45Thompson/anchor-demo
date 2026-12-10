@@ -39,8 +39,8 @@ SETUP_JS = """async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.f
  ff.start=async(mv,f)=>{
    back(h,snapH);back(S.boss,snapB);for(const k of ['projs','zones','sums','mobs'])if(Array.isArray(S[k]))S[k].length=0;   // every case starts from the same hero and boss
    h.x=-6*f;h.face=f;h.y=0;h.vx=0;h.vy=0;h.hp=h.maxHp=9999;h.inv=99;h.mana=1e4;h.down=false;h.cd=[0,0,0];h.act=null;h.sup=null;S.boss.next=99;S.projs.length=0;S.fx.length=0;A.fxLocal.length=0;
-   fake+=60000;for(let i=0;i<240;i++)F.step(1/60);
-   for(let i=0;i<14;i++)await raf();
+   for(let i=0;i<14;i++)await raf();   // the hero turns and the view's own state (zones, summons) catches up with the cleared sim FIRST,
+   S.fx.length=0;A.fxLocal.length=0;fake+=60000;for(let i=0;i<240;i++)F.step(1/60);   // then every old effect is flushed
    seed=777;const pc={...h.pc};pc[mv]=(pc[mv]||0)+1;
    cur={mv,f,pc,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{bfar:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
  ff.run=async(upTo)=>{const c=cur,f=c.f,add=(k,v)=>{c.acc[k][0]+=v;c.acc[k][1]++};
