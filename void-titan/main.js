@@ -50,14 +50,20 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
 
 /* ---------------- hero select ---------------- */
 let selIdx=0,selCb=null;
-function buildGrid(){const g=$('#grid');g.innerHTML='';ROSTER.forEach((r,i)=>{const b=document.createElement('button');b.className='hc';b.style.setProperty('--c',r.col);
- b.innerHTML=`<b>${r.ic}</b><span style="color:${r.col}">${r.n}</span><i>${r.role}</i>`;b.onclick=()=>showHero(i);b.ondblclick=()=>$('#bFight').click();g.appendChild(b)})}
+// UC-SBF6 steps 1-2, 4-5: some heroes are locked on this device until it has seen the Mega Boss beaten
+const UNLOCK_KEY='sbf_heroes_unlocked';
+const unlocked=()=>{try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}};
+const usable=i=>!ROSTER[i].lock||unlocked();
+function unlockAll(){if(unlocked())return false;try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){console.error('could not save the unlock',e);return false}buildGrid();return true}
+function buildGrid(){const g=$('#grid');g.innerHTML='';ROSTER.forEach((r,i)=>{const b=document.createElement('button');b.className='hc'+(usable(i)?'':' locked');b.style.setProperty('--c',r.col);
+ b.innerHTML=`<img alt=""><span style="color:${r.col}">${r.n}</span><i>${usable(i)?r.role:'🔒 LOCKED'}</i>`;b.onclick=()=>showHero(i);b.ondblclick=()=>$('#bFight').click();g.appendChild(b);
+ view.heroPortrait(i).then(u=>{b.querySelector('img').src=u}).catch(e=>console.error(e))})}
 const ROLE_COL={TANK:'#e2e8f0',HEAL:'#86efac',SUP:'#7dd3fc',DPS:'#fb7185'};
 function showHero(i){selIdx=i;const r=ROSTER[i];[...$('#grid').children].forEach((c,j)=>c.classList.toggle('sel',j===i));
  $('#dname').textContent=r.ic+' '+r.n;$('#dname').style.color=r.col;$('#drole').textContent={TANK:'TANK',HEAL:'HEALER',SUP:'SUPPORT',DPS:'DAMAGE'}[r.role];$('#drole').style.color=$('#drole').style.borderColor=ROLE_COL[r.role];
- $('#dtip').textContent='Team play: '+r.tip;$('#detail').innerHTML=r.ab.map((a,s)=>`<div><strong>${a.ic} ${a.n} <span style="font-weight:500;color:#a9a3d6">· ${a.cd}s</span></strong>${a.d}</div>`).join('')}
-function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');showHero(start??Math.floor(Math.random()*ROSTER.length))}
-$('#bFight').onclick=()=>{const cb=selCb;selCb=null;cb&&cb(selIdx)};
+ $('#dtip').textContent=usable(i)?'Team play: '+r.tip:'🔒 Beat the Mega Boss, the Void Colossus, to unlock '+r.n+'.';$('#dtip').classList.toggle('lockmsg',!usable(i));$('#bFight').disabled=!usable(i);$('#detail').innerHTML=r.ab.map((a,s)=>`<div><strong>${a.ic} ${a.n} <span style="font-weight:500;color:#a9a3d6">· ${a.cd}s</span></strong>${a.d}</div>`).join('')}
+function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const open=ROSTER.map((_,i)=>i).filter(usable);showHero(start!=null&&usable(start)?start:open[Math.floor(Math.random()*open.length)])}
+$('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu')show('#title');else show(app.S&&app.S.phase==='end'||app.snap&&app.snap.ph==='end'?'#end':null)};
 buildGrid();
 
@@ -71,7 +77,7 @@ function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}Object.assign(ap
 /* ---------------- local + host fights ---------------- */
 function startLocal(picks,cpus){app.S=newState();app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
- const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+ROSTER[ch].n})}
+ const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+ROSTER[ch].n})}
  app.screen=undefined;buildControls();show(null);goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
@@ -86,7 +92,7 @@ function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefine
 
 /* ---------------- menu buttons ---------------- */
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
-$('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},(c1+1)%ROSTER.length));
+$('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
 $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(c,ch)})};
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='quick';
@@ -104,6 +110,7 @@ function showEnd(s){const b=s.b,def=BOSSES.find(x=>x.id===b.id)||BOSSES[5],n=s.d
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
+ if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  $('#bAgain').textContent=s.complete?'NEW RUN':'CHOOSE NEXT BOSS';show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){const done=s.done||[];const g=$('#bgrid');g.innerHTML='';const n=done.filter(id=>id!=='colossus').length;

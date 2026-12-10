@@ -37,4 +37,7 @@ console.log(res.join('\n'));
 // 8. a weak boss has fewer attacks: the champion never uses starfall or supers
 {const S=newState();addHero(S,{ch:4,cpu:true});addHero(S,{ch:5,cpu:true});go(S,'champion');const seen=new Set();for(let i=0;i<60*90&&S.phase==='play';i++){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);seen.add(S.boss.state);S.fx.length=0}
  ok(!seen.has('starfall')&&!seen.has('nova')&&!seen.has('blackhole'),'champion attacks '+[...seen].join(','))}
+// UC-SBF6: six heroes start locked, the rest are open
+{const {ROSTER}=await import('./sim.js');const L=ROSTER.filter(r=>r.lock).map(r=>r.n);
+ if(L.join()!=='Echo,Tempo,Star,Kage,Valor,Rage')throw new Error('locked heroes wrong: '+L);console.log('PASS locked heroes',L.join(' '))}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)
