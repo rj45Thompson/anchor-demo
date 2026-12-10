@@ -603,16 +603,21 @@ export function createView(canvas){
  const DOODLE=ROSTER.findIndex(r=>r.n==='Doodle'),mobObjs=new Map(),MOB_Z=-.45;
  const MOB_LOOK={grunt:{...ROSTER[DOODLE],col:'#2b1645',w:'fists'},shield:{...ROSTER[DOODLE],col:'#1d2b4f',w:'fists'}};
  const mobShieldMat=new THREE.MeshStandardMaterial({color:0x9fb4d8,metalness:.7,roughness:.35});
+ // mob-shields: a bigger shield with a pale rim (painted, not lit), and guard pips over the head - one per guard point left
+ const mobRimMat=new THREE.MeshBasicMaterial({color:0xe2e8f0}),mobPipMat=new THREE.MeshBasicMaterial({color:0xfef3c7}),pipGeo=new THREE.SphereGeometry(.15,12,10);
+ function mobShield(){const g=new THREE.Group(),d=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.1,28),mobShieldMat),rim=new THREE.Mesh(new THREE.TorusGeometry(.75,.05,8,32),mobRimMat);
+  d.castShadow=true;rim.rotation.x=Math.PI/2;g.add(d,rim);const pips=[0,1,2].map(i=>{const p=new THREE.Mesh(pipGeo,mobPipMat);scene.add(p);return p});return {g,pips}}
  function drawMobs(list,dt){const seen=new Set();
   for(const [id,k,x,y,face,hp,guard,wind,hurt,stun] of list||[]){seen.add(id);let o=mobObjs.get(id);
-   if(!o){const K=makeStick(MOB_LOOK[k]);scene.add(K.g);let sh=null;if(k==='shield'){sh=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.08,24),mobShieldMat);sh.castShadow=true;scene.add(sh)}
+   if(!o){const K=makeStick(MOB_LOOK[k]);scene.add(K.g);let sh=null;if(k==='shield'){sh=mobShield();scene.add(sh.g)}
     o={K,sh,t:0,ph:0,x,h:{ch:DOODLE,ground:true,vx:0,face,hurtT:0,act:null}};mobObjs.set(id,o)}
    o.t+=dt;const px=o.x;o.x+=(x-o.x)*Math.min(1,dt*20);const vx=(o.x-px)/Math.max(dt,1e-3);o.ph+=dt*(2+Math.abs(vx)*1.75);const W=MOB[k].wind;
    Object.assign(o.h,{vx,face,hurtT:hurt,ground:y<=0,act:wind>0?{k:'atk',v:2,t:W-wind,dur:W}:null});
    const P=stickPose(o.h,o);drawStick(o.K,stickPoints(P,o.x,y,MOB_Z,face,0),face,P.wp);
    o.K.mat.emissive.setScalar(hurt>0?.6:0);o.K.mat.color.set(MOB_LOOK[k].col).multiplyScalar(.6+.4*hp);
-   if(o.sh){o.sh.position.set(o.x+face*.42,y+(guard?1.15:.55),MOB_Z+.1);o.sh.rotation.set(0,0,guard?Math.PI/2:Math.PI/2+face*.9);o.sh.material=mobShieldMat}}
-  for(const [id,o] of mobObjs)if(!seen.has(id)){scene.remove(o.K.g);if(o.sh)scene.remove(o.sh);mobObjs.delete(id)}}
+   if(o.sh){o.sh.g.position.set(o.x+face*.5,y+(guard?1.2:.45),MOB_Z+.15);o.sh.g.rotation.set(Math.PI/2,0,0);o.sh.g.rotateZ(guard?face*.55:face*1.3);o.sh.g.rotateX(guard?0:.9);   // the disc faces the camera, turned toward its foe (edge-on it was invisible); dropped and tipped when broken
+    o.sh.pips.forEach((p,i)=>{p.visible=i<guard;p.position.set(o.x+(i-1)*.3,y+2.1,1.35)})}}
+  for(const [id,o] of mobObjs)if(!seen.has(id)){scene.remove(o.K.g);if(o.sh){scene.remove(o.sh.g);o.sh.pips.forEach(p=>scene.remove(p))}mobObjs.delete(id)}}
  let asClient=false;
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)

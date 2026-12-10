@@ -339,7 +339,7 @@ function mobInSwing(S,h){let best=null;for(const m of S.mobs||[]){const dx=(m.x-
 function hurtMob(S,h,m,d,w){
  if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');return}
   m.guard-=w===1?2:1;m.hurt=.15;fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
-  if(m.guard<=0){m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo')}return}
+  if(m.guard<=0){m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo');fx(S,'b',m.x+(h?h.face:1)*.4,1.2,0,'#e2e8f0',26,10,.5,'phys.big')}return}   // mob-shields: the guard shatters
  // team-roles JUGGLE: a heavy launches the minion; a teammate's hit while it is still in the air pays double
  if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
  if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
@@ -800,7 +800,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
-  mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?1:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions
+  mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?m.guard:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions; [6] = guard points left while guarding (mob-shields), else 0
 
 /* ---------------- UC-SBF16: levels, mana, talents, gold, the shop and buyback ----------------
    Everything is sim state, so the room server runs it and the snapshot carries it. The numbers live in moba.js.
