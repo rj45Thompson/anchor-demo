@@ -29,3 +29,5 @@ body.cin-slam #title h1{animation:cinUp .8s both}#cinema .cinCard,#cinema .cinCa
 /* the title flight (2026-12-10 rewrite): the boss names in the montage are a smaller card than a fight intro's, the captions are the story */
 #cinema.fly .cinCard{top:7%}
 #cinema.fly .cinName{font-size:clamp(20px,6vh,54px)}
+/* align-sweep-1: the boss name card and the story caption never sit over the pause menu, settings or move list (seen at 800x400 and 1280x640: COSMIC CHAMPION across the pause panel) */
+body:has(#pausemenu:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#settings:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#movelist:not([hidden])) #cinema :is(.cinCard,.cinCap){opacity:0;transition:none}
