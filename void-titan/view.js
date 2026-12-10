@@ -565,8 +565,12 @@ export function createView(canvas){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
   const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',.8),transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));bubble.visible=false;scene.add(bubble);
   const rr=ringMesh('#22d3ee',1.4);rr.visible=false;
+  // own-hero-read: a ring in the hero's colour on the floor under each LOCAL player's hero (painted, not lit: no glow rule), so you find yourself in a crowded fight
+  // three bands: a dark outline, the hero's colour, a white inner line - the colour alone vanished on a stage of the same hue (Storm red on Vharaxis red, seen)
+  const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
+  for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
   const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.style.color=r.col;document.body.appendChild(tag);
-  const o={g,glow,shadow,bubble,rr,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
+  const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
   else loadHero(h.ch).then(src=>{if(heroes.get(h.id)===o)dressHero(o,src,r)});
@@ -574,7 +578,7 @@ export function createView(canvas){
  // A super's hero light comes from a fixed pool made at start: three.js keys every material's shader on the light count, so a light
  // made per hero rebuilt every shader in the scene when a fight started or a friend dropped in (7 -> 10 point lights, 2 s, measured).
  const heroGlows=Array.from({length:MAX_HEROES},()=>{const l=new THREE.PointLight(0xffffff,0,6);scene.add(l);return l});
- function dropHero(id){const o=heroes.get(id);if(!o)return;for(const m of [o.g,o.shadow,o.bubble,o.rr,o.trail.m])scene.remove(m);o.glow.intensity=0;o.glow.userData.used=false;if(o.mixer)o.mixer.stopAllAction();o.tag.remove();heroes.delete(id)}
+ function dropHero(id){const o=heroes.get(id);if(!o)return;for(const m of [o.g,o.shadow,o.bubble,o.rr,o.me,o.trail.m])scene.remove(m);o.glow.intensity=0;o.glow.userData.used=false;if(o.mixer)o.mixer.stopAllAction();o.tag.remove();heroes.delete(id)}
  // which clip a model hero plays: [clip, play once, speed]; speed 0 fits the clip to the action's length
  // which action a model hero plays: [action, play once, speed]; speed 0 fits the clip to the action's length. HeroArt maps the action to a clip
  function clipFor(h,r){const melee=ARMED.has(r.w)?'slash':'punch';
@@ -633,6 +637,7 @@ export function createView(canvas){
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
+  o.me.visible=!!mine&&!h.down&&!o.rag;if(o.me.visible){o.me.position.set(o.x,(h.ground?o.y:0)+.05,z);o.me.scale.setScalar(1+.06*Math.sin(clock*5))}   // on the floor it stands on; on the walkway below while in the air
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.3+o.y,z);o.bubble.scale.setScalar(1+.04*Math.sin(clock*12));o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
