@@ -670,8 +670,10 @@ function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t
  if(s.t<=0)S.sums.splice(i,1)}}
 
 /* ---------------- CPU allies ---------------- */
-const aiState={};
-export function cpuInput(S,h,dt){const A=aiState[h.id]||(aiState[h.id]={pc:{u:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
+// per fight state: hero ids restart at 1 in every newState(), so a module-wide table let one fight's CPU press counters and timers leak
+// into the next (found 2026-12-10: the same seed gave different boss fights in one process)
+const aiStates=new WeakMap();
+export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,a:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
  if(h.down&&h.cpu&&S.phase==='play'&&h.downT<8.5)buyback(S,h.id);
  if(h.down||h.sup||S.phase!=='play')return I;const b=S.boss,r=ROSTER[h.ch];
  const down=S.heroes.find(o=>o.down&&o!==h);
