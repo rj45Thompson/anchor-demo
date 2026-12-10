@@ -12,7 +12,9 @@
 export const BANK={
  punch:{n:4,v:.75,p:1},slash:{n:3,v:.7,p:1},shot:{n:4,v:.5,p:0},
  // lmh-attacks: the heavy swing reuses its light recording played 22 % lower and louder (from + rate: no new file) until impact-sf cuts its own
- punch_heavy:{from:'punch',rate:.78,v:.95,p:1},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
+ punch_heavy:{from:'punch',rate:.78,v:.95,p:1},
+ // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
+ impact_med:{from:'punch',rate:.62,v:.7,p:1},impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
  jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
  hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},

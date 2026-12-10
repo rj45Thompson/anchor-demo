@@ -212,10 +212,13 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(o.st)status(S,o.st[0],o.st[1]);
  {const G=grabHand(S);if(G&&h&&!h.held&&!o.dot&&Math.abs((o.x??h.x)-G.x)<2.6&&Math.abs((o.y??G.y)-G.y)<3.2)b.gdmg+=dmg}   // UC-SBF13: a hit on the hand of a Grab
  if(!o.dot){if(b.state==='devour')b.brk=(b.brk||0)+dmg;if(b.wall>0){b.wallHp-=dmg;if(b.wallHp<=0)breakWall(S)}}   // UC-SBF8 counters: damage breaks Devour; a direct hit chips the Shield Wall
- const real=Math.min(dmg,b.hp);b.hp=Math.max(0,b.hp-dmg);b.flash=.1;if(h)dealt(S,h,real);
+ const real=Math.min(dmg,b.hp);b.hp=Math.max(0,b.hp-dmg);b.flash=o.w===2?.16:.1;if(h)dealt(S,h,real);
  const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);
- if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:9,o.big?10:6,.5,(el||(h?ROSTER[h.ch].el:'phys'))+(o.big?'.big':'.hit'));
- if(!o.dot&&!o.quiet&&h)fx(S,'s','hit_'+(el||ROSTER[h.ch].el));   // UC-SBF11: the hit is heard as the hitter's element
+ // impact-sf: a medium hit sparks between a light and a heavy (count, speed); a heavy uses the element's big pack effect
+ if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:o.w===1?15:9,o.big?10:o.w===1?8:6,.5,(el||(h?ROSTER[h.ch].el:'phys'))+(o.big?'.big':'.hit'));
+ if(!o.dot&&!o.quiet&&h)fx(S,'s','hit_'+(el||ROSTER[h.ch].el));
+ if(!o.quiet&&o.w>=1)fx(S,'b',x,y,-.4,'#ffffff',o.w===2?34:18,o.w===2?16:10,.22,'phys.big');   // impact-sf: a white impact burst at contact, bigger for heavy
+ if(!o.dot&&!o.quiet&&o.w===1)fx(S,'s','impact_med');if(!o.dot&&!o.quiet&&o.w===2)fx(S,'s','impact_heavy');   // impact-sf: the body thump under the element hit   // UC-SBF11: the hit is heard as the hitter's element
  if(!o.dot)fx(S,'tx',(crit?'CRIT ':'')+dmg,x+(Math.random()-.5),y+1,-.5,crit?'#fb7185':o.big?'#ffe066':'#fff',o.big||crit?24:17);
  if(react){fx(S,'w',react+'!',el==='fire'&&react==='SHATTER'?'fire on a chilled boss':'shock and fire together');fx(S,'b',0,head(S).y-4,head(S).z+6,'#ffffff',50,14,.9,react==='SHATTER'?'ice.big':'shock.big');fx(S,'k',1,.08);fx(S,'s','big')}
  if(o.big)fx(S,'k',.6,.07);
@@ -229,7 +232,7 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
  if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
- fx(S,'s','hurt');fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.35,.05);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
+ fx(S,'s','hurt');fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);   // impact-sf: taking a hit holds the view a beat toofx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
  if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down')}return true}
 function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
@@ -624,7 +627,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
     const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
     if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
     else if(Math.abs(h.x)<BOSS_REACH){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
-     hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
+     hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
     else fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);
