@@ -9,10 +9,12 @@ DOING: (none)
 - [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models
 - [ ] mob-shields - The shield-bearer's shield is hard to see at fight distance (seen this tick): bigger, a pale rim, and a clear guard-up pose; a crack effect when the guard breaks - the whole mechanic depends on seeing who is guarding - a frame where every guarding minion is obvious
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
-- [ ] team-roles - RJ 12-10 "focus on team work a bit more": moments that need two heroes at once - a boss guard only breaks when two heroes hit within 1 s, launch-and-juggle (one hero's heavy launches a minion or the stunned boss, a teammate's hit in the air pays double), back-to-back revive bonus - co-op is the point of the game - sim tests per mechanic; a combo banner names the team move
 - [ ] sound-mix - With voices, heavies, thumps and combo cues all new today, the mix needs a pass: measure loudness per event class in a 5-hero fight (Web Audio analyser on the buses) and make sure voices sit above hits and the boss below specials - nobody has listened yet; louder layers can bury the counters' tells - a per-class loudness table before/after
 - [ ] own-sounds - Every new sound today is an old recording at a new pitch (from + rate): cut real heavy swings, thumps and UI cues from the Sonniss library with their own sources - pitched copies of the same take repeat - BANK has no from: entries left except deliberate ones
 - [ ] sound-test-page - A sound test in the pause menu (or a dev URL flag) that plays every BANK key with its name - lets RJ listen to every sound in one place, which no one has done - the page lists and plays all keys
+- [ ] team-hud - Teamwork is invisible until it fires: a small shared "team meter" on the HUD that fills on DUO STRIKES, juggles, revives and guard breaks and, when full, lets anyone trigger a team super (all heroes' supers off cooldown for 5 s) - gives co-op a goal to build toward - sim test for the meter; a HUD frame
+- [ ] cpu-duo - CPU allies never aim for DUO STRIKE: when a teammate (player or CPU) starts a heavy within reach, a CPU with a heavy ready joins within 0.4 s - a solo player with CPU allies should still see the team moves - DUO STRIKE count per CPU fight > 0 in sim runs
+- [ ] numbers-stack - Damage numbers landing on the same spot in the same frame print over each other ("6838" was 68 and 38, seen this tick): offset or merge same-frame numbers - misread damage - a DUO STRIKE frame shows both numbers apart
 - [ ] voice-jump - Jump and land efforts (short breaths) per gender once voices-more has takes - movement feels silent - events heard on jump/land
 - [ ] voices-more - More voice recordings: the Sonniss GDC 2019 bundle has only 8 voice files (2 men, 2 women, 1 child), so each gender has 1 take per kind and men have no victory line: find licensed fight-vocal packs (other Sonniss GDC years, CC0 packs with the licence recorded) for 3+ takes per kind per gender - one take per kind repeats quickly - BANK n >= 3 for every vo_ key, sources in SOURCES.md
 - [ ] spark-shapes - Crisp hit sparks of our own: a sharp 4-8 point starburst mesh plus speed lines at the contact point, sized by weight, 3-5 frames long (the pack bursts read soft at this camera distance, seen this tick: the heavy burst is a white blob) - fighting-game hits are read from the spark shape - light/medium/heavy strip shows three distinct spark shapes
@@ -72,6 +74,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] team-roles - DUO STRIKE, JUGGLE x2, TEAM REVIVE (sim.team.test.mjs, mutants caught); fixed mid-fight joiners frozen by held:{} - 1558cb4
 - [x] minions - Brood waves (grunts + shield-bearers), guards block heavies within 4, light/medium break guards, stun, grunts telegraph, ranged clears, CPUs split roles; sim.mobs.test.mjs - 744ff75
 - [x] sfx-more - sounds for level-up, drop-through, target-combo cancel, Blink, Bubble and Rally stars (tests assert combo and drop are heard) - 2d2823f
 - [x] inline-comment-gate - lint.test.mjs refuses code after an inline comment; proven on the f9f1efd sim - 132efb4
@@ -95,3 +98,4 @@ DOING: (none)
 - 2026-12-10 10:57 | inline-comment-gate | shipped | 132efb4 | +0 (a guard) |
 - 2026-12-10 11:01 | sfx-more (RJ ask) | shipped | 2d2823f | +3 ideas (sound-mix, own-sounds, sound-test-page) |
 - 2026-12-10 11:08 | minions (RJ ask) | shipped | 744ff75 | +3 ideas (mob-models, mob-shields, mob-banner-hint) |
+- 2026-12-10 11:14 | team-roles (RJ ask) | shipped | 1558cb4 | +3 ideas (team-hud, cpu-duo, numbers-stack); found + fixed frozen drop-in heroes |
