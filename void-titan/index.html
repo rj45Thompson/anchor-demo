@@ -246,7 +246,7 @@ body:not(.desk) .card.lobby kbd{display:none}
 #lStick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9d5ff,#7c3aed);box-shadow:0 0 10px #7c3aed88}
 body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 </style>
-<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="cinema.css">
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css">
 </head>
 <body>
 <canvas id="view" aria-label="BossRipperPro arena"></canvas>
@@ -268,7 +268,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
-  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
+  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bTrain">TRAINING ROOM</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
   <div class="row" style="margin-top:10px"><button class="go" id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
   <div id="status"></div>
   <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> light <kbd>R</kbd> medium <kbd>E</kbd> heavy <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
@@ -326,8 +326,10 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endStats"></div>
   <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
-  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
+  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmMoves">MOVE LIST</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
+<div class="card menu" id="movelist" hidden><div class="in mpanel panel"><div class="kick">MOVE LIST</div><div id="mlBody"></div>
+  <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
   <div class="setrow"><span>Blood</span><div class="seg" id="stBlood"></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>

@@ -1,0 +1,26 @@
+/* learn.js: tutorial prompts, the shield hint, the move list and the training room. None of these takes the pointer except the SKIP button. */
+#tutor{position:fixed;left:50%;top:15%;transform:translateX(-50%);z-index:5;max-width:min(92vw,560px);padding:8px 16px 10px;text-align:center;pointer-events:none;
+ background:linear-gradient(180deg,#140c2ce0,#080414e0);border:2px solid var(--cyan,#59e6ff);border-radius:12px;box-shadow:0 0 18px #59e6ff55;font:500 13px var(--body,sans-serif);color:#e8e4f4}
+#tutor small{display:block;font:700 10px var(--body,sans-serif);letter-spacing:.3em;color:var(--cyan,#59e6ff)}
+#tutor b{display:block;font:700 clamp(15px,2.4vw,22px) var(--disp,sans-serif);letter-spacing:.1em;color:#fff;margin:2px 0}
+#tutor span{display:block;line-height:1.35}
+#tutor button{pointer-events:auto;position:absolute;right:8px;top:6px;font:700 10px var(--body,sans-serif);letter-spacing:.15em;padding:3px 8px;min-height:0;background:#0006;border:1px solid #fff4;color:#fffb;border-radius:6px;cursor:pointer}
+#tutor.ok{border-color:#4ade80;box-shadow:0 0 18px #4ade8077}#tutor.ok b{color:#4ade80}
+body.incard #tutor,body.incard #mobhint,body.incard #train{display:none!important}
+#mobhint{position:fixed;left:0;top:0;z-index:4;pointer-events:none;white-space:nowrap;font:700 12px var(--disp,sans-serif);letter-spacing:.05em;color:#111;background:#ffd23f;padding:3px 9px;border-radius:9px;box-shadow:0 0 12px #ffd23f99}
+#mobhint::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ffd23f}
+#train{position:fixed;left:8px;top:84px;z-index:4;width:min(46vw,330px);pointer-events:none;padding:8px 10px;background:#0a0618dd;border:1px solid #59e6ff88;border-radius:10px;font:500 11px var(--body,sans-serif);color:#e8e4f4}
+#train .trh{font:700 12px var(--disp,sans-serif);letter-spacing:.14em;color:var(--cyan,#59e6ff)}#train .trh small{display:block;font:500 10px var(--body,sans-serif);letter-spacing:.02em;color:#b8b0ca}
+#train table{width:100%;border-collapse:collapse;margin:5px 0}#train th,#train td{padding:1px 4px;text-align:right;font-weight:500}#train th:first-child,#train td:first-child{text-align:left}#train thead th{color:#b8b0ca;font-size:9px;letter-spacing:.05em}
+#train tbody th{color:#fff;font-weight:700}#train tr.live{background:#59e6ff33;color:#fff}#train td:last-child{text-align:left;color:#ffd23f;font-weight:700;white-space:nowrap}
+#train .trs{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0;color:#b8b0ca}#train .trs b{color:#fff}
+#train .trl{font:700 9px var(--body,sans-serif);letter-spacing:.1em;color:#b8b0ca;margin-top:4px}
+#train ul{list-style:none;margin:2px 0 0;padding:0}#train li{display:flex;gap:8px;align-items:baseline;padding:1px 0;color:#b8b0ca}#train li b{min-width:46px;color:#fff;font-weight:700}#train li.on b{color:#4ade80}#train li i{font-style:normal;width:46px}
+@media (max-height:430px){#train{top:62px;width:min(40vw,290px);padding:5px 7px;font-size:10px}#train li:nth-child(n+5){display:none}#train .trh small{display:none}#tutor{top:12%;padding:5px 12px 6px}}
+#movelist .mpanel{max-width:min(94vw,640px)!important;max-height:88vh;overflow:auto}
+#mlBody .mlh{display:flex;gap:10px;align-items:baseline;font:700 18px var(--disp,sans-serif);color:var(--c)}#mlBody .mlh span{font:500 11px var(--body,sans-serif);color:#b8b0ca}
+#mlBody .mlt{font-size:12px;color:#d8d2ea;margin:3px 0 6px}
+#mlBody table.ml{width:100%;border-collapse:collapse;margin:6px 0;font-size:11.5px;line-height:1.35}#mlBody table.ml caption{text-align:left;font:700 10px var(--body,sans-serif);letter-spacing:.25em;color:var(--c,#c4b5fd);padding:2px 0}#mlBody table.ml caption small{letter-spacing:.02em;color:#b8b0ca;font-weight:500;margin-left:8px}
+#mlBody table.ml th,#mlBody table.ml td{padding:2px 6px;text-align:left;vertical-align:top;border-top:1px solid #ffffff14}#mlBody table.ml thead th{color:#b8b0ca;font-size:9px;letter-spacing:.08em;border-top:0}#mlBody table.ml tbody th{white-space:nowrap;color:#fff}
+#mlBody .mlh~.mlh{margin-top:12px;border-top:2px solid #ffffff22;padding-top:8px}
+#movelist .mlist{position:sticky;bottom:0;background:#0b0718;padding:6px 0 12px;margin-bottom:-12px}

@@ -171,6 +171,11 @@ def walk_solo(br, url, errors):
     w.click("#bsHero"); w.other_hero()
     w.expect("hero changed, boss select again", {}, cards=["bosssel"])
     w.click("#bsLeave"); w.expect("leave from boss select", {"role": "menu"}, cards=["title"]); w.no_errors("leave from boss select")
+    # 2b. the training room: title > hero > fight with a passive dummy (no boss select) > pause (no restart) > leave
+    w.to_hero_select("#bTrain"); w.fight_hero(); w.expect("training fight starts", {"phase": "play", "hud": True}, cards=[]); pg.wait_for_timeout(700); w.shot("training")
+    pg.keyboard.press("Escape"); w.expect("pause in the training room", {"paused": True}, cards=["pausemenu"])
+    if "pmRestart" in w.st()["btns"]: raise Fail("[solo] training: the pause menu offers RESTART FIGHT")
+    w.click("#pmLeave"); w.expect("leave the training room", {"role": "menu"}, cards=["title"]); w.no_errors("leave the training room")
     # 3. the fight and its pause menu
     w.start_solo_fight()
     w.expect("menu button visible in a fight", {"pauseBtn": True})
@@ -189,6 +194,9 @@ def walk_solo(br, url, errors):
     if '"blood":"off"' not in st or not st.endswith("true"): raise Fail("[solo] settings did not apply: " + st)
     w.click("#stBlood [data-v=extra]"); w.click("#stSound [data-v=true]")
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
+    w.click("#pmMoves"); w.expect("move list opens", {}, cards=["movelist"]); w.shot("movelist")
+    pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to the pause menu", {}, cards=["pausemenu"])
+    w.click("#pmMoves"); w.expect("move list again", {}, cards=["movelist"]); w.click("#mlBack"); w.expect("move list back button", {}, cards=["pausemenu"])
     w.click("#pmResume"); w.expect("resume button", {"paused": False}, cards=[])
     # pad Start opens the menu and B closes it (a fake pad would need a browser flag; the key path above covers the same toggle)
     # restart fight

@@ -1,0 +1,183 @@
+// Learn the game: the first-fight tutorial, the first shield-bearer hint, the move list in the pause menu and the training room.
+// Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
+// The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
+import {ROSTER, attackData, RANGED} from './sim.js';
+
+export const LEARN_KEY = 'brp-learn';   // localStorage: {tut:1} once the tutorial was shown, {mob:1} once the shield hint was shown
+const F = (s) => Math.round(s * 60);   // the sim runs at 60 steps a second: seconds -> frames
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// what each player presses; slot 0 is the keyboard's left hand, slot 1 the second couch player (main.js KEYS0 / KEYS1, pollPads, buildControls)
+export const LABELS = [
+  {move: 'A / D', jump: 'W', drop: 'S', a: 'F', m: 'R', hv: 'E', s: ['G', 'H', 'J'], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
+  {move: '← / →', jump: '↑', drop: '↓', a: '/', m: '[', hv: ']', s: ['.', ';', "'"], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
+];
+const TOUCH = {move: 'left stick', jump: 'push the stick up', drop: 'pull the stick down', a: 'LIGHT', m: 'MED', hv: 'HVY'};
+
+// ---------------------------------------------------------------- frame data and the move list (pure)
+// startup = frames before the hit can land, active = frames it can hit, recovery = frames after it. Melee rows come from attackData
+// (the numbers the sim uses); ranged heroes fire on the press (RANGED in sim.js), so they have no startup and no swing window.
+export function frameRows(r) {
+  const names = [['LIGHT', 0, false], ['LIGHT 2', 0, true], ['MEDIUM', 1, false], ['HEAVY', 2, false]];
+  if (r.melee) return names.map(([n, w, alt]) => {
+    const d = attackData(r, w, alt), s = F(d.a0), e = F(d.a1);
+    return {n, w, alt, startup: s, active: e - s, recovery: F(d.dur) - e, total: F(d.dur), dmg: d.dmg, ranged: false};
+  });
+  return names.filter(([, , alt]) => !alt).map(([n, w]) => ({n, w, alt: false, startup: 0, active: 0, recovery: F(RANGED.dur[w]), total: F(RANGED.dur[w]), dmg: RANGED.dmg[w], ranged: true}));
+}
+const fdText = (x) => x.ranged ? `fires at once, ${x.recovery} to recover` : `${x.startup} / ${x.active} / ${x.recovery}`;
+const btn = (slot, k, i) => { const L = LABELS[slot], P = L.pad; return k === 's' ? `${L.s[i]} · pad ${P.s[i]}` : `${L[k]} · pad ${P[k]} · touch ${TOUCH[k]}`; };
+
+// the pause menu's move list for one hero: every verb, its button on keyboard, pad and touch, its frames and damage
+export function moveListHtml(ch, slot = 0) {
+  const r = ROSTER[ch], L = LABELS[slot] || LABELS[0], rows = frameRows(r);
+  const basic = rows.map((x) => {
+    const k = x.w === 0 ? 'a' : x.w === 1 ? 'm' : 'hv';
+    return `<tr><th>${x.n}</th><td>${x.alt ? 'second light of a chain' : esc(btn(slot, k))}</td><td>${fdText(x)}</td><td>${x.dmg}</td></tr>`;
+  }).join('');
+  const sp = r.ab.map((a, i) => `<tr><th>${esc(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
+  return `<div class="mlh" style="--c:${r.col}"><b>${esc(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
+    + `<div class="mlt">${esc(r.tip)}</div>`
+    + `<table class="ml"><caption>ATTACKS <small>${r.melee ? 'frames: startup / active / recovery' : ''}</small></caption><thead><tr><th></th><th>button</th><th>${r.melee ? 'frames' : 'speed'}</th><th>damage</th></tr></thead><tbody>${basic}</tbody></table>`
+    + `<table class="ml"><caption>SPECIALS</caption><thead><tr><th></th><th>button</th><th>cooldown</th><th>does</th></tr></thead><tbody>${sp}</tbody></table>`
+    + `<table class="ml"><caption>MOVEMENT AND TEAMWORK</caption><tbody>`
+    + `<tr><th>COMBO</th><td colspan="3">light, then medium, then heavy: press the heavier button right after a hit lands (it is remembered for 0.15 s)</td></tr>`
+    + `<tr><th>MOVE</th><td colspan="3">${esc(L.move)} · pad stick · touch left stick</td></tr>`
+    + `<tr><th>JUMP</th><td colspan="3">${esc(L.jump)}, and again in the air for the double jump</td></tr>`
+    + `<tr><th>DROP</th><td colspan="3">${esc(L.drop)} drops you through a platform</td></tr>`
+    + `<tr><th>REVIVE</th><td colspan="3">stand next to a downed friend and hold still: the ring fills and they get back up</td></tr>`
+    + `</tbody></table>`;
+}
+
+// ---------------------------------------------------------------- the tutorial (pure state machine; the glue below feeds it)
+export const TUT_STEPS = [
+  {id: 'move', head: 'MOVE', sub: (c) => `Walk with ${c('move')}`, test: (c) => !!(c.held.l || c.held.r)},
+  {id: 'jump', head: 'JUMP', sub: (c) => `Jump with ${c('jump')}. Again in the air: a double jump`, test: (c, b) => c.pc.u > b.pc.u},
+  {id: 'drop', head: 'DROP', sub: (c) => `Drop through a platform with ${c('drop')}`, test: (c, b) => c.pc.d > b.pc.d},
+  {id: 'hit', head: 'HIT THE BOSS', sub: (c) => `${c('a')} light, ${c('m')} medium, ${c('hv')} heavy. Chain light, medium, heavy for a combo`, test: (c, b) => c.pc.a + c.pc.m + c.pc.hv > b.pc.a + b.pc.m + b.pc.hv},
+  {id: 'special', head: 'USE A SPECIAL', sub: (c) => `${c('s0')}, ${c('s1')} or ${c('s2')}: your three special moves`, test: (c, b) => c.pc.s0 + c.pc.s1 + c.pc.s2 > b.pc.s0 + b.pc.s1 + b.pc.s2},
+  {id: 'revive', head: 'REVIVE A FRIEND', sub: () => 'When a friend is down, stand next to them: the ring fills and they get back up', test: (c, b, t) => c.revives > b.revives || t > 9},
+];
+// tick(dt, {held:{l,r}, pc:{u,d,a,m,hv,s0,s1,s2}, revives}) -> null when finished, else {step, ok}; ok = the step is done and shows its check mark
+export function createTutorial() {
+  let i = 0, flash = 0, t = 0, base = null, done = false;
+  return {
+    get index() { return i; }, get done() { return done; },
+    tick(dt, c) {
+      if (done) return null;
+      if (flash > 0) { flash -= dt; if (flash <= 0) { i++; base = {pc: {...c.pc}, revives: c.revives}; t = 0; if (i >= TUT_STEPS.length) { done = true; return null; } } return {step: Math.min(i, TUT_STEPS.length - 1), ok: flash > 0}; }
+      if (!base) base = {pc: {...c.pc}, revives: c.revives};
+      t += dt;
+      if (TUT_STEPS[i].test(c, base, t)) flash = .7;
+      return {step: i, ok: flash > 0};
+    },
+  };
+}
+export function readLearn(raw) { return raw ? JSON.parse(raw) : {}; }   // a broken value throws: the caller shows it, never resets it silently
+
+export const MOB_HINT = 'Break the guard with light hits';
+
+// ---------------------------------------------------------------- the glue: DOM, storage, the training room
+export function createLearn({app, slots, view, $, coarse}) {
+  const store = () => { try { return readLearn(localStorage.getItem(LEARN_KEY)); } catch (e) { console.error('learn: stored value unreadable', e); return {}; } };
+  const mark = (k) => { try { localStorage.setItem(LEARN_KEY, JSON.stringify({...store(), [k]: 1})); } catch (e) { console.error('learn: could not save', e); } };
+  const mk = (tag, id, html) => { const e = document.createElement(tag); e.id = id; e.hidden = true; e.innerHTML = html || ''; document.body.appendChild(e); return e; };
+  const tutor = mk('div', 'tutor', '<small id="tuN"></small><b id="tuH"></b><span id="tuS"></span><button id="tuSkip" type="button">SKIP</button>');
+  const mobEl = mk('div', 'mobhint', MOB_HINT);
+  const trainEl = mk('div', 'train', '');
+  const label = (slot) => (k) => {
+    const L = LABELS[slot];
+    if (coarse) return k.startsWith('s') ? (ROSTER[app.local[slot] ? app.local[slot].ch : 0].ab[+k[1]].n) : TOUCH[k];
+    return k.startsWith('s') ? L.s[+k[1]] : L[k];
+  };
+
+  // --- tutorial and shield hint: one fight at a time, shown once per profile
+  let cur = null, prevDown = {}, mobT = 0, mobKey = null;
+  const endFight = () => { if (cur && cur.started && cur.tut) mark('tut'); cur = null; prevDown = {}; };   // leaving or finishing a fight with the prompts up counts as having seen them
+  tutor.querySelector('#tuSkip').addEventListener('click', () => { mark('tut'); if (cur) cur.tut = null; tutor.hidden = true; });
+  function teach(dt, snap) {
+    const key = app.S || app.link, play = !!snap && snap.ph === 'play' && (app.role === 'local' || app.role === 'guest') && !app.training;
+    if (cur && cur.key !== key) endFight();
+    if (!play) { if (cur && cur.started) endFight(); tutor.hidden = true; mobEl.hidden = true; return; }
+    if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0};
+    for (const h of snap.h) { if (prevDown[h.id] && !h.down) cur.revives++; prevDown[h.id] = !!h.down; }
+    // the dark intro film runs first; prompts start once the boss is up
+    if (cur.tut && snap.b.state !== 'intro' && !app.menuOpen) {
+      cur.started = true;
+      const sl = slots[0], r = cur.tut.tick(dt, {held: sl.held, pc: sl.pc, revives: cur.revives});
+      if (!r) { mark('tut'); cur.tut = null; tutor.hidden = true; }
+      else {
+        const s = TUT_STEPS[r.step];
+        tutor.hidden = false; tutor.classList.toggle('ok', r.ok);
+        $('#tuN').textContent = `TUTORIAL ${r.step + 1}/${TUT_STEPS.length}`; $('#tuH').textContent = (r.ok ? '✓ ' : '') + s.head; $('#tuS').textContent = s.sub(label(0));
+      }
+    } else tutor.hidden = true;
+    // first shield-bearer of the profile: a one-line hint over it while its guard is up
+    if (!store().mob) {
+      const m = (snap.mb || []).find((x) => x[1] === 'shield' && x[6] > 0);
+      if (m && !app.menuOpen) {
+        mobKey = m[0]; mobT += dt; mobEl.hidden = false;
+        const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
+        mobEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        if (mobT > 6) { mark('mob'); mobEl.hidden = true; }
+      } else if (mobKey != null) { mark('mob'); mobKey = null; mobEl.hidden = true; }   // the guard broke or the shield-bearer fell: it has been shown
+      else mobEl.hidden = true;
+    } else mobEl.hidden = true;
+  }
+
+  // --- training room: a passive dummy, an input display, frame data for the hero being played
+  const KEYS = ['l', 'r', 'u', 'd', 'a', 'm', 'hv', 's0', 's1', 's2'];
+  const ICON = {l: '←', r: '→', u: '↑', d: '↓', a: 'LIGHT', m: 'MED', hv: 'HEAVY', s0: 'SP 1', s1: 'SP 2', s2: 'SP 3'};
+  let tr = null;
+  function trainStart(S) {   // called once, right after pickBoss: the boss is up and stays still
+    const b = S.boss;
+    b.state = 'idle'; b.rise = b.rest; b.n = 'TRAINING DUMMY'; b.next = 99; b.supT = 99;
+    tr = {f: 0, log: [], open: {}, prev: {...slots[0].pc}, last: 0, lastF: -999, combo: 0, comboDmg: 0, hits: [], keyHtml: ''};
+    app.hudBoss = null;
+  }
+  function trainStep(S) {   // after every sim step in the training room
+    if (!tr) return;
+    const b = S.boss, h = S.heroes[0], sl = slots[0];
+    tr.f++;
+    const dmg = b.max - b.hp;
+    if (dmg > 0) {   // the dummy cannot die: its health is refilled and what it lost is the damage dealt
+      tr.hits.push([tr.f, dmg]); tr.last = dmg;
+      tr.combo = tr.f - tr.lastF <= 54 ? tr.combo + 1 : 1; tr.comboDmg = tr.combo === 1 ? dmg : tr.comboDmg + dmg; tr.lastF = tr.f;
+    }
+    b.hp = b.max; b.state = b.state === 'intro' ? 'idle' : b.state; b.next = 99; b.supT = 99;
+    while (tr.hits.length && tr.hits[0][0] < tr.f - 300) tr.hits.shift();
+    if (h) { h.mana = h.mm; h.cd = [0, 0, 0]; h.hp = h.maxHp; }   // practice: specials always ready
+    for (const k of KEYS) {
+      const on = !!sl.held[k] || (sl.pc[k] || 0) > (tr.prev[k] || 0); tr.prev[k] = sl.pc[k] || 0;
+      const o = tr.open[k];
+      if (on && !o) { const e = {k, f: tr.f, len: 1}; tr.open[k] = e; tr.log.push(e); if (tr.log.length > 40) tr.log.shift(); }
+      else if (on && o) o.len++;
+      else if (!on && o) tr.open[k] = null;
+    }
+  }
+  const sec = () => tr.hits.reduce((s, x) => s + x[1], 0) / 5;
+  function trainDraw() {
+    const S = app.S, h = S && S.heroes[0]; if (!tr || !h) return;
+    const r = ROSTER[h.ch], rows = frameRows(r), a = h.act && (h.act.k === 'atk' || h.act.k === 'shoot') ? h.act : null;
+    const frame = a ? Math.floor(a.t * 60) : -1;
+    const fd = rows.map((x) => {
+      const live = a && a.w === x.w && (r.melee ? a.k === 'atk' && (x.w !== 0 || x.alt === (a.v === 1)) : a.k === 'shoot');
+      let ph = '';
+      if (live) ph = x.ranged ? `frame ${frame}/${x.total}` : `frame ${frame}: ${frame < x.startup ? 'startup' : frame < x.startup + x.active ? 'ACTIVE' : 'recovery'}`;
+      return `<tr class="${live ? 'live' : ''}"><th>${x.n}</th><td>${x.ranged ? 'at once' : x.startup}</td><td>${x.ranged ? '-' : x.active}</td><td>${x.recovery}</td><td>${x.dmg}</td><td>${ph}</td></tr>`;
+    }).join('');
+    const hist = tr.log.slice(-9).reverse().map((e) => `<li class="${tr.open[e.k] === e ? 'on' : ''}"><b>${ICON[e.k]}</b><i>f${e.f}</i><span>${e.len}f</span></li>`).join('');
+    trainEl.hidden = false;
+    trainEl.innerHTML = `<div class="trh">TRAINING ROOM <small>the dummy never attacks; specials are always ready</small></div>`
+      + `<table><thead><tr><th>${esc(r.n)}</th><th>startup</th><th>active</th><th>recover</th><th>dmg</th><th></th></tr></thead><tbody>${fd}</tbody></table>`
+      + `<div class="trs"><span>LAST HIT <b>${Math.round(tr.last)}</b></span><span>COMBO <b>${tr.f - tr.lastF <= 54 ? tr.combo : 0}</b> hits <b>${tr.f - tr.lastF <= 54 ? Math.round(tr.comboDmg) : 0}</b></span><span>DPS 5 s <b>${Math.round(sec())}</b></span></div>`
+      + `<div class="trl">INPUT HISTORY (newest first; f = frame pressed, held for n frames)</div><ul>${hist || '<li><b>press something</b></li>'}</ul>`;
+  }
+  let trT = 0;
+  function tick(dt, snap) {
+    if (app.training) { trT -= dt; if (trT <= 0) { trT = .1; trainDraw(); } trainEl.hidden = !!app.menuOpen || !tr; tutor.hidden = true; mobEl.hidden = true; return; }
+    trainEl.hidden = true; tr = null;
+    teach(dt, snap);
+  }
+  return {tick, trainStart, trainStep, get train() { return tr; }, store};
+}

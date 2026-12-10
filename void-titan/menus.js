@@ -12,6 +12,7 @@
 //   win      Choose Next Boss (the boss carousel, where the shop panel lives), Change Hero, Main Menu.
 //   complete run summary + the unlocks, New Run or Main Menu (which is the title).
 import {toSelect, pickBoss, BOSSES, ROSTER} from './sim.js';
+import {moveListHtml} from './learn.js';
 
 const $ = (s) => document.querySelector(s);
 const SET_KEY = 'sbf_settings';
@@ -56,29 +57,36 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   });
 
   /* ---------------- pause ---------------- */
-  const cardOpen = () => [...document.querySelectorAll('.card:not(.ghost)')].some((c) => !c.hidden && c.id !== 'rot' && c.id !== 'pausemenu' && c.id !== 'settings');
+  const cardOpen = () => [...document.querySelectorAll('.card:not(.ghost)')].some((c) => !c.hidden && c.id !== 'rot' && c.id !== 'pausemenu' && c.id !== 'settings' && c.id !== 'movelist');
   const inFight = () => app.role !== 'menu' && !cardOpen() && (app.role === 'guest' ? !!app.snap && app.snap.ph === 'play' : !!app.S && app.S.phase === 'play');
-  const isOpen = () => !$('#pausemenu').hidden || !$('#settings').hidden;
+  const isOpen = () => !$('#pausemenu').hidden || !$('#settings').hidden || !$('#movelist').hidden;
   function releaseKeys() { slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); }); }
   function openPause() {
     if (isOpen() || !inFight()) return false;
     releaseKeys();
     const local = app.role === 'local';
     if (local) app.paused = true;
-    $('#pmKick').textContent = local ? 'PAUSED' : 'MENU';
+    $('#pmKick').textContent = app.training ? 'TRAINING ROOM' : local ? 'PAUSED' : 'MENU';
     $('#pmNote').textContent = local ? '' : 'The fight keeps going for everyone while this is open.';
-    $('#pmRestart').hidden = !local;
+    $('#pmRestart').hidden = !local || !!app.training;
     $('#pmLeave').textContent = local ? 'LEAVE MATCH' : 'LEAVE ROOM';
     showCard('#pausemenu'); app.menuOpen = true; return true;
   }
   function closePause() {
-    hideCard('#pausemenu'); hideCard('#settings'); app.menuOpen = false; document.body.classList.remove('incard');
+    hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false; document.body.classList.remove('incard');
     if (app.role === 'local') app.paused = false;
   }
-  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { hideCard('#settings'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
+  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { hideCard('#settings'); showCard('#pausemenu'); } else if (!$('#movelist').hidden) { hideCard('#movelist'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
   $('#pmSet').onclick = () => { hideCard('#pausemenu'); buildSettings(); showCard('#settings'); };
   $('#stBack').onclick = () => { hideCard('#settings'); showCard('#pausemenu'); };
+  // move-list: the buttons, frames and specials of each hero played on this device (the second couch player's own keys too)
+  $('#pmMoves').onclick = () => {
+    const mine = app.local.length ? app.local : [{slot: 0, ch: (app.snap && app.snap.h.find((h) => app.myIds.includes(h.id)) || {ch: 0}).ch}];
+    $('#mlBody').innerHTML = mine.map((p) => moveListHtml(p.ch, p.slot)).join('');
+    hideCard('#pausemenu'); showCard('#movelist');
+  };
+  $('#mlBack').onclick = () => { hideCard('#movelist'); showCard('#pausemenu'); };
   $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
   $('#pmHero').onclick = () => { hideCard('#pausemenu'); app.menuOpen = false; app.pickFrom = 'pause'; changeHero(); };
   $('#pmRestart').onclick = () => {
@@ -138,7 +146,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
 
   /* ---------------- keyboard and gamepad focus ---------------- */
   const focusables = (c) => [...c.querySelectorAll('button, input')].filter((e) => !e.disabled && !e.hidden && e.offsetParent !== null && e.tabIndex >= 0 && !e.closest('[hidden]'));
-  const activeMenu = () => $('#settings:not([hidden])') || $('#pausemenu:not([hidden])') || [...document.querySelectorAll('.card.menu:not(.ghost)')].find((c) => !c.hidden);
+  const activeMenu = () => $('#movelist:not([hidden])') || $('#settings:not([hidden])') || $('#pausemenu:not([hidden])') || [...document.querySelectorAll('.card.menu:not(.ghost)')].find((c) => !c.hidden);
   function focusFirst(c) {
     const f = focusables(c), go = f.find((e) => e.classList.contains('go') && e.tagName === 'BUTTON') || f.find((e) => e.tagName === 'BUTTON') || f[0];
     if (go) { go.focus({preventScroll: true}); mark(go); }
@@ -165,7 +173,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (e.target.tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
     const D = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.code];
     if (D && activeMenu()) { move(D[0], D[1]); e.preventDefault(); e.stopPropagation(); return; }
-    if (e.code === 'Escape' && !$('#settings').hidden) { e.stopPropagation(); e.preventDefault(); togglePause(); }
+    if (e.code === 'Escape' && (!$('#settings').hidden || !$('#movelist').hidden)) { e.stopPropagation(); e.preventDefault(); togglePause(); }
   }, true);
   addEventListener('pointerdown', () => mark(null), true);
   // gamepad: d-pad / stick moves, A presses, B goes back, Start opens or closes the match menu
