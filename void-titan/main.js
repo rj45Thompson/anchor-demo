@@ -6,6 +6,7 @@ import {sfx} from './sfx.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
+import {createLobby} from './lobby.js';   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -23,8 +24,8 @@ function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRES
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
-addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
+addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
@@ -67,14 +68,25 @@ function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
 function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const open=ROSTER.map((_,i)=>i).filter(usable);showHero(start!=null&&usable(start)?start:open[Math.floor(Math.random()*open.length)])}
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
-$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
+$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#lobby'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
- $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname)}
+ $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname);
+ if(app.backToLobby&&lobbyCh!=null){app.backToLobby=false;enterLobby(lobbyCh,msg)}}   // a fight that came from the lobby goes back to the lobby
+
+/* ---------------- the lobby hub (lobby.js): walk, party up, find a match; a match joins a room like a room code ---------------- */
+let lobbyCh=null;
+const lobby=createLobby({view,net,sfx,status,
+ onMatch(room,ch){app.role='menu';show('#title');app.mode='match';status('Match found: joining the fight…');
+  startGuest(room,ch,true).then(ok=>{if(ok)app.backToLobby=true;else enterLobby(ch,'The match room could not be joined.')})},
+ onExit(why){app.role='menu';app.backToLobby=false;show('#title');status(why||'')},
+ onHero(ch){pickHero('CHANGE HERO',c=>{lobbyCh=c;lobby.setHero(c);show('#lobby')},ch)}});
+async function enterLobby(ch,msg){lobbyCh=ch;app.role='lobby';app.mode='lobby';show('#lobby');
+ try{await lobby.enter(ch);if(msg)status(msg)}catch(e){app.role='menu';show('#title');status('Could not enter the lobby: '+e.message)}}
 
 /* ---------------- local + host fights ---------------- */
 function startLocal(picks,cpus){app.S=newState();app.local=[];app.myIds=[];
@@ -111,6 +123,7 @@ $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits
 $('#bCrBack').onclick=()=>show('#title');
 $('#bIntro').onclick=()=>view.replayIntro();   // plays the title flight again (cinema.js); it ends on the title card
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
+$('#bLobby').onclick=()=>pickHero('PICK YOUR HERO',ch=>enterLobby(ch),lobbyCh);
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
@@ -176,15 +189,15 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);
- if(app.role==='menu'){view.titleSpin(dt);return}
+ if(app.role==='menu'||app.role==='lobby'){view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap)}else view.titleSpin(dt);return}
  const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
-document.addEventListener('click',e=>{const b=e.target.closest('#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
  sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
-window.__sbf={app,view,slots,press,ROSTER,net,startLocal,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
+window.__sbf={app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};

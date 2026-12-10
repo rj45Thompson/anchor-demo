@@ -53,6 +53,26 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #party{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(19vw,180px);display:grid;gap:4px}
 .pf{font:700 10px var(--disp);letter-spacing:.04em}.pf .nm{display:flex;justify-content:space-between}.pf .bar{height:6px;margin-top:2px}
 .pf.me .nm span:first-child{text-decoration:underline}.pf.down{opacity:.5}
+/* the lobby hub: a see-through card, panels at the edges */
+.card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
+.card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
+.card.lobby .ltop{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+.card.lobby .ltop b{color:var(--gold,#f0cd7a);letter-spacing:.12em}.card.lobby #lCount{opacity:.75}
+.card.lobby #lName{width:9em;padding:4px 6px;font-size:13px}
+.card.lobby .lparty{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:220px;display:flex;flex-direction:column;gap:6px}
+.card.lobby .lparty h3{margin:0;font-size:14px;color:var(--gold,#f0cd7a);letter-spacing:.1em}
+.card.lobby #lMembers{list-style:none;margin:0;padding:0}.card.lobby #lMembers li{padding:3px 0 3px 8px;border-left:3px solid var(--c);margin:2px 0}
+.card.lobby #lMembers small{display:block;opacity:.7;font-size:11px}.card.lobby #lSearch{margin:2px 0;font-size:12px;color:#bfe9f5}
+.card.lobby .lbar{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.card.lobby .linv{bottom:96px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;border-color:#59e6ff}
+.card.lobby button{min-height:34px;padding:4px 12px}.card.lobby kbd{font-size:10px;opacity:.75}
+.card.lobby #lNote{position:absolute;top:64px;left:50%;transform:translateX(-50%);color:#fff3d0;text-shadow:0 1px 3px #000,0 0 10px #000;font:600 14px var(--disp);text-align:center;white-space:nowrap}
+.card.lobby .lhelp{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#cbbfa6;white-space:nowrap;text-shadow:0 1px 2px #000}
+#lTags{position:absolute;inset:0;pointer-events:none}
+.ltag{position:absolute;left:0;top:0;padding:2px 8px;border-radius:3px;background:#07050ccc;border:1px solid #5a4a7a;color:#f2ead6;font:700 12px var(--disp);white-space:nowrap;text-align:center}
+.ltag.me{border-color:#f0cd7a;color:#ffe9b0}.ltag.party{border-color:#38bdf8;color:#c9f1ff}
+.ltag b{display:block;font-size:10px;color:#59e6ff;letter-spacing:.08em}.ltag i{font-style:normal;margin-left:4px}
+@media (max-width:900px){.card.lobby .lparty{width:170px;font-size:11px}.card.lobby .lhelp{display:none}.card.lobby .lbar button{padding:4px 7px;font-size:11px}.card.lobby #lNote{left:200px;right:10px;transform:none;white-space:normal;font-size:12px}.card.lobby .ltop{left:auto;right:10px;transform:none}}
 #room{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center;pointer-events:auto;font:700 12px var(--disp)}
 #room .code{padding:5px 9px;border-radius:8px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.12em}
 #room button,#pause{font:700 11px var(--disp);padding:6px 10px;border-radius:8px;border:1px solid #6d5bd0;background:#2a1a5ccc;color:#fff;cursor:pointer}
@@ -209,12 +229,24 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <h1>FINAL BOSS<br>HUNTER</h1>
   <p class="tsub" id="tSub"></p>
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
-  <div class="row"><button class="go" id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
+  <div class="row"><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
   <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
   <div id="status"></div>
   <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> light <kbd>R</kbd> medium <kbd>E</kbd> heavy <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
 </div></div>
+
+<!-- the lobby hub (lobby.js): the 3D hub shows through; only the panels take the pointer, so a click on the floor walks there -->
+<div class="card lobby" id="lobby" hidden>
+  <div id="lTags" hidden></div>
+  <div class="lp ltop"><b id="lShard">LOBBY</b><span id="lCount"></span><input id="lName" maxlength="14" placeholder="NAME" autocomplete="off" aria-label="Your name"></div>
+  <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
+    <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHero">HERO</button><button id="lExit">LEAVE LOBBY</button></div>
+  <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
+  <div id="lNote"></div>
+  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk up to a player and press <kbd>F</kbd> to invite · <kbd>Q</kbd> find match · <kbd>Esc</kbd> leave</div>
+</div>
 
 <div class="card menu" id="credits" hidden><div class="in">
   <h2>CREDITS</h2>

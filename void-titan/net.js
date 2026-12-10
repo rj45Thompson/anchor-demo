@@ -2,7 +2,10 @@
 // The server runs the fight; every player sends presses and draws the snapshots it sends back.
 //   player -> room : {t:'hello',ch,create} {t:'in',s,c} {t:'pick',ch} {t:'again'}
 //   room -> player : {t:'welcome',id,room} {t:'full'} {t:'noroom'} {t:'snap',s,fx}
-export const SERVER='wss://sbf-rooms.tami-play.workers.dev';
+// ?server=ws://127.0.0.1:8787 points this page at a local `wrangler dev` (polish/LOBBY.md); only a localhost address is taken, so a shared link cannot
+// send anyone's presses to a stranger's server
+const LOCAL=typeof location!=='undefined'&&new URLSearchParams(location.search).get('server');
+export const SERVER=LOCAL&&/^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(LOCAL)?LOCAL:'wss://sbf-rooms.tami-play.workers.dev';
 const PUBLIC_SLOTS=8;
 export const code4=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
 
@@ -29,3 +32,20 @@ export async function quickPlay(me,handlers,status){
  for(let i=1;i<=PUBLIC_SLOTS;i++){status('Finding a fight… ('+i+')');
   try{return await join('PUB'+i,me,handlers)}catch(e){if(e.message==='full')continue;throw e}}
  throw new Error('Every public fight is full right now')}
+
+/* the lobby hub (server/lobby.js): shards L1..L8, the first with space. handlers: {onMsg(m), onBye(why)} */
+const LOBBY_SHARDS=8;
+function lobbyShard(shard,hello,{onMsg,onBye}){
+ return new Promise((res,rej)=>{let done=false,ws;
+  const fail=e=>{if(!done){done=true;try{ws.close()}catch(_){};rej(e)}};
+  try{ws=new WebSocket(SERVER+'/lobby/'+shard)}catch(e){fail(new Error('Could not reach the game server'));return}
+  const link={shard,ws,send(m){if(ws.readyState===1)ws.send(JSON.stringify(m))},close(){done=true;link.closed=true;try{ws.close()}catch(_){}}};
+  ws.onopen=()=>ws.send(JSON.stringify({t:'hello',...hello}));
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+   if(m.t==='lwelcome'){link.id=m.id;if(!done){done=true;res(link)}}else if(m.t==='full')fail(new Error('full'));else onMsg(m)};
+  ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed)onBye('Connection to the lobby was lost')};
+  setTimeout(()=>fail(new Error('The lobby did not answer')),10000)})}
+export async function enterLobby(hello,handlers,status){
+ for(let i=1;i<=LOBBY_SHARDS;i++){status('Entering the lobby… ('+i+')');
+  try{return await lobbyShard('L'+i,hello,handlers)}catch(e){if(e.message==='full')continue;throw e}}
+ throw new Error('Every lobby is full right now')}
