@@ -23,7 +23,7 @@ import {createProjector} from './projector.js';   // UC-SBF21: the projector dis
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS,MOB} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS,MOB,WORLD_SPEED} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,9 +46,10 @@ export function createView(canvas){
  const lens=createScreenBlood({renderer,composer,coarse,reduce,getMode:getBlood});globalThis.__sbfLens=lens;   // screenblood.js: its pass sits after the grade, off while the lens is clean
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
- let sidePad=5.2;
+ let sidePad=5.2;const clamp01=x=>Math.max(0,Math.min(1,x));
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
-  const half=(ARENA+sidePad)/camera.aspect;camera.fov=Math.max(44,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix()}
+  const sm=clamp01((900-Math.min(h,w*.5))/480),half=(ARENA+sidePad-3.8*sm)/camera.aspect;   // readability: the shorter the screen, the closer the camera frames the walkway (heroes stay in: cinema.js eases back for them)
+  camera.fov=Math.max(44-9*sm,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix()}
  addEventListener('resize',resize);resize();
  // Automatic resolution (fights only): a machine that cannot hold ~48 fps for a 2 s window drops the pixel ratio a quarter step, down to 1;
  // it never climbs back (no see-saw). A fast machine never trips it and keeps full sharpness. globalThis.__sbfRes is for the polish tools.
@@ -886,7 +887,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+  if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
@@ -898,7 +900,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   const br=Math.sin(clock*1.3);
-  bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*dt*6;q.t.offset.y+=q.sp*dt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=dt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
+  bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires
   const burning=!!(b.fz&&b.fz.burn>0);
@@ -926,11 +928,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
-  drawProjs(S,dt,client);gore.frame(S,dt);
-  updParts(dt);updSparks(dt);packFrame(S,dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
-  fxBeams.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
-  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=dt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
-  updText(dt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
+  drawProjs(S,dt,client);gore.frame(S,wdt);
+  updParts(wdt);updSparks(dt);packFrame(S,wdt);bolts.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
+  fxBeams.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
+  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=wdt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
+  updText(wdt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;

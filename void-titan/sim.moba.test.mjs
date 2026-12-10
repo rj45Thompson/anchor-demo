@@ -6,7 +6,7 @@ export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
 const DT=1/60,near=(a,b,e)=>Math.abs(a-b)<=e;
 const idx=n=>ROSTER.findIndex(r=>r.n===n);
 // a quiet arena: the boss stands idle, the hero stands in reach
-function arena(names,bid='champion'){const S=newState();for(const n of names)addHero(S,{ch:idx(n)});ok(pickBoss(S,bid),'pick '+bid);
+function arena(names,bid='champion'){const S=newState({pace:1});for(const n of names)addHero(S,{ch:idx(n)});ok(pickBoss(S,bid),'pick '+bid);
  Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});S.heroes.forEach((h,i)=>Object.assign(h,{x:i*.5,inv:0}));return S}
 const hold=S=>{if(S.boss.state==='idle'){S.boss.next=99;S.boss.supT=99}};
 function stepN(S,n,inp=()=>({})){for(let i=0;i<n&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=inp(h,i);step(S,DT,I);hold(S);S.fx.length=0}}
@@ -59,14 +59,14 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
 {const S=arena(['Aegis','Frost']);const [a,f]=S.heroes;stepN(S,60,(x)=>x===a?{a:1}:{});ok(a.gold>0&&f.gold===0,'damage earns gold for the one who did it: '+a.gold.toFixed(1));
  const g0=S.heroes.map(h=>h.gold);win(S);ok(S.win&&S.phase==='end','boss beaten');
  const stars=S.boss.def.stars;ok(S.heroes.every((h,i)=>h.gold-g0[i]>=RATE.killGold+RATE.killGoldStar*stars-.01),'every hero gets the kill gold: '+S.heroes.map((h,i)=>(h.gold-g0[i]).toFixed(0)))}
-{const gold=bid=>{const S=newState();addHero(S,{ch:0});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);pickBoss(S,bid);win(S);return S.heroes[0].gold};
+{const gold=bid=>{const S=newState({pace:1});addHero(S,{ch:0});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);pickBoss(S,bid);win(S);return S.heroes[0].gold};
  ok(gold('colossus')>gold('champion')+60,'a bigger boss pays more: '+gold('champion').toFixed(0)+' vs '+gold('colossus').toFixed(0))}
 // 6. the shop: 21 original items (20 + the chainsaw upgrade, 12-10), 4 per hero, only between bosses, persists through the run, resets with a new run
 {ok(ITEMS.length===21&&new Set(ITEMS.map(i=>i.id)).size===21&&new Set(ITEMS.map(i=>i.n)).size===21,'21 items, all different');
  ok(ITEMS.filter(i=>i.act).length===4&&ITEMS.every(i=>i.cost>0&&i.d&&i.ic&&i.n),'4 have a button, all are priced and described');
  const banned=/(dota|blink dagger|black king bar|bkb|shadow blade|town portal|refresher|mekansm|battle fury|desolator|butterfly|daedalus|radiance|manta|euls?|force staff|roshan|armlet|orchid|bloodstone|midas|vladmir|crimson guard|linken|satanic|skadi|moon shard|diffusal|hand of|boots of travel|magic wand|bottle|observer ward|sentry)/i;
  ok(ITEMS.every(i=>!banned.test(i.n)&&!banned.test(i.d)),'no other game\'s item names');
- const S=newState(),h=addHero(S,{ch:0});S.phase='select';h.gold=3000;const kettle=ITEM_BY.kettle;
+ const S=newState({pace:1}),h=addHero(S,{ch:0});S.phase='select';h.gold=3000;const kettle=ITEM_BY.kettle;
  ok(buyItem(S,h.id,'kettle')&&h.gold===3000-kettle.cost&&h.items.join()==='kettle'&&h.maxHp===150,'buy: gold spent, item held, +50 health');
  ok(!buyItem(S,h.id,'kettle'),'cannot buy the same item twice');ok(!buyItem(S,h.id,'nope')&&!buyItem(S,999,'trophy'),'unknown item or hero refused');
  for(const id of ['trophy','gaunt','spinner'])ok(buyItem(S,h.id,id),'buy '+id);ok(h.items.length===MAX_ITEMS&&!buyItem(S,h.id,'helmet'),'at most '+MAX_ITEMS+' items per hero');
@@ -78,7 +78,7 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
  win(S);toSelect(S);ok(h.items.join()==='trophy,gaunt,spinner'&&S.phase==='select'&&h.gold>gs,'items and gold persist to the next boss');
  ok(buyItem(S,h.id,'helmet')&&h.items.length===4,'buy again between bosses');
  // a whole run: five bosses, then the mega boss, then a new run starts from nothing
- const R=newState(),r=addHero(R,{ch:0});for(const b of BOSSES.filter(b=>!b.mega)){pickBoss(R,b.id);win(R);toSelect(R)}pickBoss(R,'colossus');r.items=['kettle'];r.gold=500;win(R);ok(R.complete&&r.lv>=2&&r.xp>0,'run complete with levels: lv '+r.lv);
+ const R=newState({pace:1}),r=addHero(R,{ch:0});for(const b of BOSSES.filter(b=>!b.mega)){pickBoss(R,b.id);win(R);toSelect(R)}pickBoss(R,'colossus');r.items=['kettle'];r.gold=500;win(R);ok(R.complete&&r.lv>=2&&r.xp>0,'run complete with levels: lv '+r.lv);
  toSelect(R);ok(r.lv===1&&r.xp===0&&r.gold===0&&r.items.length===0&&r.tal.join()==='-1,-1,-1'&&r.maxHp===100&&R.done.length===0,'a new run resets level, gold, items and talents')}
 // 6b. the four buttons
 {const S=arena(['Aegis'],'knight'),h=S.heroes[0];h.items=['tele','panic','chair','burp'];h.gold=0;stepN(S,1);h.x=0;h.face=1;const x0=h.x;
@@ -114,7 +114,7 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
 // which failed the suite now and then. Three fixed seeds, each must be won, so the check is deterministic and asks more than one lucky run.
 {const realRandom=Math.random;let S,c,d;
  for(const seed of [101,202,303]){let a=seed>>>0;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
- S=newState();c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
+ S=newState({pace:1});c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
  c.xp=XPT[1]-1;d.xp=XPT[1]-1;for(let i=0;i<60*120&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
  ok(S.win,'two CPU heroes beat the champion (seed '+seed+')')}
  Math.random=realRandom;ok(c.lv>=3&&c.tal[0]>=0&&d.tal[0]>=0,'CPU heroes picked their level-3 talent without being asked: '+c.tal+' / '+d.tal+' at levels '+c.lv+'/'+d.lv);
@@ -123,15 +123,15 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
  ok(c.items.length+d.items.length>0&&c.items.length<=MAX_ITEMS&&c.gold+d.gold<g[0]+g[1],'the CPU shopped between bosses: '+c.items+' / '+d.items+', gold '+g[0].toFixed(0)+' -> '+c.gold.toFixed(0));
  ok(new Set(c.items).size===c.items.length,'no duplicates')}
 // 9b. a CPU team through the whole run: it levels, shops, keeps its items, and the system never throws
-{const S=newState();for(const n of ['Aegis','Lumen','Storm'])addHero(S,{ch:idx(n),cpu:true});const log=[];let err=null,final=[];
+{const S=newState({pace:1});for(const n of ['Aegis','Lumen','Storm'])addHero(S,{ch:idx(n),cpu:true});const log=[];let err=null,final=[];
  try{for(const b of [...BOSSES.filter(b=>!b.mega),BOSSES[5]]){if(!pickBoss(S,b.id))break;let t=0;for(;t<60*400&&S.phase==='play';t++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
    log.push(`${b.id}:${S.win?'W':'L'} lv${S.heroes.map(h=>h.lv).join('/')} items${S.heroes.map(h=>h.items.length).join('/')} gold${S.heroes.map(h=>Math.round(h.gold)).join('/')}`);final=S.heroes.map(h=>({lv:h.lv,n:h.items.length}));if(!S.win)break;toSelect(S)}}catch(e){err=e}
  ok(!err,'CPU run threw '+(err&&err.stack));ok(final.every(h=>h.lv>=3),'every CPU hero reached level 3+ over the run');ok(final.every(h=>h.n>=2&&h.n<=MAX_ITEMS),'every CPU hero bought items');
  console.log('  CPU run (Aegis, Lumen, Storm): '+log.join(' | '))}
 // 10. a joiner catches up to the weakest hero; the snapshot stays small with everything switched on
-{const S=newState(),a=addHero(S,{ch:0});a.xp=XPT[2]+1;a.lv=lvOf(a.xp);const b=addHero(S,{ch:1});ok(b.xp===a.xp&&b.lv===3,'a drop-in joins at the level of the team: '+b.lv);
+{const S=newState({pace:1}),a=addHero(S,{ch:0});a.xp=XPT[2]+1;a.lv=lvOf(a.xp);const b=addHero(S,{ch:1});ok(b.xp===a.xp&&b.lv===3,'a drop-in joins at the level of the team: '+b.lv);
  b.xp=XPT[1];b.lv=2;const c=addHero(S,{ch:2});ok(c.xp===XPT[1]&&c.lv===2,'at the weakest hero when they differ: '+c.lv)}
-{const S=newState();for(let i=0;i<5;i++){const h=addHero(S,{ch:i});h.xp=XPT[LV_MAX-1];h.lv=LV_MAX;h.gold=9999.37;h.items=['tele','panic','chair','burp'];h.tal=[1,1,1];h.icd=[11,24,13,28]}
+{const S=newState({pace:1});for(let i=0;i<5;i++){const h=addHero(S,{ch:i});h.xp=XPT[LV_MAX-1];h.lv=LV_MAX;h.gold=9999.37;h.items=['tele','panic','chair','burp'];h.tal=[1,1,1];h.icd=[11,24,13,28]}
  pickBoss(S,'vharaxis');for(let i=0;i<600;i++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
  const js=JSON.stringify(snapshot(S));ok(js.length<60000,'snapshot with 5 level-10 heroes and full bags: '+js.length+' bytes');console.log('  snapshot, 5 max heroes, full bags: '+js.length+' bytes')}
 if(!fails)console.log('PASS UC-SBF16 levels, mana, talents, shop, buyback, CPU');

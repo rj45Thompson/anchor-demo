@@ -7,7 +7,7 @@ function run(S,sec,extra){for(let i=0;i<sec*60&&S.phase==='play';i++){const inp=
 // 1. every ability of every hero fires, and the snapshot stays JSON-safe
 // the boss skips its intro and is kept from starting attacks here (2026-12-10; the intro's end would set its next attack): since the Grab (UC-SBF13) it could hold the caster, whose presses are then used up,
 // and the check failed about 1 run in 12 with "<hero> <ability> did not go on cooldown". This block is about abilities firing; the Grab has its own tests.
-for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});
+for(let c=0;c<ROSTER.length;c++){const S=newState({pace:1});const h=addHero(S,{ch:c});addHero(S,{ch:(c+1)%ROSTER.length});go(S);Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});
  run(S,4);if(S.boss.state!=='idle')ok(false,'the boss attacked during the ability check: '+S.boss.state);const hp0=S.boss.hp;
  for(let s=0;s<3;s++){h.cd[s]=0;h.act=null;h.sup=null;h.down=false;h.hp=100;h.inv=99;h.bf={};h.mana=h.mm;const pc={...(h.pc)};pc['s'+s]=(pc['s'+s]||0)+1;
   let err=null;try{step(S,DT,{[h.id]:{pc}});for(let i=0;i<240;i++)step(S,DT,{[h.id]:{pc}});S.fx.length=0}catch(e){err=e}
@@ -15,34 +15,34 @@ for(let c=0;c<ROSTER.length;c++){const S=newState();const h=addHero(S,{ch:c});ad
  const js=JSON.stringify(snapshot(S));ok(js.length<60000,'snapshot size '+js.length);
  if(c===0||c===ROSTER.length-1)console.log('snapshot bytes with 2 heroes',js.length)}
 // 2. cooldowns refuse an early second press
-{const S=newState();const h=addHero(S,{ch:9});go(S);run(S,4,()=>({}));h.cd=[0,0,0];h.act=null;const b0=h.pc.s0||0;step(S,DT,{[h.id]:{pc:{s0:b0+1}}});const cd=h.cd[0];ok(cd>3.9,'first press fired');step(S,DT,{[h.id]:{pc:{s0:b0+2}}});ok(h.cd[0]<cd&&h.cd[0]>cd-.1,'cooldown restarted early')}
+{const S=newState({pace:1});const h=addHero(S,{ch:9});go(S);run(S,4,()=>({}));h.cd=[0,0,0];h.act=null;const b0=h.pc.s0||0;step(S,DT,{[h.id]:{pc:{s0:b0+1}}});const cd=h.cd[0];ok(cd>3.9,'first press fired');step(S,DT,{[h.id]:{pc:{s0:b0+2}}});ok(h.cd[0]<cd&&h.cd[0]>cd-.1,'cooldown restarted early')}
 // 2b. UC-SBF7: Sketch's Erase clears boss shots, Redraw revives the downed
-{const S=newState();const sk=addHero(S,{ch:ROSTER.findIndex(r=>r.n==='Sketch')}),o=addHero(S,{ch:0});go(S);run(S,5,()=>({}));
+{const S=newState({pace:1});const sk=addHero(S,{ch:ROSTER.findIndex(r=>r.n==='Sketch')}),o=addHero(S,{ch:0});go(S);run(S,5,()=>({}));
  S.projs.push({team:'boss',k:'shard',x:0,y:5,z:0,vx:0,vy:-1,t:0});sk.cd=[0,0,0];sk.act=null;sk.sup=null;sk.mana=sk.mm;
  step(S,DT,{[sk.id]:{pc:{s1:(sk.pc.s1||0)+1}}});ok(S.projs.filter(p=>p.team==='boss').length===0,'Erase left boss shots');
  o.down=true;o.hp=0;o.downT=99;sk.cd=[0,0,0];sk.act=null;sk.mana=sk.mm;step(S,DT,{[sk.id]:{pc:{s2:(sk.pc.s2||0)+1}}});ok(!o.down&&o.hp>0,'Redraw did not revive');console.log('PASS Sketch erase + redraw')}
 // 3. CPU teams: time to win, deaths
 const res=[];
-for(const n of [1,2,3,5]){const times=[];let wins=0;for(let k=0;k<4;k++){const S=newState();const used=new Set();for(let i=0;i<n;i++){let c;do c=Math.floor(Math.random()*ROSTER.length);while(used.has(c));used.add(c);addHero(S,{ch:c,cpu:true})}go(S);
+for(const n of [1,2,3,5]){const times=[];let wins=0;for(let k=0;k<4;k++){const S=newState({pace:1});const used=new Set();for(let i=0;i<n;i++){let c;do c=Math.floor(Math.random()*ROSTER.length);while(used.has(c));used.add(c);addHero(S,{ch:c,cpu:true})}go(S);
   let err=null;try{run(S,600)}catch(e){err=e}ok(!err,'cpu fight threw '+(err&&err.stack));if(S.win)wins++;times.push(Math.round(S.elapsed))}
  res.push(`${n} CPU heroes: ${wins}/4 wins, seconds ${times.join(',')}`)}
 console.log(res.join('\n'));
 // 4. drop-in mid fight raises boss HP; leaving removes the hero
-{const S=newState();addHero(S,{ch:0});go(S);run(S,10);const m0=S.boss.max,h0=S.boss.hp;const j=addHero(S,{ch:5});ok(S.boss.max===m0+S.boss.per&&S.boss.hp===h0+S.boss.per&&S.boss.per>0,'join scaling');removeHero(S,j.id);ok(S.heroes.length===1,'remove');
+{const S=newState({pace:1});addHero(S,{ch:0});go(S);run(S,10);const m0=S.boss.max,h0=S.boss.hp;const j=addHero(S,{ch:5});ok(S.boss.max===m0+S.boss.per&&S.boss.hp===h0+S.boss.per&&S.boss.per>0,'join scaling');removeHero(S,j.id);ok(S.heroes.length===1,'remove');
  for(let i=0;i<4;i++)addHero(S,{ch:i+1});ok(S.heroes.length===5,'five');ok(addHero(S,{ch:9})===null,'sixth refused')}
 // 5. restart keeps the team and their ids
-{const S=newState();const a=addHero(S,{ch:3}),b=addHero(S,{ch:4});go(S);S.phase='end';restart(S);ok(S.heroes.map(h=>h.id).join()===[a.id,b.id].join()&&S.phase==='select','back to boss select')}
+{const S=newState({pace:1});const a=addHero(S,{ch:3}),b=addHero(S,{ch:4});go(S);S.phase='end';restart(S);ok(S.heroes.map(h=>h.id).join()===[a.id,b.id].join()&&S.phase==='select','back to boss select')}
 // 6. reactions: fire on chill shatters
-{const S=newState();const h=addHero(S,{ch:3});go(S);S.boss.state='idle';S.boss.rise=-5;S.boss.fz.chill=3;const hp=S.boss.hp;h.cd[0]=0;step(S,DT,{[h.id]:{pc:{s0:1}}});for(let i=0;i<60;i++)step(S,DT,{[h.id]:{pc:{s0:1}}});ok(hp-S.boss.hp>=200,'shatter dealt '+(hp-S.boss.hp))}
+{const S=newState({pace:1});const h=addHero(S,{ch:3});go(S);S.boss.state='idle';S.boss.rise=-5;S.boss.fz.chill=3;const hp=S.boss.hp;h.cd[0]=0;step(S,DT,{[h.id]:{pc:{s0:1}}});for(let i=0;i<60;i++)step(S,DT,{[h.id]:{pc:{s0:1}}});ok(hp-S.boss.hp>=200,'shatter dealt '+(hp-S.boss.hp))}
 // 7. the run: the mega boss is locked until the other five fall; beating it completes the run and resets
-{const S=newState();addHero(S,{ch:0});ok(!bossOpen(S,'colossus'),'mega locked at start');
+{const S=newState({pace:1});addHero(S,{ch:0});ok(!bossOpen(S,'colossus'),'mega locked at start');
  for(const b of BOSSES.filter(b=>!b.mega)){ok(pickBoss(S,b.id),'pick '+b.id);S.boss.hp=1;S.boss.state='idle';
   const h=S.heroes[0];h.x=0;h.act=null;for(let i=0;i<400&&S.phase==='play';i++)step(S,DT,{[h.id]:{a:1,pc:{}}});ok(S.phase==='end'&&S.win,b.id+' beaten');
   ok(!pickBoss(S,b.id),'cannot pick during end');toSelect(S);ok(!bossOpen(S,b.id),b.id+' stays beaten')}
  ok(bossOpen(S,'colossus'),'mega opens after five');ok(pickBoss(S,'colossus'),'pick mega');S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;
  for(let i=0;i<400&&S.phase==='play';i++)step(S,DT,{[h.id]:{a:1,pc:{}}});ok(S.complete,'run complete');toSelect(S);ok(S.done.length===0&&!bossOpen(S,'colossus'),'run resets')}
 // 8. a weak boss has fewer attacks: the champion never uses starfall or supers
-{const S=newState();addHero(S,{ch:4,cpu:true});addHero(S,{ch:5,cpu:true});go(S,'champion');const seen=new Set();for(let i=0;i<60*90&&S.phase==='play';i++){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);seen.add(S.boss.state);S.fx.length=0}
+{const S=newState({pace:1});addHero(S,{ch:4,cpu:true});addHero(S,{ch:5,cpu:true});go(S,'champion');const seen=new Set();for(let i=0;i<60*90&&S.phase==='play';i++){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);seen.add(S.boss.state);S.fx.length=0}
  ok(!seen.has('starfall')&&!seen.has('nova')&&!seen.has('blackhole'),'champion attacks '+[...seen].join(','))}
 // UC-SBF6: six heroes start locked, the rest are open
 {const {ROSTER}=await import('./sim.js');const L=ROSTER.filter(r=>r.lock).map(r=>r.n);
@@ -54,7 +54,7 @@ console.log(res.join('\n'));
  for(const B of BOSSES){const mine=sigs.filter(([,a])=>a.sig===B.id).map(([k])=>k);ok(mine.length>=2,B.id+' has '+mine.length+' signature attacks');
   for(const k of mine)ok(B.atk.includes(k),B.id+' does not list its own '+k);
   for(const k of [...B.atk,...B.sups]){ok(BOSS_ATTACKS[k],B.id+' knows an attack that does not exist: '+k);const s=BOSS_ATTACKS[k]&&BOSS_ATTACKS[k].sig;ok(!s||s===B.id,B.id+' can pick '+s+"'s "+k)}}
- const arena=(bid,heroes)=>{const S=newState();for(const [ch] of heroes)addHero(S,{ch});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);ok(pickBoss(S,bid),'pick '+bid);
+ const arena=(bid,heroes)=>{const S=newState({pace:1});for(const [ch] of heroes)addHero(S,{ch});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);ok(pickBoss(S,bid),'pick '+bid);
   Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});heroes.forEach(([,x],i)=>Object.assign(S.heroes[i],{x,inv:0}));return S};
  const hold=S=>{if(S.boss.state==='idle'){S.boss.next=99;S.boss.supT=99}};
  const stepFor=(S,sec,inp=()=>({}))=>{for(let i=0;i<sec*60&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=inp(h,i,S);step(S,DT,I);hold(S);S.fx.length=0}};
