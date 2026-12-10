@@ -6,9 +6,11 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] reconcile-old - Walk polish/backlog.json (the old overnight list, 41 "open"): mark what the game already has, carry real gaps here - the old list's statuses are stale (blood, god rays, title intro are built) - backlog.json items all say done/dropped/moved with a reason
-- [ ] hit-stop - 40-80 ms hit-stop on heavy hits and super finishers, scaled by damage, view-only (the sim never pauses) - hits feel weightless without it; every AAA action game has it - frames around a 100+ hit show the hold; online stays in step
 - [ ] own-hero-read - Your own hero is always easy to find: a coloured ground ring + a thin rim light on the local player(s) only - in a 5-hero fight with blood and effects you lose yourself (seen in every check.py frame) - a 5-hero Extra-blood frame where each local hero is found at a glance
+- [ ] blood-read - Blood drops in the air read as big round red balloons (seen in this tick's platform frames, Vharaxis and Colossus): stretch each drop along its velocity, smaller in flight, splat on landing - gore should read as spray, not confetti - a frame where airborne blood is streaks
+- [ ] hud-cards - The top-left hero bars are tiny at 1280x640 (seen in every frame this tick): hero cards with portrait, HP, mana and level, bigger for local players - you cannot read your own health mid-fight - frame at 1280x640 and phone size
+- [ ] rumble - Gamepad rumble on heavy hits and when your own hero is hurt (Gamepad API vibrationActuator), strength from the same hold values as hit-stop - pad players feel the hits - a pad test logs the pulses; no pad = nothing
+- [ ] cpu-plats - CPU heroes use platforms on purpose: hop up to dodge a floor wave or shockwave instead of only jumping in place - CPU allies look smart and survive longer - CPU platform time rises above 2 % and 2-CPU win times hold (sim numbers)
 - [ ] dmg-numbers - Merge rapid small damage numbers into one rolling counter per source; cap on screen; crits bigger - numbers pile into noise over the boss - frame count of numbers on screen halves in a 5-hero fight
 - [ ] anti-platform - Each boss gets one answer to the new platforms (a sweep at platform height, a slam that shakes heroes off, a beam along a platform) - platforms made floor attacks easy to dodge forever - CPU 2-hero win times stay within the pre-platform band (sim.test numbers) and a frame shows the new attack
 - [ ] plat-feel - Landing on a platform: a small dust puff and sound; a platform shadow on the walkway; drop-through shows a short flicker - landing reads as solid - frames show the puff and the shadow
@@ -32,6 +34,16 @@ DOING: (none)
 - [ ] a11y - Accessibility: screen shake slider, flash reduce, bigger captions, colour-safe telegraphs - more people can play it - each setting changes the frame it should
 - [ ] load-bar - First-load progress bar over the title with a loading tip from story.json - the first load is long and silent - a throttled load shows the bar moving
 - [ ] spectate-down - When downed online, the camera eases to follow the hero who can revive you - downed players stare at a ragdoll - frame of a downed player's view
+- [ ] weak-points - Glowing weak spots on the boss (crown gem, core, hand) take double damage while lit; breaking one staggers it (carried from the old list) - gives aim and timing a reward - sim test for double damage; frame shows the lit spot
+- [ ] lance-window - Knight low lance: check the jump window (~0.3 s) and widen to ~0.45 s if still narrow (old list) - the most-failed attack in CPU runs - sim numbers before/after
+- [ ] colossus-sig-rate - Void Colossus: fewer back-to-back signature attacks in phases 1-2 (old list; check first) - early phases feel unfair - attack log over 3 fights
+- [ ] clone-heads - Sovereign's Void Clones look like copies of its head, not orbs (old list; check first) - reads as the boss's power - frame
+- [ ] gravwell-visual - Gravity Well: swirling vortex decal and particles pulled inward (old list; check first) - the pull is invisible - frame
+- [ ] collapse-flicker - Collapse pillars get their own beam meshes so they never share the 4 fx beam slots (old list; check first) - beams flicker mid-attack - frames
+- [ ] stick-look - Doodle and Sketch: ink-outline look, Sketch holds a pencil (old list; check first) - the two stick heroes look unfinished beside the Meshy heroes - frame
+- [ ] light-rig - Per-stage key/rim/bounce check and attack light (lasers tint the walkway, supers flash) (old list; not verified) - mood - frames per stage
+- [ ] ui-slick - Animated screen transitions, button motion and sound, number count-ups (old list; not verified) - cheap-feeling menus - a menu recording
+- [ ] portrait-light - Hero-select portraits framed by bounding box with a rim light (old list; not verified) - small dark portraits - hero select frame
 - [ ] title-heroes - Resting title screen: the four intro heroes stay on the walkway in idle under the Colossus - the title after the intro is empty - frame of the resting title
 
 ## WAITING ON RJ
@@ -42,9 +54,12 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] hit-stop - heavy impacts hold the view for the sim's own hold time, one per 0.6 s at most; sim never pauses - 5bafac9
+- [x] reconcile-old - the old overnight list (backlog.json) reconciled: 27 built, 25 carried here - 5bafac9
 - [x] title-intro-story - the title intro tells the story in five captions with the hero crew landing and the Colossus rising; WATCH INTRO button - e280361
 - [x] perf-pass - no per-frame recompiles, god rays every other frame, cheaper particles, one-pass glows, automatic resolution on slow machines - 792f2fd
 - [x] platforms - platform stages per boss, drop-through, CPU handling, tests - 284e68a
 
 ## TICK LOG
 - 2026-12-10 | loop created | list seeded with 27 ideas |
+- 2026-12-10 10:55 | reconcile-old + hit-stop | shipped | 5bafac9 | +4 ideas (blood-read, hud-cards, rumble, cpu-plats) |
