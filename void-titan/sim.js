@@ -218,8 +218,11 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  let crit=false;if(b.marks>0&&!o.dot){b.marks--;m*=2;crit=true}
  // team-roles DUO STRIKE: two different heroes' heavies on the boss within 0.8 s - the second pays 1.5x, staggers and is named
  let duo=false;if(h&&o.w===2){const L=b.lastHeavy;if(L&&L.id!==h.id&&S.t-L.t<=.8){m*=1.5;duo=true;b.lastHeavy=null}else b.lastHeavy={id:h.id,t:S.t}}
+ // counter-hit: a heavy that lands while the boss winds up an attack (an attack state that has not fired yet) pays 1.5x, is named and holds the view longer
+ let counter=false;if(h&&o.w===2&&ATTACKS[b.state]&&!b.fired){m*=1.5;counter=true}
  let dmg=Math.round(d*m);
  if(duo){S.team=(S.team||0)+1;fx(S,'w','DUO STRIKE!','two heavies together');fx(S,'s','combo');fx(S,'k',1,.1);stag(S,.8)}
+ if(counter){fx(S,'w','COUNTER!','a heavy into its wind-up');fx(S,'s','combo');fx(S,'k',1.1,.14)}
  // elemental reactions: different heroes' effects combine
  const el=o.el;let react=null;
  if(el==='fire'&&b.fz.chill>0){b.fz.chill=0;dmg+=150;react='SHATTER'}
@@ -259,7 +262,7 @@ function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=nu
 function shoot(S,h,dmg,o={}){const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
  const tx=G?G.x+(Math.random()-.5)*.6:Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=G?G.y+.3:head(S).y-5-Math.random()*6,tz=G?0:head(S).z+5;
  const sx=h.x+h.face*.5,sy=h.y+1.7,sz=0,dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz),sp=o.sp||32;
- S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,on:o.on,s:o.s||1})}
+ S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,w:o.w,on:o.on,s:o.s||1})}
 
 /* ---------------- abilities ---------------- */
 const stag=(S,t=1.2)=>{const b=S.boss;if(['sweep','volley'].includes(b.state)&&b.st<1.0){b.state='stag';b.stagger=t;b.tele=null;b.beam=null;b.eye=0;fx(S,'w','STAGGERED!','its laser broke');return true}return false};
@@ -661,7 +664,7 @@ function attack(S,h,w){const r=ROSTER[h.ch];
   const MT=(S.mobs||[]).filter(m=>m.y<=0&&Math.abs(m.x-h.x)<9).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
   if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);hurtMob(S,h,MT,dmg,w);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
   const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
-  shoot(S,h,dmg,{el:r.el,st,big:w===2,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
+  shoot(S,h,dmg,{el:r.el,st,big:w===2,w,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
@@ -770,7 +773,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
   if(p.team==='hero'){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
    if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
-    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,col:p.col});
+    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});
     if(p.on==='heal3'){const w=weakest(S);if(w)heal(S,w,3,true)}if(p.on==='corrode1')b.corrode=Math.min(10,b.corrode+1);if(p.on==='corrode3')b.corrode=Math.min(10,b.corrode+3)}}
   else if(stop){}
   else if(p.ai)gone=sigProj(S,p,dt);
@@ -830,6 +833,10 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
+ // cpu-duo: a teammate (player or CPU) starts a heavy -> this CPU answers with its own heavy within 0.4 s, so DUO STRIKE (two heavies within 0.8 s) happens in CPU fights
+ {const lead=S.heroes.some(o=>o!==h&&!o.down&&o.act&&o.act.w===2&&(o.act.k==='atk'||o.act.k==='shoot')&&o.act.t<.12);
+  if(lead&&A.joinAt==null&&!(A.joinCd>S.t))A.joinAt=S.t+.1+Math.random()*.3;
+  if(A.joinAt!=null&&S.t>=A.joinAt){A.joinAt=null;A.joinCd=S.t+1.5;const reach=!r.melee||Math.abs(h.x)<6;if(reach&&!danger&&!mobT&&!guardedFor(S,h)&&!(b.wall>0&&!r.melee))A.pc.hv++}}
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
    const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(!mobT&&!guardedFor(S,h)&&(open?Math.random()<.5:Math.random()<.12))A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
