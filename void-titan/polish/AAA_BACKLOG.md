@@ -6,7 +6,9 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] minions - RJ 12-10 "like a side-scroller beat-em-up, minions that fire out ... he'll block heavy attacks ... focus on team work": the boss spits out waves of small minions (genre mechanic, our own designs, Meshy models); shield minions guard the boss and BLOCK heavy attacks (light/medium chains break the guard), so one hero clears or breaks guards while others punish the boss - sim tests: a shield minion blocks a heavy and not a light chain; CPU heroes split roles; frames of a wave
+- [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models
+- [ ] mob-shields - The shield-bearer's shield is hard to see at fight distance (seen this tick): bigger, a pale rim, and a clear guard-up pose; a crack effect when the guard breaks - the whole mechanic depends on seeing who is guarding - a frame where every guarding minion is obvious
+- [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
 - [ ] team-roles - RJ 12-10 "focus on team work a bit more": moments that need two heroes at once - a boss guard only breaks when two heroes hit within 1 s, launch-and-juggle (one hero's heavy launches a minion or the stunned boss, a teammate's hit in the air pays double), back-to-back revive bonus - co-op is the point of the game - sim tests per mechanic; a combo banner names the team move
 - [ ] sound-mix - With voices, heavies, thumps and combo cues all new today, the mix needs a pass: measure loudness per event class in a 5-hero fight (Web Audio analyser on the buses) and make sure voices sit above hits and the boss below specials - nobody has listened yet; louder layers can bury the counters' tells - a per-class loudness table before/after
 - [ ] own-sounds - Every new sound today is an old recording at a new pitch (from + rate): cut real heavy swings, thumps and UI cues from the Sonniss library with their own sources - pitched copies of the same take repeat - BANK has no from: entries left except deliberate ones
@@ -70,6 +72,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] minions - Brood waves (grunts + shield-bearers), guards block heavies within 4, light/medium break guards, stun, grunts telegraph, ranged clears, CPUs split roles; sim.mobs.test.mjs - 744ff75
 - [x] sfx-more - sounds for level-up, drop-through, target-combo cancel, Blink, Bubble and Rally stars (tests assert combo and drop are heard) - 2d2823f
 - [x] inline-comment-gate - lint.test.mjs refuses code after an inline comment; proven on the f9f1efd sim - 132efb4
 - [x] voices-mf - hero voices by gender (read from story.json pronouns, test cross-checks) with a pitch per hero: heavy shout, super, hurt, down, female victory laugh; fixes hero damage numbers lost in f9f1efd - f3bc8f8
@@ -91,3 +94,4 @@ DOING: (none)
 - 2026-12-10 10:56 | voices-mf (RJ ask) | shipped | f3bc8f8 | +3 ideas (voices-more, voice-jump, inline-comment-gate); found + fixed a live regression from f9f1efd (hero damage numbers) |
 - 2026-12-10 10:57 | inline-comment-gate | shipped | 132efb4 | +0 (a guard) |
 - 2026-12-10 11:01 | sfx-more (RJ ask) | shipped | 2d2823f | +3 ideas (sound-mix, own-sounds, sound-test-page) |
+- 2026-12-10 11:08 | minions (RJ ask) | shipped | 744ff75 | +3 ideas (mob-models, mob-shields, mob-banner-hint) |
