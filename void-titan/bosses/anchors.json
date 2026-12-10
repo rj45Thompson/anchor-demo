@@ -1,0 +1,477 @@
+{
+ "_doc": "UC-SBF13 step 1: where each boss model's eyes (or beam source), hands and mouth are, in the space of the shipped model bosses/<id>.glb (the Meshy rig: GLB units, feet at y 0, +Y up, facing +Z, so its RIGHT hand is at -x); 'measured' keeps the value read on the static model before rigging. view.js turns these into world points through the boss pivot (the same transform that places the mesh). Every point was READ: x,y picked on a front render of the model (polish/tools/boss_anchor_shot.py view, three.js, the game's loader) and z is the frontmost surface along a ray from +Z at that x,y (boss_anchor_shot.py hit), unless the 'how' says otherwise. Markers: boss_anchor_shot.py check <dir>. 'beam' lists the points boss lasers start from; 'absent' lists the features proven missing and why.",
+ "bosses": {
+  "champion": {
+   "points": {
+    "eyeR": {
+     "p": [
+      0.0353,
+      1.5687,
+      0.15
+     ],
+     "how": "right eye: bright yellow iris on the face close-up (zoom/champion_head3.png), raycast z",
+     "measured": [
+      0.032,
+      0.62,
+      0.149
+     ]
+    },
+    "eyeL": {
+     "p": [
+      0.1013,
+      1.5687,
+      0.152
+     ],
+     "how": "left eye: bright yellow iris, same close-up, raycast z",
+     "measured": [
+      0.098,
+      0.62,
+      0.151
+     ]
+    },
+    "mouth": {
+     "p": [
+      0.0723,
+      1.5157,
+      0.169
+     ],
+     "how": "dark lip line under the nose, raycast z",
+     "measured": [
+      0.069,
+      0.567,
+      0.168
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.3878,
+      1.2646,
+      0.374
+     ],
+     "how": "right fist round the staff, upper-body render (zoom/champion_upper.png), raycast z",
+     "measured": [
+      -0.391,
+      0.316,
+      0.373
+     ]
+    },
+    "handL": {
+     "p": [
+      0.4123,
+      0.9176,
+      0.204
+     ],
+     "how": "open left hand by the hip, upper-body render, raycast z",
+     "measured": [
+      0.409,
+      -0.031,
+      0.203
+     ]
+    },
+    "staff": {
+     "p": [
+      -0.4668,
+      1.6787,
+      0.439
+     ],
+     "how": "centre of the eight-point star on the staff head, raycast z",
+     "measured": [
+      -0.47,
+      0.73,
+      0.438
+     ]
+    }
+   },
+   "beam": [
+    "eyeR",
+    "eyeL"
+   ],
+   "absent": {},
+   "headView": [
+    0.068,
+    1.549,
+    0.12
+   ],
+   "fromMeasured": {
+    "offset": [
+     -0.00325,
+     -0.94842,
+     -0.00093
+    ],
+    "scale": 1.000174,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  },
+  "knight": {
+   "points": {
+    "gem": {
+     "p": [
+      -0.0274,
+      1.6954,
+      0.2105
+     ],
+     "how": "the dark jewel in the middle of the crown (zoom/knight_head3.png), raycast z",
+     "measured": [
+      -0.032,
+      0.71,
+      0.193
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.3663,
+      0.8573,
+      0.0308
+     ],
+     "how": "right gauntlet at the side, upper-body render, raycast z",
+     "measured": [
+      -0.364,
+      -0.111,
+      0.017
+     ]
+    },
+    "handL": {
+     "p": [
+      0.287,
+      0.8665,
+      0.2197
+     ],
+     "how": "left gauntlet at the side, upper-body render, raycast z",
+     "measured": [
+      0.276,
+      -0.102,
+      0.202
+     ]
+    }
+   },
+   "beam": [
+    "gem"
+   ],
+   "absent": {
+    "eyes": "the hood is a closed black visor with no eye texels and no emissive texels (zoom/knight_face.png, emissive panel of ortho/knight_ortho.png); the crown jewel is the beam source",
+    "mouth": "covered by the visor"
+   },
+   "headView": [
+    -0.036,
+    1.644,
+    0.12
+   ],
+   "fromMeasured": {
+    "offset": [
+     -0.00517,
+     -0.95075,
+     -0.01319
+    ],
+    "scale": 1.020869,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  },
+  "seraph": {
+   "points": {
+    "gem": {
+     "p": [
+      -0.0005,
+      1.6518,
+      0.1164
+     ],
+     "how": "the purple gem that is the head (zoom/seraph_head3.png), raycast z",
+     "measured": [
+      0.0,
+      0.698,
+      0.118
+     ]
+    },
+    "core": {
+     "p": [
+      -0.0005,
+      1.4112,
+      0.2096
+     ],
+     "how": "the purple chest gem, raycast z",
+     "measured": [
+      0.0,
+      0.458,
+      0.211
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.5217,
+      1.0675,
+      0.0803
+     ],
+     "how": "right hand at the end of the thin outstretched arm (zoom/seraph_upper.png); the fingertips at -0.551 miss the ray, so the palm at -0.52, raycast z",
+     "measured": [
+      -0.52,
+      0.115,
+      0.082
+     ]
+    },
+    "handL": {
+     "p": [
+      0.5518,
+      1.0815,
+      0.0763
+     ],
+     "how": "left hand at the end of the outstretched arm, raycast z",
+     "measured": [
+      0.551,
+      0.129,
+      0.078
+     ]
+    }
+   },
+   "beam": [
+    "gem"
+   ],
+   "absent": {
+    "eyes": "no face: the head is one gem (zoom/seraph_head3.png); the gem is the beam source",
+    "mouth": "no face"
+   },
+   "headView": [
+    -0.001,
+    1.574,
+    0.15
+   ],
+   "fromMeasured": {
+    "offset": [
+     0.0005,
+     -0.95,
+     0.00192
+    ],
+    "scale": 1.002303,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  },
+  "sovereign": {
+   "points": {
+    "gem": {
+     "p": [
+      -0.0273,
+      1.4729,
+      0.1433
+     ],
+     "how": "the purple jewel on the brow of the helm (zoom/sovereign_face.png), raycast z",
+     "measured": [
+      -0.03,
+      0.525,
+      0.138
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.5033,
+      1.1215,
+      0.0884
+     ],
+     "how": "right fist on the sword grip (zoom/sovereign_upper.png), raycast z",
+     "measured": [
+      -0.507,
+      0.173,
+      0.083
+     ]
+    },
+    "handL": {
+     "p": [
+      0.2332,
+      0.8561,
+      0.2601
+     ],
+     "how": "left gauntlet at the hip, raycast z",
+     "measured": [
+      0.231,
+      -0.093,
+      0.255
+     ]
+    },
+    "sword": {
+     "p": [
+      -0.5083,
+      0.9748,
+      0.1263
+     ],
+     "how": "the purple gem on the sword's cross-guard, raycast z",
+     "measured": [
+      -0.512,
+      0.026,
+      0.121
+     ]
+    }
+   },
+   "beam": [
+    "gem"
+   ],
+   "absent": {
+    "eyes": "the helm face is a dark spiked visor with no eye texels; the only light near it is the brow jewel, which is the beam source",
+    "mouth": "covered by the helm"
+   },
+   "headView": [
+    -0.017,
+    1.448,
+    0.08
+   ],
+   "fromMeasured": {
+    "offset": [
+     -0.00269,
+     -0.95072,
+     -0.00559
+    ],
+    "scale": 0.99806,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  },
+  "vharaxis": {
+   "points": {
+    "mouth": {
+     "p": [
+      0.0332,
+      1.5502,
+      0.024
+     ],
+     "how": "the glowing maw (zoom/vharaxis_head3.png, the brightest emissive cluster on ortho/vharaxis_ortho.png). x,y on the glow centre; z is the mouth opening, halfway between the back of the maw (raycast z -0.073) and the upper teeth (raycast at y 0.66, z 0.055)",
+     "measured": [
+      0.027,
+      0.6,
+      0.02
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.5594,
+      1.2937,
+      0.3959
+     ],
+     "how": "palm of the upper right claw (zoom/vharaxis_upper.png), raycast z",
+     "measured": [
+      -0.569,
+      0.342,
+      0.394
+     ]
+    },
+    "handL": {
+     "p": [
+      0.5541,
+      1.2052,
+      0.1364
+     ],
+     "how": "palm of the upper left claw, raycast z",
+     "measured": [
+      0.551,
+      0.253,
+      0.133
+     ]
+    }
+   },
+   "beam": [
+    "mouth"
+   ],
+   "absent": {
+    "eyes": "the head is one maw with no eyes (zoom/vharaxis_head3.png); the maw is the beam source"
+   },
+   "headView": [
+    0.036,
+    1.55,
+    0.12
+   ],
+   "fromMeasured": {
+    "offset": [
+     -0.00637,
+     -0.95921,
+     -0.00419
+    ],
+    "scale": 0.994213,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  },
+  "colossus": {
+   "points": {
+    "eyeR": {
+     "p": [
+      -0.0336,
+      1.4171,
+      0.2561
+     ],
+     "how": "right cyan eye slit inside the glass dome (zoom/colossus_head3.png); the front ray's first hit (z 0.259) is the face plate around the slit",
+     "measured": [
+      -0.036,
+      0.467,
+      0.259
+     ]
+    },
+    "eyeL": {
+     "p": [
+      0.0553,
+      1.4171,
+      0.2711
+     ],
+     "how": "left cyan eye slit, same",
+     "measured": [
+      0.053,
+      0.467,
+      0.274
+     ]
+    },
+    "core": {
+     "p": [
+      0.0024,
+      1.2033,
+      0.296
+     ],
+     "how": "the gold ring in the middle of the chest (zoom/colossus_upper.png), raycast z",
+     "measured": [
+      0.0,
+      0.253,
+      0.299
+     ]
+    },
+    "handR": {
+     "p": [
+      -0.521,
+      0.644,
+      0.2181
+     ],
+     "how": "right fist (zoom/colossus_upper.png), raycast z. At rest it is BELOW the void line (model y < -0.23), so it only shows when the arm is raised",
+     "measured": [
+      -0.524,
+      -0.307,
+      0.221
+     ]
+    },
+    "handL": {
+     "p": [
+      0.5257,
+      0.644,
+      0.2221
+     ],
+     "how": "left fist, raycast z; below the void line at rest",
+     "measured": [
+      0.524,
+      -0.307,
+      0.225
+     ]
+    }
+   },
+   "beam": [
+    "eyeR",
+    "eyeL"
+   ],
+   "absent": {
+    "mouth": "a solid face plate under the eyes, no mouth"
+   },
+   "headView": [
+    0.002,
+    1.42,
+    0.12
+   ],
+   "fromMeasured": {
+    "offset": [
+     -0.00236,
+     -0.95175,
+     0.00262
+    ],
+    "scale": 0.998805,
+    "how": "the anchors were measured on the static model (polish/tools/boss_anchor_shot.py, 2026-12-09); Meshy's rig re-bases the same mesh with its feet at y 0, centred on x and z, and scales it by the height ratio, so p_rig = (p_measured - offset) * scale. The bounds of both files give offset and scale; x and z scale agree with y to 0.1%."
+   }
+  }
+ }
+}

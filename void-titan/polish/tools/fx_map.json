@@ -129,6 +129,7 @@
   "feather": "circle.sun",
   "well": "circle.dark",
   "devour": "circle.blood",
+  "grab": "circle.dark",
   "meteor": "circle.fire",
   "collapse": "circle.blood",
   "nova": "circle.pink"
@@ -251,6 +252,11 @@
    "circle.pink",
    "ring",
    "meteor"
+  ],
+  "grab": [
+   "circle.dark",
+   "boss.big",
+   "boss.hit"
   ]
  },
  "specials": {

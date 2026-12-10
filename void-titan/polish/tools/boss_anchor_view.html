@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>boss anchor view (UC-SBF13)</title>
+<!-- Debug page for boss_anchor_shot.py: renders one boss model in its OWN space (no game transform) with an orthographic camera,
+     a grid in model units and markers at the anchors, and answers raycasts ("what surface is in front at x,y"). -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#111}canvas{display:block}</style>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const W=900,H=900,ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setSize(W,H);document.body.appendChild(ren.domElement);
+ren.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.add(new THREE.AmbientLight(0xffffff,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(.3,.6,1);scene.add(dl);
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let model=null;const ray=new THREE.Raycaster();
+window.__load=id=>new Promise((res,rej)=>loader.load('../../bosses/'+id+'.glb',g=>{if(model)scene.remove(model);model=g.scene;scene.add(model);model.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(model);res({min:b.min.toArray(),max:b.max.toArray()})},undefined,e=>rej(String(e))));
+// frontmost surface along -Z (front view) or -X / +X (side), from model space x,y
+window.__hit=(x,y,dir='front')=>{const o=dir==='front'?new THREE.Vector3(x,y,5):new THREE.Vector3(dir==='left'?-5:5,y,x),d=dir==='front'?new THREE.Vector3(0,0,-1):new THREE.Vector3(dir==='left'?1:-1,0,0);
+  ray.set(o,d);const hs=ray.intersectObject(model,true);return hs.length?{p:hs[0].point.toArray().map(v=>+v.toFixed(4)),n:hs[0].face?hs[0].face.normal.toArray().map(v=>+v.toFixed(3)):null,all:hs.slice(0,6).map(h=>+(dir==='front'?h.point.z:h.point.x).toFixed(4))}:null};
+// view: cx,cy centre, half the half-size; side: look along +X from -X (shows z horizontally); markers [{p:[x,y,z],c:'#f00',l:'label'}]
+window.__view=(cx,cy,half,markers=[],side=false,emis=1)=>{const cam=new THREE.OrthographicCamera(-half,half,half,-half,.01,50);
+  if(side){cam.position.set(10,cy,cx);cam.lookAt(0,cy,cx)}else{cam.position.set(cx,cy,10);cam.lookAt(cx,cy,0)}
+  model.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=emis}});
+  const g=new THREE.Group();scene.add(g);
+  for(const m of markers){const s=new THREE.Mesh(new THREE.SphereGeometry(half*.025,12,8),new THREE.MeshBasicMaterial({color:m.c||'#ff0',depthTest:false}));s.position.fromArray(m.p);s.renderOrder=9;g.add(s);
+   const r=new THREE.Mesh(new THREE.RingGeometry(half*.04,half*.05,24),new THREE.MeshBasicMaterial({color:m.c||'#ff0',depthTest:false,side:THREE.DoubleSide}));r.position.fromArray(m.p);if(side)r.rotation.y=Math.PI/2;r.renderOrder=9;g.add(r)}
+  ren.render(scene,cam);scene.remove(g);
+  const c=document.createElement('canvas');c.width=W+60;c.height=H+24;const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);x.drawImage(ren.domElement,60,0);
+  const step=half>.3?.1:half>.12?.05:.02,toX=v=>60+(v-(side?cx:cx)+half)/(2*half)*W,toY=v=>(1-(v-cy+half)/(2*half))*H;x.font='11px monospace';
+  for(let v=Math.ceil((cx-half)/step)*step;v<cx+half;v+=step){x.strokeStyle=Math.abs(v)<1e-6?'rgba(255,80,80,.6)':'rgba(140,140,255,.28)';x.beginPath();x.moveTo(toX(v),0);x.lineTo(toX(v),H);x.stroke();x.fillStyle='#ccd';x.fillText((side?-v:v).toFixed(2),toX(v)-14,H+16)}
+  for(let v=Math.ceil((cy-half)/step)*step;v<cy+half;v+=step){x.strokeStyle='rgba(140,140,255,.28)';x.beginPath();x.moveTo(60,toY(v));x.lineTo(W+60,toY(v));x.stroke();x.fillStyle='#ccd';x.fillText(v.toFixed(2),2,toY(v)+4)}
+  x.font='bold 13px sans-serif';for(const m of markers){const px=side?toX(-m.p[2]):toX(m.p[0]),py=toY(m.p[1]);x.fillStyle=m.c||'#ff0';x.fillText(m.l||'',px+half*0+10,py-10)}
+  x.fillStyle='#fff';x.fillText(side?'SIDE from the model left side (horizontal = model z, the front +z is to the LEFT)':'FRONT (horizontal = model x)',70,16);
+  return c.toDataURL('image/png')};
+// UC-SBF13 step 3: a rigged copy (Meshy rig, Mixamo names). __pose adds Euler angles (radians, bone-local) to each bone's rest rotation.
+let rest=null;
+window.__loadRig=url=>new Promise((res,rej)=>loader.load(url,g=>{if(model)scene.remove(model);model=g.scene;scene.add(model);rest={};model.traverse(o=>{if(o.isBone)rest[o.name]=o.quaternion.clone()});
+  model.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(model);res({min:b.min.toArray(),max:b.max.toArray(),bones:Object.keys(rest).length})},undefined,e=>rej(String(e))));
+window.__pose=map=>{model.traverse(o=>{if(o.isBone&&rest[o.name]){o.quaternion.copy(rest[o.name]);const e=map[o.name.replace(/^mixamorig:?/,'')];if(e)o.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...e)))}});model.updateMatrixWorld(true);return 'ok'};
+window.__bones=names=>Object.fromEntries(names.map(n=>{const b=model.getObjectByName('mixamorig'+n)||model.getObjectByName(n);return [n,b?b.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(4)):null]}));
+window.__ready=true;
+</script>

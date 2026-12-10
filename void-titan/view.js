@@ -15,6 +15,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
 import {createGore} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
+import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP=new THREE.Vector3(0,1,0),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
@@ -169,9 +170,10 @@ export function createView(canvas){
   setAB(a,b,w,op=1){o.setAB(a,b,w,op*core)},setColor(c){o.setColor(c)},use(bid){o.use(bid);return g}};return g}
  // a zap: a pack lightning beam (Hovl Laser beam 2 electro) with the event's colour, and the element's hit at its far end
  const bolts=[...Array(10)].map(()=>{const b=makeBeam('#ffffff',1,'laser.electro');b.userData={t:0};return b});let boltI=0;
- function zap(a,b,col,w=.09,jit=.7,tag){const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.12,w*2.2));bl.userData.t=.14;
+ function zap(a,b,col,w=.09,jit=.7,tag){if(tag==='boss'&&bodyRig.cur)b=bodyRig.beamPoints(_eyes)[0].clone();   // UC-SBF13: a drain flows into the beam source
+  const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.12,w*2.2));bl.userData.t=.14;
   const el=tag&&tag!=='boss'?tag:elOfCol(col);fx.spawn((el||'shock')+'.hit',b.x,b.y,b.z,{scale:fx.doc?fx.doc.map.scale.hero:2})}
- const fxBeams=[...Array(6)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
+ const fxBeams=[...Array(10)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
  function ringMesh(col,r){const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,40),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.8,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.04;scene.add(m);return m}
  const pulses=[];
 
@@ -198,14 +200,18 @@ export function createView(canvas){
  const frostShell=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color(.8,1.6,2.4),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));frostShell.scale.set(14,12,6);scene.add(frostShell);
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
+ const bodyRig=new BossBody(),_eyes=[];   // UC-SBF13 (bossbody.js); a model is ready only once its anchors (bosses/anchors.json) are
  function loadBoss(id){if(models[id])return models[id].p;const def=bossDef(id),H=def.h;
   const p=new Promise((res,rej)=>loader.load('bosses/'+id+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
    m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;o.material.clippingPlanes=CLIP;mats.push(o.material);o.frustumCulled=false}});
-   models[id].m=m;models[id].mats=mats;res(models[id])},undefined,rej));models[id]={p};return p}
+   bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,rej));models[id]={p};return p}
  function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id);return}
-  if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
+  if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
  const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
  let beamCol=null;const sweepBeam=makeBeam('#ff2d75',1,'laser.red'),teleLine=makeBeam('#ff2d75',.2,'laser.red'),novaBeam=makeBeam('#c026d3',1,'laser.magic');
+ // UC-SBF13: a second beam of each kind for the second eye, and a second eye glow (bosses with one source hide them)
+ const sweep2=makeBeam('#ff2d75',1,'laser.red'),tele2=makeBeam('#ff2d75',.2,'laser.red'),nova2=makeBeam('#c026d3',1,'laser.magic'),eyeBeams2=[sweep2,tele2,nova2];
+ const eyeGlow2=eyeGlow.clone();scene.add(eyeGlow2);
  const novaZone=new THREE.Mesh(new THREE.PlaneGeometry(ARENA+1,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(3,.3,.9),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));novaZone.rotation.x=-Math.PI/2;novaZone.position.y=.05;scene.add(novaZone);
  const hole=new THREE.Mesh(new THREE.TorusGeometry(1.2,.18,12,48),new THREE.MeshBasicMaterial({color:new THREE.Color(2.5,.6,4),toneMapped:false}));hole.add(new THREE.Mesh(new THREE.SphereGeometry(.9,24,16),new THREE.MeshBasicMaterial({color:0})));hole.visible=false;hole.position.set(0,2.2,0);scene.add(hole);
  const headW=()=>boss.pivot.localToWorld(boss.headLocal.clone());
@@ -650,7 +656,9 @@ export function createView(canvas){
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
   else if(k==='ab')special(a[0],a[1]);
-  else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7]}
+  else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
+   // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
+   if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
   else if(k==='w')warn(a[0],a[1]);
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
@@ -676,15 +684,20 @@ export function createView(canvas){
   bloom.strength+=((hot?.8:0)-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
-  if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col)}
+  if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);
-  const H=headW();eyeGlow.position.copy(H).add(_v.set(0,0,2));eyeGlow.material.opacity=Math.min(1,b.eye||0);eyeGlow.scale.setScalar(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1);
+  // UC-SBF13: pose the rig from the sim (bossbody.js), then every boss laser starts at the measured eyes / beam source
+  bodyRig.pose(b,S.h,dt,clock);const E=bodyRig.beamPoints(_eyes);
+  const H=headW();if(E[0])eyeGlow.position.copy(E[0]);eyeGlow2.visible=E.length>1;if(E[1])eyeGlow2.position.copy(E[1]);eyeGlow.material.opacity=E.length?Math.min(1,b.eye||0):0;   // no model bound yet: nothing to glow
+  eyeGlow.scale.setScalar(.45*(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1));eyeGlow2.scale.copy(eyeGlow.scale);
   // UC-SBF8: the Knight's Shield Wall shows as a shimmering hex barrier in front of the boss
   wallShell.visible=(b.wall||0)>0;if(wallShell.visible){wallShell.position.set(0,H.y-8,(b.z??BOSS_Z)+6);wallShell.material.opacity=.22+.1*Math.sin(clock*9);wallShell.rotation.y+=dt*.4}
   frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.18+.05*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?2:.8,b.fz&&b.fz.tstop>0?2:1.6,2.4);
-  if(b.tele!=null){teleLine.setAB(H,_b.set(b.tele,0,0),.06,.5+.5*Math.sin(clock*40))}else teleLine.visible=false;
-  if(b.beam&&b.beam[0]==='sweep')sweepBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]);else sweepBeam.visible=false;
-  if(b.beam&&b.beam[0]==='nova')novaBeam.setAB(H,_b.set(b.beam[1],0,0),b.beam[2]+Math.sin(clock*50)*.15,.55);else novaBeam.visible=false;
+  [[teleLine,tele2],[sweepBeam,sweep2],[novaBeam,nova2]].forEach(([one,two])=>{one.visible=false;two.visible=false});
+  E.forEach((e,i)=>{const n=E.length;   // two eyes share the beam's width; the sim still decides where it lands
+   if(b.tele!=null)(i?tele2:teleLine).setAB(e,_b.set(b.tele,0,0),.06,.5+.5*Math.sin(clock*40));
+   if(b.beam&&b.beam[0]==='sweep')(i?sweep2:sweepBeam).setAB(e,_b.set(b.beam[1],0,0),b.beam[2]/Math.sqrt(n));
+   if(b.beam&&b.beam[0]==='nova')(i?nova2:novaBeam).setAB(e,_b.set(b.beam[1],0,0),(b.beam[2]+Math.sin(clock*50)*.15)/Math.sqrt(n),.55)});
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
@@ -699,7 +712,7 @@ export function createView(canvas){
   camera.position.set(mx+sx,CAM.y+sy,CAM.z);camera.lookAt(mx*.6,CAM.ly,CAM.lz);heroLight.position.x=mx;
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
  function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}setStage('void');setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=.3;
-  for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
+  for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
   camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);fx.update(dt);composer.render()}
  /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
@@ -709,6 +722,6 @@ export function createView(canvas){
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
-   [teleLine,sweepBeam,novaBeam,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
+   [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
