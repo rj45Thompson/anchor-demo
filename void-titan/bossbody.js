@@ -53,7 +53,7 @@ const _m3=new THREE.Matrix4();
 /* The procedural pose of the current boss. bind() once per model, pose() every frame after the pivot is placed. */
 export class BossBody{
  constructor(url='bosses/anchors.json'){this.doc=null;this.ready=fetch(url).then(r=>{if(!r.ok)throw new Error('anchors.json: HTTP '+r.status);return r.json()}).then(d=>{this.doc=d;return d});
-  this.cur=null;this.state={yaw:0,pitch:0,ant:0,lastState:'',stT:0,arm:{'-1':0,'1':0},lunge:0}}
+  this.cur=null;this.state={hit:0,hitSide:1,yaw:0,pitch:0,ant:0,lastState:'',stT:0,arm:{'-1':0,'1':0},lunge:0}}
  bind(id,root){if(!this.doc)throw new Error('BossBody.bind before anchors.json loaded');const def=this.doc.bosses[id];if(!def)throw new Error('no anchors for boss '+id);
   const b=root.userData.body;if(b){this.cur=b;return b}
   const bones={};root.traverse(o=>{if(o.isBone){const k=o.name.replace(/^mixamorig:?/,'');if(BONES.includes(k))bones[k]=o}});
@@ -69,6 +69,7 @@ export class BossBody{
  point(k,out){return this.cur.anchors.world(k,out)}
 
  /* b: the boss in the snapshot; heroes: S.h; pivot: the group the model hangs from (its world frame is the boss's frame) */
+ flinch(w){const st=this.state,a=[.3,.55,1][w]??.3;if(a>st.hit){st.hit=a;st.hitSide=-st.hitSide}}   // w: 0 light, 1 medium, 2 heavy
  pose(b,heroes,dt,clock){const c=this.cur;if(!c)return;const B=c.bones,st=this.state,R=c.root;
   for(const [k,o] of Object.entries(B))if(c.rest[k]){o.quaternion.copy(c.rest[k].q);o.position.copy(c.rest[k].p)}
   R.updateWorldMatrix(true,true);
@@ -87,6 +88,8 @@ export class BossBody{
   let bend=0,lunge=0;
   if(body){const [k,,ph,u]=body;bend=k==='slam'?(ph===0?-.18*smooth(0,.5,u)+.48*smooth(.82,1,u):ph===1?.3:.3*(1-u)):(ph===0?.35*smooth(0,.6,u):ph===1?.3:.3*(1-u))}
   rot(B.Low,right,bend);
+  // boss-hitreact (view only, additive, never touches the sim): a hit snaps the head back and recoils the chest and shoulders, then eases out
+  st.hit*=Math.exp(-dt*7);const hit=st.hit>.01?st.hit:0;if(hit){rot(B.Chest,right,-.2*hit);rot(B.Head,right,-.5*hit);rot(B.Head,up,st.hitSide*.3*hit);for(const s of ['-1','1'])rot(c.arms[s].arm,fwd,c.arms[s].s*-.22*hit)}
   // head: track the hand's target while an arm acts, else the team; nod with the breath
   let tx=0,ty=0;if(body){tx=body[4];ty=body[5]}else{const up2=(heroes||[]).filter(h=>!h.down);if(up2.length){tx=up2.reduce((s,h)=>s+h.x,0)/up2.length;ty=1}}
   const hp=B.Head.getWorldPosition(_a),to=_b.set(tx,ty,0).sub(hp),lx=to.dot(right),ly=to.dot(up),lz=Math.max(.1,to.dot(fwd));

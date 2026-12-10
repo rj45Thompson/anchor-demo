@@ -809,7 +809,7 @@ export function createView(canvas){
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
   else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
    const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p});if(a[2])setTimeout(go,a[2]*1000);else go()}
-  else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0])}
+  else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0]);if(a[2]!=null)bodyRig.flinch(a[2])}   // boss-hitreact: a third arg is the weight of a hit on the boss
   else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
 

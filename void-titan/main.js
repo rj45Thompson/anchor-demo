@@ -1,5 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL} from './sim.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
@@ -22,11 +22,11 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 // app.local: [{slot, heroId, ch}] players on THIS device
 
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
-const slots=[{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}},{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0}}];
-const PRESS=['u','d','a','m','hv','s0','s1','s2','i0','i1','i2','i3'];
+const slots=[{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}},{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}}];
+const PRESS=['u','d','a','m','hv','s0','s1','s2','i0','i1','i2','i3','ts'];
 function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
-const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
-const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
+const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
+const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
@@ -35,6 +35,7 @@ const padPrev=[{},{}];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
  const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
+$('#teamGo').addEventListener('click',()=>{press(0,'ts',true);press(0,'ts',false)});   // team meter: tap the button (the T key does the same)
 addEventListener('contextmenu',e=>e.preventDefault());
 const shop=createShop({app,slots,press,$,view});
 
@@ -197,6 +198,8 @@ function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){ap
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
+ // team meter (h-combat): pips fill on team moves; a full meter shows the TEAM SURGE button (tap or T); a running surge lights the pips gold
+ {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);[...P.children].forEach((e,i)=>e.classList.toggle('on',sg>0||i<n));$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
  $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}"><div class="nm"><span style="color:${r.col}">${r.ic} ${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span>${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  // ability icons for this device's players
