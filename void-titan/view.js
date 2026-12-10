@@ -183,7 +183,7 @@ export function createView(canvas){
  nebula(-50,40,-120,150,'rgba(124,58,237,.55)');nebula(55,25,-110,130,'rgba(56,189,248,.35)');nebula(0,70,-140,170,'rgba(236,72,153,.25)');
 
  /* particles: every effect is a pack effect (UC-SBF11, fx.js) */
- const fx=createFx(scene,camera,{coarse});globalThis.__sbfFx=fx;
+ const fx=createFx(scene,camera,{coarse,kernel:/[?&]fxobj/.test(location.search)?null:'js'});globalThis.__sbfFx=fx;   // flat-array particles by default; ?fxobj: the one-object-per-particle path (PERF_WASM_WEBGPU.md)
  const elOfCol=c=>{const r=ROSTER.find(r=>r.col===c);return r?r.el:null};
  const MAXP=800,pMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.09,0),new THREE.MeshBasicMaterial({toneMapped:false,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}),MAXP);
  pMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);pMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(MAXP*3),3);pMesh.frustumCulled=false;scene.add(pMesh);const parts=[];
@@ -218,10 +218,23 @@ export function createView(canvas){
  const pulses=[];
 
  /* floating text, warnings, sound */
- const dmgPool=[];
+ const dmgPool=[];let dmgSerial=0;
  function floatText(txt,x,y,z,col='#fff',size=18){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
-  e._on=true;e._t=0;e._p=new THREE.Vector3(x,y,z);e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block'}
- function updText(dt){for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);e.style.left=((v.x+1)/2*innerWidth)+'px';e.style.top=((1-v.y)/2*innerHeight)+'px';e.style.opacity=Math.max(0,1-e._t/.9);if(e._t>.9){e._on=false;e.style.display='none'}}}
+  e._on=true;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block'}
+ // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
+ // tag-numbers: a number that reaches a hero's name tag is drawn just above it, so the tag stays readable. Both are screen-space and redone every frame.
+ function updText(dt){const live=[];
+  for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);
+   if(e._t>.9){e._on=false;e.style.display='none';continue}
+   e._x=(v.x+1)/2*innerWidth;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*1.3;live.push(e)}
+  live.sort((a,b)=>a._n-b._n);
+  const tags=[];for(const h of heroes.values()){const T=h.tag;if(T._sx===undefined)continue;if(!T._w)T._w=T.offsetWidth;tags.push(T)}
+  for(let i=0;i<live.length;i++){const e=live[i];
+   for(let pass=0;pass<8;pass++){let moved=false;
+    for(const T of tags){const th=T.offsetHeight||15;if(Math.abs(e._x-T._sx)<(T._w+e._w)/2&&Math.abs(e._y-T._sy)<(th+e._h)/2){e._y=T._sy-(th+e._h)/2;moved=true}}
+    for(let j=0;j<i;j++){const o=live[j];if(Math.abs(e._x-o._x)<(e._w+o._w)/2&&Math.abs(e._y-o._y)<(e._h+o._h)/2){e._y=o._y-(e._h+o._h)/2;moved=true}}
+    if(!moved)break}}
+  for(const e of live){e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}
  const warnEl=document.getElementById('warn');let warnT=0;
  function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
@@ -667,7 +680,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
   const placed=[];for(const o of L){const w=o.tag.textContent.length*(innerHeight<500?5.2:6)+8,hh=innerHeight<500?11:14;let y=o.ty;
    for(let n=0;n<8;n++){const hit=placed.find(p=>Math.abs(p.x-o.tx)<(p.w+w)/2&&Math.abs(p.y-y)<hh);if(!hit)break;y=hit.y-hh}
-   placed.push({x:o.tx,y,w});o.tag.style.transform=`translate(${o.tx}px,${y}px) translate(-50%,-50%)`}}
+   placed.push({x:o.tx,y,w});o.tag._sx=o.tx;o.tag._sy=y;o.tag.style.transform=`translate(${o.tx}px,${y}px) translate(-50%,-50%)`}}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every

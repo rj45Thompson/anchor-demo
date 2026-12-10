@@ -1,0 +1,45 @@
+{
+ "fight": {
+  "ship": {
+   "update_ms_per_frame": 0.3283,
+   "render_cpu_ms_per_frame": 0.6083,
+   "live_avg": 362
+  },
+  "fxsoa": {
+   "update_ms_per_frame": 0.1672,
+   "render_cpu_ms_per_frame": 0.3345,
+   "live_avg": 362
+  }
+ },
+ "max": {
+  "ship": {
+   "update_ms_per_frame": 1.3837,
+   "render_cpu_ms_per_frame": 1.2713,
+   "live_avg": 1362
+  },
+  "fxsoa": {
+   "update_ms_per_frame": 0.7185,
+   "render_cpu_ms_per_frame": 0.6065,
+   "live_avg": 1362
+  }
+ },
+ "equivalence": {
+  "fxsoa": {
+   "batches": 95,
+   "rows": 1078,
+   "count_mismatch": 0,
+   "max_abs_diff": 0,
+   "live_ship": 1078,
+   "live_variant": 1078,
+   "batches_before": [
+    95,
+    95
+   ],
+   "batches_after": [
+    95,
+    95
+   ]
+  }
+ },
+ "page_errors": []
+}
