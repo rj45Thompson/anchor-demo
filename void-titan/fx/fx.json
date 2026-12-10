@@ -74,7 +74,12 @@
      "shape": {
       "type": 5,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -179,7 +184,12 @@
      "shape": {
       "type": 0,
       "radius": 0.1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -310,7 +320,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -346,7 +361,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -419,7 +435,12 @@
      "shape": {
       "type": 5,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -555,7 +576,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -667,7 +693,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -806,7 +837,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -924,7 +960,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -1163,7 +1204,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -1277,7 +1323,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -1450,7 +1501,12 @@
      "shape": {
       "type": 0,
       "radius": 0.2,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -1613,7 +1669,12 @@
      "shape": {
       "type": 0,
       "radius": 0.2,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -2119,7 +2180,12 @@
      "shape": {
       "type": 0,
       "radius": 0.2,
-      "angle": 60
+      "angle": 60,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -2520,7 +2586,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -2651,7 +2722,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -2769,7 +2845,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": null,
@@ -3096,7 +3177,12 @@
      "shape": {
       "type": 8,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -3217,7 +3303,12 @@
      "shape": {
       "type": 0,
       "radius": 0.1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -3435,7 +3526,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -3532,7 +3628,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 55
+      "angle": 55,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -3746,7 +3847,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -3953,7 +4059,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 55
+      "angle": 55,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -4157,7 +4268,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -4297,7 +4413,12 @@
      "shape": {
       "type": 5,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -4416,7 +4537,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -4559,7 +4685,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -4701,7 +4832,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -4825,7 +4961,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -5062,7 +5203,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -5195,7 +5341,12 @@
      "shape": {
       "type": 8,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -5429,7 +5580,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -5553,7 +5709,12 @@
      "shape": {
       "type": 5,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -5645,7 +5806,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 1
+      "angle": 1,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -5743,7 +5909,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -5831,7 +6002,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -5950,7 +6126,12 @@
      "shape": {
       "type": 0,
       "radius": 0.0001,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": null,
@@ -6050,7 +6231,12 @@
      "shape": {
       "type": 0,
       "radius": 0.1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -6193,7 +6379,12 @@
      "shape": {
       "type": 4,
       "radius": 0.5,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -6238,7 +6429,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -6311,7 +6503,12 @@
      "shape": {
       "type": 4,
       "radius": 1,
-      "angle": 70
+      "angle": 70,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -6356,7 +6553,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -6429,7 +6627,12 @@
      "shape": {
       "type": 4,
       "radius": 1,
-      "angle": 20
+      "angle": 20,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -6547,7 +6750,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -6904,7 +7112,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7017,7 +7230,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 20
+      "angle": 20,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7140,7 +7358,12 @@
      "shape": {
       "type": 0,
       "radius": 0.05,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7254,7 +7477,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7400,7 +7628,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7514,7 +7747,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7751,7 +7989,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -7878,7 +8121,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8248,7 +8496,12 @@
      "shape": {
       "type": 8,
       "radius": 0.05,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8383,7 +8636,12 @@
      "shape": {
       "type": 0,
       "radius": 0.3,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8432,7 +8690,8 @@
      "sheet": null,
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read); UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read); UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     }
    ],
@@ -8634,7 +8893,12 @@
      "shape": {
       "type": 0,
       "radius": 0.1,
-      "angle": 34.59
+      "angle": 34.59,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8748,7 +9012,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8861,7 +9130,12 @@
      "shape": {
       "type": 0,
       "radius": 0.1,
-      "angle": 34.59
+      "angle": 34.59,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -8989,7 +9263,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -9192,7 +9471,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 10
+      "angle": 10,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -9283,7 +9567,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -9416,7 +9705,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -9525,7 +9819,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -9657,7 +9956,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -9876,7 +10180,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10022,7 +10331,12 @@
      "shape": {
       "type": 8,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10259,7 +10573,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10372,7 +10691,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10492,7 +10816,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10727,7 +11056,12 @@
      "shape": {
       "type": 0,
       "radius": 0.2,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -10847,7 +11181,12 @@
      "shape": {
       "type": 0,
       "radius": 0.2,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11081,7 +11420,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11201,7 +11545,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11318,7 +11667,12 @@
      "shape": {
       "type": 0,
       "radius": 0.05,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11551,7 +11905,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11692,7 +12051,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11809,7 +12173,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -11933,7 +12302,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12068,7 +12442,12 @@
      "shape": {
       "type": 8,
       "radius": 0.01,
-      "angle": 20
+      "angle": 20,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12181,7 +12560,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 20
+      "angle": 20,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12282,7 +12666,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12410,7 +12799,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -12483,7 +12873,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12723,7 +13118,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -12856,7 +13256,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13081,7 +13486,12 @@
      "shape": {
       "type": 8,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13210,7 +13620,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13324,7 +13739,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13438,7 +13858,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13567,7 +13992,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13681,7 +14111,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13795,7 +14230,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13940,7 +14380,12 @@
      "shape": {
       "type": 10,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -13985,7 +14430,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -14318,7 +14764,12 @@
      "shape": {
       "type": 4,
       "radius": 3,
-      "angle": 30
+      "angle": 30,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -14385,7 +14836,8 @@
      },
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
-      "UberFXSG channel pickers baked (colour [1.0, 0.0, 0.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 0.0, 0.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -14504,7 +14956,12 @@
      "shape": {
       "type": 4,
       "radius": 3,
-      "angle": 65
+      "angle": 65,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -15333,7 +15790,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -15402,7 +15864,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -15508,7 +15971,12 @@
      "shape": {
       "type": 2,
       "radius": 0.32,
-      "angle": 69.8
+      "angle": 69.8,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -15669,7 +16137,12 @@
      "shape": {
       "type": 2,
       "radius": 2,
-      "angle": 88
+      "angle": 88,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -16094,7 +16567,12 @@
      "shape": {
       "type": 10,
       "radius": 2,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -16203,7 +16681,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -16424,7 +16907,12 @@
      "shape": {
       "type": 0,
       "radius": 0.3,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -16563,7 +17051,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": null,
@@ -17504,7 +17997,12 @@
      "shape": {
       "type": 17,
       "radius": 3.7,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -17546,8 +18044,10 @@
      },
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Flare_FatDot_Add_Soft",
@@ -17908,7 +18408,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -17976,7 +18481,8 @@
      "sheet": null,
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -18943,7 +19449,12 @@
      "shape": {
       "type": 10,
       "radius": 4.28,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -19012,7 +19523,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "UberFXSG channel pickers baked (colour [0.5, 0.5, 0.5, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "LightFlash",
@@ -19391,7 +19903,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -19509,7 +20026,12 @@
      "shape": {
       "type": 5,
       "radius": 1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -19628,7 +20150,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -19770,7 +20297,12 @@
      "shape": {
       "type": 2,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -19897,7 +20429,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 65
+      "angle": 65,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -20042,7 +20579,12 @@
      "shape": {
       "type": 0,
       "radius": 0.0001,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -20208,7 +20750,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -20277,7 +20824,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -20377,7 +20925,12 @@
      "shape": {
       "type": 2,
       "radius": 0.32,
-      "angle": 69.8
+      "angle": 69.8,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -20949,7 +21502,12 @@
      "shape": {
       "type": 10,
       "radius": 4.28,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -21018,7 +21576,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "UberFXSG channel pickers baked (colour [0.5, 0.5, 0.5, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     }
    ],
    "skipped": [
@@ -21149,7 +21708,12 @@
      "shape": {
       "type": 2,
       "radius": 1.4,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -21326,7 +21890,12 @@
      "shape": {
       "type": 10,
       "radius": 2.6,
-      "angle": 85
+      "angle": 85,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -21348,7 +21917,8 @@
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read); UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Flare_FatDot_Additive",
@@ -21555,7 +22125,12 @@
      "shape": {
       "type": 10,
       "radius": 4.28,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -21624,7 +22199,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "UberFXSG channel pickers baked (colour [0.5, 0.5, 0.5, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Circle_Generic",
@@ -21840,7 +22416,12 @@
      "shape": {
       "type": 2,
       "radius": 0.32,
-      "angle": 69.8
+      "angle": 69.8,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -22182,7 +22763,12 @@
      "shape": {
       "type": 0,
       "radius": 0.75,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -22221,7 +22807,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
-      "UberFXSG channel pickers baked (colour [5.0, 0.0, 0.0, 0.0], alpha [1.0, 0.0, 0.0, 0.0]); gain 5"
+      "UberFXSG channel pickers baked (colour [5.0, 0.0, 0.0, 0.0], alpha [1.0, 0.0, 0.0, 0.0]); gain 5",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -22707,7 +23294,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -22776,7 +23368,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -22849,7 +23442,12 @@
      "shape": {
       "type": 4,
       "radius": 3,
-      "angle": 85
+      "angle": 85,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -22992,7 +23590,12 @@
      "shape": {
       "type": 10,
       "radius": 4,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -23031,7 +23634,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Flare_FatDot_Additive",
@@ -23445,7 +24049,12 @@
      "shape": {
       "type": 2,
       "radius": 1.4,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -23696,7 +24305,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -23765,7 +24379,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "soft particles (depth fade)",
-      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
+      "UberFXSG channel pickers baked (colour [1.0, 1.0, 1.0, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -23981,7 +24596,12 @@
      "shape": {
       "type": 0,
       "radius": 2.93,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -24120,7 +24740,12 @@
      "shape": {
       "type": 10,
       "radius": 4.28,
-      "angle": 34.27
+      "angle": 34.27,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -24189,7 +24814,8 @@
      "notPorted": [
       "erosion (dissolve by custom-data stream)",
       "UberFXSG channel pickers baked (colour [0.5, 0.5, 0.5, 0.0], alpha [0.0, 0.0, 0.0, 1.0]); gain 1"
-     ]
+     ],
+     "shapePlane": "ground"
     }
    ],
    "skipped": [
@@ -24914,7 +25540,12 @@
      "shape": {
       "type": 0,
       "radius": 0.0001,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": null,
@@ -25022,7 +25653,12 @@
      "shape": {
       "type": 0,
       "radius": 0.0001,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": null,
@@ -25130,7 +25766,12 @@
      "shape": {
       "type": 0,
       "radius": 3,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -25604,7 +26245,12 @@
      "shape": {
       "type": 10,
       "radius": 0.01,
-      "angle": 15
+      "angle": 15,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -25649,7 +26295,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -25949,7 +26596,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       60.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -26163,7 +26815,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -26280,7 +26937,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       60.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -26474,7 +27136,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -26747,7 +27414,12 @@
      "shape": {
       "type": 2,
       "radius": 2.6,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -26922,7 +27594,12 @@
      "shape": {
       "type": 2,
       "radius": 2.6,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -27124,7 +27801,12 @@
      "shape": {
       "type": 4,
       "radius": 0.5,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -27485,7 +28167,12 @@
      "shape": {
       "type": 10,
       "radius": 0.4,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -27526,7 +28213,8 @@
      "notPorted": [
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "GroundGlow",
@@ -27726,7 +28414,12 @@
      "shape": {
       "type": 4,
       "radius": 0.85,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -27795,6 +28488,11 @@
       "Noise texture multiply",
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+     ],
+     "vel": [
+      0.0,
+      2.0,
+      0.0
      ]
     },
     {
@@ -27867,7 +28565,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28090,7 +28793,12 @@
      "shape": {
       "type": 10,
       "radius": 1.99,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": null,
      "sizeOverLife": [
@@ -28114,8 +28822,10 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
-     ]
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Light",
@@ -28187,7 +28897,12 @@
      "shape": {
       "type": 4,
       "radius": 0.01,
-      "angle": 33
+      "angle": 33,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28448,7 +29163,12 @@
      "shape": {
       "type": 10,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28494,7 +29214,8 @@
      "notPorted": [
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
       "alignment 2, prefab rotation [0.0, 0.0, 0.0, 1.0] -> lies flat (ground decal)"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "GroundMap",
@@ -28566,7 +29287,12 @@
      "shape": {
       "type": 10,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28609,7 +29335,8 @@
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
       "alignment 2, prefab rotation [0.0, 0.0, 0.0, 1.0] -> lies flat (ground decal)"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "Darkness",
@@ -28681,7 +29408,12 @@
      "shape": {
       "type": 10,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28726,7 +29458,8 @@
      "sheet": null,
      "notPorted": [
       "alignment 2, prefab rotation [0.0, 0.0, 0.0, 1.0] -> lies flat (ground decal)"
-     ]
+     ],
+     "shapePlane": "ground"
     }
    ],
    "skipped": [
@@ -28832,7 +29565,12 @@
      "shape": {
       "type": 6,
       "radius": 0.5,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -28973,7 +29711,12 @@
      "shape": {
       "type": 4,
       "radius": 1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29011,6 +29754,11 @@
       "Noise texture multiply",
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+     ],
+     "vel": [
+      0.0,
+      1.0,
+      0.0
      ]
     },
     {
@@ -29089,7 +29837,12 @@
      "shape": {
       "type": 4,
       "radius": 1.5,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29125,7 +29878,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -29198,7 +29952,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29330,7 +30089,12 @@
      "shape": {
       "type": 4,
       "radius": 0.6,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29394,6 +30158,11 @@
      "notPorted": [
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+     ],
+     "vel": [
+      0.0,
+      0.5,
+      0.0
      ]
     },
     {
@@ -29469,7 +30238,12 @@
      "shape": {
       "type": 4,
       "radius": 1.45,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29598,7 +30372,12 @@
      "shape": {
       "type": 0,
       "radius": 0.01,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29707,7 +30486,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29819,7 +30603,12 @@
      "shape": {
       "type": 8,
       "radius": 1,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -29978,7 +30767,12 @@
      "shape": {
       "type": 4,
       "radius": 1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -30031,7 +30825,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -30214,7 +31009,12 @@
      "shape": {
       "type": 4,
       "radius": 1.1,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -30252,6 +31052,11 @@
       "Noise texture multiply",
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+     ],
+     "vel": [
+      0.0,
+      1.0,
+      0.0
      ]
     },
     {
@@ -30327,7 +31132,12 @@
      "shape": {
       "type": 4,
       "radius": 0.8,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -30682,7 +31492,12 @@
      "shape": {
       "type": 4,
       "radius": 2,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -30718,7 +31533,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -30791,7 +31607,12 @@
      "shape": {
       "type": 4,
       "radius": 2,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -30827,7 +31648,8 @@
      "sheet": null,
      "notPorted": [
       "depth fade",
-      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+      "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)",
+      "velocity over lifetime (curve, orbital or radial)"
      ]
     },
     {
@@ -30900,7 +31722,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -31016,7 +31843,12 @@
      "shape": {
       "type": 4,
       "radius": 1.25,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -31180,7 +32012,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -31302,7 +32139,12 @@
      "shape": {
       "type": 4,
       "radius": 0.6,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -31340,6 +32182,11 @@
       "Noise texture multiply",
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
+     ],
+     "vel": [
+      0.0,
+      1.0,
+      0.0
      ]
     },
     {
@@ -31541,7 +32388,12 @@
      "shape": {
       "type": 10,
       "radius": 0.7,
-      "angle": 25
+      "angle": 25,
+      "rotation": [
+       -90.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -31582,7 +32434,8 @@
      "notPorted": [
       "depth fade",
       "alpha from grayscale (alphaUsage 2; ITU-R 601 luma, Unity's weights not read)"
-     ]
+     ],
+     "shapePlane": "ground"
     },
     {
      "emitter": "SideMask4",
@@ -31935,7 +32788,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 30
+      "angle": 30,
+      "rotation": [
+       0.0,
+       180.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -32048,7 +32906,12 @@
      "shape": {
       "type": 4,
       "radius": 0.0001,
-      "angle": 0
+      "angle": 0,
+      "rotation": [
+       0.0,
+       0.0,
+       0.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -32161,7 +33024,12 @@
      "shape": {
       "type": 4,
       "radius": 0.5,
-      "angle": 27
+      "angle": 27,
+      "rotation": [
+       180.0,
+       0.0,
+       45.0
+      ]
      },
      "colorOverLife": {
       "color": [
@@ -34907,7 +35775,16 @@
    "bossBig": 5.5,
    "zone": 2.5,
    "status": 4.5,
-   "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway"
+   "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway",
+   "screenCapAlpha": 0.16,
+   "screenCapAdd": 0.45,
+   "nearZ": 4.5,
+   "screenCap": "final pass 2026-12-10 (the 'giant red shards'): no particle is drawn taller or wider than this fraction of the screen height (alpha-blended ones cover the fighters, so less; additive glows only brighten). fx.js shrinks a bigger one in the vertex shader, keeping its shape",
+   "near": "nothing is drawn between the camera and the arena: a particle whose world z is past nearZ (the walkway front edge is z 3.5) is not drawn, the same line gore.js culls its blood at"
+  },
+  "layerScale": {
+   "_about": "GAME choice per pack layer (by emitter name), final pass 2026-12-10. Piloto's Flecks_Clipped_Alpha (dark.big, fire.big) is meant to dissolve by UberFXSG erosion over its life; erosion is not ported (fx.json notPorted), so the flecks drew as solid red and black blades, and at the boss 'big' scale they were the 'giant red shards' across the screen (polish/out/final/shards_before). Drawn at 0.35 of their size they read as the small flecks they dissolve into.",
+   "Flecks_Clipped_Alpha": 0.35
   },
   "effectScale": {
    "_about": "GAME choice: Vefects Pixel Craft sprites are pixel art authored large; drawn at the Hovl/Piloto scale they cover the fighters (owner rule: effects never hide the characters), so they play smaller.",
@@ -34919,7 +35796,9 @@
    "magic": 0.5,
    "spark": 0.5,
    "dust": 0.6,
-   "phys.cast": 0.45
+   "phys.cast": 0.45,
+   "ice.hit": 1.8,
+   "ice.hit_why": "final pass 2026-12-10: Hovl 'Hit 26 blue crystal' draws its hit as crystal MESH particles, which are not ported (fx.json skipped), so what is left is a 0.15 s flash and a few sparks; its sparks and glow points play 1.8x so a Frost hit reads on the boss (the flash is already at the 2.5x size cap)"
   },
   "throttle": "GAME choice: the same burst tag plays at most once per 0.08 s (a flurry of 24 hits reads as a stream, not a white wall over the hero)"
  }

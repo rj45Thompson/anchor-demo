@@ -269,6 +269,37 @@ def layer(e, src):
          "shape": e["shape"], "colorOverLife": e["colorOverLifetime"], "sizeOverLife": curve01(e["sizeOverLifetime"]),
          "sheet": {"x": sh["tilesX"], "y": sh["tilesY"], "frame": curve01(sh["frameOverTime"]), "start": num(sh["startFrame"]), "cycles": sh["cycles"]} if sh else None,
          "notPorted": notp + ([bnote] if bnote else []) + ([r["note"]] if r.get("note") else [])}
+    sh0 = e.get("shape")
+    if sh0 and sh0.get("type") in (10, 17):   # circle / donut: they lie in the shape's local XY plane; READ which way that plane faces
+        import math
+        def qe(ax, deg):
+            h = math.radians(deg) / 2; return (math.sin(h) * (ax == 0), math.sin(h) * (ax == 1), math.sin(h) * (ax == 2), math.cos(h))
+        def qm(a, b):
+            ax, ay, az, aw = a; bx, by, bz, bw = b
+            return (aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz)
+        rx, ry, rz = sh0.get("rotation") or [0, 0, 0]
+        q = qm(tuple(e["prefabRotation"]), qm(qe(1, ry), qm(qe(0, rx), qe(2, rz))))   # Unity Euler order: Z, then X, then Y
+        x, y, z, w = q; vx, vy, vz = 0.0, 0.0, 1.0
+        tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+        n = (vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx))
+        if abs(n[1]) > .9:
+            L["shapePlane"] = "ground"
+        elif abs(n[2]) <= .9:
+            L["notPorted"].append(f"circle/donut plane tilted (normal {[round(c, 2) for c in n]}): drawn in the view plane")
+    v = e.get("velocityOverLifetime")
+    if v:   # Velocity over Lifetime: a constant per-axis velocity is drawn (added to the start velocity); curves, orbital and radial are listed
+        c = [(v[k] or {}).get("const") for k in "xyz"]
+        sm = (v.get("speedModifier") or {}).get("const", 1)
+        if all(x is not None for x in c) and not v.get("orbital") and not v.get("radial") and sm is not None:
+            if any(c):
+                vx, vy, vz = (x * sm for x in c)
+                if v["space"] == "Local":   # local to the emitter: turn it by the emitter's READ rotation in the prefab (same rotation the decals use)
+                    x, y, z, w = e["prefabRotation"]
+                    tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+                    vx, vy, vz = vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)
+                L["vel"] = [round(vx, 5), round(vy, 5), round(vz, 5)]
+        else:
+            L["notPorted"].append("velocity over lifetime (curve, orbital or radial)")
     if "UNREAD" in json.dumps(L):
         return "skip", "a field this port reads is UNREAD: " + re.search(r'"UNREAD": "[^"]*"', json.dumps(L)).group(0)
     for k in ("life", "speed", "size"):

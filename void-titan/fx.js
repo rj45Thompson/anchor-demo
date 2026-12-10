@@ -8,15 +8,19 @@ import * as THREE from 'three';
 
 const VS = `
 attribute vec3 iPos; attribute vec3 iVel; attribute vec2 iSize; attribute float iRot; attribute float iMode; attribute vec4 iCol; attribute vec4 iUv; attribute vec2 iStr;
+uniform float capK; uniform float nearZ;
 varying vec2 vUv; varying vec4 vCol;
 void main(){
  vec2 c=position.xy; vUv=iUv.xy+(c+.5)*iUv.zw; vCol=iCol;
- float s=sin(iRot),k=cos(iRot);
- if(iMode>1.5&&iMode<2.5){vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k)*iSize;gl_Position=projectionMatrix*viewMatrix*vec4(iPos+vec3(r.x,0.,r.y),1.);return;}
- vec4 mv=viewMatrix*vec4(iPos,1.);
+ // game rules (fx_map.json "scale"): nothing is drawn between the camera and the arena, and no particle is taller or wider on screen
+ // than capK x its view depth (a fraction of the screen height); a bigger one is shrunk, keeping its shape
+ if(iPos.z>nearZ){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec4 mv=viewMatrix*vec4(iPos,1.);float lim=capK*max(.05,-mv.z);
+ float s=sin(iRot),k=cos(iRot);vec2 sz=iSize;
+ if(iMode>1.5&&iMode<2.5){sz*=min(1.,lim/max(sz.x,sz.y));vec2 r=vec2(c.x*k-c.y*s,c.x*s+c.y*k)*sz;gl_Position=projectionMatrix*viewMatrix*vec4(iPos+vec3(r.x,0.,r.y),1.);return;}
  if(iMode>.5&&iMode<1.5){vec3 v=(viewMatrix*vec4(iVel,0.)).xyz;float L=length(v.xy);vec2 d=L>1e-4?v.xy/L:vec2(0.,1.);vec2 n=vec2(-d.y,d.x);
-  float len=iSize.y*iStr.x+length(iVel)*iStr.y;mv.xy+=d*(c.y*len)+n*(c.x*iSize.x);}
- else{mv.xy+=vec2(c.x*k-c.y*s,c.x*s+c.y*k)*iSize;}
+  float len=iSize.y*iStr.x+length(iVel)*iStr.y;float f=min(1.,lim/max(len,iSize.x));mv.xy+=d*(c.y*len*f)+n*(c.x*iSize.x*f);}
+ else{sz*=min(1.,lim/max(sz.x,sz.y));mv.xy+=vec2(c.x*k-c.y*s,c.x*s+c.y*k)*sz;}
  gl_Position=projectionMatrix*mv;}`;
 const FS = `
 uniform sampler2D map; varying vec2 vUv; varying vec4 vCol;
@@ -59,10 +63,10 @@ export function createFx(scene, camera, {coarse = false} = {}) {
   const A = {iPos: 3, iVel: 3, iSize: 2, iRot: 1, iMode: 1, iCol: 4, iUv: 4, iStr: 2}, at = {};
   for (const n in A) {at[n] = new THREE.InstancedBufferAttribute(new Float32Array(PER_BATCH * A[n]), A[n]);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n, at[n])}
   g.instanceCount = 0;
-  const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
+  const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}, capK: {value: 1e6}, nearZ: {value: 1e6}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
    blending: L.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide});m.toneMapped = false;
   const mesh = new THREE.Mesh(g, m);mesh.frustumCulled = false;mesh.renderOrder = L.blend === 'add' ? 3 : 2;scene.add(mesh);
-  B = {g, at, mesh, n: 0};batches.set(key, B);return B}
+  B = {g, at, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return B}
 
  // one play of an effect: its layers emit by their own bursts / rate for their own duration
  function inst(id, x, y, z, o = {}) {if (!doc) return null;const e = doc.effects[id];if (!e) throw new Error('fx: no effect ' + id);
@@ -82,13 +86,16 @@ export function createFx(scene, camera, {coarse = false} = {}) {
     const a = new THREE.Vector3(...ax).normalize(), t1 = new THREE.Vector3().crossVectors(a, Math.abs(a.y) < .9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize(), t2 = new THREE.Vector3().crossVectors(a, t1);
     const d = a.multiplyScalar(ct).addScaledVector(t1, st * Math.cos(ph)).addScaledVector(t2, st * Math.sin(ph));dx = d.x;dy = d.y;dz = d.z;
     const rr = r * Math.sqrt(Math.random());px = t1.x * rr * Math.cos(ph) + t2.x * rr * Math.sin(ph);py = t1.y * rr * Math.cos(ph) + t2.y * rr * Math.sin(ph);pz = t1.z * rr * Math.cos(ph) + t2.z * rr * Math.sin(ph)}
+   else if ((type === 10 || type === 17) && L.shapePlane === 'ground') {dy = 0;const l = Math.hypot(dx, dz) || 1;dx /= l;dz /= l;const rr = r * Math.sqrt(Math.random());px = dx * rr;pz = dz * rr}   // circle lying flat (its READ rotation, fx_build.py)
    else if (type === 10 || type === 17) {dz = 0;const l = Math.hypot(dx, dy) || 1;dx /= l;dy /= l;const rr = r * Math.sqrt(Math.random());px = dx * rr;py = dy * rr}   // circle in the view plane
    else if (type === 12) {px = (Math.random() * 2 - 1) * r;dx = 0;dy = 1;dz = 0}   // single-sided edge
    else {const rr = r * Math.cbrt(Math.random());px = dx * rr;py = dy * rr;pz = dz * rr}
    // owner rule (UC-SBF11): an effect never hides the fighters - one particle is at most 2.5x its play scale wide (a game cap, named in fx_map.json "scale")
-   const cap = I.cap, sp = rnd(L.speed) * s, life = rnd(L.life), sz = Math.min(cap, rnd(L.size) * s), sy = L.sizeY ? Math.min(cap, rnd(L.sizeY) * s) : sz, c = startColor(L.color);
+   const ls = ((doc.map.layerScale || {})[L.emitter] ?? 1);   // a named game choice per pack layer (fx_map.json "layerScale", with its reason)
+   const cap = I.cap, sp = rnd(L.speed) * s, life = rnd(L.life), sz = Math.min(cap, rnd(L.size) * s * ls), sy = L.sizeY ? Math.min(cap, rnd(L.sizeY) * s * ls) : sz, c = startColor(L.color);
    const fr = L.sheet ? L.sheet : null, nfr = fr ? fr.x * fr.y : 1;
-   parts.push({I, S, L, x: I.x + px, y: I.y + py, z: I.z + pz, ox: px, oy: py, oz: pz, vx: dx * sp, vy: dy * sp, vz: dz * sp, a: 0, life, sz, sy, rot: rnd(L.rot),
+   const w = L.vel;   // Velocity over Lifetime, a READ constant (fx_build.py), in the effect's scale like the start speed
+   parts.push({I, S, L, x: I.x + px, y: I.y + py, z: I.z + pz, ox: px, oy: py, oz: pz, vx: dx * sp + (w ? w[0] * s : 0), vy: dy * sp + (w ? w[1] * s : 0), vz: dz * sp + (w ? w[2] * s : 0), a: 0, life, sz, sy, rot: rnd(L.rot),
     c, f0: fr && fr.start ? Math.floor(rnd(fr.start) * (fr.start[1] > 1 ? 1 : nfr)) : 0, g: rnd(L.gravity) * 9.81 * s});
    S.n++;live++}}
  const col4 = [0, 0, 0, 0];
@@ -121,7 +128,10 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    if (L.sheet) {const n = L.sheet.x * L.sheet.y, cy = L.sheet.cycles || 1, fv = L.sheet.frame ? curveAt(L.sheet.frame, (u * cy) % 1) : 0;
     const fi = (Math.min(n - 1, Math.floor(Math.min(.9999, Math.max(0, fv)) * n)) + p.f0) % n, cx = fi % L.sheet.x, ry = Math.floor(fi / L.sheet.x);
     at.iUv.setXYZW(j, cx / L.sheet.x, 1 - (ry + 1) / L.sheet.y, 1 / L.sheet.x, 1 / L.sheet.y)} else at.iUv.setXYZW(j, 0, 0, 1, 1)}
-  for (const B of batches.values()) {B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;if (B.n) for (const k in B.at) {B.at[k].needsUpdate = true;B.at[k].clearUpdateRanges?.()}}}
+  const SC = doc && doc.map.scale, kk = 2 * Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1);
+  if (batches.size && (!SC || SC.screenCapAlpha == null || SC.screenCapAdd == null || SC.nearZ == null)) throw new Error('fx_map.json scale needs screenCapAlpha, screenCapAdd and nearZ');
+  for (const B of batches.values()) {const u = B.mesh.material.uniforms;u.capK.value = (B.add ? SC.screenCapAdd : SC.screenCapAlpha) * kk;u.nearZ.value = SC.nearZ;
+   B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;if (B.n) for (const k in B.at) {B.at[k].needsUpdate = true;B.at[k].clearUpdateRanges?.()}}}
 
  /* beams: the LineRenderer body of a Hovl laser - its texture scrolled along the beam at the material's own speed */
  const BVS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;

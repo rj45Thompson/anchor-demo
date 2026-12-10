@@ -2178,7 +2178,16 @@
   "bossBig": 5.5,
   "zone": 2.5,
   "status": 4.5,
-  "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway"
+  "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway",
+    "screenCapAlpha": 0.16,
+    "screenCapAdd": 0.45,
+    "nearZ": 4.5,
+    "screenCap": "final pass 2026-12-10 (the 'giant red shards'): no particle is drawn taller or wider than this fraction of the screen height (alpha-blended ones cover the fighters, so less; additive glows only brighten). fx.js shrinks a bigger one in the vertex shader, keeping its shape",
+    "near": "nothing is drawn between the camera and the arena: a particle whose world z is past nearZ (the walkway front edge is z 3.5) is not drawn, the same line gore.js culls its blood at"
+ },
+ "layerScale": {
+  "_about": "GAME choice per pack layer (by emitter name), final pass 2026-12-10. Piloto's Flecks_Clipped_Alpha (dark.big, fire.big) is meant to dissolve by UberFXSG erosion over its life; erosion is not ported (fx.json notPorted), so the flecks drew as solid red and black blades, and at the boss 'big' scale they were the 'giant red shards' across the screen (polish/out/final/shards_before). Drawn at 0.35 of their size they read as the small flecks they dissolve into.",
+  "Flecks_Clipped_Alpha": 0.35
  },
  "effectScale": {
   "_about": "GAME choice: Vefects Pixel Craft sprites are pixel art authored large; drawn at the Hovl/Piloto scale they cover the fighters (owner rule: effects never hide the characters), so they play smaller.",
@@ -2190,7 +2199,9 @@
   "magic": 0.5,
   "spark": 0.5,
   "dust": 0.6,
-  "phys.cast": 0.45
+  "phys.cast": 0.45,
+    "ice.hit": 1.8,
+    "ice.hit_why": "final pass 2026-12-10: Hovl 'Hit 26 blue crystal' draws its hit as crystal MESH particles, which are not ported (fx.json skipped), so what is left is a 0.15 s flash and a few sparks; its sparks and glow points play 1.8x so a Frost hit reads on the boss (the flash is already at the 2.5x size cap)"
  },
  "throttle": "GAME choice: the same burst tag plays at most once per 0.08 s (a flurry of 24 hits reads as a stream, not a white wall over the hero)"
 }

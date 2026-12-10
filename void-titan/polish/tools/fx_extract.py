@@ -177,7 +177,7 @@ def prefab(rel):
         r = rend.get(gid) or {}
         init = ps.get("InitialModule") or {}
         uv = ps.get("UVModule") or {}
-        colm, size, shape, emis, rot, tr = (ps.get(k) or {} for k in ("ColorModule", "SizeModule", "ShapeModule", "EmissionModule", "RotationModule", "TrailModule"))
+        colm, size, shape, emis, rot, tr, vel = (ps.get(k) or {} for k in ("ColorModule", "SizeModule", "ShapeModule", "EmissionModule", "RotationModule", "TrailModule", "VelocityModule"))
         mats = [gpath(m) for m in r.get("m_Materials") or []]
         e = {"emitter": name, "duration": ps.get("lengthInSec"), "looping": ps.get("looping"),
              "simulationSpace": {0: "Local", 1: "World", 2: "Custom"}.get(ps.get("moveWithTransform"), ps.get("moveWithTransform")),
@@ -191,7 +191,12 @@ def prefab(rel):
              "startColor": mmgrad(init.get("startColor")), "startRotation": minmax(init.get("startRotation")),
              "gravity": minmax(init.get("gravityModifier")), "maxParticles": init.get("maxNumParticles"),
              "emission": {"rate": minmax(emis.get("rateOverTime")), "bursts": [{"time": b.get("time"), "count": minmax(b.get("countCurve"))} for b in emis.get("m_Bursts") or []]} if emis.get("enabled") else None,
-             "shape": {"type": shape.get("type"), "radius": (shape.get("radius") or {}).get("value"), "angle": shape.get("angle")} if shape.get("enabled") else None,
+             "shape": {"type": shape.get("type"), "radius": (shape.get("radius") or {}).get("value"), "angle": shape.get("angle"),
+                       "rotation": [float((shape.get("m_Rotation") or {}).get(k, 0)) for k in "xyz"]} if shape.get("enabled") else None,
+             # Velocity over Lifetime (final pass 2026-12-10): read, so a layer that only moves by it (Piloto's flecks drift up) is not drawn frozen
+             "velocityOverLifetime": {"x": minmax(vel.get("x")), "y": minmax(vel.get("y")), "z": minmax(vel.get("z")), "space": {0: "Local", 1: "World"}.get(vel.get("inWorldSpace"), vel.get("inWorldSpace")),
+                                      "orbital": any((minmax(vel.get(k)) or {}).get("const") for k in ("orbitalX", "orbitalY", "orbitalZ")),
+                                      "radial": (minmax(vel.get("radial")) or {}).get("const"), "speedModifier": minmax(vel.get("speedModifier"))} if vel.get("enabled") else None,
              "colorOverLifetime": gradient((colm.get("gradient") or {}).get("maxGradient")) if colm.get("enabled") else None,
              "sizeOverLifetime": minmax(size.get("curve")) if size.get("enabled") else None,
              "rotationOverLifetime": minmax(rot.get("curve")) if rot.get("enabled") else None,
