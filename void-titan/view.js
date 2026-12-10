@@ -232,11 +232,27 @@ export function createView(canvas){
  // the pack stores one placeholder skin (#1f1f1f) for every character; each hero gets its own tone (the goblin keeps its green)
  const SKIN={Storm:'#c68642',Blade:'#e0ac69',Frost:'#ffdbac',Ember:'#8d5524',Aegis:'#f1c27d',Lumen:'#5c3a1e',Volt:'#e0ac69',Titan:'#a0663a',Shade:'#f5d0b5',Hawk:'#ffe0bd',Echo:'#7a4a2a',Rivet:'#d29c6b',Zen:'#e8b98f',Tempo:'#f1c27d',Star:'#c68642',Kage:'#ffdbac',Valor:'#8d5524',Brew:'#e0ac69',Rage:'#f3c9a0'};
  function skinTone(m,r){m.traverse(n=>{if(n.isMesh&&n.material.name==='Skin'&&SKIN[r.n]){n.material=n.material.clone();n.material.color.set(SKIN[r.n])}})}
- const heroFile=ch=>'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb';
- function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>loader.load(heroFile(ch),g=>{const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);res(g)},undefined,
+ /* UC-SBF10: HeroArt says, per model, which file to load, which of its bones play each part of the body (for the ragdoll and
+    the hands), which clip plays each action, and whether the model already holds its own weapon. Quaternius heroes share QUAT;
+    a Meshy hero (Mixamo skeleton from Meshy's rig) gets its own entry. */
+ const QUAT_BONES=Object.fromEntries(['Hips','Abdomen','Torso','Neck','Head','Shoulder.L','UpperArm.L','LowerArm.L','Fist.L','Shoulder.R','UpperArm.R','LowerArm.R','Fist.R','UpperLeg.L','LowerLeg.L','Foot.L','UpperLeg.R','LowerLeg.R','Foot.R'].map(n=>[n,n]));
+ const MIXAMO_BONES={Hips:'mixamorig:Hips',Abdomen:'mixamorig:Spine',Torso:'mixamorig:Spine2',Neck:'mixamorig:Neck',Head:'mixamorig:Head',
+  'Shoulder.L':'mixamorig:LeftShoulder','UpperArm.L':'mixamorig:LeftArm','LowerArm.L':'mixamorig:LeftForeArm','Fist.L':'mixamorig:LeftHand',
+  'Shoulder.R':'mixamorig:RightShoulder','UpperArm.R':'mixamorig:RightArm','LowerArm.R':'mixamorig:RightForeArm','Fist.R':'mixamorig:RightHand',
+  'UpperLeg.L':'mixamorig:LeftUpLeg','LowerLeg.L':'mixamorig:LeftLeg','Foot.L':'mixamorig:LeftFoot','UpperLeg.R':'mixamorig:RightUpLeg','LowerLeg.R':'mixamorig:RightLeg','Foot.R':'mixamorig:RightFoot'};
+ const QUAT_CLIPS={idle:'Idle',run:'Run',jump:'Jump',slash:'SwordSlash',punch:'Punch',shoot:'Shoot_OneHanded',cast:'Victory',hit:'RecieveHit',roll:'Roll',super:'Victory'};
+ const HERO_ART={
+  // Blade: "Fantasy Warrior Knight" by chris.velevski on Meshy (CC0), remeshed to 30k triangles and rigged + animated in Meshy, 2026-12-09
+  Blade:{file:'heroes/blade.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
+ const artOf=ch=>HERO_ART[ROSTER[ch].n]||{file:'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb',bones:QUAT_BONES,clips:QUAT_CLIPS};
+ const heroFile=ch=>artOf(ch).file;
+ function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>loader.load(heroFile(ch),g=>{if(artOf(ch).stripRoot)stripRootMotion(g,artOf(ch).bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);res(g)},undefined,
   e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)})))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
- function boneOf(m,n){const b=m.getObjectByName(n)||m.getObjectByName(n.replace('.',''));if(!b)throw new Error('hero model has no bone '+n);return b}
+ function stripRootMotion(g,hips){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.position';
+  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}
+ function boneOf(m,n){const b=m.getObjectByName(n)||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n));if(!b)throw new Error('hero model has no bone '+n);return b}
  function hold(bone,obj,rx,rz){const g=new THREE.Group();bone.add(g);const ws=bone.getWorldScale(new THREE.Vector3());g.scale.setScalar(1/ws.x);g.rotation.set(rx,0,rz);g.add(obj);return g}
  const WLEN={blade:1.25,swordshield:1.25,hammer:1.15,axe:1.05,scythe:1.6,staff:1.3,daggers:.6,gun:.8,bow:.6,lyre:.6,flask:.3};
 
@@ -264,13 +280,14 @@ export function createView(canvas){
  function dressHero(o,src,r){const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);const mats=[];
   m.traverse(n=>{if(n.isMesh){n.material=n.material.clone();mats.push(n.material);n.frustumCulled=false;n.castShadow=true}});
   o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
-  o.bones={};for(const n of RAG_BONES)o.bones[n]=boneOf(m,n);
+  o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES)o.bones[n]=boneOf(m,o.art.bones[n]);
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
-  if(r.w!=='fists'&&r.w!=='shield'){const w=weapon(r.w,wmat);w.traverse(n=>{if(n.isMesh)n.castShadow=true});tipHolder=hold(fr,w,Math.PI/2,0)}
-  if(r.w==='daggers')hold(fl,weapon('daggers',wmat),Math.PI/2,0);
-  if(r.w==='shield'||r.w==='swordshield'){const sh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),wmat);sh.castShadow=true;hold(fl,sh,0,Math.PI/2)}
-  o.tip=new THREE.Object3D();o.tip.position.set(0,tipHolder===fr?0:(WLEN[r.w]||.8),0);tipHolder.add(o.tip);o.tipBase=fr;
+  if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
+  else if(r.w!=='fists'&&r.w!=='shield'){const w=weapon(r.w,wmat);w.traverse(n=>{if(n.isMesh)n.castShadow=true});tipHolder=hold(fr,w,Math.PI/2,0)}
+  if(!o.art.ownWeapon&&r.w==='daggers')hold(fl,weapon('daggers',wmat),Math.PI/2,0);
+  if(!o.art.ownWeapon&&(r.w==='shield'||r.w==='swordshield')){const sh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),wmat);sh.castShadow=true;hold(fl,sh,0,Math.PI/2)}
+  o.tip=new THREE.Object3D();o.tip.position.set(0,tipHolder===fr?(o.art.ownWeapon?.9/fr.getWorldScale(new THREE.Vector3()).x:0):(WLEN[r.w]||.8),0);tipHolder.add(o.tip);o.tipBase=fr;
   o.ready=true}
  function modelRagdoll(o,h){const P={};for(const n of RAG_BONES)P[n]=o.bones[n].getWorldPosition(new THREE.Vector3());
   const rd=new Ragdoll(P,RAG_LINKS);rd.aim=RAG_AIM.map(([b,c])=>({b:o.bones[b],c,bn:b,d0:P[c].clone().sub(P[b]).normalize(),q0:o.bones[b].getWorldQuaternion(new THREE.Quaternion())}));
@@ -360,20 +377,21 @@ export function createView(canvas){
   return o}
  function dropHero(id){const o=heroes.get(id);if(!o)return;for(const m of [o.g,o.glow,o.shadow,o.bubble,o.rr,o.trail.m])scene.remove(m);if(o.mixer)o.mixer.stopAllAction();o.tag.remove();heroes.delete(id)}
  // which clip a model hero plays: [clip, play once, speed]; speed 0 fits the clip to the action's length
- function clipFor(h,r){const melee=ARMED.has(r.w)?'SwordSlash':'Punch';
-  if(h.hurtT>0)return['RecieveHit',1,1.5];
-  if(h.sup){const st=h.sup.st;if(st==='cuts'||st==='flurry')return[melee,0,2.6];if(st==='leap')return['Jump',1,1];return['Victory',0,1]}
-  const a=h.act;if(a){if(a.k==='atk'||a.k==='wave')return[melee,1,0];if(a.k==='dash')return['Roll',1,0];if(a.k==='shoot')return['Shoot_OneHanded',1,0];if(a.k==='cast')return['Victory',1,0]}
-  if(!h.ground)return['Jump',1,1];
-  if(Math.abs(h.vx)>1)return['Run',0,1];
-  return['Idle',0,1]}
- function animate(o,h,r,dt){const [name,once,sp]=clipFor(h,r),a=h.act;
+ // which action a model hero plays: [action, play once, speed]; speed 0 fits the clip to the action's length. HeroArt maps the action to a clip
+ function clipFor(h,r){const melee=ARMED.has(r.w)?'slash':'punch';
+  if(h.hurtT>0)return['hit',1,1.5];
+  if(h.sup){const st=h.sup.st;if(st==='cuts'||st==='flurry')return[melee,0,2.6];if(st==='leap')return['jump',1,1];return['super',0,1]}
+  const a=h.act;if(a){if(a.k==='atk'||a.k==='wave')return[melee,1,0];if(a.k==='dash')return['roll',1,0];if(a.k==='shoot')return['shoot',1,0];if(a.k==='cast')return['cast',1,0]}
+  if(!h.ground)return['jump',1,1];
+  if(Math.abs(h.vx)>1)return['run',0,1];
+  return['idle',0,1]}
+ function animate(o,h,r,dt){const [act,once,sp]=clipFor(h,r),a=h.act,name=o.art.clips[act];if(!name)throw new Error(r.n+' has no clip for '+act);
   const key=name+'|'+(once?o.n:0)+'|'+(h.jumps||0);
   if(key!==o.key){const next=o.acts[name];if(!next)throw new Error('hero model has no clip '+name);
    const fade=once?.08:.18;next.reset();next.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);next.clampWhenFinished=true;
    next.timeScale=sp||Math.max(1,Math.min(5,next.getClip().duration/((a?a.dur:.3)*1.6)));
    next.setEffectiveWeight(1).fadeIn(fade).play();if(o.cur&&o.cur!==next)o.cur.fadeOut(fade);o.cur=next;o.key=key}
-  if(name==='Run')o.cur.timeScale=Math.max(.6,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground
+  if(act==='run')o.cur.timeScale=Math.max(.6,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
@@ -433,7 +451,7 @@ export function createView(canvas){
   if(r.stick)return portraits[ch]=Promise.resolve().then(()=>{const R=portraitRig(),k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0},P=stickPose(h,{t:.3,ph:0});
    const pts=stickPoints(P,0,0,0,1,0);drawStick(k,pts,1,P.wp);k.g.rotation.y=-.5;R.s.add(k.g);R.r.render(R.s,R.c);const url=R.r.domElement.toDataURL('image/png');R.s.remove(k.g);return url});
   return portraits[ch]=loadHero(ch).then(src=>{const R=portraitRig();
-  const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);m.rotation.y=.45;const mx=new THREE.AnimationMixer(m),idle=src.animations.find(c=>c.name==='Idle');if(!idle)throw new Error('no Idle clip in '+heroFile(ch));
+  const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);m.rotation.y=.45;const mx=new THREE.AnimationMixer(m),idle=src.animations.find(c=>c.name===artOf(ch).clips.idle);if(!idle)throw new Error('no Idle clip in '+heroFile(ch));
   mx.clipAction(idle).play();mx.update(.4);R.s.add(m);R.r.render(R.s,R.c);const url=R.r.domElement.toDataURL('image/png');R.s.remove(m);return url})}
 
 

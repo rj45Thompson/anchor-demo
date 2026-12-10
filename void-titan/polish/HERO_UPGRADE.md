@@ -25,3 +25,15 @@ Actor: a player on hero select and in a fight. Goal: every hero looks as crafted
 
 ## Faster route, needs RJ
 The Meshy tools in this app (meshy_text_to_3d, meshy_rig, meshy_animate, meshy_download_model) would make this reliable and unattended, but they need a `MESHY_API_KEY`. Creating a key is RJ's to do; if one appears in the environment, prefer it over the browser.
+
+## PROVEN RECIPE (2026-12-09, Blade) - do exactly this
+1. meshy.ai/discover -> community search (magnifier) e.g. "fantasy knight hero"; open a post; it must say **CC0** next to the model name. Prefer a character standing roughly in A/T pose, whole body visible.
+2. In the post's bottom toolbar click **Rig**. Meshy copies it into the workspace. If it says the polycount is over 300K, the Remesh panel opens: Fixed, **30K**, Triangle -> Confirm (0 credits). Select the new 30,000-face result in the right column.
+3. Left sidebar **Animate** -> **Rig** button -> Humanoid -> Confirm (the page freezes ~20 s while it rigs; screenshots time out, just wait).
+4. Search motions and add them. In the page, a helper adds by exact name (hover-only "+ Add" button):
+   `window.__addMotion=async(name)=>{const el=[...document.querySelectorAll('div,span,p')].find(e=>e.childElementCount===0&&e.textContent.trim()===name);let card=el;for(let i=0;i<6&&card;i++){if(card.querySelector&&card.querySelector('img,canvas,video'))break;card=card.parentElement}card.scrollIntoView({block:'center'});for(const t of ['pointerover','pointerenter','mouseover','mouseenter','mousemove'])card.dispatchEvent(new MouseEvent(t,{bubbles:true}));await new Promise(r=>setTimeout(r,400));const b=[...card.querySelectorAll('button,div,span')].find(x=>/^\+?\s*Add$/.test(x.textContent.trim()));b.click();return 'added '+name}`
+   Type the search in the box at the top of the motion panel and press Enter first. Useful names: Combat Idle, Idle, Right-hand Sword Slash, Sword Judgment, Sword Shout, Hit Reaction, Regular Jump, Jump Attack; for casters search "spell"/"cast", for archers "bow"/"archery", for brawlers "punch"/"kick". Running and Walking come with the rig.
+5. Download button (green, bottom centre): Format glb, Skeleton template **Mixamo**, Animation **All Added**, Single file on -> Download. File lands in C:/Users/r_jay/Downloads as Meshy_AI_<name>_<date>_animate.glb.
+6. `npx -y @gltf-transform/cli@4 optimize raw.glb heroes/<name>.meshy.glb --compress meshopt --texture-compress webp --texture-size 1024` (~1.2 MB).
+7. Add a HERO_ART entry in view.js (bones: MIXAMO_BONES, ownWeapon: true if the model holds one, stripRoot: true, clips: map idle/run/jump/slash/punch/shoot/cast/hit/roll/super to the clip names `npx @gltf-transform/cli inspect` prints).
+8. `py void-titan/polish/tools/shot_hero.py <Name> polish/out/<name>/new` and Read portrait, f1-f5 and down; then check.py run.

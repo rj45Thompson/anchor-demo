@@ -4,7 +4,7 @@
   {
    "id": "hero-pilot",
    "pri": 100,
-   "status": "open",
+   "status": "done",
    "kind": "hero",
    "title": "Pilot the hero upgrade on Blade: a Meshy-generated hero in the bosses' painted style, rigged and animated in Meshy",
    "why": "RJ 12-09: the heroes don't match the bosses. Prove the recipe on one hero before repeating it.",
@@ -13,12 +13,11 @@
   {
    "id": "hero-upgrade",
    "pri": 90,
-   "status": "blocked",
+   "status": "open",
    "kind": "hero",
    "title": "Upgrade the remaining heroes one per tick with the proven recipe (order: Storm, Frost, Ember, Aegis, Lumen, Volt, Titan, Shade, Hawk, Rivet, Zen, Thorn, Brew, then the locked six)",
    "why": "UC-SBF10",
-   "how": "Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md.",
-   "blocked_by": "hero-pilot"
+   "how": "Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md."
   },
   {
    "id": "stick-look",
