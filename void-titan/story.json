@@ -29,7 +29,7 @@
     },
     "Lumen": {
       "tagline": "Staff of embers, bedside manner of gold",
-      "backstory": "Lumen is a luminarch, which is a priest with a better lighting budget. Her glowing staff has stitched more heroes back together than anyone could count, usually while they were holding their own entrails. She keeps a tally of how many people owe her their lives and sends no invoice.",
+      "backstory": "Lumen is a luminarch, which is a priest with a better lighting budget. His glowing staff has stitched more heroes back together than anyone could count, usually while they were holding their own entrails. He keeps a tally of how many people owe him their lives and sends no invoice.",
       "teamHook": "Every shot heals the weakest ally, and Revive Pulse is the reason Rage is allowed to keep making bad decisions."
     },
     "Volt": {
@@ -60,8 +60,8 @@
     },
     "Rivet": {
       "tagline": "Steam engineer, enormous gun, no ceiling",
-      "backstory": "Rivet is a steampunk engineer who solves every problem with either a spanner or a larger gun, and the spanner is in the shop. Her steam rifle weighs more than she does and has its own name. Her workshop has burned down four times, which she describes as testing.",
-      "teamHook": "Turret keeps shooting while she dodges, and Orbital Strike is the biggest single hit in the game, so everyone buys her time."
+      "backstory": "Rivet is a steampunk engineer who solves every problem with either a spanner or a larger gun, and the spanner is in the shop. His steam rifle weighs more than he does and has its own name. His workshop has burned down four times, which he describes as testing.",
+      "teamHook": "Turret keeps shooting while he dodges, and Orbital Strike is the biggest single hit in the game, so everyone buys him time."
     },
     "Zen": {
       "tagline": "Shaolin monk, inner peace, outer flurry",
@@ -70,7 +70,7 @@
     },
     "Thorn": {
       "tagline": "Forest druid, smells of moss, roots for you",
-      "backstory": "Thorn is a forest druid who talks to trees and is slightly alarmed by how often they answer. She keeps a small garden growing from the pockets of her cloak, which is fine until it flowers. Her Ancient Treant is a giant tree she summons, and it hates being summoned.",
+      "backstory": "Thorn is a forest druid who talks to trees and is slightly alarmed by how often they answer. He keeps a small garden growing from the pockets of his cloak, which is fine until it flowers. His Ancient Treant is a giant tree she summons, and it hates being summoned.",
       "teamHook": "Vine Root slows every boss attack, and Regrowth keeps the whole team ticking up while everyone else is dodging."
     },
     "Tempo": {
@@ -99,13 +99,13 @@
     },
     "Brew": {
       "tagline": "Alchemist, emerald goggles, questionable flasks",
-      "backstory": "Brew is an alchemist whose lab was shut down by three separate governments and one very upset swamp. She hurls flasks of acid that eat through armour and occasionally her own sleeves. She has never once said what is in the green one.",
+      "backstory": "Brew is an alchemist whose lab was shut down by three separate governments and one very upset swamp. He hurls flasks of acid that eat through armour and occasionally his own sleeves. He has never once said what is in the green one.",
       "teamHook": "Each corrode stack makes the boss take 5% more from everyone, so Brew is the person Volt and Rivet buy a drink for."
     },
     "Rage": {
       "tagline": "Bald viking, one axe, zero patience",
       "backstory": "Rage is a bald viking berserker whose therapist retired after the first session. He has an axe, a beard in a shape that frightens children and a very short fuse. Every battle ends with him covered in somebody else's blood, usually the boss's, sometimes not.",
-      "teamHook": "Blood Rush trades his HP for damage, so he and Lumen are a deal: she keeps him alive, he keeps hitting.",
+      "teamHook": "Blood Rush trades his HP for damage, so he and Lumen are a deal: Lumen keeps him alive, he keeps hitting.",
       "unlockLine": "Rage joins once the Void Colossus falls. He is angry that it took you this long."
     },
     "Doodle": {
@@ -201,7 +201,7 @@
     "Storm's Sky Bolt cancels a charging laser. The boss gets very rude about it.",
     "Brew's corrode stacks make the boss take more from everyone. Stack, then burst.",
     "Titan's Earth Wall blocks shockwaves and lasers for everyone behind it.",
-    "Lumen's Revive Pulse brings back everyone near her. Dying is not a strategy.",
+    "Lumen's Revive Pulse brings back everyone near him. Dying is not a strategy.",
     "Tempo's Time Stop freezes the boss and its lasers mid-air. Use it on the big one.",
     "Star's Gravity Lift floats the team over shockwaves. Jump is for the unprepared.",
     "Zen's Chi Transfer revives a downed ally. Pick them up before the next sweep.",
