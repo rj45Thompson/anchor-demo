@@ -260,6 +260,9 @@ export function createView(canvas){
   // Hawk: "Elves Archer" by Nilux on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Hawk:{file:'heroes/hawk.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Idle',run:'Running',jump:'Regular_Jump',slash:'Archery_Shot',punch:'Archery_Shot',shoot:'Archery_Shot',cast:'Archery_Aim_with_Lateral_Scan',hit:'Hit_Reaction_with_Bow',roll:'Running',super:'Archery_Shot_2'}},
+  // Shade: "Hooded Merchant in Purple Robe" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09; holds the game's scythe
+  Shade:{file:'heroes/shade.meshy.glb',bones:MIXAMO_BONES,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Charged_Spell_Cast',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Running',super:'mage_soell_cast_3'}},
   // Valor: "Paladin Male" by hollowthicket227 on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Valor:{file:'heroes/valor.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
