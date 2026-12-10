@@ -204,28 +204,76 @@ export function createSelect3d({ view, sfx, usable }) {
   }
 
   /* ======================= frame ======================= */
-  function aspectShift() { return Math.min(0.2, 0.06 + 0.1 * Math.max(0, Math.min(1, (innerWidth / innerHeight - 1.2) / 1.0))); }
+  // STACK layout (index.html, @media (max-aspect-ratio:5/4)): the info card sits under the carousel, so the 3D picture is framed in the
+  // band between the title and the card. stackArea() reads that band from the DOM; the arrows take its centre line (--s3cy).
+  const STACK_ASPECT = 1.25;
+  const STACK_DIR = new T.Vector3(0, 1.35, 9.1).normalize();     // the hero camera's view direction (eye minus look), unchanged from the wide layout
+  const stackDist = (h, ppu, fov) => (h / ppu) / (2 * Math.tan(fov * Math.PI / 360));
+  function stackArea(w, h) {
+    const side = $(mode === 'hero' ? '#hside' : '#bsel'), ttl = $(mode === 'hero' ? '#selTitle' : '#bsTitle');
+    const top = ttl ? ttl.getBoundingClientRect().bottom + 4 : 40, bot = side.getBoundingClientRect().top - 8;
+    const a = { top, bot: Math.max(top + 120, bot) }; a.h = a.bot - a.top; a.cy = (a.top + a.bot) / 2;
+    const box = $(mode === 'hero' ? '#select' : '#bosssel'), v = Math.round(a.cy) + 'px';
+    if (box.style.getPropertyValue('--s3cy') !== v) box.style.setProperty('--s3cy', v);
+    return a;
+  }
+  function clearArrowLine() { for (const id of ['#select', '#bosssel']) { const b = $(id); if (b.style.getPropertyValue('--s3cy')) b.style.removeProperty('--s3cy'); } }
+  let fitAt = -9, fitBox = { w: 26, h: 16, cy: 7 };
+  function bossFit() {            // the boss's world box, re-measured twice a second while it stands still at the centre (the model streams in after the stage)
+    if (V.bossId && V.bossId === shown && bState === 'in' && Math.abs(bx) < 0.05 && t - fitAt > 0.5) {
+      fitAt = t; const b = new T.Box3().setFromObject(V.boss.pivot);
+      if (isFinite(b.min.y) && b.max.y > 1) { const lo = Math.max(b.min.y, 0) - 0.8; fitBox = { w: b.max.x - b.min.x, h: b.max.y - lo, cy: (b.max.y + lo) / 2 }; }   // only what stands above the floor shows
+    }
+    return fitBox;
+  }
+  // how far the picture moves left to make room for the side panel. From 1.9:1 up it is the original tuned number (the wide look); below that
+  // it blends toward whatever puts the scene's centre in the middle of the space the panel leaves (a 4:3 window used to leave the hero under the panel).
+  function aspectShift() {
+    const w = innerWidth, asp = w / innerHeight, orig = Math.min(0.2, 0.06 + 0.1 * Math.max(0, Math.min(1, (asp - 1.2) / 1.0)));
+    const side = $(mode === 'hero' ? '#hside' : '#bsel'), t = Math.max(0, Math.min(1, (asp - 1.7) / 0.2));
+    if (t >= 1 || !side) return orig;
+    return Math.max(0, 0.5 - side.offsetLeft / (2 * w)) * (1 - t) + orig * t;
+  }
   function frame(dt) {
     dt = Math.min(dt, 0.1); t += dt; entered = Math.min(1, entered + dt * 1.6); kick *= Math.exp(-dt * 3.2);
     pollPad(dt);
     const w = innerWidth, h = innerHeight, asp = w / h, narrow = Math.max(0, Math.min(1, (1.7 - asp) / 0.9));
     cam.aspect = asp;
-    cam.setViewOffset(w, h, w * aspectShift(), 0, w, h);
+    const stack = asp <= STACK_ASPECT, area = stack ? stackArea(w, h) : null;
+    if (stack) cam.setViewOffset(w, h, 0, h / 2 - area.cy, w, h); else { cam.setViewOffset(w, h, w * aspectShift(), 0, w, h); clearArrowLine(); }
     const intro = 1 - (1 - entered) ** 3;       // the camera swoops in from further back and higher on entering
     if (mode === 'hero') {
       V.setStage('void'); V.setBoss('colossus');
-      V.bossRoot.position.set(0, 0, BOSS_Z); V.boss.pivot.visible = !!V.bossId; V.boss.pivot.position.y = REST + Math.sin(t * 1.3) * 0.25; V.boss.pivot.rotation.set(0, Math.sin(t * 0.3) * 0.2, 0);
-      for (const m of V.boss.mats) { m.emissiveIntensity = 0.25; m.color.setScalar(0.3); }
+      V.bossRoot.position.set(0, 0, BOSS_Z - (stack ? 26 : 0)); V.boss.pivot.visible = !!V.bossId; V.boss.pivot.position.y = REST + Math.sin(t * 1.3) * 0.25; V.boss.pivot.rotation.set(0, Math.sin(t * 0.3) * 0.2, 0);
+      for (const m of V.boss.mats) { m.emissiveIntensity = stack ? 0.04 : 0.25; m.color.setScalar(stack ? 0.07 : 0.3); }   // tall window: the backdrop sits further back and darker, the heroes read first
       placeHeroes(dt);
       const p = slots[hSel].holder.position;
-      cam.fov = 37 + narrow * 8;
-      eyeT.set(p.x * 0.35 + Math.sin(t * 0.35) * 0.25, 3.1 + narrow * 0.5 + (1 - intro) * 2.2, HR.Z0 + 8.6 + narrow * 3.2 - kick * 0.9 + (1 - intro) * 5);
-      lookT.set(p.x * 0.5, 1.75, HR.Z0 - 0.5);
+      if (stack) {
+        // tall window: the chosen hero (pedestal + figure, 3.5 world units) fills 80% of the space above the card, and no more than 60% of the width for a figure with a 3.6 unit reach (arms, staffs, flames)
+        cam.fov = 34;
+        const ppu = Math.min(0.8 * area.h / 3.5, 0.6 * w / 3.6), d = stackDist(h, ppu, cam.fov) * (1 + (1 - intro) * 0.5);
+        lookT.set(p.x * 0.5, 1.75, HR.Z0 - 0.5);
+        eyeT.copy(STACK_DIR).multiplyScalar(d).add(lookT);
+        eyeT.x += Math.sin(t * 0.35) * 0.25 - p.x * 0.15; eyeT.z -= kick * 0.9;
+      } else {
+        cam.fov = 37 + narrow * 8;
+        eyeT.set(p.x * 0.35 + Math.sin(t * 0.35) * 0.25, 3.1 + narrow * 0.5 + (1 - intro) * 2.2, HR.Z0 + 8.6 + narrow * 3.2 - kick * 0.9 + (1 - intro) * 5);
+        lookT.set(p.x * 0.5, 1.75, HR.Z0 - 0.5);
+      }
     } else {
       placeBoss(dt);
-      cam.fov = 48 + narrow * 6;
-      eyeT.set(Math.sin(t * 0.3) * 0.7, 3.2 + (1 - intro) * 2.5, 14 + narrow * 4 - kick * 1.4 + (1 - intro) * 7);
-      lookT.set(0, 7.5, BOSS_Z);
+      if (stack) {
+        // tall window: the part of the boss that stands above the floor (see bossFit) fills 84% of the space above the card, or the whole width
+        const fit = bossFit();
+        cam.fov = 40;
+        const ppu = Math.min(0.84 * area.h / fit.h, 1.0 * w / fit.w), d = stackDist(h, ppu, cam.fov) * (1 + (1 - intro) * 0.4);
+        lookT.set(0, fit.cy, BOSS_Z);
+        eyeT.set(Math.sin(t * 0.3) * 0.7, fit.cy + 4.5 + (1 - intro) * 2.5, BOSS_Z + d - kick * 1.4);   // a little above the middle: the floor under the boss stays in frame
+      } else {
+        cam.fov = 48 + narrow * 6;
+        eyeT.set(Math.sin(t * 0.3) * 0.7, 3.2 + (1 - intro) * 2.5, 14 + narrow * 4 - kick * 1.4 + (1 - intro) * 7);
+        lookT.set(0, 7.5, BOSS_Z);
+      }
     }
     const f = ease(dt, 5.5);                    // the spring-arm lag (houseofcars/camera_rig.js)
     if (!px.init) { eye.copy(eyeT); look.copy(lookT); px.init = true; }
@@ -297,6 +345,33 @@ export function createSelect3d({ view, sfx, usable }) {
   $('#hPrev').onclick = () => heroGo(hSel - 1); $('#hNext').onclick = () => heroGo(hSel + 1);
   $('#bPrev').onclick = () => bossGo(bSel - 1); $('#bNext').onclick = () => bossGo(bSel + 1);
   buildDots();
+
+  /* ======================= probe (polish/tools/select_layout.py measures the layout through this) ======================= */
+  const corner = new T.Vector3();
+  function screenRect(obj, aboveFloor) {       // the object's bounding box (only what stands above the floor, if asked) projected to CSS pixels
+    obj.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(obj, true), r = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+    if (aboveFloor) b.min.y = Math.max(b.min.y, 0);
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam);
+      const x = (corner.x * 0.5 + 0.5) * innerWidth, y = (0.5 - corner.y * 0.5) * innerHeight;
+      r.l = Math.min(r.l, x); r.r = Math.max(r.r, x); r.t = Math.min(r.t, y); r.b = Math.max(r.b, y);
+    }
+    return r;
+  }
+  function probe() {
+    if (mode === 'hero') {
+      const sel = screenRect(slots[hSel].holder), ring = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 }, heroes = [];
+      for (const s of slots) {
+        if (!s.holder.visible || Math.abs(shortest(s.ch - hAt, slots.length)) > 1.5) continue;
+        const q = screenRect(s.holder); heroes.push(q); ring.l = Math.min(ring.l, q.l); ring.t = Math.min(ring.t, q.t); ring.r = Math.max(ring.r, q.r); ring.b = Math.max(ring.b, q.b);
+      }
+      return { mode, subject: sel, base: screenRect(slots[hSel].holder.children[0]), carousel: ring, heroes, settled: Math.abs(hAt - hTo) < 0.01 && kick < 0.02 && entered >= 1 && !!slots[hSel].hero };
+    }
+    const q = screenRect(V.boss.pivot, true);
+    return { mode, subject: q, carousel: q, settled: Math.abs(bx) < 0.05 && bState === 'in' && kick < 0.02 && entered >= 1 };
+  }
+  window.__sbfSelect3d = { probe, goHero(i) { heroGo(i, true); hAt = hTo; buildDots(); heroText(); } };   // goHero: a fixed hero for the layout shots
 
   /* ======================= public ======================= */
   function setMode(m) {
