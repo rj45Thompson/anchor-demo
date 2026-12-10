@@ -727,9 +727,14 @@ export function createView(canvas){
  /* frame */
  const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,voidClip,ROSTER});
  const proj=createProjector({scene,deck,W,D_FRONT,D_BACK,coarse,reduce});globalThis.__sbfProjector=proj;
- const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
+ // the title flight's hero crew (cinema.js beat 'crew'): showcase heroes made once when the flight asks, prewarmed, dropped when it ends
+ let crew=null;
+ function loadCrew(ids){return Promise.all(ids.map(ch=>showcaseHero(ch))).then(list=>{crew=list.map((h,k)=>{const holder=new THREE.Group();holder.add(h.group);holder.visible=false;scene.add(holder);return {ch:ids[k],h,holder}});
+  return prewarm(crew.map(m=>m.holder),false)})}
+ function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
+ const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(crew)dropCrew();if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
@@ -775,9 +780,12 @@ export function createView(canvas){
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
- function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');setBoss(fl?fl.boss:'colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?0:.3;m.color.setScalar(fl?fl.sil:1)}
+ function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');
+  const showB=!fl||!!fl.boss;if(!fl||fl.boss)setBoss(fl?fl.boss:'colossus');boss.pivot.visible=showB;bossRoot.position.z=BOSS_Z;
+  if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
+  if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
-  cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);fx.update(dt);composer.render()}
+  cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);fx.update(dt);gatedRender()}
  /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
  function showcaseHero(ch){const r=ROSTER[ch];
@@ -786,7 +794,7 @@ export function createView(canvas){
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
-  setHook(f){hook=f;if(!f)return;atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
+  setHook(f){hook=f;if(!f)return;dropCrew();atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
+ return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}

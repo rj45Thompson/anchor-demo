@@ -13,7 +13,14 @@ import {BOSSES,bossDef,REST} from './sim.js';
 import {sfx} from './sfx.js';
 
 const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
-const SEG=2.6,FLIGHT=SEG*6,SLAM=1.2;     // the title flight: 2.6 s per stage, six stages, then the logo (about 17 s in all, under the 20 s limit)
+// the title flight (UC-SBF16 step 1), a short story told in five beats with story.json titleIntro as its captions, then the logo (under the 20 s limit):
+//  void  0.0-3.4   the empty walkway over the Void, the camera sinks toward it          "Long ago, the Void started growing bosses."
+//  bosses 3.4-9.4  five bosses rise one after another on their own stages, name shown  "The way a damp basement grows mould." / "So every few years..."
+//  crew  9.4-14.0  four heroes drop onto the walkway and face the camera                 "This is the fourth time. Nobody remembers the first three."
+//  last  14.0-18.6 the Colossus rises behind them; the camera is behind the heroes        "And the last boss is owed an entire universe."
+const B_VOID=3.4,B_MONT=9.4,B_CREW=14.0,FLIGHT=18.6,MONT=['champion','knight','seraph','sovereign','vharaxis'],MSEG=(B_MONT-B_VOID)/MONT.length;
+const CAPS=[[.4,3.2],[3.7,6.4],[6.6,9.3],[10.2,13.8],[14.6,18.4]];   // when each titleIntro line shows, seconds
+const CREW=[0,1,2,4],CREW_X=[-4.5,-1.5,1.5,4.5],CREW_Z=.4;           // Storm, Blade, Frost, Aegis: open from the start
 const CAP_AT=.9,CAP_LEN=2.0,CARD_AT=.95,CARD_LEN=3.2;  // a boss intro: the name card, then each of three lines about 2 s
 // the card waits for the projector disc (projector.js) to finish its 1.0 s descent through the top of the frame, and leaves before it rises at 3.3 s
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -99,28 +106,46 @@ export function createCinema(c){
  const state={fit:1,get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
 
  /* ---------------- title intro (UC-SBF16 step 1) ---------------- */
- const ids=BOSSES.map(d=>d.id);
- let fl=null,ready=false;
- if(!store(SEEN_TITLE)&&!reduce&&!new URLSearchParams(location.search).get('room')){
-  fl={on:true,t:0,slammed:false};document.body.classList.add('cin-fly');
-  Promise.all(ids.map(id=>loadBoss(id))).then(()=>{ready=true}).catch(e=>{console.error('cinema: a boss model failed to load, the title flight is off',e);end(false)})}
+ let fl=null,ready=false,crewReady=false,crewAsked=false;
+ function startFlight(){fl={on:true,t:0,slammed:false};document.body.classList.add('cin-fly');root.classList.add('fly');el.hint.textContent='TAP OR PRESS ANY KEY TO SKIP';
+  Promise.all([...MONT,'colossus'].map(id=>loadBoss(id))).then(()=>{ready=true}).catch(e=>{console.error('cinema: a boss model failed to load, the title flight is off',e);end(false)})}
+ if(!store(SEEN_TITLE)&&!reduce&&!new URLSearchParams(location.search).get('room'))startFlight();
  else if(!store(SEEN_TITLE))store(SEEN_TITLE,'1');
- function end(slam){if(!fl||!fl.on)return;fl.on=false;document.body.classList.remove('cin-fly');store(SEEN_TITLE,'1');if(slam)doSlam()}
+ function end(slam){if(!fl||!fl.on)return;fl.on=false;document.body.classList.remove('cin-fly');root.classList.remove('fly','showCap','showName');el.hint.textContent='';store(SEEN_TITLE,'1');if(slam)doSlam()}
  function doSlam(){fl.slammed=true;document.body.classList.add('cin-slam');root.classList.add('flash');
   try{sfx.play('slam');setTimeout(()=>sfx.play('roar'),260)}catch(e){console.error('cinema: no stinger',e)}
   setTimeout(()=>root.classList.remove('flash'),500);setTimeout(()=>document.body.classList.remove('cin-slam'),3200)}
- // titleSpin asks for the stage and boss to show and where the boss is; null = the resting title
+ function flyText(t,bossName){const lines=story&&story.titleIntro||[];let cap='';
+  for(let i=0;i<CAPS.length;i++)if(t>=CAPS[i][0]&&t<CAPS[i][1]){cap=lines[i]||'';break}
+  if(cap&&el.cap.textContent!==cap)el.cap.textContent=cap;root.classList.toggle('showCap',!!cap);
+  if(bossName){if(el.name.textContent!==bossName){el.name.textContent=bossName;el.kick.textContent=''}root.classList.add('showName')}else root.classList.remove('showName')}
+ // titleSpin asks what to show: the stage, the boss (or none) and where it is, and the crew (or none) with each hero's place; null = the resting title
  function flightPlan(dt){
-  if(!fl||!fl.on||!ready)return null;
+  if(!fl||!fl.on)return null;
   const tt=document.querySelector('#title');if(!tt||tt.hidden){end(false);return null}
-  fl.t+=dt;if(fl.t>=FLIGHT){end(true);return null}
-  const seg=Math.min(5,Math.floor(fl.t/SEG)),u=(fl.t-seg*SEG)/SEG,id=ids[seg],def=bossDef(id),rest=REST*def.h/40,e=sstep(0,.62,u);
-  return {stage:id,boss:id,rise:rest-30*Math.pow(1-e,3),yaw:(u-.5)*.3,sil:.035,seg,u}}
- // the camera for a flight frame: a slow truck past the boss, alternating sides, a little higher each stage
- function titleCamera(dt,plan){if(!plan)return false;const dir=plan.seg%2?-1:1,u=plan.u,def=bossDef(plan.boss);
-  P.set(dir*(-11+22*u),3.4+plan.seg*.5+u*1.2,24-u*5);L.set(0,3+def.h*.16,-22);camera.position.copy(P);camera.lookAt(L);
-  atm.update(null,dt,{swell:.35},plan.stage);return true}
- const api={event,scale,frame,flightPlan,titleCamera,state,skip,
+  if(!crewAsked){crewAsked=true;c.loadCrew(CREW).then(()=>{crewReady=true}).catch(e=>{console.error('cinema: the hero crew failed to load, the title flight is off',e);end(false)})}
+  if(!ready||!crewReady)return null;
+  fl.t+=dt;const t=fl.t;if(t>=FLIGHT){end(true);return null}
+  let plan;
+  if(t<B_VOID)plan={beat:'void',stage:'void',boss:null,u:t/B_VOID};
+  else if(t<B_MONT){const i=Math.min(MONT.length-1,Math.floor((t-B_VOID)/MSEG)),u=(t-B_VOID-i*MSEG)/MSEG,id=MONT[i],def=bossDef(id),e=sstep(0,.55,u);
+   plan={beat:'boss',seg:i,stage:id,boss:id,u,rise:REST*def.h/40-26*Math.pow(1-e,3),yaw:(u-.5)*.25,name:def.n.toUpperCase()}}
+  else if(t<B_CREW){const u=(t-B_MONT)/(B_CREW-B_MONT);plan={beat:'crew',stage:'void',boss:null,u}}
+  else{const u=(t-B_CREW)/(FLIGHT-B_CREW),def=bossDef('colossus'),e=sstep(.05,.8,u);plan={beat:'last',stage:'colossus',boss:'colossus',u,rise:REST*def.h/40-34*Math.pow(1-e,2),yaw:0,name:u>.35?'THE VOID COLOSSUS':''}}
+  // the crew: each hero drops in on its own beat (staggered), faces the camera, then turns to face the Colossus
+  if(plan.beat==='crew'||plan.beat==='last'){const tc=t-B_MONT;
+   plan.crew=CREW.map((ch,k)=>{const d=clamp((tc-.15-k*.22)/.45),turn=plan.beat==='last'?sstep(.0,.25,plan.u):0;
+    return {ch,x:CREW_X[k],y:6*(1-d)*(1-d),z:CREW_Z,yaw:-CREW_X[k]*.07*(1-turn)+Math.PI*turn,land:d}})}
+  flyText(t,plan.name);return plan}
+ // the camera for each beat
+ function titleCamera(dt,plan){if(!plan)return false;const u=plan.u,e=sstep(0,1,u);
+  if(plan.beat==='void'){P.set(0,15-10*e,30-12*e);L.set(0,2-1*e,-14)}
+  else if(plan.beat==='boss'){const dir=plan.seg%2?-1:1,def=bossDef(plan.boss);P.set(dir*(-9+18*u),3.2+u*1.4,23-u*5);L.set(0,3+def.h*.17,-22)}
+  else if(plan.beat==='crew'){P.set(Math.sin(u*1.2)*1.5,1.5+u*.9,13.5-u*3.5);L.set(0,1.7,CREW_Z)}
+  else{const def=bossDef('colossus');P.set(2.5-2.5*e,1.6+.8*e,13-1*e);L.set(0,2.2+(def.h*.2)*e,-18)}   // low behind the crew, tilting up as the Colossus rises; the crew stays in the foot of the frame
+  camera.position.copy(P);camera.lookAt(L);atm.update(null,dt,{swell:plan.beat==='boss'||plan.beat==='last'?.45:.2},plan.stage);return true}
+ function replayIntro(){if(fl&&fl.on)return;crewAsked=crewReady=false;startFlight()}
+ const api={event,scale,frame,flightPlan,titleCamera,state,skip,replayIntro,
   seek(t){if(fl&&fl.on)fl.t=t},get ready(){return ready},startIntro,endIntro,
   /* the resting title: slow orbit already in view.js; the rays on the void stage are off */
   titleAtmos(dt){atm.update(null,dt,state,'void')}};

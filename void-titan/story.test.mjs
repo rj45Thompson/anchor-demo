@@ -29,6 +29,7 @@ export function validate(st){
   for(const k of['phaseLine','defeatLine','winLine'])need(str(e[k]),t+': '+k);
   for(const l of [...(e.intro||[]),e.phaseLine,e.defeatLine,e.winLine])if(str(l))need(l.length<=CAPTION,t+': caption over '+CAPTION+' chars ('+l.length+'): '+l)}
  for(const id of Object.keys(st.bosses||{}))need(BOSSES.some(b=>b.id===id),'boss '+id+': not in BOSSES');
+ need(Array.isArray(st.titleIntro)&&st.titleIntro.length===5&&st.titleIntro.every(l=>str(l)&&l.length<=CAPTION),'titleIntro must be 5 caption lines of at most '+CAPTION+' chars');
  need(Array.isArray(st.loadingTips)&&st.loadingTips.length===TIPS&&st.loadingTips.every(str),'loadingTips must be '+TIPS+' non-empty strings');
  const u=st.ui||{};
  for(const k of['titleSubtitle','quickPlay','createRoom','join','solo','couch','victory','defeat','newRun','chooseNextBoss'])need(str(u[k]),'ui.'+k);

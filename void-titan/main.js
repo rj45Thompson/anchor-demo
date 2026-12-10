@@ -109,6 +109,7 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
 $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits)return;
  fetch('credits.json').then(r=>{if(!r.ok)throw new Error('credits.json '+r.status);return r.json()}).then(c=>{credits=c;renderCredits(c)}).catch(e=>{console.error('credits',e);$('#crList').textContent='Credits could not be loaded: '+e.message})};
 $('#bCrBack').onclick=()=>show('#title');
+$('#bIntro').onclick=()=>view.replayIntro();   // plays the title flight again (cinema.js); it ends on the title card
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
