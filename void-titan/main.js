@@ -1,11 +1,13 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh} from './sim.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
+import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
+import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -13,7 +15,8 @@ const view=createView($('#view'));
 view.loaded.then(()=>$('#load').remove()).catch(e=>{$('#load').textContent='The boss model failed to load: '+e.message});
 
 /* ---------------- app state ---------------- */
-const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},sendT:0,fxOut:[],paused:false,picks:[],mode:null,acc:0};
+const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},sendT:0,fxOut:[],paused:false,picks:[],mode:null,acc:0,mod:null,modC:null};
+// app.mod: the mod this fight runs, {mod,id} (checked), or null; app.modC: it compiled (mods.js compileMod), for names and buttons on this screen
 // app.local: [{slot, heroId, ch}] players on THIS device
 
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
@@ -35,7 +38,7 @@ const shop=createShop({app,slots,press,$,view});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
- const spHtml=(r,s,key)=>`<div class="sp${s===2?' super':''}" data-k="s${s}" title="${r.ab[s].n}"><span>${r.ab[s].ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`;
+ const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${a.ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
    el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
@@ -53,6 +56,9 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
   mv.addEventListener('pointerup',off);mv.addEventListener('pointercancel',off);mv.addEventListener('lostpointercapture',off)});
  view.setSidePad(coarse?(two?6.6:6):5.2)}
 
+// a button as this fight has it: the mod's (name, icon of the ability it fires) or the hero's own
+function kitAb(r,s){const k=app.modC&&app.modC.heroes[ROSTER.indexOf(r)];return k?k.ab[s]:r.ab[s]}
+const heroName=ch=>app.modC&&app.modC.heroes[ch]?app.modC.heroes[ch].name:ROSTER[ch].n;
 /* ---------------- hero select ---------------- */
 let selIdx=0,selCb=null;
 // UC-SBF6 steps 1-2, 4-5: some heroes are locked on this device until it has seen the Mega Boss beaten
@@ -70,25 +76,27 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#mods'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
+function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname)}
 
 /* ---------------- local + host fights ---------------- */
-function startLocal(picks,cpus){app.S=newState();app.local=[];app.myIds=[];
+function startLocal(picks,cpus){app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
- const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+ROSTER[ch].n})}
+ const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
  app.screen=undefined;buildControls();show(null);goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
  onSnap(m){app.snap=m.s;for(const ev of m.fx||[])view.play(ev)},
  onBye(why){toMenu(why)},
- onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id}};
+ onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id;
+  // the room's mod, whoever made the room: checked here too; one this page refuses is said, never played under its name
+  if(m.mod){const v=validateMod(m.mod.mod);if(!v.ok)throw new Error('the room runs a mod this page refuses: '+v.errors.slice(0,3).join('; '));setMod({mod:v.mod,id:m.mod.id})}else setMod(null)}};
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
- try{const link=await net.join(roomId,{ch,create},guestHandlers);becomeGuest(link,ch);return true}
- catch(e){status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
+ try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null},guestHandlers);becomeGuest(link,ch);return true}
+ catch(e){setMod(null);status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
 function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
 
@@ -119,14 +127,23 @@ $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app
  try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){status(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
 function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
- if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}
+ if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
  buildControls();app.screen=undefined;show(null);menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
-function showEnd(s){const b=s.b,def=BOSSES.find(x=>x.id===b.id)||BOSSES[5],n=s.done.filter(id=>id!=='colossus').length;
+/* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
+function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
+const modsUI=createModsUI({show,onBack:()=>show('#title'),
+ playSolo(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),ch=>{setMod({mod:e.mod,id:e.id});app.role='local';app.mode='solo';startLocal([ch],e.cpus)})},
+ playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{show('#title');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
+$('#bMods').onclick=()=>modsUI.open();
+if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.openLink(modsUI.pendingLink);   // a shared mod's link: ?mod=<id>
+function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
+  :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
+ if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
@@ -148,15 +165,15 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
-function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id!==app.hudBoss){app.hudBoss=b.id;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+d.n}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
+function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}"><div class="nm"><span style="color:${r.col}">${r.ic} ${h.cpu?'CPU ':''}${r.n}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span>${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}"><div class="nm"><span style="color:${r.col}">${r.ic} ${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span>${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  // ability icons for this device's players
  document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
-  el.querySelectorAll('.sp').forEach(sp=>{const k=+sp.dataset.k[1],c=h.cd[k],max=ROSTER[h.ch].ab[k].cd;sp.style.setProperty('--a',(c/max*360)+'deg');sp.querySelector('.t').textContent=c>0?Math.ceil(c):'';sp.classList.toggle('ready',c<=0&&!h.down);const mc=h.mc[k];sp.dataset.mc=mc;sp.classList.toggle('nomana',h.mana<mc)})})}
+  el.querySelectorAll('.sp').forEach(sp=>{const k=+sp.dataset.k[1],c=h.cd[k],max=h.cdm?h.cdm[k]:ROSTER[h.ch].ab[k].cd;sp.style.setProperty('--a',(c/max*360)+'deg');sp.querySelector('.t').textContent=c>0?Math.ceil(c):'';sp.classList.toggle('ready',c<=0&&!h.down);const mc=h.mc[k];sp.dataset.mc=mc;sp.classList.toggle('nomana',h.mana<mc)})})}
 
 /* ---------------- the fight ticks on a worker timer, the screen redraws on animation frames ----------------
    A background tab gets no animation frames, so a host who switches apps would freeze the fight for everyone.

@@ -76,15 +76,17 @@ export function createView(canvas){
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
  const platTops=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
- for(const id in PLATS){const g=new THREE.Group();g.visible=false;scene.add(g);platSets[id]=g;
-  for(const [x0,x1,y] of PLATS[id]){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
+ function buildPlats(list){const g=new THREE.Group();g.visible=false;scene.add(g);
+  for(const [x0,x1,y] of list){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
    const side=deck.material[0],T=.5;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,platFace,side]);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
    const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),glowMat('#c084fc'));edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
    for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),glowMat('#c084fc'));e.position.set(ex,y+.02,0);g.add(e)}
-   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),glowMat('#38bdf8'));under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}}
- let platId=null;function showPlats(id){if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
+   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),glowMat('#38bdf8'));under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}return g}
+ for(const id in PLATS)platSets[id]=buildPlats(PLATS[id]);
+ // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
+ let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),glowMat('#38bdf8'));ptop.position.set(0,.47,D_BACK);scene.add(ptop);
  for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
@@ -771,8 +773,8 @@ export function createView(canvas){
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
  /* UC-SBF12: a special's own recipe (map.specials), its anchors resolved from the latest fight state */
- function special(id,s){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],rec=M.specials[r.n+'.'+s];
-  if(!rec)throw new Error('no effect recipe for '+r.n+' special '+s);
+ function special(id,s,src){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
+  if(!rec)throw new Error('no effect recipe for special '+key);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
   fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=h.face||1,H=headW(),up=lastS.h.filter(o=>!o.down);
    switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
@@ -797,7 +799,7 @@ export function createView(canvas){
   if(k==='ab'&&a[1]===2&&mineNow.includes(a[0]))setTimeout(()=>{const H=headW();lensAt(H.x,H.y-5,H.z+6,1.3,.5,4)},750);   // a super's finisher lands ~0.75 s after the cast
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
-  else if(k==='ab')special(a[0],a[1]);
+  else if(k==='ab')special(a[0],a[1],a[5]);
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
@@ -821,7 +823,7 @@ export function createView(canvas){
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}

@@ -56,7 +56,7 @@ def asked_names(sim, main):
     for arg, file in [(a, "sim.js") for a in call_args(sim, "fx(S,'s',")] + [(a, "main.js") for a in call_args(main, "sfx.play(")]:
         if "'hit_'+" in arg:
             got = {"hit_" + e for e in elements}
-        elif "'ab_'+r.n+'_'+s" in arg:  # UC-SBF12: every hero's three specials
+        elif "'ab_'+r.n+'_'+s" in arg or "'ab_'+f[0]+'_'+f[1]" in arg:  # UC-SBF12: every hero's three specials (mods: f = the [hero, slot] a modded button borrows, still one of them)
             got = {f"ab_{h}_{i}" for h in heroes for i in range(3)}
         else:  # a ternary plays only its branches: read the strings after the last '?'
             got = set(re.findall(r"'(\w+)'", arg.rsplit("?", 1)[-1]))
