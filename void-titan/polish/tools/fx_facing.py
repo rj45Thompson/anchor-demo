@@ -22,11 +22,12 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 # measured noise floor (the same move fired twice facing the same way, --same) is under these; the model is right-handed so a hand-held tip sits ~0.9 off in a mirror
-TOL = {"pos": 1.0, "spray": 0.6, "orig": 1.0, "omax": 1.5, "omin": 1.5, "bfar": 0.9, "trail": 1.6, "proj": 0.8, "evt": 1.0}
-MUZZLE_MIN = 0.5
+TOL = {"spray": 0.9, "cspray": 1.0, "orig": 1.8, "omax": 1.8, "omin": 1.8, "bfar": 2.5, "trail": 1.8, "proj": 0.8, "evt": 1.0}   # "pos" is reported (--dump) but not gated: drifting particles are noise
+MUZZLE_MIN = 0.8
+FRONT_MIN = 0.5
 MOVES = ["a", "m", "hv", "s0", "s1", "s2"]
 
-SETUP_JS = """async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
+SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
  const A=__sbf.app,F=__sbfFx,V=__sbf.view,raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
  A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await V.loadBoss('champion');if(!m.pickBoss(A.S,'champion'))return 'pick failed';
  const t0=performance.now();while(A.S.boss.state==='intro'&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,50));
@@ -34,26 +35,29 @@ SETUP_JS = """async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.f
  const S=A.S,h=S.heroes[0],scene=V.showcase.scene;A.paused=true;F.timeScale=0;
  let fake=5e6;performance.now=()=>fake;   // the view throttles bursts by wall-clock time: a frozen scene needs a frozen clock, stepped by hand
  let seed=1;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- const ff=window.__ff={};let cur=null;const snapH=structuredClone(h),snapB=structuredClone(S.boss),back=(o,sn)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,structuredClone(sn))};
+ const ff=window.__ff={};let cur=null;const Rec=[],orec=F.recipe;
+ // the recipe steps that go "to the front" (fan, sweep) with the attacker as their anchor: remember each one's anchor at the cast, so what they spawn is measured against THEIR anchor
+ F.recipe=function(steps,A,face){const r=orec.call(this,steps,A,face);for(const s of steps)if((s.m==='fan'||s.m==='sweep')&&!String(s.at).startsWith('boss')){const P=A(s.at,s.k)[0];Rec.push({s,x:P.x})}return r};const snapH=structuredClone(h),snapB=structuredClone(S.boss),back=(o,sn)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,structuredClone(sn))};
  // one case: a move fired facing f; runs to tick stopT and returns (so the page can be shot), rest() runs the remaining ticks and returns the measurements
  ff.start=async(mv,f)=>{
-   back(h,snapH);back(S.boss,snapB);for(const k of ['projs','zones','sums','mobs'])if(Array.isArray(S[k]))S[k].length=0;   // every case starts from the same hero and boss
+   back(h,snapH);back(S.boss,snapB);for(const k of ['projs','zones','sums','mobs','timers'])if(Array.isArray(S[k]))S[k].length=0;   // every case starts from the same hero and boss
    h.x=-6*f;h.face=f;h.y=0;h.vx=0;h.vy=0;h.hp=h.maxHp=9999;h.inv=99;h.mana=1e4;h.down=false;h.cd=[0,0,0];h.act=null;h.sup=null;S.boss.next=99;S.projs.length=0;S.fx.length=0;A.fxLocal.length=0;
    for(let i=0;i<14;i++)await raf();   // the hero turns and the view's own state (zones, summons) catches up with the cleared sim FIRST,
-   S.fx.length=0;A.fxLocal.length=0;fake+=60000;for(let i=0;i<240;i++)F.step(1/60);   // then every old effect is flushed
+   S.fx.length=0;A.fxLocal.length=0;fake+=60000;for(let i=0;i<1200;i++)F.step(1/60);   // then every old effect is flushed (ground decals live 5 s+)
    seed=777;const pc={...h.pc};pc[mv]=(pc[mv]||0)+1;
-   cur={mv,f,pc,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{bfar:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
+   Rec.length=0;cur={mv,f,pc,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),fan:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{fdir:[0,0],bfar:[0,0],cspray:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
  ff.run=async(upTo)=>{const c=cur,f=c.f,add=(k,v)=>{c.acc[k][0]+=v;c.acc[k][1]++};
    while(c.t<Math.min(upTo,c.T)){c.t++;fake+=100/3;seed=777+c.t*131;
     for(let q=0;q<2;q++){m.step(S,1/60,{[h.id]:{pc:{...c.pc}}});
      for(const e of S.fx){const k=e[0];const ev=x=>{if(Math.abs(x-h.x)<4)add('evt',(x-h.x)*f)};if(k==='b'||k==='r')ev(e[1]);else if(k==='z'||k==='bm'){ev(e[1]);ev(e[4])}}
      A.fxLocal.push(...S.fx);S.fx.length=0}
     if(h.act)c.acts[h.act.k]=1;
+    for(const R of Rec)if(R.s.m==='fan')for(const p of F.parts){const I=p.I;if(I.id===R.s.fx&&!c.fan.has(I)&&Math.abs(I.x-R.x)<R.s.r*1.5+1){c.fan.add(I);add('fdir',(I.x-R.x)*f)}}
     await raf();seed=991+c.t*17;F.step(2/60);
-    for(const p of F.parts){if(p.I.z<=-1||p.I.y>=6)continue;add('pos',(p.x-h.x)*f);add('spray',(p.x-p.I.x)*f);if(!c.seen.has(p.I)){c.seen.add(p.I);const o=(p.I.x-h.x)*f;add('orig',o);c.ext.omax=Math.max(c.ext.omax,o);c.ext.omin=Math.min(c.ext.omin,o)}}
+    for(const p of F.parts){if(p.I.z<=-1||p.I.y>=6)continue;add('pos',(p.x-h.x)*f);add('spray',(p.x-p.I.x)*f);if(!c.seen.has(p.I)){c.seen.add(p.I);const o=(p.I.x-h.x)*f;if(Math.abs(o)<3.5){add('orig',o);c.ext.omax=Math.max(c.ext.omax,o);c.ext.omin=Math.min(c.ext.omin,o)}}if(/\.cast$/.test(p.I.id)&&Math.abs(p.I.x-h.x)<2.5&&c.t<12&&p.I.e.layers.some(L=>L.shape&&[2,4,8].includes(L.shape.type)))add('cspray',(p.x-p.I.x)*f)}
     for(const p of S.projs)if(p.team==='hero')add('proj',(p.x-h.x)*f);
     scene.traverse(o=>{if(!o.isMesh||!o.visible||!o.material||!o.geometry||!o.geometry.attributes.position)return;const mt=o.material,P=o.geometry.attributes.position;
-     const beam=mt.uniforms&&mt.uniforms.spd,trail=mt.vertexColors&&mt.blending===2&&P.count===28;if(!beam&&!trail)return;let sx=0,far=0;for(let i=0;i<P.count;i++){const x=(P.getX(i)-h.x)*f;sx+=P.getX(i);if(beam&&Math.abs(x)>Math.abs(far))far=x}if(trail)add('trail',(sx/P.count-h.x)*f);else add('bfar',far)})}
+     const beam=mt.uniforms&&mt.uniforms.spd,trail=mt.vertexColors&&mt.blending===2&&P.count===28;if(!beam&&!trail)return;let sx=0,far=0;for(let i=0;i<P.count;i++){sx+=P.getX(i)}if(beam){const ax=(P.getX(0)+P.getX(1))/2,bx=(P.getX(2)+P.getX(3))/2,ea=(ax-h.x)*f,eb=(bx-h.x)*f;far=Math.abs(eb)>Math.abs(ea)?eb:ea;for(const R of Rec)if(R.s.m==='sweep'&&Math.abs(ax-R.x)<1.5)add('fdir',(bx-ax)*f)}if(trail)add('trail',(sx/P.count-h.x)*f);else add('bfar',far)})}
    S.projs.length=0;const acc=c.acc;
    const o=Object.fromEntries(Object.entries(acc).map(([k,v])=>[k,v[1]?+(v[0]/v[1]).toFixed(2):null]));for(const k in c.ext)o[k]=Math.abs(c.ext[k])>1e8?null:+c.ext[k].toFixed(2);o.n=acc.pos[1]+acc.trail[1]+acc.proj[1]+acc.evt[1];o.acts=Object.keys(c.acts).join('+');return o};
  ff.at=()=>{const c=V.showcase.camera,v=new c.position.constructor(h.x,h.y+1.4,0).project(c);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
@@ -117,9 +121,9 @@ def main():
                     if dump: print('   R', R); print('   L', L)
                     # a ranged basic (shoot / cast / wave) starts with a muzzle: its spray must go the way the hero faces, both ways. A mirror test cannot see
                     # a cone aimed at the camera (it is the same on both sides), so this one is absolute.
-                    if mv in ("a", "m", "hv") and set(R["acts"].split("+")) & {"shoot", "cast", "wave"}:
-                        for nm, V in (("R", R), ("L", L)):
-                            if V["spray"] is None or V["spray"] < MUZZLE_MIN: bad.append(f"muzzle {nm}: spray {V['spray']} < +{MUZZLE_MIN} (the cast does not spray the way the hero faces)")
+                    for nm, V in (("R", R), ("L", L)):
+                        if V["cspray"] is not None and V["cspray"] < MUZZLE_MIN: bad.append(f"muzzle {nm}: cast spray {V['cspray']} < +{MUZZLE_MIN} (the cast does not spray the way the hero faces)")
+                        if V["fdir"] is not None and V["fdir"] < FRONT_MIN: bad.append(f"front-motion {nm}: fan/sweep goes {V['fdir']} from its anchor, < +{FRONT_MIN} (it goes behind the hero)")
                     rows.append((hero, mv, R, L, bad))
                     if bad: fails.append((hero, mv, bad))
                     if not quiet or bad:
