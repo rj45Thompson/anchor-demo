@@ -1,7 +1,7 @@
 """align-sweep-1: alignment of the menu screens at five aspects, measured from the page's own layout boxes.
 
 RJ 12-10 (a 920x1000 screenshot: the info panel covered the hero carousel, arrows sat at different heights): "check alignments".
-This opens TITLE, PROFILE, PAUSE, SETTINGS and MOVE LIST at 1280x640, 920x1000, 1000x1000, 800x400 (touch) and 390x844 (touch)
+This opens TITLE, CREDITS, PROFILE, HERO SELECT, BOSS SELECT, PAUSE, SETTINGS, MOVE LIST and the END card (align-gate) at 1280x640, 920x1000, 1000x1000, 800x400 (touch) and 390x844 (touch)
 and FAILS on any of:
   offscreen  - a visible button, heading, text line or input reaches outside the window (and the card cannot scroll it into view)
   overlap    - two visible controls (buttons, inputs) cover each other by more than 2 px both ways
@@ -21,6 +21,9 @@ GAME = Path(__file__).resolve().parents[2]
 ROOT = GAME.parent
 OUT = GAME / "polish" / "shots" / "align"
 ASPECTS = [(1280, 640, False), (920, 1000, False), (1000, 1000, False), (800, 400, True), (390, 844, True)]
+# --plant CSS: inject a stylesheet (the planted fault); --aspect WxH: sweep one aspect only (align-gate)
+PLANT = sys.argv[sys.argv.index("--plant") + 1] if "--plant" in sys.argv else None
+ONLY = sys.argv[sys.argv.index("--aspect") + 1] if "--aspect" in sys.argv else None
 
 # measured in the page: every finding names the screen, the element and the numbers
 MEASURE_JS = r"""(card)=>{
@@ -76,8 +79,8 @@ def cards(pg):
     return pg.evaluate("[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='rot'&&!c.classList.contains('ghost')).map(c=>c.id)")
 
 
-def wait_card(pg, cid, what):
-    for _ in range(80):
+def wait_card(pg, cid, what, tries=80):
+    for _ in range(tries):
         if cards(pg) == [cid]: return
         pg.wait_for_timeout(100)
     raise RuntimeError(f"setup: {what}: wanted card {cid}, got {cards(pg)}")
@@ -91,6 +94,8 @@ def sweep(br, url, w, h, touch, findings, errors):
     ctx = br.new_context(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch and w < h)
     pg = ctx.new_page()
     pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
+    if PLANT:   # align-gate selftest: a known layout fault planted in the page; the sweep must go red on it
+        pg.add_init_script("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=%s;document.head.appendChild(s)})" % json.dumps(PLANT))
     pg.on("pageerror", lambda e: errors.append(f"{w}x{h} pageerror: {str(e)[:200]}"))
     pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000); pg.wait_for_timeout(900)
 
@@ -102,16 +107,23 @@ def sweep(br, url, w, h, touch, findings, errors):
 
     try:
         wait_card(pg, "title", "title"); measure("title", "title")
+        # align-gate: credits, hero select, boss select and the end card are swept too
+        click(pg, "bCredits"); wait_card(pg, "credits", "credits"); measure("credits", "credits")
+        click(pg, "bCrBack"); wait_card(pg, "title", "credits back")
         click(pg, "bProfile"); wait_card(pg, "profile", "profile"); measure("profile", "profile")
         click(pg, "bPrBack"); wait_card(pg, "title", "back to title")
         # a fight to reach the pause menu, the path menu_flow walks; clicks by script so a portrait phone (TURN SIDEWAYS) is still measured
-        click(pg, "bSolo"); wait_card(pg, "select", "hero select"); pg.wait_for_timeout(600)
-        click(pg, "bFight"); wait_card(pg, "bosssel", "boss select")
+        click(pg, "bSolo"); wait_card(pg, "select", "hero select"); pg.wait_for_timeout(600); measure("select", "select")
+        click(pg, "bFight"); wait_card(pg, "bosssel", "boss select"); measure("bosssel", "bosssel")
         click(pg, "bsFight"); pg.wait_for_timeout(1500)
         click(pg, "pause"); wait_card(pg, "pausemenu", "pause"); measure("pause", "pausemenu")
         click(pg, "pmSet"); wait_card(pg, "settings", "settings"); measure("settings", "settings")
         click(pg, "stBack"); wait_card(pg, "pausemenu", "settings back")
         click(pg, "pmMoves"); wait_card(pg, "movelist", "move list"); measure("movelist", "movelist")
+        # the end card: back to the fight, the boss dies the way bossDie leaves it (menu_flow kill_boss); the sim ends the fight ~4.2 s later
+        click(pg, "mlBack"); wait_card(pg, "pausemenu", "move list back"); click(pg, "pmResume"); pg.wait_for_timeout(400)
+        pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()")
+        wait_card(pg, "end", "end card", tries=200); pg.wait_for_timeout(1500); measure("end", "end")
     except RuntimeError as e:
         errors.append(f"{w}x{h} {e}")
     ctx.close()
@@ -124,7 +136,9 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
         try:
-            for w, h, touch in ASPECTS: sweep(br, url, w, h, touch, findings, errors)
+            todo = [a for a in ASPECTS if not ONLY or f"{a[0]}x{a[1]}" == ONLY]
+            if not todo: raise SystemExit(f"--aspect {ONLY}: not one of the five aspects")
+            for w, h, touch in todo: sweep(br, url, w, h, touch, findings, errors)
         finally:
             br.close(); srv.shutdown()
     for f in findings: print(json.dumps(f) if "--json" in sys.argv else f"  {f['screen']:9} {f['aspect']:9} {f['kind']:9} {f.get('el','')} {f.get('rect') or f.get('by') or f.get('text') or ''}")

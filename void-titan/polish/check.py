@@ -16,6 +16,7 @@ Checks (id: what, and how it fails):
   frames    median frame time per boss within 1.35x of the stored baseline (or <= 20 ms if none)
   image     each boss's fight screenshot is neither near-black, blown out nor flat
   payload   void-titan stays under 45 MB, no single model over 3 MB
+  align     tools/align_sweep.py finds no offscreen, overlapping, clipped, off-centre or covered element on 9 screens at 5 aspects (align-gate)
 Exit 0 only when every check passes.
 """
 import json, os, statistics, subprocess, sys, threading, time, http.server, socketserver, functools
@@ -94,6 +95,15 @@ def judge_payload(total, biggest):
 
 
 # ---- measurement ----
+def judge_align(code, text):
+    # align-gate: align_sweep --json prints one JSON finding per line, then PASS or FAIL; any finding, error or a missing verdict is red
+    finds = [json.loads(l) for l in text.splitlines() if l.startswith("{")]
+    errs = [l.strip() for l in text.splitlines() if l.strip().startswith("ERROR")]
+    ok = code == 0 and not finds and not errs and text.rstrip().endswith("PASS")
+    rows = [f"{f['screen']} {f['aspect']} {f['kind']} {f.get('el', '')[:60]}" for f in finds]
+    return Result("align", ok, "0 findings at 5 aspects" if ok else f"exit {code}, {len(finds)} findings, {len(errs)} errors", {"findings": rows[:12], "errors": errs[:6]})
+
+
 def serve(root):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -152,6 +162,8 @@ def run(root, write_baseline=False):
     base = json.loads(BASE.read_text()) if BASE.exists() else None
     res += [judge_scene(scene), judge_console(errors), judge_heroes(sum(portraits.values()), len(portraits), [k for k, v in portraits.items() if not v]),
             judge_frames(frames, base), judge_images(stats), judge_payload(*payload(root))]
+    a = subprocess.run([sys.executable, str(HERE / "tools" / "align_sweep.py"), "--json"], cwd=root, capture_output=True, text=True, timeout=900)
+    res.append(judge_align(a.returncode, a.stdout + a.stderr))
     card = {"stamp": stamp, "root": str(root), "ok": all(r.ok for r in res), "checks": [r.row() for r in res], "shots": str(outdir)}
     (outdir / "scorecard.json").write_text(json.dumps(card, indent=1))
     (OUT / "latest.json").write_text(json.dumps(card, indent=1))
@@ -190,6 +202,11 @@ def selftest():
     cases.append(("image refuses flat", "flat" in judge_images({"flat": st["flat"]}).detail["bad"]))
     cases.append(("image accepts a real-looking frame", judge_images({"ok": st["ok"]}).ok))
     cases.append(("payload refuses a 4 MB model", not judge_payload(10e6, ("x.glb", 4e6)).ok))
+    fnd = '{"screen": "title", "aspect": "1280x640", "kind": "offcentre", "el": "#tLevel", "by": -143}'
+    cases.append(("align refuses a finding", not judge_align(1, fnd + "\nalign_sweep: 1 findings, 0 errors\nFAIL").ok))
+    cases.append(("align refuses a setup error", not judge_align(1, "  ERROR 800x400 setup: end card\nFAIL").ok))
+    cases.append(("align refuses a crash with no verdict", not judge_align(0, "Traceback ...").ok))
+    cases.append(("align accepts clean", judge_align(0, "align_sweep: 0 findings, 0 errors, frames in x\nPASS").ok))
     bad = [n for n, ok in cases if not ok]
     for n, ok in cases:
         print(("ok   " if ok else "MISS ") + n)

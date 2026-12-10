@@ -54,7 +54,7 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
    - New code carries a comment naming the item id it serves.
 4. Verify, all required:
    - `node sim.test.mjs`, `node fx.test.mjs`, `node story.test.mjs` (in void-titan) -> ALL PASS.
-   - `py void-titan/polish/check.py run` -> 7/7 PASS.
+   - `py void-titan/polish/check.py run` -> 8/8 PASS (the align row runs tools/align_sweep.py: 9 screens x 5 aspects, ~6 min).
    - `py void-titan/polish/tools/menu_flow.py` (add `--online` when sim.js, net.js or server/ changed) -> PASS.
    - LOOK: capture before and after frames of what changed (polish/tools/ has shot_*.py; write a short Playwright script if none fits)
      and Read both images. A metric alone is not proof; an image alone is not proof. Worse or not visible -> 5a.
