@@ -1,25 +1,169 @@
 {
  "note": "The overnight polish loop's work list (UC-SBF9). Highest priority first; status open|doing|done|blocked. Ideas added by brainstorm ticks start as status 'idea' and are built only after RJ or a later tick promotes them to 'open'.",
  "items": [
-  {"id":"hero-pilot","pri":100,"status":"open","kind":"hero","title":"Pilot the hero upgrade on Blade: a Meshy-generated hero in the bosses' painted style, rigged and animated in Meshy","why":"RJ 12-09: the heroes don't match the bosses. Prove the recipe on one hero before repeating it.","how":"Follow polish/HERO_UPGRADE.md end to end for Blade. Keep the old model as heroes/blade.quaternius.glb and switch with a per-hero entry in HERO_ART so the morning report can show both."},
-  {"id":"hero-upgrade","pri":90,"status":"blocked","kind":"hero","title":"Upgrade the remaining heroes one per tick with the proven recipe (order: Storm, Frost, Ember, Aegis, Lumen, Volt, Titan, Shade, Hawk, Rivet, Zen, Thorn, Brew, then the locked six)","why":"UC-SBF10","how":"Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md.","blocked_by":"hero-pilot"},
-  {"id":"stick-look","pri":80,"status":"open","kind":"polish","title":"Doodle and Sketch: ink-outline look (inverted-hull outline), Sketch holds a pencil instead of a staff","why":"Stickmen should read as drawn characters next to detailed models"},
-  {"id":"hitstop","pri":78,"status":"open","kind":"polish","title":"Hit-stop (50-80 ms) and a small camera punch on big hits and super finishers","why":"Impact feel is the cheapest AAA signal"},
-  {"id":"boss-intro","pri":76,"status":"open","kind":"polish","title":"Fight start: stage name card, boss name slam, short camera move","why":"Demo first impression"},
-  {"id":"damage-numbers","pri":74,"status":"open","kind":"polish","title":"Merge rapid small damage numbers into one rolling counter per source; cap on-screen numbers","why":"Screens fill with numbers during supers (see seraph and knight shots)"},
-  {"id":"victory","pri":72,"status":"open","kind":"polish","title":"Win: heroes play Victory, boss has a death sequence (sinks into the void with breakup); loss: heroes ragdoll, slow motion","why":"Ending moments are demo moments"},
-  {"id":"clone-heads","pri":70,"status":"open","kind":"polish","title":"Sovereign Void Clones look like copies of the boss's head, not orbs","why":"Agent note 12-09: existing visuals could not show it","how":"Either a cloned, tinted, clipped copy of the boss mesh's head region, or a Meshy-generated head asset"},
-  {"id":"gravwell-visual","pri":68,"status":"open","kind":"polish","title":"Gravity Well gets a swirling vortex decal and particles pulled inward at its x","why":"It is only a floor mark today"},
-  {"id":"shockring-colour","pri":66,"status":"open","kind":"polish","title":"Shock rings honour the colour the sim passes (Mace Slam gold, Event Horizon orange)","why":"Agent note 12-09"},
-  {"id":"collapse-flicker","pri":64,"status":"open","kind":"polish","title":"Collapse pillars: give them their own beam meshes so they never share the 4 fx beam slots","why":"Agent note 12-09: may flicker"},
-  {"id":"lance-window","pri":62,"status":"open","kind":"balance","title":"Knight low lance: widen the jump window from ~0.3 s to ~0.45 s","why":"Agent note 12-09: tight; needs_deploy (sim.js)"},
-  {"id":"colossus-sig-rate","pri":60,"status":"open","kind":"balance","title":"Void Colossus: fewer back-to-back signature attacks in phases 1-2 (keep chains in phase 3)","why":"Agent note 12-09: 9 back-to-back pairs per fight; needs_deploy (sim.js)"},
-  {"id":"select-3d","pri":58,"status":"open","kind":"polish","title":"Hero select: the chosen hero turns on a small 3D pedestal playing its idle","why":"Showcase the models"},
-  {"id":"title","pri":56,"status":"open","kind":"polish","title":"Title screen: logo treatment, slow camera orbit, hero line-up in front of the Colossus","why":"Demo first frame"},
-  {"id":"loading","pri":54,"status":"open","kind":"polish","title":"First-fight loading bar for models (heroes + boss), no pop-in","why":"Models appear late on a cold load"},
-  {"id":"music","pri":52,"status":"open","kind":"polish","title":"Procedural music bed per stage (Web Audio), ducked under SFX, honours mute","why":"Silence between hits"},
-  {"id":"mobile-perf","pri":50,"status":"open","kind":"perf","title":"Measure at 800x400 with touch emulation; keep >= 50 fps; add a check to check.py","why":"Demo will be shown on phones"},
-  {"id":"tags-clutter","pri":48,"status":"open","kind":"polish","title":"Name tags: smaller, fade for CPU heroes, never overlap each other","why":"Tags pile up over the heroes"},
-  {"id":"reduced-flash","pri":46,"status":"open","kind":"a11y","title":"prefers-reduced-motion: no screen flash, half shake","why":"Accessibility for a public demo"}
+  {
+   "id": "hero-pilot",
+   "pri": 100,
+   "status": "open",
+   "kind": "hero",
+   "title": "Pilot the hero upgrade on Blade: a Meshy-generated hero in the bosses' painted style, rigged and animated in Meshy",
+   "why": "RJ 12-09: the heroes don't match the bosses. Prove the recipe on one hero before repeating it.",
+   "how": "Follow polish/HERO_UPGRADE.md end to end for Blade. Keep the old model as heroes/blade.quaternius.glb and switch with a per-hero entry in HERO_ART so the morning report can show both."
+  },
+  {
+   "id": "hero-upgrade",
+   "pri": 90,
+   "status": "blocked",
+   "kind": "hero",
+   "title": "Upgrade the remaining heroes one per tick with the proven recipe (order: Storm, Frost, Ember, Aegis, Lumen, Volt, Titan, Shade, Hawk, Rivet, Zen, Thorn, Brew, then the locked six)",
+   "why": "UC-SBF10",
+   "how": "Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md.",
+   "blocked_by": "hero-pilot"
+  },
+  {
+   "id": "stick-look",
+   "pri": 80,
+   "status": "open",
+   "kind": "polish",
+   "title": "Doodle and Sketch: ink-outline look (inverted-hull outline), Sketch holds a pencil instead of a staff",
+   "why": "Stickmen should read as drawn characters next to detailed models"
+  },
+  {
+   "id": "hitstop",
+   "pri": 78,
+   "status": "open",
+   "kind": "polish",
+   "title": "Hit-stop (50-80 ms) and a small camera punch on big hits and super finishers",
+   "why": "Impact feel is the cheapest AAA signal"
+  },
+  {
+   "id": "boss-intro",
+   "pri": 76,
+   "status": "open",
+   "kind": "polish",
+   "title": "Fight start: stage name card, boss name slam, short camera move",
+   "why": "Demo first impression"
+  },
+  {
+   "id": "damage-numbers",
+   "pri": 74,
+   "status": "open",
+   "kind": "polish",
+   "title": "Merge rapid small damage numbers into one rolling counter per source; cap on-screen numbers",
+   "why": "Screens fill with numbers during supers (see seraph and knight shots)"
+  },
+  {
+   "id": "victory",
+   "pri": 72,
+   "status": "open",
+   "kind": "polish",
+   "title": "Win: heroes play Victory, boss has a death sequence (sinks into the void with breakup); loss: heroes ragdoll, slow motion",
+   "why": "Ending moments are demo moments"
+  },
+  {
+   "id": "clone-heads",
+   "pri": 70,
+   "status": "open",
+   "kind": "polish",
+   "title": "Sovereign Void Clones look like copies of the boss's head, not orbs",
+   "why": "Agent note 12-09: existing visuals could not show it",
+   "how": "Either a cloned, tinted, clipped copy of the boss mesh's head region, or a Meshy-generated head asset"
+  },
+  {
+   "id": "gravwell-visual",
+   "pri": 68,
+   "status": "open",
+   "kind": "polish",
+   "title": "Gravity Well gets a swirling vortex decal and particles pulled inward at its x",
+   "why": "It is only a floor mark today"
+  },
+  {
+   "id": "shockring-colour",
+   "pri": 66,
+   "status": "done",
+   "kind": "polish",
+   "title": "Shock rings honour the colour the sim passes (Mace Slam gold, Event Horizon orange)",
+   "why": "Agent note 12-09"
+  },
+  {
+   "id": "collapse-flicker",
+   "pri": 64,
+   "status": "open",
+   "kind": "polish",
+   "title": "Collapse pillars: give them their own beam meshes so they never share the 4 fx beam slots",
+   "why": "Agent note 12-09: may flicker"
+  },
+  {
+   "id": "lance-window",
+   "pri": 62,
+   "status": "open",
+   "kind": "balance",
+   "title": "Knight low lance: widen the jump window from ~0.3 s to ~0.45 s",
+   "why": "Agent note 12-09: tight; needs_deploy (sim.js)"
+  },
+  {
+   "id": "colossus-sig-rate",
+   "pri": 60,
+   "status": "open",
+   "kind": "balance",
+   "title": "Void Colossus: fewer back-to-back signature attacks in phases 1-2 (keep chains in phase 3)",
+   "why": "Agent note 12-09: 9 back-to-back pairs per fight; needs_deploy (sim.js)"
+  },
+  {
+   "id": "select-3d",
+   "pri": 58,
+   "status": "open",
+   "kind": "polish",
+   "title": "Hero select: the chosen hero turns on a small 3D pedestal playing its idle",
+   "why": "Showcase the models"
+  },
+  {
+   "id": "title",
+   "pri": 56,
+   "status": "open",
+   "kind": "polish",
+   "title": "Title screen: logo treatment, slow camera orbit, hero line-up in front of the Colossus",
+   "why": "Demo first frame"
+  },
+  {
+   "id": "loading",
+   "pri": 54,
+   "status": "open",
+   "kind": "polish",
+   "title": "First-fight loading bar for models (heroes + boss), no pop-in",
+   "why": "Models appear late on a cold load"
+  },
+  {
+   "id": "music",
+   "pri": 52,
+   "status": "open",
+   "kind": "polish",
+   "title": "Procedural music bed per stage (Web Audio), ducked under SFX, honours mute",
+   "why": "Silence between hits"
+  },
+  {
+   "id": "mobile-perf",
+   "pri": 50,
+   "status": "open",
+   "kind": "perf",
+   "title": "Measure at 800x400 with touch emulation; keep >= 50 fps; add a check to check.py",
+   "why": "Demo will be shown on phones"
+  },
+  {
+   "id": "tags-clutter",
+   "pri": 48,
+   "status": "open",
+   "kind": "polish",
+   "title": "Name tags: smaller, fade for CPU heroes, never overlap each other",
+   "why": "Tags pile up over the heroes"
+  },
+  {
+   "id": "reduced-flash",
+   "pri": 46,
+   "status": "open",
+   "kind": "a11y",
+   "title": "prefers-reduced-motion: no screen flash, half shake",
+   "why": "Accessibility for a public demo"
+  }
  ]
 }
