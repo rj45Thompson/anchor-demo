@@ -53,8 +53,16 @@ card_full = key(SRC / "panel_0.png")
 card = save(card_full, "card.webp", 440)
 save(hover(card), "card_hover.webp", 440)
 btn_full = key(SRC / "button_1.png")
-btn = save(btn_full, "btn.webp", 520)
-save(hover(btn), "btn_hover.webp", 520); save(pressed(btn), "btn_pressed.webp", 520)
+btn = btn_full.resize((520, round(btn_full.height * 520 / btn_full.width)), Image.LANCZOS)
+# 9-slice for any button length (final pass 2026-12-10): the plate's top and bottom bars carry bent circuit traces next to each end cap,
+# which stretched with the button. Keep each end cap WITH its rune plate and bent trace (x 0..CAP and W-CAP..W), and keep one straight
+# run of the bar between them (x MID) as the only middle: theme.css tiles that run ('round'), so a long button repeats a straight
+# trace instead of stretching a bent one. Numbers measured on the 520 px plate (alpha profile + zoomed crop of the top bar).
+CAP, MID = 112, (220, 300)
+btn = Image.fromarray(np.concatenate([np.asarray(btn)[:, :CAP], np.asarray(btn)[:, MID[0]:MID[1]], np.asarray(btn)[:, -CAP:]], axis=1), "RGBA")
+w = btn.width
+save(btn, "btn.webp", w); save(hover(btn), "btn_hover.webp", w); save(pressed(btn), "btn_pressed.webp", w)
+print(f"theme.css button slice: 23 {CAP} 22 {CAP} (bars end at y 21 and start at y 117 of {btn.height})")
 save(key(SRC / "banner_0.png"), "banner.webp", 560)
 save(key(SRC / "divider_0.png"), "divider.webp", 640)
 print(json.dumps({"panel": panel.size, "card": card.size, "btn": btn.size}))
