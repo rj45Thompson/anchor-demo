@@ -6,9 +6,11 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] lint-more - The comment gate missed ++ and an assignment until 12-10's third slip: run it over every .js in the repo (lobby, mods, wasm branches too) before each merge - three slips in one day, all mine - the gate runs in sim.test and on the helper branches
 - [ ] agent-webgpu - (helper DONE 12-10: WebGPU 2x SLOWER on CPU, do not move; C++ particle loop works but only ~6% of a frame, the flat-array JS ?fxsoa gets most of it; switch ?fxsoa on by default? RJ's call) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
 - [ ] chainsaw-after - Follow-ups seen while building the saw: (1) Titan and Blade hold a weapon that is part of their model, so it stays in the hand beside the saw; (2) the loops' mp3 copies (Safari) carry encoder padding, so the loop seam on Safari is unmeasured; (3) CPUs never buy the saw (CPU_BUY unchanged on purpose: balance untested); (4) at full spin for 8 s the lens covers up to ~25 % of the screen and much of the boss behind your hero - playtest whether boss tells stay readable - each one a frame or a measurement
+- [ ] gore-occlude - On the Void Sovereign this tick a dark-red blood mass covered the left third of the walkway and every hero in it (check.py frame 13:13): thin or fade airborne blood and pooled splats that sit in front of a hero, keep the volume off to the sides - you must never lose your hero behind gore - the same Sovereign moment shows every hero
+- [ ] hud-contrast - On the Gilded Seraph white sky the top-left hero names and bars and the gold boss title are close to unreadable (this tick's frame): a soft dark backing behind the hero list and the boss title, on every stage - you read your health and the boss name at a glance - frames on Seraph and Colossus skies, names readable
+- [ ] caption-lane - Boss lines ("Behold my lance...", Knight frame this tick) are drawn over the walkway where the heroes stand: keep captions in a lane above the HUD buttons with a dark band, or lift them when a hero is under them - the story text should not cover the fight - a Knight frame with the caption clear of the heroes
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
 - [ ] mob-models - Minions are stick figures in void ink (this tick); give grunts and shield-bearers Meshy models of their own (credits pre-approved), rigged with the clip CDN like the heroes - they should look like the boss's brood, not spare heroes - frames of a wave with the models - ROUTE (12-10 tick): the Meshy MCP tools have no MESHY_API_KEY, so use HERO_UPGRADE.md PROVEN RECIPE (CC0 community model -> Rig -> Animate -> Download, in RJ's signed-in Chrome); needs a whole tick, one browser
 - [ ] sound-mix - With voices, heavies, thumps and combo cues all new today, the mix needs a pass: measure loudness per event class in a 5-hero fight (Web Audio analyser on the buses) and make sure voices sit above hits and the boss below specials - nobody has listened yet; louder layers can bury the counters' tells - a per-class loudness table before/after
@@ -90,6 +92,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] lint-more - the inline-comment gate walks every .js/.mjs under void-titan (48 files, was the top folder only: server/, mods-relay/ and the tests were never read) and also catches a lone call after a comment; real code was clean; planted lines in server/worker.js and mods-relay/src/rules.js caught, restored - 13d42cb
 - [x] lobby-buttons-phone - phone lobby: party panel folds to its title + one row (tap PARTY for members, search line stays), small bar and top strip, touch words in the hint, no key hints on touch; panels 26.5% -> 14% of 800x400 (polish/out/lobby-buttons-phone, tools/shot_lobby_phone.py) - 11b8956
 - [x] lobby-phone - touch stick in the lobby; measured: drag right moves +x, release stops - 8715154
 - [x] player-levels - XP per fight on the end card, level-ups with new titles, level on the title card, team-move counter in the sim (tested) - 5c8597c
@@ -136,3 +139,4 @@ DOING: (none)
 - 2026-12-10 12:30 | lobby-phone | shipped | 8715154 | +3 ideas; accounts moved to WAITING ON RJ (client id) |
 - 2026-12-10 12:55 | lobby-buttons-phone | shipped | 11b8956 | +3 ideas (phone-loss-error, portal-gate, lobby-name-pencil); lobby flow PASS on a local room server
 - 2026-12-10 13:15 | token saving + helpers | set up | | code_index.py + gate_cache.py in the loop; 18 items to 5 Sonnet helpers |
+- 2026-12-10 13:30 | lint-more | shipped | 13d42cb | +3 ideas (gore-occlude, hud-contrast, caption-lane); gate test-only, nothing visible to look at; stage frames read for ideas |
