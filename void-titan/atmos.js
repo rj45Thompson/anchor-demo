@@ -43,13 +43,13 @@ void main(){const int N=${n};vec2 delta=(vUv-lightUV)*density/float(N);vec2 uv=v
 const FS_VERT='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 
 export function createAtmos(c){
- const {renderer,scene,camera,composer,grade,coarse,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,clip}=c;
+ const {renderer,scene,camera,composer,grade,coarse,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,voidClip}=c;
  const size=new THREE.Vector2();
  /* ---- god rays ---- */
  const scale=coarse?.25:.5,N=coarse?24:40;
  const occRT=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true});
  const rayRT=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});
- const blackMat=new THREE.MeshBasicMaterial({color:0x000000,fog:false,clippingPlanes:clip||null});
+ const blackMat=new THREE.MeshBasicMaterial({color:0x000000,fog:false});if(voidClip)voidClip(blackMat);   // the boss below the void casts no shaft either
  const blurMat=new THREE.ShaderMaterial({uniforms:{tOcc:{value:occRT.texture},lightUV:{value:new THREE.Vector2(.5,.5)},aspect:{value:1},radius:{value:.8},decay:{value:.965},density:{value:.96},gain:{value:1.25}},vertexShader:FS_VERT,fragmentShader:BLUR_FS(N),depthTest:false,depthWrite:false});
  const quad=new FullScreenQuad(blurMat);
  const pass=new ShaderPass({uniforms:{tDiffuse:{value:null},tRay:{value:null},tOcc:{value:null},rayCol:{value:new THREE.Color()},amount:{value:0},dbg:{value:0}},vertexShader:FS_VERT,
@@ -119,5 +119,17 @@ export function createAtmos(c){
   heroLight.intensity=30*(1+f*1.2)}
  function event(ev){if(ev[0]==='ab'&&ev[2]===2)pendingFlash=ev[1]}
  function off(){pass.enabled=false;atk.intensity=0;ember.intensity=0}
+ // Shader warm-up for the ray pass, which first runs when the rays come up after a boss intro (a 1.4 s freeze there, measured): its blur and
+ // composite shaders on a stand-in quad, and the black occluder over the scene's meshes, each compiled for the target it draws into.
+ // compile() is synchronous, so the materials are swapped back before anything draws. Returns the compileAsync promises.
+ const warmGeo=new THREE.PlaneGeometry(2,2);
+ function warm(){const jobs=[],prev=renderer.getRenderTarget();
+  try{renderer.setRenderTarget(rayRT);jobs.push(renderer.compileAsync(new THREE.Mesh(warmGeo,blurMat),camera));
+   renderer.setRenderTarget(composer.readBuffer);jobs.push(renderer.compileAsync(new THREE.Mesh(warmGeo,pass.material),camera));
+   renderer.setRenderTarget(occRT);const swapped=[];
+   scene.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material)){swapped.push([o,o.material]);o.material=blackMat}});
+   try{jobs.push(renderer.compileAsync(scene,camera))}finally{for(const [o,m] of swapped)o.material=m}}
+  finally{renderer.setRenderTarget(prev)}
+  return jobs}
  function probe(){const b=new Uint8Array(4*occRT.width*occRT.height);renderer.readRenderTargetPixels(occRT,0,0,occRT.width,occRT.height,b);let w=0;for(let i=0;i<b.length;i+=4)if(b[i]>128)w++;return {w:occRT.width,h:occRT.height,white:w,of:b.length/4,first:[...b.slice(0,4)]}}
- return {update,event,off,pass,blurMat,probe,get rays(){return rays},get stage(){return stage},occRT,rayRT,SOURCES}}
+ return {update,event,off,warm,pass,blurMat,probe,get rays(){return rays},get stage(){return stage},occRT,rayRT,SOURCES}}

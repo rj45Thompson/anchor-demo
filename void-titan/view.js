@@ -16,8 +16,8 @@ import {createFx} from './fx.js';
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
-import {createGore} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
+import {createGore,prepareWound,meshHeight} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,6 +26,8 @@ const hdr=(hex,k=3)=>new THREE.Color(hex).multiplyScalar(k);
 
 export function createView(canvas){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+ // three.js checks every new shader with getProgramInfoLog, which waits for the compile on the main thread (1.9-2.5 s freezes at each screen change, measured). Players skip it; the test tools load with ?shadercheck so a broken shader still fails them.
+ renderer.debug.checkShaderErrors=/[?&]shadercheck/.test(location.search);
  renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x05030f);scene.fog=new THREE.Fog(0x070414,46,120);
  const camera=new THREE.PerspectiveCamera(52,1,.1,400);const CAM={y:6.2,z:17,ly:6.4,lz:-6};
@@ -75,7 +77,16 @@ export function createView(canvas){
   m.rotation.x=-Math.PI/2;m.position.set(0,y,-48);scene.add(m);mists.push({m,t,sp:.004+Math.random()*.006})}
  const abyss=new THREE.Mesh(new THREE.PlaneGeometry(400,300),new THREE.MeshBasicMaterial({color:0x07041a,fog:false}));abyss.rotation.x=-Math.PI/2;abyss.position.set(0,-9,-60);scene.add(abyss);
  const voidGlow=new THREE.PointLight(0x7c3aed,120,60);voidGlow.position.set(0,-4,-14);scene.add(voidGlow);
- const CLIP=[new THREE.Plane(new THREE.Vector3(0,1,0),8.5)]; // nothing of a boss below y = -8.5 is drawn
+ // Nothing of a boss below y = -8.5 is drawn. A shader patch, not three.js clipping planes: the plane count is part of every program's key
+ // and compile() does not set it per material, so a warmed boss shader never matched the one drawn (a 1 s freeze entering a fight, measured).
+ // A patch that comes later (gore's wound) chains onto this one rather than replacing it.
+ const VOID_Y=-8.5;
+ function voidClip(m){m.onBeforeCompile=(sh)=>{
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vVoidY;')
+    .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 vw=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw=instanceMatrix*vw;\n#endif\nvVoidY=(modelMatrix*vw).y;}');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vVoidY;')
+    .replace('#include <clipping_planes_fragment>','if(vVoidY<'+VOID_Y.toFixed(2)+')discard;\n#include <clipping_planes_fragment>')};
+  m.customProgramCacheKey=()=>'sbf-void';m.needsUpdate=true;return m}
  {const n=1800,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);
   for(let i=0;i<n;i++){const th=Math.random()*Math.PI*2,ph=Math.random()*Math.PI*.48,r=150+Math.random()*60;
    p[i*3]=Math.cos(th)*Math.sin(ph)*r;p[i*3+1]=Math.cos(ph)*r*.9-10;p[i*3+2]=-Math.abs(Math.sin(th)*Math.sin(ph)*r)-20;const b=.5+Math.random()*1.5;c[i*3]=b*.9;c[i*3+1]=b*.8;c[i*3+2]=b}
@@ -133,7 +144,7 @@ export function createView(canvas){
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
- function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;
+ function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);scene.fog.color.set(T.fog);
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
   for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
@@ -206,11 +217,52 @@ export function createView(canvas){
  const bodyRig=new BossBody(),_eyes=[];   // UC-SBF13 (bossbody.js); a model is ready only once its anchors (bosses/anchors.json) are
  function loadBoss(id){if(models[id])return models[id].p;const def=bossDef(id),H=def.h;
   const p=new Promise((res,rej)=>loader.load('bosses/'+id+'.glb',gl=>{const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
-   m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;o.material.clippingPlanes=CLIP;mats.push(o.material);o.frustumCulled=false}});
+   m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;voidClip(o.material);prepareWound(o.material,40);mats.push(o.material);o.frustumCulled=false}});
    bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,rej));models[id]={p};return p}
  function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id);return}
-  if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
+  if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;markDirty();bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
  const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
+ // Shader warm-up. three.js links a material's shader the first time it is drawn and waits for it on the main thread (getProgramParameter):
+ // 15 new programs at boss select -> fight cost 2 s, 7 at hero -> boss select 2.5 s (measured, d3d11). compile() gathers every mesh in a
+ // tree, hidden ones too, and compileAsync() lets the driver link them in parallel without blocking, so a screen's first frame finds them ready.
+ // Lights are read from what is visible, so lights keep a fixed count (select3d's spot sits at intensity 0 rather than hidden).
+ var sceneDirty=true;   // var: setStage() marks the scene dirty during start-up, before this line runs
+ // A fight frame waits (the canvas keeps the last one) while new shaders link in parallel, instead of freezing the page while three.js
+ // links them one by one on the first draw. The sim and the UI keep running; it is marked dirty whenever new materials can appear.
+ function markDirty(){sceneDirty=true}
+ const gateStats=globalThis.__sbfGate={holds:0,ms:0,max:0,last:0,t0:0};   // how long objects waited off-frame for their shaders (read by the polish tools)
+ // a visible material that has never been drawn (an effect, a blood drop, a severed limb made mid-fight), or one changed since its last
+ // draw (gore's wound patch lands on the heroes and the boss in their first fight frame), would link on its next draw
+ const props=renderer.properties,staleObjs=[];
+ const stale=x=>{const p=props.get(x);return !p.currentProgram||p.__version!==x.version};
+ function seeNew(o){if(!o.material)return;const m=o.material;if(Array.isArray(m)?m.some(stale):stale(m))staleObjs.push(o)}
+ function findStale(){staleObjs.length=0;scene.traverseVisible(seeNew);return staleObjs.length>0}
+ // An object whose shader is still linking is left out of the frame (its first draw would wait for the link) and drawn once the driver
+ // says the program is ready; everything else keeps drawing. Without KHR_parallel_shader_compile isReady() is true at once, as before.
+ const linking=new Set(),_tmpHide=[];
+ const ready=x=>{const p=props.get(x).currentProgram;return !!p&&p.isReady()};
+ function linked(o){const m=o.material;if(Array.isArray(m)){for(const x of m)if(!ready(x))return false;return true}return ready(m)}
+ function gatedRender(){
+  const whole=sceneDirty;if(whole||findStale()){sceneDirty=false;const n=renderer.info.programs.length;prewarm(whole?[]:staleObjs,whole).catch(e=>console.error('shader warm-up failed',e));
+   // compile() runs at once: only if it made programs is there anything to wait for (a material changed back to a known shader draws now)
+   if(renderer.info.programs.length!==n)scene.traverse(o=>{if(o.material&&!linked(o))linking.add(o)})}
+  const G=gateStats;
+  if(linking.size){if(!G.t0)G.t0=performance.now();
+   for(const o of linking){if(!o.parent||linked(o))linking.delete(o);else if(o.visible){o.visible=false;_tmpHide.push(o)}}
+   if(!linking.size){const d=performance.now()-G.t0;G.t0=0;G.holds++;G.ms+=d;G.max=Math.max(G.max,d);G.last=d}}
+  composer.render();
+  for(const o of _tmpHide)o.visible=true;_tmpHide.length=0}
+ // The scene is drawn into the composer's linear target, not the screen, and the program key carries the output colour space and tone
+ // mapping, so the compile must see that target too (compiled for the screen, every warmed program was a variant nothing drew).
+ // whole=false compiles only the objects given (a model that just arrived), not the whole scene again (0.5 s of key building per call, measured)
+ function prewarm(objs=[],whole=true){const prev=renderer.getRenderTarget();renderer.setRenderTarget(composer.readBuffer);const jobs=[];
+  try{if(whole)jobs.push(renderer.compileAsync(scene,camera));
+   for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(renderer.compileAsync(m,camera,scene))}
+   for(const o of objs)jobs.push(renderer.compileAsync(o,camera,scene))}finally{renderer.setRenderTarget(prev)}
+  if(atm&&whole)jobs.push(...atm.warm());
+  return Promise.all(jobs)}   // each call compiles what is new now; a model that arrives while an earlier one is still linking is not skipped
+ // every boss model is needed by boss select anyway; load them behind the title and warm their shaders while it is idle
+ loaded.then(()=>Promise.all(BOSSES.map(b=>loadBoss(b.id)))).then(()=>new Promise(r=>(globalThis.requestIdleCallback||setTimeout)(r,{timeout:2000}))).then(()=>prewarm()).then(()=>{globalThis.__sbfWarm=performance.now()}).catch(e=>console.error('boss preload / shader warm-up failed',e));
  let beamCol=null;const sweepBeam=makeBeam('#ff2d75',1,'laser.red'),teleLine=makeBeam('#ff2d75',.2,'laser.red'),novaBeam=makeBeam('#c026d3',1,'laser.magic');
  // UC-SBF13: a second beam of each kind for the second eye, and a second eye glow (bosses with one source hide them)
  const sweep2=makeBeam('#ff2d75',1,'laser.red'),tele2=makeBeam('#ff2d75',.2,'laser.red'),nova2=makeBeam('#c026d3',1,'laser.magic'),eyeBeams2=[sweep2,tele2,nova2];
@@ -395,7 +447,7 @@ export function createView(canvas){
  const RAG_LINKS=[...RAG_AIM,['Torso','Shoulder.L'],['Torso','Shoulder.R'],['Hips','UpperLeg.L'],['Hips','UpperLeg.R'],['Shoulder.L','Shoulder.R'],['UpperLeg.L','UpperLeg.R'],['Torso','UpperLeg.L'],['Torso','UpperLeg.R'],['Hips','Neck'],['Shoulder.L','Hips'],['Shoulder.R','Hips'],['Head','Torso']];
  function dressHero(o,src,r){const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);const mats=[];
   m.traverse(n=>{if(n.isMesh){n.material=n.material.clone();mats.push(n.material);n.frustumCulled=false;n.castShadow=true}});
-  o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
+  o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;{const hh=meshHeight(m);for(const x of mats)prepareWound(x,hh)}o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
   // a skeleton may lack a body part (Meshy's dwarf has no head bone: the head hangs off the neck). The hips and both hands are
   // required (position, weapons); any other part that is absent is left out of the ragdoll, and the links through it with it.
   o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES){const b=m.getObjectByName(o.art.bones[n])||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(o.art.bones[n]));
@@ -486,7 +538,7 @@ export function createView(canvas){
   P.needsUpdate=true;Cc.needsUpdate=true}
 
  function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
-  const glow=new THREE.PointLight(new THREE.Color(r.col),0,6);scene.add(glow);
+  const glow=heroGlows.find(l=>!l.userData.used);if(!glow)throw new Error('more heroes than MAX_HEROES ('+MAX_HEROES+')');glow.userData.used=true;glow.color.set(r.col);glow.intensity=0;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
   const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',.8),transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));bubble.visible=false;scene.add(bubble);
   const rr=ringMesh('#22d3ee',1.4);rr.visible=false;
@@ -496,7 +548,10 @@ export function createView(canvas){
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
   else loadHero(h.ch).then(src=>{if(heroes.get(h.id)===o)dressHero(o,src,r)});
   return o}
- function dropHero(id){const o=heroes.get(id);if(!o)return;for(const m of [o.g,o.glow,o.shadow,o.bubble,o.rr,o.trail.m])scene.remove(m);if(o.mixer)o.mixer.stopAllAction();o.tag.remove();heroes.delete(id)}
+ // A super's hero light comes from a fixed pool made at start: three.js keys every material's shader on the light count, so a light
+ // made per hero rebuilt every shader in the scene when a fight started or a friend dropped in (7 -> 10 point lights, 2 s, measured).
+ const heroGlows=Array.from({length:MAX_HEROES},()=>{const l=new THREE.PointLight(0xffffff,0,6);scene.add(l);return l});
+ function dropHero(id){const o=heroes.get(id);if(!o)return;for(const m of [o.g,o.shadow,o.bubble,o.rr,o.trail.m])scene.remove(m);o.glow.intensity=0;o.glow.userData.used=false;if(o.mixer)o.mixer.stopAllAction();o.tag.remove();heroes.delete(id)}
  // which clip a model hero plays: [clip, play once, speed]; speed 0 fits the clip to the action's length
  // which action a model hero plays: [action, play once, speed]; speed 0 fits the clip to the action's length. HeroArt maps the action to a clip
  function clipFor(h,r){const melee=ARMED.has(r.w)?'slash':'punch';
@@ -670,7 +725,7 @@ export function createView(canvas){
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
 
  /* frame */
- const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,clip:CLIP,ROSTER});
+ const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,voidClip,ROSTER});
  const proj=createProjector({scene,deck,W,D_FRONT,D_BACK,coarse,reduce});globalThis.__sbfProjector=proj;
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
@@ -719,7 +774,7 @@ export function createView(canvas){
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
-  renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
+  renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
  function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');setBoss(fl?fl.boss:'colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?0:.3;m.color.setScalar(fl?fl.sil:1)}
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
   cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);fx.update(dt);composer.render()}
@@ -729,8 +784,9 @@ export function createView(canvas){
   if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};return Promise.resolve({group:k.g,update(dt,t){const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
   return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch};dressHero(o,src,r);const idle=o.acts[artOf(ch).clips.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
- const showcase={THREE,scene,camera,composer,bloom,STAGES,CAM,heroLight,hemi,key,
+ const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
+  bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
+ return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}

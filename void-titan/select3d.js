@@ -52,7 +52,9 @@ export function createSelect3d({ view, sfx, usable }) {
     ring.add(holder);
     return { ch, r, holder, rim, disc, hero: null, loading: false, mats: [], meshes: [], dark: null, k: 0, lockedNow: null };
   });
-  const spot = new T.SpotLight(0xffffff, 900, 26, 0.5, 0.7, 2); spot.visible = false; scene.add(spot, spot.target);
+  // The spot stays in the scene at intensity 0 off the hero screen: three.js keys every material's shader on the number of lights,
+  // so hiding it rebuilt every shader in the scene at each screen change (a 2 s freeze, measured).
+  const SPOT_I = 900, spot = new T.SpotLight(0xffffff, 0, 26, 0.5, 0.7, 2); scene.add(spot, spot.target);
   const cone = new T.Mesh(new T.CylinderGeometry(0.6, 1.9, 9, 28, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false }));
   cone.visible = false; scene.add(cone);
   let hTo = 0, hAt = 0, hSel = 0, hDrag = null;
@@ -100,7 +102,7 @@ export function createSelect3d({ view, sfx, usable }) {
       }
     }
     const cur = slots[hSel];
-    spot.visible = cone.visible = true;
+    spot.intensity = SPOT_I; cone.visible = true;
     const c = new T.Color(cur.r.col).lerp(new T.Color(0xffffff), 0.55);
     spot.color.copy(c); cone.material.color.copy(c);
     const p = cur.holder.position;
@@ -232,7 +234,7 @@ export function createSelect3d({ view, sfx, usable }) {
     V.bloom.strength += (0.35 - V.bloom.strength) * ease(dt, 4);
     V.heroLight.position.set(0, 6, 6);
     V.tickFx(dt);
-    V.composer.render();
+    V.draw();
   }
 
   /* ======================= input ======================= */
@@ -299,10 +301,10 @@ export function createSelect3d({ view, sfx, usable }) {
   /* ======================= public ======================= */
   function setMode(m) {
     if (m === mode) return;
-    if (mode && !m) { V.setHook(null); cam.clearViewOffset(); V.bossRoot.position.x = 0; ring.visible = false; spot.visible = cone.visible = false; dispatchEvent(new Event('resize')); }
+    if (mode && !m) { V.setHook(null); cam.clearViewOffset(); V.bossRoot.position.x = 0; ring.visible = false; spot.intensity = 0; cone.visible = false; dispatchEvent(new Event('resize')); }
     if (!mode && m) { V.setHook(frame); entered = 0; px.init = false; t = t || 0; }
     mode = m;
-    ring.visible = m === 'hero'; spot.visible = cone.visible = m === 'hero';
+    ring.visible = m === 'hero'; spot.intensity = m === 'hero' ? SPOT_I : 0; cone.visible = m === 'hero';
     if (m === 'boss') { bState = 'out'; shown = null; bx = 0; }
     if (m === 'hero') { V.boss.pivot.visible = true; }
   }
