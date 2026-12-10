@@ -6,7 +6,9 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] lobby-buttons-phone - On a phone the lobby's FIND MATCH / PLAY NOW panel and the action bar take ~40% of the screen (seen this tick at 800x400): collapse the party panel to an icon and shrink the bar - the hub is hidden behind its own UI on phones - an 800x400 frame with most of the ring visible
+- [ ] phone-loss-error - menu_flow at phone size (800x400) FAILS on the solo loss paths: two page errors inside three.js checkMaterialsReady ("Cannot read properties of undefined (reading 'isReady')"), seen this tick when the --phone walk ran by accident; the desktop walk passes - a page error on phones can freeze a defeat screen - `menu_flow.py --phone` PASS
+- [ ] portal-gate - The swirling portal at the back of the hub is the biggest thing on screen and does nothing (seen in this tick's lobby frames): walking a party leader into it starts FIND MATCH (a short "Searching..." ring on the portal), walking out cancels - the hub's main verb becomes a place, not a panel button - two-page lobby run: leader walks in, queue starts; walks out, cancels
+- [ ] lobby-name-pencil - The name field in the top strip looks like a gold button ("SHOT" in spaced caps, seen this tick): give it a pencil icon and a plain input look so it reads as "your name, tap to change" - nobody will find where to set their name - phone and desktop frames
 - [ ] lobby-camera-phone - At 800x400 the camera sits so close the ring fills one side and the hero stands at the edge (seen this tick): pull the camera back on narrow screens - you can't see who is near you - phone frame with the whole hub
 - [ ] lobby-run-anim - Walking in the lobby by stick is full speed at any push; walk speed by stick distance (slow at a light push, run at full) like the analog fight stick - fine positioning near another player to invite - stick at 30% moves slower (measured)
 - [ ] lobby-life - The hub is empty when alone (seen this tick: 2/16 here, a bare ring): idle CPU heroes sparring at the edge, a leaderboard of today's fastest kills on a pillar, the next mod of the day by the gate - a lobby should feel alive even at 3 am - frame with one player
@@ -86,6 +88,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] lobby-buttons-phone - phone lobby: party panel folds to its title + one row (tap PARTY for members, search line stays), small bar and top strip, touch words in the hint, no key hints on touch; panels 26.5% -> 14% of 800x400 (polish/out/lobby-buttons-phone, tools/shot_lobby_phone.py) - 11b8956
 - [x] lobby-phone - touch stick in the lobby; measured: drag right moves +x, release stops - 8715154
 - [x] player-levels - XP per fight on the end card, level-ups with new titles, level on the title card, team-move counter in the sim (tested) - 5c8597c
 - [x] agent-lobby - merged + Worker deployed with the Lobby class: live two-page test 105 steps PASS, live lobby screenshot read - b957dbc
