@@ -20,7 +20,10 @@ export const BANK={
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
  vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
- vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.9,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
+ vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.9,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},
+ // voice-jump: short efforts on a jump and a hard landing (view.js detects them from the hero's state; quiet and frequent, so p:0)
+ vo_m_jump:{n:1,v:.5,p:0,j:.05},vo_f_jump:{n:1,v:.5,p:0,j:.05},vo_m_land:{n:1,v:.5,p:0,j:.05},vo_f_land:{n:1,v:.5,p:0,j:.05},
+ impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
  jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
  hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},
@@ -63,8 +66,31 @@ export const BANK={
  ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
  victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0}};
 
+// sound-mix: every sound belongs to a CLASS, and every class has its own bus with a TRIM (a gain on top of the files' common -16 LUFS and each key's v).
+// The mix is tuned per class here, not per file; polish/tools/sfx_mix.py measures each class's loudness and polish/SFX_MIX.md keeps the table.
+// The targets are authored for this game (nobody has listened): voices sit above hits, specials above the boss, music and footsteps well below.
+export const CLASSES=['voice','hit','special','boss','move','saw','ui','stinger','music'];
+const BOSS=new Set(['roar','slam','shockwave','charge','beam_charge','beam','laser','blackhole','meteor','meteor_hit','shard_rain','nova_charge','nova','thunder','big']);
+const MOVE=new Set(['jump','land','step','drop']),UI=new Set(['join','levelup','combo']),HIT=new Set(['hurt','down','saw_gore']);
+export function classOf(name){
+ if(/^vo_._(jump|land)$/.test(name))return 'move';   // a jump breath is a movement sound: it sits with the jumps and steps
+ if(name.startsWith('vo_'))return 'voice';
+ if(name.startsWith('ui_')||UI.has(name))return 'ui';
+ if(name==='victory'||name==='defeat')return 'stinger';
+ if(name.startsWith('saw_')&&!HIT.has(name))return 'saw';
+ if(MOVE.has(name))return 'move';
+ if(BOSS.has(name))return 'boss';
+ if(/^(punch|slash|shot|impact|hit_)/.test(name)||HIT.has(name))return 'hit';
+ return 'special'}   // ab_*, zap, bolt, blink, shield, revive, shard, star_spawn: the heroes' own powers
+// Measured 12-10 (polish/SFX_MIX.md). Per key, voices already sat above hits, but in a live 5-hero fight the hits (17 a second, overlapping) were 5.4 dB LOUDER
+// than the voices and the boss was 0.3 LU above the specials, so: hits -4.4 dB, voices +2.9 dB, boss -4.4 dB, movement -6 dB, music well under everything.
+export const TRIM={voice:1.4,hit:.6,special:1,boss:.6,move:.5,saw:1,ui:1,stinger:1,music:.2};
+// a sound of the left class pulls the right classes down to this fraction while it plays (and for DUCK_BACK s after), so a voice is never buried by a pile of hits
+export const CLASS_DUCK={voice:{hit:.6}};
+
 const PHONE=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
 const MAX_VOICES=PHONE?6:14;
+const MUSIC_DUCK1=.7,MUSIC_DUCK2=.35,MUSIC_BACK=.9;   // music level under a priority 1 / priority 2 sound, and how long it takes to come back
 const DUCK=.45,DUCK_BACK=.45;   // quieter sounds drop to 45 % under a big one and come back over .45 s
 
 function pickExt(){
@@ -72,14 +98,20 @@ function pickExt(){
  const a=typeof Audio==='function'?new Audio():null;
  return a&&a.canPlayType('audio/ogg; codecs="vorbis"')==='probably'&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent)?'ogg':'mp3'}
 
-function createSfx(base=new URL('./sfx/',import.meta.url).href){
- let ac=null,master=null,lowBus=null,bigBus=null,flag={muted:false},unlocked=false;
+// opts.ctx: an OfflineAudioContext to build the same graph in (polish/tools/sfx_mix.py renders every key through the real graph; play(name,{at}) then schedules at that time)
+function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
+ let ac=null,master=null,lowBus=null,bigBus=null,musicBus=null,musicDuck=null,cb={},an={},flag={muted:false},unlocked=false;
  const ext=pickExt(),bufs={},loading={},bad={},rr={},voices=[],warned={};
  function ctx(){
   if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C){console.error('sfx: this browser has no Web Audio');return null}
-   ac=new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;master.connect(ac.destination);
-   bigBus=ac.createGain();bigBus.connect(master);lowBus=ac.createGain();lowBus.connect(master)}
-  if(ac.state==='suspended')ac.resume();return ac}
+   ac=opts.ctx||new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;master.connect(ac.destination);
+   bigBus=ac.createGain();bigBus.connect(master);lowBus=ac.createGain();lowBus.connect(master);
+   // sound-mix: the music has its own bus (class 'music') and a duck node it shares with no one; effects pull it down for a moment (duck())
+   musicDuck=ac.createGain();musicDuck.connect(master);musicBus=ac.createGain();musicBus.gain.value=TRIM.music;musicBus.connect(musicDuck);musicBus.connect(meter('music'));an.master=ac.createAnalyser();an.master.fftSize=2048;master.connect(an.master)}
+  if(ac.state==='suspended'&&!opts.ctx)ac.resume();return ac}
+ // one analyser per class (fed by every voice of the class) and one gain node per class and bus: the class's TRIM lives there
+ function meter(c){if(!an[c]){an[c]=ac.createAnalyser();an[c].fftSize=2048}return an[c]}
+ function cbus(c,big){const k=c+(big?'+':'');if(!cb[k]){const g=ac.createGain();g.gain.value=TRIM[c];g.connect(big?bigBus:lowBus);g.connect(meter(c));cb[k]=g}return cb[k]}
  function url(name,i){return base+name+'_'+i+'.'+ext}
  function load(name){
   if(loading[name])return loading[name];const b=BANK[name];
@@ -92,7 +124,10 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
  function unlock(){if(unlocked)return;if(!ctx())return;unlocked=true;for(const k in BANK)if(!BANK[k].from)load(k)}
  if(typeof addEventListener==='function')for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,unlock,{capture:true,passive:true});
  function nextIndex(name,n){if(n<2)return 0;let i=Math.floor(Math.random()*(n-1));if(i>=(rr[name]??-1))i++;rr[name]=i;return i}
- function duck(){const t=ac.currentTime,g=lowBus.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(DUCK,t+.02);g.linearRampToValueAtTime(1,t+.02+DUCK_BACK)}
+ const pick=(name,n,o)=>o.variant!=null?o.variant%n:nextIndex(name,n);   // o.variant: the mix tool plays each recording in turn
+ function duck(t=ac.currentTime,p=2){if(p>=2){const g=lowBus.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(DUCK,t+.02);g.linearRampToValueAtTime(1,t+.02+DUCK_BACK)}
+  // the music steps back for every sound that matters (priority 1 a little, 2 a lot) and returns over MUSIC_BACK s
+  const m=musicDuck.gain,to=p>=2?MUSIC_DUCK2:MUSIC_DUCK1;m.cancelScheduledValues(t);m.setValueAtTime(Math.min(m.value,1),t);m.linearRampToValueAtTime(Math.min(to,m.value),t+.03);m.linearRampToValueAtTime(1,t+.03+MUSIC_BACK)}
  function voiceSlot(p){
   const t=ac.currentTime;for(let i=voices.length-1;i>=0;i--)if(voices[i].end<=t)voices.splice(i,1);
   if(voices.length<MAX_VOICES)return true;
@@ -100,22 +135,24 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
   let w=-1;for(let i=0;i<voices.length;i++)if(voices[i].p<=p&&(w<0||voices[i].p<voices[w].p))w=i;
   if(w<0)return false;const v=voices.splice(w,1)[0];try{v.g.gain.setTargetAtTime(0,t,.01);v.s.stop(t+.05)}catch(e){}return true}
  function start(name,buf,b,o){
-  if(!voiceSlot(b.p))return;
-  const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),j=b.j??.05;
+  const off=o.at!=null;   // an offline render schedules at a time and skips the live voice cap
+  if(!off&&!voiceSlot(b.p))return;
+  const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),g=ac.createGain(),j=b.j??.05;
   s.buffer=buf;s.playbackRate.value=(o.rate||1)*(1+(Math.random()*2-1)*j);
   g.gain.value=(o.vol??1)*b.v*(.9+Math.random()*.1);
-  s.connect(g);g.connect(b.p>=2?bigBus:lowBus);if(b.p>=2)duck();
-  s.start(t);const v={s,g,p:b.p,end:t+buf.duration/s.playbackRate.value};voices.push(v)}
+  s.connect(g);g.connect(cbus(o.cls||classOf(name),b.p>=2));if(b.p>=1)duck(t,b.p);
+  const cd=CLASS_DUCK[o.cls||classOf(name)];if(cd)for(const c in cd)for(const big of[false,true]){const g=cbus(c,big).gain,base=TRIM[c];g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(base*cd[c],t+.03);g.setValueAtTime(base*cd[c],t+Math.max(.03,buf.duration/s.playbackRate.value));g.linearRampToValueAtTime(base,t+Math.max(.03,buf.duration/s.playbackRate.value)+.3)}
+  s.start(t);if(!off){const v={s,g,p:b.p,end:t+buf.duration/s.playbackRate.value};voices.push(v)}}
  function play(name,o={}){
   const b=BANK[name];
   if(!b){if(!warned[name]){warned[name]=1;console.error('sfx: no sound named "'+name+'" in BANK')}return}
   if(flag.muted||!unlocked||!ac||ac.state!=='running'&&ac.state!=='suspended')return;
-  if(b.from){o={...o,rate:(o.rate||1)*b.rate};const src=b.from,base=BANK[src];if(!base)throw new Error('sfx: '+name+' plays from unknown '+src);const l=bufs[src];
-   if(l){if(l.length)start(src,l[nextIndex(src,l.length)],b,o)}else load(src);return}
+  if(b.from){o={...o,rate:(o.rate||1)*b.rate,cls:classOf(name)};const src=b.from,base=BANK[src];if(!base)throw new Error('sfx: '+name+' plays from unknown '+src);const l=bufs[src];
+   if(l){if(l.length)start(src,l[pick(src,l.length,o)],b,o)}else load(src);return}
   const list=bufs[name];
-  if(list){if(list.length)start(name,list[nextIndex(name,list.length)],b,o);return}
+  if(list){if(list.length)start(name,list[pick(name,list.length,o)],b,o);return}
   // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed
-  const asked=performance.now();load(name).then(l=>{if(l.length&&performance.now()-asked<120&&!flag.muted)start(name,l[nextIndex(name,l.length)],b,o)})}
+  const asked=performance.now();load(name).then(l=>{if(l.length&&performance.now()-asked<120&&!flag.muted)start(name,l[pick(name,l.length,o)],b,o)})}
  // loop(name) -> {set(rate, vol), stop(fall s)}: a held sound outside the one-shot voice cap (the chainsaw keeps one set per hero).
  // set() each frame glides pitch and volume there (30 ms); stop(fall) lets the pitch sink as it fades (a gatling spin-down) over fall s.
  function loop(name){const b=BANK[name];if(!b||!b.loop)throw new Error('sfx: '+name+' is not a loop in BANK');let s=null,g=null;
@@ -123,9 +160,15 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href){
    g.gain.setTargetAtTime(0,t,Math.max(.02,fall/3));try{s.stop(t+Math.max(.1,fall)+.15)}catch(e){}s=null;g=null};
   return {set(rate,vol){if(flag.muted||!unlocked||!ac||ac.state!=='running'){end(0);return}
     const l=bufs[name];if(!l){load(name);return}if(!l.length)return;const t=ac.currentTime;
-    if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(bigBus);s.playbackRate.value=rate;s.start(t)}
+    if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(cbus('saw',true));s.playbackRate.value=rate;s.start(t)}
     s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v,t,.03)},
    stop(fall=0){end(fall)},get on(){return !!s}}}
- return {play,loop,ctx,unlock,load,useMuteFlag(a){flag=a},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
+ // levels(): the class meters as {class:{rms,peak}} in dBFS over the last 2048 samples (about 46 ms); graph(): what is wired (the proof the music node exists)
+ const buf=new Float32Array(2048);
+ function levels(){const o={};for(const c in an){an[c].getFloatTimeDomainData(buf);let sq=0,pk=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);sq+=a*a;if(a>pk)pk=a}
+   o[c]={rms:10*Math.log10(sq/buf.length+1e-12),peak:20*Math.log10(pk+1e-6)}}return o}
+ function graph(){return {ctx:!!ac,master:!!master,buses:['low','big','music'].filter((k,i)=>[lowBus,bigBus,musicBus][i]),classes:Object.keys(cb).sort(),meters:Object.keys(an).sort(),music:!!musicBus}}
+ return {play,loop,ctx,unlock,load,useMuteFlag(a){flag=a},levels,graph,musicOut(){return ctx()&&{ctx:ac,dest:musicBus,muted:()=>flag.muted}},durOf(name){const b=BANK[name],src=b.from||name;return (bufs[src]||[]).reduce((m,x)=>Math.max(m,x.duration/(b.from?b.rate:1)),0)},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
 
 export const sfx=createSfx();
+export {createSfx};
