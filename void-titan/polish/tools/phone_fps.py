@@ -43,7 +43,7 @@ def main():
         def log_message(self, *a): pass
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"
+    url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html" + os.environ.get("FX_QUERY", "")
     errors, res = [], {}
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--disable-gpu-vsync", "--disable-frame-rate-limit"])

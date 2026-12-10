@@ -1,0 +1,322 @@
+{
+ "query": "",
+ "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2080 (0x00001E87) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "A_inclusive_cpu_ms": {
+  "view": {
+   "med": 7.4,
+   "p90": 10.2,
+   "n": 300
+  },
+  "fx": {
+   "med": 0.6,
+   "p90": 1,
+   "n": 300
+  },
+  "gore": {
+   "med": 0.1,
+   "p90": 0.1,
+   "n": 300
+  },
+  "comp": {
+   "med": 5.5,
+   "p90": 8,
+   "n": 300
+  },
+  "frame": {
+   "med": 8.8,
+   "p90": 12.2,
+   "n": 300
+  },
+  "calls": {
+   "med": 308,
+   "p90": 545,
+   "n": 300
+  },
+  "tris": {
+   "med": 180548,
+   "p90": 285154,
+   "n": 300
+  },
+  "live": {
+   "med": 448,
+   "p90": 779,
+   "n": 300
+  }
+ },
+ "B_cpu_profile": {
+  "wall_ms": 4225.7,
+  "sampled_ms": 4225.3,
+  "by_file": [
+   [
+    "three.module.js",
+    1761.3,
+    41.7
+   ],
+   [
+    "three.core.js",
+    764.2,
+    18.1
+   ],
+   [
+    "((program))",
+    668.2,
+    15.8
+   ],
+   [
+    "fx.js",
+    187.6,
+    4.4
+   ],
+   [
+    "view.js",
+    118.6,
+    2.8
+   ],
+   [
+    "(uniformMatrix4fv)",
+    95.1,
+    2.3
+   ],
+   [
+    "(bufferSubData)",
+    80.2,
+    1.9
+   ],
+   [
+    "(bindVertexArray)",
+    78.0,
+    1.8
+   ],
+   [
+    "sim.js",
+    67.8,
+    1.6
+   ],
+   [
+    "main.js",
+    51.3,
+    1.2
+   ],
+   [
+    "(drawElements)",
+    42.6,
+    1.0
+   ],
+   [
+    "(texSubImage2D)",
+    36.4,
+    0.9
+   ],
+   [
+    "(uniform3f)",
+    31.4,
+    0.7
+   ],
+   [
+    "atmos.js",
+    25.9,
+    0.6
+   ],
+   [
+    "gore.js",
+    19.3,
+    0.5
+   ],
+   [
+    "(bindBuffer)",
+    17.6,
+    0.4
+   ]
+  ],
+  "top_functions": [
+   [
+    "((program)):(program):0",
+    668.2,
+    15.8
+   ],
+   [
+    "three.module.js:setProgram:16762",
+    227.7,
+    5.4
+   ],
+   [
+    "three.module.js:projectObject:16293",
+    166.9,
+    4.0
+   ],
+   [
+    "three.core.js:updateMatrixWorld:13980",
+    151.5,
+    3.6
+   ],
+   [
+    "three.module.js:WebGLRenderer.renderBufferDirect:15679",
+    148.4,
+    3.5
+   ],
+   [
+    "three.module.js:copyArray:4513",
+    116.8,
+    2.8
+   ],
+   [
+    "three.core.js:multiplyMatrices:11564",
+    102.7,
+    2.4
+   ],
+   [
+    "fx.js:update:102",
+    102.6,
+    2.4
+   ],
+   [
+    "(uniformMatrix4fv):uniformMatrix4fv:0",
+    95.1,
+    2.3
+   ],
+   [
+    "(bufferSubData):bufferSubData:0",
+    80.2,
+    1.9
+   ],
+   [
+    "(bindVertexArray):bindVertexArray:0",
+    78.0,
+    1.8
+   ],
+   [
+    "three.module.js:update:237",
+    63.6,
+    1.5
+   ],
+   [
+    "three.module.js:setValueM4:4719",
+    60.4,
+    1.4
+   ],
+   [
+    "three.core.js:traverseVisible:13920",
+    54.9,
+    1.3
+   ],
+   [
+    "three.core.js:_update:51865",
+    52.3,
+    1.2
+   ],
+   [
+    "three.core.js:updateWorldMatrix:14027",
+    51.7,
+    1.2
+   ],
+   [
+    "three.module.js:setValue:5395",
+    51.5,
+    1.2
+   ],
+   [
+    "three.core.js:intersectsObject:26138",
+    47.9,
+    1.1
+   ],
+   [
+    "three.module.js:renderObject:8697",
+    46.4,
+    1.1
+   ],
+   [
+    "three.module.js:setValueV3f:4594",
+    45.4,
+    1.1
+   ],
+   [
+    "three.module.js:refreshUniformsCommon:13780",
+    44.8,
+    1.1
+   ],
+   [
+    "three.module.js:renderObject:16584",
+    43.1,
+    1.0
+   ],
+   [
+    "(drawElements):drawElements:0",
+    42.6,
+    1.0
+   ],
+   [
+    "three.module.js:getParameters:6805",
+    42.6,
+    1.0
+   ],
+   [
+    "three.module.js:upload:5521",
+    41.8,
+    1.0
+   ],
+   [
+    "fx.js:gradAt:39",
+    41.0,
+    1.0
+   ],
+   [
+    "three.module.js:setMaterial:9547",
+    39.0,
+    0.9
+   ],
+   [
+    "three.module.js:update:4311",
+    38.2,
+    0.9
+   ],
+   [
+    "three.module.js:WebGLRenderer.render:16107",
+    37.1,
+    0.9
+   ],
+   [
+    "(texSubImage2D):texSubImage2D:0",
+    36.4,
+    0.9
+   ]
+  ]
+ },
+ "C_per_pass_cpu_plus_gpu_ms": {
+  "composer_finish": {
+   "med": 6.2,
+   "p90": 8.5
+  },
+  "0:RenderPass": {
+   "med": 4.8,
+   "p90": 6.3,
+   "n": 150
+  },
+  "1:UnrealBloomPass": {
+   "med": 0.2,
+   "p90": 0.3,
+   "n": 150
+  },
+  "2:OutputPass": {
+   "med": 0,
+   "p90": 0.1,
+   "n": 150
+  },
+  "3:ShaderPass": {
+   "med": 1.1,
+   "p90": 2.2,
+   "n": 150
+  },
+  "4:ShaderPass": {
+   "med": 0,
+   "p90": 0.1,
+   "n": 150
+  },
+  "5:SMAAPass": {
+   "med": 0.1,
+   "p90": 0.1,
+   "n": 150
+  }
+ },
+ "particles_live_end": 351,
+ "page_errors": []
+}

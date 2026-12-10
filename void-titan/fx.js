@@ -5,6 +5,7 @@
 // Game-side choices (where an effect plays, how big, which way it sprays, the event's own colour) are made by view.js
 // through fx.json "map" and are named there; nothing here invents a particle number.
 import * as THREE from 'three';
+import {LAYOUT, jsStore} from './fxkernel.js';   // the flat particle store (PERF_WASM_WEBGPU.md); kernel:null keeps the one-object-per-particle path below
 
 const VS = `
 attribute vec3 iPos; attribute vec3 iVel; attribute vec2 iSize; attribute float iRot; attribute float iMode; attribute vec4 iCol; attribute vec4 iUv; attribute vec2 iStr;
@@ -50,23 +51,40 @@ function startColor(sc) {if (!sc) return [1, 1, 1, 1];
   if (sc.gradientMin) {const m = gradAt(sc.gradientMin, t, [0, 0, 0, 0]), u = Math.random();return o.map((v, i) => m[i] + (v - m[i]) * u)}return o}
  throw new Error('fx: start colour mode not handled ' + JSON.stringify(sc))}
 
-export function createFx(scene, camera, {coarse = false} = {}) {
+export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
  const MAXP = coarse ? 520 : 1400, DENS = coarse ? .5 : 1, PER_BATCH = coarse ? 220 : 480;   // owner rule: phones get fewer
  const loader = new THREE.TextureLoader(), batches = new Map(), texCache = new Map();
  let doc = null, live = 0;const parts = [], insts = [], attached = new Map();let frame = 0;
- const ready = fetch(new URL('./fx/fx.json', import.meta.url)).then(r => {if (!r.ok) throw new Error('fx.json ' + r.status);return r.json()}).then(d => {doc = d;return d});
+ // kernel 'js' (default): particles live in flat arrays (fxkernel.js); null: one object each, the older path (?fxobj), kept for comparison
+ if (kernel && kernel !== 'js') throw new Error('fx: unknown kernel ' + kernel);
+ let K = null, count = 0, nextSlot = 0, kp = 0;const slotI = new Map(), freeSlots = [], layerIdx = new Map(), layerList = [];
+ if (kernel && (MAXP > LAYOUT.MAXP || PER_BATCH > LAYOUT.PB)) throw new Error('fx: kernel layout is smaller than MAXP / PER_BATCH');
+ const ready = Promise.all([fetch(new URL('./fx/fx.json', import.meta.url)).then(r => {if (!r.ok) throw new Error('fx.json ' + r.status);return r.json()}),
+  kernel === 'js' ? jsStore() : null]).then(([d, k]) => {K = k;doc = d;return d});
  function tex(file, nearest) {const k = file + (nearest ? '|n' : '');if (texCache.has(k)) return texCache.get(k);
   const t = loader.load(new URL('./fx/' + file, import.meta.url).href, undefined, undefined, e => {throw new Error('fx texture failed: ' + file)});
   t.colorSpace = THREE.SRGBColorSpace;if (nearest) {t.magFilter = THREE.NearestFilter;t.minFilter = THREE.NearestFilter}texCache.set(k, t);return t}
  function batch(L) {if (L._B) return L._B;const key = L.tex + '|' + L.blend + '|' + L.nearest;let B = batches.get(key);if (B) return L._B = B;   // cached on the layer: the key string was built for every particle every frame
   const g = new THREE.InstancedBufferGeometry();g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3));g.setIndex([0, 1, 2, 0, 2, 3]);
-  const A = {iPos: 3, iVel: 3, iSize: 2, iRot: 1, iMode: 1, iCol: 4, iUv: 4, iStr: 2}, at = {};
-  for (const n in A) {at[n] = new THREE.InstancedBufferAttribute(new Float32Array(PER_BATCH * A[n]), A[n]);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n, at[n])}
+  const A = {iPos: 3, iVel: 3, iSize: 2, iRot: 1, iMode: 1, iCol: 4, iUv: 4, iStr: 2}, at = {};let ib = null, idx = -1;
+  if (K) {idx = batches.size;if (idx >= LAYOUT.MAXB) throw new Error('fx: more batches than the kernel layout holds');   // one interleaved buffer, a view of the store
+   ib = new THREE.InstancedInterleavedBuffer(K.OUT.subarray(idx * LAYOUT.PB * LAYOUT.OF, (idx + 1) * LAYOUT.PB * LAYOUT.OF), LAYOUT.OF, 1);ib.setUsage(THREE.DynamicDrawUsage);let off = 0;
+   for (const n in A) {g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, A[n], off));off += A[n]}}
+  else for (const n in A) {at[n] = new THREE.InstancedBufferAttribute(new Float32Array(PER_BATCH * A[n]), A[n]);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n, at[n])}
   g.instanceCount = 0;
   const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}, capK: {value: 1e6}, nearZ: {value: 1e6}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
    blending: L.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending, forceSinglePass: true, side: THREE.DoubleSide});m.toneMapped = false;
-  const mesh = new THREE.Mesh(g, m);mesh.frustumCulled = false;mesh.renderOrder = L.blend === 'add' ? 3 : 2;scene.add(mesh);
-  B = {g, at, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return L._B = B}
+  const mesh = new THREE.Mesh(g, m);mesh.name = key;mesh.frustumCulled = false;mesh.renderOrder = L.blend === 'add' ? 3 : 2;scene.add(mesh);   // the name: fx_kernel_bench.py matches batches by it
+  B = {g, at, ib, idx, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return L._B = B}
+ // kernel mode: a layer's constants and curves go into the store once, the first time it emits
+ function layer(L) {let li = layerIdx.get(L);if (li !== undefined) return li;li = layerList.length;if (li >= LAYOUT.MAXL) throw new Error('fx: more layers than the kernel layout holds');
+  const keys = (arr, w) => {const o = kp;for (const k of arr) for (let c = 0; c < w; c++) K.K[kp++] = k[c];if (kp > LAYOUT.MAXK) throw new Error('fx: curve keys overflow the kernel layout');return [o, arr.length]};
+  const f = li * LAYOUT.LF, n = li * LAYOUT.LIF, sh = L.sheet;
+  K.LY.set([MODE[L.mode] ?? 0, L.lengthScale ?? 1, L.velocityScale ?? 0, L.tint[0], L.tint[1], L.tint[2], L.tint[3], sh ? sh.x : 0, sh ? sh.y : 0, sh ? sh.cycles || 1 : 1], f);
+  const so = L.sizeOverLife ? keys(L.sizeOverLife, 2) : [0, -1], co = L.colorOverLife || {}, cc = co.color && co.color.length ? keys(co.color, 4) : [0, 0], ca = co.alpha && co.alpha.length ? keys(co.alpha, 2) : [0, 0];
+  const fr = sh && sh.frame ? keys(sh.frame, 2) : [0, -1];
+  K.LYI.set([batch(L).idx, L.local ? 1 : 0, so[0], so[1], cc[0], cc[1], ca[0], ca[1], L.colorOverLife ? 1 : 0, sh ? 1 : 0, fr[0], fr[1]], n);
+  layerIdx.set(L, li);layerList.push(L);return li}
 
  // one play of an effect: its layers emit by their own bursts / rate for their own duration
  function inst(id, x, y, z, o = {}) {if (!doc) return null;const e = doc.effects[id];if (!e) throw new Error('fx: no effect ' + id);
@@ -75,6 +93,8 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    // noDecals: a flying projectile does not drag its prefab's ground decals (Horizontal layers; the prefab's child transforms that put them on the ground are not read)
    L: e.layers.filter(L => !(o.noDecals && L.mode === 'Horizontal')).map(L => ({L, d: rnd(L.delay), acc: 0, bi: 0, n: 0}))};
   if (I.tintS) {const c = I.tintS.clone();I.tint = [c.r, c.g, c.b]}   // THREE.Color from a hex is already linear
+  if (K) {const sl = freeSlots.length ? freeSlots.pop() : nextSlot++;if (sl >= LAYOUT.MAXI) throw new Error('fx: more live effects than the kernel layout holds');I._slot = sl;slotI.set(sl, I);
+   K.IN.set([x, y, z, I.tint ? I.tint[0] : 0, I.tint ? I.tint[1] : 0, I.tint ? I.tint[2] : 0], sl * LAYOUT.IF);K.INI.set([1, I.tint ? 1 : 0, 0], sl * LAYOUT.IIF)}
   insts.push(I);return I}
  function emit(I, S, k) {const L = S.L;
   for (let j = 0; j < k; j++) {if (live >= MAXP || (L.max && S.n >= L.max)) return;
@@ -95,8 +115,12 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    const cap = I.cap, sp = rnd(L.speed) * s, life = rnd(L.life), sz = Math.min(cap, rnd(L.size) * s * ls), sy = L.sizeY ? Math.min(cap, rnd(L.sizeY) * s * ls) : sz, c = startColor(L.color);
    const fr = L.sheet ? L.sheet : null, nfr = fr ? fr.x * fr.y : 1;
    const w = L.vel;   // Velocity over Lifetime, a READ constant (fx_build.py), in the effect's scale like the start speed
-   parts.push({I, S, L, x: I.x + px, y: I.y + py, z: I.z + pz, ox: px, oy: py, oz: pz, vx: dx * sp + (w ? w[0] * s : 0), vy: dy * sp + (w ? w[1] * s : 0), vz: dz * sp + (w ? w[2] * s : 0), a: 0, life, sz, sy, rot: rnd(L.rot),
-    c, f0: fr && fr.start ? Math.floor(rnd(fr.start) * (fr.start[1] > 1 ? 1 : nfr)) : 0, g: rnd(L.gravity) * 9.81 * s});
+   const vx = dx * sp + (w ? w[0] * s : 0), vy = dy * sp + (w ? w[1] * s : 0), vz = dz * sp + (w ? w[2] * s : 0), rot = rnd(L.rot);
+   const f0 = fr && fr.start ? Math.floor(rnd(fr.start) * (fr.start[1] > 1 ? 1 : nfr)) : 0, gr = rnd(L.gravity) * 9.81 * s;
+   if (K) {const q = count * LAYOUT.PF, qi = count * LAYOUT.PIF;   // kernel mode: the same particle, written into the flat store
+    K.P.set([0, life, I.x + px, I.y + py, I.z + pz, vx, vy, vz, px, py, pz, gr, sz, sy, rot, c[0], c[1], c[2], c[3], f0], q);
+    K.PI[qi] = layer(L);K.PI[qi + 1] = I._slot;K.INI[I._slot * LAYOUT.IIF + 2]++;count++}
+   else parts.push({I, S, L, x: I.x + px, y: I.y + py, z: I.z + pz, ox: px, oy: py, oz: pz, vx, vy, vz, a: 0, life, sz, sy, rot, c, f0, g: gr});
    S.n++;live++}}
  const col4 = [0, 0, 0, 0];
  function update(dt) {frame++;
@@ -107,8 +131,9 @@ export function createFx(scene, camera, {coarse = false} = {}) {
     if (on) {busy = true;S.acc += rnd(L.rate) * I.dens * dt;const k = Math.floor(S.acc);S.acc -= k;if (k) emit(I, S, k);
      while (S.bi < L.bursts.length && L.bursts[S.bi][0] <= (I.loop && L.looping && dur ? t % dur : t)) {emit(I, S, Math.max(1, Math.round(rnd(L.bursts[S.bi][1]) * I.dens)));S.bi++}
      if (I.loop && L.looping && dur && t % dur < dt) S.bi = 0}}
-   if (!busy && I.n === 0) insts.splice(i, 1)}
+   if (!busy && I.n === 0) {insts.splice(i, 1);I._gone = true}}
   for (const I of insts) I.n = 0;
+  if (K) kernelUpdate(dt);else {
   for (const B of batches.values()) B.n = 0;
   for (let i = parts.length - 1; i >= 0; i--) {const p = parts[i];p.a += dt;if (p.a >= p.life) {parts[i] = parts[parts.length - 1];parts.pop();live--;continue}   // swap-remove: splice shifted the whole array per dead particle
    p.I.n++;
@@ -128,11 +153,19 @@ export function createFx(scene, camera, {coarse = false} = {}) {
    at.iCol.setXYZW(j, r, g, b, a);
    if (L.sheet) {const n = L.sheet.x * L.sheet.y, cy = L.sheet.cycles || 1, fv = L.sheet.frame ? curveAt(L.sheet.frame, (u * cy) % 1) : 0;
     const fi = (Math.min(n - 1, Math.floor(Math.min(.9999, Math.max(0, fv)) * n)) + p.f0) % n, cx = fi % L.sheet.x, ry = Math.floor(fi / L.sheet.x);
-    at.iUv.setXYZW(j, cx / L.sheet.x, 1 - (ry + 1) / L.sheet.y, 1 / L.sheet.x, 1 / L.sheet.y)} else at.iUv.setXYZW(j, 0, 0, 1, 1)}
+    at.iUv.setXYZW(j, cx / L.sheet.x, 1 - (ry + 1) / L.sheet.y, 1 / L.sheet.x, 1 / L.sheet.y)} else at.iUv.setXYZW(j, 0, 0, 1, 1)}}
   const SC = doc && doc.map.scale, kk = 2 * Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1);
   if (batches.size && (!SC || SC.screenCapAlpha == null || SC.screenCapAdd == null || SC.nearZ == null)) throw new Error('fx_map.json scale needs screenCapAlpha, screenCapAdd and nearZ');
   for (const B of batches.values()) {const u = B.mesh.material.uniforms;u.capK.value = (B.add ? SC.screenCapAdd : SC.screenCapAlpha) * kk;u.nearZ.value = SC.nearZ;
-   B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;if (B.n) for (const k in B.at) {const A = B.at[k];A.clearUpdateRanges();A.addUpdateRange(0, B.n * A.itemSize);A.needsUpdate = true}}}   // upload only the slots in use, not all PER_BATCH
+   B.g.instanceCount = B.n;B.mesh.visible = B.n > 0;
+   if (B.n && B.ib) {B.ib.clearUpdateRanges();B.ib.addUpdateRange(0, B.n * LAYOUT.OF);B.ib.needsUpdate = true}
+   else if (B.n) for (const k in B.at) {const A = B.at[k];A.clearUpdateRanges();A.addUpdateRange(0, B.n * A.itemSize);A.needsUpdate = true}}}   // upload only the slots in use, not all PER_BATCH
+ // kernel mode: effect positions into the store, the loop in C++ or its JS twin, then slots no particle points at any more are freed
+ function kernelUpdate(dt) {
+  for (const [sl, I] of slotI) {const o = sl * LAYOUT.IF;K.IN[o] = I.x;K.IN[o + 1] = I.y;K.IN[o + 2] = I.z;K.INI[sl * LAYOUT.IIF] = I.alive ? 1 : 0}
+  count = K.update(dt, count, PER_BATCH, batches.size);live = count;
+  for (const B of batches.values()) B.n = K.BN[B.idx];
+  for (const [sl, I] of slotI) if (I._gone && K.INI[sl * LAYOUT.IIF + 2] <= 0) {slotI.delete(sl);freeSlots.push(sl)}}
 
  /* beams: the LineRenderer body of a Hovl laser - its texture scrolled along the beam at the material's own speed */
  const BVS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -234,7 +267,9 @@ export function createFx(scene, camera, {coarse = false} = {}) {
   // an effect that lives while a game object does (a projectile, a zone): call every frame with the same key
   attach(key, id, x, y, z, o = {}) {let a = attached.get(key);if (!a || a.I.id !== id) {if (a) a.I.alive = false;const I = inst(id, x, y, z, {...o, loop: true});if (!I) return null;a = {I, f: frame};attached.set(key, a)}
    a.f = frame;a.I.x = x;a.I.y = y;a.I.z = z;if (o.scale) a.I.s = o.scale;return a.I},
-  get parts() {return parts},
+  get parts() {if (!K) return parts;const out = [];   // kernel mode: read back as objects for the polish tools (not per frame)
+   for (let i = 0; i < count; i++) {const q = i * LAYOUT.PF;out.push({I: slotI.get(K.PI[i * LAYOUT.PIF + 1]), L: layerList[K.PI[i * LAYOUT.PIF]], a: K.P[q], life: K.P[q + 1], x: K.P[q + 2], y: K.P[q + 3], z: K.P[q + 4], sz: K.P[q + 12], sy: K.P[q + 13]})}return out},
+  get kernel() {return K ? K.kind : null},
   timeScale: 1,   // evidence tools freeze time (0) and step it by hand, so a slow headless frame rate cannot change what is shot
   beam: makeBeam, update(dt) {dt *= this.timeScale;tickRuns(dt);update(dt);tickBeams(dt)}, step(dt) {tickRuns(dt);update(dt);tickBeams(dt)}, map(k) {return doc && doc.map[k]}};
 }
