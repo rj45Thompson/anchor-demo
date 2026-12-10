@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 TOL = {"spray": 0.9, "cspray": 1.0, "orig": 1.8, "omax": 1.8, "omin": 1.8, "bfar": 2.5, "trail": 1.8, "proj": 0.8, "evt": 1.0}   # "pos" is reported (--dump) but not gated: drifting particles are noise
 MUZZLE_MIN = 0.8
 FRONT_MIN = 0.5
+AIM_MIN = 0.8
 MOVES = ["a", "m", "hv", "s0", "s1", "s2"]
 
 SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
@@ -45,7 +46,7 @@ SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.
    for(let i=0;i<14;i++)await raf();   // the hero turns and the view's own state (zones, summons) catches up with the cleared sim FIRST,
    S.fx.length=0;A.fxLocal.length=0;fake+=60000;for(let i=0;i<1200;i++)F.step(1/60);   // then every old effect is flushed (ground decals live 5 s+)
    seed=777;const pc={...h.pc};pc[mv]=(pc[mv]||0)+1;
-   Rec.length=0;cur={mv,f,pc,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),fan:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{fdir:[0,0],bfar:[0,0],cspray:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
+   Rec.length=0;cur={mv,f,pc,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),fan:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{aim:[0,0],fdir:[0,0],bfar:[0,0],cspray:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
  ff.run=async(upTo)=>{const c=cur,f=c.f,add=(k,v)=>{c.acc[k][0]+=v;c.acc[k][1]++};
    while(c.t<Math.min(upTo,c.T)){c.t++;fake+=100/3;seed=777+c.t*131;
     for(let q=0;q<2;q++){m.step(S,1/60,{[h.id]:{pc:{...c.pc}}});
@@ -56,6 +57,9 @@ SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.
     await raf();seed=991+c.t*17;F.step(2/60);
     for(const p of F.parts){if(p.I.z<=-1||p.I.y>=6)continue;add('pos',(p.x-h.x)*f);add('spray',(p.x-p.I.x)*f);if(!c.seen.has(p.I)){c.seen.add(p.I);const o=(p.I.x-h.x)*f;if(Math.abs(o)<3.5){add('orig',o);c.ext.omax=Math.max(c.ext.omax,o);c.ext.omin=Math.min(c.ext.omin,o)}}if(/\.cast$/.test(p.I.id)&&Math.abs(p.I.x-h.x)<2.5&&c.t<12&&p.I.e.layers.some(L=>L.shape&&[2,4,8].includes(L.shape.type)))add('cspray',(p.x-p.I.x)*f)}
     for(const p of S.projs)if(p.team==='hero')add('proj',(p.x-h.x)*f);
+    // the streak body of a projectile (Stretch mode, start speed ~0) is drawn ALONG its velocity: that velocity must point where the projectile flies
+    for(const p of F.parts){if(p.L.mode!=='Stretch'||!/\.proj$/.test(p.I.id)||Math.hypot(p.vx,p.vy)>.01*p.I.s)continue;let best=null,bd=9;for(const q of S.projs){if(q.team!=='hero')continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best=q}}
+     if(best&&bd<1.5){const a=Math.hypot(p.vx,p.vy),b=Math.hypot(best.vx,best.vy);if(a>0&&b>0)add('aim',(p.vx*best.vx+p.vy*best.vy)/(a*b))}}
     scene.traverse(o=>{if(!o.isMesh||!o.visible||!o.material||!o.geometry||!o.geometry.attributes.position)return;const mt=o.material,P=o.geometry.attributes.position;
      const beam=mt.uniforms&&mt.uniforms.spd,trail=mt.vertexColors&&mt.blending===2&&P.count===28;if(!beam&&!trail)return;let sx=0,far=0;for(let i=0;i<P.count;i++){sx+=P.getX(i)}if(beam){const ax=(P.getX(0)+P.getX(1))/2,bx=(P.getX(2)+P.getX(3))/2,ea=(ax-h.x)*f,eb=(bx-h.x)*f;far=Math.abs(eb)>Math.abs(ea)?eb:ea;for(const R of Rec)if(R.s.m==='sweep'&&Math.abs(ax-R.x)<1.5)add('fdir',(bx-ax)*f)}if(trail)add('trail',(sx/P.count-h.x)*f);else add('bfar',far)})}
    S.projs.length=0;const acc=c.acc;
@@ -123,6 +127,7 @@ def main():
                     # a cone aimed at the camera (it is the same on both sides), so this one is absolute.
                     for nm, V in (("R", R), ("L", L)):
                         if V["cspray"] is not None and V["cspray"] < MUZZLE_MIN: bad.append(f"muzzle {nm}: cast spray {V['cspray']} < +{MUZZLE_MIN} (the cast does not spray the way the hero faces)")
+                        if V["aim"] is not None and V["aim"] < AIM_MIN: bad.append(f"projectile {nm}: its streak lies {V['aim']:+.2f} along the flight (cos), < {AIM_MIN} (it points anywhere but where it flies)")
                         if V["fdir"] is not None and V["fdir"] < FRONT_MIN: bad.append(f"front-motion {nm}: fan/sweep goes {V['fdir']} from its anchor, < +{FRONT_MIN} (it goes behind the hero)")
                     rows.append((hero, mv, R, L, bad))
                     if bad: fails.append((hero, mv, bad))

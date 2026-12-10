@@ -268,7 +268,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
   attach(key, id, x, y, z, o = {}) {let a = attached.get(key);if (!a || a.I.id !== id) {if (a) a.I.alive = false;const I = inst(id, x, y, z, {...o, loop: true});if (!I) return null;a = {I, f: frame};attached.set(key, a)}
    a.f = frame;a.I.x = x;a.I.y = y;a.I.z = z;if (o.scale) a.I.s = o.scale;return a.I},
   get parts() {if (!K) return parts;const out = [];   // kernel mode: read back as objects for the polish tools (not per frame)
-   for (let i = 0; i < count; i++) {const q = i * LAYOUT.PF;out.push({I: slotI.get(K.PI[i * LAYOUT.PIF + 1]), L: layerList[K.PI[i * LAYOUT.PIF]], a: K.P[q], life: K.P[q + 1], x: K.P[q + 2], y: K.P[q + 3], z: K.P[q + 4], sz: K.P[q + 12], sy: K.P[q + 13]})}return out},
+   for (let i = 0; i < count; i++) {const q = i * LAYOUT.PF;out.push({I: slotI.get(K.PI[i * LAYOUT.PIF + 1]), L: layerList[K.PI[i * LAYOUT.PIF]], a: K.P[q], life: K.P[q + 1], x: K.P[q + 2], y: K.P[q + 3], z: K.P[q + 4], vx: K.P[q + 5], vy: K.P[q + 6], vz: K.P[q + 7], sz: K.P[q + 12], sy: K.P[q + 13]})}return out},
   get kernel() {return K ? K.kind : null},
   timeScale: 1,   // evidence tools freeze time (0) and step it by hand, so a slow headless frame rate cannot change what is shot
   beam: makeBeam, update(dt) {dt *= this.timeScale;tickRuns(dt);update(dt);tickBeams(dt)}, step(dt) {tickRuns(dt);update(dt);tickBeams(dt)}, map(k) {return doc && doc.map[k]}};
