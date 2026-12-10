@@ -131,7 +131,18 @@ button.on{border-color:var(--acc);color:var(--acc)}
 <script type="module">
 const $ = s => document.querySelector(s);
 const banner = $("#banner");
-const fail = m => { banner.className = "bad"; banner.textContent = m; throw new Error(m); };
+const fail = m => {
+  banner.className = "bad"; banner.textContent = m;
+  // A WebGPU refusal is not a broken page, it is a browser setting. Say which one.
+  if (/WebGPU unavailable/.test(m)) {
+    import("../webgpu-notice.js").then(async wgn => {
+      banner.textContent = "WebGPU is switched off in this browser. What to do about it is below.";
+      const cv = $("#cv"); if (cv) cv.style.display = "none";
+      wgn.showWebGpuNotice(document.body, await wgn.probeWebGPU(), { what: "This fly-through" });
+    }).catch(() => {});
+  }
+  throw new Error(m);
+};
 
 // ---------------------------------------------------------------- the recording (steps 1-3 output)
 const M     = await (await fetch("data/trace.json", {cache:"no-store"})).json();

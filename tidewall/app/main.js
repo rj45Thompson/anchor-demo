@@ -89,6 +89,11 @@ function showFatal(text) {
 function noWebGpu(why) {
   showFatal(GAME_TITLE + ' draws with WebGPU, which this browser does not offer' + (why ? ' (' + why + ')' : '') + '. '
     + 'Open it in Chrome or Edge, version 113 or later, on Windows, macOS or ChromeOS.');
+  // Naming the browser is not much help when the browser is already Chrome and a
+  // setting is the thing in the way. Say which setting, and where else to go.
+  import('../../webgpu-notice.js').then(async wgn => {
+    wgn.showWebGpuNotice(document.body, await wgn.probeWebGPU(), { what: GAME_TITLE });
+  }).catch(() => {});
 }
 
 class Game {

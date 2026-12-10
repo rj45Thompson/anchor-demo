@@ -455,6 +455,15 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 setGame('dive');
-initGPU().then(d => { draw = d; }).catch(e => { const el = $('gpuerr'); el.textContent = e.message; el.hidden = false; $('view').hidden = true; });
+initGPU().then(d => { draw = d; }).catch(async e => {
+  // The games are rebuilt rule for rule in WebGPU, so there is no WebGL stand-in.
+  // Rather than print the raw refusal, say which browser setting is in the way.
+  const el = $('gpuerr'); el.textContent = e.message; el.hidden = false; $('view').hidden = true;
+  try {
+    const wgn = await import('../webgpu-notice.js');
+    el.textContent = 'WebGPU is switched off in this browser. What to do about it is below.';
+    wgn.showWebGpuNotice(el.parentNode || document.body, await wgn.probeWebGPU(), { what: 'Agent Arena' });
+  } catch (_) {}
+});
 requestAnimationFrame(frame);
 </script>
