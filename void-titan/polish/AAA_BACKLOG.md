@@ -9,10 +9,11 @@ DOING: (none)
 - [ ] lobby-phone - The lobby has no on-screen stick on phones (walk by tapping only, per the helper): add the fight's touch stick and buttons there - phone players can't walk naturally - a phone-size lobby frame with the stick
 - [ ] lobby-life - The hub is empty when alone (seen this tick: 2/16 here, a bare ring): idle CPU heroes sparring at the edge, a leaderboard of today's fastest kills on a pillar, the next mod of the day by the gate - a lobby should feel alive even at 3 am - frame with one player
 - [ ] fxsoa-default - The perf helper measured the flat-array particle path (?fxsoa) at ~0.55 ms a frame saved with identical output; make it the default (RJ's call was asked; it is a pure speed change) - cheaper frames - phone_fps before/after, fx output identical
-- [ ] levels-wire - Wire progress.js into the game: XP on the end screen ("+240 XP, LEVEL 3 Union Member"), level and title on the title card, the ring style under your hero, a team-move counter in the sim feeding fightXp - the logic is tested but nobody can see it yet - end-screen frame with the XP line; title-card frame with the level
+- [ ] level-ring - The ring styles that levels unlock (progress.js RINGS: double at 5, spiked 10, flame 15, void 20, gold 30) are not drawn yet: draw them under your hero (own-hero-read ring) - a reward you can't see isn't one - frames of each ring style
+- [ ] xp-bar - The end card says "+233 XP" but shows no bar (seen this tick): an animated XP bar that fills, rolls over on a level-up with a short sting - the payoff moment - a 3-frame strip of the bar
+- [ ] profile-card - A profile panel from the title (level, title, wins, fights, bosses beaten, team moves) - the progress exists but you can only see one line of it - a frame of the panel
 - [ ] lint-more - The comment gate missed ++ and an assignment until 12-10's third slip: run it over every .js in the repo (lobby, mods, wasm branches too) before each merge - three slips in one day, all mine - the gate runs in sim.test and on the helper branches
 - [ ] accounts - RJ 12-10 "Add Gmail login optional to save progress": optional Google sign-in (Google Identity Services, ID token verified on the Worker), progress saved server-side (unlocks, bosses beaten, player level, settings) keyed by the Google account id; play without signing in still works with local saves - progress survives a new browser - a test account round-trip on a local Worker; the client id and Worker secret are RJ's to create (WAITING ON RJ step written down)
-- [ ] player-levels - RJ 12-10 "Levels ups": a persistent player level across runs (XP from damage, revives, bosses beaten, team moves), a level-up screen with a reward (a cosmetic, a starting item, a title), shown on the title card and in the lobby - long-term reason to come back - sim/progress tests for the XP curve and rewards
 - [ ] agent-webgpu - (helper DONE 12-10: WebGPU 2x SLOWER on CPU, do not move; C++ particle loop works but only ~6% of a frame, the flat-array JS ?fxsoa gets most of it; switch ?fxsoa on by default? RJ's call) C++/WASM + WebGPU performance study on branch webgpu-perf (D:/code/anchor-demo-webgpu): merge and ship what its numbers justify
 - [ ] chainsaw-after - Follow-ups seen while building the saw: (1) Titan and Blade hold a weapon that is part of their model, so it stays in the hand beside the saw; (2) the loops' mp3 copies (Safari) carry encoder padding, so the loop seam on Safari is unmeasured; (3) CPUs never buy the saw (CPU_BUY unchanged on purpose: balance untested); (4) at full spin for 8 s the lens covers up to ~25 % of the screen and much of the boss behind your hero - playtest whether boss tells stay readable - each one a frame or a measurement
 - [ ] mob-banner-hint - First wave of a run: a one-line hint over the first shield-bearer ("break the guard with light hits") - the rule is new and only the Brood banner says it - the hint shows once per profile
@@ -83,6 +84,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] player-levels - XP per fight on the end card, level-ups with new titles, level on the title card, team-move counter in the sim (tested) - 5c8597c
 - [x] agent-lobby - merged + Worker deployed with the Lobby class: live two-page test 105 steps PASS, live lobby screenshot read - b957dbc
 - [x] agent-mods - merged: mods.js schema/validator, applyMod (sim + room server), MODS screen + MOD CHAT, 5 built-ins, shared mods; relay code in mods-relay/ - 3d1aa5f
 - [x] agent-chainsaw - merged: saw upgrade + screen blood + BLOOD_PRIOR_ART.md; gates green, Off leaves the lens clean - 264dec7
@@ -122,3 +124,4 @@ DOING: (none)
 - 2026-12-10 11:59 | merge chainsaw helper | shipped | 264dec7 | lint caught the helper's swallowed counter |
 - 2026-12-10 12:04 | merge mods helper | shipped | 3d1aa5f | sfx_check taught the modded-special call |
 - 2026-12-10 12:12 | merge lobby helper + Worker deploy | shipped | b957dbc | +3 ideas (lobby-phone, lobby-life, fxsoa-default) |
+- 2026-12-10 12:20 | player-levels (RJ ask) | shipped | 5c8597c | +3 ideas (level-ring, xp-bar, profile-card) |
