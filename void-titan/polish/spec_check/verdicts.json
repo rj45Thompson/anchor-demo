@@ -1,0 +1,68 @@
+{
+  "counts": {
+    "PROVEN": 0,
+    "ERROR": 0,
+    "TIMEOUT": 0,
+    "REFUSED": 0,
+    "DROPPED": 8
+  },
+  "rules": 8,
+  "verdicts": [
+    {
+      "suspect": "S1_voice_gender",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.45
+    },
+    {
+      "suspect": "S2_three_weights",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.5
+    },
+    {
+      "suspect": "S3_light_quickest",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.51
+    },
+    {
+      "suspect": "S4_press_kept",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.48
+    },
+    {
+      "suspect": "S5_minions_come",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.43
+    },
+    {
+      "suspect": "S6_guard_blocks_heavy",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.45
+    },
+    {
+      "suspect": "S7_duo_needs_two",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.53
+    },
+    {
+      "suspect": "S8_platform_drop",
+      "outcome": "DROPPED",
+      "message": "every assertion held",
+      "detail": "",
+      "seconds": 0.54
+    }
+  ]
+}

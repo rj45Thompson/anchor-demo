@@ -1,0 +1,10 @@
+{
+  "name": "BossRipperPro sim (UC-SBF22, RJ 12-10 asks)",
+  "spec": "../SPEC.txt",
+  "code": "../..",
+  "language": "python",
+  "target": "game",
+  "timeout": 120,
+  "python": "C:/Users/r_jay/AppData/Local/Programs/Python/Python313/python.exe",
+  "python_path": ["bridge"]
+}
