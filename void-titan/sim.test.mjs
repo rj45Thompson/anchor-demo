@@ -116,6 +116,8 @@ console.log(res.join('\n'));
 {const m=await import('./sim.moba.test.mjs');fails+=m.fails}
 // light / medium / heavy, the input buffer and target combos (2026-12-10)
 {const m=await import('./sim.lmh.test.mjs');fails+=m.fails}
+// inline-comment-gate (2026-12-10)
+{const m=await import('./lint.test.mjs');fails+=m.fails}
 // platform-fighter stages (2026-12-10) have their own file
 {const m=await import('./sim.plats.test.mjs');fails+=m.fails}
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file
