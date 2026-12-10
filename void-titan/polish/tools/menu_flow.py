@@ -12,13 +12,15 @@ change hero | leave; defeat > retry | choose another | change hero | main menu; 
 title; couch; online (--online): create, join, pick, pause that does not freeze the fight, leave closes the room link.
 Online defeat is not walked: the room server runs the fight and the client cannot make the team die.
 """
-import sys, time, threading, http.server, socketserver, functools, json
+import sys, time, threading, http.server, socketserver, functools, json, os
 from pathlib import Path
 
 GAME = Path(__file__).resolve().parents[2]
 ROOT = GAME.parent
 SHOTS = Path(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else None
 IGNORE = sys.argv[sys.argv.index("--ignore") + 1].split("|") if "--ignore" in sys.argv else None   # a substring of an error to skip (another lane's missing file); off by default
+if os.environ.get("MF_TRACE"):
+    import faulthandler; faulthandler.dump_traceback_later(100, repeat=True)   # a run that stops advancing shows where it is stuck
 VIEW = (800, 400) if "--phone" in sys.argv else (1280, 640)
 ONLINE = "--online" in sys.argv
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
@@ -61,7 +63,9 @@ class Walker:
         while time.time() < end:
             s = self.st()
             if all(self._ok(s.get(k), v) for k, v in want.items()) and (cards is None or s["cards"] == cards):
-                self.steps += 1; return s
+                self.steps += 1
+                if os.environ.get("MF_TRACE"): print(f"  step {self.steps}: {what}", flush=True)
+                return s
             self.pg.wait_for_timeout(100)
         raise Fail(f"[{self.name}] {what}: wanted {want}{' cards=' + str(cards) if cards is not None else ''}, got {json.dumps({k: s[k] for k in ('cards', 'hud', 'phase', 'boss', 'paused', 'menu', 'pauseBtn', 'btns')})}")
 
@@ -73,9 +77,9 @@ class Walker:
 
     def click(self, sel, what=None):
         try:
-            self.pg.click(sel, timeout=3000)
+            self.pg.click(sel, timeout=int(os.environ.get("MF_CLICK_MS", "3000")))
         except Exception as e:
-            raise Fail(f"[{self.name}] {what or sel}: cannot click {sel} (dead end?): {str(e).splitlines()[0]}")
+            raise Fail(f"[{self.name}] {what or sel}: cannot click {sel} (dead end?): {" | ".join(str(e).splitlines()[:8])[:900]}")
 
     def clean(self, what):
         """nothing from a previous fight is left on screen while a card is up"""
@@ -129,6 +133,7 @@ class Walker:
 
 def walk_solo(br, url, errors):
     pg = br.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}); w = Walker(pg, "solo", errors)
+    pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")   # the first-load title flight hides the buttons for 17 s; it has its own check (shot_cinema.py title)
     pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)[:300] + " @ " + (getattr(e, "stack", "") or "")[:400].replace(chr(10), " | ")))
     pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text[:300]))
     pg.on("response", lambda r: r.status >= 400 and errors.append(f"HTTP {r.status} {r.url}"))
@@ -241,7 +246,7 @@ def walk_solo(br, url, errors):
 def walk_online(br, url, errors):
     mk = lambda n: (lambda pg: (pg.on("pageerror", lambda e: errors.append(n + " pageerror: " + str(e)[:200] + " @ " + (getattr(e, "stack", "") or "")[:400].replace(chr(10), " | "))), pg.on("console", lambda m: m.type == "error" and errors.append(n + " console: " + m.text[:300])), pg)[2])(br.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}))
     a, b = mk("A"), mk("B")
-    for pg in (a, b): pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
+    for pg in (a, b): pg.add_init_script("localStorage.setItem('sbf-title-seen','1')"); pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
     wa, wb = Walker(a, "onlineA", errors), Walker(b, "onlineB", errors)
     wa.to_hero_select("#bCreate"); wa.fight_hero()
     wa.expect("room created, boss select", {"role": "guest", "phase": "select"}, timeout=15, cards=["bosssel"])
@@ -268,7 +273,7 @@ def main():
     from playwright.sync_api import sync_playwright
     srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors = []; steps = 0
     with sync_playwright() as p:
-        br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
+        br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] + (["--remote-debugging-port=9333"] if os.environ.get("MF_CDP") else []))
         try:
             steps += walk_solo(br, url, errors)
             if ONLINE: steps += walk_online(br, url, errors)

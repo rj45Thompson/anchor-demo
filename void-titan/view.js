@@ -13,6 +13,8 @@ import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {sfx} from './sfx.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
+import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
+import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createGore} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -652,7 +654,7 @@ export function createView(canvas){
 
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
- function play(ev){gore.play(ev);const [k,...a]=ev;
+ function play(ev){gore.play(ev);cin.event(ev);const [k,...a]=ev;
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
   else if(k==='ab')special(a[0],a[1]);
@@ -667,14 +669,16 @@ export function createView(canvas){
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
 
  /* frame */
+ const atm=createAtmos({renderer,scene,camera,composer,grade,sky,coarse,reduce,STAGES,mists,key,hemi,rimL,rimR,fill,heroLight,voidGlow,clip:CLIP,ROSTER});
+ const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){clock+=dt;if(hook){hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   // boss
-  const b=S.b;if(client&&S.ph==='play')b.st+=dt;
+  const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   const br=Math.sin(clock*1.3);
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*dt*6;q.t.offset.y+=q.sp*dt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=dt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
@@ -709,11 +713,11 @@ export function createView(canvas){
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
-  camera.position.set(mx+sx,CAM.y+sy,CAM.z);camera.lookAt(mx*.6,CAM.ly,CAM.lz);heroLight.position.x=mx;
+  cin.frame(S,dt,rdt,{mx,sx,sy,client});heroLight.position.x=mx;atm.update(S,rdt,cin.state);
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
- function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}setStage('void');setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=.3;
+ function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');setBoss(fl?fl.boss:'colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?0:.3;m.color.setScalar(fl?fl.sil:1)}
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
-  camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);fx.update(dt);composer.render()}
+  cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);fx.update(dt);composer.render()}
  /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
  function showcaseHero(ch){const r=ROSTER[ch];
@@ -721,7 +725,7 @@ export function createView(canvas){
   return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch};dressHero(o,src,r);const idle=o.acts[artOf(ch).clips.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
    return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,bloom,STAGES,CAM,heroLight,hemi,key,
-  setHook(f){hook=f;if(!f)return;for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
+  setHook(f){hook=f;if(!f)return;atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
  return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
