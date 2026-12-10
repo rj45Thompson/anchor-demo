@@ -78,11 +78,15 @@ function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
 function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const open=ROSTER.map((_,i)=>i).filter(usable);showHero(start!=null&&usable(start)?start:open[Math.floor(Math.random()*open.length)])}
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
-$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
+$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
-const status=t=>$('#status').textContent=t||'';
+function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+// leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
+function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
+const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
+// the card between two screens while something is awaited (a room, a match, the lobby): never the title or a half-built screen
+function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcard')}
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname);
@@ -91,18 +95,18 @@ function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Ob
 /* ---------------- the lobby hub (lobby.js): walk, party up, find a match; a match joins a room like a room code ---------------- */
 let lobbyCh=null;
 const lobby=createLobby({view,net,sfx,status,
- onMatch(room,ch){app.role='menu';show('#title');app.mode='match';status('Match found: joining the fight…');
+ onMatch(room,ch){app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';
   startGuest(room,ch,true).then(ok=>{if(ok)app.backToLobby=true;else enterLobby(ch,'The match room could not be joined.')})},
  onExit(why){app.role='menu';app.backToLobby=false;show('#title');status(why||'')},
  onHero(ch){pickHero('CHANGE HERO',c=>{lobbyCh=c;lobby.setHero(c);show('#lobby')},ch)}});
-async function enterLobby(ch,msg){lobbyCh=ch;app.role='lobby';app.mode='lobby';show('#lobby');
- try{await lobby.enter(ch);if(msg)status(msg)}catch(e){app.role='menu';show('#title');status('Could not enter the lobby: '+e.message)}}
+async function enterLobby(ch,msg){lobbyCh=ch;app.role='lobby';app.mode='lobby';wait('ENTERING THE LOBBY…');
+ try{await lobby.enter(ch);show('#lobby');if(msg)status(msg)}catch(e){app.role='menu';show('#title');status('Could not enter the lobby: '+e.message)}}
 
 /* ---------------- local + host fights ---------------- */
 function startLocal(picks,cpus){app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
- app.screen=undefined;buildControls();show(null);goFull()}
+ buildControls();landScreen();goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
  onSnap(m){app.snap=m.s;for(const ev of m.fx||[])view.play(ev)},
@@ -112,9 +116,9 @@ const guestHandlers={
   if(m.mod){const v=validateMod(m.mod.mod);if(!v.ok)throw new Error('the room runs a mod this page refuses: '+v.errors.slice(0,3).join('; '));setMod({mod:v.mod,id:m.mod.id})}else setMod(null)}};
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
  try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null},guestHandlers);becomeGuest(link,ch);return true}
- catch(e){setMod(null);status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
+ catch(e){setMod(null);show('#title');status(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
 function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
- $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();show(null);goFull();status('')}
+ $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();landScreen();goFull();status('')}
 
 /* ---------------- menu buttons ---------------- */
 // title card text from the story bible (story.json ui), and the credits card from credits.json (polish/tools/build_credits.py)
@@ -151,20 +155,20 @@ $('#bLobby').onclick=()=>pickHero('PICK YOUR HERO',ch=>enterLobby(ch),lobbyCh);
 $('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0);if(!pickBoss(app.S,BOSSES[0].id)){console.error('training: could not start');return}learn.trainStart(app.S)});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
-$('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(net.code4(),ch,true)});
-$('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(c,ch)})};
-$('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='quick';
- try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){status(e.message)}});
+$('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
+$('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
+$('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('FINDING A FIGHT…');app.mode='quick';
+ try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){show('#title');status(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
 function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
- buildControls();app.screen=undefined;show(null);menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
+ buildControls();landScreen();menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
 /* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
 function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
 const modsUI=createModsUI({show,onBack:()=>show('#title'),
  playSolo(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),ch=>{setMod({mod:e.mod,id:e.id});app.role='local';app.mode='solo';startLocal([ch],e.cpus)})},
- playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{show('#title');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
+ playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{wait('OPENING ROOM…');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
 $('#bMods').onclick=()=>modsUI.open();
 if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.openLink(modsUI.pendingLink);   // a shared mod's link: ?mod=<id>
 // player-levels: the profile lives in localStorage ('brp-profile'); a broken one is shown as an error, never silently reset
@@ -213,7 +217,7 @@ function syncScreens(s){if(!$('#select').hidden)return;const want=s.ph==='select
  if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room
 const qRoom=new URLSearchParams(location.search).get('room');
-if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
+if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+qRoom.toUpperCase()+'…');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
 
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
