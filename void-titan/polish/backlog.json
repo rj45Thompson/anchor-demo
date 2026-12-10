@@ -426,6 +426,14 @@
    "kind": "a11y",
    "title": "prefers-reduced-motion: no screen flash, half shake",
    "why": "Accessibility for a public demo"
+  },
+  {
+   "id": "projector-disc",
+   "pri": 10,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF21 (LAST): a projector disc descends over the walkway at fight start, casts god rays and a sweeping laser line that etches the battleground grid in; the grid glows faintly and pulses on big impacts. Rebuild the LOOK of the studio project's projector in three.js from scratch (watch how it behaves for reference); do not copy studio code into the public game",
+   "why": "RJ 12-09: 'have the disc from elami project the battleground grid ... Do to last'"
   }
  ]
 }
