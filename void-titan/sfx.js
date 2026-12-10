@@ -15,6 +15,9 @@ export const BANK={
  punch_heavy:{from:'punch',rate:.78,v:.95,p:1},
  // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
  impact_med:{from:'punch',rate:.62,v:.7,p:1},
+ // sfx-more (RJ 12-10 "need more sound effects"): moments that were silent, from recordings already in the bank at a new pitch
+ levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:1},
+ blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
  vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
  vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.9,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},

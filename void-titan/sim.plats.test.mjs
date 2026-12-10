@@ -11,7 +11,7 @@ const hold=(S,h,sec,inp={})=>{for(let i=0;i<sec*60;i++){step(S,DT,{[h.id]:{pc:{.
 for(const id in PLATS)for(const p of platsOf(id))ok(p[0]<p[1]&&Math.abs(p[0])<=11&&Math.abs(p[1])<=11&&p[2]>=2&&p[2]<=3.9,id+' platform out of reach '+p);
 {const {S,h}=quiet();h.x=-7.3;h.y=0;h.ground=true;hold(S,h,.2);   // under the left low platform (-9..-5.6, top 2.2)
  step(S,DT,press(h,'u'));hold(S,h,1.2);ok(h.ground&&Math.abs(h.y-2.2)<1e-6,'one jump up through the low platform lands on its top, y='+h.y.toFixed(2));
- step(S,DT,press(h,'d'));hold(S,h,1);ok(h.ground&&h.y===0,'Down drops through to the walkway, y='+h.y.toFixed(2));
+ {S.fx.length=0;step(S,DT,press(h,'d'));ok(S.fx.some(e=>e[0]==='s'&&e[1]==='drop'),'dropping through is heard (sfx-more)');hold(S,h,1);ok(h.ground&&h.y===0,'Down drops through to the walkway, y='+h.y.toFixed(2))}
  h.x=-7.3;step(S,DT,press(h,'u'));hold(S,h,1.2);hold(S,h,1.2,{r:1});ok(h.y===0&&h.x>-5.6,'walking off the end falls to the walkway, x='+h.x.toFixed(2)+' y='+h.y.toFixed(2));
  h.x=0;h.y=0;h.vy=0;h.ground=true;step(S,DT,press(h,'u'));for(let i=0;i<14;i++){step(S,DT,{[h.id]:{pc:{...h.pc}}});S.fx.length=0}step(S,DT,press(h,'u'));hold(S,h,1.5);
  ok(h.ground&&Math.abs(h.y-3.6)<1e-6,'the double jump reaches the high middle platform, y='+h.y.toFixed(2));

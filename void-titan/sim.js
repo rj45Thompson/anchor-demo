@@ -430,7 +430,7 @@ const SIG={
  rally:{sig:'champion',n:"Champion's Rally",run(S,b,dt){
   if(b.st===0){const H=head(S),n=3+(lvl(b)>=3?1:0);fx(S,'w',"CHAMPION'S RALLY",'slow homing stars: smack them or outrun them');fx(S,'s','roar');b.leanT=-.1;
    for(let i=0;i<n;i++){const t=pick(targetable(S)),x=H.x+(i-(n-1)/2)*3,y=H.y-3;
-    S.projs.push({k:'star',ai:'home',team:'boss',x,y,z:H.z+2,vx:0,vy:2,vz:0,sp:5.2,l:9,tid:t?t.id:0,col:'#fde047',s:2.4,dmg:14});fx(S,'b',x,y,H.z+2,'#fde047',14,6,.5)}}
+    S.projs.push({k:'star',ai:'home',team:'boss',x,y,z:H.z+2,vx:0,vy:2,vz:0,sp:5.2,l:9,tid:t?t.id:0,col:'#fde047',s:2.4,dmg:14});fx(S,'b',x,y,H.z+2,'#fde047',14,6,.5);fx(S,'s','star_spawn')}}
   b.eye=.5;if(b.st>1.2/b.spd){b.eye=0;b.leanT=0;return true}}},
  // Celestial Knight: a lance across the whole arena at a shown height; low = jump it, high = stay on the ground
  lance:{sig:'knight',n:'Lance Charge',run(S,b,dt){const tele=1.3/b.spd,act=.35,per=tele+act+.25,n=lvl(b)>=3?2:1;
@@ -639,7 +639,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if(a.k==='cast'||a.k==='wave'||a.k==='shoot')h.vx*=.8;
   // lmh-attacks target combo: once this swing has connected, a buffered HEAVIER press cancels straight into it
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
-{const w=h.buf.w;h.buf=null;attack(S,h,w)}
+{const w=h.buf.w;h.buf=null;fx(S,'s','combo');attack(S,h,w)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
  else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
@@ -648,7 +648,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
- if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2)}   // Down on a platform: fall through it
+ if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
  const y0=h.y;h.x+=h.vx*dt;h.y+=h.vy*dt;
  const top=h.vy<=0&&!(h.dropT>0)?landOn(S,h.x,y0,h.y):null;
  if(top!=null||h.y<=0){const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
@@ -768,7 +768,7 @@ const canBuyback=h=>h.down&&!h.bbU&&h.gold>=buybackCost(h);
 function noMana(S,h){if(!(h.nmT>S.t-1)){h.nmT=S.t;fx(S,'tx','NO MANA',h.x,h.y+3,0,'#60a5fa',16)}}
 function earn(S,h,g){h.gold+=g*(1+(h.mod?h.mod.gold:0))}
 function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.lv<LV_MAX&&h.xp>=XPT[h.lv]){h.lv++;up=1}
- if(up){fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
+ if(up){fx(S,'s','levelup');fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
 function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
 function dealt(S,h,dmg){credit(S,h,dmg,RATE.xpDmg,RATE.goldDmg);if(h.mod&&h.mod.ls>0&&!h.down)h.hp=Math.min(h.maxHp,h.hp+dmg*h.mod.ls)}
 function killBonus(S){const st=(S.boss.def&&S.boss.def.stars)||1;for(const h of S.heroes){earn(S,h,RATE.killGold+RATE.killGoldStar*st);gain(S,h,RATE.killXp*st)}}
@@ -787,8 +787,8 @@ export function shopAct(S,id,m){if(!S||!m)return false;
  if(m.t==='buy')return buyItem(S,id,String(m.id));if(m.t==='sell')return sellItem(S,id,m.i);
  if(m.t==='talent')return pickTalent(S,id,m.tier,m.c);if(m.t==='buyback')return buyback(S,id);return false}
 function useItem(S,h,k){const it=ITEM_BY[h.items[k]];if(!it||!it.act||h.icd[k]>0||h.down||h.sup||S.phase!=='play')return;const a=it.act.k;
- if(a==='blink'){fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink');h.x=Math.max(-ARENA,Math.min(ARENA,h.x+h.face*4.5));h.bf.blink=.35;fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink')}
- else if(a==='pop'){h.bf.shield=1.8;heal(S,h,h.maxHp*.15);fx(S,'b',h.x,1.3,0,'#ffd23f',30,6,.6,'light.cast')}
+ if(a==='blink'){fx(S,'s','blink');fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink');h.x=Math.max(-ARENA,Math.min(ARENA,h.x+h.face*4.5));h.bf.blink=.35;fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink')}
+ else if(a==='pop'){fx(S,'s','shield');h.bf.shield=1.8;heal(S,h,h.maxHp*.15);fx(S,'b',h.x,1.3,0,'#ffd23f',30,6,.6,'light.cast')}
  else if(a==='cleave'){if(Math.abs(h.x)>=BOSS_REACH){fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);return}
   hurtBoss(S,h,160,{x:h.x+h.face*.8,big:1,col:'#fdba74'});stag(S,.8);fx(S,'k',.5,.06);fx(S,'s','slam')}
  else if(a==='burp'){h.mana=Math.min(h.mm,h.mana+45);fx(S,'tx','+45 mana',h.x,h.y+3,0,'#60a5fa',16);fx(S,'b',h.x,1.3,0,'#38bdf8',16,5,.4)}

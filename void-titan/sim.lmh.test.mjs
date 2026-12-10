@@ -28,4 +28,6 @@ for(const [k,w] of [['a',0],['m',1],['hv',2]]){const {S,h}=quiet();tap(S,h,k);ok
 // a hero taking a hit shows its damage number, holds the view and is heard (guards the 12-10 slip where an inline comment swallowed the number)
 {const {S,h}=quiet();h.inv=0;S.fx.length=0;S.projs.push({team:'boss',k:'shard',x:h.x,y:.5,z:0,vx:0,vy:0,vz:0,t:1.25,l:9,col:'#fff',s:1});step(S,DT,{[h.id]:{pc:{...h.pc}}});
  const has=k=>S.fx.some(e=>e[0]===k);ok(S.fx.some(e=>e[0]==='tx'&&String(e[1]).startsWith('-')),'a hurt hero shows a damage number (fx tx "-d")');ok(S.fx.some(e=>e[0]==='k'&&e[2]>=.06),'a hurt hero holds the view (fx k with a hold)');ok(has('vo'),'a hurt hero is voiced (fx vo)')}
+// sfx-more: a target-combo cancel is heard (fx s 'combo')
+{const {S,h}=quiet();tap(S,h,'a');let i=0;while(h.act&&!h.act.con&&i++<60)idle(S,h);step(S,DT,{[h.id]:{pc:{...h.pc,hv:(h.pc.hv||0)+1}}});ok(S.fx.some(e=>e[0]==='s'&&e[1]==='combo'),'a target-combo cancel plays the combo sound');S.fx.length=0}
 if(!fails)console.log('PASS lmh: frame data order for every melee hero, buttons, 0.15 s buffer, target combo light->heavy, no downward cancel');
