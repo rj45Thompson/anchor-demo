@@ -6,6 +6,15 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
+- [ ] training - A training room: a passive dummy boss, on-screen input history and frame data (startup / active / recovery per light, medium, heavy) - fighting-game players learn their hero there; RJ wants controls to feel right, this is how players feel them - the room loads from the title; the input display shows each press
+- [ ] move-list - A move list in the pause menu for the hero you play: light, medium, heavy, the three specials, target combos (light > medium > heavy), drop, double jump - nothing in the game tells you the new buttons exist beyond one help line - the pause menu shows the list per hero
+- [ ] tag-numbers - Damage numbers draw over your own name tag (seen this tick on the phone frame: "Ste18" - Storm's tag under an 18) - numbers should float above the tags or skip the tag area - a frame with both readable
+- [ ] heavy-clips - Heavy attacks reuse the light swing clip, only slower: give heavy its own wind-up clip from the Meshy clip CDN (a big overhead or a spinning strike) - the weight should be visible before it lands - a 3-frame heavy strip differs from the light one
+- [ ] minions - RJ 12-10 "like a side-scroller beat-em-up, minions that fire out ... he'll block heavy attacks ... focus on team work": the boss spits out waves of small minions (genre mechanic, our own designs, Meshy models); shield minions guard the boss and BLOCK heavy attacks (light/medium chains break the guard), so one hero clears or breaks guards while others punish the boss - sim tests: a shield minion blocks a heavy and not a light chain; CPU heroes split roles; frames of a wave
+- [ ] team-roles - RJ 12-10 "focus on team work a bit more": moments that need two heroes at once - a boss guard only breaks when two heroes hit within 1 s, launch-and-juggle (one hero's heavy launches a minion or the stunned boss, a teammate's hit in the air pays double), back-to-back revive bonus - co-op is the point of the game - sim tests per mechanic; a combo banner names the team move
+- [ ] impact-sf - RJ 12-10 "hits that feel like street fighter good impact": per-weight hit sparks from the owned packs, white hit-flash on the struck model, directional shake, hit-stop by weight, layered impact sound (crack + body thump) by weight - the genre's impact language with our own assets (no copied effects or sounds) - before/after frame strips of light/medium/heavy hits; sound list per weight
+- [ ] voices-mf - RJ 12-10 "more sound effects unique male vs female is important to match": every hero gets a voice set (attack efforts, hurt, jump, down, revive, super shout) matched to the hero's gender as the story/model shows it, from licensed sources only (record each file's source and licence) - voices that do not match the body break the illusion - a table hero -> voice set, each with its source; a listen note
+- [ ] sfx-more - RJ 12-10 "need more sound effects": audit which game events are silent (walk on platform, land, drop-through, revive, shop, menu, boss attacks without a tell sound) and fill them from the Sonniss library - silent moments feel unfinished - list of events with their sound before/after
 - [ ] plat-occlude - Heroes walking under a platform vanish behind its front face (seen this tick: the Vharaxis middle platform hid two heroes): fade the slab to see-through while a hero is under or behind it - you must never lose a hero behind scenery - a frame with a hero under a platform shows the hero
 - [ ] giant-shape - A huge flat yellow-green figure covered the heroes in one 5-hero Vharaxis frame (before shot, 10:30 tick): find which effect or super draws it that big and cap it - a screen-filling sprite hides the fight - the same moment shows a normal-size effect
 - [ ] banner-plate - Attack banners' second line (e.g. DEVOUR "it drains you to heal...") is hard to read on bright red and white skies (seen this tick): a soft dark plate behind banner text - the counter hint is the most useful text in the fight - frames on the Vharaxis and Seraph skies
@@ -56,6 +65,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] lmh-attacks + controls-feel - light/medium/heavy (F/R/E, pad X/LB/LT, touch LIGHT/MED/HVY), target combos on contact, 0.15 s buffer, local hero drawn without smoothing lag, run/idle blend .18 -> .1 s, CPUs use medium/heavy - 71a875a
 - [x] own-hero-read - a ring on the floor under each local hero: dark outline, hero colour, white line; follows platforms - 3304a06
 - [x] hit-stop - heavy impacts hold the view for the sim's own hold time, one per 0.6 s at most; sim never pauses - 5bafac9
 - [x] reconcile-old - the old overnight list (backlog.json) reconciled: 27 built, 25 carried here - 5bafac9
@@ -67,3 +77,4 @@ DOING: (none)
 - 2026-12-10 | loop created | list seeded with 27 ideas |
 - 2026-12-10 10:22 | reconcile-old + hit-stop | shipped | 5bafac9 | +4 ideas (blood-read, hud-cards, rumble, cpu-plats) |
 - 2026-12-10 10:29 | own-hero-read | shipped | 3304a06 | +3 ideas (plat-occlude, giant-shape, banner-plate) |
+- 2026-12-10 10:38 | controls-feel + lmh-attacks (RJ asks) | shipped | 71a875a | +4 ideas (training, move-list, tag-numbers, heavy-clips) + 2 from RJ (minions, team-roles) |
