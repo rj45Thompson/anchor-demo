@@ -251,6 +251,9 @@ export function createView(canvas){
   // Frost: "Frost Mage" by adriano.henriquegt on Meshy (CC0), 19.7k triangles, rigged + animated in Meshy, 2026-12-09 (clip names are Meshy's own, typo included)
   Frost:{file:'heroes/frost.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Idle',run:'Running',jump:'Regular_Jump',slash:'mage_soell_cast',punch:'mage_soell_cast',shoot:'mage_soell_cast',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Running',super:'mage_soell_cast_3'}},
+  // Ember: a stylized fire sorceress on Meshy (CC0, xvjtbknxgzurrofefz), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
+  Ember:{file:'heroes/ember.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+   clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Punch_Combo',punch:'Punch_Combo',shoot:'mage_soell_cast',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Running',super:'Punch_Forward_with_Both_Fists'}},
   // Valor: "Paladin Male" by hollowthicket227 on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
   Valor:{file:'heroes/valor.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Shield_Push_Left',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Sword_Judgment'}}};
