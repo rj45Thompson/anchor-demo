@@ -663,7 +663,7 @@ export function createView(canvas){
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
-  else if(k==='w')warn(a[0],a[1]);
+  else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;warn(a[0],a[1])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0])}
   else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}

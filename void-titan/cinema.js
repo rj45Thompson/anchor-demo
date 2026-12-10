@@ -14,7 +14,8 @@ import {sfx} from './sfx.js';
 
 const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
 const SEG=2.6,FLIGHT=SEG*6,SLAM=1.2;     // the title flight: 2.6 s per stage, six stages, then the logo (about 17 s in all, under the 20 s limit)
-const CAP_AT=.9,CAP_LEN=2.0,CARD_LEN=2.8;  // a boss intro: the name card, then each of three lines about 2 s
+const CAP_AT=.9,CAP_LEN=2.0,CARD_AT=.95,CARD_LEN=3.2;  // a boss intro: the name card, then each of three lines about 2 s
+// the card waits for the projector disc (projector.js) to finish its 1.0 s descent through the top of the frame, and leaves before it rises at 3.3 s
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){console.error('cinema: could not use localStorage',e)}};
 
@@ -40,7 +41,7 @@ export function createCinema(c){
   root.classList.add('cinOn')}
  function endIntro(){intro=null;root.classList.remove('cinOn','showName','showCap');el.hint.textContent=''}
  function tickIntro(dt){if(!intro)return;intro.t+=dt;const t=intro.t,n=intro.lines.length;
-  root.classList.toggle('showName',t<CARD_LEN);
+  root.classList.toggle('showName',t>=CARD_AT&&t<CARD_LEN);
   const i=Math.floor((t-CAP_AT)/CAP_LEN),inCap=t>=CAP_AT&&i<n;
   if(inCap){const line=intro.lines[i];if(el.cap.textContent!==line)el.cap.textContent=line;const u=(t-CAP_AT)-i*CAP_LEN;root.classList.toggle('showCap',u<CAP_LEN-.25)}else root.classList.remove('showCap');
   if(t>CAP_AT+n*CAP_LEN)endIntro()}
