@@ -15,9 +15,31 @@
    "pri": 90,
    "status": "open",
    "kind": "hero",
-   "title": "Upgrade the remaining heroes one per tick with the proven recipe (order: Storm, Frost, Ember, Aegis, Lumen, Volt, Titan, Shade, Hawk, Rivet, Zen, Thorn, Brew, then the locked six)",
+   "title": "Upgrade the remaining heroes with the proven recipe: Rage, Echo, Rivet, Thorn, Tempo, Star, Brew, Lumen (retry with another priestess; the first one's rig lacked toe bones)",
    "why": "UC-SBF10",
-   "how": "Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md."
+   "how": "Unblock only after hero-pilot is done and its recipe notes are written into HERO_UPGRADE.md.",
+   "done": [
+    "Blade",
+    "Aegis",
+    "Frost",
+    "Valor",
+    "Ember",
+    "Zen",
+    "Hawk",
+    "Shade",
+    "Titan",
+    "Storm",
+    "Volt",
+    "Kage"
+   ]
+  },
+  {
+   "id": "portrait-light",
+   "pri": 95,
+   "status": "open",
+   "kind": "polish",
+   "title": "Hero-select portraits of the Meshy heroes read small and dark: frame each by its own bounding box and add a rim light",
+   "why": "out/lineup_2209.png: the new models sit smaller and darker than the old chibis in the cards"
   },
   {
    "id": "stick-look",
