@@ -4,6 +4,9 @@
 
 export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
 export const MAX_HEROES = 5;
+// pacing (RJ 12-10: "slow the action down quite considerably, but make the punches fast"): the WORLD (boss, minions, boss shots, hero walking, jumping and
+// knockback) runs at this share of real time; the hero's own attack actions, cooldowns, presses and shots stay at full speed. S.pace overrides it (tests).
+export const WORLD_SPEED = 0.6;
 const GRAV = 30;
 // BossRipperPro mods (mods.js): S.mod is a checked, compiled mod or absent; every reader below falls back to the normal game ONLY when no mod is loaded
 const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
@@ -159,7 +162,7 @@ export const platsFor=S=>{const id=S.boss&&S.boss.id;return S.mod&&S.mod.plats[i
 export const defOf=(S,id)=>S.mod&&S.mod.bosses[id]||bossDef(id);
 // the platform top a falling hero lands on between y0 (last step) and y1 (this step), or null; the walkway (0) is handled by the caller
 function landOn(S,x,y0,y1){let best=null;for(const p of platsFor(S))if(x>=p[0]&&x<=p[1]&&p[2]<=y0+1e-4&&p[2]>=y1&&(best==null||p[2]>best))best=p[2];return best}
-export function newState(){return {t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
+export function newState(o={}){return {...(o.pace!=null?{pace:o.pace}:{}),t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
 const CBASE=6000, CPER=3000;
 function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
  return {id:def.id,n:def.n,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
@@ -679,14 +682,14 @@ function attack(S,h,w){const r=ROSTER[h.ch];
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
-export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
+export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED);if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
- for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{});
- CUR=null;updBoss(S,dt);updMobs(S,dt);updProjs(S,dt);updZones(S,dt);CUR=null;updSums(S,dt);CUR=null;
+ for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{},wdt);
+ CUR=null;updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
-function updHero(S,h,dt,I){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
+function updHero(S,h,dt,I,wdt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
  for(const k in h.bf)if(h.bf[k]>0)h.bf[k]-=dt;if(!(h.bf.guard>0)&&h.link&&!(h.bf.linked>0))h.link=0;
  if(h.bf.hot>0)heal(S,h,6*dt,true);
@@ -697,7 +700,7 @@ function updHero(S,h,dt,I){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.m
  const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  const saw=hasSaw(h);if(h.held||h.down||h.sup||!saw){h.sawR=0;h.sawC=0;h.sawT=0}
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
- if(h.fling>0)h.fling-=dt;
+ if(h.fling>0)h.fling-=wdt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=gv(S)*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
   const helpers=S.heroes.filter(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1),helper=helpers[0];   // team-roles: two helpers revive twice as fast
   if(helper){h.revive+=dt*(helpers.length>=2?2:1);if(helpers.length>=2&&!h.teamRev){h.teamRev=1;teamMove(S);fx(S,'tx','TEAM REVIVE',h.x,h.y+3,0,'#67e8f9',17)}if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
@@ -734,10 +737,11 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
- const g=h.bf.lift>0?gv(S)*.25:gv(S);h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
+ const md=h.act&&h.act.k==='atk'?dt:wdt;   // pacing: walking, jumping and knockback run on world time; a swing's own lunge stays full speed
+ const g=h.bf.lift>0?gv(S)*.25:gv(S);h.vy-=g*md;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
  if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
- const y0=h.y;h.x+=h.vx*dt;h.y+=h.vy*dt;
+ const y0=h.y;h.x+=h.vx*md;h.y+=h.vy*md;
  const top=h.vy<=0&&!(h.dropT>0)?landOn(S,h.x,y0,h.y):null;
  if(top!=null||h.y<=0){const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
@@ -779,10 +783,10 @@ function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=
  if(s.st==='leap'){h.vy-=gv(S)*dt;h.y+=h.vy*dt;h.x+=(0-h.x)*Math.min(1,dt*2);if(h.y<=0&&s.t>.3&&!s.fin){s.fin=1;h.y=0;hurtBoss(S,h,300,{big:1,y:4,col:'#fde68a'});fx(S,'k',1.6,.1);fx(S,'b',h.x,.2,0,'#d6a46b',60,12,.8);fx(S,'s','slam');S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'))}}
  if(s.t>=s.dur||(s.st==='leap'&&s.fin)){h.sup=null;h.vy=s.st==='leap'?0:-2;h.y=Math.max(0,h.y)}}
 
-function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
+function updProjs(S,hdt,dt){const b=S.boss,stop=b.fz.tstop>0;
  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;
   if(gone){S.projs.splice(i,1);continue}
-  if(p.team==='hero'){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+  if(p.team==='hero'){p.l-=hdt;p.x+=p.vx*hdt;p.y+=p.vy*hdt;p.z+=p.vz*hdt;
    if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
     hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});
@@ -801,7 +805,7 @@ function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
    for(const z of S.zones)if(z.k==='wall'&&Math.abs(p.x-z.x)<z.w+.6&&p.t>fall-.45&&p.y<8){gone=true;fx(S,'b',p.x,p.y,0,z.col,14,6,.4)}
    if(!gone&&p.t>=fall){gone=true;fx(S,'b',p.x,.3,0,'#c084fc',22,9,.6);fx(S,'s','shard');fx(S,'k',.35,0);S.heroes.forEach(h=>{if(Math.abs(h.x-p.x)<1.25&&h.y<2)hitHero(S,h,20,Math.sign(h.x-p.x)||1)})}}
   if(gone)S.projs.splice(i,1)}}
-function updZones(S,dt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zones[i];z.t-=dt;
+function updZones(S,hdt,wdt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zones[i],dt=z.owner!=null?hdt:wdt;z.t-=dt;
  if(z.src&&!S.projs.includes(z.src)){S.zones.splice(i,1);continue}   // a meteor's floor mark goes with its rock
  if(z.k==='sanct'){CUR=S.heroes.find(o=>o.id===z.owner)||null}
  if(z.k==='sanct')S.heroes.forEach(h=>{if(Math.abs(h.x-z.x)<z.w/2){if(h.down&&z.t<z.dur-1)revive(S,h,.3);heal(S,h,15*dt,true)}});
