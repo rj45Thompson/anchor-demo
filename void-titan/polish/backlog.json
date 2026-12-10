@@ -11,6 +11,30 @@
    "how": "Follow polish/HERO_UPGRADE.md end to end for Blade. Keep the old model as heroes/blade.quaternius.glb and switch with a per-hero entry in HERO_ART so the morning report can show both."
   },
   {
+   "id": "boss-anchors",
+   "pri": 99,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF13: measure each boss mesh's eyes, hands, mouth and weapon tip (raycast/vertex clusters, read not guessed); lasers fire from the eyes or a logical source, slams from the hand",
+   "why": "RJ 12-09: 'make lasers shoot from eyes or logical points from the enemy mesh'"
+  },
+  {
+   "id": "boss-rig",
+   "pri": 98,
+   "status": "open",
+   "kind": "feature",
+   "title": "UC-SBF13: rig the humanoid bosses in Meshy (rig only, clips from the public Meshy clip CDN retargeted in three.js) for hand strikes and a GRAB: reach over the walkway, hold a hero, allies hit the hand to free them, then a throw",
+   "why": "RJ 12-09: 'make the enemy attacks cooler by using the rig, hand strike or grab'"
+  },
+  {
+   "id": "portrait-light",
+   "pri": 95,
+   "status": "open",
+   "kind": "polish",
+   "title": "Hero-select portraits of the Meshy heroes read small and dark: frame each by its own bounding box and add a rim light",
+   "why": "out/lineup_2209.png: the new models sit smaller and darker than the old chibis in the cards"
+  },
+  {
    "id": "hero-upgrade",
    "pri": 90,
    "status": "open",
@@ -34,12 +58,44 @@
    ]
   },
   {
-   "id": "portrait-light",
-   "pri": 95,
+   "id": "boss-idle-life",
+   "pri": 90,
    "status": "open",
-   "kind": "polish",
-   "title": "Hero-select portraits of the Meshy heroes read small and dark: frame each by its own bounding box and add a rim light",
-   "why": "out/lineup_2209.png: the new models sit smaller and darker than the old chibis in the cards"
+   "kind": "feature",
+   "title": "Bosses breathe, track the heroes with the head, and wind up before every attack (anticipation pose); a hit flinch on the boss on big hits",
+   "why": "Monster Hunter / Shadow of the Colossus body language"
+  },
+  {
+   "id": "weak-points",
+   "pri": 88,
+   "status": "open",
+   "kind": "feature",
+   "title": "Weak points: glowing spots on the boss mesh (crown gem, core, hand) that take double damage while lit; breaking one staggers the boss and changes its moves (part break)",
+   "why": "Monster Hunter part breaks, Zelda boss weak points"
+  },
+  {
+   "id": "phase-transition",
+   "pri": 86,
+   "status": "open",
+   "kind": "feature",
+   "title": "Phase changes are events: the boss roars, the stage reacts (sky shift, walkway cracks), new attacks unlock, a short slow-motion",
+   "why": "Cuphead / Hades phase transitions"
+  },
+  {
+   "id": "parry",
+   "pri": 84,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Parry: a well-timed attack into a telegraphed hit reflects it (Cuphead pink parry / Sekiro deflect) with a flash, sound stinger and meter gain",
+   "why": "Cuphead, Sekiro"
+  },
+  {
+   "id": "team-combo",
+   "pri": 82,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Team combo meter: specials from different heroes within 2 s chain into a named combo with a bonus effect (e.g. Frost freeze + Titan hammer = SHATTER QUAKE)",
+   "why": "Overwatch ult combos, Marvel Ultimate Alliance team-ups"
   },
   {
    "id": "stick-look",
@@ -48,6 +104,14 @@
    "kind": "polish",
    "title": "Doodle and Sketch: ink-outline look (inverted-hull outline), Sketch holds a pencil instead of a staff",
    "why": "Stickmen should read as drawn characters next to detailed models"
+  },
+  {
+   "id": "finisher",
+   "pri": 80,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Boss kill finisher: the last hit triggers a cinematic camera, slow-mo, the boss breaking apart into the void, a VICTORY pose line-up",
+   "why": "Smash Bros final hit zoom, Monster Hunter slow-mo kill cam"
   },
   {
    "id": "hitstop",
@@ -66,12 +130,28 @@
    "why": "Demo first impression"
   },
   {
+   "id": "revive-ritual",
+   "pri": 76,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Revives as a moment: the helper channels a visible beam, the downed hero's ragdoll rises back to its feet",
+   "why": "Apex/Overwatch style revive readability"
+  },
+  {
    "id": "damage-numbers",
    "pri": 74,
    "status": "open",
    "kind": "polish",
    "title": "Merge rapid small damage numbers into one rolling counter per source; cap on-screen numbers",
    "why": "Screens fill with numbers during supers (see seraph and knight shots)"
+  },
+  {
+   "id": "hit-feel",
+   "pri": 74,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Hit-pause scaled by damage, directional knockback on heroes, camera kick toward the impact, screen-edge damage vignette",
+   "why": "Street Fighter / God of War hit feel"
   },
   {
    "id": "victory",
@@ -82,6 +162,14 @@
    "why": "Ending moments are demo moments"
   },
   {
+   "id": "arena-hazards",
+   "pri": 72,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Per-stage hazards: Colosseum braziers, Citadel falling bells, Heaven light pillars that heal, Dying World lava geysers, Event Horizon gravity tilt",
+   "why": "Smash stage hazards, Cuphead stage gimmicks"
+  },
+  {
    "id": "clone-heads",
    "pri": 70,
    "status": "open",
@@ -89,6 +177,14 @@
    "title": "Sovereign Void Clones look like copies of the boss's head, not orbs",
    "why": "Agent note 12-09: existing visuals could not show it",
    "how": "Either a cloned, tinted, clipped copy of the boss mesh's head region, or a Meshy-generated head asset"
+  },
+  {
+   "id": "boss-taunt-voice",
+   "pri": 70,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Boss barks: a short voiced line or roar layer on phase change, low-HP, and when a hero is downed",
+   "why": "God of War / Hades boss voice"
   },
   {
    "id": "gravwell-visual",
@@ -129,6 +225,14 @@
    "kind": "balance",
    "title": "Void Colossus: fewer back-to-back signature attacks in phases 1-2 (keep chains in phase 3)",
    "why": "Agent note 12-09: 9 back-to-back pairs per fight; needs_deploy (sim.js)"
+  },
+  {
+   "id": "daily-modifiers",
+   "pri": 60,
+   "status": "idea",
+   "kind": "feature",
+   "title": "Run modifiers chosen at boss select (double specials, low gravity, glass cannon) for replay",
+   "why": "Hades heat, Risk of Rain artifacts"
   },
   {
    "id": "select-3d",
