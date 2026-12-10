@@ -6,7 +6,7 @@ export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5,
 export const MAX_HEROES = 5;
 const GRAV = 30;
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
-import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending} from './moba.js';
+import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending,SAW,sawRate,sawStage} from './moba.js';
 export * from './moba.js';
 let CUR=null;   // the hero whose ability is running right now: heals and kills are credited to it
 
@@ -161,7 +161,7 @@ function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp)
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
  S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
- S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
+ S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
  fx(S,'w',def.n.toUpperCase(),def.mega?'THE MEGA BOSS RISES':'rises from the void');fx(S,'s','roar');return true}
 export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
@@ -170,7 +170,7 @@ export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
  if(S.heroes.length>=MAX_HEROES)return null;
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
-  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,...mobaInit(S,ROSTER[ch].role)};
+  act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,...mobaInit(S,ROSTER[ch].role)};
  S.heroes.push(h);recalc(S,h,true);
  if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
  fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
@@ -222,7 +222,8 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(!o.dot&&!o.quiet&&h)fx(S,'s','hit_'+(el||ROSTER[h.ch].el));
  if(!o.quiet&&o.w>=1)fx(S,'b',x,y,-.4,'#ffffff',o.w===2?34:18,o.w===2?16:10,.22,'phys.big');   // impact-sf: a white impact burst at contact, bigger for heavy
  if(!o.dot&&!o.quiet&&o.w===1)fx(S,'s','impact_med');if(!o.dot&&!o.quiet&&o.w===2)fx(S,'s','impact_heavy');   // impact-sf: the body thump under the element hit   // UC-SBF11: the hit is heard as the hitter's element
- if(!o.dot)fx(S,'tx',(crit?'CRIT ':'')+dmg,x+(Math.random()-.5),y+1,-.5,crit?'#fb7185':o.big?'#ffe066':'#fff',o.big||crit?24:17);
+ if(h&&!o.dot&&(o.big||o.w===2)&&Math.abs(x-h.x)<3.5)fx(S,'gb',h.id,o.w===2&&!o.big?.6:1,r2(x),r2(y));   // chainsaw upgrade: a big hit up close bloodies that player's screen (view)
+ if(!o.dot&&!o.saw)fx(S,'tx',(crit?'CRIT ':'')+dmg,x+(Math.random()-.5),y+1,-.5,crit?'#fb7185':o.big?'#ffe066':'#fff',o.big||crit?24:17);
  if(react){fx(S,'w',react+'!',el==='fire'&&react==='SHATTER'?'fire on a chilled boss':'shock and fire together');fx(S,'b',0,head(S).y-4,head(S).z+6,'#ffffff',50,14,.9,react==='SHATTER'?'ice.big':'shock.big');fx(S,'k',1,.08);fx(S,'s','big')}
  if(o.big)fx(S,'k',.6,.07);
  if(h&&h.bf.ramp>0)heal(S,h,dmg*.3,true);
@@ -659,6 +660,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  // presses: a counter that grows on every press, so a tap shorter than a frame is never lost
  const pc=I.pc||{},edge=k=>{const v=pc[k]||0,e=v>(h.pc[k]||0);h.pc[k]=v;return e};
  const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
+ const saw=hasSaw(h);if(h.held||h.down||h.sup||!saw){h.sawR=0;h.sawC=0;h.sawT=0}
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=GRAV*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
@@ -668,7 +670,9 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  if(h.sup){updSuper(S,h,dt);return}
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];
  // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.15 s and fires the first step it can, instead of being lost
- const pw=eH?2:eM?1:eA?0:-1;if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
+ const pw=eH?2:eM?1:eA&&!saw?0:-1;   // with the chainsaw, light is the saw's trigger (held), never a jab
+if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
+ if(saw)sawStep(S,h,dt,!!I.a&&!h.act&&h.hurtT<=0);
  if(h.act){const a=h.act;a.t+=dt;
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));
    if(idx>=0&&a.hit<=idx){a.hit=idx+1;
@@ -690,9 +694,9 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
 {const w=h.buf.w;h.buf=null;fx(S,'s','combo');attack(S,h,w)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(saw&&I.a?SAW.move:1);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
-  if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing
+  if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
@@ -703,6 +707,28 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  if(top!=null||h.y<=0){const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
  h.x=Math.max(-ARENA,Math.min(ARENA,h.x))}
+/* ---------------- the chainsaw upgrade (RJ 12-10): hold light to rev it, the cut ramps up like a gatling ----------------
+   h.sawR rev 0..1 (SAW.spin s to full while held, SAW.coast s back down when let go), h.sawT the tick clock, h.sawC 1 while the chain
+   touches something. A tick cuts what is in front: a minion first, the boss's hand while a Grab holds a friend, else the boss in reach.
+   fx 'saw' [heroId, stage 1-4, x, y] per tick drives the view (sparks, gore.js's blood stream, screenblood.js); the damage number is
+   the sum shown every SAW.num s, and the gore sound plays every SAW.gore s of cutting. The ramp lives in moba.js (SAW, sawRate). */
+const hasSaw=h=>!!(h.items&&h.items.includes('saw'));
+function sawTarget(S,h){const G=grabHand(S);const MB=G?null:mobInSwing(S,h);if(MB)return {m:MB};
+ if(G)return Math.abs(h.x-G.x)<2.4?{g:G}:null;return Math.abs(h.x)<BOSS_REACH&&h.y<4?{b:1}:null}
+function sawStep(S,h,dt,held){const was=h.sawR;
+ h.sawR=held?Math.min(1,was+dt/SAW.spin):Math.max(0,was-dt/SAW.coast);
+ if(held&&was===0)fx(S,'s','saw_start');
+ const T=held?sawTarget(S,h):null;h.sawC=T?1:0;
+ if(!held){h.sawT=0;if(h.sawSum)sawNum(S,h);return}
+ h.sawT+=dt;const iv=1/sawRate(h.sawR);
+ while(h.sawT>=iv){h.sawT-=iv;if(T)sawTick(S,h,T)}
+ if(T){h.sawN+=dt;h.sawG+=dt;if(h.sawN>=SAW.num)sawNum(S,h);if(h.sawG>=SAW.gore){h.sawG=0;fx(S,'s','saw_gore')}}else if(h.sawSum)sawNum(S,h)}
+function sawTick(S,h,T){const st=sawStage(h.sawR);let x=h.x+h.face*.9,y=h.y+1.3,d=0;
+ if(T.m){hurtMob(S,h,T.m,SAW.dmg,0);x=T.m.x}   // a minion shows its own number per hit
+ else if(T.g){x=T.g.x;y=T.g.y;d=hurtBoss(S,h,SAW.dmg,{x,y,quiet:1,saw:1,el:'phys'})}
+ else{const H=head(S);y=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));d=hurtBoss(S,h,SAW.dmg,{x,y,quiet:1,saw:1,el:'phys'})}
+ h.sawSum+=d||0;fx(S,'saw',h.id,st,r2(x),r2(y));fx(S,'k',.08+.06*st,0)}
+function sawNum(S,h){if(h.sawSum>0)fx(S,'tx',String(Math.round(h.sawSum)),h.x+h.face*.9+(Math.random()-.5),h.y+2.6,-.5,'#ff3b4a',15+2*sawStage(h.sawR));h.sawSum=0;h.sawN=0}
 function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=head(S);
  if(s.st==='float'||s.st==='rain'){h.vx=0;h.vy=0;h.y+=(2.2-h.y)*Math.min(1,dt*4)}
  if(r.n==='Storm'){const tick=.22;while(s.k<Math.floor(s.t/tick)&&s.t<s.dur-.3){s.k++;const tx=H.x+(Math.random()-.5)*10,ty=H.y-Math.random()*14;
@@ -783,13 +809,14 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(danger&&h.ground)A.pc.u++;
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
+ if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
    const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(!mobT&&!guardedFor(S,h)&&(open?Math.random()<.5:Math.random()<.12))A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
   for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
-const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd'];
+const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd','sawR','sawC'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
  return {t:r2(S.t),el:r2(S.elapsed),ph:S.phase,win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);

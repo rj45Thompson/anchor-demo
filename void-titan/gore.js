@@ -339,6 +339,11 @@ export function createGore(ctx) {
       const [, text, x, y, z, col] = ev, m = /^(CRIT )?(\d+)$/.exec(text), hm = /^-(\d+)$/.exec(text);
       if (m && z === -.5) hitBoss(x, y - 1, -.6, +m[2], col === '#ffe066' || col === '#fb7185');
       else if (hm && col === '#ff6b81') { let best = null; for (const h of S.h) if (!best || Math.abs(h.x - x) < Math.abs(best.x - x)) best = h; const o = best && heroes.get(best.id); if (o && Math.abs(best.x - x) < .6) hitHero(o, best, +hm[1]); }
+    } else if (k === 'saw') {                                     // chainsaw upgrade: a fat stream out of the cut every tick, toward the camera
+      const [, id, st, x, y] = ev, h = S.h.find((o) => o.id === id), f = h ? (h.face || 1) : 1, now = performance.now() / 1000;
+      spray(x, y, -.6, -f * .55, .55, .95, 3 + 2 * st, 6 + 1.6 * st, {size: 1 + .14 * st, streaks: .7});
+      if (st >= 3 && Math.random() < .25) spray(x, y + R(-.4, .4), -.6, -f * .3, .9, .6, 10 + 3 * st, 9 + 2 * st, {size: 1.5, streaks: .4});   // a gush
+      if (now - sawDecalT > (st >= 4 ? .3 : .55)) { sawDecalT = now; const d = bossDecal(x, y, -.6, R(1.6, 2.6) * (1 + .15 * st), false); if (d) lastBossHit = d; }
     } else if (k === 'ab' && ev[2] === 2) {                       // a super: it lands on the boss shortly after the cast
       timers.push({t: .75, f: () => { const H = headW(); spray(H.x, H.y - 5, H.z + 6, 0, .3, .5, 60, 12, {size: 1.6}); const d = bossDecal(H.x, H.y - 5, -.6, 4, false); if (d) lastBossHit = d; }});
     }
@@ -364,7 +369,9 @@ export function createGore(ctx) {
 
   /* ---- severing a model part ---- */
   const wp = new THREE.Vector3(), wd = new THREE.Vector3(), wq = new THREE.Quaternion();
-  function sever(o, h, st, part, f) {
+  // a limb came off: tell the view (screenblood.js bloodies the lens when it is your hero or right next to it)
+  function sever(o, h, st, part, f) { const ok = severPart(o, h, st, part, f); if (ok && ctx.onSever) ctx.onSever(h.id, o.x, (o.y || 0) + 1.2); return ok; }
+  function severPart(o, h, st, part, f) {
     if (mode === 'off' || !o.ready) return false;
     if (o.stick) return severStick(o, h, st, part, f);
     const avail = partsFor(o).filter((p) => !st.lost[p] && (p !== 'head' || part === 'head' || h.down));
@@ -575,7 +582,7 @@ export function createGore(ctx) {
     drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.f(); } }
   }
-  let dyingT = 0;
+  let dyingT = 0, sawDecalT = 0;
   const bossAim = (d) => { const w = boss.pivot.localToWorld(d.p.clone()), cam = camera.position, dir = w.clone().sub(cam).normalize(); return [w.x - dir.x * 1.0, w.y - dir.y * 1.0, w.z - dir.z * 1.0]; };
   function hideStick(o, part) {
     const K = o.stick, P = STICK_PARTS[part]; if (!P) return;

@@ -119,6 +119,15 @@ def check(game):
     if "k==='vo'" in rd("view.js"):
         kinds = re.findall(r"(\w+):1", rd("voices.js").split("VOICE_KIND=", 1)[1].split("}", 1)[0])
         names |= {f"vo_{g}_{k}" for g in "mf" for k in kinds} & B.keys()
+    # chainsaw upgrade: the held loops are asked for by chainsaw.js sfx.loop('<key>') calls, and only loop:1 keys may be looped
+    cs = os.path.join(game, "chainsaw.js")
+    if os.path.exists(cs):
+        loops = set(re.findall(r"(\w+):\{[^}]*loop:1", re.search(r"export const BANK=\{(.*?)\};", rd("sfx.js"), re.S).group(1)))
+        for arg in call_args(open(cs, encoding="utf-8").read(), "sfx.loop("):
+            for g in re.findall(r"'(\w+)'", arg):
+                names.add(g); where.setdefault(g, "chainsaw.js")
+                if g in B and g not in loops:
+                    faults.append(f"names: chainsaw.js loops '{g}' but BANK does not mark it loop:1")
     for n in sorted(B.keys() - names):
         faults.append(f"names: BANK key '{n}' is never played")
     d = os.path.join(game, "sfx")
@@ -177,6 +186,8 @@ def selftest():
             '"ab_Tempo_0": [("clock", 1.0, 1.6, 0, 0)],', '"ab_Tempo_0": [("reverse", .02, 1.8, 0, 0), ("mallet", 0, .43, 1.6, 0)],'),
         "two specials ship the same file": lambda g: shutil.copy(os.path.join(g, "sfx", "ab_Star_0_1.ogg"), os.path.join(g, "sfx", "ab_Star_1_1.ogg")),
         "a hero's special has no sound": lambda g: edit(g, "sfx.js", "ab_Rage_1:{n:1", "ab_Rage_9:{n:1"),
+        "the chainsaw loops a name BANK lacks": lambda g: edit(g, "chainsaw.js", "sfx.loop('saw_cut')", "sfx.loop('saw_cutt')"),
+        "a chainsaw loop is not marked loop:1": lambda g: edit(g, "sfx.js", "saw_whine:{n:1,v:.6,p:1,loop:1}", "saw_whine:{n:1,v:.6,p:1}"),
     }
     ok = True
     base, _ = check(GAME)
@@ -185,7 +196,7 @@ def selftest():
     for name, plant in plants.items():
         tmp = tempfile.mkdtemp(prefix="sfxcheck_")
         try:
-            for f in ("sfx.js", "sim.js", "main.js"):
+            for f in ("sfx.js", "sim.js", "main.js", "view.js", "voices.js", "chainsaw.js"):
                 shutil.copy(os.path.join(GAME, f), tmp)
             os.makedirs(os.path.join(tmp, "polish", "tools"))
             shutil.copy(os.path.join(GAME, "polish", "tools", "sfx_build.py"), os.path.join(tmp, "polish", "tools"))

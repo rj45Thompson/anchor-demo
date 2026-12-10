@@ -17,7 +17,9 @@ import {createFx} from './fx.js';
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
-import {createGore,prepareWound,meshHeight} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
+import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
+import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
+import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS,MOB} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
@@ -38,6 +40,7 @@ export function createView(canvas){
  const grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));x=mix(vec3(l),x,1.1);x=(x-.5)*1.06+.5;vec2 d=vUv-.5;x*=1.-dot(d,d)*.55;gl_FragColor=vec4(clamp(x,0.,1.),c.a);}'});
  composer.addPass(grade);if(!coarse)composer.addPass(new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()));
+ const lens=createScreenBlood({renderer,composer,coarse,reduce,getMode:getBlood});globalThis.__sbfLens=lens;   // screenblood.js: its pass sits after the grade, off while the lens is clean
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
  let sidePad=5.2;
@@ -312,7 +315,8 @@ export function createView(canvas){
  /* heroes (UC-SBF6 step 3, UC-SBF7 steps 2-5): rigged character models (Quaternius, CC0) for most heroes,
     procedural stickmen for Doodle and Sketch; both share springs for follow-through and a Verlet ragdoll for falling down */
  const heroes=new Map();globalThis.__sbfHeroes=heroes;const heroSrc={},HERO_H=2.9,ARMED=new Set(['blade','daggers','hammer','axe','scythe','swordshield']);
- const gore=createGore({scene,camera,heroes,boss,ROSTER,coarse,reduce,headW,puff});globalThis.__sbfGore=gore;   // gore.js: blood spray, splats, wounds, severed limbs
+ const gore=createGore({scene,camera,heroes,boss,ROSTER,coarse,reduce,headW,puff,onSever:(id,x,y)=>{const me=mineNow.find(m=>m===id),near=!me&&lastS&&lastS.h.some(h=>mineNow.includes(h.id)&&Math.abs(h.x-x)<3);if(me||near)lensAt(x,y,-.3,me?1.3:.8,me?.35:.2,me?3:2)}});globalThis.__sbfGore=gore;
+ const saws=createChainsaws({scene,heroes,ROSTER,coarse,puff});globalThis.__sbfSaws=saws;   // gore.js: blood spray, splats, wounds, severed limbs
  // the pack stores one placeholder skin (#1f1f1f) for every character; each hero gets its own tone (the goblin keeps its green)
  const SKIN={Storm:'#c68642',Blade:'#e0ac69',Frost:'#ffdbac',Ember:'#8d5524',Aegis:'#f1c27d',Lumen:'#5c3a1e',Volt:'#e0ac69',Titan:'#a0663a',Shade:'#f5d0b5',Hawk:'#ffe0bd',Echo:'#7a4a2a',Rivet:'#d29c6b',Zen:'#e8b98f',Tempo:'#f1c27d',Star:'#c68642',Kage:'#ffdbac',Valor:'#8d5524',Brew:'#e0ac69',Rage:'#f3c9a0'};
  function skinTone(m,r){m.traverse(n=>{if(n.isMesh&&n.material.name==='Skin'&&SKIN[r.n]){n.material=n.material.clone();n.material.color.set(SKIN[r.n])}})}
@@ -487,7 +491,7 @@ export function createView(canvas){
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
-  else if(r.w!=='fists'&&r.w!=='shield'){const w=weapon(r.w,wmat);w.traverse(n=>{if(n.isMesh)n.castShadow=true});tipHolder=hold(fr,w,Math.PI/2,0)}
+  else if(r.w!=='fists'&&r.w!=='shield'){const w=weapon(r.w,wmat);w.traverse(n=>{if(n.isMesh)n.castShadow=true});tipHolder=hold(fr,w,Math.PI/2,0);o.wpnR=tipHolder}
   if(!o.art.ownWeapon&&r.w==='daggers')hold(fl,weapon('daggers',wmat),Math.PI/2,0);
   if(!o.art.ownWeapon&&(r.w==='shield'||r.w==='swordshield')){const sh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,16),wmat);sh.castShadow=true;hold(fl,sh,0,Math.PI/2)}
   o.tip=new THREE.Object3D();o.tip.position.set(0,tipHolder===fr?(o.art.ownWeapon?.9/fr.getWorldScale(new THREE.Vector3()).x:0):(WLEN[r.w]||.8),0);tipHolder.add(o.tip);o.tipBase=fr;
@@ -779,7 +783,18 @@ export function createView(canvas){
 
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ // screen blood (chainsaw upgrade): YOUR hero's big close hits put blood on the lens at the hit's screen point, spread around it
+ let mineNow=[],sawSparkT=0;const lensP=new THREE.Vector3();
+ function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
+  for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
+ function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
  function play(ev){gore.play(ev);cin.event(ev);proj.event(ev);const [k,...a]=ev;
+  if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
+   if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
+   if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
+   return}
+  if(k==='gb'){if(mineNow.includes(a[0]))lensAt(a[2],a[3],-.6,a[1]>=1?1.2:.85,a[1]>=1?.45:.3,a[1]>=1?3:2);return}
+  if(k==='ab'&&a[1]===2&&mineNow.includes(a[0]))setTimeout(()=>{const H=headW();lensAt(H.x,H.y-5,H.z+6,1.3,.5,4)},750);   // a super's finisher lands ~0.75 s after the cast
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
   else if(k==='ab')special(a[0],a[1]);
@@ -806,11 +821,12 @@ export function createView(canvas){
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){hook(dt,clock);return}
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
+  mineNow=myIds;saws.frame(S,dt,myIds);   // chainsaw upgrade
   drawMobs(S.mb,dt);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
@@ -852,8 +868,9 @@ export function createView(canvas){
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
+  {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
- function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
+ function titleSpin(dt){clock+=dt;if(lens.on)lens.clear();if(hook){if(lens.on)lens.clear();hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
   const showB=!fl||!!fl.boss;if(!fl||fl.boss)setBoss(fl?fl.boss:'colossus');boss.pivot.visible=showB;bossRoot.position.z=BOSS_Z;
   if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
   if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}
