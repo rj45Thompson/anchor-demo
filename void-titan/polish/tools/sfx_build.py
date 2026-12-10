@@ -124,6 +124,15 @@ RECIPE = {
     "ui_unlock_1": ("UI_Level_Up.wav", 0.02, 2.4),
     "victory_1": ("Success 2a.wav", 0.0, 1.65),
     "defeat_1": ("GameOver01.wav", 0.0, 1.22),
+    # voices-mf (RJ 12-10 "unique male vs female is important to match"): hero voices by the hero's gender as story.json writes it
+    # (voices.js VOICE). Cut points are the voiced segments measured from each file (RMS envelope above 5 % of its peak).
+    "vo_m_attack_1": ("EMOTE David, Man, Anger Fight Grunt Special Power 03.wav", 0.0, 0.6),
+    "vo_m_super_1": ("EMOTE David, Man, Anger Fight Grunt Special Power 03.wav", 0.0, 1.5),
+    "vo_m_hurt_1": ("EMOTE Joshua, Man, Pain Hurt Grunt Big 03.wav", 0.0, 0.5),
+    "vo_f_attack_1": ("EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav", 0.0, 0.65),
+    "vo_f_hurt_1": ("VO_001_Female_Pain_20.wav", 0.0, 0.6),
+    "vo_f_down_1": ("VO_001_Female_Scream_High_03.wav", 0.05, 1.4),
+    "vo_f_win_1": ("VO_001_Female_Laugh_03.wav", 0.05, 1.05),
 }
 
 # UC-SBF12: every hero special has its own sound, played on the special's cast (sim fx 'ab' ->

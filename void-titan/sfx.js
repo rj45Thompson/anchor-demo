@@ -14,7 +14,10 @@ export const BANK={
  // lmh-attacks: the heavy swing reuses its light recording played 22 % lower and louder (from + rate: no new file) until impact-sf cuts its own
  punch_heavy:{from:'punch',rate:.78,v:.95,p:1},
  // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
- impact_med:{from:'punch',rate:.62,v:.7,p:1},impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
+ impact_med:{from:'punch',rate:.62,v:.7,p:1},
+ // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
+ vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
+ vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.9,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
  jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
  hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},

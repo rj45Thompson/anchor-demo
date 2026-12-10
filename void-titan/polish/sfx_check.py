@@ -115,6 +115,10 @@ def check(game):
     names, where, elements, heroes = asked_names(rd("sim.js"), rd("main.js"))
     for n in sorted(names - B.keys()):
         faults.append(f"names: {where[n]} plays '{n}' but sfx.js BANK has no such key")
+    # voices-mf: view.js plays 'vo_<g>_<kind>' for the sim's fx 'vo' events (voices.js voiceKey): those keys are asked for when view.js handles 'vo'
+    if "k==='vo'" in rd("view.js"):
+        kinds = re.findall(r"(\w+):1", rd("voices.js").split("VOICE_KIND=", 1)[1].split("}", 1)[0])
+        names |= {f"vo_{g}_{k}" for g in "mf" for k in kinds} & B.keys()
     for n in sorted(B.keys() - names):
         faults.append(f"names: BANK key '{n}' is never played")
     d = os.path.join(game, "sfx")

@@ -25,4 +25,7 @@ for(const [k,w] of [['a',0],['m',1],['hv',2]]){const {S,h}=quiet();tap(S,h,k);ok
  const t=h.act.t;tap(S,h,'hv');ok(h.act&&h.act.w===2&&t<d.dur,'a connected light cancels into heavy (t '+t.toFixed(2)+' of '+d.dur.toFixed(2)+')')}
 // no cancel downward: heavy connected, a light press waits for the heavy to end
 {const {S,h}=quiet();tap(S,h,'hv');let i=0;while(h.act&&h.act.hit===0&&i++<90)idle(S,h);tap(S,h,'a');ok(h.act&&h.act.w===2,'a light does not cancel a heavy')}
+// a hero taking a hit shows its damage number, holds the view and is heard (guards the 12-10 slip where an inline comment swallowed the number)
+{const {S,h}=quiet();h.inv=0;S.fx.length=0;S.projs.push({team:'boss',k:'shard',x:h.x,y:.5,z:0,vx:0,vy:0,vz:0,t:1.25,l:9,col:'#fff',s:1});step(S,DT,{[h.id]:{pc:{...h.pc}}});
+ const has=k=>S.fx.some(e=>e[0]===k);ok(S.fx.some(e=>e[0]==='tx'&&String(e[1]).startsWith('-')),'a hurt hero shows a damage number (fx tx "-d")');ok(S.fx.some(e=>e[0]==='k'&&e[2]>=.06),'a hurt hero holds the view (fx k with a hold)');ok(has('vo'),'a hurt hero is voiced (fx vo)')}
 if(!fails)console.log('PASS lmh: frame data order for every melee hero, buttons, 0.15 s buffer, target combo light->heavy, no downward cancel');

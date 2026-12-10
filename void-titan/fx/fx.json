@@ -33650,6 +33650,9 @@
    "w": {
     "exempt": "warning banner - DOM text, not a particle"
    },
+   "vo": {
+    "exempt": "hero voice - played by sfx.js through voices.js (voices-mf)"
+   },
    "s": {
     "exempt": "sound - played by sfx.js"
    },

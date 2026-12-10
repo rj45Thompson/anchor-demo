@@ -63,4 +63,5 @@ mut('a missing ui label',s=>{delete s.ui.blood.extra});
  ok(['Hovl Studio','Piloto Studio','Vefects'].every(p=>cr.vfx.some(v=>v.publisher===p)),'credits: the three VFX publishers');
  ok(['Cinzel','Chakra Petch'].every(f=>cr.fonts.some(x=>x.font===f&&/Open Font/.test(x.licence))),'credits: both OFL fonts')}
 if(!fails)console.log('PASS story: '+ROSTER.length+' heroes, '+BOSSES.length+' bosses, '+story.loadingTips.length+' tips, captions <= '+CAPTION+' chars; 7 mutations all caught');
+{const m=await import('./voices.test.mjs');fails+=m.fails}   // voices-mf
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)

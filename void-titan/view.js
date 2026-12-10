@@ -10,7 +10,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
-import {sfx} from './sfx.js';
+import {sfx,BANK} from './sfx.js';
+import {VOICE,voiceKey} from './voices.js';   // voices-mf
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
@@ -751,6 +752,9 @@ export function createView(canvas){
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;warn(a[0],a[1])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
+  // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
+  else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
+   const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p});if(a[2])setTimeout(go,a[2]*1000);else go()}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0])}
   else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
