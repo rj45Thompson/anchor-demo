@@ -23,3 +23,9 @@ gatefly/data/ttt_games.npz
 # It carries a content hash of its checkpoint and REFUSES on a mismatch, so a stale
 # copy cannot be used silently - which is also why it does not need to be in git.
 gatefly/data/offline/
+
+# BossRipperPro mods: the relay's packages and local state, the browser walk's screenshots
+void-titan/mods-relay/node_modules/
+void-titan/mods-relay/.wrangler/
+void-titan/mods-relay/.e2e-state/
+void-titan/_mods_shots/

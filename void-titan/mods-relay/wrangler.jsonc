@@ -1,0 +1,28 @@
+{
+  // The BossRipperPro mod relay (src/worker.js). The Claude key is NOT here: it is a secret, set with
+  //   npx wrangler secret put ANTHROPIC_API_KEY
+  // and checked with `npx wrangler secret list` before every deploy (MODS.md).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "brp-mods-relay",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-09-18",
+  "observability": { "enabled": true },
+  // Keep dashboard variables across deploys. The key must still be a Secret: a plain dashboard variable was dropped by deploys
+  // on the House of Cars relay (2026-11-07), and keep_vars does not bring one back after a rollback.
+  "keep_vars": true,
+  // ModHub: the caps and the shared mods, in one Durable Object's SQLite storage (no KV namespace to create)
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "ModHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ModHub"] }],
+  "vars": {
+    // the pages allowed to ask: the live site and the local dev server (void-titan on :8840)
+    "ALLOWED_ORIGINS": "https://rj45thompson.github.io,http://localhost:8840,http://127.0.0.1:8840",
+    "MODEL": "claude-opus-5-5",
+    // the caps (rules.decide), per player (a salted hash of the IP for the day) and for the whole site, per UTC day
+    "MAKE_PER_VISITOR_PER_MINUTE": "3",
+    "MAKE_PER_VISITOR_PER_DAY": "20",
+    "MAKE_SITE_PER_DAY": "300",
+    "SHARE_PER_VISITOR_PER_MINUTE": "3",
+    "SHARE_PER_VISITOR_PER_DAY": "20",
+    "SHARE_SITE_PER_DAY": "500"
+  }
+}

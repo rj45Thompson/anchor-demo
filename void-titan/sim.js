@@ -5,6 +5,8 @@
 export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
 export const MAX_HEROES = 5;
 const GRAV = 30;
+// BossRipperPro mods (mods.js): S.mod is a checked, compiled mod or absent; every reader below falls back to the normal game ONLY when no mod is loaded
+const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
 import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending} from './moba.js';
 export * from './moba.js';
@@ -151,18 +153,22 @@ export const PLATS={
  vharaxis:[[-3.4,3.4,2.4]],
  colossus:[[-9.6,-6.2,2.2],[-4.2,-1,3.7],[1,4.2,3.7],[6.2,9.6,2.2]]};
 export const platsOf=id=>PLATS[id]||[];
+// the stage the fight is on: a mod's own platforms for this boss, else the boss's normal set
+export const platsFor=S=>{const id=S.boss&&S.boss.id;return S.mod&&S.mod.plats[id]||platsOf(id)};
+// a boss's definition in this fight: the mod's merged one (mods.js compileMod) or the normal one
+export const defOf=(S,id)=>S.mod&&S.mod.bosses[id]||bossDef(id);
 // the platform top a falling hero lands on between y0 (last step) and y1 (this step), or null; the walkway (0) is handled by the caller
-function landOn(S,x,y0,y1){let best=null;for(const p of platsOf(S.boss&&S.boss.id))if(x>=p[0]&&x<=p[1]&&p[2]<=y0+1e-4&&p[2]>=y1&&(best==null||p[2]>best))best=p[2];return best}
+function landOn(S,x,y0,y1){let best=null;for(const p of platsFor(S))if(x>=p[0]&&x<=p[1]&&p[2]<=y0+1e-4&&p[2]>=y1&&(best==null||p[2]>best))best=p[2];return best}
 export function newState(){return {t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
 const CBASE=6000, CPER=3000;
 function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
- return {id:def.id,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
+ return {id:def.id,n:def.n,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
  stagger:0,spd:1,side:1,dir:1,k:0,fired:0,eye:0,tele:null,beam:null,nova:0,hole:0,fz:{},marks:0,corrode:0,ovCd:0,wall:0,chain:null,opt:{}}}
 export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.includes(id))return false;return d.mega?S.done.length>=BOSSES.length-1:true}
-export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=bossDef(id);
- S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.phase='play';
+export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=defOf(S,id);
+ S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
  S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
- fx(S,'w',def.n.toUpperCase(),def.mega?'THE MEGA BOSS RISES':'rises from the void');fx(S,'s','roar');return true}
+ fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'));fx(S,'s','roar');return true}
 export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
@@ -171,10 +177,15 @@ export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
   act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,...mobaInit(S,ROSTER[ch].role)};
- S.heroes.push(h);recalc(S,h,true);
+ kitOf(S,h);if(!name&&h.kit)h.name=h.kit.name;S.heroes.push(h);recalc(S,h,true);
  if(S.phase==='play'&&S.heroes.length>1){S.boss.max+=S.boss.per;S.boss.hp+=S.boss.per}
  fx(S,'b',x,1.2,0,ROSTER[ch].col,40,8,.8);fx(S,'tx',h.name+' joined the fight',x,3.4,0,'#fff',16);fx(S,'s','join');
  return h}
+/* a hero's kit in this fight: a mod's tuned hero (mods.js compileMod: name, multipliers, the three buttons) or null for the normal one.
+   Also keeps h.dn (the name to show) and h.cdm (each button's cooldown) for the snapshot. Rebuilt only when the hero changes. */
+function kitOf(S,h){if(h._kc!==h.ch){h._kc=h.ch;const k=S.mod&&S.mod.heroes[h.ch]||null;h.kit=k;h.dn=k?k.name:ROSTER[h.ch].n;h.cdm=(k?k.ab:ROSTER[h.ch].ab).map(a=>a.cd)}return h.kit}
+// change a hero's pick (room server 'pick', a local CHANGE HERO): the roster index, its name in this fight, fresh cooldowns
+export function setHeroCh(S,h,ch){h.ch=ch;kitOf(S,h);h.name=h.dn;h.cd=[0,0,0];recalc(S,h)}
 export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0)return;const h=S.heroes[i];
  fx(S,'b',h.x,1.2,0,'#ffffff',20,6,.6);fx(S,'w',h.name+' left','');S.heroes.splice(i,1);
  S.sums=S.sums.filter(s=>s.owner!==id);S.zones=S.zones.filter(z=>z.owner!==id)}
@@ -192,7 +203,7 @@ const targetable=S=>{const a=alive(S).filter(h=>!(h.bf.stealth>0));const tt=S.he
 const pick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
 const weakest=S=>{let b=null;for(const h of S.heroes){const v=h.down?-1:h.hp/h.maxHp;if(!b||v<(b.down?-1:b.hp/b.maxHp))b=h}return b};
 const near=(S,h,r)=>S.heroes.filter(o=>Math.abs(o.x-h.x)<r);
-function heal(S,h,a,quiet){if(!h||h.down)return;if(CUR&&CUR.mod)a*=1+CUR.mod.heal;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(CUR&&CUR!==h)credit(S,CUR,v,RATE.xpHeal,RATE.goldHeal);if(!quiet){fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15);fx(S,'b',h.x,h.y+1.2,0,'#86efac',0,0,0,'heal')}}
+function heal(S,h,a,quiet){if(!h||h.down)return;if(CUR&&CUR.mod)a*=1+CUR.mod.heal;if(CUR&&CUR.kit)a*=CUR.kit.heal;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(CUR&&CUR!==h)credit(S,CUR,v,RATE.xpHeal,RATE.goldHeal);if(!quiet){fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15);fx(S,'b',h.x,h.y+1.2,0,'#86efac',0,0,0,'heal')}}
 function revive(S,h,frac=.5){if(!h.down)return;h.down=false;h.hp=Math.round(h.maxHp*frac);h.inv=2;h.revive=0;fx(S,'b',h.x,1.2,0,'#22d3ee',30,7,.7,'revive');fx(S,'s','revive');fx(S,'tx','BACK UP',h.x,h.y+3,0,'#67e8f9',18)}
 
 /* ---------------- damage ---------------- */
@@ -201,6 +212,7 @@ export function bossEffects(b){const out=[];for(const k of STAT_NAMES)if(b.fz[k]
 function status(S,k,t){const b=S.boss;b.fz[k]=Math.max(b.fz[k]||0,t)}
 function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;
  let m=1;
+ if(S.mod){m*=S.mod.r.heroDamage;if(h&&h.kit)m*=h.kit.dmg}
  if(h){m*=dmgMul(h);if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}
  if(b.fz.shock>0)m*=1.2;if(b.fz.freeze>0||b.fz.tstop>0)m*=1.3;m*=1+.05*b.corrode;
  let crit=false;if(b.marks>0&&!o.dot){b.marks--;m*=2;crit=true}
@@ -233,7 +245,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
 function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;
  if(h.bf.stealth>0||h.bf.blink>0)return false;
  if(h.bf.inv>0||h.bf.shield>0){fx(S,'b',h.x,1.3,0,h.bf.inv>0?'#e2e8f0':'#ffd23f',8,5,.3,'block');return false}
- if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
+ if(S.mod)d*=S.mod.r.bossDamage;if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt');if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
@@ -328,8 +340,12 @@ function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;co
    a broken guard leaves it stunned for 3 s, then the guard comes back. A heavy into a raised guard is blocked too. So the team splits:
    quick hits clear guards while heavies wait for the boss. Ranged basics aim at the nearest minion. */
 export const MOB={grunt:{hp:60,spd:3.2,dmg:8,cd:1.3,reach:1.1,wind:.38},shield:{hp:110,spd:2.2,dmg:6,cd:1.8,reach:1.2,wind:.45,guard:3}},GUARD_R=4;
-function spawnMobs(S,grunts,shields){const b=S.boss;S.mobs=S.mobs||[];
- for(let i=0;i<grunts+shields;i++){const k=i<shields?'shield':'grunt',d=MOB[k];
+// a mod's minion stats, else the normal ones
+const mobDef=(S,k)=>S.mod?S.mod.mobs[k]:MOB[k];
+// a mod's wave size: count x the normal wave, at most 12 minions in one wave (the walkway holds about that many)
+export const waveOf=(S,grunts,shields)=>{const c=S.mod?S.mod.mobs.count:1;if(c===1)return [grunts,shields];let g=Math.round(grunts*c),s=Math.round(shields*c);while(g+s>12){if(g>=s)g--;else s--}return [g,s]};
+function spawnMobs(S,grunts0,shields0){const b=S.boss;S.mobs=S.mobs||[];const [grunts,shields]=waveOf(S,grunts0,shields0);
+ for(let i=0;i<grunts+shields;i++){const k=i<shields?'shield':'grunt',d=mobDef(S,k);
   S.mobs.push({id:S.mobN=(S.mobN||0)+1,k,x:r2((Math.random()*2-1)*7),y:7+Math.random()*2,vy:0,vx:0,face:1,hp:d.hp,max:d.hp,cd:.8+Math.random()*.6,wind:0,hurt:0,stun:0,guard:d.guard||0})}
  fx(S,'s','roar')}
 const guarding=m=>m.k==='shield'&&m.guard>0&&!(m.stun>0);
@@ -346,8 +362,8 @@ function hurtMob(S,h,m,d,w){
  m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
  if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h)credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5)}}
 function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
- for(const m of S.mobs){const d=MOB[m.k];m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
-  if(m.y>0||m.vy){m.vy-=GRAV*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;m.launcher=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
+ for(const m of S.mobs){const d=mobDef(S,m.k);m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
+  if(m.y>0||m.vy){m.vy-=gv(S)*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;m.launcher=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
   m.x+=m.vx*dt;m.vx*=.85;m.x=Math.max(-ARENA,Math.min(ARENA,m.x));
   if(m.stun>0){m.stun-=dt;if(m.stun<=0){m.guard=d.guard;fx(S,'tx','GUARD UP',m.x,2.2,0,'#93c5fd',15)}continue}
   if(m.y>0)continue;
@@ -367,7 +383,7 @@ const ATTACKS={
    if(Math.random()<.5)fx(S,'b',x,.1,0,'#ff2d75',3,6,.35);S.heroes.forEach(h=>{if(Math.abs(h.x-x)<.75&&h.y<1.3)hitHero(S,h,18,Math.sign(h.x-x)||1)})}
   else{b.beam=null;b.tele=null;b.eye=0;return true}}},
  // minions: Brood spits a wave (grunts + shield-bearers); skipped while a wave is still standing
- brood:{w:2,run(S,b,dt){if(b.st===0){if((S.mobs||[]).length>=2)return true;b.leanT=-.1;fx(S,'w','BROOD','shield-bearers block heavies: break their guard with light hits')}
+ brood:{w:2,run(S,b,dt){if(b.st===0){if((S.mobs||[]).length>=2||(S.mod&&S.mod.mobs.count===0))return true;b.leanT=-.1;fx(S,'w','BROOD','shield-bearers block heavies: break their guard with light hits')}
   if(b.st>.8&&!b.fired){b.fired=1;const n=S.heroes.length;spawnMobs(S,Math.min(4,1+n),n>=3||b.phase>1?2:1)}
   return b.st>1.6}},
  volley:{w:3,run(S,b,dt){const n=(b.phase>1?6:4)+S.heroes.length-1,gap=.3/b.spd;
@@ -596,6 +612,8 @@ ATTACKS.grab={w:2,n:'Grab',run(S,b,dt){const tele=1.25/b.spd,hold=2.6/b.spd,L=lv
 /* what each boss attack is called and whose signature it is (read-only, for the UI and the tests) */
 export const BOSS_ATTACKS=Object.fromEntries(Object.entries(ATTACKS).map(([k,a])=>[k,{n:a.n||k,sig:a.sig||null,sup:!!a.sup}]));
 /* start a boss attack now (tests, debugging). opt: lance {hi:0|1}, feathers {safe:[lane..]}, gravwell {px}, grab {tid: the hero id it reaches for} */
+// BOSS RUSH (a mod rule): the next boss to rise once one falls - the five in order, then the Mega Boss; null when all are down
+export const rushNext=S=>{const o=BOSSES.filter(d=>!d.mega).concat(BOSSES.filter(d=>d.mega));const d=o.find(d=>!S.done.includes(d.id)&&bossOpen(S,d.id));return d?d.id:null};
 export function forceAttack(S,k,opt={}){const b=S.boss;if(!ATTACKS[k]||b.state==='dying')return false;sigCleanup(S);b.state=k;b.last=k;b.st=0;b.fired=0;b.opt=opt;b.chain=null;return true}
 
 const BOSS_DEPTH={intro:-22,shock:-12.5,starfall:-13.5,blackhole:-15,stag:-15,sweep:-21,volley:-19.5,nova:-23,dying:null,
@@ -609,6 +627,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  b.lean+=(b.leanT-b.lean)*Math.min(1,dt*(b.leanT>b.lean?10:3));
  if(b.state==='intro'){const u=Math.min(1,b.st/3.2);b.rise=b.rest-30*Math.pow(1-u,3);if(Math.random()<.3)fx(S,'b',(Math.random()-.5)*16,.2,-10,'#8b5cf6',2,10,.8);if(u>=1){b.state='idle';b.st=0;b.next=1.2;fx(S,'s','roar');fx(S,'k',.8,0)}return}
  if(b.state==='dying'){b.rise-=dt*(2+b.st*6);b.lean=Math.sin(b.st*30)*.04;if(Math.random()<.5){const H=head(S);fx(S,'b',H.x+(Math.random()-.5)*12,Math.max(1,H.y-Math.random()*16),H.z+4,Math.random()<.5?'#e879f9':'#38bdf8',6,12,.9)}
+  if(b.st>4.2&&S.phase==='play'&&S.mod&&S.mod.r.bossRush){if(!S.done.includes(b.id))S.done.push(b.id);const nx=rushNext(S);if(nx){S.phase='select';pickBoss(S,nx);fx(S,'s','victory');return}}
   if(b.st>4.2&&S.phase==='play'){S.phase='end';S.win=true;fx(S,'s','victory');S.heroes.forEach((h,i)=>{if(!h.down)fx(S,'vo',h.id,'win',.6+i*.5)});if(!S.done.includes(b.id))S.done.push(b.id);if(b.def&&b.def.mega)S.complete=true}return}
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull
  b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
@@ -644,15 +663,16 @@ function attack(S,h,w){const r=ROSTER[h.ch];
   shoot(S,h,dmg,{el:r.el,st,big:w===2,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
-function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=r.ab[s].cd;fx(S,'s','ab_'+r.n+'_'+s);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1);AB[r.n][s](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
+function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
+ if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{});
  CUR=null;updBoss(S,dt);updMobs(S,dt);updProjs(S,dt);updZones(S,dt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
-function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
- const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
+function updHero(S,h,dt,I){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
+ const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
  for(const k in h.bf)if(h.bf[k]>0)h.bf[k]-=dt;if(!(h.bf.guard>0)&&h.link&&!(h.bf.linked>0))h.link=0;
  if(h.bf.hot>0)heal(S,h,6*dt,true);
  h.histT+=dt;if(h.histT>=.5){h.histT=0;h.hist.push(h.hp);if(h.hist.length>6)h.hist.shift()}
@@ -661,7 +681,7 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
  const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=dt;
- if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=GRAV*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
+ if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=gv(S)*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
   const helpers=S.heroes.filter(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1),helper=helpers[0];   // team-roles: two helpers revive twice as fast
   if(helper){h.revive+=dt*(helpers.length>=2?2:1);if(helpers.length>=2&&!h.teamRev){h.teamRev=1;fx(S,'tx','TEAM REVIVE',h.x,h.y+3,0,'#67e8f9',17)}if(Math.random()<.3)fx(S,'b',h.x,.8,0,'#22d3ee',1,3,.4)}else h.revive=Math.max(0,h.revive-dt);
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
@@ -690,12 +710,12 @@ function updHero(S,h,dt,I){CUR=h;recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.r
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
 {const w=h.buf.w;h.buf=null;fx(S,'s','combo');attack(S,h,w)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
- const g=h.bf.lift>0?GRAV*.25:GRAV;h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
+ const g=h.bf.lift>0?gv(S)*.25:gv(S);h.vy-=g*dt;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
  if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
  const y0=h.y;h.x+=h.vx*dt;h.y+=h.vy*dt;
@@ -715,7 +735,7 @@ function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=
  if(s.st==='flurry'){const tick=s.dur/s.n;h.vx=0;if(Math.abs(h.x)>BOSS_REACH-1)h.x+=Math.sign(-h.x)*dt*20;
   while(s.k<Math.floor(s.t/tick)&&s.k<s.n){s.k++;if(Math.abs(h.x)<BOSS_REACH)hurtBoss(S,h,s.per,{x:h.x+h.face,y:3+Math.random()*4});fx(S,'s','punch')}
   if(s.fin&&s.t>=s.dur-.05&&!s.done){s.done=1;hurtBoss(S,h,s.fin,{big:1,y:5})}}
- if(s.st==='leap'){h.vy-=GRAV*dt;h.y+=h.vy*dt;h.x+=(0-h.x)*Math.min(1,dt*2);if(h.y<=0&&s.t>.3&&!s.fin){s.fin=1;h.y=0;hurtBoss(S,h,300,{big:1,y:4,col:'#fde68a'});fx(S,'k',1.6,.1);fx(S,'b',h.x,.2,0,'#d6a46b',60,12,.8);fx(S,'s','slam');S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'))}}
+ if(s.st==='leap'){h.vy-=gv(S)*dt;h.y+=h.vy*dt;h.x+=(0-h.x)*Math.min(1,dt*2);if(h.y<=0&&s.t>.3&&!s.fin){s.fin=1;h.y=0;hurtBoss(S,h,300,{big:1,y:4,col:'#fde68a'});fx(S,'k',1.6,.1);fx(S,'b',h.x,.2,0,'#d6a46b',60,12,.8);fx(S,'s','slam');S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'))}}
  if(s.t>=s.dur||(s.st==='leap'&&s.fin)){h.sup=null;h.vy=s.st==='leap'?0:-2;h.y=Math.max(0,h.y)}}
 
 function updProjs(S,dt){const b=S.boss,stop=b.fz.tstop>0;
@@ -789,41 +809,45 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
-const HF=['id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd'];
+const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
  return {t:r2(S.t),el:r2(S.elapsed),ph:S.phase,win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
   h:S.heroes.map(h=>{const o={};for(const k of HF)o[k]=Array.isArray(h[k])?h[k].map(R):R(h[k]);
    o.act=h.act?{k:h.act.k,v:h.act.v||0,t:r2(h.act.t),dur:h.act.dur}:null;o.sup=h.sup?{t:r2(h.sup.t),st:h.sup.st}:null;o.mc=[0,1,2].map(s=>manaCost(h,s));o.bbc=buybackCost(h);
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
-  b:(()=>{const b=S.boss,o={};for(const k of ['id','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
+  b:(()=>{const b=S.boss,o={};for(const k of ['id','n','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
    o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
+  pl:S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
+  tu:S.timeUp?1:0,
   mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?1:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions
 
 /* ---------------- UC-SBF16: levels, mana, talents, gold, the shop and buyback ----------------
    Everything is sim state, so the room server runs it and the snapshot carries it. The numbers live in moba.js.
    Hero fields: lv xp (level, experience)  mana mm (now, max)  gold  items (up to 4 ids)  icd (item button cooldowns)
    tal (3 picks, -1 none, 0/1 the side taken)  bbU (buyback used this fight)  supx (level-6 super surge timer)  mod (sums, rebuilt by recalc). */
-function mobaInit(S,role){const xs=S.heroes.map(x=>x.xp),xp=xs.length?Math.min(...xs):0;   // a drop-in joins at the weakest level of the team
- return {lv:lvOf(xp),xp,gold:0,mana:RATE.mana,mm:RATE.mana,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],tr:role,bbU:0,supx:0,mod:null,_k:''}}
+function mobaInit(S,role){const xs=S.heroes.map(x=>x.xp),xp=Math.max(xs.length?Math.min(...xs):0,startXp(S));   // a drop-in joins at the weakest level of the team
+ return {lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,mana:RATE.mana,mm:RATE.mana,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],tr:role,bbU:0,supx:0,mod:null,_k:''}}
 // rebuild what level, items and talents give; cheap because it only runs when one of them changed
 function recalc(S,h,fill){const role=ROSTER[h.ch].role;
  if(h.tr!==role){h.tr=role;h.tal=[-1,-1,-1];if(h.cpu)autoTalent(h)}   // talents belong to a role: a new role starts the picks again
- const key=h.lv+'|'+h.items.join()+'|'+h.tal.join()+'|'+role;if(key===h._k&&!fill)return;h._k=key;
+ const hm=(S.mod?S.mod.r.heroHp:1)*(h.kit?h.kit.hp:1);const key=h.lv+'|'+h.items.join()+'|'+h.tal.join()+'|'+role+'|'+hm;if(key===h._k&&!fill)return;h._k=key;
  const m=h.mod=sumMods(h.items,h.tal,role);
- const mh=Math.max(40,Math.round(100+RATE.hpLv*(h.lv-1)+m.hp)),mm=Math.round(RATE.mana+RATE.mmLv*(h.lv-1)+m.mana);
+ const mh=Math.max(40,Math.round((100+RATE.hpLv*(h.lv-1)+m.hp)*hm)),mm=Math.round(RATE.mana+RATE.mmLv*(h.lv-1)+m.mana);
  const dh=mh-h.maxHp;h.maxHp=mh;if(fill)h.hp=mh;else if(!h.down&&dh>0)h.hp+=dh;if(h.hp>mh)h.hp=mh;
  const dm=mm-h.mm;h.mm=mm;if(fill)h.mana=mm;else if(dm>0)h.mana+=dm;if(h.mana>mm)h.mana=mm}
 function fresh(S,h){recalc(S,h);h.hp=h.maxHp;h.mana=h.mm;h.icd=[0,0,0,0];h.bbU=0;h.supx=0}
-function newRun(S,h){Object.assign(h,{lv:1,xp:0,gold:0,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],bbU:0,supx:0});recalc(S,h,true)}
+// a mod's start level as experience (XPT[lv-1] is what level lv needs), else 0
+const startXp=S=>S.mod?XPT[S.mod.r.startLevel-1]:0;
+function newRun(S,h){const xp=startXp(S);Object.assign(h,{lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],bbU:0,supx:0});recalc(S,h,true)}
 const dmgMul=h=>h.mod?(1+RATE.dmgLv*((h.lv||1)-1))*(1+h.mod.dmg)*(h.supx>0?1+RATE.supBonus+h.mod.sup:1):1;
-export const manaCost=(h,s)=>manaCostOf(ROSTER[h.ch].ab[s].cd,h.mod);
+export const manaCost=(h,s)=>manaCostOf(h.cdm?h.cdm[s]:ROSTER[h.ch].ab[s].cd,h.mod);
 export const buybackCost=h=>buybackCostOf(h.lv,h.mod);
 const canBuyback=h=>h.down&&!h.bbU&&h.gold>=buybackCost(h);
 function noMana(S,h){if(!(h.nmT>S.t-1)){h.nmT=S.t;fx(S,'tx','NO MANA',h.x,h.y+3,0,'#60a5fa',16)}}
-function earn(S,h,g){h.gold+=g*(1+(h.mod?h.mod.gold:0))}
+function earn(S,h,g){h.gold+=g*(1+(h.mod?h.mod.gold:0))*(S.mod?S.mod.r.gold:1)}
 function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.lv<LV_MAX&&h.xp>=XPT[h.lv]){h.lv++;up=1}
  if(up){fx(S,'s','levelup');fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
 function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
