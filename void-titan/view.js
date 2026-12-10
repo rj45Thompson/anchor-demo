@@ -10,6 +10,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {sfx,BANK} from './sfx.js';
 import {VOICE,voiceKey} from './voices.js';   // voices-mf
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -64,36 +65,59 @@ export function createView(canvas){
  const heroLight=new THREE.PointLight(0xc084fc,30,22);heroLight.position.set(0,6,6);scene.add(heroLight);
  // the stickmen fight on a floating walkway; the colossus rises out of a misty void behind it and leans over its edge
  renderer.localClippingEnabled=true;
+ // R9.2 optimisation tree (polish/OPTIMIZATION_TREE.md, nodes D1 D2 D3): fewer objects for three.js to walk and draw. ?nomerge turns all three off (the A/B switch).
+ const NM=/[?&]nomerge(?:=([a-z,]+))?/.exec(location.search),OFF=new Set(NM?(NM[1]||'all').split(','):[]),on=k=>!OFF.has('all')&&!OFF.has(k);   // ?nomerge = all off; ?nomerge=faces,static,freeze,root = those off
+ // a box's six faces are six draw calls when its material array lists them one by one; faces that share a material are put side by side in the index so they draw as ONE group (same pixels)
+ function mergeFaces(geo,mats){if(!on('faces'))return;const idx=geo.index.array,by=new Map();for(const g of geo.groups){const m=mats[g.materialIndex];if(!by.has(m))by.set(m,{mi:g.materialIndex,gs:[]});by.get(m).gs.push(g)}
+  const out=new idx.constructor(idx.length);let p=0;geo.clearGroups();for(const {mi,gs} of by.values()){const s0=p;for(const g of gs){out.set(idx.subarray(g.start,g.start+g.count),p);p+=g.count}geo.addGroup(s0,p-s0,mi)}geo.setIndex(new THREE.BufferAttribute(out,1))}
+ // static meshes with the same look become one mesh: children of parent (only those in `only`, if given) with equal plain material parameters are baked into one geometry. Animated ones (named in parent.userData or scene.userData.spinners) stay
+ function mergeStatic(parent,only,flag,force){if(!force&&!on(flag))return 0;parent.updateMatrixWorld(true);const keep=new Set([...Object.values(parent.userData).flat(),...(scene.userData.spinners||[])]);const buckets=new Map();
+  for(const m of parent.children){if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||Array.isArray(m.material)||m.children.length||keep.has(m)||(only&&!only.has(m)))continue;const mt=m.material;
+   if((mt.type!=='MeshBasicMaterial'&&mt.type!=='MeshStandardMaterial')||mt.map||mt.emissiveMap||mt.transparent||mt.vertexColors||mt.clippingPlanes||mt.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)continue;
+   const key=[mt.type,mt.color.getHex(),mt.emissive?mt.emissive.getHex():0,mt.emissiveIntensity,mt.metalness,mt.roughness,mt.side,mt.fog,mt.toneMapped,mt.depthWrite,mt.blending,m.castShadow,m.receiveShadow,m.renderOrder,m.layers.mask,trimMats.includes(mt)?mt.uuid:''].join('|');   // a stage-driven trim colour (trimMats) is never merged by value: two can be equal on one stage and differ on the next
+   if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(m)}
+  let gone=0;for(const list of buckets.values()){if(list.length<2)continue;
+   let gs=list.map(m=>{const g=m.geometry.clone();g.applyMatrix4(m.matrix);for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal')g.deleteAttribute(a);return g});
+   if(gs.some(g=>!g.index))gs=gs.map(g=>g.index?g.toNonIndexed():g);
+   const geo=mergeGeometries(gs,false);if(!geo)throw new Error('mergeStatic: geometries do not match');
+   const mm=new THREE.Mesh(geo,list[0].material);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;mm.renderOrder=list[0].renderOrder;mm.layers.mask=list[0].layers.mask;parent.add(mm);
+   for(const m of list)parent.remove(m);gone+=list.length-1}return gone}
+ // three.js recomputes every matrixWorld each frame because the scene root forces its subtree (matrixWorldAutoUpdate on a group does not stop that): a static object with matrixAutoUpdate off, under a root that does not force, is skipped
+ function freezeStatic(root,skip){root.updateMatrixWorld(true);if(!on('freeze'))return;const keep=new Set([...Object.values(root.userData).flat(),...(scene.userData.spinners||[]),...(skip||[])]);root.traverse(o=>{if(!keep.has(o))o.matrixAutoUpdate=false})}
  const W=ARENA*2+3,D_FRONT=3.5,D_BACK=-4.5;
  const deckTex=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=160;const g=cv.getContext('2d');g.fillStyle='#120b26';g.fillRect(0,0,512,160);
   g.strokeStyle='rgba(168,85,247,.55)';g.lineWidth=2;for(let x=0;x<=512;x+=32){g.beginPath();g.moveTo(x,0);g.lineTo(x,160);g.stroke()}for(let y=0;y<=160;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
   g.strokeStyle='rgba(56,189,248,.35)';g.lineWidth=1;for(let i=0;i<14;i++){g.beginPath();let x=Math.random()*512,y=Math.random()*160;g.moveTo(x,y);for(let k=0;k<4;k++){x+=(Math.random()-.5)*40;y+=(Math.random()-.5)*30;g.lineTo(x,y)}g.stroke()}
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
- const deck=new THREE.Mesh(new THREE.BoxGeometry(W,1.2,D_FRONT-D_BACK),[0,0,new THREE.MeshStandardMaterial({map:deckTex,emissiveMap:deckTex,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45}),0,0,0].map(m=>m||new THREE.MeshStandardMaterial({color:0x0d0820,metalness:.7,roughness:.5})));
+ const deckSide=new THREE.MeshStandardMaterial({color:0x0d0820,metalness:.7,roughness:.5});   // one material for the five side faces (it was five identical copies)
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(W,1.2,D_FRONT-D_BACK),[0,0,new THREE.MeshStandardMaterial({map:deckTex,emissiveMap:deckTex,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45}),0,0,0].map(m=>m||deckSide));mergeFaces(deck.geometry,deck.material);
  deck.position.set(0,-.6,(D_FRONT+D_BACK)/2);deck.receiveShadow=true;scene.add(deck);
  const trimMats=[],glowMat=c=>{const m=new THREE.MeshBasicMaterial({color:hdr(c,1.1),toneMapped:false});trimMats.push(m);return m};
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
- const platTops=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
+ const platGlow=glowMat('#c084fc'),platTops=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
  function buildPlats(list){const g=new THREE.Group();g.visible=false;scene.add(g);
   for(const [x0,x1,y] of list){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
-   const side=deck.material[0],T=.5;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,platFace,side]);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
+   const side=deck.material[0],T=.5;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,platFace,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
-   const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),glowMat('#c084fc'));edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
-   for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),glowMat('#c084fc'));e.position.set(ex,y+.02,0);g.add(e)}
-   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),glowMat('#38bdf8'));under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}return g}
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),platGlow);edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
+   for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),platGlow);e.position.set(ex,y+.02,0);g.add(e)}
+   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),platGlow);under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}mergeStatic(g,null,'plat');freezeStatic(g);return g}
  for(const id in PLATS)platSets[id]=buildPlats(PLATS[id]);
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
+ const arena0=scene.children.length,arenaGlow=glowMat('#38bdf8');   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
- const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),glowMat('#38bdf8'));ptop.position.set(0,.47,D_BACK);scene.add(ptop);
+ const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
  for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
-  const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),glowMat('#a855f7'));cap.position.set(x,1.5,D_BACK);scene.add(cap)}
+  const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);scene.add(cap)}
  for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,0);scene.add(py);
   const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,0);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
  for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
+ {const arena=new Set(scene.children.slice(arena0));mergeStatic(scene,arena,'arena');for(const o of scene.children.slice(arena0))if(arena.has(o)||o.isMesh)freezeStatic(o)}   // D1 + D3: the rail, posts, caps and supports are one mesh per look and never move
+ scene.matrixAutoUpdate=!on('root');   // D3: the root no longer forces every object's matrix every frame; anything that moves still has matrixAutoUpdate on
  // the void: layers of moving mist hide where the colossus's body ends
  const mistTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');for(let i=0;i<40;i++){const x=Math.random()*256,y=Math.random()*256,r=30+Math.random()*70,gr=g.createRadialGradient(x,y,0,x,y,r);
    gr.addColorStop(0,`rgba(${120+Math.random()*60|0},${60+Math.random()*40|0},255,.35)`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,256,256)}const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);return t})();
@@ -176,7 +200,7 @@ export function createView(canvas){
   for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');for(const m of platTops)m.emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
   const trims=['#7c3aed','#c084fc','#38bdf8'];trimMats.forEach((m,i)=>m.color.copy(hdr(T.trim||trims[Math.min(i,2)],1.1)));
   stars.material.opacity=T.stars;stars.visible=T.stars>0;nebulae.forEach(n=>{n.material.opacity=T.neb;n.visible=T.neb>0});
-  for(const k in decos){decos[k].visible=false;decos[k].matrixWorldAutoUpdate=false}if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();scene.add(g);return g})();decos[T.deco].visible=true;decos[T.deco].matrixWorldAutoUpdate=true}}   // a hidden stage set is skipped by the per-frame matrix walk
+  for(const k in decos){decos[k].visible=false;decos[k].matrixWorldAutoUpdate=false}if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();mergeStatic(g,null,'deco');freezeStatic(g);scene.add(g);return g})();decos[T.deco].visible=true;decos[T.deco].matrixWorldAutoUpdate=true}}   // a hidden stage set is skipped by the per-frame matrix walk
  function tickStage(dt){const d=STAGES[stageId]&&decos[STAGES[stageId].deco];if(!d)return;if(d.userData.spin)d.userData.spin.rotation.z+=dt*.05;
   if(d.userData.shards)for(const s of d.userData.shards){s.rotation.x+=dt*.3;s.rotation.y+=dt*.2;s.position.y+=Math.sin(clock*.5+s.userData.r*3)*dt*.6}}
  setStage('void');
@@ -272,6 +296,8 @@ export function createView(canvas){
  const ready=x=>{const p=props.get(x).currentProgram;return !!p&&p.isReady()};
  function linked(o){const m=o.material;if(Array.isArray(m)){for(const x of m)if(!ready(x))return false;return true}return ready(m)}
  function gatedRender(){
+  // D4 (OPTIMIZATION_TREE.md): with strength ~0 the bloom pass adds nothing (the fight runs it at 0 except supers, novas, holes and burns) but still draws 13 passes; after warm-up it sits out. ?nomerge=bloom keeps it on.
+  bloom.enabled=!globalThis.__sbfWarm||!on('bloom')||bloom.strength>=.001;
   const whole=sceneDirty;if(whole||findStale()){sceneDirty=false;const n=renderer.info.programs.length;prewarm(whole?[]:staleObjs,whole).catch(e=>console.error('shader warm-up failed',e));
    // compile() runs at once: only if it made programs is there anything to wait for (a material changed back to a known shader draws now)
    if(renderer.info.programs.length!==n)scene.traverse(o=>{if(o.material&&!linked(o))linking.add(o)})}
@@ -888,7 +914,8 @@ export function createView(canvas){
    const to=a=>{if(a===cur)return;a.reset().setEffectiveWeight(1).fadeIn(.15).play();cur.fadeOut(.15);cur=a};
    return {group:o.g,update(dt,t,run){if(emT>0)emT-=dt;else to(run?runA:idle);o.mixer.update(dt)},
     emote(){if(!emA)return;emA.setLoop(THREE.LoopOnce,1);emA.clampWhenFinished=true;to(emA);emA.reset().play();emT=Math.min(2.5,emA.getClip().duration)},dispose(){o.mixer.stopAllAction()}}})}
- const showcase={THREE,scene,camera,composer,draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
+ const showcase={THREE,scene,camera,composer,tree:{mergeStatic:(p,o)=>mergeStatic(p,o,null,true),freezeStatic},   // tree: polish/tools/tree_look.py applies the merges to a ?nomerge scene mid-page, to compare the same frame before and after
+  draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
