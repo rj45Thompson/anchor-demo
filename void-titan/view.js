@@ -685,9 +685,12 @@ export function createView(canvas){
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*dt*6;q.t.offset.y+=q.sp*dt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=dt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires
-  const burning=!!(b.fz&&b.fz.burn>0),hot=burning||b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup);
-  const glow=burning?2+Math.sin(clock*8)*.5:b.state==='nova'?Math.min(2.5,b.st*1.2):.3;
-  bloom.strength+=((hot?.8:0)-bloom.strength)*Math.min(1,dt*4);
+  const burning=!!(b.fz&&b.fz.burn>0);
+  // final pass 2026-12-10: an 8 s burn (Ember's Inferno) at glow 2-2.5 under bloom .8 washed the whole boss orange-white for its length
+  // (polish/out/final/inferno_before); the burn reads from its fire effects and the ember light (atmos.js), so the body glows less and blooms little
+  const glow=burning?1.1+Math.sin(clock*8)*.25:b.state==='nova'?Math.min(2.5,b.st*1.2):.3;
+  const bloomTo=b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0;
+  bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
