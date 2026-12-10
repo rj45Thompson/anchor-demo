@@ -31,7 +31,7 @@ function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator
  const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 addEventListener('contextmenu',e=>e.preventDefault());
-const shop=createShop({app,slots,press,$});
+const shop=createShop({app,slots,press,$,view});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;

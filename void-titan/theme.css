@@ -1,0 +1,120 @@
+/* UC-SBF20: "ancient meets high-tech" theme. Carved bronze, stone and gold filigree crossed with cyan circuit lines and holo glyphs.
+   The frames are Meshy text-to-image renders keyed to alpha and 9-sliced (polish/tools/build_art.py; prompts in polish/NIGHT_2026-12-09.md):
+   ui/panel.webp (panel), ui/card.webp + card_hover.webp (cards, chips, tiles), ui/btn.webp + btn_hover + btn_pressed (buttons),
+   ui/banner.webp (title banner), ui/divider.webp. Fonts are self-hosted OFL: Cinzel (titles) and Chakra Petch (everything else).
+   Linked LAST in index.html so it wins over the inline styles at equal specificity. Frames draw over the padding (border-image-width
+   is larger than border-width), so layout space stays small and text stays readable on a phone. */
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:400 900;font-display:swap;src:url(ui/fonts/Cinzel-var.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-style:normal;font-weight:500;font-display:swap;src:url(ui/fonts/ChakraPetch-500.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-style:normal;font-weight:700;font-display:swap;src:url(ui/fonts/ChakraPetch-700.woff2) format("woff2")}
+
+:root{
+ --title:"Cinzel","Times New Roman",serif;
+ --disp:"Chakra Petch",system-ui,sans-serif;--body:"Chakra Petch",system-ui,sans-serif;
+ --bronze:#b98a45;--gold:#f0cd7a;--gold-d:#8a6528;--stone:#1c1822;--stone-2:#2a2430;--ink:#0b0910;--cyan:#59e6ff;--cyan-d:#1b8da3;
+ --mut:#b8b0a4;--fg:#f4efe4;--line:#5a4a2c;
+ --pf:44px;--pfb:15px;     /* panel frame: drawn width, layout width */
+ --cf:16px;--cfb:6px;      /* card frame */
+ --bwid:25px;              /* button end-cap width */
+ --bh:46px;                /* banner height */
+}
+@media (max-width:900px),(max-height:470px){:root{--pf:30px;--pfb:11px;--cf:12px;--cfb:4px;--bwid:20px;--bh:34px}}
+
+body{font-family:var(--body);font-weight:500}
+/* ---- titles: Cinzel, gold ---- */
+.card h1,.card h2,.mpanel .kick,.s3title,#bossname,#dhead .nm,#bname,#shop h2{font-family:var(--title);font-weight:800}
+.card h1{background:linear-gradient(180deg,#fff6d8,var(--gold) 45%,#a9772c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a2508) drop-shadow(0 0 16px #59e6ff55);letter-spacing:.04em}
+.card h2{color:var(--gold)}
+.mpanel .kick,#dtag,#btitle{font-family:var(--disp);color:var(--cyan);text-shadow:0 0 10px #59e6ff66}
+.card p,#dstory,#bstory{color:#d8d0c2}
+
+/* ---- the screens' veil: darker stone, a faint circuit glow at the edges ---- */
+.card:not(.s3){background:radial-gradient(ellipse at 50% 40%,#0a08108c,#05040aee 78%),linear-gradient(180deg,#59e6ff08,transparent 30%)}
+
+/* ---- panels ---- */
+body .panel,body .mpanel,body .s3 .side,body #title .in,body #shop .pan{
+ border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;
+ background:linear-gradient(180deg,#201b27f0,#0d0a13f2);box-shadow:0 10px 40px #000a,0 0 30px color-mix(in srgb,var(--c,#59e6ff) 22%,transparent)}
+body .mpanel{padding:calc(var(--pf)*.55) calc(var(--pf)*.6)!important}
+body #title .in{max-width:min(94vw,780px);padding:calc(var(--pf)*.55) calc(var(--pf)*.7);margin:0 auto}
+body .s3 .side{padding:calc(var(--pf)*.5) calc(var(--pf)*.55)}
+@media (max-width:900px),(max-height:470px){body .s3 .side{padding:10px 14px!important}body .mpanel{padding:14px 20px!important}body #title .in{padding:12px 22px}}
+body #shop .pan{background:linear-gradient(180deg,#201b27c8,#0d0a13c8);padding:calc(var(--pf)*.42) calc(var(--pf)*.5)}
+.mpanel .kick{margin:0 0 4px}
+/* the divider under a panel's headline */
+.mpanel h1::after,.mpanel h2::after,#title h1::after,#dtag::after,#btitle::after,#shop .top h2::after{content:"";display:block;height:12px;margin:8px auto 4px;width:min(100%,340px);background:url(ui/divider.webp) center/contain no-repeat;filter:drop-shadow(0 0 6px #59e6ff55)}
+#dtag::after,#btitle::after{margin:6px 0 2px;width:min(100%,260px);background-position:left center}
+#shop .top h2::after{margin:6px 0 0;background-position:left center;width:300px}
+.mpanel h1,.mpanel h2{filter:none}
+.mpanel h1::after,.mpanel h2::after{-webkit-text-fill-color:initial}
+#title h1{filter:drop-shadow(0 2px 0 #3a2508) drop-shadow(0 0 18px #59e6ff44)}
+
+/* ---- banner: the screen titles ---- */
+body .s3title{display:inline-block;box-sizing:content-box;height:calc(var(--bh)*.7);line-height:calc(var(--bh)*.7);padding:calc(var(--bh)*.3) 4px 0!important;
+ border-style:solid;border-color:transparent;border-width:0 calc(var(--bh)*1.2);border-image:url(ui/banner.webp) 0 150 0 150 fill / 0 calc(var(--bh)*1.2) 0 stretch;
+ font-size:clamp(11px,1.5vw,16px)!important;letter-spacing:.2em!important;color:var(--gold)!important;text-shadow:0 0 10px #000,0 0 14px #59e6ff55!important;margin:0!important;white-space:nowrap}
+body .s3title{left:max(10px,env(safe-area-inset-left))!important;top:max(8px,env(safe-area-inset-top))!important}
+
+body.inshop #bosssel>:not(.s3hit),body.inshop #select>:not(.s3hit){visibility:hidden}
+/* ---- buttons ---- */
+body .card button,body #room button,body #pause{
+ font-family:var(--disp);font-weight:700;color:var(--fg);letter-spacing:.07em;text-shadow:0 1px 0 #000a;
+ border-style:solid;border-color:transparent;border-width:0 var(--bwid);border-image:url(ui/btn.webp) 0 78 0 78 fill / 0 var(--bwid) 0 stretch;border-radius:3px;
+ background:linear-gradient(180deg,var(--stone-2),var(--ink));background-clip:padding-box;padding:12px 10px;min-height:48px;box-shadow:none}
+body .card button:hover:not(:disabled),body #room button:hover,body #pause:hover{border-image-source:url(ui/btn_hover.webp);color:#fff;transform:translateY(-1px);box-shadow:0 0 16px #f0cd7a55;border-color:transparent}
+body .card button:active:not(:disabled),body #pause:active{border-image-source:url(ui/btn_pressed.webp);transform:translateY(1px);background:linear-gradient(180deg,#0b0910,var(--stone));box-shadow:inset 0 3px 8px #000}
+body .card button.go{border-image-source:url(ui/btn_hover.webp);background:linear-gradient(180deg,#4a3514,#1f1508);background-clip:padding-box;color:#fff3d0;box-shadow:0 0 20px #f0cd7a33}
+body .card button.go:hover:not(:disabled){filter:brightness(1.22);box-shadow:0 0 26px #f0cd7a88}
+body .card button.go:active:not(:disabled){border-image-source:url(ui/btn_pressed.webp);filter:none}
+body .card button:disabled{opacity:.45;filter:grayscale(.6)}
+body .card button:focus-visible,body .card button.kf,body .card input:focus-visible,body #pause:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 20px #59e6ffaa}
+body .mlist button{padding-left:calc(var(--bwid) - 8px);padding-right:6px}
+body .mlist button::before{display:none}
+body .row button{min-width:7.5em}
+/* segmented settings switches */
+body .seg button{border-width:0 12px!important;border-image:url(ui/btn.webp) 0 78 0 78 fill / 0 12px 0 stretch!important;min-height:38px!important;padding:4px 6px!important;border-radius:2px!important}
+body .seg button[aria-pressed=true]{border-image-source:url(ui/btn_hover.webp)!important;background:linear-gradient(180deg,#4a3514,#1f1508)!important;box-shadow:0 0 14px #f0cd7a66!important}
+body .card input{border:2px solid var(--bronze);border-radius:3px;background:#0b0910;color:var(--gold);font-family:var(--disp)}
+
+/* ---- small cards: thumbnails, arrows, dots-with-art, stat chips, shop tiles ---- */
+body .arrow,body #bthumbs button.bt,body .card button.hc,body .card button.bc,body #detail div,body #shop .tal,body #shop .it,body #shop .slot{
+ border:var(--cfb) solid transparent!important;border-image:url(ui/card.webp) 97 fill / var(--cf) / 0 round!important;border-radius:0!important;
+ background:linear-gradient(180deg,#241e2cf0,#0f0c15f2)!important;color:var(--fg);text-shadow:none;box-shadow:none}
+body .arrow{padding:0!important;color:var(--gold)!important;font-family:var(--disp);width:48px!important;height:68px!important}
+body #detail div{padding:calc(var(--cf)*.45) calc(var(--cf)*.6)!important}
+body #bthumbs button.bt{padding:calc(var(--cf)*.3)!important;border-width:var(--cfb)!important}
+body #shop .tal,body #shop .it,body #shop .slot{padding:calc(var(--cf)*.5) calc(var(--cf)*.65);min-height:0}
+body .arrow:hover,body #bthumbs button.bt:hover,body #bthumbs button.bt.sel,body #shop .tal.pick,body #shop .it:hover:not(.own):not(.dim),body #shop .tal:hover:not(:disabled){
+ border-image-source:url(ui/card_hover.webp)!important;transform:none;box-shadow:0 0 14px #f0cd7a44!important}
+body #bthumbs button.bt.sel{transform:translateY(-4px) scale(1.08)}
+body .arrow:active{border-image-source:url(ui/card.webp)!important;filter:brightness(.7)}
+body #shop .tal.got,body #shop .it.own{background:linear-gradient(180deg,#183024f0,#0a1a12f2)!important}
+body #shop .slot.empty{opacity:.7;border-image-source:url(ui/card.webp)!important}
+body #hdots button{border-radius:50%!important;border:1px solid var(--gold)!important;border-image:none!important;background:#0008!important;box-shadow:none!important}
+body #hdots button.on{background:var(--gold)!important;box-shadow:0 0 10px var(--gold)!important}
+body .stat span{border:1px solid var(--bronze);background:#0b091088;border-radius:2px;color:var(--gold)}
+body .stat span.ok{color:#8ff0b0;border-color:#3fa56a}
+body #bsig span{border-radius:2px;border-color:var(--bronze);background:#0b091088}
+
+/* ---- shop screen ---- */
+body #shop h2{font-size:clamp(18px,2.4vw,26px);letter-spacing:.08em}
+body #shop .gold{font-family:var(--title);color:var(--gold);text-shadow:0 0 12px #f0cd7a66}
+body #shop .tabs button.sel{border-image-source:url(ui/btn_hover.webp)}
+body #shop .pan h3{font-family:var(--disp);color:var(--cyan);letter-spacing:.14em}
+body #shop .xpb{border:1px solid var(--bronze);border-radius:1px;background:#0b0910}body #shop .xpb i{background:linear-gradient(90deg,var(--gold-d),var(--gold))}
+body #shop .sub{color:var(--mut)}
+
+/* ---- the in-fight chips use the same stone and gold (frames stay off the tiny game buttons) ---- */
+body #mbbar>div{border-color:var(--bronze);border-radius:4px;background:#13101af0;box-shadow:0 0 18px #f0cd7a33}
+body #mbbar b.lbl{color:var(--gold);font-family:var(--title)}
+body #mbbar button{border-color:var(--bronze);border-radius:3px;background:#1d1824}
+body #mbitems .ib{border-color:#b98a4588;border-radius:6px;background:#13101acc}
+body #mbitems .ib.ready{border-color:var(--gold);box-shadow:0 0 12px var(--gold)}
+#bossname{color:var(--gold);text-shadow:0 0 12px #59e6ff88}
+.small{color:var(--mut)}.small kbd,.mnote kbd{border-color:var(--bronze);background:#13101a;color:var(--gold)}
+#status{color:var(--gold)}
+body .mnote{color:var(--mut)}
+
+@media (max-height:470px){body #title .in{padding:8px 20px}#title h1{font-size:clamp(24px,10vh,40px)}#title h1::after{display:none}.card p{margin:4px auto 8px}body .card button{min-height:38px;padding-top:6px;padding-bottom:6px}#title .row{margin-top:6px!important}#title .small{display:none}}
+body #title{align-items:safe center}
+@media (prefers-reduced-motion:reduce){body .card button{transition:none}}

@@ -3,6 +3,7 @@
 // sim.js (locally) or a message the room server forwards (online). main.js only calls createShop() and shop.sync(snap).
 import {ROSTER,ITEMS,ITEM_BY,TAL_LV,SUPER_LV,MAX_ITEMS,RATE,XPT,LV_MAX,talentPair,talentsPending,shopAct} from './sim.js';
 import {sfx} from './sfx.js';
+import {createShop3d} from './shop3d.js';   // UC-SBF20: the weapon shop and its keeper behind the panel
 
 const CSS=`
 .pf small{font:700 9px var(--disp);color:#fde68a;margin-left:4px;letter-spacing:.04em}
@@ -23,12 +24,13 @@ const CSS=`
 #mbitems .ib .t{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp);color:#fff;text-shadow:0 0 4px #000}
 #mbitems .ib .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
 #mbitems .ib.ready{border-color:#fde047;box-shadow:0 0 12px #fde047}#mbitems .ib.on{transform:scale(.92)}
-#shop{z-index:7;background:#07041af2}#shop .in{max-width:1120px;text-align:left;padding:10px 14px}
+#shop{z-index:7;background:linear-gradient(90deg,#05030f00 0,#05030f22 30%,#05030f99 100%);place-items:stretch}#shop .in{max-width:min(800px,58vw);margin-left:auto;width:100%;text-align:left;padding:10px 14px;align-self:center}
+
 #shop h2{margin:0;font:700 clamp(18px,2.6vw,26px) var(--disp)}#shop .sub{color:var(--mut);font-size:12px;margin:2px 0 8px}
 #shop .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #shop .gold{font:700 clamp(18px,2.4vw,24px) var(--disp);color:#fde047;text-shadow:0 0 12px #f59e0b88;margin-left:auto}
 #shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:0 0 12px #fde04777}
-#shop .cols{display:grid;grid-template-columns:minmax(250px,320px) 1fr;gap:12px}
+#shop .cols{display:grid;grid-template-columns:minmax(220px,270px) 1fr;gap:12px}
 @media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
@@ -41,15 +43,18 @@ const CSS=`
 #shop .tal.pick{border-color:#fde047;box-shadow:0 0 14px #fde04788}#shop .tal.got{border-color:#86efac;background:#12301f}#shop .tal.lock{opacity:.4;cursor:default}#shop .tal.off{opacity:.35;cursor:default}
 #shop .bag{display:grid;grid-template-columns:1fr 1fr;gap:5px}#shop .slot{min-height:46px}#shop .slot.empty{border-style:dashed;color:#7d76ad;cursor:default;display:grid;place-items:center}
 #shop .slot em{float:right;font:700 9px var(--disp);color:#fca5a5;font-style:normal}
-#shop .items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-@media (max-width:900px){#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#shop .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #shop .it{display:grid;grid-template-columns:26px 1fr;gap:1px 6px;align-items:start;padding:6px}
 #shop .it .ic{grid-row:span 2;font-size:20px;line-height:1.1}#shop .it .pr{color:#fde047;font-weight:700}#shop .it .pr.no{color:#f87171}
 #shop .it small{grid-column:1/-1}#shop .it.own{border-color:#86efac;background:#12301f;cursor:default}#shop .it.dim{opacity:.45;cursor:default}
 #shop .it:hover:not(.own):not(.dim){border-color:#fde047}#shop .it .tg{font:700 8px var(--disp);color:#0b0620;background:#fde047;border-radius:4px;padding:0 4px;margin-left:4px}
-#shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px}`;
+#shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px;position:sticky;bottom:6px;z-index:2}
+/* a narrow landscape screen keeps the scene on the left: the panel takes 64vw and stacks its two columns; a portrait phone gets the panel over the scene */
+@media (max-width:900px) and (min-width:641px){#shop .in{max-width:64vw}#shop .cols{grid-template-columns:1fr}}
+@media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
+@media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
 
-export function createShop({app,slots,press,$}){
+export function createShop({app,slots,press,$,view}){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
  const el=document.createElement('div');el.id='shop';el.className='card';el.hidden=true;document.body.appendChild(el);
  const bar=document.createElement('div');bar.id='mbbar';document.body.appendChild(bar);
@@ -57,6 +62,7 @@ export function createShop({app,slots,press,$}){
  // the button on the boss-select card
  const open=document.createElement('button');open.id='bShop';open.className='go';open.textContent='SHOP & TALENTS';
  const row=document.querySelector('#bosssel .row');if(row)row.insertBefore(open,row.firstChild);
+ const scene3d=view&&view.showcase?createShop3d({view}):null;
  let snap=null,tab=0,keyShop='',keyBar='',keyItems='',t10=0,isOpen=false;
 
  const mine=()=>{const out=[];for(const p of app.local){const h=snap&&snap.h.find(x=>x.id===p.heroId);if(h)out.push({slot:p.slot,h})}return out};
@@ -92,7 +98,7 @@ export function createShop({app,slots,press,$}){
      <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
- function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}}
+ function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}}
  function tickShop(){if(!isOpen)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
   if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
  open.onclick=()=>setOpen(true);
@@ -100,8 +106,8 @@ export function createShop({app,slots,press,$}){
   if(b.dataset.close){setOpen(false);return}
   if(b.dataset.tab!=null){tab=+b.dataset.tab;keyShop='';tickShop();return}
   if(!m)return;
-  if(b.dataset.buy){send(m.h.id,{t:'buy',id:b.dataset.buy});sfx.play('ui_confirm')}
-  else if(b.dataset.sell!=null){send(m.h.id,{t:'sell',i:+b.dataset.sell});sfx.play('ui_click')}
+  if(b.dataset.buy){send(m.h.id,{t:'buy',id:b.dataset.buy});sfx.play('ui_confirm');if(scene3d)scene3d.react('buy')}
+  else if(b.dataset.sell!=null){send(m.h.id,{t:'sell',i:+b.dataset.sell});sfx.play('ui_click');if(scene3d)scene3d.react('sell')}
   else if(b.dataset.tal){const [t,c]=b.dataset.tal.split(':').map(Number);send(m.h.id,{t:'talent',tier:t,c});sfx.play('ui_confirm')}
   if(app.role==='guest')setTimeout(()=>{keyShop=''},150)});   // an online answer arrives with the next snapshot
 
