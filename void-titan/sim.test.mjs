@@ -133,6 +133,7 @@ console.log(res.join('\n'));
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file
 {const m=await import('./sim.body.test.mjs');fails+=m.fails}
 {const m=await import('./sim.saw.test.mjs');fails+=m.fails}
+{const m=await import('./sim.sigrate.test.mjs');fails+=m.fails}   // colossus-sig-rate
 // the lobby hub's server rules (server/lobby.js: shards, parties, matchmaking) and the Lobby Durable Object's message path
 {const m=await import('./server/lobby.test.mjs');fails+=m.fails}
 {const m=await import('./lobby.test.mjs');fails+=m.fails}
