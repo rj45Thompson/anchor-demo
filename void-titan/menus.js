@@ -1,0 +1,201 @@
+// UC-SBF19: the menus around a match: the in-match pause menu with settings, the after-fight screens (victory, defeat, run complete),
+// keyboard and gamepad navigation with a visible focus on every text menu, and animated entrances and exits.
+//
+// The look follows House of Cars (D:/code/anchor-demo/houseofcars): glass panels with a neon frame in the screen's colour, one accent button,
+// a focus ring that is always drawn, buttons that slide in one after another, screens that fade out as the next one comes up.
+//
+// Flows (local = solo and couch on this device, guest = a room on the server; the server is unchanged, no new message types):
+//   pause    local: the fight freezes. guest: the fight keeps running for everyone; the menu says so and the hero stands still.
+//   restart  local only: back to boss select state and the same boss again.
+//   leave    closes the room link (net.js link.close, through toMenu) and returns to the title.
+//   defeat   Retry This Boss (local: toSelect + pickBoss; guest: 'again' then 'boss', both already in the server), Choose Another Boss, Change Hero, Main Menu.
+//   win      Choose Next Boss (the boss carousel, where the shop panel lives), Change Hero, Main Menu.
+//   complete run summary + the unlocks, New Run or Main Menu (which is the title).
+import {toSelect, pickBoss, BOSSES, ROSTER} from './sim.js';
+
+const $ = (s) => document.querySelector(s);
+const SET_KEY = 'sbf_settings';
+const DEF = {blood: 'extra', sound: true};
+
+export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
+  /* ---------------- settings (blood, sound) ---------------- */
+  let story = null;
+  fetch('story.json').then((r) => r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error('story.json: HTTP ' + r.status)))
+    .then((j) => { story = j; buildSettings(); }).catch((e) => console.error('story.json', e));
+  function loadSettings() {
+    let raw = null;
+    try { raw = localStorage.getItem(SET_KEY); } catch (e) { console.error('settings: storage unreadable', e); }
+    if (raw === null) return {...DEF};
+    try { return {...DEF, ...JSON.parse(raw)}; } catch (e) { console.error('settings: stored value is not JSON, using the defaults', e); return {...DEF}; }
+  }
+  app.settings = loadSettings();
+  function applySettings() {
+    view.audio.muted = !app.settings.sound;
+    try { localStorage.setItem(SET_KEY, JSON.stringify(app.settings)); } catch (e) { console.error('settings: could not save', e); }
+    // the blood effect reads app.settings.blood each time it spawns; this event lets it react at once
+    dispatchEvent(new CustomEvent('sbf-settings', {detail: app.settings}));
+  }
+  applySettings();
+  const BLOOD = ['off', 'normal', 'extra'], BLOOD_LABEL = {off: 'Off', normal: 'Normal', extra: 'Extra'};
+  function buildSettings() {
+    const lab = (k) => (story && story.ui && story.ui.blood && story.ui.blood[k]) || BLOOD_LABEL[k];
+    $('#stBlood').innerHTML = BLOOD.map((k) => `<button data-v="${k}" aria-pressed="${app.settings.blood === k}">${lab(k)}</button>`).join('');
+    $('#stSound').innerHTML = [[true, 'On'], [false, 'Off']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.sound === v}">${l}</button>`).join('');
+    const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
+    $('#stKeys').innerHTML = (matchMedia('(pointer:coarse)').matches
+      ? '<b>Touch</b> left stick: walk, push up to jump. Right: HIT and the three specials.'
+      : '<b>Keyboard</b> <kbd>A</kbd><kbd>D</kbd> move, <kbd>W</kbd> jump, <kbd>F</kbd> hit, <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials, <kbd>Esc</kbd> menu.')
+      + '<br><b>Gamepad' + (pad ? '' : ' (when plugged in)') + '</b> stick or pad: move, A jump, X hit, Y B RB specials, Start menu.';
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#stBlood button, #stSound button'); if (!b) return;
+    const row = b.parentElement.id, v = b.dataset.v;          // buildSettings below replaces the buttons, so read them first
+    if (row === 'stBlood') app.settings.blood = v; else app.settings.sound = v === 'true';
+    applySettings(); buildSettings();
+    const same = $('#' + row + ' [data-v="' + v + '"]'); if (same) { same.classList.add('kf'); same.focus(); }
+  });
+
+  /* ---------------- pause ---------------- */
+  const cardOpen = () => [...document.querySelectorAll('.card:not(.ghost)')].some((c) => !c.hidden && c.id !== 'rot' && c.id !== 'pausemenu' && c.id !== 'settings');
+  const inFight = () => app.role !== 'menu' && !cardOpen() && (app.role === 'guest' ? !!app.snap && app.snap.ph === 'play' : !!app.S && app.S.phase === 'play');
+  const isOpen = () => !$('#pausemenu').hidden || !$('#settings').hidden;
+  function releaseKeys() { slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); }); }
+  function openPause() {
+    if (isOpen() || !inFight()) return false;
+    releaseKeys();
+    const local = app.role === 'local';
+    if (local) app.paused = true;
+    $('#pmKick').textContent = local ? 'PAUSED' : 'MENU';
+    $('#pmNote').textContent = local ? '' : 'The fight keeps going for everyone while this is open.';
+    $('#pmRestart').hidden = !local;
+    $('#pmLeave').textContent = local ? 'LEAVE MATCH' : 'LEAVE ROOM';
+    showCard('#pausemenu'); app.menuOpen = true; return true;
+  }
+  function closePause() {
+    hideCard('#pausemenu'); hideCard('#settings'); app.menuOpen = false; document.body.classList.remove('incard');
+    if (app.role === 'local') app.paused = false;
+  }
+  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { hideCard('#settings'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
+  $('#pmResume').onclick = closePause;
+  $('#pmSet').onclick = () => { hideCard('#pausemenu'); buildSettings(); showCard('#settings'); };
+  $('#stBack').onclick = () => { hideCard('#settings'); showCard('#pausemenu'); };
+  $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
+  $('#pmHero').onclick = () => { hideCard('#pausemenu'); app.menuOpen = false; app.pickFrom = 'pause'; changeHero(); };
+  $('#pmRestart').onclick = () => {
+    const S = app.S, id = S && S.bossId;
+    if (!S || !id) { console.error('pause: restart with no fight to restart'); return; }
+    toSelect(S);
+    if (!pickBoss(S, id)) console.error('pause: could not restart', id);
+    closePause();
+  };
+  $('#pause').onclick = togglePause;
+  // coming back from Change Hero (or its Back button) in the pause menu
+  function afterHeroPick() { if (app.pickFrom === 'pause') { app.pickFrom = null; app.screen = undefined; show(null); app.menuOpen = true; showCard('#pausemenu'); return true; } return false; }
+
+  /* ---------------- after the fight ---------------- */
+  function endScreen(s, kind, info) {
+    app.endKind = kind;
+    const ui = (story && story.ui) || {}, boss = info.boss;
+    const label = {win: ui.chooseNextBoss || 'CHOOSE NEXT BOSS', loss: 'RETRY THIS BOSS', complete: ui.newRun || 'NEW RUN'}[kind];
+    $('#bAgain').textContent = label.toUpperCase();
+    $('#bBoss').hidden = kind !== 'loss';
+    $('#bChange').hidden = kind === 'complete';
+    $('#bLeave').textContent = 'MAIN MENU';
+    $('#end').style.setProperty('--c', kind === 'loss' ? '#ff4d5e' : kind === 'complete' ? '#fde047' : '#4ade80');
+    const done = (s.done || []).filter((id) => id !== 'colossus');
+    $('#endStats').innerHTML = kind === 'complete'
+      ? `<div class="stat">${BOSSES.map((d) => `<span class="${d.mega || done.includes(d.id) ? 'ok' : ''}">${d.mega || done.includes(d.id) ? '✓' : '·'} ${d.n}</span>`).join('')}</div>`
+      : `<div class="stat"><span>${boss.n}</span><span>${done.length} of 5 beaten</span></div>`;
+  }
+  const retryBoss = () => {
+    const id = app.S ? app.S.bossId : app.snap && app.snap.bid;
+    if (app.role === 'guest') { app.link.again(); if (id) app.link.boss(id); return; }
+    toSelect(app.S);
+    if (!id || !pickBoss(app.S, id)) console.error('retry: could not restart the boss', id);
+  };
+  $('#bAgain').onclick = () => {
+    if (app.endKind === 'loss') retryBoss();
+    else if (app.role === 'guest') app.link.again(); else toSelect(app.S);
+  };
+  $('#bBoss').onclick = () => { if (app.role === 'guest') app.link.again(); else toSelect(app.S); };
+  $('#bChange').onclick = () => { app.pickFrom = null; changeHero(); };
+  $('#bLeave').onclick = () => toMenu('');
+
+  /* ---------------- animated entrances and exits ---------------- */
+  function decorate(card) { [...card.querySelectorAll('button')].forEach((b, i) => b.style.setProperty('--i', i)); }
+  function showCard(sel) { const c = $(sel); document.body.classList.add('incard'); c.hidden = false; decorate(c); focusFirst(c); }
+  function hideCard(sel) { const c = $(sel); if (!c.hidden) ghost(c); c.hidden = true; }
+  // the card that goes away fades out as a ghost copy (no ids, no pointer) while the next one slides in
+  function ghost(c) {
+    if (c.classList.contains('s3') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const g = c.cloneNode(true); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    g.classList.add('ghost'); g.hidden = false; g.inert = true; c.after(g); setTimeout(() => g.remove(), 220);
+  }
+  function swap(nextId) {            // called by show() before it flips the cards
+    for (const c of document.querySelectorAll('.card.menu:not(.ghost)')) if (!c.hidden && '#' + c.id !== nextId) ghost(c);
+    if (nextId) requestAnimationFrame(() => { const c = $(nextId); if (c && !c.hidden) { decorate(c); if (c.classList.contains('menu')) focusFirst(c); } });
+  }
+
+  /* ---------------- keyboard and gamepad focus ---------------- */
+  const focusables = (c) => [...c.querySelectorAll('button, input')].filter((e) => !e.disabled && !e.hidden && e.offsetParent !== null && e.tabIndex >= 0 && !e.closest('[hidden]'));
+  const activeMenu = () => $('#settings:not([hidden])') || $('#pausemenu:not([hidden])') || [...document.querySelectorAll('.card.menu:not(.ghost)')].find((c) => !c.hidden);
+  function focusFirst(c) {
+    const f = focusables(c), go = f.find((e) => e.classList.contains('go') && e.tagName === 'BUTTON') || f.find((e) => e.tagName === 'BUTTON') || f[0];
+    if (go) { go.focus({preventScroll: true}); mark(go); }
+  }
+  function mark(el) { document.querySelectorAll('.kf').forEach((n) => n.classList.remove('kf')); if (el) el.classList.add('kf'); }
+  function move(dx, dy) {
+    const c = activeMenu(); if (!c) return false;
+    const f = focusables(c), cur = f.includes(document.activeElement) ? document.activeElement : null;
+    if (!cur) { focusFirst(c); return true; }
+    const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bs = 1e9;
+    for (const e of f) {
+      if (e === cur) continue;
+      const q = e.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy;
+      const main = dx ? ex * dx : ey * dy, side = dx ? Math.abs(ey) : Math.abs(ex);
+      if (main <= 2) continue;
+      const sc = main + side * 2.2; if (sc < bs) { bs = sc; best = e; }
+    }
+    if (best) { best.focus({preventScroll: true}); mark(best); sfxTick(); }
+    return !!best;
+  }
+  let sfxRef = null; const sfxTick = () => sfxRef && sfxRef.play('ui_click');
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
+    const D = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.code];
+    if (D && activeMenu()) { move(D[0], D[1]); e.preventDefault(); e.stopPropagation(); return; }
+    if (e.code === 'Escape' && !$('#settings').hidden) { e.stopPropagation(); e.preventDefault(); togglePause(); }
+  }, true);
+  addEventListener('pointerdown', () => mark(null), true);
+  // gamepad: d-pad / stick moves, A presses, B goes back, Start opens or closes the match menu
+  const pp = {}; let rep = 0;
+  function tick(dt, sfx) {
+    sfxRef = sfx;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    rep -= dt;
+    for (const g of pads) {
+      if (!g) continue;
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), p = pp[g.index] || (pp[g.index] = {});
+      if (B(9) && !p.s) togglePause();
+      p.s = B(9);
+      if (activeMenu()) {
+        const dx = g.axes[0] > 0.6 || B(15) ? 1 : g.axes[0] < -0.6 || B(14) ? -1 : 0, dy = g.axes[1] > 0.6 || B(13) ? 1 : g.axes[1] < -0.6 || B(12) ? -1 : 0, key = dx + ',' + dy;
+        if ((dx || dy) && (key !== p.k || rep <= 0)) { move(dx, dy); rep = 0.24; }
+        p.k = key;
+        if (B(0) && !p.a) { const el = document.activeElement; if (el && el.tagName === 'BUTTON' && activeMenu().contains(el)) el.click(); }
+        if (B(1) && !p.b) { const back = activeMenu().querySelector('[data-back]'); if (back && !back.hidden) back.click(); }
+      } else p.k = '0,0';
+      p.a = B(0); p.b = B(1);
+    }
+    // the in-fight Menu button: only while a fight is on screen
+    $('#pause').hidden = !(inFight() || isOpen());
+  }
+  // everything a fight leaves behind on the way to the title
+  function reset() {
+    closePause(); app.menuOpen = false; app.paused = false; app.pickFrom = null; app.endKind = null;
+    slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); for (const k in s.pc) s.pc[k] = 0; });
+    app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
+  }
+  return {togglePause, openPause, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
+}

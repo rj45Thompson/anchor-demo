@@ -12,7 +12,6 @@
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
 <title>Final Boss Hunter</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;700&display=swap">
 <!--
   USE CASE UC-SBF2 - Up to five friends fight the Colossus together online
   Actor: players on their own phones or computers (or 1-2 on one device). Goal: beat the Void Colossus together.
@@ -137,8 +136,60 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 @media (max-width:640px){#bgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #rot{display:none}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:grid;z-index:9}}
+/* UC-SBF15 3D select screens: the scene shows through; only the panels take the pointer */
+.card.s3{background:none;pointer-events:none;overflow:hidden;place-items:stretch}
+.s3 .s3hit{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}.s3 .s3hit.grab{cursor:grabbing}
+.s3title{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));margin:0!important;font:700 clamp(12px,1.8vw,18px) var(--disp)!important;letter-spacing:.28em;color:#d9c8ff;text-shadow:0 0 14px #7c3aed}
+.s3 .side{position:absolute;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(36vw,390px);max-height:calc(100dvh - 190px);overflow:auto;pointer-events:auto;text-align:left;
+ background:linear-gradient(180deg,#140c2cea,#080414ea);border:2px solid var(--c,#7c3aed);border-radius:16px;padding:14px 16px;box-shadow:0 0 28px color-mix(in srgb,var(--c,#7c3aed) 50%,transparent),inset 0 0 18px #0008;animation:s3in .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes s3in{from{opacity:0;transform:translateY(-50%) translateX(36px)}to{opacity:1;transform:translateY(-50%)}}
+#dtag,#btitle{font:600 12px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--c,#c4b5fd);margin:2px 0 8px}
+#dstory,#bstory{font-size:13px;line-height:1.45;color:#e9e4ff;margin:0 0 8px}
+#dhead{justify-content:flex-start;flex-wrap:wrap}
+#dhead .nm{font:800 clamp(22px,3.2vw,32px) var(--disp)}
+#hside #detail{grid-template-columns:1fr;gap:5px}#hside #detail div strong span{font-weight:500;color:#a9a3d6}#detail div.lk{opacity:.5}
+#bname{font:800 clamp(20px,2.8vw,30px) var(--disp);line-height:1.1}#bstars{color:#fde047;letter-spacing:.14em;font-size:15px;margin:2px 0}
+#bsig{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}#bsig b{flex:0 0 100%;font:700 10px var(--body);letter-spacing:.16em;color:var(--mut)}
+#bsig span{font:700 12px var(--disp);padding:3px 9px;border-radius:9px;border:1px solid var(--c);background:#ffffff10}
+#bsSub{font-size:12px!important;margin:8px 0 0!important;color:var(--mut)}
+.s3 .arrow{position:absolute;top:50%;transform:translateY(-50%);pointer-events:auto;width:52px;height:72px;padding:0;font-size:38px;line-height:1;border-radius:14px;background:#140c2caa;border:1px solid #6d5bd0;color:#fff;cursor:pointer;transition:background .15s,transform .15s}
+.s3 .arrow:hover{background:#3b2a7acc}.s3 .arrow:active{transform:translateY(-50%) scale(.92)}.s3 .arrow.L{left:max(8px,env(safe-area-inset-left))}.s3 .arrow.R{right:calc(min(36vw,390px) + 28px)}
+.s3 .s3foot{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;pointer-events:none}
+.s3 .s3foot>*{pointer-events:auto}
+#hdots,#bthumbs{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:92vw}
+#hdots button{width:11px;height:11px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--c)!important;background:#0006!important;opacity:.7;transition:transform .2s}
+#hdots button.on{background:var(--c)!important;transform:scale(1.5);opacity:1;box-shadow:0 0 10px var(--c)}#hdots button.lk{border-style:dashed!important}
+#bthumbs button.bt{position:relative;width:clamp(48px,8vw,72px);min-height:0!important;padding:3px!important;border-radius:10px!important;border:2px solid #4b3a8a!important;background:#120b2acc!important;display:grid;justify-items:center;transition:transform .2s,border-color .2s}
+.bt img{width:100%;height:clamp(34px,6vw,52px);object-fit:contain}.bt i{font:700 9px var(--body);font-style:normal;color:#fde047}
+#bthumbs button.bt.sel{border-color:var(--c)!important;box-shadow:0 0 14px var(--c);transform:translateY(-4px) scale(1.08)}
+.bt.done img{filter:grayscale(1) brightness(.5)}.bt.lock img{filter:brightness(0) drop-shadow(0 0 4px #ff2d75)}.bt.done i{color:#4ade80}
+#bstamp{position:absolute;left:28%;top:42%;transform:translate(-50%,-50%) rotate(-12deg);font:800 clamp(28px,6vw,64px) var(--disp);letter-spacing:.16em;color:#4ade80;border:5px solid #4ade80;border-radius:10px;padding:2px 22px;background:#052e1688;text-shadow:0 0 14px #16a34a;animation:stamp .35s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-12deg);opacity:1}}
+#bchain{position:absolute;left:28%;top:42%;transform:translate(-50%,-50%);font:800 clamp(22px,4.4vw,46px) var(--disp);letter-spacing:.2em;color:#ff2d75;text-shadow:0 0 16px #ff2d75;pointer-events:none;animation:s3in .4s both}
+@media (max-width:900px),(max-height:470px){.s3 .side{padding:8px 10px;width:min(40vw,330px);max-height:calc(100dvh - 160px);margin-top:-38px}#bsSub{display:none}#dstory,#bstory{font-size:11px;line-height:1.35;margin-bottom:5px}#detail div{padding:4px 6px!important;font-size:10px!important}#detail div strong{font-size:11px!important}#dtip{font-size:11px!important;margin:3px 0 5px!important}
+ .s3 .arrow{width:40px;height:56px;font-size:30px}.s3 .arrow.R{right:calc(min(40vw,330px) + 22px)}.s3 .s3foot{gap:4px}.s3 .s3foot .row button{min-height:38px;padding:6px 14px}#bsig span{font-size:10px;padding:2px 6px}}
+/* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
+.card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
+@keyframes cardin{from{opacity:0}to{opacity:1}}@keyframes cardout{to{opacity:0;transform:scale(1.03)}}
+.mpanel{max-width:min(92vw,440px)!important;background:linear-gradient(180deg,#140c2cf2,#080414f2);border:2px solid var(--c,#8b5cf6);border-radius:18px;padding:22px 24px!important;box-shadow:0 0 34px color-mix(in srgb,var(--c,#8b5cf6) 45%,transparent),inset 0 0 22px #0009;animation:panelin .4s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes panelin{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.mpanel .kick{font:700 11px var(--body);letter-spacing:.3em;color:var(--c,#c4b5fd);margin-bottom:6px}.mpanel h1{font-size:clamp(30px,8vh,56px)}.mpanel h2{margin:0 0 12px}
+.mlist{display:grid;gap:9px;margin-top:12px}.mlist button{width:100%;text-align:left;padding-left:20px;position:relative;animation:btnin .38s cubic-bezier(.2,.9,.25,1.1) both;animation-delay:calc(var(--i,0)*55ms + 120ms)}
+@keyframes btnin{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+.mlist button::before{content:"";position:absolute;left:8px;top:22%;bottom:22%;width:4px;border-radius:2px;background:var(--c,#8b5cf6);opacity:.5;transition:opacity .15s}
+.card button{transition:transform .12s,border-color .15s,box-shadow .15s,background .15s}.card button:hover:not(:disabled){border-color:#fff;transform:translateY(-1px)}.card button:active:not(:disabled){transform:scale(.97)}
+.card button:focus-visible,.card button.kf,.card input:focus-visible{outline:3px solid #fde68a;outline-offset:2px;box-shadow:0 0 18px #fde68a88}
+.mlist button.kf::before,.mlist button:focus-visible::before{opacity:1}
+.mnote{font-size:12px;color:var(--mut);margin-top:12px;line-height:1.5}.mnote kbd{font:700 11px var(--body);border:1px solid #4b3a8a;border-radius:4px;padding:1px 5px;background:#1a1033;color:#fff}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;text-align:left;font:700 14px var(--disp)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.seg button{min-height:40px!important;padding:6px 12px!important;font-size:12px!important;border-radius:9px!important}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
+#endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
+#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none}
+@media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@500;700&display=swap">
 </head>
 <body>
 <canvas id="view" aria-label="Final Boss Hunter arena"></canvas>
@@ -147,11 +198,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <div id="party"></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
   <div id="warn"></div>
-  <button id="pause" hidden>Pause</button>
+  <button id="pause" hidden>MENU</button>
 </div>
 <div id="controls"></div>
 
-<div class="card" id="title"><div class="in">
+<div class="card menu" id="title"><div class="in">
   <h1>FINAL BOSS<br>HUNTER</h1>
   <p>Up to five stickmen against the Void Colossus. Pick from 20 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
@@ -161,22 +212,42 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
   <div class="small">Boss model by zdenekzak04 on Meshy (CC0). Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>F</kbd> hit <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
 </div></div>
 
-<div class="card" id="select" hidden><div class="in">
-  <h2 id="selTitle">PICK YOUR HERO</h2>
-  <div id="grid"></div>
-  <div id="dhead"><span class="nm" id="dname"></span><span class="rl" id="drole"></span></div>
-  <div id="dtip"></div>
-  <div id="detail"></div>
-  <div class="row" style="margin-top:10px"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div>
-</div></div>
+<div class="card s3" id="select" hidden>
+  <div class="s3hit"></div>
+  <h2 class="s3title" id="selTitle">PICK YOUR HERO</h2>
+  <aside class="side panel" id="hside">
+    <div id="dhead"><span class="nm" id="dname"></span><span class="rl" id="drole"></span></div>
+    <div id="dtag"></div>
+    <div id="dstory"></div>
+    <div id="dtip"></div>
+    <div id="detail"></div>
+  </aside>
+  <button class="arrow L" id="hPrev" aria-label="Previous hero">&#8249;</button><button class="arrow R" id="hNext" aria-label="Next hero">&#8250;</button>
+  <div class="s3foot"><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
+</div>
 
-<div class="card" id="bosssel" hidden><div class="in">
-  <h2 id="bsTitle">CHOOSE YOUR BOSS</h2><p id="bsSub" style="margin:0 auto 8px"></p>
-  <div id="bgrid"></div>
-  <div class="row" style="margin-top:8px"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button></div>
-</div></div>
-<div class="card" id="end" hidden><div class="in"><h1 id="endT">VICTORY</h1><p id="endS"></p>
-  <div class="row"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bChange">CHANGE HERO</button><button id="bLeave">LEAVE</button></div></div></div>
+<div class="card s3" id="bosssel" hidden>
+  <div class="s3hit"></div>
+  <h2 class="s3title" id="bsTitle">CHOOSE YOUR BOSS</h2>
+  <div id="bstamp" hidden>DEFEATED</div><div id="bchain" hidden>&#9939; LOCKED &#9939;</div>
+  <aside class="side panel" id="bsel">
+    <div id="bname"></div><div id="bstars"></div><div id="btitle"></div>
+    <div id="bstory"></div><div id="bsig"></div>
+    <p id="bsSub"></p>
+  </aside>
+  <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
+  <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
+</div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">FINAL BOSS HUNTER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><div id="endStats"></div>
+  <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
+<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>FINAL BOSS HUNTER</h2>
+  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
+  <div class="mnote" id="pmNote"></div></div></div>
+<div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
+  <div class="setrow"><span>Blood</span><div class="seg" id="stBlood"></div></div>
+  <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
+  <div class="mnote" id="stKeys"></div>
+  <div class="mlist"><button class="go" id="stBack" data-back>BACK</button></div></div></div>
 <div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p></div></div>
 <div id="load">Loading…</div>
 <script type="module" src="main.js"></script>

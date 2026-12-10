@@ -13,6 +13,7 @@ import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {sfx} from './sfx.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
+import {createGore} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES} from './sim.js';
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -226,6 +227,7 @@ export function createView(canvas){
  /* heroes (UC-SBF6 step 3, UC-SBF7 steps 2-5): rigged character models (Quaternius, CC0) for most heroes,
     procedural stickmen for Doodle and Sketch; both share springs for follow-through and a Verlet ragdoll for falling down */
  const heroes=new Map();globalThis.__sbfHeroes=heroes;const heroSrc={},HERO_H=2.9,ARMED=new Set(['blade','daggers','hammer','axe','scythe','swordshield']);
+ const gore=createGore({scene,camera,heroes,boss,ROSTER,coarse,reduce,headW,puff});globalThis.__sbfGore=gore;   // gore.js: blood spray, splats, wounds, severed limbs
  // the pack stores one placeholder skin (#1f1f1f) for every character; each hero gets its own tone (the goblin keeps its green)
  const SKIN={Storm:'#c68642',Blade:'#e0ac69',Frost:'#ffdbac',Ember:'#8d5524',Aegis:'#f1c27d',Lumen:'#5c3a1e',Volt:'#e0ac69',Titan:'#a0663a',Shade:'#f5d0b5',Hawk:'#ffe0bd',Echo:'#7a4a2a',Rivet:'#d29c6b',Zen:'#e8b98f',Tempo:'#f1c27d',Star:'#c68642',Kage:'#ffdbac',Valor:'#8d5524',Brew:'#e0ac69',Rage:'#f3c9a0'};
  function skinTone(m,r){m.traverse(n=>{if(n.isMesh&&n.material.name==='Skin'&&SKIN[r.n]){n.material=n.material.clone();n.material.color.set(SKIN[r.n])}})}
@@ -548,7 +550,8 @@ export function createView(canvas){
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.3+o.y,z);o.bubble.scale.setScalar(1+.04*Math.sin(clock*12));o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
   const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tag.style.transform=`translate(${(tp.x+1)/2*innerWidth}px,${(1-tp.y)/2*innerHeight}px) translate(-50%,-50%)`;o.tag.classList.toggle('me',!!mine)}
- function stickRagdoll(o,h,z){const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS),f=h.face||1;
+ function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
+  const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS),f=h.face||1;
   rd.kick([-f*1.6+(Math.random()-.5)*.6,3.2,(Math.random()-.5)*.8],1/60,{hd:[-f*1.6,2,0],ch:[-f*.9,.8,0]});return rd}
  // dust: small grey puffs at the feet (running, landing)
  function dust(x,z,n){puff(x,.1,z,n)}
@@ -643,7 +646,7 @@ export function createView(canvas){
 
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
- function play(ev){const [k,...a]=ev;
+ function play(ev){gore.play(ev);const [k,...a]=ev;
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
   else if(k==='ab')special(a[0],a[1]);
@@ -656,8 +659,8 @@ export function createView(canvas){
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
 
  /* frame */
- let clock=0;
- function render(S,dt,{myIds=[],client=false}={}){clock+=dt;
+ let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
+ function render(S,dt,{myIds=[],client=false}={}){clock+=dt;if(hook){hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
@@ -685,7 +688,7 @@ export function createView(canvas){
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
-  drawProjs(S,dt,client);
+  drawProjs(S,dt,client);gore.frame(S,dt);
   updParts(dt);packFrame(S,dt);bolts.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=dt;if(x.userData.t<=0)x.visible=false}});
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=dt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
@@ -695,7 +698,17 @@ export function createView(canvas){
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   camera.position.set(mx+sx,CAM.y+sy,CAM.z);camera.lookAt(mx*.6,CAM.ly,CAM.lz);heroLight.position.x=mx;
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;composer.render()}
- function titleSpin(dt){clock+=dt;setStage('void');setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=.3;
+ function titleSpin(dt){clock+=dt;if(hook){hook(dt,clock);return}setStage('void');setBoss('colossus');boss.pivot.visible=true;bossRoot.position.z=BOSS_Z;boss.pivot.position.y=REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,Math.sin(clock*.3)*.2,0);for(const m of boss.mats)m.emissiveIntensity=.3;
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
   camera.position.set(0,CAM.y,CAM.z);camera.lookAt(0,CAM.ly,CAM.lz);updParts(dt);fx.update(dt);composer.render()}
- return {render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}
+ /* select3d.js (UC-SBF15): the hero and boss carousels are drawn inside this scene, with this stage, boss, hero builder and post stack.
+    setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
+ function showcaseHero(ch){const r=ROSTER[ch];
+  if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};return Promise.resolve({group:k.g,update(dt,t){const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
+  return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch};dressHero(o,src,r);const idle=o.acts[artOf(ch).clips.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
+   return {group:o.g,update(dt){o.mixer.update(dt)},dispose(){o.mixer.stopAllAction()}}})}
+ const showcase={THREE,scene,camera,composer,bloom,STAGES,CAM,heroLight,hemi,key,
+  setHook(f){hook=f;if(!f)return;for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
+   [teleLine,sweepBeam,novaBeam,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0},
+  setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
+ return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,heroPortrait,audio,AC,warn,setSidePad:v=>{sidePad=v;resize()}}}

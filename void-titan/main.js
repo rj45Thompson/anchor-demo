@@ -4,6 +4,8 @@ import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
+import {createSelect3d} from './select3d.js';
+import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -21,11 +23,11 @@ function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRES
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',Space:'u',KeyF:'a',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){togglePause();return}const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}];
-function pollPads(){const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
+function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
  const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),a:B(2),s0:B(3),s1:B(1),s2:B(5)||B(7)};
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -58,23 +60,20 @@ const UNLOCK_KEY='sbf_heroes_unlocked';
 const unlocked=()=>{try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}};
 const usable=i=>!ROSTER[i].lock||unlocked();
 function unlockAll(){if(unlocked())return false;try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){console.error('could not save the unlock',e);return false}buildGrid();sfx.play('ui_unlock');return true}
-function buildGrid(){const g=$('#grid');g.innerHTML='';ROSTER.forEach((r,i)=>{const b=document.createElement('button');b.className='hc'+(usable(i)?'':' locked');b.style.setProperty('--c',r.col);
- b.innerHTML=`<img alt=""><span style="color:${r.col}">${r.n}</span><i>${usable(i)?r.role:'🔒 LOCKED'}</i>`;b.onclick=()=>showHero(i);b.ondblclick=()=>$('#bFight').click();g.appendChild(b);
- view.heroPortrait(i).then(u=>{b.querySelector('img').src=u}).catch(e=>console.error(e))})}
-const ROLE_COL={TANK:'#e2e8f0',HEAL:'#86efac',SUP:'#7dd3fc',DPS:'#fb7185'};
-function showHero(i){selIdx=i;const r=ROSTER[i];[...$('#grid').children].forEach((c,j)=>c.classList.toggle('sel',j===i));
- $('#dname').textContent=r.ic+' '+r.n;$('#dname').style.color=r.col;$('#drole').textContent={TANK:'TANK',HEAL:'HEALER',SUP:'SUPPORT',DPS:'DAMAGE'}[r.role];$('#drole').style.color=$('#drole').style.borderColor=ROLE_COL[r.role];
- $('#dtip').textContent=usable(i)?'Team play: '+r.tip:'🔒 Beat the Mega Boss, the Void Colossus, to unlock '+r.n+'.';$('#dtip').classList.toggle('lockmsg',!usable(i));$('#bFight').disabled=!usable(i);$('#detail').innerHTML=r.ab.map((a,s)=>`<div><strong>${a.ic} ${a.n} <span style="font-weight:500;color:#a9a3d6">· ${a.cd}s</span></strong>${a.d}</div>`).join('')}
+// UC-SBF15: the hero ring (select3d.js) replaces the flat grid; buildGrid/showHero keep their names so unlockAll and the modes work as before
+const s3=createSelect3d({view,sfx,usable});
+s3.heroes.onChange=i=>{selIdx=i};
+function buildGrid(){s3.heroes.refresh()}
+function showHero(i){selIdx=i;s3.heroes.go(i)}
 function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const open=ROSTER.map((_,i)=>i).filter(usable);showHero(start!=null&&usable(start)?start:open[Math.floor(Math.random()*open.length)])}
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
-$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu')show('#title');else show(app.S&&app.S.phase==='end'||app.snap&&app.snap.ph==='end'?'#end':null)};
-buildGrid();
+$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){for(const c of ['#title','#select','#end','#bosssel'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
+function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname)}
 
 /* ---------------- local + host fights ---------------- */
@@ -101,28 +100,24 @@ $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.leng
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{show('#title');app.mode='quick';
  try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){status(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
-$('#bAgain').onclick=()=>{if(app.role==='guest')app.link.again();else toSelect(app.S)};
-$('#bChange').onclick=()=>pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
+function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}
- buildControls();app.screen=null;show(null)},app.local[0]&&app.local[0].ch);
-$('#bLeave').onclick=()=>toMenu('');
-function togglePause(){if(app.role!=='local'||!app.S||app.S.phase!=='play')return;app.paused=!app.paused;$('#pause').textContent=app.paused?'Resume':'Pause';view.warn(app.paused?'PAUSED':'','')}
-$('#pause').onclick=togglePause;
+ buildControls();app.screen=undefined;show(null);menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
+const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
 function showEnd(s){const b=s.b,def=BOSSES.find(x=>x.id===b.id)||BOSSES[5],n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
- $('#bAgain').textContent=s.complete?'NEW RUN':'CHOOSE NEXT BOSS';show('#end')}
+ menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
-function buildBossGrid(s){const done=s.done||[];const g=$('#bgrid');g.innerHTML='';const n=done.filter(id=>id!=='colossus').length;
- $('#bsSub').textContent=n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'');
- for(const d of BOSSES){const beaten=done.includes(d.id),locked=d.mega&&n<5;const b=document.createElement('button');b.className='bc'+(beaten?' done':'')+(locked?' lock':'')+(d.mega?' mega':'');b.style.setProperty('--c',d.laser);
-  b.innerHTML=`<img src="bosses/${d.id}.webp" alt=""><span style="color:${d.laser}">${d.mega?'MEGA · ':''}${d.n}</span><span class="st">${'★'.repeat(d.stars)}</span><span class="tp">${d.tip}</span>`;
-  b.disabled=beaten||locked;b.onclick=()=>{view.loadBoss(d.id);if(app.role==='guest')app.link.boss(d.id);else pickBoss(app.S,d.id)};g.appendChild(b);view.loadBoss(d.id)}
+function buildBossGrid(s){const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
+ s3.bosses.set({done,n,sub:n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
+  id=>{view.loadBoss(id);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
  app.gridKey=JSON.stringify(done)}
-$('#bsHero').onclick=()=>pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h){h.ch=ch;h.name=ROSTER[ch].n;h.cd=[0,0,0]}}buildControls();app.screen=null;show(null)},app.local[0]&&app.local[0].ch);
+$('#bsFight').onclick=()=>s3.bosses.fight();
+$('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
 $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
 function syncScreens(s){if(!$('#select').hidden)return;const want=s.ph==='select'?'#bosssel':s.ph==='end'?'#end':null;
@@ -162,15 +157,15 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
  if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);
  if(app.role==='menu'){view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap)}else view.titleSpin(dt);return}
  const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap);$('#pause').hidden=app.role!=='local'}
+ view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
-document.addEventListener('click',e=>{const b=e.target.closest('#title button,#select button,#bosssel button,#end button,#invite');if(!b||b.disabled)return;
- sfx.play(/^(bFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)||b.closest('#bgrid')?'ui_confirm':'ui_click')});
+document.addEventListener('click',e=>{const b=e.target.closest('#title button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
+ sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
