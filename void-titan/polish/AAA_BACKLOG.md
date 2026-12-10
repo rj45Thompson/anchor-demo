@@ -6,9 +6,11 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] sfx-more - RJ 12-10 "need more sound effects": audit which game events are silent (walk on platform, land, drop-through, revive, shop, menu, boss attacks without a tell sound) and fill them from the Sonniss library - silent moments feel unfinished - list of events with their sound before/after
 - [ ] minions - RJ 12-10 "like a side-scroller beat-em-up, minions that fire out ... he'll block heavy attacks ... focus on team work": the boss spits out waves of small minions (genre mechanic, our own designs, Meshy models); shield minions guard the boss and BLOCK heavy attacks (light/medium chains break the guard), so one hero clears or breaks guards while others punish the boss - sim tests: a shield minion blocks a heavy and not a light chain; CPU heroes split roles; frames of a wave
 - [ ] team-roles - RJ 12-10 "focus on team work a bit more": moments that need two heroes at once - a boss guard only breaks when two heroes hit within 1 s, launch-and-juggle (one hero's heavy launches a minion or the stunned boss, a teammate's hit in the air pays double), back-to-back revive bonus - co-op is the point of the game - sim tests per mechanic; a combo banner names the team move
+- [ ] sound-mix - With voices, heavies, thumps and combo cues all new today, the mix needs a pass: measure loudness per event class in a 5-hero fight (Web Audio analyser on the buses) and make sure voices sit above hits and the boss below specials - nobody has listened yet; louder layers can bury the counters' tells - a per-class loudness table before/after
+- [ ] own-sounds - Every new sound today is an old recording at a new pitch (from + rate): cut real heavy swings, thumps and UI cues from the Sonniss library with their own sources - pitched copies of the same take repeat - BANK has no from: entries left except deliberate ones
+- [ ] sound-test-page - A sound test in the pause menu (or a dev URL flag) that plays every BANK key with its name - lets RJ listen to every sound in one place, which no one has done - the page lists and plays all keys
 - [ ] voice-jump - Jump and land efforts (short breaths) per gender once voices-more has takes - movement feels silent - events heard on jump/land
 - [ ] voices-more - More voice recordings: the Sonniss GDC 2019 bundle has only 8 voice files (2 men, 2 women, 1 child), so each gender has 1 take per kind and men have no victory line: find licensed fight-vocal packs (other Sonniss GDC years, CC0 packs with the licence recorded) for 3+ takes per kind per gender - one take per kind repeats quickly - BANK n >= 3 for every vo_ key, sources in SOURCES.md
 - [ ] spark-shapes - Crisp hit sparks of our own: a sharp 4-8 point starburst mesh plus speed lines at the contact point, sized by weight, 3-5 frames long (the pack bursts read soft at this camera distance, seen this tick: the heavy burst is a white blob) - fighting-game hits are read from the spark shape - light/medium/heavy strip shows three distinct spark shapes
@@ -68,6 +70,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] sfx-more - sounds for level-up, drop-through, target-combo cancel, Blink, Bubble and Rally stars (tests assert combo and drop are heard) - 2d2823f
 - [x] inline-comment-gate - lint.test.mjs refuses code after an inline comment; proven on the f9f1efd sim - 132efb4
 - [x] voices-mf - hero voices by gender (read from story.json pronouns, test cross-checks) with a pitch per hero: heavy shout, super, hurt, down, female victory laugh; fixes hero damage numbers lost in f9f1efd - f3bc8f8
 - [x] impact-sf - sparks scale by weight, white impact burst on medium/heavy, longer boss flash on heavy, body thump sound under each hit, hero-hit hold - f9f1efd
@@ -87,3 +90,4 @@ DOING: (none)
 - 2026-12-10 10:43 | impact-sf (RJ ask) | shipped | f9f1efd | +3 ideas (spark-shapes, boss-hitreact, counter-hit) |
 - 2026-12-10 10:56 | voices-mf (RJ ask) | shipped | f3bc8f8 | +3 ideas (voices-more, voice-jump, inline-comment-gate); found + fixed a live regression from f9f1efd (hero damage numbers) |
 - 2026-12-10 10:57 | inline-comment-gate | shipped | 132efb4 | +0 (a guard) |
+- 2026-12-10 11:01 | sfx-more (RJ ask) | shipped | 2d2823f | +3 ideas (sound-mix, own-sounds, sound-test-page) |
