@@ -65,8 +65,8 @@ float gNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(gHash(i),gHash(i+vec3(1,0,0)),f.x),mix(gHash(i+vec3(0,1,0)),gHash(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(gHash(i+vec3(0,0,1)),gHash(i+vec3(1,0,1)),f.x),mix(gHash(i+vec3(0,1,1)),gHash(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float gm=0.;if(uGoreW>.001){vec3 gp=vGoreP/uGoreH*6.;float n=gNoise(gp)*.65+gNoise(gp*2.7)*.35;float t=1.-uGoreW*1.05;gm=smoothstep(t,t+.12,n);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.0,.015),gm*.88);}`)
+float gm=0.;if(uGoreW>.001){vec3 gp=vGoreP/uGoreH*6.;float n=gNoise(gp)*.65+gNoise(gp*2.7)*.35;float t=1.-uGoreW*.45;gm=smoothstep(t,t+.06,n);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.55,.12,.12)+vec3(.10,.0,.005),gm*.7);}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.-gm*.75;');
   };
   m.customProgramCacheKey = () => 'sbf-gore-1';
@@ -390,7 +390,7 @@ export function createGore(ctx) {
     });
     clone.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh) n.visible = false; });
     const hgt = meshHeight(clone), w = h.maxHp ? clamp(1 - h.hp / h.maxHp, 0, 1) : 0;
-    for (const root2 of [clone, rootC]) root2.traverse((n) => { if (n.isMesh) { n.material = own(n.material.clone()); patchWound(n.material, hgt).w.value = Math.min(.85, w * 1.0 + .25); n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1; } });
+    for (const root2 of [clone, rootC]) root2.traverse((n) => { if (n.isMesh) { n.material = own(n.material.clone()); patchWound(n.material, hgt).w.value = Math.min(1, w + .25); n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1; } });
     const cap = new THREE.Mesh(CAPGEO, CAPMAT), ws = rootC.getWorldScale(new THREE.Vector3()).x || 1;
     cap.scale.setScalar((P.rad * 1.5) / ws); rootC.add(cap);
     // the flying limb: thrown away from the hero, spinning
@@ -491,7 +491,7 @@ export function createGore(ctx) {
       let st = hstate.get(h.id); if (!st) hstate.set(h.id, st = {down: false, lost: {}, growing: [], burst: false, ch: h.ch});
       if (st.ch !== h.ch) { hstate.delete(h.id); continue; }
       if (!o.goreOn) { o.goreOn = true; o.goreU = []; const hgt = o.stick ? 3 : meshHeight(o.model); for (const m of (o.stick ? [o.stick.mat] : o.mats)) o.goreU.push(patchWound(m, hgt)); }
-      const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? .9 : clamp((1 - f) / .85, 0, 1) * .85 * (mode === 'extra' ? 1 : .6);
+      const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? 1 : clamp((1 - f) / .85, 0, 1) * (mode === 'extra' ? 1 : .7);   // the shader maps w = 1 to ~45 % of the body, darker-red streaks over the model's own colours
       for (const u of o.goreU) u.w.value = w;
       if (newFight && (Object.keys(st.lost).length)) regrow(o, st, 'fight');
       if (h.down && !st.down) {                                   // going down: the body comes apart
@@ -530,11 +530,12 @@ export function createGore(ctx) {
       ch.step(dt);
       if (ch.bleed && ch.pop < 0) { ch.bleed.t += dt; ch.stump(wp, wd); if (!emitStump(ch.bleed, wp, wd, dt)) ch.bleed = null; }
     }
-    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (!n.isMesh) return; if (n.material && n.material.userData.goreOwn) n.material.dispose(); if (n.geometry && n.geometry.userData.goreOwn) n.geometry.dispose(); }); chunks.splice(i, 1); }
+    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.dispose();   // its bone texture
+      if (!n.isMesh) return; if (n.material && n.material.userData.goreOwn) n.material.dispose(); if (n.geometry && n.geometry.userData.goreOwn) n.geometry.dispose(); }); chunks.splice(i, 1); }
     // the boss: wound decals every ~8 % of its health, a wound mask, a fountain when it dies
     const b = Sn.b;
     if (b && b.max) {
-      const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * .8 * (mode === 'extra' ? 1 : .6);
+      const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * (mode === 'extra' ? 1 : .7);
       for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
       while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
       if (f > bossHpSeen + .08) bossHpSeen = f;
@@ -567,11 +568,11 @@ export function createGore(ctx) {
     get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs}; },
     sever(id, part) { const h = S.h.find((x) => x.id === id), o = heroes.get(id), st = hstate.get(id); if (!h || !o || !st) throw new Error('no hero ' + id); return sever(o, h, st, part, 1); },
     lost(id) { const st = hstate.get(id); return st ? Object.keys(st.lost) : null; },
-    parts(id) { const o = heroes.get(id); return o && !o.stick ? partsFor(o) : o ? Object.keys(STICK_PARTS) : null; },
+    parts(id) { const o = heroes.get(id); if (!o || !o.ready) return []; return o.stick ? Object.keys(STICK_PARTS) : partsFor(o); },
     regrow(id) { const o = heroes.get(id), st = hstate.get(id); regrow(o, st, 'debug'); },
     burst(id) { const o = heroes.get(id), st = hstate.get(id), h = S.h.find((x) => x.id === id); if (o.stick) stickBurst(o, h, st); else throw new Error('not a stickman'); },
     hitBoss(x, y, dmg, big) { hitBoss(x, y, -.6, dmg, big); }, hitHero(id, dmg) { const h = S.h.find((x) => x.id === id); hitHero(heroes.get(id), h, dmg); },
-    get chunks() { return chunks; },
+    get chunks() { return chunks; }, get splats() { return {deck: deckSplats.items, boss: bossSplats.items, wounds: bossWounds.items}; },
   };
   return {play, frame, debug, get mode() { return mode; }};
 }

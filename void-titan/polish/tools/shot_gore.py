@@ -66,6 +66,11 @@ def main():
             # 2. the fight, 20 s, with CPU heroes helping
             start("Blade", 2, wait=500)
             pg.wait_for_timeout(19500); shot("fight20"); print("stats", stats())
+            if os.environ.get("GORE_DIAG"):   # which layer draws the red shards? hide the gore meshes, then the limbs, and look again
+                for name, js in (("gore instanced meshes", "()=>{__sbf.view.showcase.scene.traverse(o=>{if(o.isInstancedMesh&&(o.name.startsWith('gore')||o.material.type==='MeshLambertMaterial'))o.visible=false})}"),
+                                 ("limb chunks", "()=>{__sbfGore.debug.chunks.forEach(c=>c.g.visible=false)}")):
+                    pg.evaluate(js); pg.wait_for_timeout(300); shot("fight20_hide_" + name.split()[0])
+                sys.exit(0)
             pg.wait_for_timeout(2500); shot("fight22"); print("stats", stats())
 
             # 3. dismemberment on three rigs
