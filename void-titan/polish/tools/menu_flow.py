@@ -401,4 +401,5 @@ def main():
     print(f"PASS menu_flow: {steps} checked steps, no dead end, no console error (" + ", ".join(x for x, on in (("solo", solo), ("couch", solo), ("online", ONLINE), ("lobby", bool(LOBBY))) if on) + ")" + ("" if ONLINE else "; online not run: pass --online") + ("" if LOBBY else "; lobby not run: pass --lobby ws://127.0.0.1:8787")); return 0
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())
