@@ -29,7 +29,7 @@ const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localSto
 export function createCinema(c){
  const {camera,CAM,reduce,coarse,headW,atm,loadBoss}=c;
  const P=new THREE.Vector3(),L=new THREE.Vector3(),P0=new THREE.Vector3(),L0=new THREE.Vector3(),T=new THREE.Vector3(),Q=new THREE.Vector3(),W=new THREE.Vector3();
- let clock=0,punch=0,push=null,minor=null,lastS=null,ts=1,wasIntro=false,swell=0,story=null,baseZoom=1;
+ let hold=0,lastHold=-9,clock=0,punch=0,push=null,minor=null,lastS=null,ts=1,wasIntro=false,swell=0,story=null,baseZoom=1;
  fetch('story.json').then(r=>{if(!r.ok)throw new Error('story.json '+r.status);return r.json()}).then(j=>{story=j}).catch(e=>console.error('cinema: no story lines for the boss intros',e));
 
  /* ---------------- overlay ---------------- */
@@ -62,10 +62,14 @@ export function createCinema(c){
   if(k==='ab'&&ev[2]===2)push={id:a,t:0};
   else if(k==='w'&&/^phase|BROKEN|STAGGER|SHATTER/i.test(a+' '+(ev[2]||''))&&lastS&&lastS.ph==='play'&&lastS.b.state!=='intro'&&!intro&&!(push&&push.t<.6)&&!minor)minor={t:0};
   else if(k==='k'&&a>=.7)punch=Math.min(1.3,punch+a*.6*(reduce?.5:1));
+  // hit-stop (AAA backlog hit-stop): the sim gives every impact its hold in seconds as the event's second number (fx(S,'k',amount,hold),
+  // 0.03-0.12 s, written into sim.js long ago and never used). The VIEW holds; the sim and online play never pause.
+  // Only heavy impacts (hold >= 0.06 s) and at most one hold per 0.6 s: every small hit held the view 7 % of the time in a 3-hero fight (measured), choppy in co-op.
+  if(k==='k'&&ev[2]>=.06&&clock-lastHold>.6){hold=Math.min(.12,ev[2]);lastHold=clock}
   else if(k==='f')punch=Math.min(1.3,punch+.4*(reduce?.5:1))}
 
  /* ---------------- slow motion: the view's own clock ---------------- */
- function scale(S,dt){const b=S&&S.b;let want=1;if(!reduce&&b&&S.ph==='play'&&b.state==='dying'&&b.st<3.4)want=.3;ts+=(want-ts)*Math.min(1,dt*(want<ts?10:3));return dt*ts}
+ function scale(S,dt){if(hold>0){hold-=dt;return 0}const b=S&&S.b;let want=1;if(!reduce&&b&&S.ph==='play'&&b.state==='dying'&&b.st<3.4)want=.3;ts+=(want-ts)*Math.min(1,dt*(want<ts?10:3));return dt*ts}
 
  /* ---------------- the heroes never leave the frame ---------------- */
  const pts=[];
@@ -103,7 +107,7 @@ export function createCinema(c){
   camera.position.set(P.x+o.sx,P.y+o.sy,P.z);camera.lookAt(L);
   const z=1+punch*.035;if(Math.abs(z-camera.zoom)>.0005){camera.zoom=z;camera.updateProjectionMatrix()}
   state.fit=s}
- const state={fit:1,get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
+ const state={fit:1,get hold(){return hold},get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
 
  /* ---------------- title intro (UC-SBF16 step 1) ---------------- */
  let fl=null,ready=false,crewReady=false,crewAsked=false;
