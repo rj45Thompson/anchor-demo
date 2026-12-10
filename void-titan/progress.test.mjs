@@ -1,5 +1,5 @@
 // player-levels: the level curve, XP per fight, level-ups with their rewards, and a broken saved profile refused, never silently reset.
-import {xpToNext,newProfile,fightXp,addXp,readProfile,titleFor,ringFor,LEVEL_CAP} from './progress.js';
+import {xpToNext,newProfile,fightXp,addXp,readProfile,titleFor,ringFor,LEVEL_CAP,nextRing,profileRows} from './progress.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL progress:',m)}};
 for(let n=1;n<LEVEL_CAP;n++)ok(xpToNext(n+1)>xpToNext(n),'each level costs more than the last ('+n+')');
 ok(fightXp({win:true,stars:3,seconds:90,team:4})>fightXp({win:false,stars:3,seconds:90,team:4}),'a win is worth more than a loss');
@@ -14,4 +14,12 @@ let threw=false;try{fightXp({win:true,stars:0})}catch(e){threw=true}ok(threw,'a 
  ok(r.gained.some(g=>g.ring==='double'),'level 5 unlocks a ring style');ok(ringFor(5)==='double'&&ringFor(4)==='plain','ring by level')}
 {const r=addXp(newProfile(),1e9);ok(r.profile.level===LEVEL_CAP&&r.profile.xp===0,'the cap holds')}
 ok(readProfile(null).level===1,'no saved profile -> a new one');threw=false;try{readProfile('{"level":-1}')}catch(e){threw=true}ok(threw,'a broken saved profile is refused, not reset');
+// profile-card: the rows the panel shows come from the saved profile
+{const nm=id=>({champion:'Cosmic Champion',vharaxis:'Vharaxis'})[id];
+ const r=profileRows({...newProfile(),level:12,xp:300,total:4100,wins:9,fights:14,team:31,beaten:['champion','vharaxis']},nm);
+ ok(r.level===12&&r.ring==='spiked'&&r.nextRing.level===15&&r.nextRing.ring==='flame','level 12: spiked ring, flame at 15: '+JSON.stringify(r.nextRing));
+ ok(r.xpNeed===xpToNext(12)&&r.stats[0][1]===9&&r.stats[2][1]==='64%'&&r.stats[4][1]==='2 of 6'&&r.beaten.join()==='Cosmic Champion,Vharaxis','rows: '+JSON.stringify(r.stats));
+ ok(profileRows(newProfile(),nm).stats[2][1]==='none yet','no fights: no win rate invented');
+ ok(nextRing(30)===null&&profileRows({...newProfile(),level:LEVEL_CAP},nm).xpNeed===null,'past the last ring and at the cap: nothing next');
+ let t=false;try{profileRows({...newProfile(),beaten:['nope']},nm)}catch(e){t=true}ok(t,'an unknown boss id in a saved profile is an error')}
 if(!fails)console.log('PASS progress: curve, fight XP, level-ups with titles and rings, cap, broken saves refused');

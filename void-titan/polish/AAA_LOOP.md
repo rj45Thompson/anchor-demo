@@ -96,6 +96,12 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
   (why: target fps on which device) and DOWN it (every pass and object group measured: draw calls and ms), list EVERY solution per node
   with ms saved, hours and risk, and take the best ms-per-hour path (OPTIMIZATION_TREE.md). Measured facts so far: the frame is CPU-bound
   on draw submission (~60%); game JS ~11%; three.js WebGPU was 2x slower; WASM beat flat-array JS by only ~0.05 ms. Language is the last lever.
+- WHOLE-TREE THINKING (RJ 12-10: "go up all the way and down as far as we can ... multiple different solutions for the same problem ... all problems
+  that are related closely"): for any big problem (speed, readability, feel) build a GOAL GRAPH, not one chain - prior art: KAOS / i* goal
+  models (AND/OR refinement + OBSTACLES = related problems), Intel's Top-Down bottleneck method (split the cost level by level down to the
+  cause - for rendering: pass, object group, material, shader instructions, texture fetches, overdraw), Zwicky morphological analysis (every
+  solution as a value), and a Pareto front (keep every option not beaten on all of speed, hours, look risk, online risk). Each problem node
+  gets at least 3 alternative solutions where they exist; choose a path from the front and say what each step trades.
 - PARALLEL BY FILE AREA: items that touch different files go to Sonnet helpers at once (one worktree and branch each, HELPERS section);
   items in the same area (e.g. two sim.js combat changes) go one after another. A helper brief always names: the items (quoted from the
   list), the files, the code_index commands, the gates, "commit on your branch, do not merge/push/deploy", and what proof to report.

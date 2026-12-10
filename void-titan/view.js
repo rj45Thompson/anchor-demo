@@ -582,7 +582,21 @@ export function createView(canvas){
    P.setXYZ(i*2,e[0].x,e[0].y,e[0].z);P.setXYZ(i*2+1,e[1].x,e[1].y,e[1].z);Cc.setXYZ(i*2,T.col.r*fade*.15,T.col.g*fade*.15,T.col.b*fade*.15);Cc.setXYZ(i*2+1,T.col.r*fade,T.col.g*fade,T.col.b*fade)}
   P.needsUpdate=true;Cc.needsUpdate=true}
 
- function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
+ /* level rings (progress.js RINGS): painted MeshBasic bands and tongues in the floor plane under your own hero, no lights, no glow */
+let ringStyle='plain';
+function ringTris(n,r0,r1,w,tw){const p=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;p.push(Math.cos(a-w)*r0,Math.sin(a-w)*r0,0,Math.cos(a+w)*r0,Math.sin(a+w)*r0,0,Math.cos(a+tw)*r1,Math.sin(a+tw)*r1,0)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g}
+function ringStyles(col){
+ const mat=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide});
+ const band=(a,b,c,op,ord)=>{const m=new THREE.Mesh(new THREE.RingGeometry(a,b,48),mat(c,op));m.renderOrder=ord||1;return m};
+ const spk=(n,a,b,w,tw,c,op,ord)=>{const m=new THREE.Mesh(ringTris(n,a,b,w,tw),mat(c,op));m.renderOrder=ord||1;return m};
+ const mk=(...parts)=>{const g=new THREE.Group();g.visible=false;g.scale.setScalar(1.3);for(const p of parts)g.add(p);return g};
+ return {
+  double:mk(band(1.04,1.34,0x000000,.55),band(1.08,1.18,col,1),band(1.2,1.28,col,1)),
+  spiked:mk(spk(12,.96,1.42,.14,0,0x000000,.55),spk(12,.98,1.34,.1,0,col,.95,2),spk(12,.98,1.18,.04,0,0xffffff,.9,3)),
+  flame:mk(spk(14,.94,1.62,.15,.16,0x7a1500,.8),spk(14,.94,1.5,.12,.14,0xff6a00,.95,2),spk(14,.94,1.26,.07,.1,0xffd23a,.95,3)),
+  void:mk(band(1.04,1.34,0x1a0033,.95),band(1.08,1.24,0xd9a6ff,1,2),band(1.3,1.38,0x9b30ff,1,2),spk(8,1.38,1.9,.16,-.3,0x9b30ff,1,2),spk(8,1.38,1.7,.07,-.3,0xf0d6ff,1,3)),
+  gold:mk(band(1.04,1.26,0x7a5200,.8),band(1.08,1.22,0xffc933,1),band(1.13,1.17,0xfff3b0,1,2),spk(16,1.26,1.4,.05,0,0xffd24a,1,2))}}
+function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const glow=heroGlows.find(l=>!l.userData.used);if(!glow)throw new Error('more heroes than MAX_HEROES ('+MAX_HEROES+')');glow.userData.used=true;glow.color.set(r.col);glow.intensity=0;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
   const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',.8),transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));bubble.visible=false;scene.add(bubble);
@@ -591,6 +605,7 @@ export function createView(canvas){
   // three bands: a dark outline, the hero's colour, a white inner line - the colour alone vanished on a stage of the same hue (Storm red on Vharaxis red, seen)
   const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
   for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
+  me.userData.ex=ringStyles(r.col);for(const k in me.userData.ex)me.add(me.userData.ex[k]);   // the ring styles levels unlock (progress.js RINGS); only the one you own shows
   const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.style.color=r.col;document.body.appendChild(tag);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
@@ -690,7 +705,7 @@ export function createView(canvas){
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
-  o.me.visible=!!mine&&!h.down&&!o.rag;if(o.me.visible){o.me.position.set(o.x,(h.ground?o.y:0)+.05,z);o.me.scale.setScalar(1+.06*Math.sin(clock*5))}   // on the floor it stands on; on the walkway below while in the air
+  o.me.visible=!!mine&&!h.down&&!o.rag;if(o.me.visible){o.me.position.set(o.x,(h.ground?o.y:0)+.05,z);o.me.scale.setScalar(1+.06*Math.sin(clock*5));const ex=o.me.userData.ex;for(const k in ex){ex[k].visible=k===ringStyle;if(k===ringStyle)ex[k].rotation.z+=dt*(k==='void'?-.9:k==='gold'?.5:.35)}}   // on the floor it stands on; on the walkway below while in the air
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.3+o.y,z);o.bubble.scale.setScalar(1+.04*Math.sin(clock*12));o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
@@ -899,4 +914,4 @@ export function createView(canvas){
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()}}}
+ return {showcase,render,play,titleSpin,loaded,loadBoss,loadHero,prewarm,heroPortrait,audio,AC,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}

@@ -37,3 +37,14 @@ export function readProfile(json) {
  for (const k of ['level', 'xp', 'total', 'wins', 'fights', 'team']) if (typeof p[k] !== 'number' || p[k] < 0) throw new Error('profile: bad ' + k);
  if (!Array.isArray(p.beaten)) throw new Error('profile: bad beaten');
  return p}
+
+// the next ring style still to unlock: {level, ring}, or null once all are owned
+export function nextRing(n) {const k = Object.keys(RINGS).map(Number).find(l => l > n); return k === undefined ? null : {level: k, ring: RINGS[k]}}
+
+// the profile card's rows: what the player has done, read from the saved profile. bossName maps a boss id to its display name (an unknown id is an error)
+export function profileRows(p, bossName) {
+ const names = p.beaten.map(id => {const n = bossName(id); if (!n) throw new Error('profile: unknown boss ' + id); return n});
+ const nx = nextRing(p.level);
+ return {level: p.level, title: titleFor(p.level), ring: ringFor(p.level), nextRing: nx, xp: p.xp, xpNeed: p.level >= LEVEL_CAP ? null : xpToNext(p.level), total: p.total,
+  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6']],
+  beaten: names}}

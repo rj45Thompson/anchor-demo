@@ -9,7 +9,7 @@ import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, aft
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
-import {readProfile,addXp,fightXp,titleFor,xpToNext} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {readProfile,addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -79,7 +79,7 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}app.screen=undefined;show(null);menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#mods','#lobby'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 const status=t=>$('#status').textContent=t||'';
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
@@ -130,6 +130,17 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
  $('#crList').innerHTML=L.join('')}
 $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits)return;
  fetch('credits.json').then(r=>{if(!r.ok)throw new Error('credits.json '+r.status);return r.json()}).then(c=>{credits=c;renderCredits(c)}).catch(e=>{console.error('credits',e);$('#crList').textContent='Credits could not be loaded: '+e.message})};
+// profile-card: what the saved profile says, from the title; a profile that cannot be read is shown as the error it is
+function renderProfile(){const el=$('#prBody'),esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);let r;
+ try{const p=readProfile(localStorage.getItem(PROFILE_KEY));r=profileRows(p,id=>(BOSSES.find(b=>b.id===id)||{}).n)}catch(e){console.error('profile unreadable',e);el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(e.message)}</p>`;return}
+ const nx=r.nextRing?`Next ring: ${r.nextRing.ring} at level ${r.nextRing.level}`:'Every ring style unlocked';
+ el.innerHTML=`<div class="big">LEVEL ${r.level} &middot; ${esc(r.title.toUpperCase())}</div><div class="sub">Ring: ${r.ring} &middot; ${nx} &middot; ${r.total} XP earned in all</div>
+ <div class="trk"><i style="width:${r.xpNeed?Math.min(100,r.xp/r.xpNeed*100):100}%"></i></div><div class="sub">${r.xpNeed?`${r.xp} / ${r.xpNeed} XP to level ${r.level+1}`:'Top level'}</div>
+ <div class="grid">${r.stats.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
+ <div class="bb">${r.beaten.length?r.beaten.map(n=>`<span>${esc(n)}</span>`).join(''):'<span>No boss beaten yet</span>'}</div>`}
+$('#bProfile').onclick=()=>{renderProfile();show('#profile')};
+$('#bPrBack').onclick=()=>show('#title');
+addEventListener('keydown',e=>{if(!$('#profile').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
 $('#bCrBack').onclick=()=>show('#title');
 $('#bIntro').onclick=()=>view.replayIntro();   // plays the title flight again (cinema.js); it ends on the title card
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
@@ -155,11 +166,19 @@ if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.
 // player-levels: the profile lives in localStorage ('brp-profile'); a broken one is shown as an error, never silently reset
 const PROFILE_KEY='brp-profile';
 function loadProfile(){try{return readProfile(localStorage.getItem(PROFILE_KEY))}catch(e){console.error('profile unreadable',e);status('Your saved level could not be read: '+e.message);return null}}
-function showLevel(){const p=loadProfile(),el=$('#tLevel');if(!el)return;el.textContent=p?`LEVEL ${p.level} · ${titleFor(p.level).toUpperCase()} · ${p.xp}/${xpToNext(p.level)} XP`:''}
+function showLevel(){const p=loadProfile(),el=$('#tLevel');view.setRing(p?ringFor(p.level):'plain');if(!el)return;el.textContent=p?`LEVEL ${p.level} · ${titleFor(p.level).toUpperCase()} · ${p.xp}/${xpToNext(p.level)} XP`:''}
 // XP once per fight end (showEnd runs every frame the end card is up): the key is the fight's boss, length and result
-function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p)return app.xpLine='';
+// xp-bar: the end card's bar fills from where you were; a level-up fills it to the top, sounds a sting, rolls to the next level and fills the rest
+async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
+ const pct=(level,xp)=>level>=LEVEL_CAP?100:Math.min(100,xp/xpToNext(level)*100),set=(w,ms)=>{fill.style.transition=ms?`width ${ms}ms cubic-bezier(.2,.7,.2,1)`:'none';fill.style.width=w+'%';void fill.offsetWidth},
+  label=(level,xp)=>{lv.textContent='LEVEL '+level;num.textContent=level>=LEVEL_CAP?'MAX':`${xp} / ${xpToNext(level)} XP`;lv.classList.remove('up')};
+ box.hidden=false;box.classList.remove('rolling');label(p.level,p.xp);set(pct(p.level,p.xp),0);await wait(500);
+ for(const g of r.gained){if(app.barTok!==tok)return;set(100,800);await wait(850);if(app.barTok!==tok)return;
+  sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');box.classList.add('rolling');set(0,0);await wait(450)}
+ if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length)lv.classList.add('up');set(pct(r.profile.level,r.profile.xp),900)}
+function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
  const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
- localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();animateXpBar(p,r);
  if(s.win&&s.el>0)try{recordKill(localStorage,def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e)}
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
