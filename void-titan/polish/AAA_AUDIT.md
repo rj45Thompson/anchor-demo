@@ -80,7 +80,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Done when: a DOM overlap gate (bounding boxes of #bossname card, banners, #tutor, .dmg, the HUD rows) over a scripted 30 s fight
   at desk, phone and 920x1000 reports 0 intersections; added to check.py; the six intro frames read clean.
 
-- [~] PART SHIPPED 2026-12-11 c7e91ce (intro name card): the card sits in its own lane under the boss bar and banners drop below it while it shows; namecard_probe.py 6/9 runs overlapping -> 0/9. Still open: banner lane (aaa-banner-lanes), tutorial lane, bet chip + crowd meter by the coin pill, the full DOM overlap gate in check.py (backlog center-stack-gate).
+- [~] PART SHIPPED 2026-12-11 c7e91ce (intro name card): the card sits in its own lane under the boss bar and banners drop below it while it shows; namecard_probe.py 6/9 runs overlapping -> 0/9. Still open: banner lane (aaa-banner-lanes), tutorial lane (SHIPPED 2026-12-11 69e6d91: the card sits under the party cards; tutor_probe.py 6/6 runs overlapping -> 0/6), bet chip + crowd meter by the coin pill, the full DOM overlap gate in check.py (backlog center-stack-gate).
 
 **aaa-rotate-pauses** - Portrait phone, every fight
 - Wrong: TURN SIDEWAYS is CSS only (READ index.html:187 and :247). The fight keeps running underneath: measured sim time 1.97 s ->
