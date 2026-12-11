@@ -197,7 +197,7 @@ export function createView(canvas){
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum'},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
-  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate"},
+  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#c58bff',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:1,deco:'throne',name:'Throne of the Void'},
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
@@ -941,7 +941,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // final pass 2026-12-10: an 8 s burn (Ember's Inferno) at glow 2-2.5 under bloom .8 washed the whole boss orange-white for its length
   // (polish/out/final/inferno_before); the burn reads from its fire effects and the ember light (atmos.js), so the body glows less and blooms little
   const glow=burning?1.1+Math.sin(clock*8)*.25:b.state==='nova'?Math.min(2.5,b.st*1.2):.3;
-  const bloomTo=b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0;
+  // seraph-washout: a stage whose sky already sits above the bloom threshold caps it (STAGES bloomCap); at .8 a super bloomed Heaven's Gate to 21-27 % white pixels
+  // for its whole length (polish/tools/seraph_probe.py; cap .15 -> max 3.7 %, .3 -> 7.8 %)
+  const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
