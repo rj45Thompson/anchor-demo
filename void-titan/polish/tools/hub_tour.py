@@ -17,6 +17,7 @@ import menu_flow as mf
 
 ARG = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 OUT = Path(ARG("--out", str(Path(__file__).resolve().parents[1] / "out" / "hub_tour"))); OUT.mkdir(parents=True, exist_ok=True)
+for _old in OUT.glob("*.png"): _old.unlink()   # a renamed station leaves no stale shot behind
 SCREENS = {"desk": (1280, 640, False), "tall": (390, 844, True), "phone": (800, 400, True)}
 # station -> (the card its action opens, the button that closes it)
 OPENS = {"gate": ("hubsheet", "#hsBack"), "armory": ("shop", "#shop [data-close]"), "party": ("hubsheet", "#hsBack"), "training": ("select", "#bBack"),

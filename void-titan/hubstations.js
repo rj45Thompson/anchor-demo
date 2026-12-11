@@ -32,7 +32,7 @@ for (const s of STATIONS) {
   s.land = s.deg === null ? {x: 0, z: 0} : s.id === 'gate' ? at(180, HUB_R + 0.6) : at(s.deg, s.id === 'armory' ? LAND_R + 1.6 : LAND_R);
   s.door = s.deg === null ? {x: 0, z: 0} : at(s.deg, DOOR_R);
   s.yaw = s.deg === null ? 0 : (s.deg * Math.PI / 180) + Math.PI;   // the landmark's front (+z) faces the centre
-  s.labelY = {gate: 2.2, armory: 2.6, shrine: 4.0}[s.id] || 4.0;   // tuned from hub_tour shots: higher, the far ones run off the top of the screen
+  s.labelY = {gate: 2.2, armory: 2.6, shrine: 4.0, versus: 2.4}[s.id] || 4.0;   // tuned from hub_tour shots: higher, the far ones run off the top of the screen
 }
 export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
@@ -117,10 +117,11 @@ export function buildStations(T, root) {
       const anvil = box(0.7, 0.35, 0.35, new T.MeshStandardMaterial({color: 0x3c3c48, metalness: 0.7, roughness: 0.4})); anvil.position.set(-0.6, 1.08, -0.3); g.add(anvil);
       for (const [x, y, r, sp] of [[0.7, 1.9, 0.55, 0.6], [1.35, 1.4, 0.32, -1.0]]) { const gr = new T.Mesh(new T.TorusGeometry(r, r * 0.28, 6, 10), brass); gr.position.set(x, y, -0.5); g.add(gr); spin.push([gr, sp]); }
     } else if (s.id === 'versus') {
-      // a standing ring, half red and half cyan (the two teams), with a dim veil; kept under 3.6 m so it never hides the hero from the camera behind it
-      for (const [c, a0] of [['#ff4d5e', 0], ['#59e6ff', Math.PI]]) { const r = new T.Mesh(new T.TorusGeometry(1.45, 0.12, 8, 32, Math.PI), glow(c, 1.6)); r.rotation.z = a0 + Math.PI / 2; r.position.y = 1.85; g.add(r); pulse.push([r, a0 ? 5 : 7]); }
-      const veil = new T.Mesh(new T.CircleGeometry(1.35, 32), new T.MeshBasicMaterial({color: 0x2a0f3a, transparent: true, opacity: 0.7, side: T.DoubleSide})); veil.position.y = 1.85; g.add(veil);
-      for (const x of [-1.7, 1.7]) { const b = box(0.5, 0.5, 0.5, stone); b.position.set(x, 0.25, 0); g.add(b); }
+      // a ring portal set in the floor, half red and half cyan (the two teams), with a team post on each side. It lies flat because this
+      // station is the one nearest the camera: anything standing here would hide the hero (hub_tour shot of the first, standing one)
+      for (const [c, a0] of [['#ff4d5e', 0], ['#59e6ff', Math.PI]]) { const r = new T.Mesh(new T.TorusGeometry(1.6, 0.1, 8, 32, Math.PI), glow(c, 1.6)); r.rotation.x = -Math.PI / 2; r.rotation.z = a0 + Math.PI / 2; r.position.y = 0.08; g.add(r); pulse.push([r, a0 ? 5 : 7]); }
+      const veil = new T.Mesh(new T.CircleGeometry(1.5, 32), new T.MeshBasicMaterial({color: 0x3a1450, transparent: true, opacity: 0.75})); veil.rotation.x = -Math.PI / 2; veil.position.y = 0.06; g.add(veil); pulse.push([veil, 2]);
+      for (const [x, c] of [[-2.1, '#ff4d5e'], [2.1, '#59e6ff']]) { const b = box(0.3, 1.6, 0.3, stone); b.position.set(x, 0.8, 0); g.add(b); const e = new T.Mesh(new T.OctahedronGeometry(0.22), glow(c, 2.2)); e.position.set(x, 1.85, 0); g.add(e); }
     } else if (s.id === 'shrine') {
       const seal = new T.Mesh(new T.RingGeometry(1.1, 1.3, 48), glow('#59e6ff', 1.3)); seal.rotation.x = -Math.PI / 2; seal.position.y = 0.025; g.add(seal);
       const core = new T.Mesh(new T.OctahedronGeometry(0.32), glow('#a78bfa', 2.4)); core.position.y = 3.2; g.add(core); bob.push(core);
