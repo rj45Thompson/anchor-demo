@@ -1,11 +1,13 @@
 // Learn the game: the first-fight tutorial, the first shield-bearer hint, the move list in the pause menu and the training room.
 // Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
-import {ROSTER, attackData, RANGED} from './sim.js';
+import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
 
 export const LEARN_KEY = 'brp-learn';   // the OLD localStorage key (save.js migrates it into save.learn): {tut:1} once the tutorial was shown, {mob:1} once the shield hint was shown
 const F = (s) => Math.round(s * 60);   // the sim runs at 60 steps a second: seconds -> frames
+// UC-SBF26 3d: every attack but the light runs on the sim's action clock (ACTION_SPEED of real time), so its real frames are its act seconds / ACTION_SPEED
+const realS = (s, w, pace = ACTION_SPEED) => w === 0 ? s : s / pace;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // what each player presses; slot 0 is the keyboard's left hand, slot 1 the second couch player (main.js KEYS0 / KEYS1, pollPads, buildControls)
@@ -21,10 +23,10 @@ const TOUCH = {move: 'left stick', jump: 'push the stick up', drop: 'pull the st
 export function frameRows(r) {
   const names = [['LIGHT', 0, false], ['LIGHT 2', 0, true], ['MEDIUM', 1, false], ['HEAVY', 2, false]];
   if (r.melee) return names.map(([n, w, alt]) => {
-    const d = attackData(r, w, alt), s = F(d.a0), e = F(d.a1);
-    return {n, w, alt, startup: s, active: e - s, recovery: F(d.dur) - e, total: F(d.dur), dmg: d.dmg, ranged: false};
+    const d = attackData(r, w, alt), s = F(realS(d.a0, w)), e = F(realS(d.a1, w)), t = F(realS(d.dur, w));
+    return {n, w, alt, startup: s, active: e - s, recovery: t - e, total: t, dmg: d.dmg, ranged: false};
   });
-  return names.filter(([, , alt]) => !alt).map(([n, w]) => ({n, w, alt: false, startup: 0, active: 0, recovery: F(RANGED.dur[w]), total: F(RANGED.dur[w]), dmg: RANGED.dmg[w], ranged: true}));
+  return names.filter(([, , alt]) => !alt).map(([n, w]) => ({n, w, alt: false, startup: 0, active: 0, recovery: F(realS(RANGED.dur[w], w)), total: F(realS(RANGED.dur[w], w)), dmg: RANGED.dmg[w], ranged: true}));
 }
 const fdText = (x) => x.ranged ? `fires at once, ${x.recovery} to recover` : `${x.startup} / ${x.active} / ${x.recovery}`;
 const btn = (slot, k, i) => { const L = LABELS[slot], P = L.pad; return k === 's' ? `${L.s[i]} · pad ${P.s[i]}` : `${L[k]} · pad ${P[k]} · touch ${TOUCH[k]}`; };
@@ -160,7 +162,7 @@ export function createLearn({app, slots, view, $, coarse}) {
   function trainDraw() {
     const S = app.S, h = S && S.heroes[0]; if (!tr || !h) return;
     const r = ROSTER[h.ch], rows = frameRows(r), a = h.act && (h.act.k === 'atk' || h.act.k === 'shoot') ? h.act : null;
-    const frame = a ? Math.floor(a.t * 60) : -1;
+    const frame = a ? Math.floor(realS(a.t, a.w, S.actPace ?? ACTION_SPEED) * 60) : -1;   // UC-SBF26 3d: the act clock back to real frames
     const fd = rows.map((x) => {
       const live = a && a.w === x.w && (r.melee ? a.k === 'atk' && (x.w !== 0 || x.alt === (a.v === 1)) : a.k === 'shoot');
       let ph = '';

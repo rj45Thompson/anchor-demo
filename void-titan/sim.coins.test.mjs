@@ -6,7 +6,7 @@ export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL coins:',m)}
 const DT=1/60;
 let seed=12345;const realRandom=Math.random;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};   // the sim's own jitter, fixed for this file
 const evs=[];   // every fx event of the run, read before the test clears them
-function quiet(names=['Storm'],boss='champion'){evs.length=0;const S=newState({pace:1});const hs=names.map(n=>addHero(S,{ch:ROSTER.findIndex(r=>r.n===n)}));pickBoss(S,boss);
+function quiet(names=['Storm'],boss='champion'){evs.length=0;const S=newState({pace:1,actPace:1});const hs=names.map(n=>addHero(S,{ch:ROSTER.findIndex(r=>r.n===n)}));pickBoss(S,boss);
  Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:999,supT:999});hs.forEach((h,i)=>{h.inv=999;h.hp=h.maxHp=99999;h.x=i*-1.2;h.face=1});for(let i=0;i<10;i++)tick(S);evs.length=0;return {S,hs,h:hs[0]}}
 function tick(S,I={}){const inp={};for(const h of S.heroes)inp[h.id]=I[h.id]||{pc:{...h.pc}};step(S,DT,inp);const b=S.boss;if(b.state==='idle'){b.next=999;b.supT=999}evs.push(...S.fx);S.fx.length=0}
 const tap=(S,h,k)=>tick(S,{[h.id]:{pc:{...h.pc,[k]:(h.pc[k]||0)+1}}});

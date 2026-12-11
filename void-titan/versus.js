@@ -11,7 +11,7 @@
 //   the last team with a stock wins; a time limit ends the match with the most stocks (then the most damage dealt) winning
 //
 // Units: x/y in sim units (the stage floor is y = 0, ARENA = 11 half-width of the old walkway). Speeds are the hero's launch speed in units/s; the world
-// runs at WORLD_SPEED (0.6) of real time, so a speed of 25 covers about 15 units a second of screen.
+// runs at WORLD_SPEED (0.48 since UC-SBF26) of real time, so a speed of 25 covers about 12 units a second of screen.
 import {ROSTER, fx, ARENA, MAX_VS, addHero, platsOf, dmgMul, manaCost} from './sim.js';
 import {fightXp} from './progress.js';
 
@@ -25,7 +25,7 @@ export const VS = {
   kbScale: .16,        // launch speed added per percent per unit of move weight
   wt: [.6, .9, 1.5],   // move weight: light, medium, heavy (a special counts heavy when it is a big hit, else medium)
   ang: [.52, .70, .79],   // launch angle above the floor in radians (30, 40, 45 degrees)
-  drag: .7,            // air drag on a launched hero, per second (the ground drags 4x)
+  drag: .7 / .6,       // air drag on a launched hero, per WORLD second (the ground drags 4x); UC-SBF26: was .7 per real second at world speed .6, now on the world clock so the launch arc stays the one tuned here
   stunBase: .12, stunPer: .011, stunMax: .6,   // hit-stun (s): base + launch speed x per, up to max
   stocks: 3, stocksMax: 9,
   respawnDelay: 1.2, padY: 9, padTime: 1.8, padInv: 2.8, startInv: 1.5,
@@ -196,7 +196,7 @@ function scrub(S) {
     if ((e[0] === 'b' && Math.abs(e[3]) > 4) || (e[0] === 'z' && Math.abs(e[6]) > 4) || (e[0] === 'w' && BOSSWORD.test(e[2] || '')) || (e[0] === 'f' && S.vs.t < .1)) S.fx.splice(i, 1);}
 }
 
-export function vsTick(S, dt) {
+export function vsTick(S, dt, wdt = dt) {
   const V = S.vs;
   if (V.over) return;
   V.t += dt;
@@ -206,7 +206,7 @@ export function vsTick(S, dt) {
     if (h.out) continue;
     if (h.gone) {h.goneT -= dt; if (h.goneT <= 0) respawn(S, h); continue}
     if (h.spawnT > 0) {h.spawnT -= dt; if (h.act && h.spawnT > .4 + 0 && h.spawnT < VS.padTime - .5) h.spawnT = 0}
-    if (h.fling > 0 && !h.sup) h.vx *= Math.exp(-(h.ground ? VS.drag * 4 : VS.drag) * dt);
+    if (h.fling > 0 && !h.sup) h.vx *= Math.exp(-(h.ground ? VS.drag * 4 : VS.drag) * wdt);   // UC-SBF26 1: knockback is world motion, so its drag runs on the world clock
     if (Math.abs(h.x) > V.bx || h.y > V.bt || h.y < V.bb) ringOut(S, h);
   }
   const alive = [0, 1].map(t => S.heroes.filter(h => h.team === t && !h.out).length);

@@ -1,5 +1,5 @@
 // pacing (RJ 12-10: "slow it down quite considerably, but make the punches fast"): the world runs at WORLD_SPEED of real time, the hero's own swing does not.
-import {ROSTER,BOSSES,newState,addHero,step,pickBoss,forceAttack,attackData,WORLD_SPEED} from './sim.js';
+import {ROSTER,BOSSES,newState,addHero,step,pickBoss,forceAttack,attackData,WORLD_SPEED,ACTION_SPEED,JUMP_V,JUMP_RISE_G} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL pace:',m)}};
 const DT=1/60;
 ok(WORLD_SPEED>=.4&&WORLD_SPEED<=.8,'the world speed is well below 1 but still playable: '+WORLD_SPEED);
@@ -20,5 +20,39 @@ function walk(pace){const {S,h}=arena(pace);h.x=-9;for(let i=0;i<60;i++)step(S,D
 ok(Math.abs(walk()/walk(1)-WORLD_SPEED)<.05,'hero walking follows the world speed: '+walk(1).toFixed(2)+' -> '+walk().toFixed(2));
 // a cooldown still runs in real time (a press stays instant)
 {const {S,h}=arena();h.cd[0]=3;for(let i=0;i<60;i++)step(S,DT,{[h.id]:{pc:{}}});ok(Math.abs(h.cd[0]-2)<.15,'cooldowns run in real time: '+h.cd[0].toFixed(2))}
+// UC-SBF26 (RJ 12-11: "slow down the action a bit more by twenty percent except light punch")
+ok(Math.abs(WORLD_SPEED-.48)<1e-9,'UC-SBF26 1: the world is 20 % slower than the 12-10 pace of .6: '+WORLD_SPEED);
+ok(Math.abs(ACTION_SPEED-.8)<1e-9,'UC-SBF26 2: hero actions other than the light run at .8: '+ACTION_SPEED);
+const ID=n=>ROSTER.findIndex(r=>r.n===n);
+function hero(name,o={}){const S=newState(o);const h=addHero(S,{ch:ID(name)});pickBoss(S,'champion');Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:999,supT:999});h.x=0;h.inv=99;h.mana=h.mm=9999;h.cd=[0,0,0];return {S,h}}
+const hold=(S,h,k)=>({[h.id]:{pc:{[k]:1}}});
+// real steps an action lives after its press (act or super)
+function lives(name,k,o){const {S,h}=hero(name,o);step(S,DT,hold(S,h,k));let n=0;while(n<3000&&(h.act||h.sup)){S.boss.next=999;step(S,DT,hold(S,h,k));n++}return n}
+// UC-SBF26 3: the light act takes the same real steps whatever the action pace
+for(const nm of ['Storm','Titan','Hawk']){const d=lives(nm,'a',{}),f=lives(nm,'a',{actPace:.5});ok(d===f&&d>0,'UC-SBF26 3: '+nm+' light lives '+d+' steps at the default and '+f+' at actPace .5')}
+// UC-SBF26 2: heavy, special and super take 1/ACTION_SPEED as long as at action pace 1 (one step of rounding)
+for(const nm of ['Storm','Blade','Titan'])for(const k of ['hv','s0','s2']){const one=lives(nm,k,{actPace:1}),d=lives(nm,k,{});
+ ok(one>0&&Math.abs(d-one/ACTION_SPEED)<=1.5,'UC-SBF26 2: '+nm+' '+k+' lives '+one+' steps at pace 1 and '+d+' now (expected about '+(one/ACTION_SPEED).toFixed(1)+')')}
+// UC-SBF26 3b: S.actPace pins the action clock without touching the world clock
+{const {S}=hero('Storm',{actPace:1});ok(S.actPace===1&&S.pace===undefined,'UC-SBF26 3b: newState({actPace}) sets only S.actPace')}
+// UC-SBF26 2: a delay a hero's ability sets (Storm's Sky Bolt bolts) waits on the action clock; the boss takes the first bolt later
+function firstBolt(o){const {S,h}=hero('Storm',o);const hp=S.boss.hp;step(S,DT,hold(S,h,'s1'));let n=0;while(n<300&&S.boss.hp>=hp){S.boss.next=999;step(S,DT,hold(S,h,'s1'));n++}return n}
+{const one=firstBolt({actPace:1}),d=firstBolt({});ok(one>0&&Math.abs(d-one/ACTION_SPEED)<=1.5,'UC-SBF26 2: Sky Bolt first bolt after '+one+' steps at pace 1, '+d+' now')}
+// UC-SBF26 2+3: a special's shot flies on the action clock, a light shot in real time
+function flight(name,k,o){const R=Math.random;let q=7;Math.random=()=>(q=(q*1664525+1013904223)>>>0)/4294967296;try{return flight1(name,k,o)}finally{Math.random=R}}   // a shot's aim has random jitter: the same seed for both paces
+function flight1(name,k,o){const {S,h}=hero(name,o);h.x=-6;step(S,DT,hold(S,h,k));const p=S.projs.find(p=>p.team==='hero');if(!p)return -1;let n=0;while(n<600&&S.projs.includes(p)){S.boss.next=999;step(S,DT,hold(S,h,k));n++}return n}
+{const one=flight('Frost','s0',{actPace:1}),d=flight('Frost','s0',{});ok(one>0&&Math.abs(d-one/ACTION_SPEED)<=1.5,'UC-SBF26 2: the Ice Lance flies '+one+' steps at pace 1, '+d+' now')}
+{const one=flight('Hawk','a',{actPace:1}),d=flight('Hawk','a',{});ok(one>0&&d===one,'UC-SBF26 3: a light arrow flies '+one+' steps at pace 1 and '+d+' now')}
+// UC-SBF26 2 (decision): a cooldown still runs in real seconds after a slower special
+{const {S,h}=hero('Storm');step(S,DT,hold(S,h,'s0'));const c0=h.cd[0];for(let i=0;i<60;i++)step(S,DT,hold(S,h,'s0'));ok(c0>0&&Math.abs(c0-h.cd[0]-1)<.05,'UC-SBF26 2: the Thunder Dash cooldown drops 1 s in 60 steps: '+c0.toFixed(2)+' -> '+h.cd[0].toFixed(2))}
+// UC-SBF26 4 (RJ 12-11: "make jumps much longer"): measured on the flat walkway at the default pace, against the 12-10 jump (v 12, gravity 30)
+function jumpRun(dbl){const {S,h}=hero('Storm');S.boss.id='none';h.x=-10;let u=0;const I=()=>({[h.id]:{pc:{u}}});step(S,DT,I());u=1;step(S,DT,I());let n=1,top=0,two=0,ys=[];
+ while(n<2000){if(dbl&&!two&&h.vy<=0){u=2;two=1}S.boss.next=999;step(S,DT,I());n++;top=Math.max(top,h.y);ys.push(h.y);if(h.ground)break}return {n,top,ys}}
+function oldJump(){const md=DT*WORLD_SPEED;let vy=12,y=0,n=1,ys=[];while(n<2000){vy-=30*md;y+=vy*md;n++;ys.push(Math.max(0,y));if(y<=0)break}return {n,ys}}   // the 12-10 integrator, same steps as updHero (its ys[0] is the take-off step; jumpRun's ys[0] is the step after)
+{const J=jumpRun(0),O=oldJump(),D=jumpRun(1);
+ ok(J.n/O.n>1.5&&J.n/O.n<1.7,'UC-SBF26 4: a jump stays up about 1.6x as long: '+O.n+' -> '+J.n+' steps ('+(J.n/O.n).toFixed(2)+'x)');
+ ok(J.top>2.4&&J.top<2.6,'UC-SBF26 4: the apex is a little higher than 2.35 and under the 2.6 platforms: '+J.top.toFixed(2));
+ ok(D.top>3.8+.3,'UC-SBF26 4: the double jump still clears the highest platform (3.8): '+D.top.toFixed(2));
+ const k=Math.round(.27/WORLD_SPEED/DT);ok(JUMP_V===12&&JUMP_RISE_G===30&&Math.abs(J.ys[k]-O.ys[k+1])<1e-9,'UC-SBF26 4: the take-off is the old one (dodges keep their timing): y '+J.ys[k].toFixed(3)+' vs '+O.ys[k+1].toFixed(3)+' at .27 world s')}
 console.log('pace numbers: boss sweep wind-up',w1.toFixed(2),'->',wd.toFixed(2),'s; light startup',s1&&s1.toFixed(3),'->',sd&&sd.toFixed(3),'s');
 if(!process.argv[1]||process.argv[1].endsWith('sim.pace.test.mjs')){console.log(fails?fails+' FAILED':'sim.pace: all passed');process.exit(fails?1:0)}

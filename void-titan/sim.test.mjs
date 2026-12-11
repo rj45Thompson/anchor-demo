@@ -80,7 +80,7 @@ console.log(res.join('\n'));
  {const S=hit('knight','shieldwall',3,null,2.5,2,()=>({a:1}));A(S,'Shield Wall (reflected shots)')}
  {const S=arena('knight',[[0,0],[1,1]]);forceAttack(S,'shieldwall');let broke=false;for(let i=0;i<180&&!broke;i++){step(S,DT,{[S.heroes[0].id]:{a:1},[S.heroes[1].id]:{a:1}});S.fx.length=0;broke=S.boss.state==='stag'}ok(broke,'melee did not break the Shield Wall')}
  A(hit('seraph','halo',4),'Halo Rings');
- {let u=0;Z(hit('seraph','halo',4,null,6,0,(h,i,S)=>{const near=S.projs.some(p=>p.ai==='hoop'&&Math.abs(p.x-h.x)<1.1&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {pc:{u}}}),'Halo Rings (jump through)')}
+ {let u=0;Z(hit('seraph','halo',4,null,6,0,(h,i,S)=>{const near=S.projs.some(p=>p.ai==='hoop'&&Math.abs(p.x-h.x)<1.1&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&(h.ground||(h.jumps===1&&h.vy<0&&h.y<1.2)))u++;return {pc:{u}}}),'Halo Rings (jump through)')}   // UC-SBF26 4: a jump (1.27 world s) now outlasts the .9 s between hoops, so the player double-jumps when still landing as the next one comes
  A(hit('seraph','feathers',-ARENA+22/8*3.5,{safe:[0,7]}),'Judgement Feathers (marked lane)');
  Z(hit('seraph','feathers',-ARENA+22/8*.5,{safe:[0,7]}),'Judgement Feathers (safe lane)');
  A(hit('sovereign','gravwell',2,{px:-7}),'Gravity Well');
