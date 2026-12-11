@@ -1,0 +1,78 @@
+"""Does the first-fight tutorial card sit on the boss bar, the banners or the party cards? (AAA audit aaa-center-stack, the
+tutorial lane; backlog tutorial-card-place, tutor-yields-tell)
+
+    py void-titan/polish/tools/tutor_probe.py OUT [boss ...]
+
+For each of 1280x640, 920x1000 and 800x400 (touch) and each boss (default vharaxis, knight) it starts a fight with three CPU
+allies on a FRESH profile (no stored brp-learn, so the tutorial shows), waits for #tutor, and samples every 150 ms for 12 s:
+the tutorial card's box against the boss bar parts (#bossname, the HP bar, #effects, #team), both banner lanes (#warn, #warn2,
+only while shown), the party cards (#party) and every damage number (.dmg). Prints one row per run with the number of samples
+that overlapped and what with, saves the first frame that had a banner up (or the last frame), and exits 1 if any run
+overlaps or never showed the card, 2 if a fight could not be started, 3 on a page error. One headless browser, closed at the end.
+"""
+import sys, json
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from namecard_probe import serve, START, SIZES   # same local server, fight start and window sizes as the name card probe
+
+SAMPLE = """()=>{const vis=e=>{if(!e||e.hidden)return null;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.05)return null;
+  const b=e.getBoundingClientRect();return b.width&&b.height?{t:b.top,b:b.bottom,l:b.left,r:b.right}:null};
+ const tu=vis(document.getElementById('tutor'));if(!tu)return {on:false};
+ const others=['#bossname','#bossbar .bar','#effects','#team','#warn','#warn2','#party'].map(s=>[s,vis(document.querySelector(s))]);
+ // damage numbers are body children like #tutor: one drawn BELOW the card (lower z-index) passes under it and is counted apart, never as text on text
+ const zt=+getComputedStyle(document.getElementById('tutor')).zIndex||0;let under=0;
+ document.querySelectorAll('.dmg').forEach(e=>{const b=vis(e);if(!b)return;if((+getComputedStyle(e).zIndex||0)<zt){if(Math.min(tu.r,b.r)>Math.max(tu.l,b.l)&&Math.min(tu.b,b.b)>Math.max(tu.t,b.t))under++;return}others.push(['.dmg',b])});
+ const hits=[];for(const [s,b] of others){if(!b)continue;const w=Math.min(tu.r,b.r)-Math.max(tu.l,b.l),h=Math.min(tu.b,b.b)-Math.max(tu.t,b.t);
+  if(w>1&&h>1)hits.push(s)}
+ const banner=['#warn','#warn2'].some(s=>{const e=document.querySelector(s);return vis(e)&&e.textContent.trim()});
+ return {on:true,hits,banner,under,box:[Math.round(tu.l),Math.round(tu.t),Math.round(tu.r),Math.round(tu.b)]}}"""
+
+
+def main():
+    out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+    bosses = sys.argv[2:] or ["vharaxis", "knight"]
+    srv, url = serve(); errors = []; bad = 0; rows = []
+    with sync_playwright() as p:
+        br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
+        try:
+            for w, h, touch in SIZES:
+                for boss in bosses:
+                    ctx = br.new_context(viewport={"width": w, "height": h}, has_touch=touch)
+                    pg = ctx.new_page()
+                    pg.on("pageerror", lambda e: errors.append(str(e)))
+                    pg.add_init_script("localStorage.setItem('sbf-title-seen','1');localStorage.removeItem('brp-learn')")
+                    pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view&&window.__sbfCinema", timeout=30000)
+                    res = pg.evaluate(START, ["Storm", boss, 3])
+                    if res != "ok": print("FAILED", boss, res); sys.exit(2)
+                    try:
+                        pg.wait_for_function("(()=>{const e=document.getElementById('tutor');return e&&!e.hidden})()", timeout=20000)
+                    except Exception:
+                        print(json.dumps({"size": f"{w}x{h}", "boss": boss, "samples": 0})); bad += 1; ctx.close(); continue
+                    pg.wait_for_timeout(300)
+                    n, over, withs, shot, box, under = 0, 0, {}, False, None, 0
+                    for i in range(80):
+                        s = pg.evaluate(SAMPLE)
+                        if s["on"]:
+                            n += 1; box = box or s["box"]; under += s["under"]
+                            if s["hits"]:
+                                over += 1
+                                for k in s["hits"]: withs[k] = withs.get(k, 0) + 1
+                            if not shot and s["banner"]:
+                                pg.screenshot(path=str(out / f"tutor_{boss}_{w}x{h}.png")); shot = True
+                        pg.wait_for_timeout(150)
+                    if not shot: pg.screenshot(path=str(out / f"tutor_{boss}_{w}x{h}.png"))
+                    row = {"size": f"{w}x{h}", "boss": boss, "samples": n, "overlapping": over, "with": withs, "dmg_under_card": under, "box": box}
+                    rows.append(row); print(json.dumps(row))
+                    if over or n == 0: bad += 1
+                    ctx.close()
+        finally:
+            br.close(); srv.shutdown()
+    (out / "tutor.json").write_text(json.dumps(rows, indent=1))
+    if errors: print("PAGE ERRORS", errors[:3]); sys.exit(3)
+    print("FAIL" if bad else "PASS", f"{bad} of {len(rows)} runs overlap (or never showed the card)")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

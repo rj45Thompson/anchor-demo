@@ -95,6 +95,8 @@ export function createLearn({app, slots, view, $, coarse}) {
   };
 
   // --- tutorial and shield hint: one fight at a time, shown once per profile
+  // aaa-center-stack: the tutorial's lane is the left column under the party cards (same left edge and width), so it never sits on the boss bar, a banner or the boss
+  const placeTutor = () => { const p = $('#party').getBoundingClientRect(); tutor.style.left = p.left + 'px'; tutor.style.width = p.width + 'px'; tutor.style.top = (p.bottom + 6) + 'px'; };
   let cur = null, prevDown = {}, mobT = 0, mobKey = null;
   const endFight = () => { if (cur && cur.started && cur.tut) mark('tut'); cur = null; prevDown = {}; };   // leaving or finishing a fight with the prompts up counts as having seen them
   tutor.querySelector('#tuSkip').addEventListener('click', () => { mark('tut'); if (cur) cur.tut = null; tutor.hidden = true; });
@@ -111,7 +113,7 @@ export function createLearn({app, slots, view, $, coarse}) {
       if (!r) { mark('tut'); cur.tut = null; tutor.hidden = true; }
       else {
         const s = TUT_STEPS[r.step];
-        tutor.hidden = false; tutor.classList.toggle('ok', r.ok);
+        tutor.hidden = false; tutor.classList.toggle('ok', r.ok); placeTutor();
         $('#tuN').textContent = `TUTORIAL ${r.step + 1}/${TUT_STEPS.length}`; $('#tuH').textContent = (r.ok ? '✓ ' : '') + s.head; $('#tuS').textContent = s.sub(label(0));
       }
     } else tutor.hidden = true;
