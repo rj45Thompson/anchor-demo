@@ -92,6 +92,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: S.
 - Done when: a 390x844 Playwright fight shows S.t advancing < 0.02 s over 2 s while #rot shows, and resuming on a landscape resize;
   a 390x844 bets frame carries the line.
+- [~] PART SHIPPED 2026-12-11 ce91589 (the pause): a local fight on an upright touch phone holds still behind TURN SIDEWAYS (app.paused, keys released, no menu drawn under the card) and runs again when the phone turns back; online the card adds "Online: the fight keeps going while you turn." polish/tools/rot_probe.py (390x844 touch, Knight, then turned to 844x390 through CDP): before S.t +1.33 s in 2 s under the card, after +0.00 s; after turning +1.52 s in 1.5 s, card gone, no menu left open; frames read (polish/out/rot_probe). Still open: the "turn sideways to fight" line on the Boss Gate sheet and the bets card (backlog rotate-warn-bets); the online note is not yet seen in a frame (rotate-online-frame).
 
 **aaa-banner-lanes** - Fight callouts
 - Wrong: team callouts (SHATTER!, TEAM SURGE!, FIRST BLOOD!, DUO STRIKE!, COUNTER!, LEVEL 2) and the boss's own attack tells
