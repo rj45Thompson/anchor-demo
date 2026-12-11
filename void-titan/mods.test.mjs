@@ -1,6 +1,6 @@
 // BossRipperPro mods: the format refuses what it must, a good mod loads, and every rule a mod sets really changes the fight.
 // Each effect is measured the same way twice, once on the normal game and once with the mod, by stepping the real sim.
-import {ROSTER, BOSSES, newState, addHero, step, cpuInput, pickBoss, forceAttack, snapshot, setHeroCh, rushNext} from './sim.js';
+import {ROSTER, BOSSES, newState, addHero, step, cpuInput, pickBoss, forceAttack, snapshot, setHeroCh, rushNext, WORLD_SPEED} from './sim.js';
 import {SCHEMA, validateMod, applyMod, compileMod, summarizeMod, ModRefused, ATTACK_IDS, BOSS_IDS, MAX_MOD_BYTES} from './mods.js';
 import {EXAMPLES} from './mod_examples.js';
 export let fails = 0;
@@ -17,6 +17,9 @@ const refused = (m, want, label) => {
   if (!v.ok) ok(v.errors.some((e) => e.includes(want)), label + ': no reason mentions "' + want + '": ' + JSON.stringify(v.errors));
 };
 const ch = (n) => ROSTER.findIndex((r) => r.n === n);
+// sig-pool-empty tick: a fallen boss sinks for 4.2 s of WORLD time (sim.js updBoss 'dying'), which is 4.2 / WORLD_SPEED real seconds since
+// the world was paced down; the old fixed 400 steps (6.7 s) ran out before the fight ended. 1 s of slack for the killing hit.
+const KILL_STEPS = Math.ceil((4.2 / WORLD_SPEED + 1) / DT);
 function quiet(mod, hero = 'Storm', boss = 'champion') {
   const S = newState(); if (mod) applyMod(S, mod);
   const h = addHero(S, {ch: ch(hero)}); pickBoss(S, boss);
@@ -122,10 +125,10 @@ const brood = (mod, n = 1) => { const S = newState(); if (mod) applyMod(S, mod);
 { const {h} = quiet(base({rules: {startLevel: 6, startGold: 1500}})); ok(h.lv === 6 && h.gold === 1500, 'heroes start at level 6 with 1500 gold: ' + h.lv + ' ' + h.gold); }
 // bossRush: the next boss rises with no boss select
 { const {S, h} = quiet(base({rules: {bossRush: true}})); h.inv = 999; S.boss.hp = 1; S.boss.state = 'idle'; h.x = 0; h.act = null;
-  for (let i = 0; i < 400 && S.boss.id === 'champion'; i++) { step(S, DT, {[h.id]: {a: 1, pc: {...h.pc}}}); S.fx.length = 0; }
+  for (let i = 0; i < KILL_STEPS && S.boss.id === 'champion'; i++) { step(S, DT, {[h.id]: {a: 1, pc: {...h.pc}}}); S.fx.length = 0; }
   ok(S.phase === 'play' && S.boss.id === 'knight' && S.done.includes('champion'), 'boss rush: the Champion falls, the Knight rises at once: ' + S.phase + ' ' + S.boss.id);
   S.done = BOSSES.map((b) => b.id); ok(rushNext(S) === null, 'boss rush ends when every boss is down'); }
-{ const {S, h} = quiet(null); h.inv = 999; S.boss.hp = 1; h.x = 0; h.act = null; for (let i = 0; i < 400 && S.phase === 'play'; i++) { step(S, DT, {[h.id]: {a: 1, pc: {...h.pc}}}); S.fx.length = 0; }
+{ const {S, h} = quiet(null); h.inv = 999; S.boss.hp = 1; h.x = 0; h.act = null; for (let i = 0; i < KILL_STEPS && S.phase === 'play'; i++) { step(S, DT, {[h.id]: {a: 1, pc: {...h.pc}}}); S.fx.length = 0; }
   ok(S.phase === 'end' && S.win, 'no mod: a fallen boss ends the fight as before'); }
 // a boss: name, stars, attacks, supers, platforms (stood on), intro text
 { const mod = base({bosses: [{boss: 'knight', name: 'Tyrant', stars: 5, attacks: ['meteors', 'halo'], supers: [], platforms: [[-3, 3, 1.6]]}], text: {intro: 'it is cold'}});

@@ -657,7 +657,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
    else if(b.phase>1&&b.supT<=0&&D.sups.length){p=D.sups[Math.floor(Math.random()*D.sups.length)];b.supT=b.phase>2?13:17}
    // colossus-sig-rate: in phases 1-2 a random pick never follows a signature attack with another one; only the deliberate chain (stars 4-5, after the attack ends) does.
    // Measured before (3 seeds x 150 s, Colossus): phase 1 had 7 back-to-back signature pairs in 86 attacks, phase 2 had 11 in 95. Phase 3 is unchanged.
-   else{const wt=a=>a.sig?SIG_W[D.stars]||2:a.w;const sigAfterSig=a=>b.phase<3&&a.sig&&ATTACKS[b.last]&&ATTACKS[b.last].sig;const pool=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&D.atk.includes(k)&&(k!==b.last||D.atk.length<2)&&!sigAfterSig(a));let r=Math.random()*pool.reduce((s,[,a])=>s+wt(a),0);p=(pool.find(([,a])=>(r-=wt(a))<0)||pool[pool.length-1])[0]}
+   else{const wt=a=>a.sig?SIG_W[D.stars]||2:a.w;const sigAfterSig=a=>b.phase<3&&a.sig&&ATTACKS[b.last]&&ATTACKS[b.last].sig;const can=Object.entries(ATTACKS).filter(([k,a])=>!a.sup&&D.atk.includes(k)&&(k!==b.last||D.atk.length<2)),spaced=can.filter(([,a])=>!sigAfterSig(a)),pool=spaced.length?spaced:can;/* sig-pool-empty: the sig-after-sig spacing (colossus-sig-rate) only applies while it leaves a choice; a boss whose attacks are all signatures (a mod's) still attacks */let r=Math.random()*pool.reduce((s,[,a])=>s+wt(a),0);p=(pool.find(([,a])=>(r-=wt(a))<0)||pool[pool.length-1])[0]}
    b.state=p;b.last=p;b.st=0;b.fired=0;b.opt={}}return}
  const A=ATTACKS[b.state];if(!A)return;if(b.st===dt)b.st=0;const done=A.run(S,b,dt);if(b.st===0)b.st=1e-6;
  if(done){const D=b.def||BOSSES[5];b.chain=null;
