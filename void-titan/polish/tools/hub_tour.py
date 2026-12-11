@@ -19,9 +19,9 @@ ARG = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 OUT = Path(ARG("--out", str(Path(__file__).resolve().parents[1] / "out" / "hub_tour"))); OUT.mkdir(parents=True, exist_ok=True)
 for _old in OUT.glob("*.png"): _old.unlink()   # a renamed station leaves no stale shot behind
 SCREENS = {"desk": (1280, 640, False), "tall": (390, 844, True), "phone": (800, 400, True)}
-# station -> (the card its action opens, the button that closes it); "hall" is the pit hall panel inside the hub card
-OPENS = {"gate": ("hubsheet", "#hsBack"), "armory": ("shop", "#shop [data-close]"), "party": ("hubsheet", "#hsBack"), "training": ("select", "#bBack"),
-         "pit": ("hall", "#hall [data-a=close]"), "theatre": ("hubsheet", "#hsBack"), "notice": ("profile", "#bPrBack"), "mirror": ("select", "#bBack"),
+# station -> (the card its action opens, the button that closes it); UC-SBF32 4/6: the Pit and the Training Grounds open their sheets
+OPENS = {"gate": ("hubsheet", "#hsBack"), "armory": ("shop", "#shop [data-close]"), "party": ("hubsheet", "#hsBack"), "training": ("hubsheet", "#hsBack"),
+         "pit": ("hubsheet", "#hsBack"), "theatre": ("hubsheet", "#hsBack"), "notice": ("profile", "#bPrBack"), "mirror": ("select", "#bBack"),
          "workshop": ("mods", "#mBack"), "versus": ("vsset", "#vsBack"), "shrine": ("settings", "#stBack")}
 CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='rot'&&!c.classList.contains('ghost')).map(c=>c.id)"
 HUB = "(()=>{const H=__sbfHub,L=__sbf.lobby,m=L.me;return {near:H.near,anim:H.anim,inside:H.inside,net:H.net,t:H.timing,x:m?m.x:null,z:m?m.z:null,hero:!!(m&&m.hero),models:H.models,role:__sbf.app.role}})()"
@@ -65,7 +65,15 @@ def tour(br, url, key, errors, rows, notes):
     if key == "desk":
         fr = pg.evaluate("()=>new Promise(res=>{const t=[];let l=performance.now();function f(n){t.push(n-l);l=n;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})")
         rows.append(f"{tag} hub frame median {fr:.2f} ms ({1000 / fr:.0f} fps)")
-    until(pg, "__sbfHub.models&&__sbfHub.models.armory==='ready'", f"[{tag}] the armory models never loaded", 20)
+    # UC-SBF32 4/6: every model station (the armory, the Pit's booth and bookie, the training yard and coach) loads lazily, nearest first, after the hero
+    # stands; with all of them in, the hub still holds 60 fps on a desktop (median frame <= 17.5 ms, the rAF interval at 60 Hz plus a little)
+    until(pg, "__sbfHub.models&&Object.values(__sbfHub.models).every(v=>v==='ready')", f"[{tag}] the model stations never all loaded", 45)
+    order = pg.evaluate("__sbfHub.models"); rows.append(f"{tag} model stations ready: {', '.join(order)}")
+    pg.wait_for_timeout(800); pg.screenshot(path=str(OUT / f"{key}_1b_hub_models.png"))
+    if key == "desk":
+        fr = pg.evaluate("()=>new Promise(res=>{const t=[];let l=performance.now();function f(n){t.push(n-l);l=n;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})")
+        rows.append(f"{tag} hub frame median with every model loaded {fr:.2f} ms ({1000 / fr:.0f} fps)")
+        if fr > 17.5: raise mf.Fail(f"[{tag}] the hub drops under 60 fps with the models loaded: median frame {fr:.2f} ms")
     stations = pg.evaluate("(async()=>{const m=await import('./hubstations.js');return m.STATIONS.map(s=>({id:s.id,door:s.door,yaw:s.yaw}))})()")
     for i, s in enumerate(stations):
         sid = s["id"]; card, back = OPENS[sid]

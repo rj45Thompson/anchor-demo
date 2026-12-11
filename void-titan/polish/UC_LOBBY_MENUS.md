@@ -107,7 +107,12 @@ pre-approved by the owner, prices from the meshy tool table of 2026-10-12):
 | total | | 38 |
 The result is packed with meshopt + webp 1024 (under about 1 MB) and recorded in credits.json.
 
-**Decision:** recorded with the frame after the look (see the commit that wires the booth).
+**Decision (12-11): bets.glb reads as a booth; no Meshy call was made (0 credits).** Looked at in a frame
+(`py polish/tools/scenes_shots.py --scene bets` and `--scene hall`, 1280x640): bets.glb is a stone-arched betting window with a barred
+grille, a chalk ARENA ODDS board, a counter and a railing, which is a booth; hall.glb is an open gambling corner (slot machine, table,
+BOOKIE sign), which is a room, not a booth. The Pit stands bets.glb 4.8 m wide with the rigged bookie (hall_bookie.glb, 2.3 m) at the
+right end of its counter, waving when you walk into reach (shot: polish/out/bets/1280x640_0_booth_in_hub.png). hall.glb stays the
+backdrop of the coin games, where it was built to be. The models are credited in credits.json (`dioramas`, from build_credits.py).
 
 ## Where each step lives (code comments say `// UC-SBF32 n`)
 

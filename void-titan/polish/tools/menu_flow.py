@@ -36,7 +36,7 @@ if ONLINE and not (LOBBY and LOBBY.startswith("ws://127.0.0.1")):   # UC-HUB 1a-
 # UC-HUB: the station each old title button now lives at; a sheet station shows #hubsheet, a direct one opens its screen
 STATION_OF = {"#bVersus": "versus", "#bSolo": "gate", "#bQuick": "gate", "#bCreate": "party", "#bJoin": "party", "#bCouch": "party", "#bIntro": "theatre", "#bCredits": "theatre",
               "#bTrain": "training", "#bProfile": "notice", "#bMods": "workshop"}
-SHEETS = {"gate", "party", "theatre"}
+SHEETS = {"gate", "party", "theatre", "pit", "training"}   # UC-SBF32 4/6: the Pit and the Training Grounds open sheets
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 
 STATE_JS = """()=>{const A=__sbf.app,S=A.S,sn=A.snap;
@@ -159,7 +159,7 @@ class Walker:
         if btn == "#bLobby": self.enter_hub(); return
         sid = STATION_OF[btn]
         if sid in SHEETS: self.station(sid, "hubsheet"); self.click(btn)
-        else: self.station(sid, {"training": "select", "notice": "profile", "workshop": "mods", "versus": "vsset"}[sid])
+        else: self.station(sid, {"notice": "profile", "workshop": "mods", "versus": "vsset"}[sid])
 
     def to_hero_select(self, btn):
         self.hub_button(btn); self.expect("hero select opens", {}, cards=["select"])
@@ -195,30 +195,38 @@ class Walker:
         self.pg.wait_for_timeout(800)
         self.expect("the sim is running", {"t": lambda t: t is not None and t > 0.3})
 
-    def through_bets(self, place=False, phase="select"):
-        """pit-bets: every fight opens on the PLACE YOUR BETS card. NO BET (one tap) starts the fight; place=True stakes 20 on WIN first and checks the purse arithmetic."""
-        pg = self.pg
-        self.expect("the bets card opens", {"phase": phase}, cards=["bets"]); pg.wait_for_timeout(450)
-        coins = lambda: pg.evaluate("__sbf.wallet.get()")
-        if not place:
-            self.click("#bpSkip", "NO BET"); return
+    def through_bets(self, phase=None):
+        """UC-SBF32 1: no card between the pick and the fight: for 700 ms after the pick the PLACE YOUR BETS card must never show"""
+        end = time.time() + 0.7
+        while time.time() < end:
+            if "bets" in self.st()["cards"]: raise Fail(f"[{self.name}] a bets card popped up before the fight (UC-SBF32 1: betting is at the Pit)")
+            self.pg.wait_for_timeout(50)
+
+    def bet_at_pit(self, probe=False):
+        """UC-SBF32 1: at the Pit, BET ON YOUR NEXT FIGHT: stake 20 on WIN, check the purse arithmetic and the wallet cap, PLACE. The stake leaves the
+        wallet at once, the slip is saved, and the hero walks back out of the Pit's door. probe: a backdrop registered for 'bets' is mounted and disposed."""
+        pg = self.pg; coins = lambda: pg.evaluate("__sbf.wallet.get()")
+        if probe: pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',c=>{c.innerHTML='<i id=\"bgprobe\"></i>';window.__bgUp=true;return {dispose(){window.__bgUp=false}}}))"); pg.wait_for_timeout(300)
+        self.station("pit", "hubsheet"); self.click("#bPitBet"); self.expect("the bets card opens at the Pit", {}, cards=["bets"]); pg.wait_for_timeout(450)
+        if probe and not pg.evaluate("window.__bgUp===true&&!!document.querySelector('#betsBg #bgprobe')"): raise Fail(f"[{self.name}] bets: the registered backdrop was not mounted into #betsBg")
         w0 = coins(); self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=plus]")
         self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=minus]")
         txt = pg.evaluate("document.querySelector('#bpPurse').textContent")
-        if f"PURSE {w0 - 20}" not in txt.replace(" ", " ") or "ON THE TABLE 20" not in txt: raise Fail(f"[{self.name}] bets: purse line after staking 20 of {w0}: {txt!r}")
+        if f"PURSE {w0 - 20}" not in txt.replace("\u00a0", " ") or "ON THE TABLE 20" not in txt: raise Fail(f"[{self.name}] bets: purse line after staking 20 of {w0}: {txt!r}")
         self.click("#bpRows [data-t=clean] [data-a=max]")
         if pg.evaluate("document.querySelector('#bpRows [data-t=clean] .bv').textContent") != str(w0 - 20): raise Fail(f"[{self.name}] bets: MAX did not take the rest of the wallet")
         self.click("#bpRows [data-t=clean] [data-a=minus]"); self.click("#bpRows [data-t=finisher] [data-a=plus]")
-        # the wallet is capped: the total on the table never goes past the purse
         on = pg.evaluate("[...document.querySelectorAll('#bpRows .bv')].reduce((a,e)=>a+ +e.textContent,0)")
         if on > w0: raise Fail(f"[{self.name}] bets: {on} on the table with {w0} in the purse")
         for t in ("clean", "finisher"):
             while pg.evaluate(f"+document.querySelector('#bpRows [data-t={t}] .bv').textContent") > 0: self.click(f"#bpRows [data-t={t}] [data-a=minus]")
-        self.click("#bpGo", "place the bet"); self.expect("fight starts after placing", {"phase": "play", "hud": True}, cards=[])
+        boss = pg.evaluate("__sbf.bets.boss"); self.click("#bpGo", "place the bet"); self.back_at("pit", "placing the slip walks back out of the Pit")
         if coins() != w0 - 20: raise Fail(f"[{self.name}] bets: the stake did not leave the wallet ({w0} -> {coins()})")
-        self.pg.wait_for_timeout(600)
-        if pg.evaluate("document.querySelector('#betchip').hidden"): raise Fail(f"[{self.name}] bets: no active-bets chip in the fight HUD")
-        self.stake0 = w0
+        sl = pg.evaluate("JSON.parse(localStorage.getItem('brp-save')).next.slip")
+        if not sl or sl["boss"] != boss or [b["stake"] for b in sl["bets"]] != [20]: raise Fail(f"[{self.name}] bets: the stored slip is {sl}")
+        if probe and pg.evaluate("window.__bgUp!==false||document.querySelector('#betsBg').children.length"): raise Fail(f"[{self.name}] bets: the backdrop was not disposed when the card closed")
+        if probe: pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',null))")
+        self.stake0 = w0; return boss
 
     def kill_team(self):
         """the team dies and stays dead (shop buyback or a revive that lands in between is killed again)"""
@@ -246,28 +254,29 @@ def walk_solo(br, url, errors):
     if not s["kf"]: raise Fail("[solo] title: arrow key did not draw a visible focus")
     w.enter_hub(); w.shot("hub")
     # UC-HUB 2-3: every station opens its screen and BACK returns to the same door
-    for sid, card, back in (("gate", "hubsheet", "#hsBack"), ("armory", "shop", "#shop [data-close]"), ("party", "hubsheet", "#hsBack"), ("training", "select", "#bBack"),
+    for sid, card, back in (("gate", "hubsheet", "#hsBack"), ("armory", "shop", "#shop [data-close]"), ("party", "hubsheet", "#hsBack"), ("training", "hubsheet", "#hsBack"), ("pit", "hubsheet", "#hsBack"),
                             ("theatre", "hubsheet", "#hsBack"), ("notice", "profile", "#bPrBack"), ("mirror", "select", "#bBack"),
                             ("workshop", "mods", "#mBack"), ("versus", "vsset", "#vsBack"), ("shrine", "settings", "#stBack")):
         w.station(sid, card); pg.wait_for_timeout(500); w.shot("station_" + sid); w.click(back); w.back_at(sid, f"back from the {sid}")
     for sid, card in (("notice", "profile"), ("theatre", "hubsheet")):   # Esc closes them too
         w.station(sid, card); pg.wait_for_timeout(300); pg.keyboard.press("Escape"); w.back_at(sid, f"Esc out of the {sid}")
-    # the merge hooks: the Pit opens the pit hall (hallui.js, a panel inside the hub card), with its games and the trainer; closing it walks
-    # back out of the Pit's door. Esc closes it too (hallui.js takes Esc first while it is open).
-    for how in ("button", "Escape"):
-        w.enter_hub(); pg.evaluate("(async()=>{const m=await import('./hubstations.js');const s=m.byId.pit;__sbf.lobby.place(s.door.x*.9,s.door.z*.9,s.yaw+Math.PI)})()")
-        pg.wait_for_function("__sbfHub.near==='pit'", timeout=4000); pg.keyboard.press("KeyE")
-        pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000)
-        if w.st()["cards"] != ["lobby"]: raise Fail(f"[solo] the pit hall: cards {w.st()['cards']}")
-        if "TRAINER" not in pg.inner_text("#hall"): raise Fail("[solo] the pit hall has no TRAINER tab")
-        if how == "button": w.click("#hall [data-a=close]")
-        else: pg.keyboard.press("Escape")
-        w.back_at("pit", f"the pit hall closes ({how}) back to the Pit's door")
+    # UC-SBF32 4/6: the Pit's sheet opens the COIN GAMES and the Training Grounds' sheet opens THE TRAINER, each a panel inside the hub card; closing it
+    # (button or Esc, hallui.js takes Esc first while it is open) walks back out of that station's door
+    for sid, btn, mode in (("pit", "#bPitGames", "games"), ("training", "#bTrainer", "trainer")):
+        for how in ("button", "Escape"):
+            w.station(sid, "hubsheet"); w.click(btn)
+            pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000)
+            if w.st()["cards"] != ["lobby"] or pg.evaluate("__sbf.hall.mode") != mode: raise Fail(f"[solo] {sid}: cards {w.st()['cards']}, hall mode {pg.evaluate('__sbf.hall.mode')}")
+            has_trainer = "TRAIN" in pg.inner_text("#hall")
+            if (mode == "games") == has_trainer: raise Fail(f"[solo] {sid}: the {mode} panel {'carries' if has_trainer else 'lacks'} the trainer")
+            if how == "button": w.click("#hall [data-a=close]")
+            else: pg.keyboard.press("Escape")
+            w.back_at(sid, f"the {mode} panel closes ({how}) back to the door")
+    if pg.evaluate("!!document.querySelector('#lHero,#lHall')"): raise Fail("[solo] UC-SBF32 3: the lobby bar still has a HERO or PIT HALL button")
     if pg.evaluate("document.querySelector('#hubsheet [data-st=gate] #bQuick').disabled") is not True: raise Fail("[solo] offline: QUICK PLAY is not greyed in the Boss Gate sheet")
-    # UC-HUB 5: the pause sheet: Esc, then SETTINGS and back to it, RESUME, then QUIT TO TITLE and one press back in
+    # UC-HUB 5, UC-SBF32 3: the pause sheet: Esc, RESUME, then QUIT TO TITLE and one press back in. Settings open only at the Shrine.
     pg.keyboard.press("Escape"); w.expect("Esc opens the hub's pause sheet", {}, cards=["hubpause"]); w.shot("hubpause")
-    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpSet", "hpQuit"]): raise Fail(f"[solo] the hub pause sheet is not SETTINGS, RESUME, QUIT TO TITLE: {w.st()['btns']}")
-    w.click("#hpSet"); w.expect("settings from the pause sheet", {}, cards=["settings"]); w.click("#stBack"); w.expect("settings back to the pause sheet", {}, cards=["hubpause"])
+    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
     w.click("#hpResume"); w.expect("resume", {"role": "lobby"}, cards=["lobby"])
     pg.keyboard.press("Escape"); w.expect("pause sheet again", {}, cards=["hubpause"]); w.click("#hpQuit"); w.expect("quit to title", {"role": "menu"}, cards=["title"])
     w.enter_hub()
@@ -311,24 +320,17 @@ def walk_solo(br, url, errors):
     # UC-SBF23b: the HUD slider is gone (Options is the one control); the fight screen shows no slider, only the wiper at full
     st = pg.evaluate("__sbfGoreUI.level()*100+'|'+__sbf.app.settings.gore+'|'+!!document.querySelector('#goreTrack')+'|'+!document.querySelector('#goreWipe').hidden")
     if st != "100|1|false|true": raise Fail("[solo] the options slider did not set the one gore level (or a HUD slider is back): " + st)
+    # UC-SBF32 3: the move list lives in the fight's settings card
+    w.click("#pmMoves"); w.expect("move list opens from settings", {}, cards=["movelist"]); w.shot("movelist")
+    pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to settings", {}, cards=["settings"])
+    w.click("#pmMoves"); w.expect("move list again", {}, cards=["movelist"]); w.click("#mlBack"); w.expect("move list back button", {}, cards=["settings"])
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
-    w.click("#pmMoves"); w.expect("move list opens", {}, cards=["movelist"]); w.shot("movelist")
-    pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to the pause menu", {}, cards=["pausemenu"])
-    w.click("#pmMoves"); w.expect("move list again", {}, cards=["movelist"]); w.click("#mlBack"); w.expect("move list back button", {}, cards=["pausemenu"])
+    # UC-SBF32 3: the pause menu is RESUME, SETTINGS, LEAVE TO LOBBY and nothing else (no restart, no hero change)
+    pm = pg.evaluate("[...document.querySelectorAll('#pausemenu button')].filter(b=>!b.hidden&&b.offsetParent!==null).map(b=>b.id)")
+    if pm != ["pmResume", "pmSet", "pmLeave"] or pg.evaluate("document.querySelector('#pmLeave').textContent") != "LEAVE TO LOBBY":
+        raise Fail(f"[solo] the pause menu is not RESUME, SETTINGS, LEAVE TO LOBBY: {pm} / {pg.evaluate('document.querySelector(`#pmLeave`).textContent')}")
     w.click("#pmResume"); w.expect("resume button", {"paused": False}, cards=[])
     # pad Start opens the menu and B closes it (a fake pad would need a browser flag; the key path above covers the same toggle)
-    # restart fight
-    w.pg.evaluate("__sbf.app.S.boss.hp=__sbf.app.S.boss.max*0.4"); pg.wait_for_timeout(200)
-    pg.keyboard.press("Escape"); w.expect("pause again", {"paused": True}, cards=["pausemenu"])
-    w.click("#pmRestart"); w.through_bets(phase="play"); s = w.expect("restart fight", {"paused": False, "phase": "play", "hud": True}, cards=[])
-    if s["hp"] is None or s["hp"] < 0.9: raise Fail(f"[solo] restart fight: the boss is at {s['hp']}, not full")
-    # change hero from the pause menu, both ways
-    pg.keyboard.press("Escape"); w.expect("pause", {"paused": True}, cards=["pausemenu"])
-    w.click("#pmHero"); w.expect("hero select from pause", {"paused": True}, cards=["select"]); pg.wait_for_timeout(300)
-    w.click("#bBack"); w.expect("back from hero select returns to the pause menu", {"paused": True}, cards=["pausemenu"])
-    w.click("#pmHero"); w.other_hero()
-    w.expect("hero picked, pause menu again", {"paused": True}, cards=["pausemenu"])
-    w.click("#pmResume"); w.expect("resume after hero change", {"paused": False}, cards=[])
     pg.wait_for_timeout(400)
     if w.st()["held"] != [[], []]: raise Fail("[solo] keys stuck held: " + str(w.st()["held"]))
     # leave from the pause menu
@@ -341,6 +343,8 @@ def walk_solo(br, url, errors):
     s = w.expect("defeat screen", {"phase": "end", "win": False, "title": "DEFEATED"}, timeout=12, cards=["end"]); w.shot("defeat")
     for b in ("bAgain", "bBoss", "bChange", "bLeave"):
         if b not in [x.rstrip("!") for x in s["btns"]]: raise Fail(f"[solo] defeat screen has no {b} button: {s['btns']}")
+    # UC-SBF32 2: the main button is BACK TO LOBBY (first, the accent, focused); retry and the rest are secondary
+    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO LOBBY is not the main button: {s['btns']} focus {s['focus']}")
     if s["pauseBtn"]: raise Fail("[solo] the menu button is still on the defeat screen")
     w.clean("defeat screen")
     boss = s["boss"]
@@ -355,7 +359,7 @@ def walk_solo(br, url, errors):
     w.click("#bBack"); w.expect("back from change hero returns to the defeat screen", {"phase": "end"}, cards=["end"])
     w.click("#bChange"); w.other_hero()
     w.expect("hero changed, defeat screen again", {"phase": "end"}, cards=["end"])
-    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO HUB": raise Fail("[solo] the end card's last button is not BACK TO HUB")
+    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO LOBBY": raise Fail("[solo] the end card's main button is not BACK TO LOBBY")
     w.click("#bLeave"); w.at_gate("back to the hub from defeat"); w.no_errors("loss paths")
     # a new fight after a loss starts clean
     w.start_solo_fight(); s = w.st()
@@ -367,18 +371,25 @@ def walk_solo(br, url, errors):
     w.click("#bAgain"); s = w.expect("next boss select", {"phase": "select"}, cards=["bosssel"])
     if not s["done"]: raise Fail("[solo] the beaten boss is not recorded")
     w.shot("bosssel_beaten")
-    # pit-bets backdrop hook: a scene module registered for 'bets' is mounted into #betsBg when the card opens and disposed when it closes
-    pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',c=>{c.innerHTML='<i id=\"bgprobe\"></i>';window.__bgUp=true;return {dispose(){window.__bgUp=false}}}))"); pg.wait_for_timeout(300)
-    w.click("#bsFight"); pg.wait_for_timeout(500)
-    if not pg.evaluate("window.__bgUp===true&&!!document.querySelector('#betsBg #bgprobe')"): raise Fail("[solo] bets: the registered backdrop was not mounted into #betsBg")
-    w.through_bets(place=True)
-    if pg.evaluate("window.__bgUp!==false||document.querySelector('#betsBg').children.length"): raise Fail("[solo] bets: the backdrop was not disposed when the card closed")
-    pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',null))"); w.kill_boss()
-    w.expect("victory 2", {"phase": "end", "win": True}, timeout=12, cards=["end"]); pg.wait_for_timeout(5200)
+    w.click("#bsLeave"); w.at_gate("leave the next boss select back to the hub")
+    # UC-SBF32 1: a slip placed at the Pit and cancelled returns the whole stake; the next one rides the next fight against its boss
+    c0 = pg.evaluate("__sbf.wallet.get()"); w.bet_at_pit(); w.station("pit", "hubsheet"); w.click("#bPitBet"); w.expect("the card again", {}, cards=["bets"])
+    if pg.evaluate("document.querySelector('#bpCancel').hidden"): raise Fail("[solo] bets: no CANCEL MY SLIP with a slip on")
+    w.click("#bpCancel"); w.back_at("pit", "cancelling walks back out")
+    if pg.evaluate("__sbf.wallet.get()") != c0 or pg.evaluate("__sbf.save.data.next.slip") is not None: raise Fail(f"[solo] bets: cancel did not return the stake ({c0} -> {pg.evaluate('__sbf.wallet.get()')})")
+    boss = w.bet_at_pit(probe=True)
+    w.station("gate", "hubsheet")
+    if "20 ON" not in (pg.evaluate("(document.querySelector('#hsChips [data-chip=bet]')||{}).textContent") or ""): raise Fail("[solo] the Boss Gate shows no bet chip")
+    w.click("#hsBack"); w.back_at("gate", "back from the gate"); w.start_solo_fight()
+    if w.st()["boss"] != boss: raise Fail(f"[solo] boss select did not open on the slip's boss {boss}: fought {w.st()['boss']}")
+    if pg.evaluate("document.querySelector('#betchip').hidden"): raise Fail("[solo] bets: no active-bets chip in the fight HUD")
+    if pg.evaluate("__sbf.save.data.next.slip") is not None: raise Fail("[solo] bets: the fight did not take the slip")
+    w.kill_boss(); w.expect("victory 2", {"phase": "end", "win": True}, timeout=12, cards=["end"]); pg.wait_for_timeout(5200)
     # pit-bets: the wallet changed by exactly the payout (the stake left at placing, floor(stake x odds) came back on the win), and the card shows it
     last = pg.evaluate("(()=>{const l=__sbf.bets.last;return l&&{payout:l.payout,staked:l.staked,after:l.after,rows:l.rows.length,won:l.rows[0].won,pouch:l.pouch}})()")
     now = pg.evaluate("__sbf.wallet.get()")
-    if not last or last["staked"] != 20 or not last["won"] or now != w.stake0 - 20 + last["payout"] or last["after"] != now: raise Fail(f"[solo] bets: wallet {w.stake0} -> {now}, settlement {last}")
+    picked = pg.evaluate("(()=>{const A=__sbf.app;return A.S.heroes.filter(h=>A.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0)})()")   # the fight's own pickups are banked too
+    if not last or last["staked"] != 20 or not last["won"] or now != w.stake0 - 20 + picked + last["payout"] + last["pouch"] or last["after"] != now: raise Fail(f"[solo] bets: wallet {w.stake0} -> {now}, pickups {picked}, settlement {last}")
     if pg.evaluate("document.querySelector('#bpFin')&&document.querySelector('#bpFin').textContent") != str(now): raise Fail("[solo] bets: the results card does not show the purse " + str(now))
     w.click("#bLeave"); w.at_gate("back to the hub from victory")
     # 6. the Mega Boss: summary, unlocks, new run, title
@@ -448,7 +459,7 @@ def walk_lobby(br, url, errors):
         raise Fail(f"[{who}] {what}: lobby state {json.dumps({k: s[k] for k in s if k != 'others'})}")
     # both enter: title > hero > lobby
     wa.enter_hub(); wb.enter_hub()
-    b.click("#lHero"); wb.expect("hero select from the hub", {}, cards=["select"]); wb.other_hero(); wb.expect("B in the hub", {"role": "lobby"}, timeout=15, cards=["lobby"])
+    wb.station("mirror", "select"); wb.other_hero(); wb.expect("B in the hub", {"role": "lobby"}, timeout=15, cards=["lobby"])   # UC-SBF32 3: the hero changes at the Hero Mirror
     for pg, nm in ((a, "lobbyA"), (b, "lobbyB")): until(pg, nm, "online", lambda q: q["open"] and q["id"] != "me", 20)
     until(a, "lobbyA", "A sees two players with heroes and tags", lambda s: s["n"] == 2 and s["heroes"] == 2 and len(s["tags"]) == 2, 20)
     until(b, "lobbyB", "B sees two players", lambda s: s["n"] == 2 and s["heroes"] == 2, 20)
@@ -478,7 +489,7 @@ def walk_lobby(br, url, errors):
     # emote reaches the other page (the WAVE button: in the hub, E uses a station when one is in reach)
     a.click("#lEmote"); b.wait_for_function("[...document.querySelectorAll('.ltag')].some(t=>t.textContent.includes('👋'))", timeout=4000)
     # change hero in the lobby
-    ch0 = ls(b)["ch"]; b.click("#lHero"); wb.expect("hero select from the lobby", {}, cards=["select"]); wb.other_hero()
+    ch0 = ls(b)["ch"]; wb.station("mirror", "select"); wb.other_hero()
     wb.expect("back in the lobby", {"role": "lobby"}, cards=["lobby"])
     ch1 = ls(b)["ch"]
     if ch1 == ch0: raise Fail("[lobbyB] the hero did not change in the lobby")

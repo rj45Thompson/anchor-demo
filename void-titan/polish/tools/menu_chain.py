@@ -10,10 +10,10 @@ Each one must read as  [from, to]  (or [to]), optionally with the loading card b
   - FLICKER: the target lands and then something else shows (or the from screen comes back)
 A flash is listed with its frame times, so the cause (which show() call, which await) can be read off.  --runs N repeats the whole walk in fresh pages (a race is intermittent),
 --throttle K slows the CPU K times (a slow phone makes late loads and awaits land in the middle of a transition).  --root DIR serves another checkout (the before/after proof).
-Chains (UC-HUB): title > hub, every station and back (the Pit opens the pit hall, the Versus Arena the versus setup), the pause sheet, quit to title;
-then hero select, boss select, the bets card (pit-bets: before every boss fight, NO BET or PLACE BETS), shop, fight, pause, settings, defeat, victory,
-mega-boss summary, credits, profile, mods, couch, team versus, and with --online / --lobby the room (bets, room versus) and the lobby.
-There is no move-list screen in this game.
+Chains (UC-HUB, UC-SBF32): title > hub, every station and back (the Pit and the Training Grounds open their sheets, the Versus Arena the versus setup),
+the Pit's bet card (bet on the next fight: place, back) and coin games, the trainer, the pause sheet, quit to title; then hero select, boss select, shop,
+fight (straight from boss select: no bets card on any frame), pause, settings, the move list, defeat, victory, mega-boss summary, credits, profile, mods,
+couch, team versus, and with --online / --lobby the room (room versus) and the lobby (the hero changed at the Hero Mirror).
 """
 import sys, os, time, json
 from pathlib import Path
@@ -97,12 +97,9 @@ def solo(br, url, errors, flashes):
     """UC-HUB: title > hub > every station and back; the fights start at their stations and every way out lands in the hub"""
     pg, w = new_page(br, errors, "solo", flashes); boot(pg, url); S = w.step; c = w.click
     esc = lambda: pg.keyboard.press("Escape"); E = lambda: pg.keyboard.press("KeyE")
-    def fight(name, trigger, want, phase="select", place=False, wait=0):
-        """pit-bets: every fight opens on the bets card, so one fight start is two transitions: [trigger > bets] then [bets > fight] (NO BET, or PLACE BETS with a stake)"""
-        a, b = name.split(">")
-        S(a + ">bets", lambda: c(trigger), ["bets"], {"phase": phase}); pg.wait_for_timeout(500)
-        if place: c("#bpRows [data-t=win] [data-a=plus]"); pg.wait_for_timeout(100)
-        S("bets>" + b + (" (placed)" if place else " (no bet)"), lambda: c("#bpGo" if place else "#bpSkip"), [], want)
+    def fight(name, trigger, want, wait=0):
+        """UC-SBF32 1: a fight starts in ONE transition [trigger > fight]; a bets card on any frame between is a FLASH (the recorder lists every card)"""
+        S(name, lambda: c(trigger), [], want)
         if wait: pg.wait_for_timeout(wait)
     def door(sid):   # stand at a station's door, its prompt up, nothing playing (no transition is recorded for this)
         w.hub_idle(); pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
@@ -116,18 +113,23 @@ def solo(br, url, errors, flashes):
         to_boss(); fight("boss select>fight", "#bsFight", {"phase": "play", "hud": True}, wait=600)
     S("title>hub (one press)", E, ["lobby"], HUB); settle()
     # every station and back to the hub
-    for sid, card, back in (("gate", ["hubsheet"], "#hsBack"), ("armory", ["shop"], "#shop [data-close]"), ("party", ["hubsheet"], "#hsBack"), ("training", ["select"], "#bBack"),
+    for sid, card, back in (("gate", ["hubsheet"], "#hsBack"), ("armory", ["shop"], "#shop [data-close]"), ("party", ["hubsheet"], "#hsBack"), ("training", ["hubsheet"], "#hsBack"), ("pit", ["hubsheet"], "#hsBack"),
                             ("theatre", ["hubsheet"], "#hsBack"), ("notice", ["profile"], "#bPrBack"), ("mirror", ["select"], "#bBack"),
                             ("workshop", ["mods"], "#mBack"), ("versus", ["vsset"], "#vsBack"), ("shrine", ["settings"], "#stBack")):
         door(sid); S(f"hub>{sid}", E, card); pg.wait_for_timeout(400 if sid in ("armory", "training", "mirror", "workshop") else 150)
         S(f"{sid}>hub (back)", lambda: c(back), ["lobby"], HUB); settle()
-    # the Pit opens the pit hall, a panel inside the hub card (no card changes): it must open, and closing it walks back out of the Pit's door
-    door("pit"); E(); pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000); pg.wait_for_timeout(300)
-    if w.st()["cards"] != ["lobby"]: raise Fail(f"[solo] the pit hall changed the cards: {w.st()['cards']}")
-    c("#hall [data-a=close]"); w.back_at("pit", "the pit hall closes back to the Pit's door")
+    # UC-SBF32 1/4: the Pit's sheet: the bet on the next fight (a card over the betting booth), then the coin games (a panel inside the hub card)
+    door("pit"); S("hub>pit", E, ["hubsheet"]); S("pit>bet card", lambda: c("#bPitBet"), ["bets"]); pg.wait_for_timeout(500)
+    S("bet card>hub (back)", lambda: c("#bpBack"), ["lobby"], HUB); settle()
+    door("pit"); S("hub>pit", E, ["hubsheet"]); S("pit>bet card", lambda: c("#bPitBet"), ["bets"]); pg.wait_for_timeout(500)
+    c("#bpRows [data-t=win] [data-a=plus]"); pg.wait_for_timeout(100); S("bet card>hub (placed)", lambda: c("#bpGo"), ["lobby"], HUB); settle()
+    for sid, btn in (("pit", "#bPitGames"), ("training", "#bTrainer")):   # UC-SBF32 4/6: a panel inside the hub card: the sheet goes, the hub card stays
+        door(sid); S(f"hub>{sid}", E, ["hubsheet"]); S(f"{sid}>{btn}", lambda: c(btn), ["lobby"], HUB)
+        pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); pg.wait_for_timeout(300)
+        c("#hall [data-a=close]"); w.back_at(sid, f"the {btn} panel closes back to the door")
     door("notice"); S("hub>profile", E, ["profile"]); S("profile>hub (Esc)", esc, ["lobby"], HUB); settle()
     door("theatre"); S("hub>theatre", E, ["hubsheet"]); S("theatre>credits", lambda: c("#bCredits"), ["credits"]); pg.wait_for_timeout(400); S("credits>hub (Esc)", esc, ["lobby"], HUB); settle()
-    S("hub>pause sheet", esc, ["hubpause"]); S("pause sheet>settings", lambda: c("#hpSet"), ["settings"]); S("settings>pause sheet", lambda: c("#stBack"), ["hubpause"])
+    S("hub>pause sheet", esc, ["hubpause"])
     S("pause sheet>hub (resume)", lambda: c("#hpResume"), ["lobby"], HUB); settle()
     S("hub>pause sheet", esc, ["hubpause"]); S("pause sheet>title (quit)", lambda: c("#hpQuit"), ["title"], {"role": "menu"})
     S("title>hub (one press)", E, ["lobby"], HUB); settle()
@@ -139,24 +141,19 @@ def solo(br, url, errors, flashes):
     S("change hero>boss select (FIGHT)", lambda: c("#bFight"), ["bosssel"])
     S("boss select>shop", lambda: c("#bShop"), ["bosssel", "shop"]); pg.wait_for_timeout(500)
     S("shop>boss select (done)", lambda: c("#shop [data-close]"), ["bosssel"])
-    fight("boss select>fight", "#bsFight", {"phase": "play", "hud": True}, place=True, wait=700)
+    fight("boss select>fight (the slip rides it)", "#bsFight", {"phase": "play", "hud": True}, wait=700)
     S("fight>pause", esc, ["pausemenu"], {"paused": True})
     S("pause>settings", lambda: c("#pmSet"), ["settings"])
+    S("settings>move list", lambda: c("#pmMoves"), ["movelist"]); S("move list>settings", lambda: c("#mlBack"), ["settings"])
     S("settings>pause", lambda: c("#stBack"), ["pausemenu"])
     S("pause>fight (resume)", lambda: c("#pmResume"), [], {"paused": False})
     S("fight>pause (button)", lambda: c("#pause"), ["pausemenu"])
     S("pause>fight (Esc)", esc, [], {"paused": False})
     S("fight>pause", esc, ["pausemenu"])
-    S("pause>change hero", lambda: c("#pmHero"), ["select"]); pg.wait_for_timeout(400)
-    S("change hero>pause (back)", lambda: c("#bBack"), ["pausemenu"])
-    S("pause>change hero", lambda: c("#pmHero"), ["select"]); pg.wait_for_timeout(300)
-    S("change hero>pause (FIGHT)", lambda: c("#bFight"), ["pausemenu"])
-    fight("pause>restart fight", "#pmRestart", {"phase": "play", "hud": True}, phase="play", wait=500)
-    S("fight>pause", esc, ["pausemenu"])
     S("pause>hub (leave)", lambda: c("#pmLeave"), ["lobby"], HUB); settle()
     # a loss
     to_fight(); S("fight>defeat", w.kill_team, ["end"], {"phase": "end", "title": "DEFEATED"}, 15)
-    fight("defeat>retry fight", "#bAgain", {"phase": "play", "hud": True}, phase="end", place=True, wait=700)
+    fight("defeat>retry fight", "#bAgain", {"phase": "play", "hud": True}, wait=700)
     S("fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
     S("defeat>boss select", lambda: c("#bBoss"), ["bosssel"]); pg.wait_for_timeout(400)
     fight("boss select>fight", "#bsFight", {"phase": "play"}, wait=600)
@@ -180,7 +177,7 @@ def solo(br, url, errors, flashes):
     S("boss select>hub (leave)", lambda: c("#bsLeave"), ["lobby"], HUB); settle()
     pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
     # the training room
-    door("training"); S("hub>training hero select", E, ["select"]); pg.wait_for_timeout(400)
+    door("training"); S("hub>training grounds", E, ["hubsheet"]); S("training grounds>hero select (spar)", lambda: c("#bTrain"), ["select"]); pg.wait_for_timeout(400)
     S("hero select>training fight", lambda: c("#bFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
     S("training>pause", esc, ["pausemenu"]); S("pause>hub (leave training)", lambda: c("#pmLeave"), ["lobby"], HUB); settle()
     # mods
@@ -196,7 +193,7 @@ def solo(br, url, errors, flashes):
     fight("boss select>couch fight", "#bsFight", {"phase": "play"}, wait=600)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>couch fight", lambda: c("#pmResume"), [])
     S("couch fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
-    fight("defeat>couch retry", "#bAgain", {"phase": "play", "heroes": 2}, phase="end", wait=500)
+    fight("defeat>couch retry", "#bAgain", {"phase": "play", "heroes": 2}, wait=500)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>hub (leave)", lambda: c("#pmLeave"), ["lobby"], HUB); settle()
     # team versus (versus.js) from the Versus Arena: setup, fight (no bets card), pause, results, rematch, change setup, leave back to the hub
     door("versus"); S("hub>versus setup", E, ["vsset"]); pg.wait_for_timeout(500)
@@ -219,8 +216,7 @@ def online(br, url, errors, flashes, server):
     w.station("party", "hubsheet")
     S("party board>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(500)
     S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest", "phase": "select"}, 20); pg.wait_for_timeout(500)
-    S("room boss select>bets", lambda: c("#bsFight"), ["bets"], {"phase": "select"}); pg.wait_for_timeout(500)
-    S("bets>room fight (no bet)", lambda: c("#bpSkip"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
+    S("room boss select>room fight", lambda: c("#bsFight"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
     S("room fight>pause", esc, ["pausemenu"]); S("pause>hub (leave room)", lambda: c("#pmLeave"), ["lobby"], HUB)
     w.station("party", "hubsheet"); pg.fill("#code", "ZZZZ")
     S("party board>hero select (join a missing room)", lambda: c("#bJoin"), ["select"]); pg.wait_for_timeout(400)
@@ -239,7 +235,7 @@ def lobby(br, url, errors, flashes, server):
     pg, w = new_page(br, errors, "lobby", flashes); boot(pg, url + "?server=" + server); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
     HUB = {"role": "lobby"}
     S("title>hub", lambda: pg.keyboard.press("KeyE"), ["lobby"], HUB, 20); pg.wait_for_function("__sbfHub.net==='online'", timeout=20000); w.hub_idle()
-    S("hub>hero select (change hero)", lambda: c("#lHero"), ["select"]); pg.wait_for_timeout(400)
+    w.station("mirror", "select"); pg.wait_for_timeout(400)   # UC-SBF32 3: the hero changes at the Hero Mirror (no HERO button in the bar)
     S("hero select>hub (back)", lambda: c("#bBack"), ["lobby"], HUB); pg.wait_for_timeout(500); w.hub_idle()
     S("hub>match boss select (PLAY NOW)", lambda: c("#lNow"), ["bosssel"], {"role": "guest"}, 25); pg.wait_for_timeout(500)
     S("match boss select>hub (leave)", lambda: c("#bsLeave"), ["lobby"], HUB, 20); pg.wait_for_timeout(800); w.hub_idle()
