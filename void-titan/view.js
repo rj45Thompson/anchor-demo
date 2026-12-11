@@ -966,7 +966,10 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
- function titleSpin(dt){clock+=dt;if(lens.on)lens.clear();if(hook){if(lens.on)lens.clear();hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
+// UC-SBF25 5: the screen blood's three shaders link the first time the lens is used, and that was the first cut in a fight (~130 ms, measured
+// 2026-12-11). Behind the title they link once: an off-screen mist (no pixel lands), drawn this frame, cleared by the next title frame.
+ let lensWarm=false;
+ function titleSpin(dt){clock+=dt;if(lens.on)lens.clear();if(hook){if(lens.on)lens.clear();hook(dt,clock);return}if(!lensWarm){lens.mist(-5,-5,1);if(lens.on){lens.frame(0,null);lensWarm=gateStats.lensWarm=true}}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
   const showB=!fl||!!fl.boss;if(!fl||fl.boss)setBoss(fl?fl.boss:'colossus');boss.pivot.visible=showB;bossRoot.position.z=BOSS_Z;
   if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
   if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}

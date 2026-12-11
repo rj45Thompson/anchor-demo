@@ -144,6 +144,7 @@ console.log(res.join('\n'));
 {const m=await import('./lobby.test.mjs');fails+=m.fails}
 {const m=await import('./hub.test.mjs');fails+=m.fails}   // UC-HUB: the hub's stations and its offline rule
 {const m=await import('./gore.test.mjs');fails+=m.fails}   // UC-SBF23: the GORE meter and the windshield wiper
+{const m=await import('./limbs.test.mjs');fails+=m.fails}   // UC-SBF25: limbs come off by health threshold
 // save.js: migrate from each old key, wallet, newer-wins between tabs, export/import, bad codes, blocked storage
 {const m=await import('./save.test.mjs');fails+=m.fails}
 {const m=await import('./ragdoll.test.mjs');fails+=m.fails}   // UC-SBF31: the minion ragdoll and the sim's 'mh' hit report

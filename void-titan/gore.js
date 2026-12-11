@@ -9,14 +9,18 @@
 //                   on its surface (ray from the camera through the hit, parented to the boss pivot); every ~8 % of boss health lost
 //                   leaves a wound decal that stays. Wound mask: a noise mask in the material shader, driven by (1 - hp), darkens the
 //                   hero (and the boss) with dried blood.
-//   Dismemberment   model heroes: a big hit (or going down) can take an arm, a leg or the head. The bone chain collapses (scale ~0 at the
-//                   joint, re-applied after the animation mixer every frame), a red stump cap sits on the joint, and a COPY of the model
-//                   (SkeletonUtils.clone, pose frozen) with the chain re-parented and every other bone collapsed tumbles as a rigid body
-//                   onto the walkway. Stumps spurt, then drip, then pool. Limbs grow back with a pop on revive or at the next fight.
+//   Dismemberment   UC-SBF25: a hero falls apart as their health drops. Under 50 % an arm comes off, under 25 % the other arm or a leg
+//                   (limbs.js decides which, from the snapshot's hp and the hero id, so every client cuts the same limb); going down takes
+//                   what is left (an arm, a leg or the head). The bone chain collapses (scale ~0 at the joint, re-applied after the
+//                   animation mixer every frame), a red stump cap sits on the joint, and a COPY of the limb (the model's skinned triangles of
+//                   that chain only, pose copied at the cut) tumbles as a rigid body onto the walkway. The copies, their materials and the
+//                   caps are BUILT AHEAD, per hero, in idle slices after it appears, and pooled: a cut only copies the pose, places, shows
+//                   and throws. Stumps spurt, then drip, then pool. Limbs grow back with a pop on revive or at the next fight.
 //   Stickmen        Doodle and Sketch burst into their own drawn pieces (the cylinders, the head, the weapon) with ink and blood.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
+import {limbPlan, limbCuts, limbReset, limbLens} from './limbs.js';   // UC-SBF25: which limb at which health
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
 export const getBlood = getGore;
@@ -309,11 +313,7 @@ export function createGore(ctx) {
     const maxHp = h.maxHp || 100, big = dmg >= maxHp * .13, f = Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1), y = o.y + 1.4;
     spray(o.x, y, 0, f * .8, .6, .3, 7 + dmg * .6 + (big ? 14 : 0), big ? 10 : 7, {ink: o.stick ? INK : null});
     if (big) deckSplats.add(_c.set(o.x - f * R(.2, 1), .02, R(-.5, .6)), UP, R(.6, 1.2), 4 + (Math.random() * 2 | 0), 20, {rot: f > 0 ? 0 : 3.14});
-    const st = hstate.get(h.id);
-    if (st && big && (h.hp > 0)) {
-      const p = lerp3(getGore(), 0, .1, .3) * (1 + (1 - h.hp / maxHp));
-      if (Math.random() < p) sever(o, h, st, null, f);
-    }
+    // UC-SBF25 1: no dice roll on a big hit any more; frame() cuts by health threshold from the snapshot's hp
   }
 
   /* ---- events from view.play ---- */
@@ -352,70 +352,212 @@ export function createGore(ctx) {
     return true;
   }
 
+  /* ---- UC-SBF25 5: the limb kit. Everything a cut needs, built per hero AHEAD of the cut, in idle slices after the hero appears ---- */
+  // A model hero gets one slot per part its rig can lose (at most 5): a copy of the model holding only that chain's skinned triangles,
+  // its own materials with the wound patch, the cap on the copy's cut end and the cap for the hero's joint. A stickman gets one slot per
+  // drawn piece that can fly (the 9 segments, the head, the weapon). A cut takes the slot, copies the pose, places it and throws it; a
+  // regrow or an expired chunk hands it back. Memory: at most the parts that can come off, per hero, freed when the hero leaves.
+  const SUBSET = new WeakMap();   // the rig's geometry -> part -> the chain's triangles (an index): heroes of one rig share it
+  const kits = new Map(), retired = [], buildQ = [];
+  let idleArmed = false, builtN = 0, syncBuilds = 0, severs = 0, buildMax = 0, buildSum = 0, sliceMax = 0;   // build ms: read by polish/tools/shot_limbs.py
+  // between frames: requestIdleCallback where the browser has it; Safari has none, a timer after the frame is its idle slice
+  const idle = (fn) => typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, {timeout: 400}) : setTimeout(fn, 30);
+  function armIdle() { if (!idleArmed && buildQ.length) { idleArmed = true; idle(pump); } }
+  function pump() {
+    idleArmed = false; const t0 = performance.now();
+    while (buildQ.length) {   // at least one slot per slice, more while the slice has room
+      const [kit, key] = buildQ[0];
+      if (key === 'scan') {   // the rig's skin weights, a slice at a time (rigs shared by heroes are read once)
+        if (kits.get(kit.id) !== kit) { buildQ.shift(); continue; }
+        let done = true; kit.o.model.traverse((n) => { if (n.isSkinnedMesh && n.geometry.attributes.skinIndex) { const e = rigEntry(kit.o, n.geometry); if (e.w && e.v < n.geometry.attributes.skinIndex.count && !scanStep(e, SCAN_STEP)) done = false; } });
+        if (done) buildQ.shift();
+        if (performance.now() - t0 > 2) break; else continue;
+      }
+      buildQ.shift();
+      if (kits.get(kit.id) !== kit || kit.slots[key]) continue;   // the hero left, or a cut already needed it
+      const b0 = performance.now(); kit.slots[key] = buildSlot(kit.o, key); builtN++;
+      const bt = performance.now() - b0; buildMax = Math.max(buildMax, bt); buildSum += bt;
+      if (performance.now() - t0 > 3) break;
+    }
+    sliceMax = Math.max(sliceMax, performance.now() - t0);
+    armIdle();
+  }
+  const STICK_SEGS = ['ua1', 'fa1', 'ua2', 'fa2', 'th1', 'sh1', 'th2', 'sh2', 'to'];
+  function kitFor(o, h) {
+    let kit = kits.get(h.id);
+    if (kit && kit.o === o) return kit;
+    if (kit) retire(kit);   // the same id with a new body (a hero change): the old copies are of the old model
+    kit = {id: h.id, o, slots: {}}; kits.set(h.id, kit);
+    // the parts this hero loses first are built first (UC-SBF25 1, 2), then what going down can take
+    if (o.stick) {
+      const plan = limbPlan(Object.keys(STICK_PARTS), h.id), first = plan.flatMap((p) => STICK_PARTS[p].segs);
+      for (const k of [...first, ...STICK_SEGS.filter((s) => !first.includes(s)), 'head', ...(o.stick.wpn ? ['wpn'] : [])]) buildQ.push([kit, k]);
+    } else {
+      const parts = partsFor(o), plan = limbPlan(parts, h.id);
+      buildQ.push([kit, 'scan']);
+      for (const p of [...plan, ...parts.filter((p) => !plan.includes(p))]) buildQ.push([kit, p]);
+    }
+    armIdle();
+    return kit;
+  }
+  // a cut that comes before its slot was built (a hero hit under 50 % in its first idle slices) builds it now, and counts it
+  function slotFor(o, h, key) { const kit = kitFor(o, h); if (!kit.slots[key]) { kit.slots[key] = buildSlot(o, key); builtN++; syncBuilds++; } return kit.slots[key]; }
+  function buildSlot(o, key) { return o.stick ? buildStickSlot(o, key) : buildLimbSlot(o, key); }
+  function buildLimbSlot(o, part) {
+    const root = rootBone(o, part);
+    if (!root) throw new Error('limb kit: ' + part + ' has no root bone on this rig');
+    const clone = SkeletonUtils.clone(o.model), rb = new THREE.Group(); rb.name = 'goreLimb'; rb.add(clone);
+    const hb = [], cb = []; o.model.traverse((n) => { if (n.isBone) hb.push(n); }); clone.traverse((n) => { if (n.isBone) cb.push(n); });
+    if (hb.length !== cb.length) throw new Error('limb kit: the copy has ' + cb.length + ' bones, the model ' + hb.length);
+    const rootC = cb[hb.indexOf(root)];
+    if (!rootC || rootC.name !== root.name) throw new Error('severed limb: the clone has no bone ' + root.name);
+    // keep only the triangles skinned (mostly) to the chain: a subset index over the same attributes. (Collapsing every other bone
+    // to ~0 scale instead left degenerate skin matrices; with several limbs out they made NaN pixels and the bloom pass blacked out the frame.)
+    const hgt = meshHeight(o.model), wound = [];
+    clone.traverse((n) => {
+      if (n.isMesh && !n.isSkinnedMesh) { n.visible = false; return; }
+      if (!n.isSkinnedMesh) return;
+      const g = n.geometry, keep = subsetFor(o, g, part);
+      if (!keep) { n.visible = false; return; }
+      // the geometry shares the rig's attributes (never disposed here: disposing it would free the hero's own vertex buffers)
+      const ng = new THREE.BufferGeometry(); for (const name in g.attributes) ng.setAttribute(name, g.attributes[name]); ng.setIndex(keep); n.geometry = ng;
+      n.material = own(n.material.clone()); wound.push(patchWound(n.material, hgt));
+      n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1;
+      // the renderer sorts by a skinned mesh's bounding sphere and, the first time, skins EVERY vertex of the rig on the CPU to make it
+      // (measured 2026-12-11: ~18 ms in the frame of the cut, the whole of the hitch left once the copy was prebuilt). The rig's own
+      // unskinned sphere is enough to sort a flying limb by; culling is off.
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      n.boundingSphere = g.boundingSphere.clone(); n.frustumCulled = false;
+      n.skeleton.computeBoneTexture();
+    });
+    const cap = new THREE.Mesh(CAPGEO, CAPMAT); rootC.add(cap);
+    return {key: part, rb, clone, rootC, hb, cb, cap, stump: new THREE.Mesh(CAPGEO, CAPMAT), wound, chunk: null};
+  }
+  // for a part the rig can lose: the triangles skinned (mostly, > 50 % of their weight) to that part's bone chain. The skin attributes are
+  // read once per rig for all its parts (the chains do not overlap), a few thousand vertices per idle slice, and each part's triangles when
+  // its slot is built, so no slice carries the whole rig (getComponent per part was ~6 ms, one full pass ~10 ms; measured 2026-12-11).
+  const SCAN_STEP = 6000;
+  function rigEntry(o, g) {
+    let e = SUBSET.get(g); if (e) return e;
+    let hm = null; o.model.traverse((n) => { if (n.isSkinnedMesh && n.geometry === g) hm = n; });
+    if (!hm) throw new Error('limb kit: no skinned mesh of the hero uses this geometry');
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    if (!si || !sw || !g.index) throw new Error('severed limb: the model mesh has no skin attributes / index');
+    const parts = partsFor(o), owner = new Int8Array(hm.skeleton.bones.length).fill(-1), at = new Map();
+    parts.forEach((p, k) => rootBone(o, p).traverse((b) => { if (!b.isBone) return; if (at.has(b)) throw new Error('limb kit: ' + p + ' and ' + parts[at.get(b)] + ' share bone ' + b.name); at.set(b, k); }));
+    hm.skeleton.bones.forEach((b, i) => { if (at.has(b)) owner[i] = at.get(b); });
+    const direct = !si.isInterleavedBufferAttribute && !sw.isInterleavedBufferAttribute && si.itemSize === 4 && sw.itemSize === 4, wa = sw.array;
+    const sc = !direct || !sw.normalized ? 1 : wa instanceof Uint8Array ? 1 / 255 : wa instanceof Uint16Array ? 1 / 65535 : NaN;
+    if (Number.isNaN(sc)) throw new Error('limb kit: skin weights in an unexpected array type ' + wa.constructor.name);
+    SUBSET.set(g, e = {g, parts, owner, direct, sc, w: parts.map(() => new Float32Array(si.count)), v: 0, out: new Map()});
+    return e;
+  }
+  // sum each vertex's weight per part, from vertex e.v on, at most n vertices; true when the rig is done
+  function scanStep(e, n) {
+    const si = e.g.attributes.skinIndex, sw = e.g.attributes.skinWeight, V = si.count, end = Math.min(V, e.v + n), w = e.w, owner = e.owner;
+    if (e.direct) {
+      const ia = si.array, wa = sw.array, sc = e.sc;
+      for (let v = e.v, j = e.v * 4; v < end; v++, j += 4) for (let k = 0; k < 4; k++) { const q = owner[ia[j + k]]; if (q >= 0) w[q][v] += wa[j + k] * sc; }
+    } else {   // interleaved skin attributes: the same sums through the accessor
+      for (let v = e.v; v < end; v++) for (let k = 0; k < 4; k++) { const q = owner[si.getComponent(v, k)]; if (q >= 0) w[q][v] += sw.getComponent(v, k); }
+    }
+    e.v = end; return end >= V;
+  }
+  function subsetFor(o, g, part) {
+    const e = rigEntry(o, g);
+    if (!e.out.has(part)) {
+      while (!scanStep(e, Infinity)) { /* a cut before the idle scan finished: finish it now */ }
+      const k = e.parts.indexOf(part); if (k < 0) throw new Error('limb kit: ' + part + ' is not a part of this rig');
+      const wk = e.w[k], ix = g.index.array, I = g.index.count, tri = g.attributes.position.count > 65535 ? new Uint32Array(I) : new Uint16Array(I);
+      let m = 0;
+      for (let i = 0; i < I; i += 3) { const a = ix[i], b = ix[i + 1], c = ix[i + 2]; if (wk[a] + wk[b] + wk[c] > 1.5) { tri[m++] = a; tri[m++] = b; tri[m++] = c; } }
+      e.out.set(part, m ? new THREE.BufferAttribute(tri.slice(0, m), 1) : null);
+      if (e.out.size === e.parts.length) e.w = null;   // every part worked out: the weights are not needed again
+    }
+    return e.out.get(part);
+  }
+  function buildStickSlot(o, key) {
+    const K = o.stick;
+    if (key === 'head' || key === 'wpn') {
+      const src = key === 'head' ? K.head : K.wpn, g = new THREE.Group(), c = src.clone(true); g.name = 'goreStick'; g.add(c);
+      return {key, rb: g, inner: c, chunk: null};
+    }
+    const seg = K.seg[key]; if (!seg) throw new Error('stick kit: no segment ' + key);
+    const rb = new THREE.Group(), m = new THREE.Mesh(seg.geometry, own(K.mat.clone())), cap = new THREE.Mesh(CAPGEO, CAPMAT);
+    rb.name = 'goreStick'; m.castShadow = true; rb.add(m); rb.add(cap);
+    return {key, rb, m, cap, chunk: null};
+  }
+  // the slot is still out: its last chunk still flying (or popping), or its cap still on a joint that is growing back. Take it back now.
+  function reclaim(slot, st) {
+    if (slot.chunk) { const i = chunks.indexOf(slot.chunk); if (i >= 0) chunks.splice(i, 1); release(slot.chunk); }
+    if (slot.stump && slot.stump.parent) {
+      const i = st ? st.growing.findIndex((r) => r.slot === slot) : -1;
+      if (i >= 0) { const r = st.growing[i]; r.root.scale.copy(r.orig); st.growing.splice(i, 1); }
+      slot.stump.parent.remove(slot.stump);
+    }
+  }
+  function release(ch) { scene.remove(ch.g); if (ch.slot && ch.slot.chunk === ch) ch.slot.chunk = null; }
+  // a hero left: its pieces pop as before, and its kit is freed once nothing of it is on screen
+  function retire(kit) {
+    if (kits.get(kit.id) === kit) kits.delete(kit.id);
+    for (const k in kit.slots) { const s = kit.slots[k]; popChunk(s.chunk); if (s.stump && s.stump.parent) s.stump.parent.remove(s.stump); }
+    retired.push(kit);
+  }
+  function freeRetired() {
+    for (let i = retired.length - 1; i >= 0; i--) {
+      const kit = retired[i]; if (Object.values(kit.slots).some((s) => s.chunk)) continue;
+      for (const k in kit.slots) kit.slots[k].rb.traverse((n) => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.dispose(); if (n.isMesh && n.material && n.material.userData.goreOwn) n.material.dispose(); });
+      retired.splice(i, 1);
+    }
+  }
+
   /* ---- severing a model part ---- */
-  const wp = new THREE.Vector3(), wd = new THREE.Vector3(), wq = new THREE.Quaternion();
+  const wp = new THREE.Vector3(), wd = new THREE.Vector3(), wq = new THREE.Quaternion(), wsv = new THREE.Vector3();
   // a limb came off: tell the view (screenblood.js bloodies the lens when it is your hero or right next to it)
-  function sever(o, h, st, part, f) { const ok = severPart(o, h, st, part, f); if (ok && ctx.onSever) ctx.onSever(h.id, o.x, (o.y || 0) + 1.2); return ok; }
+  // UC-SBF25 1a: below the default gore level the limb still comes off, without the screen blood
+  function sever(o, h, st, part, f) { const ok = severPart(o, h, st, part, f); if (ok) severs++; if (ok && ctx.onSever && limbLens(getGore())) ctx.onSever(h.id, o.x, (o.y || 0) + 1.2); return ok; }
   function severPart(o, h, st, part, f) {
     if (getGore() <= 0 || !o.ready) return false;
     if (o.stick) return severStick(o, h, st, part, f);
     const avail = partsFor(o).filter((p) => !st.lost[p] && (p !== 'head' || part === 'head' || h.down));
     if (!avail.length || Object.keys(st.lost).length >= 3) return false;
-    part = part || avail[Math.random() * avail.length | 0];
+    part = part || avail[Math.random() * avail.length | 0];   // UC-SBF25 3: going down takes what is left, as before
     if (!avail.includes(part)) return false;
     const P = PARTS[part], root = rootBone(o, part), ext = o.bones[P.ext];
+    const slot = slotFor(o, h, part); reclaim(slot, st);   // UC-SBF25 5: prebuilt; a joint still growing back finishes first
     o.model.updateWorldMatrix(true, true);
     root.getWorldPosition(wp);
     if (ext) ext.getWorldPosition(wd); else wd.copy(wp).addScaledVector(UP, .45);
     const dirW = wd.clone().sub(wp).normalize(), len = wd.distanceTo(wp);
     const parent = root.parent; parent.getWorldQuaternion(wq);
-    const rec = {root, parent, dirLocal: dirW.clone().applyQuaternion(wq.clone().invert()), orig: root.scale.clone(), grow: -1, sm: {t: 0, acc: 0, pooled: false}, cap: null, chunk: null, part};
-    // the red stump cap on the joint, in the parent bone's space
-    const ws = parent.getWorldScale(new THREE.Vector3()).x || 1, cr = part === 'head' ? .13 : .1;
-    rec.cap = new THREE.Mesh(CAPGEO, CAPMAT);
+    const rec = {root, parent, dirLocal: dirW.clone().applyQuaternion(wq.clone().invert()), orig: root.scale.clone(), grow: -1, sm: {t: 0, acc: 0, pooled: false}, cap: slot.stump, chunk: null, part, slot};
+    // the red stump cap on the joint, in the parent bone's space (pooled with the slot)
+    const ws = parent.getWorldScale(wsv).x || 1, cr = part === 'head' ? .13 : .1;
     rec.cap.position.copy(root.position); rec.cap.scale.setScalar(cr / ws); parent.add(rec.cap);
+    rec.chunk = throwLimb(o, h, rec, slot, st, wp.clone(), wd.clone(), len, P, f);   // the pose is copied before the joint collapses
     st.lost[part] = rec;
     root.scale.setScalar(1e-4);
-    rec.chunk = makeLimb(o, h, rec, wp.clone(), wd.clone(), len, P, f);
     stumps.push({kind: 'hero', o, rec, sm: rec.sm});
     spray(wp.x, wp.y, wp.z, dirW.x, dirW.y + .3, dirW.z, 46, 9, {size: 1.5});
     return true;
   }
-  function makeLimb(o, h, rec, a, b, len, P, f) {
-    const root = rec.root, center = part2center(rec.part, a, b);
-    const clone = SkeletonUtils.clone(o.model), rb = new THREE.Group();
-    rb.position.copy(center); scene.add(rb); rb.add(clone);
+  // UC-SBF25 5: the cut itself. No clone, no skin scan, no new material: copy the pose onto the prebuilt copy, place it, show it, throw it.
+  function throwLimb(o, h, rec, slot, st, a, b, len, P, f) {
+    const center = part2center(rec.part, a, b), {rb, clone, hb, cb} = slot;
+    // the pose at the moment of the cut; a joint cut earlier takes its own rest scale back on the copy, never ~0 (no degenerate skin matrix)
+    const cutOrig = new Map(); for (const k in st.lost) { const r = st.lost[k]; if (r.root) cutOrig.set(r.root, r.orig); }
+    for (let i = 0; i < hb.length; i++) { const s = hb[i], d = cb[i]; d.position.copy(s.position); d.quaternion.copy(s.quaternion); d.scale.copy(cutOrig.get(s) || s.scale); }
+    slot.rootC.scale.copy(rec.orig);
+    rb.position.copy(center); rb.quaternion.identity(); rb.scale.setScalar(1);
     o.model.matrixWorld.decompose(_a, _q, _s);
     clone.position.copy(_a).sub(center); clone.quaternion.copy(_q); clone.scale.copy(_s);
-    rb.updateMatrixWorld(true);
-    const rootC = clone.getObjectByName(root.name);
-    if (!rootC) { scene.remove(rb); throw new Error('severed limb: the clone has no bone ' + root.name); }
-    rootC.scale.copy(rec.orig);   // the hero's own bone was collapsed just before this clone was taken
-    rb.attach(rootC);
-    // keep only the triangles skinned (mostly) to the chain: a subset index over the same attributes. (Collapsing every other bone
-    // to ~0 scale instead left degenerate skin matrices; with several limbs out they made NaN pixels and the bloom pass blacked out the frame.)
-    const chain = new Set(); rootC.traverse((n) => { if (n.isBone) chain.add(n); });
-    clone.traverse((n) => {
-      if (!n.isSkinnedMesh) return;
-      const g = n.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ind = g.index;
-      if (!si || !sw || !ind) throw new Error('severed limb: the model mesh has no skin attributes / index');
-      const mine = new Set(); n.skeleton.bones.forEach((b, i) => { if (chain.has(b)) mine.add(i); });
-      const w = new Float32Array(si.count);
-      for (let v = 0; v < si.count; v++) { let t = 0; for (let k = 0; k < 4; k++) if (mine.has(si.getComponent(v, k))) t += sw.getComponent(v, k); w[v] = t; }
-      const keep = []; for (let i = 0; i < ind.count; i += 3) { const a = ind.getX(i), b = ind.getX(i + 1), c = ind.getX(i + 2); if ((w[a] + w[b] + w[c]) / 3 > .5) keep.push(a, b, c); }
-      if (!keep.length) { n.visible = false; return; }
-      const ng = new THREE.BufferGeometry(); for (const name in g.attributes) ng.setAttribute(name, g.attributes[name]);
-      ng.setIndex(keep); ng.userData.goreOwn = 1; n.geometry = ng;
-    });
-    clone.traverse((n) => { if (n.isMesh && !n.isSkinnedMesh) n.visible = false; });
-    const hgt = meshHeight(clone), w = h.maxHp ? clamp(1 - h.hp / h.maxHp, 0, 1) : 0;
-    for (const root2 of [clone, rootC]) root2.traverse((n) => { if (n.isMesh) { n.material = own(n.material.clone()); patchWound(n.material, hgt).w.value = Math.min(1, w + .25); n.material.emissive && n.material.emissive.setRGB(0, 0, 0); n.material.transparent = false; n.material.opacity = 1; } });
-    const cap = new THREE.Mesh(CAPGEO, CAPMAT), ws = rootC.getWorldScale(new THREE.Vector3()).x || 1;
-    cap.scale.setScalar((P.rad * 1.5) / ws); rootC.add(cap);
+    slot.cap.scale.setScalar((P.rad * 1.5) / (rec.root.getWorldScale(wsv).x || 1));
+    const w = h.maxHp ? clamp(1 - h.hp / h.maxHp, 0, 1) : 0; for (const u of slot.wound) u.w.value = Math.min(1, w + .25);
+    scene.add(rb);
     // the flying limb: thrown away from the hero, spinning
     const axis = a.clone().sub(center).normalize(), half = Math.max(.12, len / 2), dirx = (f || Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1));
     const ch = new Chunk(rb, axis, half, P.rad, new THREE.Vector3(dirx * R(2, 6) + (o.vx || 0) * .3, R(4, 6.5), R(-1.5, 1.5)), new THREE.Vector3(R(-9, 9), R(-9, 9), R(-9, 9)));
-    ch.bleed = {t: 0, acc: 0, pooled: false}; ch.owner = h.id; ch.part = rec.part;
+    ch.bleed = {t: 0, acc: 0, pooled: false}; ch.owner = h.id; ch.part = rec.part; ch.slot = slot; slot.chunk = ch;
     chunks.push(ch);
     trimChunks(maxChunks);
     return ch;
@@ -431,13 +573,22 @@ export function createGore(ctx) {
     spray(ch.g.position.x, ch.g.position.y + .1, ch.g.position.z, 0, 1, 0, 14, 5, {size: .8});
   }
 
-  /* ---- stickmen: their own drawn pieces, ink and blood ---- */
-  function pieceFromSeg(seg, mat, capAtStart, ink) {
-    const rb = new THREE.Group(), m = new THREE.Mesh(seg.geometry, mat), r = seg.scale.x, L = seg.scale.y;
-    rb.position.copy(seg.position); rb.quaternion.copy(seg.quaternion); m.scale.set(r, L, r); m.castShadow = true; rb.add(m);
-    const cap = new THREE.Mesh(CAPGEO, CAPMAT); cap.scale.setScalar(r * 1.3); cap.position.y = capAtStart ? -L / 2 : L / 2; rb.add(cap);
-    scene.add(rb);
-    return {rb, axis: new THREE.Vector3(0, capAtStart ? -1 : 1, 0), half: L / 2, rad: Math.max(.05, r)};
+  /* ---- stickmen: their own drawn pieces (pooled, UC-SBF25 5), ink and blood ---- */
+  function usePiece(o, h, st, key) {
+    const K = o.stick, slot = slotFor(o, h, key); reclaim(slot, st);
+    let ch;
+    if (slot.inner) {   // the head or the weapon, as drawn now
+      const src = key === 'head' ? K.head : K.wpn, g = slot.rb;
+      g.position.copy(src.position); g.quaternion.copy(src.quaternion); g.scale.setScalar(1); slot.inner.position.set(0, 0, 0); slot.inner.quaternion.identity(); slot.inner.visible = true;
+      ch = key === 'head' ? new Chunk(g, UP.clone().negate(), 0, .26, new THREE.Vector3(), new THREE.Vector3()) : new Chunk(g, UP, .5, .08, new THREE.Vector3(), new THREE.Vector3());
+    } else {            // a segment: the drawn cylinder with a red cap at its start
+      const seg = K.seg[key], r = seg.scale.x, L = seg.scale.y, rb = slot.rb;
+      rb.position.copy(seg.position); rb.quaternion.copy(seg.quaternion); rb.scale.setScalar(1);
+      slot.m.scale.set(r, L, r); slot.cap.scale.setScalar(r * 1.3); slot.cap.position.y = -L / 2;
+      ch = new Chunk(rb, new THREE.Vector3(0, -1, 0), L / 2, Math.max(.05, r), new THREE.Vector3(), new THREE.Vector3());
+    }
+    scene.add(slot.rb); ch.slot = slot; slot.chunk = ch;
+    return ch;
   }
   function throwChunk(c, h, o, power = 1) {
     const f = Math.sign(h.vx) || h.face || 1;
@@ -451,14 +602,13 @@ export function createGore(ctx) {
     const P = STICK_PARTS[part], rec = {part, sm: {t: 0, acc: 0, pooled: false}, chunks: []}, ink = INK;
     let at = null;
     if (P.head) {
-      const g = new THREE.Group(), hc = K.head.clone(true); hc.position.set(0, 0, 0); hc.quaternion.identity(); g.position.copy(K.head.position); g.quaternion.copy(K.head.quaternion); g.add(hc); scene.add(g);
       at = K.head.position.clone();
-      const ch = new Chunk(g, UP.clone().negate(), 0, .26, new THREE.Vector3(), new THREE.Vector3()); throwChunk(ch, h, o); ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
+      const ch = usePiece(o, h, st, 'head'); throwChunk(ch, h, o); ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
     } else {
       P.segs.forEach((n, i) => {
-        const seg = K.seg[n], pc = pieceFromSeg(seg, own(K.mat.clone()), true, ink);
+        const seg = K.seg[n];
         if (i === 0) at = seg.position.clone().addScaledVector(_a.copy(UP).applyQuaternion(seg.quaternion), -seg.scale.y / 2);
-        const ch = new Chunk(pc.rb, pc.axis, pc.half, pc.rad, new THREE.Vector3(), new THREE.Vector3()); throwChunk(ch, h, o); if (i === 0) ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
+        const ch = usePiece(o, h, st, n); throwChunk(ch, h, o); if (i === 0) ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
       });
     }
     st.lost[part] = rec;
@@ -468,14 +618,15 @@ export function createGore(ctx) {
   }
   function stickBurst(o, h, st) {
     const K = o.stick, ink = INK, rec = {part: 'all', sm: {t: 0, acc: 0, pooled: false}, chunks: []};
-    for (const n of ['to', 'ua1', 'fa1', 'ua2', 'fa2', 'th1', 'sh1', 'th2', 'sh2']) {
-      const pc = pieceFromSeg(K.seg[n], own(K.mat.clone()), true, ink), ch = new Chunk(pc.rb, pc.axis, pc.half, pc.rad, new THREE.Vector3(), new THREE.Vector3());
+    // UC-SBF25 3: what is left comes apart; a piece already cut off by a threshold is lying on the walkway, not thrown twice
+    const gone = new Set(); for (const p in st.lost) for (const s of (STICK_PARTS[p] ? STICK_PARTS[p].segs : [])) gone.add(s);
+    for (const n of STICK_SEGS) {
+      if (gone.has(n)) continue;
+      const ch = usePiece(o, h, st, n);
       throwChunk(ch, h, o, 1.4); if (n === 'to' || n === 'sh1') ch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(ch);
     }
-    const g = new THREE.Group(), hc = K.head.clone(true); hc.position.set(0, 0, 0); hc.quaternion.identity(); g.position.copy(K.head.position); g.quaternion.copy(K.head.quaternion); g.add(hc); scene.add(g);
-    const hch = new Chunk(g, UP.clone().negate(), 0, .26, new THREE.Vector3(), new THREE.Vector3()); throwChunk(hch, h, o, 1.5); hch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(hch);
-    if (K.wpn) { const w = K.wpn.clone(true), wg = new THREE.Group(); wg.position.copy(K.wpn.position); wg.quaternion.copy(K.wpn.quaternion); w.position.set(0, 0, 0); w.quaternion.identity(); wg.add(w); scene.add(wg);
-      const wc = new Chunk(wg, UP, .5, .08, new THREE.Vector3(), new THREE.Vector3()); throwChunk(wc, h, o, 1.2); rec.chunks.push(wc); }
+    const hch = usePiece(o, h, st, 'head'); throwChunk(hch, h, o, 1.5); hch.bleed = {t: 0, acc: 0, pooled: false}; rec.chunks.push(hch);
+    if (K.wpn) { const wc = usePiece(o, h, st, 'wpn'); throwChunk(wc, h, o, 1.2); rec.chunks.push(wc); }
     st.lost.all = rec; st.burst = true; K.g.visible = false;
     const c = K.head.position;
     spray(c.x, c.y - .6, c.z, 0, 1, 0, 90, 10, {ink, streaks: .45, size: 1.5});
@@ -516,24 +667,36 @@ export function createGore(ctx) {
       if (!o.goreOn) { o.goreOn = true; o.goreU = []; const hgt = o.stick ? 3 : meshHeight(o.model); for (const m of (o.stick ? [o.stick.mat] : o.mats)) o.goreU.push(patchWound(m, hgt)); }
       const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? 1 : clamp((1 - f) / .85, 0, 1) * lerp3(getGore(), 0, .7, 1);   // the shader maps w = 1 to ~45 % of the body, darker-red streaks over the model's own colours
       for (const u of o.goreU) u.w.value = w;
+      if (!st.limb) st.limb = {stage: 0};
+      kitFor(o, h);   // UC-SBF25 5: the parts this hero can lose get built in idle slices from its first frame
       if (newFight && (Object.keys(st.lost).length)) regrow(o, st, 'fight');
+      if (newFight) limbReset(st.limb, f);   // UC-SBF25 4: a new fight regrows everything
       if (h.down && !st.down) {                                   // going down: the body comes apart
         if (o.stick) { if (!st.burst && getGore() > 0) stickBurst(o, h, st); }
         else { sever(o, h, st, null); if (Math.random() < lerp3(getGore(), 0, 0, .55)) sever(o, h, st, null); }
       }
-      if (!h.down && st.down) regrow(o, st, 'revive');
+      if (!h.down && st.down) { regrow(o, st, 'revive'); limbReset(st.limb, f); }   // UC-SBF25 4: a revive regrows everything
       st.down = h.down;
+      // UC-SBF25 1, 2: a limb for each threshold the hp crossed (1b stickmen and 1c team versus alike: every hero in the snapshot; 1d a
+      // guest decides from the same snapshot hp). Healing does not give it back (4); gore 0 never gets here (1a: resetAll above).
+      const cuts = limbCuts(st.limb, f, getGore(), h.down);
+      if (cuts) {
+        const dir = Math.sign(h.vx) || h.face || 1; let done = 0;
+        for (const p of limbPlan(o.stick ? Object.keys(STICK_PARTS) : partsFor(o), h.id)) { if (done >= cuts) break; if (!st.lost[p] && sever(o, h, st, p, dir)) done++; }
+      }
       // collapsed bones stay collapsed after the animation mixer wrote its pose; regrowing bones pop
       for (const part in st.lost) { const rec = st.lost[part]; if (rec.root) rec.root.scale.setScalar(1e-4); if (o.stick && part !== 'all') hideStick(o, part); }
       for (let i = st.growing.length - 1; i >= 0; i--) {
         const rec = st.growing[i]; rec.grow += dt; const u = Math.min(1, rec.grow / .5), s = elastic(u);
         rec.root.scale.copy(rec.orig).multiplyScalar(Math.max(.0001, s)); rec.cap.scale.multiplyScalar(1 - Math.min(1, dt * 14));
-        if (u >= 1) { rec.root.scale.copy(rec.orig); rec.cap.parent.remove(rec.cap); rec.cap.geometry !== undefined && 0; st.growing.splice(i, 1); }
+        // UC-SBF25 5: the cap is pooled; when its kit took it back (the hero's body changed) it is no longer on this joint and is not ours to remove
+        if (u >= 1) { rec.root.scale.copy(rec.orig); if (rec.cap.parent === rec.parent) rec.parent.remove(rec.cap); st.growing.splice(i, 1); }
       }
       if (st.popAll !== undefined) { st.popAll += dt; const u = Math.min(1, st.popAll / .5); o.stick.g.scale.setScalar(Math.max(.01, elastic(u))); if (u >= 1) { o.stick.g.scale.setScalar(1); delete st.popAll; } }
       if (st.popStick !== undefined) delete st.popStick;
     }
     for (const id of [...hstate.keys()]) if (!seen.has(id) || !heroes.get(id)) { const st = hstate.get(id); for (const p in st.lost) { const r = st.lost[p]; (r.chunks || []).forEach(popChunk); if (r.chunk) popChunk(r.chunk); } hstate.delete(id); }
+    for (const [id, kit] of kits) if (!seen.has(id) || heroes.get(id) !== kit.o) retire(kit);   // UC-SBF25 5: a hero left, its kit goes
     // stumps
     for (let i = stumps.length - 1; i >= 0; i--) {
       const sm = stumps[i];
@@ -553,8 +716,9 @@ export function createGore(ctx) {
       ch.step(dt);
       if (ch.bleed && ch.pop < 0) { ch.bleed.t += dt; ch.stump(wp, wd); if (!emitStump(ch.bleed, wp, wd, dt)) ch.bleed = null; }
     }
-    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { const c = chunks[i]; scene.remove(c.g); c.g.traverse((n) => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.dispose();   // its bone texture
-      if (!n.isMesh) return; if (n.material && n.material.userData.goreOwn) n.material.dispose(); if (n.geometry && n.geometry.userData.goreOwn) n.geometry.dispose(); }); chunks.splice(i, 1); }
+    // UC-SBF25 5: a piece that has popped goes back to its hero's kit (nothing is freed or rebuilt mid-fight)
+    for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].pop > .3) { release(chunks[i]); chunks.splice(i, 1); }
+    freeRetired();
     // the boss: wound decals every ~8 % of its health, a wound mask, a fountain when it dies
     const b = Sn.b;
     if (b && b.max) {
@@ -581,17 +745,18 @@ export function createGore(ctx) {
   // the setting went to Off: everything cosmetic is undone at once
   function resetAll() {
     if (!(stumps.length || chunks.length || drops.n || hstate.size || deckSplats.items.length || bossSplats.items.length || bossWounds.items.length)) return;
-    for (const [id, st] of hstate) { const o = heroes.get(id); if (!o) continue; for (const p in st.lost) { const r = st.lost[p]; if (r.root) { r.root.scale.copy(r.orig); r.cap.parent && r.cap.parent.remove(r.cap); } } if (o.stick) { showStickAll(o); o.stick.g.visible = true; o.stick.g.scale.setScalar(1); } if (o.goreU) for (const u of o.goreU) u.w.value = 0; }
-    hstate.clear(); stumps.length = 0; for (const c of chunks) scene.remove(c.g); chunks.length = 0; drops.n = 0; drops.mesh.count = 0;
+    for (const [id, st] of hstate) { const o = heroes.get(id); if (!o) continue; for (const r of [...Object.values(st.lost), ...st.growing]) { if (r.root) { r.root.scale.copy(r.orig); if (r.cap.parent === r.parent) r.parent.remove(r.cap); } } if (o.stick) { showStickAll(o); o.stick.g.visible = true; o.stick.g.scale.setScalar(1); } if (o.goreU) for (const u of o.goreU) u.w.value = 0; }
+    hstate.clear(); stumps.length = 0; for (const c of chunks) release(c); chunks.length = 0; drops.n = 0; drops.mesh.count = 0;
     deckSplats.clear(); bossSplats.clear(); bossWounds.clear(); deckSplats.update(0); bossSplats.update(0); bossWounds.update(0);
     for (const m of boss.mats) if (WOUND.has(m)) WOUND.get(m).w.value = 0;
   }
 
   // evidence and tests drive these (the browser harness in polish/tools/shot_gore.py); the game itself never calls them
   const debug = {
-    get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs}; },
+    get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs, kits: kits.size, built: builtN, syncBuilds, severs, queued: buildQ.length, buildMax: +buildMax.toFixed(2), buildSum: +buildSum.toFixed(2), sliceMax: +sliceMax.toFixed(2)}; },
     sever(id, part) { const h = S.h.find((x) => x.id === id), o = heroes.get(id), st = hstate.get(id); if (!h || !o || !st) throw new Error('no hero ' + id); return sever(o, h, st, part, 1); },
     lost(id) { const st = hstate.get(id); return st ? Object.keys(st.lost) : null; },
+    kit(id) { return kits.get(id) || null; }, stage(id) { const st = hstate.get(id); return st && st.limb ? st.limb.stage : null; },
     parts(id) { const o = heroes.get(id); if (!o || !o.ready) return []; return o.stick ? Object.keys(STICK_PARTS) : partsFor(o); },
     regrow(id) { const o = heroes.get(id), st = hstate.get(id); regrow(o, st, 'debug'); },
     burst(id) { const o = heroes.get(id), st = hstate.get(id), h = S.h.find((x) => x.id === id); if (o.stick) stickBurst(o, h, st); else throw new Error('not a stickman'); },
