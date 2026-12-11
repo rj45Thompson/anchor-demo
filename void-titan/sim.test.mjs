@@ -137,4 +137,6 @@ console.log(res.join('\n'));
 // the lobby hub's server rules (server/lobby.js: shards, parties, matchmaking) and the Lobby Durable Object's message path
 {const m=await import('./server/lobby.test.mjs');fails+=m.fails}
 {const m=await import('./lobby.test.mjs');fails+=m.fails}
+// save.js: migrate from each old key, wallet, newer-wins between tabs, export/import, bad codes, blocked storage
+{const m=await import('./save.test.mjs');fails+=m.fails}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)

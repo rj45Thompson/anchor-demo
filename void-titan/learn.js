@@ -2,8 +2,9 @@
 // Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
 import {ROSTER, attackData, RANGED} from './sim.js';
+import {save} from './save.js';
 
-export const LEARN_KEY = 'brp-learn';   // localStorage: {tut:1} once the tutorial was shown, {mob:1} once the shield hint was shown
+export const LEARN_KEY = 'brp-learn';   // the OLD localStorage key (save.js migrates it into save.learn): {tut:1} once the tutorial was shown, {mob:1} once the shield hint was shown
 const F = (s) => Math.round(s * 60);   // the sim runs at 60 steps a second: seconds -> frames
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -79,8 +80,8 @@ export const MOB_HINT = 'Break the guard with light hits';
 
 // ---------------------------------------------------------------- the glue: DOM, storage, the training room
 export function createLearn({app, slots, view, $, coarse}) {
-  const store = () => { try { return readLearn(localStorage.getItem(LEARN_KEY)); } catch (e) { console.error('learn: stored value unreadable', e); return {}; } };
-  const mark = (k) => { try { localStorage.setItem(LEARN_KEY, JSON.stringify({...store(), [k]: 1})); } catch (e) { console.error('learn: could not save', e); } };
+  const store = () => save.data.learn;   // the tutorial flags live in the save (save.js); a failed write is shown by its error banner
+  const mark = (k) => { save.data.learn = {...save.data.learn, [k]: 1}; save.save('tutorial'); };
   const mk = (tag, id, html) => { const e = document.createElement(tag); e.id = id; e.hidden = true; e.innerHTML = html || ''; document.body.appendChild(e); return e; };
   const tutor = mk('div', 'tutor', '<small id="tuN"></small><b id="tuH"></b><span id="tuS"></span><button id="tuSkip" type="button">SKIP</button>');
   const mobEl = mk('div', 'mobhint', MOB_HINT);

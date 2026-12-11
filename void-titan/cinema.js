@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import {BOSSES,bossDef,REST} from './sim.js';
 import {sfx} from './sfx.js';
+import {save} from './save.js';
 
 const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
 // the title flight (UC-SBF16 step 1), a short story told in five beats with story.json titleIntro as its captions, then the logo (under the 20 s limit):
@@ -24,7 +25,7 @@ const CREW=[0,1,2,4],CREW_X=[-4.5,-1.5,1.5,4.5],CREW_Z=.4;           // Storm, B
 const CAP_AT=.9,CAP_LEN=2.0,CARD_AT=.95,CARD_LEN=3.2;  // a boss intro: the name card, then each of three lines about 2 s
 // the card waits for the projector disc (projector.js) to finish its 1.0 s descent through the top of the frame, and leaves before it rises at 3.3 s
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
-const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){console.error('cinema: could not use localStorage',e)}};
+const store=(k,v)=>{const f=save.data.story.flags;if(v===undefined)return k in f?f[k]:null;f[k]=String(v);save.save('seen '+k)};   // the "seen" marks live in the save (save.js)
 
 export function createCinema(c){
  const {camera,CAM,reduce,coarse,headW,atm,loadBoss}=c;

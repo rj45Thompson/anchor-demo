@@ -7,6 +7,7 @@
 //   keys: WASD / arrows walk (or click the floor), E wave, F invite the nearest player, Y join an invite, Q search for a match, Esc leave
 import {ROSTER, MAX_HEROES} from './sim.js';
 import {HUB_R, SHARD_CAP} from './server/lobby.js';
+import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {EXAMPLES} from './mod_examples.js';
 
 // lobby-life: the pillar's board of today's fastest kills is kept on this device (no server list exists), and the mod by the gate is the day's pick
@@ -89,7 +90,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
     // lobby-life: a pillar with today's fastest kills, and two CPU heroes sparring at the edge
     const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(-9.2, 1.8, -5.2); root.add(pil);
-    board = signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = 0.54; root.add(board.mesh); board.refresh = () => { const r = fastestToday(localStorage); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    board = signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = 0.54; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     for (const [c, side] of [[0, -1], [Math.min(1, ROSTER.length - 1), 1]]) {
       const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side}; spar.push(o);
       V.showcaseHero(c).then((hh) => { o.hero = hh; h.add(hh.group); }).catch((e) => console.error('lobby sparrer', e));
@@ -139,8 +140,8 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   }
   async function enter(c, name) {
     build(); if (board) board.refresh(); ch = c; myId = null; avs.forEach((_, id) => drop(id)); parties = []; invite = null;
-    const nm = name || $('#lName').value || localStorage.getItem('sbf_name') || ('Hunter' + Math.floor(100 + Math.random() * 900));
-    $('#lName').value = nm; try { localStorage.setItem('sbf_name', nm); } catch (_) {}
+    const nm = name || $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
+    $('#lName').value = nm; save.data.name = nm.slice(0, 14); save.save('name');
     link = await net.enterLobby({name: nm, ch: c}, {onMsg, onBye: (why) => { link = null; leave(); onExit(why); }}, status);
     myId = link.id; $('#lShard').textContent = 'LOBBY ' + link.shard.slice(1); open = true; attach(); ui(); note(document.body.classList.contains('desk') ? 'Walk with WASD or click the floor. Walk up to someone and press F to invite them.' : 'Drag the stick or tap the floor to walk. Walk up to someone and tap INVITE.');   // lobby-buttons-phone: touch screens get touch words
     return link;
@@ -184,7 +185,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
   $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lHero').onclick = act.hero; $('#lExit').onclick = act.exit;
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
-  $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; try { localStorage.setItem('sbf_name', v); } catch (_) {} send({t: 'name', name: v}); $('#lName').blur(); };
+  $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };
   const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};
   function key(e, down) {
     if (!open || $('#lobby').hidden || e.target.tagName === 'INPUT') return false;

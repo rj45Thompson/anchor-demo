@@ -1,8 +1,8 @@
 // UC-SBF17 / UC-SBF18: the satire's blood. Over-the-top cartoon blood and destructible heroes, all in the view (no sim rule changes,
 // nothing here travels over the network; a guest draws the same blood from the same fx events).
 //
-//   Blood setting   Off / Normal / Extra, default EXTRA. Stored by menus.js under localStorage 'sbf_settings' {blood}; this file reads that
-//                   same key at start and listens for the 'sbf-settings' event it dispatches. setBlood() writes the same record.
+//   Blood setting   Off / Normal / Extra, default EXTRA. Kept in the save (save.js, settings.blood); this file reads it
+//                   at start and listens for the 'sbf-settings' event it dispatches. setBlood() writes the same record.
 //   Spray           every hero hit on the boss and every boss hit on a hero (read from the fx events 'tx': a number in the hit's colour)
 //                   throws droplets and streaks scaled by the damage; big hits, crits and supers burst. One instanced mesh, capped.
 //   Splats          droplets that land on the walkway leave a splat (instanced decal quads, 20 s, capped); hits on the boss leave a decal
@@ -17,25 +17,19 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
-const SET_KEY = 'sbf_settings';              // menus.js owns this record
+import {save} from './save.js';   // the blood setting is one field of the save's settings record (save.js owns storage)
 export const BLOOD_MODES = ['off', 'normal', 'extra'];
 export const BLOOD_DEFAULT = 'extra';
 let mode = BLOOD_DEFAULT;
 export const getBlood = () => mode;
-function readStored() {
-  try { const j = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); return j && BLOOD_MODES.includes(j.blood) ? j.blood : BLOOD_DEFAULT; }
-  catch (e) { console.error('gore: settings record unreadable, using the default', e); return BLOOD_DEFAULT; }
-}
-mode = readStored();
+mode = BLOOD_MODES.includes(save.data.settings.blood) ? save.data.settings.blood : BLOOD_DEFAULT;
 // the settings screen calls this (or dispatches 'sbf-settings'); both land in the same place
 export function setBlood(m) {
   if (!BLOOD_MODES.includes(m)) throw new Error('unknown blood setting ' + m);
-  let rec = {};
-  try { rec = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { console.error('gore: settings record unreadable, rewriting it', e); }
-  rec.blood = m;
-  try { localStorage.setItem(SET_KEY, JSON.stringify(rec)); } catch (e) { console.error('gore: could not save the blood setting', e); }
+  save.data.settings.blood = m;
+  save.save('settings');
   mode = m;
-  dispatchEvent(new CustomEvent('sbf-settings', {detail: rec}));
+  dispatchEvent(new CustomEvent('sbf-settings', {detail: {...save.data.settings}}));
 }
 addEventListener('sbf-settings', (e) => { const b = e.detail && e.detail.blood; if (BLOOD_MODES.includes(b)) mode = b; });
 

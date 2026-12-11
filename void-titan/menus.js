@@ -16,9 +16,9 @@ import {moveListHtml} from './learn.js';
 import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
 import {music, STAGES} from './music.js';
 import {createSoundTest} from './soundtest.js';
+import {save} from './save.js';   // settings are one field of the save
 
 const $ = (s) => document.querySelector(s);
-const SET_KEY = 'sbf_settings';
 const DEF = {blood: 'extra', sound: true};
 
 export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
@@ -26,20 +26,14 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   let story = null;
   fetch('story.json').then((r) => r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error('story.json: HTTP ' + r.status)))
     .then((j) => { story = j; buildSettings(); }).catch((e) => console.error('story.json', e));
-  function loadSettings() {
-    let raw = null;
-    try { raw = localStorage.getItem(SET_KEY); } catch (e) { console.error('settings: storage unreadable', e); }
-    if (raw === null) return {...DEF};
-    try { return {...DEF, ...JSON.parse(raw)}; } catch (e) { console.error('settings: stored value is not JSON, using the defaults', e); return {...DEF}; }
-  }
-  app.settings = loadSettings();
-  function applySettings() {
+  app.settings = {...DEF, ...save.data.settings};   // the save was read (and any broken one reported) by save.js
+  function applySettings(persist = true) {
     view.audio.muted = !app.settings.sound;
-    try { localStorage.setItem(SET_KEY, JSON.stringify(app.settings)); } catch (e) { console.error('settings: could not save', e); }
+    if (persist) { Object.assign(save.data.settings, app.settings); save.save('settings'); }
     // the blood effect reads app.settings.blood each time it spawns; this event lets it react at once
     dispatchEvent(new CustomEvent('sbf-settings', {detail: app.settings}));
   }
-  applySettings();
+  applySettings(false);   // boot: apply, do not write
   const BLOOD = ['off', 'normal', 'extra'], BLOOD_LABEL = {off: 'Off', normal: 'Normal', extra: 'Extra'};
   function buildSettings() {
     const lab = (k) => (story && story.ui && story.ui.blood && story.ui.blood[k]) || BLOOD_LABEL[k];
