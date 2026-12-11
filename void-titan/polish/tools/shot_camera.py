@@ -82,6 +82,70 @@ def jitter(series, dts):
     secs = sum(d for _, d in s) or 1
     return jolt, rev / secs, stalls
 
+WORST = """()=>{const cam=__sbf.view.showcase.camera,THREE=__sbf.view.showcase.THREE,v=new THREE.Vector3();let w=0;
+  for(const h of __sbf.app.S.heroes){if(h.down)continue;for(const y of [h.y||0,(h.y||0)+1.7]){v.set(h.x,y,0).project(cam);w=Math.max(w,Math.abs(v.x),Math.abs(v.y))}}return +w.toFixed(3)}"""
+ARM = """async([crit,mode])=>{const m=await import('./sim.js');const A=__sbf.app,S=A.S;__sbf.save.data.settings.camera=mode;A.paused=false;const b=S.boss;b.next=999;b.supT=999;b.state='idle';b.st=0;
+  S.projs=[];S.timers=[];S.zones=[];S.heroes.forEach((h,i)=>{h.cpu=false;h.act=null;h.inv=99;h.hp=h.maxHp;h.x=[-1.5,-6,4,8][i]??0;h.y=0;h.vx=0;h.face=1;h.mana=h.mm;h.cd=[0,0,0]});
+  for(let k=1;k<1e5;k++){const T={cs:S.cs,crs:k};if((m.critRoll(T,{id:1},{w:0})>1)===crit){S.crs=k;break}}return 'ok'}"""
+
+def beats(pg, tag, log, bad):
+    """UC-SBF28 2 and 3: press a heavy that the seeded stream makes a crit, shoot the beat; press a special, shoot its angle; then the same
+    crit with Camera: Fixed must show the number and no cut."""
+    # a page-side recorder takes every frame for 1.6 s from the trigger (a screenshot costs ~0.4 s, so the strip alone would miss a 0.25 s slow motion)
+    BREC = """([secs])=>{window.__brec=null;const c=__sbfCinema.state,out=[];let t0=null;const W=%s;
+      const f=now=>{if(t0===null)t0=now;const b=c.beat,a=c.angle;out.push({t:+((now-t0)/1000).toFixed(3),bt:b?+b.t.toFixed(3):null,beat:b?b.kind:null,angle:a?a.kind:null,slow:+c.slow.toFixed(2),roll:+c.roll.toFixed(3),worst:W(),
+        text:!!document.querySelector('.dmg.crit[style*=block]')});if(now-t0<secs*1000)requestAnimationFrame(f);else window.__brec=out};requestAnimationFrame(f)}""" % WORST
+    def strip_of(name, cond, n=4):
+        pg.wait_for_function(cond, timeout=8000, polling="raf"); pg.evaluate(BREC, [1.6])
+        files = []
+        pg.wait_for_timeout(330)   # let the recorder see the slow motion unstalled first (a screenshot holds the page ~0.4 s); the cut holds to 0.55 s
+        for k in range(n):
+            f = OUT / f"_{name}_{tag}_{k}.png"; pg.screenshot(path=str(f)); files.append(f)
+        pg.wait_for_function("window.__brec!==null", timeout=10000); rec = pg.evaluate("window.__brec")
+        dest = OUT / f"cam_{name}_{tag}.png"; strip(files, dest); print(dest)
+        return rec
+    pg.evaluate("()=>{__sbf.app.S.heroes.forEach(h=>{h.down=false})}")
+    for n in range(3 if not tag.endswith("t") else 1):   # the three cut angles take turns (cinema.js critBeat): all three on the desktop, one per phone size
+      if n: pg.wait_for_timeout(3300)   # past the 3 s gap between crit beats
+      pg.evaluate(ARM, [True, "dynamic"]); pg.wait_for_timeout(300)
+      pg.evaluate("()=>{__sbf.press(0,'hv',true);setTimeout(()=>__sbf.press(0,'hv',false),120)}")
+      rec = strip_of(f"crit_beat{n}", "!!__sbfCinema.state.beat")
+      slow = [r["bt"] for r in rec if r["slow"] <= .31 and r["bt"] is not None]; kinds = sorted({r["beat"] for r in rec if r["beat"]})
+      row = {"kind": kinds, "slow_s": round(max(slow), 3) if slow else 0, "beat_s": round(max([r["t"] for r in rec if r["beat"]] or [0]), 2),
+             "number_shown": any(r["text"] for r in rec), "worst_ndc": max(r["worst"] for r in rec), "frames": len(rec)}
+      log[f"crit_beat{n}_{tag}"] = row; print(f"  crit_beat {tag} {json.dumps(row)}")
+      if not (.15 <= row["slow_s"] <= .35): bad.append(f"crit {tag}: the slow motion lasted {row['slow_s']} s, not about 0.25")
+      if not row["number_shown"]: bad.append(f"crit {tag}: no CRITICAL! number")
+      if row["worst_ndc"] > 1.0: bad.append(f"crit {tag}: a hero left the screen during the beat ({row['worst_ndc']})")
+    pg.wait_for_timeout(2600)   # past the 3 s crit gap and the angle gap
+    pg.evaluate(ARM, [False, "dynamic"]); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{__sbf.press(0,'s0',true);setTimeout(()=>__sbf.press(0,'s0',false),120)}")
+    rec = strip_of("special_angle", "!!__sbfCinema.state.angle")
+    kind = next((r["angle"] for r in rec if r["angle"]), None)
+    row = {"kind": kind, "max_roll": max(abs(r["roll"]) for r in rec), "angle_s": round(max([r["t"] for r in rec if r["angle"]] or [0]), 2), "worst_ndc": max(r["worst"] for r in rec)}
+    log[f"special_angle_{tag}"] = row; print(f"  special_angle {tag} {json.dumps(row)}")
+    if row["worst_ndc"] > 1.0: bad.append(f"special angle {tag}: a hero left the screen ({row['worst_ndc']})")
+    # the same move again: the same angle (seeded per move)
+    pg.wait_for_timeout(2600); pg.evaluate(ARM, [False, "dynamic"]); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{__sbf.press(0,'s0',true);setTimeout(()=>__sbf.press(0,'s0',false),120)}")
+    k2 = pg.evaluate_handle("()=>new Promise(r=>{const f=()=>{const a=__sbfCinema.state.angle;if(a)r(a.kind);else requestAnimationFrame(f)};f()})").json_value()
+    if k2 != kind: bad.append(f"special angle {tag}: the same move got {kind} then {k2}")
+    # the super (slot 2): for Storm its seeded angle is the dutch tilt, so the roll shows (cinema.js specialAngle)
+    pg.wait_for_timeout(2600); pg.evaluate(ARM, [False, "dynamic"]); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{__sbf.press(0,'s2',true);setTimeout(()=>__sbf.press(0,'s2',false),120)}")
+    rec = strip_of("super_angle", "!!__sbfCinema.state.angle")
+    row = {"kind": next((r["angle"] for r in rec if r["angle"]), None), "max_roll": max(abs(r["roll"]) for r in rec), "worst_ndc": max(r["worst"] for r in rec)}
+    log[f"super_angle_{tag}"] = row; print(f"  super_angle {tag} {json.dumps(row)}")
+    if row["worst_ndc"] > 1.0: bad.append(f"super angle {tag}: a hero left the screen ({row['worst_ndc']})")
+    # Camera: Fixed: the number shows, no cut, no slow motion (UC-SBF28 4)
+    pg.wait_for_timeout(3200); pg.evaluate(ARM, [True, "fixed"]); pg.wait_for_timeout(300); n0 = pg.evaluate("()=>__sbfCinema.state.crits")
+    pg.evaluate("()=>{__sbf.press(0,'hv',true);setTimeout(()=>__sbf.press(0,'hv',false),120)}")
+    pg.wait_for_function(f"__sbfCinema.state.crits>{n0}", timeout=8000); pg.wait_for_timeout(60)
+    fx = pg.evaluate("()=>({beat:!!__sbfCinema.state.beat,slow:__sbfCinema.state.slow,text:!!document.querySelector('.dmg.crit[style*=block]')})")
+    log[f"crit_fixed_{tag}"] = fx; print(f"  crit_fixed {tag} {json.dumps(fx)}")
+    if fx["beat"] or fx["slow"] < .9 or not fx["text"]: bad.append(f"crit fixed {tag}: expected the number only, got {fx}")
+    pg.evaluate("()=>{__sbf.save.data.settings.camera='dynamic';__sbf.app.paused=true}")
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -134,6 +198,8 @@ def main():
                     pg.wait_for_function("__sbf.app.S.boss.state!=='intro'", timeout=20000); pg.wait_for_timeout(600)   # the boss intro (it raises the boss)
                     pg.evaluate("()=>{const A=__sbf.app,b=A.S.boss;b.state='idle';b.st=0;b.next=999;b.supT=999;b.tele=null;b.beam=null;b.nova=0;A.paused=true}")
                     for name, secs in scen: run(name, secs, [secs * k / 5 + .3 for k in range(5)])
+                # ---- UC-SBF28: a crit beat and a special's angle, through the real sim (it runs; the CPUs stand still so the roll is the hero's) ----
+                beats(pg, tag, log, bad)
                 # ---- the director's cost and the frame time: Dynamic against Fixed, on the four-hero fight ----
                 cost = pg.evaluate("""async()=>{const C=__sbfCinema,f0=C.frame,set=__sbf.save.data.settings;const res={};
                     for(const mode of ['fixed','dynamic','fixed','dynamic']){set.camera=mode;let ms=0,n=0;C.frame=function(){const a=performance.now();const r=f0.apply(this,arguments);ms+=performance.now()-a;n++;return r};

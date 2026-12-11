@@ -31,9 +31,11 @@ FRONT_MIN = 0.5
 AIM_MIN = 0.8
 MOVES = ["a", "m", "hv", "s0", "s1", "s2"]
 
+# S.noCrit (UC-SBF28): a crit in one of the two mirrored runs and not the other (the roll stream moves on) is 1.75x the hit and a
+# camera beat, so the two runs stop mirroring (Star hv spray 0.77, measured). This gate measures facing, so crits are off here.
 SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
  const A=__sbf.app,F=__sbfFx,V=__sbf.view,raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
- A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await V.loadBoss('champion');if(!m.pickBoss(A.S,'champion'))return 'pick failed';
+ A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await V.loadBoss('champion');if(!m.pickBoss(A.S,'champion'))return 'pick failed';A.S.noCrit=1;
  const t0=performance.now();while(A.S.boss.state==='intro'&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,50));
  A.S.boss.next=99;await new Promise(r=>setTimeout(r,1800));
  const S=A.S,h=S.heroes[0],scene=V.showcase.scene;A.paused=true;F.timeScale=0;
