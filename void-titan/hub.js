@@ -5,7 +5,8 @@
 //
 // This file owns: the title press (UC-HUB 1), entering and leaving the hub, the reach and the prompt (3), the labels (2), the station
 // sheets and the pause sheet (5), the gamepad (3b), the online state (1a) and the Pit's hook for the bets branch.
-import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout} from './hubstations.js';
+import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout, netMode} from './hubstations.js';
+export {netMode};
 import {createHub3d} from './hub3d.js';
 import {ROSTER} from './sim.js';
 import {save} from './save.js';
@@ -13,14 +14,6 @@ import {save} from './save.js';
 // the cards that open over the hub with the hub still drawn behind them (lobby.js screen())
 // (not #shop: shop3d.js draws its own scene, and the hub's two lights would make the light count differ, which recompiles every material)
 export const OVER = new Set(['#hubsheet', '#hubpause', '#profile', '#credits', '#mods', '#settings']);
-// UC-HUB 1a-test: under automation the hub never dials the production lobby. It tries only for a real player, or when the page names a
-// localhost server (?server=ws://127.0.0.1:port, the only kind net.js accepts). ?offline keeps anyone offline.
-export function netMode(search, webdriver) {
-  const q = new URLSearchParams(search);
-  if (q.has('offline')) return 'off';
-  const srv = q.get('server'), local = !!srv && /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(srv);
-  return webdriver && !local ? 'off' : 'try';
-}
 // UC-HUB 1: the hero a player walks in with: the last hub hero, else the last picked hero, else the first unlocked one
 export function hubHero(picks, usable) {
   for (const c of [picks.lobbyHero, picks.hero]) if (Number.isInteger(c) && c >= 0 && c < ROSTER.length && usable(c)) return c;

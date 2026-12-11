@@ -357,7 +357,8 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #hubsheet button:disabled{opacity:.42;cursor:not-allowed}
 #hubsheet .hsg[hidden]{display:none}
 @media (max-width:560px),(max-height:470px){.hlabel{font-size:11px;padding:2px 7px;letter-spacing:.06em}#hubAct{font-size:14px;min-height:44px}}
-@media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lName{width:7.5em}}
+@media (max-width:1100px){.card.lobby .ltop{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}   /* align-sweep-2 920x1000: the wider hub bar (chip, MENU) met the party card */
+@media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css">
 </head>

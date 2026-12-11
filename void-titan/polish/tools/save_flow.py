@@ -5,7 +5,8 @@
 One headless Chromium, one context (so localStorage survives a reload). It
   1. first visit: the title says NEW GAME, CONTINUE is hidden
   2. plays a fight to its results (the boss is killed), banks coins through save.wallet (stands in for the coin drops), reads the title frame
-  3. RELOADS the page and reads the title again: the same level, title, coins and bosses beaten, CONTINUE shown, the hero carousel opens on the last hero
+  3. RELOADS the page and reads the title again: the same level, title, coins and bosses beaten, CONTINUE shown, and CONTINUE drops into the
+     hub with the last hero (UC-HUB 1)
   4. PROFILE > BACK UP gives a code; spend coins; RESTORE the code and the coins are back; a bad code shows an error and changes nothing
   5. an old-format profile (old keys only, in a fresh context) is MIGRATED: level kept, CONTINUE shown
   6. blocked storage: a visible error, the game still starts a fight
@@ -53,7 +54,7 @@ def main():
             xp = pg.inner_text("#endXp"); out["endXp"] = xp
             shot(pg, "2_results", {"x": 300, "y": 40, "width": 680, "height": 400})
             before = pg.evaluate(SAVE); w.click("#bLeave")
-            pg.wait_for_function("!document.querySelector('#title').hidden", timeout=6000); pg.wait_for_timeout(400)
+            w.at_gate("BACK TO HUB from the results"); pg.wait_for_timeout(400)   # UC-HUB 4; the title's save line is read from the card behind
             tb = pg.evaluate(TITLE); out["before"] = {"title": tb, "save": before}; shot(pg, "3_title_before", {"x": 340, "y": 60, "width": 600, "height": 330})
             if before["level"] < 1 or before["coins"] != 120 or not before["beaten"]: raise mf.Fail(f"results did not bank: {before}")
             if not tb["cont"] or "120 COINS" not in tb["lvl"]: raise mf.Fail(f"title before reload: {tb}")
@@ -63,10 +64,12 @@ def main():
             ta = pg.evaluate(TITLE); after = pg.evaluate(SAVE); out["after"] = {"title": ta, "save": after}; shot(pg, "4_title_after_reload", {"x": 340, "y": 60, "width": 600, "height": 330})
             if ta != tb: raise mf.Fail(f"the title frame changed over a reload:\n  before {tb}\n  after  {ta}")
             if {k: after[k] for k in ("level", "xp", "coins", "beaten", "hero")} != {k: before[k] for k in ("level", "xp", "coins", "beaten", "hero")}: raise mf.Fail(f"save differs after reload: {before} vs {after}")
-            hero0 = after["hero"]; pg.click("#bContinue"); w.expect("continue opens hero select", {}, cards=["select"]); pg.wait_for_timeout(700)
-            out["continue_hero"] = pg.evaluate("document.querySelector('#selTitle').textContent+' / hero '+__sbf.save.data.picks.hero"); w.click("#bBack")
-            # 4 back up / restore / bad code
-            pg.click("#bProfile"); pg.wait_for_timeout(500); shot(pg, "5_profile")
+            hero0 = after["hero"]; pg.click("#bContinue"); w.expect("CONTINUE drops into the hub", {"role": "lobby"}, timeout=10, cards=["lobby"]); w.hub_idle()
+            pg.wait_for_function("__sbf.lobby.me&&__sbf.lobby.me.heroCh>=0", timeout=6000); ch = pg.evaluate("__sbf.lobby.me.heroCh")
+            out["continue_hero"] = f"hub hero {ch} / saved hero {hero0}"
+            if ch != hero0: raise mf.Fail(f"CONTINUE: the hub hero is {ch}, the saved last hero is {hero0}")
+            # 4 back up / restore / bad code (the Notice Pillar opens the profile)
+            w.station("notice", "profile"); pg.wait_for_timeout(500); shot(pg, "5_profile")
             pg.click("#bPrBackup"); code = pg.input_value("#prCode"); out["codeLen"] = len(code)
             if not re.fullmatch(r"BRP1\.[A-Za-z0-9+/=]+\.[0-9a-f]{8}", code): raise mf.Fail("odd code " + code[:60])
             pg.evaluate("__sbf.wallet.spend(100,'test: shop')"); c1 = pg.evaluate("__sbf.wallet.get()")

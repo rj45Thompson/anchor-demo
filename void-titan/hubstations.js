@@ -51,6 +51,14 @@ export function hubLayout() {
   return {pillar: {x: n.land.x, z: n.land.z, yaw: n.yaw}, mod: {x: w.land.x + Math.cos(w.yaw) * 2.2, z: w.land.z - Math.sin(w.yaw) * 2.2, yaw: w.yaw}};
 }
 
+// UC-HUB 1a-test: under automation the hub never dials the production lobby. It tries only for a real player, or when the page names a
+// localhost server (?server=ws://127.0.0.1:port, the only kind net.js accepts). ?offline keeps anyone offline.
+export function netMode(search, webdriver) {
+  const q = new URLSearchParams(search);
+  if (q.has('offline')) return 'off';
+  const srv = q.get('server'), local = !!srv && /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(srv);
+  return webdriver && !local ? 'off' : 'try';
+}
 /* ---------------- the landmarks (three.js); built once when the hub first opens ---------------- */
 function signTex(T, lines, w = 512, h = 256, col = '#f0cd7a') {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');

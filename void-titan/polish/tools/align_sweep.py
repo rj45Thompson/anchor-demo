@@ -108,11 +108,18 @@ def sweep(br, url, w, h, touch, findings, errors):
     try:
         wait_card(pg, "title", "title"); measure("title", "title")
         # align-gate: credits, hero select, boss select and the end card are swept too
+        # UC-HUB: the title is one press; the menus are stations in the hub (opened by script, the way the prompt opens them)
+        click(pg, "bEnter"); wait_card(pg, "lobby", "the hub"); pg.wait_for_timeout(600)
+        hub = lambda sid: pg.evaluate(f"__sbfHub.open('{sid}')")
+        hub("theatre"); wait_card(pg, "hubsheet", "the theatre sheet"); measure("hubsheet", "hubsheet")
         click(pg, "bCredits"); wait_card(pg, "credits", "credits"); measure("credits", "credits")
-        click(pg, "bCrBack"); wait_card(pg, "title", "credits back")
-        click(pg, "bProfile"); wait_card(pg, "profile", "profile"); measure("profile", "profile")
-        click(pg, "bPrBack"); wait_card(pg, "title", "back to title")
+        click(pg, "bCrBack"); wait_card(pg, "lobby", "credits back to the hub")
+        pg.evaluate("__sbfHub.openPause()"); wait_card(pg, "hubpause", "the hub pause sheet"); measure("hubpause", "hubpause")
+        click(pg, "hpResume"); wait_card(pg, "lobby", "resume")
+        hub("notice"); wait_card(pg, "profile", "profile"); measure("profile", "profile")
+        click(pg, "bPrBack"); wait_card(pg, "lobby", "back to the hub")
         # a fight to reach the pause menu, the path menu_flow walks; clicks by script so a portrait phone (TURN SIDEWAYS) is still measured
+        pg.wait_for_timeout(600); hub("gate"); wait_card(pg, "hubsheet", "the boss gate")
         click(pg, "bSolo"); wait_card(pg, "select", "hero select"); pg.wait_for_timeout(600); measure("select", "select")
         click(pg, "bFight"); wait_card(pg, "bosssel", "boss select"); measure("bosssel", "bosssel")
         click(pg, "bsFight"); pg.wait_for_timeout(1500)

@@ -6,6 +6,10 @@ the Void with standing stones, rune inlays and the Rift Gate on its far side, wh
 
 ## What a player does
 
+> UC-HUB (2026-12-10, polish/UC_HUB.md): the lobby is now the home screen. One press on the title drops the hero into it at once
+> (offline first, the server dialled after), and every menu is a station round the ring. ENTER LOBBY and LEAVE LOBBY are gone; Esc
+> opens the hub's pause sheet. The steps below still describe the online part (parties, the queue, PLAY NOW).
+
 1. On the title card, **ENTER LOBBY** (now the first button) opens the hero ring. They pick a hero and land in a lobby shard.
 2. They walk their hero with WASD or the arrow keys, or by clicking or tapping the floor. Everyone in the shard walks live, with
    a name tag over their head. The camera follows from behind and above.
