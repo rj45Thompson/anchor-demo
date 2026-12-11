@@ -94,6 +94,10 @@ def main():
                     pg.screenshot(path=str(OUT / f"{name}_8_crowd_throw.png"))
                     if LOSE: pg.evaluate("__sbf.app.S.heroes.forEach(h=>{h.hp=0;h.down=true;h.downT=0;h.revive=0})")
                     else: pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()")
+                    for _ in range(200):   # a local fight on a portrait phone pauses behind TURN SIDEWAYS (menus.js rotPaused): step it by hand, as align_sweep2 does
+                        if pg.evaluate("!document.querySelector('#end').hidden"): break
+                        if pg.evaluate("__sbf.app.paused"): pg.evaluate("__sbf.stepN(15)")
+                        pg.wait_for_timeout(100)
                     pg.wait_for_selector("#end:not([hidden])", timeout=20000); pg.wait_for_timeout(1200)
                     pg.screenshot(path=str(OUT / f"{name}_9_results_mid.png")); pg.wait_for_timeout(5500)
                     pg.screenshot(path=str(OUT / f"{name}_10_results_done.png"))
