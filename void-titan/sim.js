@@ -14,6 +14,12 @@ export const WORLD_SPEED = 0.48;
 export const ACTION_SPEED = 0.8;
 const isLight=a=>!!a&&a.w===0&&(a.k==='atk'||a.k==='shoot');   // UC-SBF26 3: attack(S,h,0) is the only place an act gets w 0 (abilities set no w)
 const GRAV = 30;
+// UC-SBF26 4 (RJ 12-11: "make jumps much longer"): a hero in a jump (h.jumps>0, not flung) takes off as before (JUMP_V, JUMP_V2 for the double
+// jump) and rises under JUMP_RISE_G (the old 30, so every dodge that needs the first instants of a jump - the Grab, the floor rings - keeps its
+// timing); while its vertical speed is within JUMP_HANG_V it floats under the light JUMP_HANG_G (the floaty top), then falls under JUMP_FALL_G.
+// Airtime about 1.6x the 12-10 jump; apex 2.51, a little above its 2.35 but under 2.6, so one jump still reaches only the low platforms
+// (2.2-2.4) and the Seraph's 2.6 tops stay a double jump (a try at 2.73 landed heroes there, over the Halo Rings). Knockback, ledges, downed heroes keep GRAV.
+export const JUMP_V = 12, JUMP_V2 = 10.5, JUMP_RISE_G = 30, JUMP_HANG_V = 1.5, JUMP_HANG_G = 5.5, JUMP_FALL_G = 26;
 // BossRipperPro mods (mods.js): S.mod is a checked, compiled mod or absent; every reader below falls back to the normal game ONLY when no mod is loaded
 const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
@@ -154,7 +160,7 @@ export const BOSSES=[
  {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
 export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
 // Platform-fighter stages (2026-12-10): soft platforms over the walkway, one layout per boss, [x0, x1, top y]. A hero jumps up through
-// them from below and lands when falling onto the top; Down drops through. One jump (apex 2.4) reaches 2.2, the double jump (about 4.2)
+// them from below and lands when falling onto the top; Down drops through. One jump (apex 2.51 since UC-SBF26 4) reaches 2.2-2.4, the double jump (about 4.4)
 // reaches the high ones. Floor shockwaves pass under them; the high lance, beams and anything aimed still reach a hero on one.
 export const PLATS={
  champion:[[-7.2,-3.6,2.2],[3.6,7.2,2.2]],
@@ -749,12 +755,13 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
  else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(S.vs&&!h.ground)h.vx+=(dir*spd-h.vx)*Math.min(1,wdt*(dir?6:1.2)/.6);else h.vx=dir*spd+(h.pull||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed (UC-SBF26 1: on the world clock; the rates 6 and 1.2 were tuned per real second at world speed .6)
 
-  if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
+  if(eU&&h.jumps<2){h.vy=h.jumps?JUMP_V2:JUMP_V;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
  const md=h.act&&h.act.k==='atk'?(isLight(h.act)?dt:adt):wdt;   // pacing: walking, jumping, knockback and a dash's travel run on world time; a swing's lunge on its act's clock (UC-SBF26 2+3)
- const g=h.bf.lift>0?gv(S)*.25:gv(S);h.vy-=g*md;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
+ const jg=h.jumps>0&&!h.ground&&!(h.fling>0)?(h.vy>=JUMP_HANG_V?JUMP_RISE_G:h.vy>-JUMP_HANG_V?JUMP_HANG_G:JUMP_FALL_G)*(S.mod?S.mod.r.gravity:1):gv(S);   // UC-SBF26 4: the jump's own gravity, lighter at the top
+ const g=h.bf.lift>0?gv(S)*.25:jg;h.vy-=g*md;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
  if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
  if(S.vs&&h.spawnT>0)h.vy=0;   // team versus: a respawning hero hovers on its pad
@@ -864,7 +871,7 @@ export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={}
 let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.state==='sweep'&&b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
  if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
  if(mobs.some(m=>m.wind>0&&Math.abs(m.x-h.x)<1.5))danger=true;   // minions: a grunt's wind-up is jumped
- if(danger&&h.ground)A.pc.u++;
+ if(danger&&(h.ground||(h.jumps===1&&h.vy<0&&h.y<1.2)))A.pc.u++;   // UC-SBF26 4: a jump now outlasts the gap between rings/hoops, so a CPU landing into the next one double-jumps
  // on a platform: get down for a high lance, a friend to revive, or a goal off its end (so a CPU that landed up there does not stay stuck)
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach

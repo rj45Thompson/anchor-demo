@@ -42,15 +42,19 @@ that made WORLD_SPEED = 0.6 (the world on `wdt`), with the hero's own actions on
 
 4. **Jumps are much longer** (owner, 12-11: "make jumps much longer"): a jump stays in the air about
    **1.6x today's airtime** at the new world pace (takeoff to landing; today 1.65 s real at world .48),
-   with a slightly higher apex (today 2.35, kept under 3.0 so a single jump still passes THROUGH the
-   Seraph's hoops, whose rim hits above 3) and a floatier top. Done with the jump's own take-off speed and
-   gravity while a hero is in a jump (`h.jumps > 0`, not flung): a lower gravity while the vertical
-   speed is small (the apex), the jump gravity elsewhere. Knockback, falls off a ledge, downed heroes
-   and lifts keep today's gravity. Horizontal air control is unchanged, so the distance grows with the
-   airtime. The double jump still reaches every high platform (3.6-3.8); the single jump still reaches
-   the low ones (2.2-2.6). Attacks meant to be jumped stay jumpable; the high lance (hits anyone above
-   0.35) and the hoop rim (above 3) still punish being in the air or going over.
-   Outcome: measured airtime about 1.6x, apex a little above 2.35 and under 3.0, platform landings pass.
+   with a slightly higher apex (today 2.35, now 2.51) and a floatier top. Done with the jump's own gravity
+   while a hero is in a jump (`h.jumps > 0`, not flung): the take-off speed (12, double 10.5) and the rise
+   gravity (30) are today's, so every dodge that needs the first instants of a jump (the Grab closing,
+   the floor rings) keeps its timing; while the vertical speed is within 1.5 of zero a light gravity
+   (5.5) gives the float at the top; the fall is a little lighter (26). Knockback, falls off a ledge,
+   downed heroes and lifts keep today's gravity. Horizontal air control is unchanged, so the distance
+   grows with the airtime. The apex stays under 2.6: one jump reaches only the platforms it reached
+   before (2.2-2.4), and the Seraph's 2.6 tops stay a double jump (a first try with apex 2.73 landed
+   heroes there and put them over the Halo Rings; a second with a slower take-off made the Grab and
+   the floor rings undodgeable by a jump that worked before). The double jump reaches every high
+   platform (3.6-3.8). The high lance (hits anyone above 0.35) and the hoop rim (above 3) still punish
+   being in the air or going over.
+   Outcome: measured airtime about 1.6x, apex 2.51, platform landings pass.
 
 ## Alternates
 
@@ -73,4 +77,4 @@ that made WORLD_SPEED = 0.6 (the world on `wdt`), with the hero's own actions on
 | 3 | `sim.js` `isLight()` |
 | 3b | `sim.js` `newState({pace, actPace})` |
 | 3d | `learn.js` `frameRows`, training room live frame |
-| 4 | `sim.js` `JUMP_V`, `JUMP_V2`, `JUMP_G`, `JUMP_HANG_V`, `JUMP_HANG_G`, `updHero` jump gravity |
+| 4 | `sim.js` `JUMP_V`, `JUMP_V2`, `JUMP_RISE_G`, `JUMP_HANG_V`, `JUMP_HANG_G`, `JUMP_FALL_G`, `updHero` jump gravity |
