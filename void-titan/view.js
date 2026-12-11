@@ -26,7 +26,8 @@ import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-S
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED} from './sim.js';
-import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
+import {BossBody} from './bossbody.js';
+import {BossAnim} from './bossanim.js';   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP=new THREE.Vector3(0,1,0),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
@@ -304,7 +305,9 @@ export function createView(canvas){
  const frostShell=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color(.8,1.6,2.4),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));frostShell.scale.set(14,12,6);scene.add(frostShell);
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
- const bodyRig=new BossBody(),_eyes=[];   // UC-SBF13 (bossbody.js); a model is ready only once its anchors (bosses/anchors.json) are
+ const bodyRig=new BossBody(),bossAnim=globalThis.__sbfBossAnim=new BossAnim(),_eyes=[];
+ // UC-SBF29: how far the layer moved the boss's head this frame; a sim effect spawned in the boss's space (z < -6, behind the walkway) moves with it
+ const bossShift=bossAnim.shift=new THREE.Vector3(),bossAt=(x,y,z)=>z<-6?V(x+bossShift.x,y+bossShift.y,z+bossShift.z):V(x,y,z);   // __sbfBossAnim: read by polish/tools/shot_bossanim.py   // UC-SBF13 (bossbody.js); a model is ready only once its anchors (bosses/anchors.json) are
  // preload-order: boss models download one at a time, and none starts while a hero model the next screen needs is downloading
  // (holdFetch); a boss the player picks jumps the queue (urgent). Five 2 MB rigs at once left the hero card empty on a slow link.
   const bossQ=[];let bossBusy=false,fetchHold=0;
@@ -899,15 +902,15 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
   for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
  function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
- function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}gore.play(ev);cin.event(ev);bossAnim.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
    return}
   if(k==='gb'){if(mineNow.includes(a[0]))lensAt(a[2],a[3],-.6,a[1]>=1?1.2:.85,a[1]>=1?.45:.3,a[1]>=1?3:2);return}
   if(k==='ab'&&a[1]===2&&mineNow.includes(a[0]))setTimeout(()=>{const H=headW();lensAt(H.x,H.y-5,H.z+6,1.3,.5,4)},750);   // a super's finisher lands ~0.75 s after the cast
-  if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
-  else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
+  if(k==='b'){const p=bossAt(a[0],a[1],a[2]);burst(p.x,p.y,p.z,a[3],a[4],a[5],a[6],1,-6,a[7])}
+  else if(k==='z')zap(bossAt(a[0],a[1],a[2]),bossAt(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
   else if(k==='ab')special(a[0],a[1],a[5],a[4]);
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
@@ -946,7 +949,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   const br=Math.sin(clock*1.3);
-  bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);
+  bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
+  if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires
   const burning=!!(b.fz&&b.fz.burn>0);
@@ -962,7 +966,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);
   // UC-SBF13: pose the rig from the sim (bossbody.js), then every boss laser starts at the measured eyes / beam source
-  bodyRig.pose(b,S.h,dt,clock);const E=bodyRig.beamPoints(_eyes);
+  bodyRig.pose(b,S.h,dt,clock,bossAnim);const E=bodyRig.beamPoints(_eyes);
   const H=headW();if(E[0])eyeGlow.position.copy(E[0]);eyeGlow2.visible=E.length>1;if(E[1])eyeGlow2.position.copy(E[1]);eyeGlow.material.opacity=E.length?Math.min(1,b.eye||0):0;   // no model bound yet: nothing to glow
   eyeGlow.scale.setScalar(.45*(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1));eyeGlow2.scale.copy(eyeGlow.scale);
   // UC-SBF8: the Knight's Shield Wall shows as a shimmering hex barrier in front of the boss
@@ -989,7 +993,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
  function titleSpin(dt){clock+=dt;if(lens.on)lens.clear();if(hook){if(lens.on)lens.clear();hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);
   const showB=!fl||!!fl.boss;if(!fl||fl.boss)setBoss(fl?fl.boss:'colossus');boss.pivot.visible=showB;bossRoot.position.z=BOSS_Z;
-  if(showB){boss.pivot.position.y=fl?fl.rise:REST+Math.sin(clock*1.3)*.25;boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
+  if(showB){boss.pivot.position.set(0,fl?fl.rise:REST+Math.sin(clock*1.3)*.25,0);boss.pivot.scale.set(1,1,1);boss.pivot.rotation.set(0,fl?fl.yaw:Math.sin(clock*.3)*.2,0);for(const m of boss.mats){m.emissiveIntensity=fl?.12:.3;m.color.setScalar(1)}}
   if(crew){if(!cin.state.flight||!cin.state.flight.on)dropCrew();else for(const m of crew){const c=fl&&fl.crew&&fl.crew.find(q=>q.ch===m.ch);m.holder.visible=!!c;if(c){m.holder.position.set(c.x,c.y,c.z);m.holder.rotation.y=c.yaw;m.h.update(dt,clock)}}}
   for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);[teleLine,sweepBeam,novaBeam,...eyeBeams2].forEach(x=>x.visible=false);hole.visible=false;novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;
   cin.titleCamera(dt,fl)||(camera.position.set(0,CAM.y,CAM.z),camera.lookAt(0,CAM.ly,CAM.lz),cin.titleAtmos(dt));updParts(dt);updSparks(dt);fx.update(dt);gatedRender()}
