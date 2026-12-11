@@ -62,11 +62,12 @@ SETUP_JS = r"""async([hero,vsMode])=>{const m=await import('./sim.js');const ch=
    A.S=S2;A.local=[{slot:0,heroId:hs[0].id,ch}];A.myIds=[hs[0].id];A.mode='versus';await new Promise(r=>setTimeout(r,1500))}
  const S=A.S,h=S.heroes[0],scene=V.showcase.scene;A.paused=true;F.timeScale=0;
  let fake=5e6;performance.now=()=>fake;   // the view throttles bursts by wall-clock time: a frozen scene needs a frozen clock, stepped by hand
+ const oraf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>oraf(()=>cb(fake));   // main.js frame(now) takes its dt from the rAF time: on the frozen clock too, or the models animate by however long the machine took (the trail read 0.6 to 1.85 apart between identical runs)
  let seed=1;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
  const ff=window.__ff={};let cur=null;const Rec=[],orec=F.recipe;
  // the recipe steps that go "to the front" (fan, sweep) with the attacker as their anchor: remember each one's anchor at the cast, so what they spawn is measured against THEIR anchor
- F.recipe=function(steps,A,face){const A2=(at,k)=>{const P=A(at,k);if(cur&&foe&&String(at).startsWith('boss'))cur.bossAt.push(+(P[0].x-foe.x).toFixed(2));return P};   /* versus: where the recipe's own boss anchors really resolve, when its steps start */
- const r=orec.call(this,steps,A2,face);for(const s of steps)if((s.m==='fan'||s.m==='sweep')&&!String(s.at).startsWith('boss')){const P=A(s.at,s.k)[0];Rec.push({s,x:P.x,y:P.y,t:cur?cur.t:0})}return r};const snapH=structuredClone(h),snapB=structuredClone(S.boss),foe=vsMode?S.heroes[1]:null,snapF=foe?structuredClone(foe):null,back=(o,sn)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,structuredClone(sn))};
+ F.recipe=function(steps,A,face){const used={},A2=(at,k)=>{const P=A(at,k);used[at]=P[0];if(cur&&foe&&String(at).startsWith('boss'))cur.bossAt.push(+(P[0].x-foe.x).toFixed(2));return P};   /* versus: where the recipe's own boss anchors really resolve, when its steps start */
+ const r=orec.call(this,steps,A2,face);for(const s of steps)if((s.m==='fan'||s.m==='sweep')&&!String(s.at).startsWith('boss')){const P=A(s.at,s.k)[0];Rec.push({s,x:P.x,y:P.y,t:cur?cur.t:0,used})}return r};const snapH=structuredClone(h),snapB=structuredClone(S.boss),foe=vsMode?S.heroes[1]:null,snapF=foe?structuredClone(foe):null,back=(o,sn)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,structuredClone(sn))};
  // one case: a move fired facing f; runs to tick stopT and returns (so the page can be shot), rest() runs the remaining ticks and returns the measurements
  ff.start=async(mv,f,side,turn)=>{
    back(h,snapH);back(S.boss,snapB);for(const k of ['projs','zones','sums','mobs','timers'])if(Array.isArray(S[k]))S[k].length=0;   // every case starts from the same hero and boss
@@ -75,18 +76,19 @@ SETUP_JS = r"""async([hero,vsMode])=>{const m=await import('./sim.js');const ch=
    for(let i=0;i<14;i++)await raf();   // the hero turns and the view's own state (zones, summons) catches up with the cleared sim FIRST,
    S.fx.length=0;A.fxLocal.length=0;fake+=60000;for(let i=0;i<1200;i++)F.step(1/60);   // then every old effect is flushed (ground decals live 5 s+)
    seed=777;const pc={...h.pc};let key=mv;if(mv.startsWith('i:')){h.items=[mv.slice(2)];key='i0'}pc[key]=(pc[key]||0)+1;
-   Rec.length=0;cur={mv,f,pc,turn:!!turn,bossAt:[],t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),f0:new WeakMap(),pseen:new WeakSet(),fan:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{uturn:[0,0],far:[0,0],stray:[0,0],pspawn:[0,0],aim:[0,0],fdir:[0,0],bfar:[0,0],cspray:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
+   Rec.length=0;cur={mv,f,pc,turn:!!turn,bossAt:[],flips:0,hf:null,t:0,T:mv[0]==='s'?80:36,seen:new WeakSet(),f0:new WeakMap(),pseen:new WeakSet(),fan:new WeakSet(),acts:{},ext:{omax:-1e9,omin:1e9},acc:{uturn:[0,0],far:[0,0],stray:[0,0],pspawn:[0,0],aim:[0,0],fdir:[0,0],bfar:[0,0],cspray:[0,0],pos:[0,0],spray:[0,0],trail:[0,0],proj:[0,0],evt:[0,0],orig:[0,0]}}};
  ff.run=async(upTo)=>{const c=cur,add=(k,v)=>{c.acc[k][0]+=v;c.acc[k][1]++};
    let f=c.f;   // f: the facing the SIM uses at this tick (a shot turns the hero toward the boss; a turn-around input changes it): "in front" is measured against it
    while(c.t<Math.min(upTo,c.T)){c.t++;fake+=100/3;seed=777+c.t*131;
-    for(let q=0;q<2;q++){m.step(S,1/60,{[h.id]:{pc:{...c.pc},...(c.turn&&c.t>=2?(f>0?{l:1}:{r:1}):{})}});c.hf=h.face;f=h.face||1;
+    for(let q=0;q<2;q++){m.step(S,1/60,{[h.id]:{pc:{...c.pc},...(c.turn&&c.t>=2?(c.f>0?{l:1}:{r:1}):{})}});if(c.hf!=null&&h.face!==c.hf)c.flips++;c.hf=h.face;f=h.face||1;
      // a shot, seen the sim step it was fired: where it left (pspawn) and whether it flies out through the hero (uturn). A summon's shot (Rivet's turret) leaves the summon's muzzle, not the hero's
-     for(const p of S.projs)if(p.team==='hero'&&!c.pseen.has(p)){c.pseen.add(p);add('pspawn',(p.x-h.x)*f);if(Math.abs(p.x-h.x)<1.2&&!(S.sums||[]).some(q=>Math.abs(p.x-q.x)<1.2))add('uturn',(p.x-h.x)*p.vx<0?1:0)}
+     for(const p of S.projs)if(p.team==='hero'&&!c.pseen.has(p)){c.pseen.add(p);if((S.sums||[]).some(q=>Math.abs(p.x-q.x)<1.2))continue;add('pspawn',(p.x-h.x)*f);if(Math.abs(p.x-h.x)<1.2)add('uturn',(p.x-h.x)*p.vx<0?1:0)}
      for(const e of S.fx){const k=e[0];const ev=x=>{if(Math.abs(x-h.x)<4)add('evt',(x-h.x)*f)};if(k==='b'||k==='r')ev(e[1]);else if(k==='z'||k==='bm'){ev(e[1]);ev(e[4])}}
      A.fxLocal.push(...S.fx);S.fx.length=0}
     f=h.face||1;
     if(h.act)c.acts[h.act.k]=1;
-    for(const R of Rec)if(R.s.m==='fan')for(const p of F.parts){const I=p.I;if(I.id===R.s.fx&&!c.fan.has(I)&&c.t-R.t<=3&&Math.abs(Math.hypot(I.x-R.x,I.y-R.y)-R.s.r)<.5){c.fan.add(I);add('fdir',(I.x-R.x)*f)}}
+    for(const R of Rec)if(R.s.m==='fan'){const Q=R.used[R.s.at]||R;   /* the anchor the fan really used when its step started (a hand moves between the cast and that frame) */
+     for(const p of F.parts){const I=p.I;if(I.id===R.s.fx&&!c.fan.has(I)&&c.t-R.t<=3&&Math.abs(Math.hypot(I.x-Q.x,I.y-Q.y)-R.s.r)<.3){c.fan.add(I);add('fdir',(I.x-Q.x)*f)}}}
     await raf();seed=991+c.t*17;F.step(2/60);
     for(const p of F.parts){if(p.I.z<=-1||p.I.y>=6)continue;add('pos',(p.x-h.x)*f);add('spray',(p.x-p.I.x)*f);if(!c.seen.has(p.I)){c.seen.add(p.I);c.f0.set(p.I,f);const o=(p.I.x-h.x)*f;if(Math.abs(o)<3.5){add('orig',o);c.ext.omax=Math.max(c.ext.omax,o);c.ext.omin=Math.min(c.ext.omin,o)}else if(foe){add('far',1);if(o<0&&Math.abs(p.I.x-foe.x)>3.5)add('stray',1)}}if(/\.cast$/.test(p.I.id)&&Math.abs(p.I.x-h.x)<2.5&&c.t<12&&p.I.e.layers.some(L=>L.shape&&[2,4,8].includes(L.shape.type)))add('cspray',(p.x-p.I.x)*c.f0.get(p.I))}   /* a muzzle sprays the way the hero faced when it fired (a later turn-around must not flip it) */
     for(const p of S.projs)if(p.team==='hero')add('proj',(p.x-h.x)*f);   // uturn: the shot leaves one side of the hero and flies out the other (through the body)
@@ -95,8 +97,8 @@ SETUP_JS = r"""async([hero,vsMode])=>{const m=await import('./sim.js');const ch=
      if(best&&bd<1.5){const a=Math.hypot(p.vx,p.vy),b=Math.hypot(best.vx,best.vy);if(a>0&&b>0)add('aim',(p.vx*best.vx+p.vy*best.vy)/(a*b))}}
     scene.traverse(o=>{if(!o.isMesh||!o.visible||!o.material||!o.geometry||!o.geometry.attributes.position)return;const mt=o.material,P=o.geometry.attributes.position;
      const beam=mt.uniforms&&mt.uniforms.spd,trail=mt.vertexColors&&mt.blending===2&&P.count===28&&(()=>{const C=o.geometry.attributes.color;if(!C)return false;const k=new mt.color.constructor(m.ROSTER[h.ch].col).multiplyScalar(.9);return Math.abs(C.getX(1)-k.r)+Math.abs(C.getY(1)-k.g)+Math.abs(C.getZ(1)-k.b)<.03})();   /* this hero's own ribbon, by its colour (view.js makeTrail): in versus the foe has one too */if(!beam&&!trail)return;let sx=0,far=0;for(let i=0;i<P.count;i++){sx+=P.getX(i)}if(beam){const ax=(P.getX(0)+P.getX(1))/2,bx=(P.getX(2)+P.getX(3))/2,ea=(ax-h.x)*f,eb=(bx-h.x)*f;far=Math.abs(eb)>Math.abs(ea)?eb:ea;for(const R of Rec)if(R.s.m==='sweep'&&Math.abs(ax-R.x)<1.5)add('fdir',(bx-ax)*f)}if(trail)add('trail',(sx/P.count-h.x)*f);else add('bfar',far)})}
-   S.projs.length=0;const acc=c.acc;
-   const o=Object.fromEntries(Object.entries(acc).map(([k,v])=>[k,v[1]?+(v[0]/v[1]).toFixed(2):null]));o.far=acc.far[1];o.stray=acc.stray[1];if(foe){o.onFoe=c.bossAt.some(d=>Math.abs(d)<1.5)?1:0;o.foeHit=foe.pct>0?1:0}for(const k in c.ext)o[k]=Math.abs(c.ext[k])>1e8?null:+c.ext[k].toFixed(2);o.n=acc.pos[1]+acc.trail[1]+acc.proj[1]+acc.evt[1];o.acts=Object.keys(c.acts).join('+');o.hf=c.hf;return o};
+   if(c.t>=c.T)S.projs.length=0;const acc=c.acc;   /* only when the case is over: a --shots pause returns mid-case, and its shots are still flying */
+   const o=Object.fromEntries(Object.entries(acc).map(([k,v])=>[k,v[1]?+(v[0]/v[1]).toFixed(2):null]));o.far=acc.far[1];o.stray=acc.stray[1];if(foe){o.onFoe=c.bossAt.some(d=>Math.abs(d)<1.5)?1:0;o.foeHit=foe.pct>0?1:0}for(const k in c.ext)o[k]=Math.abs(c.ext[k])>1e8?null:+c.ext[k].toFixed(2);o.n=acc.pos[1]+acc.trail[1]+acc.proj[1]+acc.evt[1];o.acts=Object.keys(c.acts).join('+');o.hf=c.hf;o.flips=c.flips;return o};
  ff.at=()=>{const c=V.showcase.camera,v=new c.position.constructor(h.x,h.y+1.4,0).project(c);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
  return 'ok'}"""
 
@@ -165,7 +167,11 @@ def main():
                     for cname in hc:
                         R, L = res[mv][cname]["1"], res[mv][cname]["-1"]
                         bad = []
+                        # a move that turns its hero over and over by design (Blade's Thousand Cuts faces a random way on every cut, sim.js updSuper 'cuts') has no
+                        # mirror image and no "plain case that ends facing the same way": its ribbon is not compared (its other rules still hold)
+                        spin = max(R["flips"], L["flips"]) > 2
                         for k, tol in TOL.items():
+                            if spin and k == "trail": continue
                             if R[k] is None and L[k] is None: continue
                             if R[k] is None or L[k] is None: bad.append(f"{k}: only one side spawned ({R[k]} vs {L[k]})"); continue
                             if abs(R[k] - L[k]) > tol: bad.append(f"{k}: R {R[k]:+.2f} L {L[k]:+.2f} (diff {abs(R[k]-L[k]):.2f} > {tol})")
@@ -191,7 +197,7 @@ def main():
                                 W = next((x for x in (B["1"], B["-1"]) if x["hf"] == V["hf"]), None)
                                 if W is None: continue
                                 for k, tol in XTOL.items():
-                                    if V[k] is None or W[k] is None: continue
+                                    if V[k] is None or W[k] is None or (spin and k == "trail"): continue
                                     if abs(V[k] - W[k]) > tol: bad.append(f"{cname} {nm} vs plain: {k} {V[k]:+.2f} vs {W[k]:+.2f} (diff {abs(V[k]-W[k]):.2f} > {tol})")
                         # team versus re-aims what a recipe aimed at the boss onto a foe (view.js special). Facing rule: with the foe BEHIND the hero, the effect goes
                         # where the move really lands - on that foe when the move hits it there, not on it when the move only hits ahead (measured by the same move with the foe in front)
