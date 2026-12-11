@@ -146,11 +146,15 @@ def screen_results(br, url, w, h, touch, findings, errors, kind):
         if kind == "lose":
             for _ in range(40):
                 pg.evaluate("__sbf.app.S.heroes.forEach(h=>{h.hp=0;h.down=true;h.downT=0;h.revive=0})")
+                # aaa-rotate-pauses: on an upright phone the fight holds still behind TURN SIDEWAYS, so step the sim by hand to reach the results card
+                if pg.evaluate("__sbf.app.paused"): pg.evaluate("__sbf.stepN(15)")
                 if pg.evaluate("__sbf.app.S.phase") == "end": break
                 pg.wait_for_timeout(250)
         else:
             pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()")
             for _ in range(60):
+                # aaa-rotate-pauses: on an upright phone the fight holds still behind TURN SIDEWAYS, so step the sim by hand to reach the results card
+                if pg.evaluate("__sbf.app.paused"): pg.evaluate("__sbf.stepN(15)")
                 if pg.evaluate("__sbf.app.S.phase") == "end": break
                 pg.wait_for_timeout(250)
         A1.wait_card(pg, "end", kind)

@@ -329,7 +329,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 .cpill.bump{animation:coinbump .32s cubic-bezier(.2,1.6,.4,1)}
 @keyframes coinbump{0%{transform:scale(1)}35%{transform:scale(1.28);box-shadow:0 0 18px #fbbf24}100%{transform:scale(1)}}
 .cplus{position:fixed;left:0;top:0;display:none;font:900 24px var(--disp);color:#fde047;text-shadow:0 0 6px #000,0 0 12px #f59e0b;pointer-events:none;white-space:nowrap;z-index:5}
-body.incard .cplus{display:none!important}
+body.incard .cplus{display:none!important}body.incard #cinema .cinCap{display:none!important}   /* a boss line still on screen when a card comes up (the defeat card) printed over the card: align_sweep2 390x844 */
 @media (max-height:470px){#coinhud{top:calc(max(6px,env(safe-area-inset-top)) + 4px)}.cpill{font-size:13px;padding:2px 9px 2px 6px;min-width:52px}.cpill i{width:13px;height:13px}.cplus{font-size:19px}}
 
 /* TEAM VERSUS (versus.ui.js): setup card, match HUD, results */
