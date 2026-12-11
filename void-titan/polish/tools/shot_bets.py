@@ -5,6 +5,7 @@ fight (hold HIT) -> HUD shot -> a forced crowd throw shot -> the boss dies (or t
 Prints the wallet before the stake, after the stake and after the settlement, and the settled rows. One headless Chromium. Fails on a page error."""
 import sys, json, threading, http.server, socketserver, functools
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import hub_route as HR
 GAME = Path(__file__).resolve().parents[2]; ROOT = GAME.parent
 OUT = GAME / "polish" / "out" / "bets"; OUT.mkdir(parents=True, exist_ok=True)
 ONLY = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
@@ -31,7 +32,7 @@ def main():
                 pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)[:300]))
                 pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text[:300]))
                 pg.add_init_script("localStorage.setItem('brp-learn','{\"tut\":1,\"mob\":1}')"); pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=60000); pg.wait_for_timeout(1500)
-                pg.click("#bSolo"); pg.wait_for_timeout(1200); pg.click("#bFight"); pg.wait_for_selector("#bosssel:not([hidden])"); pg.wait_for_timeout(900)
+                HR.station(pg, "gate", touch); pg.click("#bSolo"); pg.wait_for_timeout(1200); pg.click("#bFight")   # UC-HUB: the Boss Gate; pg.wait_for_selector("#bosssel:not([hidden])"); pg.wait_for_timeout(900)
                 pg.click("#bsFight"); pg.wait_for_selector("#bets:not([hidden])"); pg.wait_for_timeout(900)
                 pg.screenshot(path=str(OUT / f"{name}_1_bets_empty.png"))
                 for sel in ['[data-t=win] [data-a=plus]', '[data-t=win] [data-a=plus]', '[data-t=fast] [data-a=prev]', '[data-t=fast] [data-a=plus]', '[data-t=combo] [data-a=plus]', '[data-t=clean] [data-a=max]']:

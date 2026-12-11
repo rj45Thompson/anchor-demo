@@ -1,9 +1,10 @@
 """pit-hall evidence: the PIT HALL panel in the lobby hub - coin flip, hi-lo, slots, trainer - with the wallet read back after each play.
-    py void-titan/polish/tools/shot_hall.py --lobby wss://sbf-rooms.tami-play.workers.dev [--only 800x400]
+    py void-titan/polish/tools/shot_hall.py [--lobby ws://127.0.0.1:PORT] [--only 800x400]   (UC-HUB: the hall is the hub's Pit; no server needed, never the production one)
 Seeds a 400 coin purse, enters the lobby, opens the hall, plays each game once and shoots it, then trains one level. Prints purse before/after each play and checks
 purse_after = purse_before - wager + payout exactly. One headless Chromium. Fails on a page error or a wallet mismatch."""
 import sys, json, threading, http.server, socketserver, functools
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import hub_route as HR
 GAME = Path(__file__).resolve().parents[2]; ROOT = GAME.parent
 OUT = GAME / "polish" / "out" / "hall"; OUT.mkdir(parents=True, exist_ok=True)
 ARG = lambda k, d=None: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
@@ -17,8 +18,9 @@ def serve():
 PROFILE = json.dumps({"v": 1, "level": 1, "xp": 0, "total": 0, "wins": 0, "fights": 0, "team": 0, "beaten": [], "coins": 400})
 def main():
     from playwright.sync_api import sync_playwright
-    if not LOBBY: print("pass --lobby wss://..."); return 2
-    srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html?server={LOBBY}"; errors = []; bad = 0
+    # UC-HUB: the pit hall is the hub's Pit station and needs no server; --lobby is optional and must be a localhost one (never the production lobby)
+    if LOBBY and not LOBBY.startswith("ws://127.0.0.1"): print("--lobby must be ws://127.0.0.1:<port>"); return 2
+    srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html" + (f"?server={LOBBY}" if LOBBY else ""); errors = []; bad = 0
     coins = lambda pg: pg.evaluate("__sbf.wallet.get()")
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
@@ -29,8 +31,7 @@ def main():
                 pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)[:300])); pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text[:300]))
                 pg.add_init_script(f"localStorage.setItem('sbf-title-seen','1');localStorage.setItem('sbf_name','Hallgoer');localStorage.setItem('brp-learn','{{\"tut\":1,\"mob\":1}}');localStorage.setItem('brp-profile','{PROFILE}')")
                 pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=60000); pg.wait_for_timeout(1500)
-                pg.click("#bLobby"); pg.wait_for_timeout(1200); pg.click("#bFight"); pg.wait_for_selector("#lobby:not([hidden])", timeout=30000); pg.wait_for_timeout(1500)
-                pg.click("#lHall"); pg.wait_for_selector("#hall:not([hidden])"); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / f"{name}_1_flip.png"))
+                HR.station(pg, "pit", touch); pg.wait_for_selector("#hall:not([hidden])")   # UC-HUB: the Pit opens the pit hall; pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / f"{name}_1_flip.png"))
                 def play(sel, label, wait=1500):
                     nonlocal bad
                     before = coins(pg); pg.click(sel); pg.wait_for_timeout(wait)

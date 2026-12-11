@@ -65,7 +65,7 @@ export function createShop({app,slots,press,$,view}){
  const open=document.createElement('button');open.id='bShop';open.className='go';open.textContent='SHOP & TALENTS';
  const row=document.querySelector('#bosssel .row');if(row)row.insertBefore(open,row.firstChild);
  const scene3d=view&&view.showcase?createShop3d({view}):null;
- let snap=null,tab=0,keyShop='',keyBar='',keyItems='',t10=0,isOpen=false;
+ let snap=null,tab=0,keyShop='',keyBar='',keyItems='',t10=0,isOpen=false,browsing=null;   // browsing: UC-HUB 2, the hub's Armory shows the list with no fight (the callback runs on close)
 
  const mine=()=>{const out=[];for(const p of app.local){const h=snap&&snap.h.find(x=>x.id===p.heroId);if(h)out.push({slot:p.slot,h})}return out};
  // every action: a local fight applies it directly, an online one asks the room server, which runs the same sim.js function
@@ -100,8 +100,14 @@ export function createShop({app,slots,press,$,view}){
      <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
- function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}}
- function tickShop(){if(!isOpen)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
+ // UC-HUB 2: the Armory station of the hub: the same scene and panel, the item list to look at (items are bought with fight gold between bosses)
+ function renderBrowse(){const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>`<div class="it"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr">${it.cost} gold</span><small>${esc(it.d)}</small></div>`).join('');
+  el.innerHTML=`<div class="in"><div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">The keeper sells between bosses, for the gold you pick up in a fight. Look now; start a run at the Boss Gate to buy.</div></div></div>
+   <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div>
+   <div class="row2"><button class="go" data-close="1">BACK TO THE HUB</button></div></div>`}
+ function browse(onClose){browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
+ function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}if(!v&&browsing){const cb=browsing;browsing=null;cb()}}   // the hub's callback after the scene hands the frame back
+ function tickShop(){if(!isOpen||browsing)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
   if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
  open.onclick=()=>setOpen(true);
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=mine()[tab];
@@ -143,5 +149,5 @@ export function createShop({app,slots,press,$,view}){
   const ki=JSON.stringify([s.ph,m.map(x=>[x.slot,x.h.items])]);if(ki!==keyItems){keyItems=ki;ibar.innerHTML=renderItems()}
   ibar.querySelectorAll('.ib').forEach(b=>{const x=m.find(q=>q.slot===+b.dataset.slot);if(!x)return;const k=+b.dataset.k[1],it=ITEM_BY[x.h.items[k]],c=x.h.icd[k]||0;
    b.style.setProperty('--a',(it?c/it.act.cd*360:0)+'deg');b.querySelector('.t').textContent=c>0?Math.ceil(c):'';b.classList.toggle('ready',c<=0&&!x.h.down)})}
- const api={sync,open:()=>setOpen(true),close:()=>setOpen(false),get isOpen(){return isOpen}};
+ const api={sync,browse,warm:()=>scene3d?scene3d.preload():Promise.resolve(),open:()=>setOpen(true),close:()=>setOpen(false),get isOpen(){return isOpen},get browsing(){return !!browsing}};
  window.__sbfShop=api;return api}

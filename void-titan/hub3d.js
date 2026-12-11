@@ -1,0 +1,49 @@
+// UC-HUB 2: the Armory in the hub is the real thing: shop/armory.glb (the cutaway armory) with shop/keeper.glb (the brass robot keeper)
+// standing in it, the same two models shop3d.js shows behind the between-boss shop. They are loaded ONCE (shop3d.js loadShopModels) and
+// cloned here, so the shop screen and the hub share one download and one set of geometry.
+//
+// Lazy and nearest first: nothing loads until the hub has drawn its first frames with the player's hero in it (hub.js asks once the
+// hero stands), and when there are several model stations the nearest one to the player goes first. The keeper idles, and waves once
+// when the player walks into the Armory's reach.
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {loadShopModels} from './shop3d.js';
+
+// the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11
+export const P = {w: 7.4, keeper: {x: 0.1, y: 0.45, z: 0.1, h: 4.6}, shopW: 11};
+
+export function createHub3d({view, groups, onReady = () => {}}) {
+  const V = view.showcase, T = V.THREE;
+  // every station that waits for a model file: its group in the hub and how to fill it
+  const jobs = [{id: 'armory', group: groups.armory, load: loadArmory, state: 'idle'}];
+  let mixer = null, acts = {}, cur = null, err = null;
+
+  async function loadArmory(g) {
+    const {armory, keeper} = await loadShopModels(V);
+    const shop = armory.scene.clone(true); shop.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } });
+    shop.updateMatrixWorld(true); const b = new T.Box3().setFromObject(shop), s = P.w / (b.max.x - b.min.x); shop.scale.setScalar(s); shop.updateMatrixWorld(true);
+    const b2 = new T.Box3().setFromObject(shop); shop.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2);
+    g.add(shop);
+    const k = SkeletonUtils.clone(keeper.scene); k.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
+    k.updateMatrixWorld(true); const kb = new T.Box3().setFromObject(k), f = P.w / P.shopW, K = P.keeper, ks = K.h * f / (kb.max.y - kb.min.y);
+    k.scale.setScalar(ks); k.position.set(-(kb.max.x + kb.min.x) / 2 * ks + K.x * f, -kb.min.y * ks + K.y * f, K.z * f); g.add(k);
+    mixer = new T.AnimationMixer(k);
+    const clips = await Promise.all([['idle', 'idle'], ['greet', 'big_wave_hello-v6']].map(([act, file]) => V.loadClip(file).then((S) => V.retargetClip(k, S, act))));
+    for (const c of clips) acts[c.name] = mixer.clipAction(c);
+    acts.idle.play(); cur = acts.idle;
+    mixer.addEventListener('finished', () => { if (cur !== acts.idle) { acts.idle.reset().crossFadeFrom(cur, 0.25, false).play(); cur = acts.idle; } });
+  }
+  // start the next model station's load, nearest to (x,z) first; one at a time so the hero and the hub's first frames are never starved
+  let busy = false;
+  function pump(x, z) {
+    if (busy) return;
+    const next = jobs.filter((j) => j.state === 'idle').sort((a, b) => Math.hypot(a.group.position.x - x, a.group.position.z - z) - Math.hypot(b.group.position.x - x, b.group.position.z - z))[0];
+    if (!next) return;
+    busy = true; next.state = 'loading';
+    next.load(next.group).then(() => { next.state = 'ready'; onReady(next.id); }, (e) => { next.state = 'failed'; err = e; console.error('hub: the ' + next.id + ' models failed to load', e); }).finally(() => { busy = false; });
+  }
+  function greet() {
+    const a = acts.greet; if (!a || cur === a) return;
+    a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.crossFadeFrom(cur, 0.25, false); a.play(); cur = a;
+  }
+  return {pump, greet, tick(dt) { if (mixer) mixer.update(dt); }, get state() { return Object.fromEntries(jobs.map((j) => [j.id, j.state])); }, get error() { return err; }};
+}

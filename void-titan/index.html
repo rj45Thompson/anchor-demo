@@ -353,6 +353,34 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 @media (max-height:470px){.vsc{padding:2px 5px 2px 3px;gap:3px;flex-basis:96px}.vsc .vsic{width:22px;height:22px;font-size:13px}.vsp{font-size:18px}.vsn{font-size:8px}#vsTop{font-size:13px}}
 #vres .in{max-width:min(96vw,520px)!important}#vrT{font-size:clamp(24px,6.5vh,44px)!important;white-space:nowrap}#vrRows{display:grid;gap:2px;margin:8px 0;text-align:left;max-height:40vh;overflow:auto}.vrh,.vrr{display:grid;grid-template-columns:30px 1fr 44px 52px 70px;gap:6px;align-items:center;font:700 12px var(--disp);padding:2px 4px}.vrh{font-size:9px;letter-spacing:.12em;opacity:.7}.vrr{border-left:4px solid var(--c);background:#ffffff0d;border-radius:6px}.vrr.won{background:#ffffff1c}.vrr b{text-align:right}
 @media (max-height:470px){#vres .mpanel,#vres .in{padding:6px 12px!important}#vrRows{max-height:30vh}.vrh,.vrr{font-size:10px;padding:1px 4px}#vres h1{font-size:22px}}
+/* UC-HUB (polish/UC_HUB.md): the title press, the station labels and prompt, the station sheets, the offline chip. Own block. */
+#title .tgo{font-size:clamp(18px,2.6vw,24px);padding:14px 44px;min-width:min(70vw,280px)}
+.tpress{margin:10px auto 0!important;font:700 clamp(12px,1.8vh,15px) var(--disp)!important;letter-spacing:.3em;color:#e9d5ff!important;animation:tpress 1.6s ease-in-out infinite}
+.tpress .tc{display:none}body:not(.desk) .tpress .tc{display:inline}body:not(.desk) .tpress .dk{display:none}
+@keyframes tpress{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.tpress{animation:none}}
+#hubLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:3px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 13px var(--disp);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 2px #000;transition:border-color .2s,box-shadow .2s}
+#hubFade{position:fixed;inset:0;background:#05030f;opacity:0;pointer-events:none;z-index:30}
+.hlabel{pointer-events:auto;cursor:pointer}
+.hlabel.on{border-color:#fff3c4;color:#fff3c4;box-shadow:0 0 14px #f0cd7a88}
+#lobby #hubChip{font:800 10px var(--disp);letter-spacing:.14em;padding:2px 7px;border-radius:3px;border:1px solid #6b5326;color:#cbbfa6}
+#lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}
+#lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lCount{display:none}
+body:not(.desk) #lobby #lEmote{display:none}   /* touch: the big action button waves */
+.card.lobby #hubMenu{min-height:30px;padding:3px 12px;font-size:12px}
+#hubAct{position:absolute;pointer-events:auto;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);min-height:48px;padding:6px 20px;font:800 16px var(--disp);letter-spacing:.1em;border:2px solid #f0cd7a;background:#120d1ef2;color:#fff3c4;border-radius:6px;box-shadow:0 0 22px #f0cd7a66;cursor:pointer;animation:hubin .25s ease-out both}
+#hubAct[hidden]{display:none}#hubAct kbd{display:inline-block;min-width:1.4em;margin-right:8px;padding:1px 5px;border:1px solid #f0cd7a;border-radius:3px;font-size:13px;opacity:1}
+@keyframes hubin{from{opacity:0;transform:translate(-50%,8px)}}
+body:not(.desk) #hubAct{left:auto;transform:none;animation:none;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(84px,20vh,112px);height:clamp(84px,20vh,112px);border-radius:50%;padding:6px;font-size:12px;line-height:1.15;white-space:normal;display:grid;place-items:center;text-align:center;background:#140c2bd9;border-color:#a78bfa}
+body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:0 0 22px #f0cd7a88}
+#hubsheet,#hubpause{background:radial-gradient(ellipse at center,#0b062066,#05030fb0)}
+#hubsheet .hstext{margin:0 auto 4px}#hubsheet .hssoon{font:800 clamp(20px,3.4vh,30px) var(--disp);letter-spacing:.2em;color:#ff4d5e!important;text-align:center;margin:10px 0!important}
+#hubsheet .hsjoin{display:flex;gap:8px}#hubsheet .hsjoin input{width:7em;flex:none}#hubsheet .hsjoin button{flex:1}
+#hubsheet button:disabled{opacity:.42;cursor:not-allowed}
+#hubsheet .hsg[hidden]{display:none}
+@media (max-width:560px),(max-height:470px){.hlabel{font-size:11px;padding:2px 7px;letter-spacing:.06em}#hubAct{font-size:14px;min-height:44px}}
+@media (max-width:1100px){.card.lobby .ltop{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}   /* align-sweep-2 920x1000: the wider hub bar (chip, MENU) met the party card */
+@media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -376,26 +404,42 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
   <p class="tkick">COMMUNITY GAME BUILDER</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
-  <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
-  <div class="row"><button class="go" id="bContinue" hidden>CONTINUE</button><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
-  <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
-  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bTrain">TRAINING ROOM</button><button id="bCouch">COUCH 2 PLAYERS</button><button class="go" id="bVersus">TEAM VERSUS</button><button id="bIntro">WATCH INTRO</button><button id="bProfile">PROFILE</button><button id="bCredits">CREDITS</button></div>
-  <div class="row" style="margin-top:10px"><button class="go" id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
+  <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
+  <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
+  <p class="tpress" id="tPress"><span class="dk">PRESS ANY KEY</span><span class="tc">TAP TO PLAY</span></p>
   <div id="status"></div>
-  <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> light <kbd>R</kbd> medium <kbd>E</kbd> heavy <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
+  <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>
 </div></div>
+
+<!-- UC-HUB 2: the station sheets. Each .hsg is one station's buttons (hubstations.js names the station); the ids are the old title buttons, so their handlers in main.js are unchanged -->
+<div class="card menu hubcard" id="hubsheet" hidden><div class="in mpanel panel">
+  <div class="kick" id="hsKick">STATION</div><h2 id="hsTitle"></h2><p class="hstext" id="hsText"></p>
+  <div class="hsg mlist" data-st="gate"><button class="go" id="bSolo">FIGHT SOLO + 2 CPU</button><button id="bQuick" data-online>QUICK PLAY ONLINE</button></div>
+  <div class="hsg mlist" data-st="party"><button class="go" id="bCreate" data-online>CREATE ROOM</button><div class="hsjoin"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code"><button id="bJoin" data-online>JOIN ROOM</button></div><button id="bCouch">COUCH 2 PLAYERS</button></div>
+  <div class="hsg mlist" data-st="theatre"><button class="go" id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
+  <div class="hsg" data-st="pit"><p class="hssoon">OPENS SOON</p></div>
+  <div class="hsg" data-st="versus"><p class="hssoon">OPENS SOON</p></div>
+  <p class="mnote" id="hsWhy"></p>
+  <div class="mlist"><button id="hsBack" data-back>BACK TO THE HUB</button></div>
+</div></div>
+<!-- UC-HUB 5: the hub's pause sheet -->
+<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h2>MENU</h2>
+  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpSet">SETTINGS</button><button id="hpQuit">QUIT TO TITLE</button></div></div></div>
+<!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
+<div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bTrain">TRAINING ROOM</button><button id="bProfile">PROFILE</button><button id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
 
 <!-- the lobby hub (lobby.js): the 3D hub shows through; only the panels take the pointer, so a click on the floor walks there -->
 <div class="card lobby" id="lobby" hidden><div id="lStick" aria-label="walk"><i></i></div>
-  <div id="lTags" hidden></div>
-  <div class="lp ltop"><b id="lShard">LOBBY</b><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"></div>
+  <div id="lTags" hidden></div><div id="hubLabels"></div>
+  <div class="lp ltop"><b id="lShard">LOBBY</b><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hubMenu" aria-label="Menu">MENU</button></div>
+  <button id="hubAct" hidden></button>
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
-  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHall">PIT HALL</button><button id="lHero">HERO</button><button id="lExit">LEAVE LOBBY</button></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHall" hidden>PIT HALL</button><button id="lHero">HERO</button><button id="lExit" hidden>LEAVE LOBBY</button></div>
   <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
   <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
   <div id="lNote"></div>
-  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk up to a player and press <kbd>F</kbd> to invite · <kbd>Q</kbd> find match · <kbd>Esc</kbd> leave</div>
+  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a station and press <kbd>E</kbd> · <kbd>F</kbd> invite a player · <kbd>Esc</kbd> menu</div>
 </div>
 
 <div class="card menu" id="profile" hidden><div class="in mpanel panel">

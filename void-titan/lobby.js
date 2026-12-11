@@ -32,11 +32,17 @@ const ORG = [0, 0, -170];
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
 export const P = {cam: {y: 9, z: 13, ly: 1.4, lz: -1.5, fov: 46}, yawOff: 0, tagY: 3.5};   // tuned from screenshots (window.__sbfLobby.P)
 
-export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
+// UC-HUB (polish/UC_HUB.md): with `hub` set, this lobby is the game's home screen. The player walks a LOCAL hero at once (enterLocal), the
+// server is dialled after (goOnline) and a lost link drops back to the local hero (onLost) instead of leaving. hub = {layout, onEsc, onAct,
+// onFrame, onLost, over}: layout places the pillar and the mod sign at their stations; onEsc/onAct take Esc and E; onFrame(dt, me, t) runs
+// after the walk every frame; over(id) says which cards draw over the hub with the hub still drawn behind them.
+export const LOCAL_ID = 'me';
+export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hub = null}) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera, $ = (s) => document.querySelector(s);
   const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
   const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
   let built = false, open = false, gateQ = false, gateIn = false, board = null, spar = [], sparT = 0, gateLbl = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
+  let pendId = null, carry = null, dialing = null, dialTok = 0;   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
 
   /* ---------------- the hub ---------------- */
@@ -65,8 +71,8 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
       const a = i / 6 * Math.PI * 2 + Math.PI / 6, s = new T.Mesh(new T.PlaneGeometry(0.08, HUB_R * 0.62 - 2.3), glowC('#a78bfa', 0.6));
       s.rotation.x = -Math.PI / 2; s.rotation.z = a; const r = (HUB_R * 0.62 + 2.2) / 2; s.position.set(Math.sin(a) * r, 0.012, Math.cos(a) * r); root.add(s);
     }
-    // standing stones round the edge, each with a floating ember
-    for (let i = 0; i < 8; i++) {
+    // standing stones round the edge, each with a floating ember (the hub has a station in each of those places instead)
+    for (let i = 0; i < (hub ? 0 : 8); i++) {
       const a = (i + 0.5) / 8 * Math.PI * 2; if (Math.abs(Math.sin(a / 2)) > 0.97) continue;   // leave the gate's side open
       const p = new T.Mesh(new T.BoxGeometry(0.8, 3.2, 0.8), stone); p.position.set(Math.sin(a) * (HUB_R + 0.4), 1.6, Math.cos(a) * (HUB_R + 0.4)); p.rotation.y = a; root.add(p);
       const e = new T.Mesh(new T.OctahedronGeometry(0.32), glowC('#38bdf8', 3)); e.position.set(p.position.x, 3.8, p.position.z); e.userData.bob = i; root.add(e); rocks.push(e);
@@ -88,9 +94,11 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     sring.position.set(0, 3.3, 0.05); sring.visible = false; gate.add(sring); gate.userData.sring = sring;
     gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateLbl.set(['RIFT GATE', 'step in to find a match']);
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
+    if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; }   // UC-HUB 2: the mod of the day stands at the Workshop
     // lobby-life: a pillar with today's fastest kills, and two CPU heroes sparring at the edge
-    const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(-9.2, 1.8, -5.2); root.add(pil);
-    board = signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = 0.54; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    const pp = hub ? hub.layout.pillar : {x: -9.2, z: -5.2, yaw: 0.54};   // UC-HUB 2: at the Notice Pillar in the hub
+    const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(pp.x, 1.8, pp.z); if (hub) pil.rotation.y = pp.yaw; root.add(pil);
+    board = hub ? signBoard(3.4, 2.1, pp.x + Math.sin(pp.yaw) * 0.5, 4.55, pp.z + Math.cos(pp.yaw) * 0.5) : signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = pp.yaw; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     for (const [c, side] of [[0, -1], [Math.min(1, ROSTER.length - 1), 1]]) {
       const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side}; spar.push(o);
       V.showcaseHero(c).then((hh) => { o.hero = hh; h.add(hh.group); }).catch((e) => console.error('lobby sparrer', e));
@@ -127,10 +135,14 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   function onMsg(m) {
     if (m.t === 'state') {
       const seen = new Set();
+      // UC-HUB 1a: the first state that lists our server id takes over from the local hero, which stays where it stood (carry)
+      if (pendId != null && m.p.some((p) => p[0] === pendId)) { const l = avs.get(LOCAL_ID); carry = l ? {x: l.x, z: l.z, f: l.tf} : null; myId = pendId; pendId = null; lastKey = ''; }
       for (const [id, name, c, x, z, f, mv, party] of m.p) {
         seen.add(id); const fresh = !avs.has(id), a = avatar(id); a.name = name; a.party = party; dress(a, c);
+        if (id === myId && fresh && carry) { a.x = a.tx = carry.x; a.z = a.tz = carry.z; a.f = a.tf = carry.f; carry = null; continue; }
         if (id !== myId || fresh) { a.tx = x; a.tz = z; a.tf = f; a.m = mv; if (fresh) { a.x = x; a.z = z; a.f = f; } }
       }
+      if (pendId != null) seen.add(LOCAL_ID);   // UC-HUB 1a: the local hero stays until its server twin shows
       for (const id of [...avs.keys()]) if (!seen.has(id)) drop(id);
       parties = m.pt; ui();
     } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
@@ -146,7 +158,40 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     myId = link.id; $('#lShard').textContent = 'LOBBY ' + link.shard.slice(1); open = true; attach(); ui(); note(document.body.classList.contains('desk') ? 'Walk with WASD or click the floor. Walk up to someone and press F to invite them.' : 'Drag the stick or tap the floor to walk. Walk up to someone and tap INVITE.');   // lobby-buttons-phone: touch screens get touch words
     return link;
   }
-  function leave() { open = false; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
+  // UC-HUB 1: the hub's own hero, at once and with no server: walking starts the moment the hero model is in (it is preloaded on the title)
+  function enterLocal(c, at) {
+    build(); if (board) board.refresh(); ch = c; if (link) { link.close(); link = null; } pendId = null; carry = null; dialing = null; dialTok++;
+    avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
+    const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
+    $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
+    const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
+    $('#lShard').textContent = 'HUB'; open = true; attach(); ui();
+    return a;
+  }
+  // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
+  async function goOnline() {
+    if (!open) throw new Error('the hub is not open');
+    if (link) return link; if (dialing) return dialing;
+    const nm = $('#lName').value || save.data.name, a = me();
+    const tok = ++dialTok;
+    dialing = net.enterLobby({name: nm, ch}, {onMsg, onBye: lost}, status).then((l) => {
+      if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
+      dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
+      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
+      ui(); return l;
+    }, (e) => { if (tok === dialTok) dialing = null; throw e; });
+    return dialing;
+  }
+  // a link that drops: the hub falls back to its local hero where ours stood (UC-HUB 1a); the plain lobby leaves as before
+  function lost(why) {
+    link = null;
+    if (!hub) { leave(); onExit(why); return; }
+    const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
+    avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
+    const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
+    $('#lShard').textContent = 'HUB'; ui(); hub.onLost(why);
+  }
+  function leave() { open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);
 
   /* ---------------- the screen ---------------- */
@@ -172,8 +217,8 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const act = {
-    emote() { send({t: 'emote'}); },
-    invite() { const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
+    emote() { if (link) { send({t: 'emote'}); return; } const a = me(); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; },   // UC-HUB 1a: offline, the wave plays here
+    invite() { if (!link) { note('Inviting needs the lobby server, and this hub is offline.'); return; } const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
     accept() { if (!invite) return; send({t: 'accept', from: invite.from}); invite = null; ui(); },
     decline() { invite = null; ui(); },
     find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
@@ -191,10 +236,13 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     if (!open || $('#lobby').hidden || e.target.tagName === 'INPUT') return false;
     if (MOVE[e.code]) { held[MOVE[e.code]] = down; if (down) target = null; e.preventDefault(); return true; }
     if (!down || e.repeat) return true;
+    if (hub && e.code === 'Escape') { e.preventDefault(); hub.onEsc(); return true; }   // UC-HUB 5: Esc opens the hub's pause sheet
+    if (hub && e.code === 'KeyE' && hub.onAct()) { e.preventDefault(); return true; }   // UC-HUB 3: E uses the station in reach (else it waves)
     const k = {KeyE: 'emote', KeyF: 'invite', KeyY: 'accept', KeyQ: 'find', Escape: 'exit'}[e.code]; if (k) { e.preventDefault(); act[k](); }
     return true;
   }
   // lobby-phone: a touch stick (index.html #lStick, shown only on touch screens): its direction walks like the keys, analog
+  const padV = {x: 0, z: 0}, focus = {x: 0, z: 0, k: 0};   // UC-HUB 3b: the gamepad's left stick (hub.js setPad), analog like the touch stick
   const stickV = {x: 0, z: 0}, stickEl = $('#lStick'), knob = stickEl && stickEl.querySelector('i');let stickId = null;
   if (stickEl) {
     const set = (e) => {const r = stickEl.getBoundingClientRect(), R = r.width / 2;let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;const L = Math.hypot(dx, dy);if (L > 1) {dx /= L;dy /= L}
@@ -209,18 +257,21 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   addEventListener('pointerdown', (e) => {
     if (!open || $('#lobby').hidden || e.target.id !== 'view') return;
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
+    if (hub && hub.pick(ray)) return;   // UC-HUB 3a: a click on a station's building walks there and enters it (hub.js)
     if (ray.ray.intersectPlane(plane, hit)) target = {x: hit.x - ORG[0], z: hit.z - ORG[2]};
   });
 
   /* ---------------- the frame ---------------- */
   const eye = new T.Vector3(), look = new T.Vector3(), tp = new T.Vector3();
+  // UC-HUB 2: the hub's gate sign says what the gate does there; stepping in only searches when online and leading a party
+  const gateIdle = () => hub && !link ? ['RIFT GATE', 'bosses wait beyond'] : ['RIFT GATE', 'step in to find a match'];
   function frame(dt) {
     dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
     const a = me();
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
-      let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z;
+      let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
       if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
-      const L = Math.hypot(vx, vz), push = stickV.x || stickV.z ? L : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
+      const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
       if (L) { const sp = walkSpeed(push); a.x += vx / L * sp * dt; a.z += vz / L * sp * dt; a.tf = Math.atan2(vx, vz); const d = Math.hypot(a.x, a.z); if (d > HUB_R) { a.x *= HUB_R / d; a.z *= HUB_R / d; } }
       a.tx = a.x; a.tz = a.z;
       // portal-gate: walking the party leader into the gate starts the search, walking out stops the one it started
@@ -230,6 +281,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
       sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();
       if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +a.tf.toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
     }
+    if (hub) hub.onFrame(dt, a, t);   // UC-HUB 2-3: the stations, their labels and the prompt
     const near = nearest(), pt = myParty();
     for (const b of avs.values()) {
       if (b !== a) { const k = Math.min(1, dt * 10); b.x += (b.tx - b.x) * k; b.z += (b.tz - b.z) * k; }
@@ -253,15 +305,16 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     // the hub moves a little: embers bob, rocks drift, the gate's veil breathes
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
-    if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq) { gateLbl.q = qq; gateLbl.set(qq ? ['RIFT GATE', 'Searching... ' + pt[3] + ' s'] : ['RIFT GATE', 'step in to find a match']); } else if (qq && gateLbl.s !== pt[3]) gateLbl.set(['RIFT GATE', 'Searching... ' + pt[3] + ' s']); gateLbl.s = pt && pt[3]; }
-    sparT += dt; const alone = avs.size <= 3, A0 = 2.0;   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
+    if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateLbl.set(qq ? ['RIFT GATE', 'Searching... ' + pt[3] + ' s'] : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateLbl.set(['RIFT GATE', 'Searching... ' + pt[3] + ' s']); gateLbl.s = pt && pt[3]; }
+    sparT += dt; const alone = avs.size <= 3, A0 = hub ? 2.15 : 2.0;   // UC-HUB 2: in the hub they spar beside the Training Grounds, clear of its door   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
     spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const ph = sparT % 6, close = ph < 2.2 ? 1 : 0, gap = close ? 1.5 : 3.2, cx = Math.sin(A0) * 9.6, cz = Math.cos(A0) * 9.6;
       const ox = -Math.cos(A0) * o.side * gap / 2, oz = Math.sin(A0) * o.side * gap / 2; o.holder.position.set(cx + ox, 0, cz + oz); o.hero.group.rotation.y = Math.atan2(-ox, -oz) + P.yawOff;
       if (close && ph > 1 && !o.hit && o.side === (Math.floor(sparT / 6) % 2 ? 1 : -1)) { o.hit = true; o.hero.emote && o.hero.emote(); } if (ph > 3) o.hit = false;
       o.hero.update(dt, t, !close && ph > 3 && ph < 5); });
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
     // camera: behind and above this player's hero, easing after it
-    const C0 = P.cam, pull = camPull(innerWidth, innerHeight), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = a ? a.x : 0, fz = a ? a.z : 0;
+    // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)
+    const fk = focus.k, C0 = P.cam, pull = camPull(innerWidth, innerHeight) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
     cam.aspect = innerWidth / innerHeight; cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
     eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, C.ly, ORG[2] + fz + C.lz);
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
@@ -271,10 +324,20 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status}) {
   }
   function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; if (V.hook !== frame) V.setHook(frame); }
   function detach() { root.visible = false; $('#lTags').hidden = true; if (V.hook === frame) V.setHook(null); }
-  // main.js show() calls this on every screen change: the hub draws only while the lobby card is up
-  function screen(id) { if (id === '#lobby') attach(); else if (open || root.visible) detach(); }
-  function setHero(c) { ch = c; send({t: 'hero', ch: c}); }
-  const api = {enter, leave, key, screen, setHero, P, get open() { return open; }, get id() { return myId; }, get avs() { return avs; }, get parties() { return parties; }, act};
+  // main.js show() calls this on every screen change: the hub draws only while the lobby card is up, or (UC-HUB 3) under a card hub.over() names
+  function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
+  function screen(id) {
+    if (id !== '#lobby') stop();
+    if (hub) hub.onShow(id);
+    if (id === '#lobby') attach(); else if (open && hub && hub.over(id)) { attach(); $('#lTags').hidden = true; } else if (open || root.visible) detach();
+  }
+  function setHero(c) { ch = c; if (link) send({t: 'hero', ch: c}); else { const a = me(); if (a) dress(a, c); } }
+  const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
+  // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
+  const walkTo = (x, z) => { target = {x, z}; };
+  function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
+  const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
+  const api = {enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

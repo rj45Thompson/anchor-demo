@@ -24,6 +24,12 @@ export const P = {
   panelShare: 0.56,              // fraction of a wide screen the shop panel covers (the scene is centred in the rest)
 };
 
+// the two model files, read ONCE for the shop screen and the hub's Armory (hub3d.js clones them): {armory, keeper} glTF results
+let shared = null;
+export function loadShopModels(V) {
+  return shared || (shared = Promise.all([V.loader.loadAsync('shop/armory.glb'), V.loader.loadAsync('shop/keeper.glb')]).then(([armory, keeper]) => ({ armory, keeper })));
+}
+
 export function createShop3d({ view }) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera;
   const root = new T.Group(); root.visible = false; scene.add(root);   // sits at the origin while models are measured, then moves to ORG
@@ -32,8 +38,8 @@ export function createShop3d({ view }) {
   function load() {
     if (ready) return ready;
     ready = (async () => {
-      const [a, k] = await Promise.all([V.loader.loadAsync('shop/armory.glb'), V.loader.loadAsync('shop/keeper.glb')]);
-      shop = a.scene; shop.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
+      const { armory: a, keeper: k } = await loadShopModels(V);   // UC-HUB 2: shared with the hub's Armory
+      shop = a.scene.clone(true); shop.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
       root.add(shop);
       keeper = SkeletonUtils.clone(k.scene); keeper.traverse(n => { if (n.isMesh) { n.castShadow = true; n.frustumCulled = false; } });
       const holder = new T.Group(); holder.add(keeper); root.add(holder); keeper.userData.holder = holder;
@@ -126,7 +132,8 @@ export function createShop3d({ view }) {
     }
     return { subject: r, settled: opened >= 1 && !!keeper };
   }
-  const api = { show, hide, react, P, layout, probe, get ready() { return ready; }, get open() { return open; } };
+  const api = { show, hide, react, P, layout, probe, preload: load,   // preload: UC-HUB 2, the hub warms the shop scene once its Armory stands
+  get ready() { return ready; }, get open() { return open; } };
   window.__sbfShop3d = api;
   return api;
 }

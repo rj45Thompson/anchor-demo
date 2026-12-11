@@ -7,6 +7,7 @@ no console error > the results card (shot, XP and coins line). --perf measures t
 """
 import sys, threading, functools, http.server, socketserver, json
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import hub_route as HR
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -32,7 +33,7 @@ def main():
             pg.on("pageerror", lambda e: errors.append("pageerror " + str(e)))
             pg.on("console", lambda m: errors.append("console " + m.text) if m.type == "error" else None)
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000); pg.wait_for_timeout(1500)
-            pg.click("#bVersus"); pg.wait_for_selector("#vsset:not([hidden])"); pg.wait_for_timeout(900)
+            HR.station(pg, "versus", PHONE); pg.wait_for_selector("#vsset:not([hidden])"); pg.wait_for_timeout(900)   # UC-HUB: the Versus Arena
             rows = pg.evaluate("document.querySelectorAll('#vsset .vsrow').length"); assert rows == 4, f"default setup should have 4 fighters, has {rows}"
             shot(pg, "setup")
             pg.click("#vsAddC"); pg.click("#vsAddC"); pg.click("#vsAddC"); pg.click("#vsAddC")   # up to 8
@@ -59,9 +60,9 @@ def main():
             # rematch and leave
             pg.click("#vrAgain"); pg.wait_for_function("__sbf.app.S.phase==='play'&&__sbf.app.S.vs.t<1", timeout=8000)
             pg.evaluate("__sbf.app.S.heroes.forEach(h=>{if(h.team===1){h.stocks=0;h.out=true}})")
-            pg.wait_for_selector("#vres:not([hidden])", timeout=8000); pg.click("#vrLeave"); pg.wait_for_selector("#title:not([hidden])")
+            pg.wait_for_selector("#vres:not([hidden])", timeout=8000); pg.click("#vrLeave"); pg.wait_for_function("__sbf.app.role==='lobby'&&__sbfHub.near==='versus'", timeout=10000)   # UC-HUB: back out of the Versus Arena
             if "--perf" in sys.argv:
-                pg.click("#bVersus"); pg.wait_for_selector("#vsset:not([hidden])")
+                HR.station(pg, "versus", PHONE); pg.wait_for_selector("#vsset:not([hidden])")
                 for _ in range(4): pg.click("#vsAddC")
                 pg.click("#vsGo"); pg.wait_for_function("__sbf.app.S&&__sbf.app.S.phase==='play'", timeout=15000); pg.wait_for_timeout(3000)
                 f = pg.evaluate("""()=>new Promise(res=>{const t=[];let last=performance.now();const f=now=>{t.push(now-last);last=now;if(t.length<240)requestAnimationFrame(f);else{t.shift();t.sort((a,b)=>a-b);res({n:__sbf.app.S.heroes.length,med:t[t.length>>1],p95:t[Math.floor(t.length*.95)],max:t[t.length-1]})}};requestAnimationFrame(f)})""")

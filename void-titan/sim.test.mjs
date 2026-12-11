@@ -142,6 +142,7 @@ console.log(res.join('\n'));
 // the lobby hub's server rules (server/lobby.js: shards, parties, matchmaking) and the Lobby Durable Object's message path
 {const m=await import('./server/lobby.test.mjs');fails+=m.fails}
 {const m=await import('./lobby.test.mjs');fails+=m.fails}
+{const m=await import('./hub.test.mjs');fails+=m.fails}   // UC-HUB: the hub's stations and its offline rule
 {const m=await import('./gore.test.mjs');fails+=m.fails}   // UC-SBF23: the GORE meter and the windshield wiper
 // save.js: migrate from each old key, wallet, newer-wins between tabs, export/import, bad codes, blocked storage
 {const m=await import('./save.test.mjs');fails+=m.fails}
