@@ -115,7 +115,10 @@ def sweep(br, url, w, h, touch, findings, errors):
         # a fight to reach the pause menu, the path menu_flow walks; clicks by script so a portrait phone (TURN SIDEWAYS) is still measured
         click(pg, "bSolo"); wait_card(pg, "select", "hero select"); pg.wait_for_timeout(600); measure("select", "select")
         click(pg, "bFight"); wait_card(pg, "bosssel", "boss select"); measure("bosssel", "bosssel")
-        click(pg, "bsFight"); pg.wait_for_timeout(1500)
+        # pit-bets: every fight opens on the bets card (swept with a stake placed so the results card carries its settlement rows too)
+        click(pg, "bsFight"); wait_card(pg, "bets", "bets card"); measure("bets", "bets")
+        pg.evaluate("document.querySelector('#bpRows [data-t=win] [data-a=plus]').click();document.querySelector('#bpRows [data-t=combo] [data-a=plus]').click()")
+        click(pg, "bpGo"); pg.wait_for_timeout(1500)
         click(pg, "pause"); wait_card(pg, "pausemenu", "pause"); measure("pause", "pausemenu")
         click(pg, "pmSet"); wait_card(pg, "settings", "settings"); measure("settings", "settings")
         click(pg, "stBack"); wait_card(pg, "pausemenu", "settings back")

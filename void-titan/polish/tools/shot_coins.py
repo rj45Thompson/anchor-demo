@@ -32,6 +32,7 @@ def main():
             r = pg.evaluate(START, [boss])
             if r != "ok": print("start:", r); sys.exit(2)
             pg.wait_for_timeout(5000)
+            w0 = pg.evaluate("__sbf.wallet.get()")   # the wallet at fight start (the pit's one-time starter purse is already in it)
             pg.evaluate("()=>{for(const b of document.querySelectorAll('button'))if(b.textContent.trim()==='SKIP')b.click()}")   # the tutorial card
             pg.evaluate("()=>{const S=__sbf.app.S;S.boss.state='idle';S.boss.next=999;S.boss.supT=999}")
             def shot(name, clip=None):
@@ -62,9 +63,9 @@ def main():
             if not got: print("NO PICKUP FRAME")
             # results: the fight's picked-up coins are added to the saved wallet total, exactly
             pg.wait_for_function("()=>__sbf.app.S.phase==='end'", timeout=20000); pg.wait_for_timeout(1500)
-            r = pg.evaluate("()=>({cn:__sbf.app.S.heroes[0].cn,xp:document.querySelector('#endXp').textContent,wallet:JSON.parse(localStorage.getItem('brp-profile')||'{}').coins,swept:__sbfCoins.stats.swept})")
-            print("RESULTS", json.dumps(r))
-            if r["wallet"] != r["cn"]: print("MISMATCH wallet vs picked up"); errors.append("wallet mismatch")
+            r = pg.evaluate("()=>({cn:__sbf.app.S.heroes[0].cn,xp:document.querySelector('#endXp').textContent,wallet:__sbf.wallet.get(),swept:__sbfCoins.stats.swept})")
+            r["delta"] = r["wallet"] - w0; print("RESULTS", json.dumps(r))
+            if r["delta"] != r["cn"]: print("MISMATCH wallet delta vs picked up"); errors.append("wallet mismatch")
             pg.screenshot(path=f"{prefix}_results_{w}.png")
         finally:
             br.close()

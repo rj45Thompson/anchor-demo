@@ -134,9 +134,34 @@ class Walker:
     def start_solo_fight(self, boss_idx_key=None):
         self.to_hero_select("#bSolo"); self.fight_hero()
         self.expect("boss select after the hero", {"phase": "select"}, cards=["bosssel"])
-        self.click("#bsFight"); self.expect("fight starts", {"phase": "play", "hud": True, "cards": []} if False else {"phase": "play", "hud": True}, cards=[])
+        self.click("#bsFight"); self.through_bets(); self.expect("fight starts", {"phase": "play", "hud": True}, cards=[])
         self.pg.wait_for_timeout(800)
         self.expect("the sim is running", {"t": lambda t: t is not None and t > 0.3})
+
+    def through_bets(self, place=False, phase="select"):
+        """pit-bets: every fight opens on the PLACE YOUR BETS card. NO BET (one tap) starts the fight; place=True stakes 20 on WIN first and checks the purse arithmetic."""
+        pg = self.pg
+        self.expect("the bets card opens", {"phase": phase}, cards=["bets"]); pg.wait_for_timeout(450)
+        coins = lambda: pg.evaluate("__sbf.wallet.get()")
+        if not place:
+            self.click("#bpSkip", "NO BET"); return
+        w0 = coins(); self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=plus]")
+        self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=minus]")
+        txt = pg.evaluate("document.querySelector('#bpPurse').textContent")
+        if f"PURSE {w0 - 20}" not in txt.replace(" ", " ") or "ON THE TABLE 20" not in txt: raise Fail(f"[{self.name}] bets: purse line after staking 20 of {w0}: {txt!r}")
+        self.click("#bpRows [data-t=clean] [data-a=max]")
+        if pg.evaluate("document.querySelector('#bpRows [data-t=clean] .bv').textContent") != str(w0 - 20): raise Fail(f"[{self.name}] bets: MAX did not take the rest of the wallet")
+        self.click("#bpRows [data-t=clean] [data-a=minus]"); self.click("#bpRows [data-t=finisher] [data-a=plus]")
+        # the wallet is capped: the total on the table never goes past the purse
+        on = pg.evaluate("[...document.querySelectorAll('#bpRows .bv')].reduce((a,e)=>a+ +e.textContent,0)")
+        if on > w0: raise Fail(f"[{self.name}] bets: {on} on the table with {w0} in the purse")
+        for t in ("clean", "finisher"):
+            while pg.evaluate(f"+document.querySelector('#bpRows [data-t={t}] .bv').textContent") > 0: self.click(f"#bpRows [data-t={t}] [data-a=minus]")
+        self.click("#bpGo", "place the bet"); self.expect("fight starts after placing", {"phase": "play", "hud": True}, cards=[])
+        if coins() != w0 - 20: raise Fail(f"[{self.name}] bets: the stake did not leave the wallet ({w0} -> {coins()})")
+        self.pg.wait_for_timeout(600)
+        if pg.evaluate("document.querySelector('#betchip').hidden"): raise Fail(f"[{self.name}] bets: no active-bets chip in the fight HUD")
+        self.stake0 = w0
 
     def kill_team(self):
         """the team dies and stays dead (shop buyback or a revive that lands in between is killed again)"""
@@ -206,7 +231,7 @@ def walk_solo(br, url, errors):
     # restart fight
     w.pg.evaluate("__sbf.app.S.boss.hp=__sbf.app.S.boss.max*0.4"); pg.wait_for_timeout(200)
     pg.keyboard.press("Escape"); w.expect("pause again", {"paused": True}, cards=["pausemenu"])
-    w.click("#pmRestart"); s = w.expect("restart fight", {"paused": False, "phase": "play", "hud": True}, cards=[])
+    w.click("#pmRestart"); w.through_bets(phase="play"); s = w.expect("restart fight", {"paused": False, "phase": "play", "hud": True}, cards=[])
     if s["hp"] is None or s["hp"] < 0.9: raise Fail(f"[solo] restart fight: the boss is at {s['hp']}, not full")
     # change hero from the pause menu, both ways
     pg.keyboard.press("Escape"); w.expect("pause", {"paused": True}, cards=["pausemenu"])
@@ -230,12 +255,12 @@ def walk_solo(br, url, errors):
     if s["pauseBtn"]: raise Fail("[solo] the menu button is still on the defeat screen")
     w.clean("defeat screen")
     boss = s["boss"]
-    w.click("#bAgain"); s = w.expect("retry this boss", {"phase": "play", "boss": boss, "hud": True}, cards=[])
+    w.click("#bAgain"); w.through_bets(phase="end"); s = w.expect("retry this boss", {"phase": "play", "boss": boss, "hud": True}, cards=[])
     if s["hp"] < 0.95 or s["heroes"] < 1: raise Fail(f"[solo] retry: boss hp {s['hp']}, heroes {s['heroes']}")
     pg.wait_for_timeout(1500); w.expect("retry fight is running", {"t": lambda t: t is not None and t > 0.5})
     w.kill_team(); w.expect("defeat again", {"phase": "end"}, timeout=12, cards=["end"])
     w.click("#bBoss"); w.expect("choose another boss", {"phase": "select"}, cards=["bosssel"]); w.clean("boss select after a loss"); w.shot("bosssel_after_loss")
-    w.click("#bsFight"); w.expect("fight from boss select", {"phase": "play"}, cards=[])
+    w.click("#bsFight"); w.through_bets(); w.expect("fight from boss select", {"phase": "play"}, cards=[])
     w.kill_team(); w.expect("defeat 3", {"phase": "end"}, timeout=12, cards=["end"])
     w.click("#bChange"); w.expect("change hero from defeat", {}, cards=["select"]); pg.wait_for_timeout(500)
     w.click("#bBack"); w.expect("back from change hero returns to the defeat screen", {"phase": "end"}, cards=["end"])
@@ -252,8 +277,19 @@ def walk_solo(br, url, errors):
     w.click("#bAgain"); s = w.expect("next boss select", {"phase": "select"}, cards=["bosssel"])
     if not s["done"]: raise Fail("[solo] the beaten boss is not recorded")
     w.shot("bosssel_beaten")
-    w.click("#bsFight"); w.expect("next fight", {"phase": "play"}, cards=[]); w.kill_boss()
-    w.expect("victory 2", {"phase": "end", "win": True}, timeout=12, cards=["end"])
+    # pit-bets backdrop hook: a scene module registered for 'bets' is mounted into #betsBg when the card opens and disposed when it closes
+    pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',c=>{c.innerHTML='<i id=\"bgprobe\"></i>';window.__bgUp=true;return {dispose(){window.__bgUp=false}}}))"); pg.wait_for_timeout(300)
+    w.click("#bsFight"); pg.wait_for_timeout(500)
+    if not pg.evaluate("window.__bgUp===true&&!!document.querySelector('#betsBg #bgprobe')"): raise Fail("[solo] bets: the registered backdrop was not mounted into #betsBg")
+    w.through_bets(place=True)
+    if pg.evaluate("window.__bgUp!==false||document.querySelector('#betsBg').children.length"): raise Fail("[solo] bets: the backdrop was not disposed when the card closed")
+    pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',null))"); w.kill_boss()
+    w.expect("victory 2", {"phase": "end", "win": True}, timeout=12, cards=["end"]); pg.wait_for_timeout(5200)
+    # pit-bets: the wallet changed by exactly the payout (the stake left at placing, floor(stake x odds) came back on the win), and the card shows it
+    last = pg.evaluate("(()=>{const l=__sbf.bets.last;return l&&{payout:l.payout,staked:l.staked,after:l.after,rows:l.rows.length,won:l.rows[0].won,pouch:l.pouch}})()")
+    now = pg.evaluate("__sbf.wallet.get()")
+    if not last or last["staked"] != 20 or not last["won"] or now != w.stake0 - 20 + last["payout"] or last["after"] != now: raise Fail(f"[solo] bets: wallet {w.stake0} -> {now}, settlement {last}")
+    if pg.evaluate("document.querySelector('#bpFin')&&document.querySelector('#bpFin').textContent") != str(now): raise Fail("[solo] bets: the results card does not show the purse " + str(now))
     w.click("#bLeave"); w.expect("main menu from victory", {"role": "menu"}, cards=["title"])
     # 6. the Mega Boss: summary, unlocks, new run, title
     w.start_solo_fight()
@@ -267,9 +303,9 @@ def walk_solo(br, url, errors):
     pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
     # 7. couch
     w.to_hero_select("#bCouch"); w.fight_hero(); w.expect("player 2 picks", {}, cards=["select"]); pg.wait_for_timeout(400); w.fight_hero()
-    w.expect("couch boss select", {"phase": "select", "heroes": 2}, cards=["bosssel"]); w.click("#bsFight"); w.expect("couch fight", {"phase": "play"}, cards=[])
+    w.expect("couch boss select", {"phase": "select", "heroes": 2}, cards=["bosssel"]); w.click("#bsFight"); w.through_bets(); w.expect("couch fight", {"phase": "play"}, cards=[])
     pg.keyboard.press("Escape"); w.expect("couch pause", {"paused": True}, cards=["pausemenu"]); w.click("#pmResume"); w.expect("couch resume", {"paused": False}, cards=[])
-    w.kill_team(); w.expect("couch defeat", {"phase": "end"}, timeout=12, cards=["end"]); w.click("#bAgain"); w.expect("couch retry", {"phase": "play", "heroes": 2}, cards=[])
+    w.kill_team(); w.expect("couch defeat", {"phase": "end"}, timeout=12, cards=["end"]); w.click("#bAgain"); w.through_bets(phase="end"); w.expect("couch retry", {"phase": "play", "heroes": 2}, cards=[])
     pg.keyboard.press("Escape"); w.expect("couch pause 2", {"paused": True}, cards=["pausemenu"]); w.click("#pmLeave"); w.expect("couch leave", {"role": "menu"}, cards=["title"])
     w.no_errors("couch"); pg.close(); return w.steps
 
@@ -284,7 +320,7 @@ def walk_online(br, url, errors):
     code = a.evaluate("__sbf.app.link.room")
     b.fill("#code", code); wb.to_hero_select("#bJoin"); wb.fight_hero()
     wb.expect("guest joined", {"role": "guest", "heroes": 2}, timeout=15)
-    wa.click("#bsFight"); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
+    wa.click("#bsFight"); wa.through_bets(); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
     a.keyboard.press("Escape"); wa.expect("A pause menu", {"menu": True, "paused": False}, cards=["pausemenu"])
     t0 = wa.st()["t"]; a.wait_for_timeout(1200)
     if wa.st()["t"] <= t0 + 0.5: raise Fail("[onlineA] pausing froze the shared fight")
@@ -362,7 +398,7 @@ def walk_lobby(br, url, errors):
     ra, rb = a.evaluate("__sbf.app.link.room"), b.evaluate("__sbf.app.link.room")
     if ra != rb: raise Fail(f"[lobby] the party landed in two rooms {ra} {rb}")
     wa.expect("both heroes in the room", {"heroes": 2}, timeout=8); wa.shot("match_room")
-    wa.click("#bsFight"); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
+    wa.click("#bsFight"); wa.through_bets(); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
     # leaving the fight goes back to the lobby
     b.keyboard.press("Escape"); wb.expect("B pause", {"menu": True}, cards=["pausemenu"]); wb.click("#pmLeave")
     wb.expect("B back in the lobby", {"role": "lobby"}, timeout=15, cards=["lobby"]); until(b, "lobbyB", "B in the lobby again", lambda q: q["open"] and q["n"] >= 1)

@@ -1,0 +1,135 @@
+import {XPT, LV_MAX} from './moba.js';
+// pit-bets (RJ 2026-12-10: "at the beginning of the match you have to place your bets. It's a fighting pit game as well.")
+// The pure rules of the pit: the five bets, their odds, how a fight is settled, and the crowd's favour meter. No DOM, no sim writes:
+// betsui.js draws it and main.js feeds it the same snapshots the HUD reads, so a bet can never change a fight (online stays in step).
+// Every number here is authored for this game (nothing ported); bets.test.mjs proves the maths and calibrates the thresholds on real sim fights.
+
+export const STAKE_STEP = 10;                       // one chip
+export const TIMES = [30, 45, 60, 90];            // WIN UNDER: seconds
+export const COMBOS = [15, 30, 50, 80];              // TOP COMBO: hits strung together
+export const COMBO_GAP = 0.6;                       // s between two hits of one string
+export const HIT_MIN = 0.0015;                      // a boss HP drop of at least this share of max HP counts as a hit (burn ticks do not)
+export const PIT_STAKES = {                         // what each bet is, and the odds table of its parameter (a multiplier on the stake)
+  win:      {name: 'WIN',          text: 'Put the boss down',                   base: 1.5},
+  fast:     {name: 'WIN UNDER',    text: 'Put the boss down before the clock',  table: {30: 3.6, 45: 2.7, 60: 2.0, 90: 1.6}, unit: 's'},
+  clean:    {name: 'NO DEATHS',    text: 'Win without anyone going down',       base: 2.2},
+  combo:    {name: 'TOP COMBO',    text: 'String this many hits together',      table: {15: 1.4, 30: 1.9, 50: 2.7, 80: 4.2}, unit: ' hits'},
+  finisher: {name: 'FINISHER KILL', text: 'Land the last blow with a heavy or a special', base: 2.1},
+};
+export const BET_ORDER = ['win', 'fast', 'clean', 'combo', 'finisher'];
+export const THREAT = ['LIGHT', 'MODERATE', 'HEAVY', 'BRUTAL', 'DEADLY'];   // by the boss's stars (1..5)
+export const threatOf = stars => THREAT[Math.max(0, Math.min(THREAT.length - 1, stars - 1))];
+
+// the multiplier a winning bet pays on its stake: a harder boss pays more, a higher player level pays a little less (the house learns you)
+export function multiplier(type, param, stars, level) {
+ const def = PIT_STAKES[type]; if (!def) throw new Error('bets: unknown bet ' + type);
+ if (!(stars >= 1) || !(level >= 1)) throw new Error('bets: multiplier needs stars>=1 and level>=1, got ' + stars + ',' + level);
+ let base = def.base;
+ if (def.table) { base = def.table[param]; if (base == null) throw new Error('bets: ' + type + ' has no odds for ' + param); }
+ const diff = 0.8 + 0.1 * stars, house = Math.max(0.7, 1.12 - 0.006 * (level - 1));
+ return Math.max(1.1, Math.round(base * diff * house * 20) / 20);
+}
+export const defaultParam = type => type === 'fast' ? 60 : type === 'combo' ? 30 : null;
+export const paramList = type => type === 'fast' ? TIMES : type === 'combo' ? COMBOS : null;
+
+// how many coins can still go on one bet: the wallet minus every other bet's stake
+export function stakeCap(wallet, others) { return Math.max(0, Math.floor(wallet) - Math.max(0, Math.floor(others))); }
+export function nudgeStake(cur, dir, cap) {          // a +/- chip: one step, kept inside 0..cap (a cap that is not a multiple of the step is reachable)
+ const v = cur + dir * STAKE_STEP; return Math.max(0, Math.min(cap, dir > 0 && v > cap ? cap : v));
+}
+export const slipTotal = slip => slip.bets.reduce((a, b) => a + b.stake, 0);
+
+// the slip: the bets a player placed. A bet with stake 0 is not on the slip.
+export function makeSlip(rows, stars, level) {
+ const bets = rows.filter(r => r.stake > 0).map(r => ({type: r.type, param: r.param ?? null, stake: r.stake, mult: multiplier(r.type, r.param ?? null, stars, level)}));
+ return {bets};
+}
+export function holds(bet, res) {
+ switch (bet.type) {
+  case 'win': return !!res.win;
+  case 'fast': return !!res.win && res.el < bet.param;
+  case 'clean': return !!res.win && res.deaths === 0;
+  case 'combo': return res.topCombo >= bet.param;
+  case 'finisher': return !!res.win && !!res.finisher;
+ }
+ throw new Error('bets: unknown bet ' + bet.type);
+}
+// settle a finished fight: each bet pays floor(stake * mult) back on a win and nothing on a loss (the stake left the wallet when the slip was placed)
+export function settle(slip, res) {
+ const rows = slip.bets.map(b => {const won = holds(b, res); return {...b, won, payout: won ? Math.floor(b.stake * b.mult) : 0};});
+ const payout = rows.reduce((a, r) => a + r.payout, 0), staked = slipTotal(slip);
+ return {rows, payout, staked, net: payout - staked};
+}
+
+// ---- reading a fight from snapshots (local and online alike: nothing here touches the sim) ----
+const isBig = a => !!a && !(a.k === 'atk' && (a.v || 0) < 2);   // a heavy swing or any special: the finisher kinds
+export function createTracker(myIds) {
+ const T = {myIds, topCombo: 0, combo: 0, comboT: 99, hits: 0, deaths: 0, downSeen: {}, hp: null, myHp: {}, finisher: false, dead: false, prevBig: false, prevAct: false, tm: 0, lastHit: -99,
+  ev: []};   // ev: what the pit should react to this frame ('hit','string','team','down','hurt','kill')
+ T.feed = (s, dt) => {
+  T.ev.length = 0; const b = s.b, mine = s.h.filter(h => myIds.includes(h.id)), big = mine.some(h => isBig(h.act));
+  const hpNow = b.hp;
+  const mineActing = mine.some(h => h.act) || T.prevAct;
+  if (T.hp != null && hpNow < T.hp - b.max * HIT_MIN && mineActing) {
+   T.comboT = 0; T.combo++; T.hits++; T.lastHit = s.el; T.ev.push('hit');
+   if (T.combo > T.topCombo) T.topCombo = T.combo;
+   if (T.combo % 5 === 0) T.ev.push('string');
+   if (hpNow <= 0 && !T.dead) { T.dead = true; T.finisher = big || T.prevBig; T.ev.push('kill'); }
+  }
+  T.comboT += dt; if (T.comboT > COMBO_GAP) T.combo = 0;
+  for (const h of mine) {
+   if (h.down && !T.downSeen[h.id]) { T.downSeen[h.id] = true; T.deaths++; T.ev.push('down'); }
+   if (!h.down) T.downSeen[h.id] = false;
+   if (T.myHp[h.id] != null && h.hp < T.myHp[h.id] - 0.5) { T.combo = 0; T.ev.push('hurt'); }
+   T.myHp[h.id] = h.hp;
+  }
+  if ((s.tm || 0) > T.tm) { T.ev.push('team'); } T.tm = s.tm || 0;
+  T.hp = hpNow; T.prevBig = big; T.prevAct = mine.some(h => h.act);
+ };
+ T.result = s => ({win: !!s.win, el: s.el, deaths: T.deaths, topCombo: T.topCombo, finisher: T.finisher});
+ return T;
+}
+
+// ---- the crowd's favour: 0..100, rises with style, falls with passivity ----
+export const FAVOUR = {hit: 1.0, string: 5, team: 14, counter: 12, juggle: 10, down: -18, passiveAfter: 2.0, drain: 5, deepAfter: 5.0, deepDrain: 11, throwAt: 85, afterThrow: 35, cooldown: 14};
+export function createFavour() {
+ const F = {v: 20, idle: 0, cd: 6, throws: 0, calls: []};   // calls: announcer lines the UI should show this frame
+ F.add = (k) => {F.v = Math.max(0, Math.min(100, F.v + FAVOUR[k])); F.idle = 0;};
+ F.event = (ev) => {for (const e of ev) if (typeof FAVOUR[e] === 'number') {F.v = Math.max(0, Math.min(100, F.v + FAVOUR[e])); if (FAVOUR[e] > 0) F.idle = 0;}};
+ // returns 'pouch' | 'heal' | null: the crowd throws when it loves the fight and the last throw was a while ago. hurt: the weakest own hero's HP share
+ F.tick = (dt, hurt) => {
+  F.idle += dt; F.cd -= dt;
+  if (F.idle > FAVOUR.passiveAfter) F.v = Math.max(0, F.v - (F.idle > FAVOUR.deepAfter ? FAVOUR.deepDrain : FAVOUR.drain) * dt);
+  if (F.v >= FAVOUR.throwAt && F.cd <= 0) {F.v = FAVOUR.afterThrow; F.cd = FAVOUR.cooldown; F.throws++; return hurt < 0.6 ? 'heal' : 'pouch';}
+  return null;
+ };
+ return F;
+}
+export const POUCH_COINS = 15, HEAL_SHARE = 0.3;
+
+// ---- the pit announcer: authored lines per moment, picked by a counter so a moment never repeats back to back ----
+export const CALLS = {
+ open:   ['Place your bets, pit fans!', 'The pit is open. Coins on the table!', 'Step up, step up, the odds will not wait!'],
+ first:  ['FIRST BLOOD!', 'First blood to the pit!'],
+ string: ['WHAT A STRING!', 'They are not letting go!', 'Nobody lands it like that!'],
+ team:   ['TOGETHER! The crowd loves a team!', 'That is how you fight as two!'],
+ phase:  ['The boss is cracking!', 'Something just broke loose!'],
+ near:   ['Down to a thread, hold on!', 'One more hit and it is over!'],
+ comeback: ['WHAT A COMEBACK!', 'They were gone, they are BACK!'],
+ throw:  ['The crowd is throwing in!', 'A gift from the stands!'],
+};
+export const callLine = (kind, n) => { const l = CALLS[kind]; if (!l) throw new Error('bets: no call ' + kind); return l[n % l.length]; };
+
+// the lines a player reads on the results screen
+export const rowLabel = r => PIT_STAKES[r.type].name + (r.param != null ? ' ' + r.param + PIT_STAKES[r.type].unit : '');
+
+// ---- the results card's per-hero XP bars (pit-hall (d)): each of your heroes' in-fight level and XP, filled in segments so a level-up shows as a flash ----
+// A hero's level spans XPT[lv-1] .. XPT[lv] (moba.js); the top level is a full bar.
+export const heroFrac = (lv, xp) => lv >= LV_MAX ? 1 : Math.max(0, Math.min(1, (xp - XPT[lv - 1]) / (XPT[lv] - XPT[lv - 1])));
+// from {lv,xp} to {lv,xp}: the fills in order. A segment that reaches 1 carries up: the level the flash announces. xp going backwards is an error.
+export function xpSegments(from, to) {
+ if (to.xp < from.xp || to.lv < from.lv) throw new Error('xpSegments: a hero cannot lose XP (' + JSON.stringify(from) + ' -> ' + JSON.stringify(to) + ')');
+ const out = []; let lv = from.lv, a = heroFrac(from.lv, from.xp);
+ while (lv < to.lv) { out.push({lv, a, b: 1, up: lv + 1}); lv++; a = 0; }
+ out.push({lv, a, b: heroFrac(to.lv, to.xp), up: null}); return out;
+}

@@ -36,6 +36,8 @@ export function readProfile(json) {
  const p = JSON.parse(json);
  for (const k of ['level', 'xp', 'total', 'wins', 'fights', 'team']) if (typeof p[k] !== 'number' || p[k] < 0) throw new Error('profile: bad ' + k);
  if (!Array.isArray(p.beaten)) throw new Error('profile: bad beaten');
+ if (p.coins === undefined) p.coins = STARTER_COINS;
+ else if (!Number.isInteger(p.coins) || p.coins < 0) throw new Error('profile: bad coins');
  return p}
 
 // the next ring style still to unlock: {level, ring}, or null once all are owned

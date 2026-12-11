@@ -1,0 +1,82 @@
+/* pit-bets: the PLACE YOUR BETS card, the pit block in the fight HUD, the crowd's throws and the settlement lines. Own block, own file. */
+.betspanel{max-width:min(94vw,780px)!important;width:min(94vw,780px);padding:16px 20px!important;--c:#f59e0b}
+.betspanel h2{margin:0 0 2px}
+#bpCall{display:block;width:100%;max-width:none;box-sizing:border-box;text-align:center;margin:0 0 8px;font:800 clamp(13px,2.2vh,18px) var(--disp,sans-serif);letter-spacing:.06em;color:#fde68a}
+.bpgrid{display:grid;grid-template-columns:minmax(150px,.8fr) 2.2fr;gap:14px;align-items:start}
+.bpside{display:grid;gap:8px}
+.bpk{font:700 10px var(--body,sans-serif);letter-spacing:.24em;color:#c4b5fd;margin-bottom:3px}
+.bpen{border:1px solid var(--c);border-radius:12px;padding:8px 10px;background:#0b0620cc;box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.bpn{display:block;font:800 clamp(14px,2.4vh,19px) var(--disp,sans-serif);color:#fff}
+.bps{color:#fde047;font-size:13px;letter-spacing:.1em}.bps i{font-style:normal;color:#3b2a66}.bps em{font:700 10px var(--body,sans-serif);color:#fca5a5;letter-spacing:.14em;margin-left:6px;font-style:normal}
+.bpt{font:600 11px var(--body,sans-serif);color:#d8ccff;margin:4px 0;line-height:1.3}
+.bpw{font:700 11px var(--body,sans-serif);color:#86efac;letter-spacing:.06em}
+.bpteam{display:flex;flex-wrap:wrap;gap:4px}.bpteam .bpk{flex:0 0 100%}
+.bph{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 70%,transparent);background:#120d24;font:700 11px var(--disp,sans-serif);color:#fff}
+.bph i{font-style:normal;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#1d1438}
+.bph small{color:#ffe08a}.bph.me{border-color:#fff}
+#bpPurse{font:700 clamp(11px,1.8vh,14px) var(--body,sans-serif);letter-spacing:.1em;color:#fde68a;margin-bottom:6px}#bpPurse b{font-size:1.25em;color:#fff}
+.bprow{display:grid;grid-template-columns:minmax(0,1.5fr) auto auto auto;gap:6px 10px;align-items:center;padding:5px 8px;margin-bottom:4px;border-radius:9px;background:#120d24cc;border:1px solid #3b2a66}
+.bprow .bn b{display:block;font:800 12px var(--disp,sans-serif);color:#fff;letter-spacing:.06em}.bprow .bn small{display:block;font:600 10px var(--body,sans-serif);color:#a89bd6;line-height:1.2}
+.bprow .bq{display:flex;align-items:center;gap:3px;min-width:84px;justify-content:center;font:800 12px var(--disp,sans-serif);color:#e9d5ff}
+.bprow .bo{font:800 14px var(--disp,sans-serif);color:#86efac;min-width:48px;text-align:right}
+.bprow .bs{display:flex;align-items:center;gap:3px}.bprow .bv{min-width:34px;text-align:center;font:800 14px var(--disp,sans-serif);color:#fff}
+body .card .bprow button{min-width:30px;min-height:30px;height:30px;padding:0 8px;border-radius:7px;border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5ccc;color:#fff;font:800 13px var(--disp,sans-serif);cursor:pointer;box-shadow:none;transform:none;letter-spacing:0}
+body .card .bprow button:hover:not(:disabled){background:#3d2a85;box-shadow:none;transform:none}
+body .card .bprow button.mx{font-size:10px;letter-spacing:.06em;border-color:#f59e0b}
+body .card .bprow button.kf,body .card .bprow button:focus-visible{outline:2px solid #fde047;outline-offset:1px;box-shadow:none}
+.bprow[data-t="win"] .bq,.bprow[data-t="clean"] .bq,.bprow[data-t="finisher"] .bq{visibility:hidden}
+.bpact{grid-template-columns:2fr 1fr;margin-top:8px}.bpact button{text-align:center;padding-left:10px}.bpact button:disabled{opacity:.45;cursor:default}
+@media (max-width:640px){.bpgrid{grid-template-columns:1fr;gap:6px}.bpside{grid-template-columns:1fr 1fr;gap:6px}.bpt{display:none}
+ .bprow{grid-template-columns:1fr auto auto;grid-template-areas:"n o s" "q q s";gap:2px 8px;padding:4px 6px}.bprow .bn{grid-area:n}.bprow .bo{grid-area:o}.bprow .bs{grid-area:s}.bprow .bq{grid-area:q;justify-content:flex-start}
+ .bprow[data-t="win"] .bq,.bprow[data-t="clean"] .bq,.bprow[data-t="finisher"] .bq{display:none}.bprow .bn small{display:none}
+ .betspanel{padding:10px 12px!important}}
+@media (max-height:470px){.betspanel{padding:8px 12px!important}.betspanel .kick{display:none}.betspanel h2{font-size:18px;margin:0}#bpCall{margin:0 0 4px;font-size:12px}
+ .bprow{padding:2px 6px;margin-bottom:2px}.bprow .bn small{display:none}.bprow button{height:26px;min-height:26px}.bpgrid{gap:8px}.bpen{padding:5px 8px}.bpt{display:none}.bpw{display:none}#bpPurse{margin-bottom:3px}.bpact{margin-top:4px}.bpact button{min-height:30px}}
+/* the pit block in the fight HUD: under the boss bar's team meter (top centre), never at the right edge or the party column */
+#pit{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:3px;pointer-events:none}#pit[hidden]{display:none}
+#betchip{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}#betchip[hidden]{display:none}
+.bc{font:700 10px var(--body,sans-serif);padding:2px 7px;border-radius:9px;background:#3b2306d9;border:1px solid #f59e0b;color:#fde68a;letter-spacing:.04em;white-space:nowrap}.bc b{color:#fff}
+#favour{display:flex;align-items:center;gap:5px;font:700 9px var(--body,sans-serif);letter-spacing:.16em;color:#fda4af}#favour[hidden]{display:none}
+#favour .ftrk{width:min(22vw,150px);height:7px;border-radius:4px;background:#1a1033cc;border:1px solid #7f1d1d;overflow:hidden}
+#favour i{display:block;height:100%;transform-origin:left;transform:scaleX(.2);background:linear-gradient(90deg,#be123c,#f59e0b,#fde047)}
+#favour.hot .ftrk{border-color:#fde047;box-shadow:0 0 8px #f59e0b}
+#pitcall{font:800 12px var(--disp,sans-serif);letter-spacing:.06em;color:#fde68a;text-shadow:0 1px 3px #000;min-height:14px;opacity:0;transition:opacity .4s}#pitcall.pop{opacity:1;animation:pitcall 2.4s ease both}#pitcall[hidden]{display:none}
+@keyframes pitcall{0%{transform:scale(1.4);opacity:0}12%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
+#pitdrops{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.drop{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 18px var(--disp,sans-serif);color:#3b2306;background:radial-gradient(circle at 35% 30%,#fff3b0,#f59e0b);border:2px solid #fde047;box-shadow:0 0 14px #f59e0bcc;will-change:transform}
+.drop.heal{color:#fff;background:radial-gradient(circle at 35% 30%,#fecdd3,#e11d48);border-color:#fda4af;box-shadow:0 0 14px #e11d48cc}
+.drop.fade{animation:dropblink .3s linear infinite alternate}@keyframes dropblink{to{opacity:.35}}
+.dropgot{position:absolute;left:0;top:0;font:900 14px var(--disp,sans-serif);color:#fde047;text-shadow:0 1px 3px #000;animation:gotup .9s ease both}@keyframes gotup{to{opacity:0;margin-top:-40px}}
+/* the settlement on the results card */
+#endBets{margin:.2em 0 .6em;max-height:30vh;overflow:auto;border-top:1px solid #3b2a66;padding-top:5px}#endBets[hidden]{display:none}
+#endBets .br{display:flex;justify-content:space-between;gap:10px;padding:2px 2px;font:700 clamp(11px,1.8vh,14px) var(--body,sans-serif);letter-spacing:.05em;color:#c4b5fd;opacity:.25;transition:opacity .25s}
+#endBets .br small{color:#a89bd6;font-weight:600}#endBets .br.on,#endBets .tot{opacity:1}
+#endBets .br.won .bres{color:#86efac}#endBets .br.lost .bres{color:#fca5a5}#endBets .br.lost .bl{text-decoration:line-through;color:#8b7ab8}
+#endBets .tot{border-top:1px solid #3b2a66;margin-top:3px;color:#fde68a;font-size:clamp(12px,2vh,16px)}#endBets .tot b{color:#fff}
+/* pit-hall: the panel in the lobby hub (coin flip, hi-lo, slots, trainer). Own block. */
+#hall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);pointer-events:auto;z-index:6;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#140c2cf5,#080414f5);border:2px solid #f59e0b;box-shadow:0 0 30px #f59e0b55,0 0 0 4000px #0006}#hall[hidden]{display:none}
+.hlh{display:flex;align-items:center;gap:10px;font:800 14px var(--disp,sans-serif);color:#fde68a;letter-spacing:.1em}.hlh #hlPurse{margin-left:auto;font:700 12px var(--body,sans-serif);color:#c4b5fd}.hlh #hlPurse b{color:#fff;font-size:15px}
+body .card #hall button{min-height:32px;height:32px;padding:0 10px;border-radius:8px;border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5ccc;color:#fff;font:800 12px var(--disp,sans-serif);letter-spacing:.04em;cursor:pointer;box-shadow:none;transform:none}
+body .card #hall button:hover:not(:disabled){background:#3d2a85}body .card #hall button:disabled{opacity:.4}body .card #hall button.go{border-color:#f59e0b;background:#4a3514;color:#fff3d0}
+body .card #hall .hltabs button[aria-pressed=true]{background:#f59e0b;color:#2b1700;border-color:#fde047}
+.hltabs{display:flex;gap:4px;margin:8px 0}.hltabs button{flex:1}
+.hlbody{min-height:150px;display:grid;gap:7px;justify-items:center;align-content:start}
+.hlw{display:flex;align-items:center;gap:6px;font:700 11px var(--body,sans-serif);letter-spacing:.12em;color:#c4b5fd}.hlw b{min-width:42px;text-align:center;font:800 18px var(--disp,sans-serif);color:#fff}
+.hlg{min-height:74px;display:flex;align-items:center;justify-content:center}.coin{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 26px var(--disp,sans-serif);color:#3b2306;background:radial-gradient(circle at 35% 30%,#fff3b0,#f59e0b);border:3px solid #fde047}.coin.spin{animation:coinspin .7s linear}@keyframes coinspin{to{transform:rotateY(1080deg)}}
+.pcard{width:54px;height:76px;border-radius:7px;background:#f8fafc;color:#7f1d1d;display:flex;align-items:center;justify-content:center;font:900 28px var(--disp,sans-serif);box-shadow:0 0 12px #0008}
+.reels{display:flex;gap:6px}.reel{width:58px;height:66px;border-radius:8px;background:#0b0620;border:2px solid #f59e0b;display:flex;align-items:center;justify-content:center;font:900 30px var(--disp,sans-serif);color:#fde047}
+.hlb{display:flex;gap:8px}.hlb button{min-width:110px}.hln{margin:0;font:600 11px var(--body,sans-serif);color:#a89bd6;text-align:center;max-width:380px}.hln b{color:#fde68a}
+.hlt{display:flex;flex-direction:column;align-items:center;font:800 24px var(--disp,sans-serif);color:#fff;margin-top:10px}.hlt small{font:600 11px var(--body,sans-serif);color:#a89bd6}
+#hlMsg{min-height:18px;margin-top:6px;text-align:center;font:800 13px var(--disp,sans-serif);letter-spacing:.05em}#hlMsg.win{color:#86efac}#hlMsg.bad{color:#fca5a5}
+@media (max-height:470px){#hall{padding:6px 10px}.hlbody{min-height:104px;gap:4px}.hlg{min-height:52px}.coin{width:46px;height:46px;font-size:20px}.pcard{width:40px;height:54px;font-size:22px}.reel{width:46px;height:48px;font-size:24px}.hltabs{margin:4px 0}.hln{font-size:10px}.hlt{font-size:18px;margin-top:2px}}
+/* pit-hall (d): each of your heroes' XP bar on the results card, filled in turn */
+#endHeroes{display:grid;gap:4px;margin:.2em 0 .5em}#endHeroes[hidden]{display:none}
+.hb{display:grid;grid-template-columns:auto auto auto 1fr auto;gap:6px;align-items:center;font:700 clamp(11px,1.8vh,13px) var(--body,sans-serif);color:#e9d5ff;padding:2px 6px;border-radius:8px;border:1px solid transparent;position:relative}
+.hb .hi{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#120d24;border:2px solid var(--c)}
+.hb .hl{color:#ffe08a;min-width:2.2em}.hb .hk{height:9px;border-radius:5px;background:#1b1230;border:1px solid #4b3a8a;overflow:hidden}.hb .hk u{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--c),#fde047);text-decoration:none}
+.hb .hu{font-style:normal;min-width:5.6em;color:#fde047;text-align:right;letter-spacing:.08em}
+.hb.flash{animation:lvflash .9s ease both}@keyframes lvflash{0%{background:#fde04755;border-color:#fde047;box-shadow:0 0 18px #fde047}100%{background:transparent;border-color:transparent;box-shadow:none}}
+@media (max-height:470px){#endBets{max-height:20vh}#endBets .br{font-size:10px}#endHeroes{gap:2px;margin:0 0 .3em}.hb .hi{width:16px;height:16px;font-size:9px}}
+/* backdrop layers (backdrops.js): a 3D scene module mounts into these behind the panels; empty until one registers */
+.bgl{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}.bgl:empty{display:none}
+#bets .betspanel,#hallIn{position:relative;z-index:1}

@@ -47,16 +47,16 @@ def main():
             shot(pg, "1_first", {"x": 340, "y": 60, "width": 600, "height": 330})
             # 2 play to results
             w.to_hero_select("#bSolo"); w.other_hero()
-            w.expect("boss select", {"phase": "select"}, cards=["bosssel"]); w.click("#bsFight"); w.expect("fight", {"phase": "play"}, cards=[]); pg.wait_for_timeout(1500)
+            w.expect("boss select", {"phase": "select"}, cards=["bosssel"]); w.click("#bsFight"); w.through_bets(); w.expect("fight", {"phase": "play"}, cards=[]); pg.wait_for_timeout(1500)
             w.kill_boss(); w.expect("results", {"phase": "end"}, timeout=14, cards=["end"]); pg.wait_for_timeout(1500)
-            pg.evaluate("__sbf.wallet.add(120,'test: coin drops')")        # h-coins will call this at the results screen
+            T = pg.evaluate("__sbf.wallet.add(120,'test: coin drops')")        # T = the 100 starter purse (the pit grants it once) + 120; h-coins will call this at the results screen
             xp = pg.inner_text("#endXp"); out["endXp"] = xp
             shot(pg, "2_results", {"x": 300, "y": 40, "width": 680, "height": 400})
             before = pg.evaluate(SAVE); w.click("#bLeave")
             pg.wait_for_function("!document.querySelector('#title').hidden", timeout=6000); pg.wait_for_timeout(400)
             tb = pg.evaluate(TITLE); out["before"] = {"title": tb, "save": before}; shot(pg, "3_title_before", {"x": 340, "y": 60, "width": 600, "height": 330})
-            if before["level"] < 1 or before["coins"] != 120 or not before["beaten"]: raise mf.Fail(f"results did not bank: {before}")
-            if not tb["cont"] or "120 COINS" not in tb["lvl"]: raise mf.Fail(f"title before reload: {tb}")
+            if before["level"] < 1 or before["coins"] != T or not before["beaten"]: raise mf.Fail(f"results did not bank: {before}")
+            if not tb["cont"] or f"{T} COINS" not in tb["lvl"]: raise mf.Fail(f"title before reload: {tb}")
             if tb["err"]: raise mf.Fail("save error shown: " + tb["err"])
             # 3 reload
             pg.reload(); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000); pg.wait_for_timeout(1200)
@@ -74,7 +74,7 @@ def main():
             if "damaged" not in bad or pg.evaluate("__sbf.wallet.get()") != c1: raise mf.Fail("bad code: " + bad)
             out["badCode"] = bad
             pg.fill("#prCode", code); pg.click("#bPrApply"); ok = pg.inner_text("#prMsg"); c2 = pg.evaluate("__sbf.wallet.get()")
-            if c2 != 120 or "Loaded" not in ok: raise mf.Fail(f"restore: coins {c2}, message {ok}")
+            if c2 != T or "Loaded" not in ok: raise mf.Fail(f"restore: coins {c2}, message {ok}")
             out["restore"] = f"coins {c1} -> {c2}: {ok}"; shot(pg, "6_restored")
             pg.click("#bPrBack"); pg.close(); ctx.close()
             # 5 migration of an old-format profile
@@ -83,7 +83,7 @@ def main():
             pg = page(ctx, url, errors); tm = pg.evaluate(TITLE); sv = pg.evaluate(SAVE); out["migrated"] = {"title": tm, "save": sv}
             if sv["level"] != 9 or not tm["cont"] or "2 OF 5 BOSSES" not in tm["lvl"]: raise mf.Fail(f"migration: {tm} {sv}")
             st = pg.evaluate("JSON.parse(localStorage.getItem('brp-save')).settings"); un = pg.evaluate("__sbf.save.data.unlocks.heroes")
-            if st.get("blood") != "normal" or st.get("sound") is not False or un is not True: raise mf.Fail(f"migration lost settings/unlock: {st} {un}")
+            if st.get("gore") != 0.5 or "blood" in st or st.get("sound") is not False or un is not True: raise mf.Fail(f"migration lost settings/unlock: {st} {un}")
             shot(pg, "7_migrated", {"x": 340, "y": 60, "width": 600, "height": 330}); pg.close(); ctx.close()
             # 6 blocked storage: visible error, still playable (the block is deliberate, so its console error is expected)
             n0 = len(errors)

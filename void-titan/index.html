@@ -332,7 +332,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 body.incard .cplus{display:none!important}
 @media (max-height:470px){#coinhud{top:calc(max(6px,env(safe-area-inset-top)) + 4px)}.cpill{font-size:13px;padding:2px 9px 2px 6px;min-width:52px}.cpill i{width:13px;height:13px}.cplus{font-size:19px}}
 </style>
-<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css">
+<link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
 <body>
 <canvas id="view" aria-label="BossRipperPro arena"></canvas>
@@ -368,8 +368,9 @@ body.incard .cplus{display:none!important}
   <div class="lp ltop"><b id="lShard">LOBBY</b><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"></div>
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
-  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHero">HERO</button><button id="lExit">LEAVE LOBBY</button></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHall">PIT HALL</button><button id="lHero">HERO</button><button id="lExit">LEAVE LOBBY</button></div>
   <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
+  <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
   <div id="lNote"></div>
   <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk up to a player and press <kbd>F</kbd> to invite · <kbd>Q</kbd> find match · <kbd>Esc</kbd> leave</div>
 </div>
@@ -419,7 +420,11 @@ body.incard .cplus{display:none!important}
   <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
   <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
 </div>
-<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endBar" hidden><b id="endLv"></b><div class="trk"><i id="endFill"></i></div><span id="endNum"></span></div><div id="endStats"></div>
+<div class="card menu" id="bets" hidden><div class="bgl" id="betsBg"></div><div class="in mpanel panel betspanel"><div class="kick">THE PIT</div><h2>PLACE YOUR BETS</h2><p id="bpCall"></p>
+  <div class="bpgrid"><div class="bpside"><div id="bpEnemy"></div><div id="bpTeam"></div></div>
+   <div class="bpmain"><div id="bpPurse"></div><div id="bpRows"></div></div></div>
+  <div class="mlist bpact"><button class="go" id="bpGo" disabled>PLACE BETS</button><button id="bpSkip">NO BET</button></div></div></div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><b id="endLv"></b><div class="trk"><i id="endFill"></i></div><span id="endNum"></span></div><div id="endStats"></div>
   <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
   <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmMoves">MOVE LIST</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
