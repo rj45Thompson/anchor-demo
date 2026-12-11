@@ -64,6 +64,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: S. backlog: glow-audit-stages (this is its worst stage).
 - Done when: `seraph_probe.py --boss champion --secs 60 --runs 2` shows no frame over 5 % white; the same probe on a versus match
   with 4 CPUs; a super frame shows the hero's outline.
+- [x] SHIPPED 2026-12-11 8662d23 (Champion part): STAGES champion bloomCap .15 and the sunset sun's core gold (#ffcf8a) instead of white. `seraph_probe.py --boss champion --secs 60 --runs 2`: before max 15.5 %, 16 of 123 frames over 5 % (supers mid-fight; the ABSOLUTE ZERO frame all white); after max 16.5 %, 9 of 152 over 5 %, ALL inside the first 6 s (boss intro), none after it. The intro white left is the boss's own spotlight cone from its sun-wheel (backlog champion-intro-beam) plus CPU specials in the intro (cpu-specials-intro). Frames: polish/out/aaa-super-whiteout (before_intro_5.2: boss pale on a white disc; after_intro_5.3: boss in full colour). NOT done: the versus arena probe (backlog versus-white-probe).
 
 **aaa-center-stack** - Fight HUD, every boss, every screen
 - Wrong: the top-centre 540x230 px holds the boss title, the HP bar, status chips, the TEAM pips, TEAM SURGE [T], the bet chip,
