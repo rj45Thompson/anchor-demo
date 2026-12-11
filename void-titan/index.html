@@ -230,6 +230,8 @@ body:not(.desk) .card.lobby kbd{display:none}
  #bstamp,#bchain{left:50%;top:var(--s3cy,40%)}
  #hdots{max-width:96vw}#bthumbs button.bt{width:clamp(40px,12vw,64px)}.bt img{height:clamp(28px,9vw,46px)}
 }
+/* select-card-tall (AAA loop): a tall window with room (>= 700 x 760) keeps the stacked card's text at the wide side panel's sizes; the small sizes above are for phones */
+@media (max-aspect-ratio:5/4) and (min-width:700px) and (min-height:760px){.s3 .side{width:min(94vw,680px);max-height:min(44dvh,460px);padding:12px 16px}#bsel.side{max-height:min(38dvh,400px)}#dstory,#bstory{font-size:13px;line-height:1.45;margin-bottom:6px}#hside #detail div{padding:6px 8px!important;font-size:12px!important}#hside #detail div strong{font-size:13px!important}#dtip{font-size:13px!important;margin:4px 0 6px!important}#dtag,#btitle{font-size:12px}#bsig span{font-size:12px;padding:3px 9px}}
 @media (max-aspect-ratio:5/4) and (max-width:520px){#dstory,#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#dtip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
 @media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])) #rot{display:grid;z-index:9}}
