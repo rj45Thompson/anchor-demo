@@ -287,8 +287,20 @@ export function createView(canvas){
     for(let j=0;j<i;j++){const o=live[j];if(Math.abs(e._x-o._x)<(e._w+o._w)/2&&Math.abs(e._y-o._y)<(e._h+o._h)/2){e._y=o._y-(e._h+o._h)/2;moved=true}}
     if(!moved)break}}
   for(const e of live){e._y=Math.max(e._h/2+100,e._y);e._x=Math.max(e._w/2+4,Math.min(innerWidth-e._w/2-4,e._x));e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}   // UC-SBF27: the closer dynamic frame lifts hits near the top edge; a number (or a stack of them) stays on screen and below the boss bar (100 px)
- const warnEl=document.getElementById('warn');let warnT=0;
- function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
+ const warnEl=document.getElementById('warn'),warn2El=document.getElementById('warn2');let warnT=0;
+ // aaa-banner-lanes: a boss tell (sim tell(), kind 'tell') owns the main lane (#warn) and wins every tie; every other banner (team callouts,
+ // hero specials, menu notes) goes to the team lane (#warn2) under it: queued so each shows at least W2MIN s, a repeat merges into xN
+ const W2MIN=.8,w2Q=[];let w2T=0,w2Age=9,w2Big='',w2N=1;
+ function setBanner(el,big,small){el.innerHTML=big+(small?'<small>'+small+'</small>':'')}
+ function warn(big,small,kind){
+  if(kind==='tell'){setBanner(warnEl,big,small);warnEl.style.opacity=1;warnT=2.2;return}
+  if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
+  const q=w2Q.find(o=>o.big===big);if(q){q.n++;q.small=small;return}
+  w2Q.push({big,small,n:1});if(w2Q.length>2)w2Q.shift()}   // a callout that waited behind two newer ones is stale: drop it
+ function updWarn(dt){if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
+  w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
+  if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
+  if(w2T>0)warn2El.style.top=Math.round(warnT>0?warnEl.getBoundingClientRect().bottom+6:parseFloat(getComputedStyle(warnEl).top))+'px'}   // under a live tell, else where the main lane sits
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
  const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS,coarse});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
@@ -903,7 +915,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
   else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
   else if(k==='crit'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?30:38,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
-  else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;warn(a[0],a[1])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
+  else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
   else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
@@ -994,7 +1006,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   updParts(wdt);updSparks(dt);packFrame(S,wdt);bolts.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=wdt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}
-  updText(wdt);if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
+  updText(wdt);updWarn(dt)
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;

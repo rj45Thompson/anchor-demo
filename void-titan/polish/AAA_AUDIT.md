@@ -104,6 +104,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   0.8 s minimum each, merged when they repeat.
 - Size: M.
 - Done when: a 60 s CPU fight log shows no two callouts in one lane at once and no team callout over a live boss tell; frames.
+- [~] PART SHIPPED 2026-12-11 1abcd24 (the lanes): sim tell() tags boss tells; the view keeps tells in #warn (threat-red edge) and every other banner in #warn2 under it, 0.8 s minimum, repeats merged. polish/tools/banner_probe.py, 3 bosses x 45 s: tells covered 9 -> 0, callouts replaced inside 0.8 s 65 -> 0, wrong lane 0; sim.tells.test.mjs. Still open: two tells at once (backlog tell-queue), the tutorial card over the tell (tutor-yields-tell), the probe as a check.py row (banner-gate).
 
 **aaa-numbers-lane** - Damage numbers
 - Wrong: damage numbers rise into the HUD and over the banners: a column of "18"s from the walkway to the top edge in

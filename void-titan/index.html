@@ -109,7 +109,11 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 @keyframes critPop{0%{transform:translate(-50%,-50%) scale(.3)}55%{transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dmg.crit{animation:none}}
 #warn{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(16px,3.2vw,34px) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff2d55,0 0 30px #ff2d55,0 2px 3px #000;opacity:0;transition:opacity .2s;text-align:center;white-space:normal;width:max-content;max-width:calc(100vw - 2*(min(24vw,250px) + 24px));box-sizing:border-box;padding:.15em 1.6em .3em;background:radial-gradient(ellipse at center,#000d 0,#000a 55%,#0000 100%);pointer-events:none}   /* align-sweep-2: a long line (room link, boss tip) wraps between the party column and its mirror instead of running under the party rows */
-@media (max-height:470px){#warn{max-width:calc(100vw - 2*(min(26vw,210px) + 24px))}}
+@media (max-height:470px){#warn,#warn2{max-width:calc(100vw - 2*(min(26vw,210px) + 24px))}}
+/* aaa-banner-lanes: the main lane (#warn) carries only boss tells, edged in threat red; team callouts and notes take the smaller lane under it, no glow */
+#warn{border-style:solid;border-width:2px 0;border-image:linear-gradient(90deg,#0000,#ff2d55 25%,#ff2d55 75%,#0000) 1}
+#warn2{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(13px,2vw,22px) var(--disp);letter-spacing:.1em;color:#f8fafc;text-shadow:0 1px 2px #000,0 2px 4px #000;opacity:0;transition:opacity .2s;text-align:center;width:max-content;max-width:calc(100vw - 2*(min(24vw,250px) + 24px));box-sizing:border-box;padding:.1em 1.4em .2em;background:radial-gradient(ellipse at center,#000c 0,#0009 55%,#0000 100%);pointer-events:none}
+#warn2 small{display:block;font:600 clamp(10px,1.3vw,13px) var(--body);letter-spacing:.03em;color:#e2e8f0;text-shadow:0 1px 3px #000}
 #warn small{display:block;font:600 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#fff0f3;text-shadow:0 0 4px #000,0 1px 3px #000}
 /* controls */
 .ctl{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));display:grid;gap:7px;pointer-events:auto}
@@ -267,7 +271,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 #stTest .stb{display:flex;flex-wrap:wrap;gap:4px}#stTest .stb button{all:unset;display:inline-block;cursor:pointer;font:600 11px var(--body);padding:3px 7px;border:1px solid #4b3a8a;border-radius:6px;background:#1a1033;color:#fff}#stTest .stb button:hover,#stTest .stb button.kf{background:#5b21b6;border-color:#e9d5ff}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
-#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
+#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn,body.incard #warn2{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#end .mlist:has(#bBoss[hidden]):has(#bChange:not([hidden])) #bLeave{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 #title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
@@ -403,7 +407,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <div id="coinhud" hidden></div>
   <div id="modTag" hidden></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
-  <div id="warn"></div>
+  <div id="warn"></div><div id="warn2"></div>
   <button id="pause" hidden>MENU</button>
 </div>
 <div id="controls"></div>
