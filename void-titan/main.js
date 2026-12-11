@@ -5,6 +5,7 @@ import * as net from './net.js';
 import {sfx} from './sfx.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
+import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the fight HUD and the windshield wiper
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
@@ -32,9 +33,9 @@ function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])retur
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
-const padPrev=[{},{}];
+const padPrev=[{},{}],wpPrev=[false,false];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
- const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};
+ const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};if(B(8)&&!wpPrev[i])gore.wipe();wpPrev[i]=B(8);   // Back / Select: the windshield wiper (full gore only)
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 $('#teamGo').addEventListener('click',()=>{press(0,'ts',true);press(0,'ts',false)});   // team meter: tap the button (the T key does the same)
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -169,6 +170,7 @@ function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
  buildControls();landScreen();menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
+const gore=createGoreUI({getLens:()=>view.lens,active:()=>!$('#hud').hidden&&!document.body.classList.contains('incard')&&!menus.open});globalThis.__sbfGoreUI=gore;
 /* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
 function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
 const modsUI=createModsUI({show,onBack:()=>show('#title'),
