@@ -6,7 +6,10 @@ import {COIN, stepCoin, surfaceOf} from './coins.js';
 
 const FLY = .24, GOLD = [1, .78, .2], MAXLIVE = COIN.cap + 60;   // a coin in flight to its hero stays in the mesh for FLY s
 
-export function createCoins(THREE, scene, camera, {sfx, plats}) {
+// UC-SBF24 2a: on a phone (coarse pointer) at most PHONE_LIVE coins are DRAWN at once so the finale's fountain holds the frame rate. The sim still drops, picks up and banks every coin
+// (it is authoritative); a coin not drawn is just not seen, and its value arrives in the pickup's +N and the counter, which therefore jump by more.
+export const PHONE_LIVE = 110;
+export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) {
  // a coin: a disc with a raised rim and a sunken face, faces towards the camera when its spin is 0
  const R = COIN.R, prof = [[0, .035], [R * .76, .035], [R * .8, .062], [R, .062], [R, -.062], [R * .8, -.062], [R * .76, -.035], [0, -.035]].map(p => new THREE.Vector2(p[0], p[1]));
  const geo = new THREE.LatheGeometry(prof, 22); geo.rotateX(Math.PI / 2);
@@ -34,10 +37,11 @@ export function createCoins(THREE, scene, camera, {sfx, plats}) {
  // ---- events ----
  function event(ev) {
   const k = ev[0];
-  if (k === 'cs') {   // spawn: [ownerId, flat id,x,y,vx,vy,v ...]
+  if (k === 'cs') {pend.push(ev); return}   // UC-SBF24: a big burst (the boss-kill shower and the finale waves) is spawned SPAWN_PER_FRAME coins a frame, see spawnPending()
+  if (k === 'cs-now') {   // spawn: [ownerId, flat id,x,y,vx,vy,v ...]
    const f = ev[2];
    for (let i = 0; i < f.length; i += 6) {
-    if (live.size >= MAXLIVE - 1) break;
+    if (live.size >= (coarse ? PHONE_LIVE : MAXLIVE) - 1) break;   // UC-SBF24 2a
     const id = f[i]; live.set(id, {id, o: ev[1], x: f[i + 1], y: f[i + 2], vx: f[i + 3], vy: f[i + 4], v: f[i + 5], acc: 0, age: 0, rest: false, z: ((id * 7919) % 11 - 5) * .05, ph: (id * 2.399) % 6.283, sp: 6 + (id % 5) * 1.4, fly: -1, ding: false})}
    stats.spawned += f.length / 6}
   else if (k === 'cp') {   // pickup: [heroId, coin ids, value]
@@ -55,10 +59,18 @@ export function createCoins(THREE, scene, camera, {sfx, plats}) {
    for (let i = 0; i < f.length; i += 2) {const c = live.get(f[i]); if (c && c.fly < 0) {c.fly = 0; c.to = f[i + 1]; c.ding = true}}
    stats.swept += f.length / 2}}
 
+ // UC-SBF24: pending spawns, at most SPAWN_PER_FRAME coins per frame across all bursts (the kill shower + first fountain wave take 3-4 frames; a hit's few coins go out at once)
+ const SPAWN_PER_FRAME = 64, pend = [];
+ function spawnPending() {
+  let room = SPAWN_PER_FRAME;
+  while (pend.length && room > 0) {
+   const ev = pend[0], f = ev[2], n = f.length / 6;
+   if (n <= room) {pend.shift(); room -= n; event(['cs-now', ev[1], f])}
+   else {const take = room * 6; event(['cs-now', ev[1], f.slice(0, take)]); pend[0] = [ev[0], ev[1], f.slice(take)]; room = 0}}}
  // ---- per frame ----
  function frame(snap, dt, mine) {
   const t0 = performance.now();
-  S = snap; myIds = mine; now += dt;
+  S = snap; myIds = mine; now += dt; spawnPending();
   if (!snap || snap.ph === 'select') {if (live.size) live.clear()}
   else {
    const list = snap.pl || plats[snap.b && snap.b.id] || [], key = snap.pl ? JSON.stringify(snap.pl) : snap.b && snap.b.id;
@@ -98,6 +110,6 @@ export function createCoins(THREE, scene, camera, {sfx, plats}) {
   const box = hud(); if (box) {const show = !!snap && snap.ph !== 'select' && mine.length > 0; if (box.hidden === show) box.hidden = !show; for (const [id, p] of pills) {const want = snap && snap.h.some(o => o.id === id) && mine.includes(id); if (p.e.hidden === want) p.e.hidden = !want}}
   stats.frameMs = performance.now() - t0}
 
- function clear() {live.clear(); mesh.count = 0; combo = 0; for (const e of plus.values()) {e.t = 0; e.el.style.display = 'none'}}
+ function clear() {pend.length = 0; live.clear(); mesh.count = 0; combo = 0; for (const e of plus.values()) {e.t = 0; e.el.style.display = 'none'}}
  return {event, frame, clear, mesh, stats, live: () => live.size};
 }

@@ -44,12 +44,13 @@ const KIND = {
  mob: {vx: 4.5, vy: [6, 10], max: 60},      // a minion's burst
  fountain: {vx: 3.5, vy: [13, 19], max: 80},   // a boss phase break
  shower: {vx: 9.5, vy: [5, 17], max: 240},     // the boss kill
+ finale: {vx: 7.5, vy: [12, 21], max: 40},   // UC-SBF24 2: the boss-death finale, high wide arcs (at.n = the coins of this wave)
  self: {vx: 2.5, vy: [5, 8], max: 20}};     // gold with no place (a heal): from the hero
 
 // whole gold -> coins of `amount` in total, at `at`={x,y,k}, owned by h. Merges values (never loses any) when the kind's max or the cap bind.
 export function dropCoins(S, h, amount, at, land) {
  const K = KIND[at.k] || KIND.self;
- let n = Math.min(amount, K.max, Math.max(1, Math.floor(COIN.cap * .9 / Math.max(1, S.heroes.length))));
+ let n = Math.min(amount, at.n || Infinity, K.max, Math.max(1, Math.floor(COIN.cap * .9 / Math.max(1, S.heroes.length))));
  while (S.coins.length + n > COIN.cap) {const o = S.coins.shift(); bank(S, o)}   // the oldest coin is banked to make room
  const base = Math.floor(amount / n), rem = amount - base * n, flat = [];
  for (let i = 0; i < n; i++) {

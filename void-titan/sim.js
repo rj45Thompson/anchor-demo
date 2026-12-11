@@ -24,7 +24,7 @@ export const JUMP_V = 12, JUMP_V2 = 10.5, JUMP_RISE_G = 30, JUMP_HANG_V = 1.5, J
 const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
 import {vsHurt,vsProj,vsShoot,vsTick,vsCpu,vsSnap} from './versus.js';   // TEAM VERSUS: the hero-vs-hero mode lives in versus.js; S.vs is null in a boss fight
-import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending,SAW,sawRate,sawStage} from './moba.js';
+import {FINALE_GOLD_PER_HERO,FINALE_WAVES,FINALE_WAVE_GAP,FINALE_COINS_PER_HERO,LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending,SAW,sawRate,sawStage} from './moba.js';
 export * from './moba.js';
 import {coinEarn,coinsStep,coinsFlush,surfaceOf} from './coins.js';   // coins: gold made visible (coins.js)
 let CUR=null;   // the hero whose ability is running right now: heals and kills are credited to it
@@ -282,9 +282,10 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt');if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
  if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.teamRev=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down');fx(S,'vo',h.id,'down')}return true}
-function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
+function bossDie(S){const b=S.boss;killBonus(S);finaleFountain(S);   // UC-SBF24 2
+ b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
- fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
+ fx(S,'w',((b.n||(BOSSES.find(d=>d.id===S.bossId)||{}).n||'THE BOSS')+' SHATTERED').toUpperCase(),'');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
 function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
@@ -935,6 +936,14 @@ function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.
  if(up){fx(S,'s','levelup');fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
 function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
 function dealt(S,h,dmg){credit(S,h,dmg,RATE.xpDmg,RATE.goldDmg);if(h.mod&&h.mod.ls>0&&!h.down)h.hp=Math.min(h.maxHp,h.hp+dmg*h.mod.ls)}
+// UC-SBF24 2: the boss-death finale. Each hero's FINALE_GOLD_PER_HERO gold bursts from the boss in FINALE_WAVES waves (coins.js 'finale' kind: high, wide arcs),
+// so the pickup counter keeps climbing while the coins rain onto the deck. Whole gold, split exactly, so the total is the constant (no mods applied: a flat bonus).
+// Not in team versus (no boss there: bossDie is never reached, S.vs short-circuits hurtBoss). Unpicked coins bank as every drop does.
+function finaleFountain(S){if(S.vs)return;
+ const W=FINALE_WAVES,per=FINALE_GOLD_PER_HERO;
+ for(let k=0;k<W;k++){const g=Math.floor(per/W)+(k<per%W?1:0);
+  const go=()=>{const H=head(S);for(const h of S.heroes)coinEarn(S,h,g,{x:Math.max(-6,Math.min(6,H.x)),y:9,k:'finale',n:FINALE_COINS_PER_HERO/W},surfaceOf(platsFor(S)))};
+  if(k===0)go();else later(S,k*FINALE_WAVE_GAP,go)}}
 function killBonus(S){const st=(S.boss.def&&S.boss.def.stars)||1,H=head(S);for(const h of S.heroes){COINAT={x:Math.max(-6,Math.min(6,H.x)),y:9,k:'shower'};earn(S,h,RATE.killGold+RATE.killGoldStar*st);COINAT=null;gain(S,h,RATE.killXp*st)}}
 function autoTalent(h){for(const t of talentsPending(h.lv,h.tal))h.tal[t]=(h.id+h.ch+t)%2}   // the CPU picks without asking
 export function pickTalent(S,id,tier,c){const h=S.heroes.find(o=>o.id===id);

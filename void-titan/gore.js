@@ -306,7 +306,10 @@ export function createGore(ctx) {
     const k = clamp(dmg / 40, .25, 3);
     spray(x, y, z, R(-1, 1), .45, .4, (big ? 22 : 3) * k + (big ? 6 : 2), big ? 10 : 6, {size: Math.min(1.4, .8 + k * .25)});
     const now = performance.now() / 1000;
-    if (now - rayT > (big ? .5 : .9)) { rayT = now; const d = bossDecal(x, y, z, R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15), false); if (d) lastBossHit = d; }
+    if (now - rayT > (big ? .5 : .9)) {   // UC-SBF24 (finale hitch): the decal's ray cast costs 10-16 ms; it is taken ~3 frames after the spray, not in the frame the blow lands (the kill frame also starts the shower and the death effects)
+      rayT = now; const size = R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15);
+      timers.push({t: .05, f: () => { const d = bossDecal(x, y, z, size, false); if (d) lastBossHit = d; }});
+    }
   }
   function hitHero(o, h, dmg) {
     if (getGore() <= 0) return;
@@ -724,7 +727,8 @@ export function createGore(ctx) {
     if (b && b.max) {
       const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * lerp3(getGore(), 0, .7, 1);
       for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
-      while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
+      // one wound per frame: each is a ray cast (~10 ms); a big health drop (a super, the kill, a test setting 1 HP) caught up all at once in ONE frame (11 casts, 115-145 ms measured 12-11)
+      if (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
       if (f > bossHpSeen + .08) bossHpSeen = f;
       if (b.state === 'dying') { dyingT += dt; if (dyingT < 4 && Math.random() < dt * 14 * M()) { const H = headW(); spray(H.x + R(-6, 6), H.y - R(2, 12), H.z + 6, R(-1, 1), .3, .5, 30, 11, {size: 1.8}); } } else dyingT = 0;
     }

@@ -15,6 +15,12 @@ export const RATE={
  mobGold:6, phaseGold:40,                          // coins (RJ 12-10): extra gold per minion kill, and per hero at each boss phase break - they make the burst and the fountain
  buyback:160, buybackLv:50, sell:.7};   // buyback = 160 + 50*level gold; a sold item refunds 70%
 
+// UC-SBF24 2: the boss-death finale fountain. Per hero, in total, over FINALE_COINS_PER_HERO coins (FINALE_WAVES bursts).
+// 3 x a phase break's reward (phaseGold 40 = 120). PLACEHOLDER VALUE: the owner has NOT signed off coin values yet; change it here, nowhere else.
+export const FINALE_GOLD_PER_HERO=3*RATE.phaseGold;
+export const FINALE_WAVES=3, FINALE_WAVE_GAP=.45;      // three bursts, 0.45 s apart, all inside the 4.2 s dying sequence
+export const FINALE_COINS_PER_HERO=48;                 // coins drawn per hero (16 per wave); more than any other drop kind (fountain max 80 gold, kill shower is 1 gold each but is one event)
+
 export const lvOf=xp=>{let l=1;while(l<LV_MAX&&xp>=XPT[l])l++;return l};
 
 const Z={hp:0,mana:0,regen:0,dmg:0,cdr:0,spd:0,heal:0,arm:0,ls:0,gold:0,cost:0,sup:0,bb:0,bbf:0};
