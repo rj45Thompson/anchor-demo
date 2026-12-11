@@ -10,6 +10,9 @@ import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mo
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
 import {readProfile,addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {createWallet} from './wallet.js';   // the one adapter every pit coin goes through
+import {createHall} from './hallui.js';   // pit-hall: coin games and the trainer in the lobby hub
+import {createBets} from './betsui.js';   // pit-bets: place your bets before a fight, the crowd during it, the settlement after
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 
 const $=s=>document.querySelector(s);
@@ -86,7 +89,7 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
@@ -198,26 +201,32 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
  return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${up}`}
 showLevel();   // player-levels: the title card shows your level from the start
+// pit-bets: every solo, couch and room fight opens on the bets card (the training room does not); go() makes the real pick once the slip is placed or skipped
+const betWallet=createWallet({loadProfile,saveProfile:p=>localStorage.setItem(PROFILE_KEY,JSON.stringify(p))});
+const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES});
+const hall=createHall({$,sfx,loadProfile,saveProfile:p=>localStorage.setItem(PROFILE_KEY,JSON.stringify(p)),wallet:betWallet,showLevel});
+app.beginFight=(id,go)=>app.training?go():bets.open(id,go);app.pitReset=()=>bets.reset();app.landScreen=landScreen;
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- $('#endXp').textContent=awardXp(s,def)||'';
+ $('#endXp').textContent=awardXp(s,def)||'';bets.heroBars(s);bets.settleFight(s);
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
  s3.bosses.set({done,n,sub:n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
-  id=>{view.loadBoss(id,true);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
+  id=>{view.loadBoss(id,true);app.beginFight(id,()=>{if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)})});
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
 $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
-function syncScreens(s){if(!$('#select').hidden)return;const want=s.ph==='select'?'#bosssel':s.ph==='end'?'#end':null;
+function syncScreens(s){if(!$('#select').hidden)return;if(app.pitWait){if(s.ph==='play')app.pitWait=false;else if(s.ph==='select'||s.ph==='end')return}   // pit-bets: a room's pick is on its way, the bets card stays up until the fight starts
+ const want=s.ph==='select'?'#bosssel':s.ph==='end'?'#end':null;
  if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
  if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room
@@ -258,9 +267,9 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap)}else view.titleSpin(dt);return}
- const snap=snapshot(app.S);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);syncScreens(snap);learn.tick(dt,snap)}
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap)}else view.titleSpin(dt);return}
+ const snap=snapshot(app.S);bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
+ view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
@@ -268,4 +277,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#t
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
-window.__sbf={learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
+window.__sbf={bets,hall,betWallet,learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};

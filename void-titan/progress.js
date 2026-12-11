@@ -13,7 +13,15 @@ export const titleFor = n => TITLES[Math.min(TITLES.length - 1, Math.floor((n - 
 export const RINGS = {1: 'plain', 5: 'double', 10: 'spiked', 15: 'flame', 20: 'void', 30: 'gold'};
 export const ringFor = n => {let r = 'plain'; for (const k in RINGS) if (n >= +k) r = RINGS[k]; return r};
 
-export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: []}}
+// pit-bets: the coin wallet lives in the profile. A new player starts with STARTER_COINS (authored for this game); a profile saved before coins existed
+// is given the same purse once, on read (the one documented migration), a coins value that is present and broken is an error.
+export const STARTER_COINS = 100;
+export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: [], coins: STARTER_COINS}}
+// coins in or out of the wallet: never mutates, never below zero (a spend the wallet cannot cover is an error the caller shows)
+export function addCoins(p, n) {
+ if (!Number.isInteger(n)) throw new Error('addCoins: amount must be a whole number, got ' + n);
+ if (p.coins + n < 0) throw new Error('addCoins: the wallet holds ' + p.coins + ', cannot take ' + (-n));
+ return {...p, coins: p.coins + n}}
 
 // the XP one fight is worth, from what the fight did (all read from the sim's snapshot by main.js)
 export function fightXp({win, stars = 1, seconds = 0, team = 0}) {
@@ -36,6 +44,8 @@ export function readProfile(json) {
  const p = JSON.parse(json);
  for (const k of ['level', 'xp', 'total', 'wins', 'fights', 'team']) if (typeof p[k] !== 'number' || p[k] < 0) throw new Error('profile: bad ' + k);
  if (!Array.isArray(p.beaten)) throw new Error('profile: bad beaten');
+ if (p.coins === undefined) p.coins = STARTER_COINS;
+ else if (!Number.isInteger(p.coins) || p.coins < 0) throw new Error('profile: bad coins');
  return p}
 
 // the next ring style still to unlock: {level, ring}, or null once all are owned

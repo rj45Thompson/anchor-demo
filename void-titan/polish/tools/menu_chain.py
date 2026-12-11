@@ -10,7 +10,7 @@ Each one must read as  [from, to]  (or [to]), optionally with the loading card b
   - FLICKER: the target lands and then something else shows (or the from screen comes back)
 A flash is listed with its frame times, so the cause (which show() call, which await) can be read off.  --runs N repeats the whole walk in fresh pages (a race is intermittent),
 --throttle K slows the CPU K times (a slow phone makes late loads and awaits land in the middle of a transition).  --root DIR serves another checkout (the before/after proof).
-Chains: title, hero select, boss select, shop, fight, pause, settings, defeat, victory, mega-boss summary, credits, profile, mods, couch, and with --online / --lobby the room and the lobby.
+Chains: title, hero select, boss select, the bets card (pit-bets: before every fight, NO BET or PLACE BETS), shop, fight, pause, settings, defeat, victory, mega-boss summary, credits, profile, mods, couch, and with --online / --lobby the room and the lobby.
 There is no move-list screen in this game.
 """
 import sys, os, time, json
@@ -94,10 +94,17 @@ def boot(pg, url):
 def solo(br, url, errors, flashes):
     pg, w = new_page(br, errors, "solo", flashes); boot(pg, url); S = w.step; c = w.click
     esc = lambda: pg.keyboard.press("Escape")
+    def fight(name, trigger, want, phase="select", place=False, wait=0):
+        """pit-bets: every fight opens on the bets card, so one fight start is two transitions: [trigger > bets] then [bets > fight] (NO BET, or PLACE BETS with a stake)"""
+        a, b = name.split(">")
+        S(a + ">bets", lambda: c(trigger), ["bets"], {"phase": phase}); pg.wait_for_timeout(500)
+        if place: c("#bpRows [data-t=win] [data-a=plus]"); pg.wait_for_timeout(100)
+        S("bets>" + b + (" (placed)" if place else " (no bet)"), lambda: c("#bpGo" if place else "#bpSkip"), [], want)
+        if wait: pg.wait_for_timeout(wait)
     def to_boss():
         S("title>hero select", lambda: c("#bSolo"), ["select"]); S("hero select>boss select", lambda: c("#bFight"), ["bosssel"], {"phase": "select"})
     def to_fight():
-        to_boss(); S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play", "hud": True})
+        to_boss(); fight("boss select>fight", "#bsFight", {"phase": "play", "hud": True})
         pg.wait_for_timeout(600)
     S("title>hero select", lambda: c("#bSolo"), ["select"]); pg.wait_for_timeout(600)
     S("hero select>title (back)", lambda: c("#bBack"), ["title"])
@@ -109,7 +116,7 @@ def solo(br, url, errors, flashes):
     S("change hero>boss select (FIGHT)", lambda: c("#bFight"), ["bosssel"])
     S("boss select>shop", lambda: c("#bShop"), ["bosssel", "shop"]); pg.wait_for_timeout(500)
     S("shop>boss select (done)", lambda: c("#shop [data-close]"), ["bosssel"])
-    S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(700)
+    fight("boss select>fight", "#bsFight", {"phase": "play", "hud": True}, place=True, wait=700)
     S("fight>pause", esc, ["pausemenu"], {"paused": True})
     S("pause>settings", lambda: c("#pmSet"), ["settings"])
     S("settings>pause", lambda: c("#stBack"), ["pausemenu"])
@@ -121,15 +128,15 @@ def solo(br, url, errors, flashes):
     S("change hero>pause (back)", lambda: c("#bBack"), ["pausemenu"])
     S("pause>change hero", lambda: c("#pmHero"), ["select"]); pg.wait_for_timeout(300)
     S("change hero>pause (FIGHT)", lambda: c("#bFight"), ["pausemenu"])
-    S("pause>restart fight", lambda: c("#pmRestart"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(500)
+    fight("pause>restart fight", "#pmRestart", {"phase": "play", "hud": True}, phase="play", wait=500)
     S("fight>pause", esc, ["pausemenu"])
     S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
     # a loss
     to_fight(); S("fight>defeat", w.kill_team, ["end"], {"phase": "end", "title": "DEFEATED"}, 15)
-    S("defeat>retry fight", lambda: c("#bAgain"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(700)
+    fight("defeat>retry fight", "#bAgain", {"phase": "play", "hud": True}, phase="end", place=True, wait=700)
     S("fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
     S("defeat>boss select", lambda: c("#bBoss"), ["bosssel"]); pg.wait_for_timeout(400)
-    S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
+    fight("boss select>fight", "#bsFight", {"phase": "play"}, wait=600)
     S("fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
     S("defeat>change hero", lambda: c("#bChange"), ["select"]); pg.wait_for_timeout(400)
     S("change hero>defeat (back)", lambda: c("#bBack"), ["end"])
@@ -139,7 +146,7 @@ def solo(br, url, errors, flashes):
     # a win
     to_fight(); S("fight>victory", w.kill_boss, ["end"], {"phase": "end", "win": True}, 15)
     S("victory>boss select", lambda: c("#bAgain"), ["bosssel"]); pg.wait_for_timeout(400)
-    S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
+    fight("boss select>fight", "#bsFight", {"phase": "play"}, wait=600)
     S("fight>victory", w.kill_boss, ["end"], {"phase": "end", "win": True}, 15)
     S("victory>title (main menu)", lambda: c("#bLeave"), ["title"], {"role": "menu"})
     # the mega boss summary
@@ -164,10 +171,10 @@ def solo(br, url, errors, flashes):
     S("title>player 1 picks", lambda: c("#bCouch"), ["select"]); pg.wait_for_timeout(500)
     S("player 1>player 2 picks", lambda: c("#bFight"), ["select"]); pg.wait_for_timeout(500)
     S("player 2>boss select", lambda: c("#bFight"), ["bosssel"], {"heroes": 2})
-    S("boss select>couch fight", lambda: c("#bsFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
+    fight("boss select>couch fight", "#bsFight", {"phase": "play"}, wait=600)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>couch fight", lambda: c("#pmResume"), [])
     S("couch fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
-    S("defeat>couch retry", lambda: c("#bAgain"), [], {"phase": "play", "heroes": 2}); pg.wait_for_timeout(500)
+    fight("defeat>couch retry", "#bAgain", {"phase": "play", "heroes": 2}, phase="end", wait=500)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
     w.no_errors("solo chains"); pg.close(); return w.n
 
@@ -176,7 +183,8 @@ def online(br, url, errors, flashes):
     pg, w = new_page(br, errors, "room", flashes); boot(pg, url); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
     S("title>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(500)
     S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest", "phase": "select"}, 20); pg.wait_for_timeout(500)
-    S("room boss select>fight", lambda: c("#bsFight"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
+    S("room boss select>bets", lambda: c("#bsFight"), ["bets"], {"phase": "select"}); pg.wait_for_timeout(500)
+    S("bets>room fight (no bet)", lambda: c("#bpSkip"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
     S("room fight>pause", esc, ["pausemenu"]); S("pause>title (leave room)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
     S("title>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(400)
     S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest"}, 20)

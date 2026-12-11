@@ -99,9 +99,9 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   $('#pmRestart').onclick = () => {
     const S = app.S, id = S && S.bossId;
     if (!S || !id) { console.error('pause: restart with no fight to restart'); return; }
-    toSelect(S);
-    if (!pickBoss(S, id)) console.error('pause: could not restart', id);
-    closePause();
+    // pit-bets: a restart is a new fight, so the bets card comes up first; the old fight stays frozen behind it until go() runs
+    hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false;
+    app.beginFight(id, () => { toSelect(S); if (!pickBoss(S, id)) console.error('pause: could not restart', id); });
   };
   $('#pause').onclick = togglePause;
   // coming back from Change Hero (or its Back button) in the pause menu
@@ -124,9 +124,12 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   }
   const retryBoss = () => {
     const id = app.S ? app.S.bossId : app.snap && app.snap.bid;
-    if (app.role === 'guest') { app.link.again(); if (id) app.link.boss(id); return; }
-    toSelect(app.S);
-    if (!id || !pickBoss(app.S, id)) console.error('retry: could not restart the boss', id);
+    if (!id) { console.error('retry: no boss to retry'); return; }
+    app.beginFight(id, () => {   // pit-bets: the bets card first, then the real retry
+      if (app.role === 'guest') { app.link.again(); app.link.boss(id); return; }
+      toSelect(app.S);
+      if (!pickBoss(app.S, id)) console.error('retry: could not restart the boss', id);
+    });
   };
   $('#bAgain').onclick = () => {
     if (app.endKind === 'loss') retryBoss();
@@ -208,7 +211,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   }
   // everything a fight leaves behind on the way to the title
   function reset() {
-    closePause(); app.menuOpen = false; app.paused = false; app.pickFrom = null; app.endKind = null;
+    closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;
     slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); for (const k in s.pc) s.pc[k] = 0; });
     app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
   }
