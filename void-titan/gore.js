@@ -17,6 +17,8 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
+import {createBossBlood} from './bossblood.js';
+import {levelOf} from './bosslevel.js';   // UC-SBF30: the boss's own blood (storm-light), boss only
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
 export const getBlood = getGore;
@@ -240,6 +242,9 @@ export function createGore(ctx) {
   const deckSplats = new Splats(scene, coarse ? 110 : 260, atlas, 'goreDeck'); deckSplats.mesh.position.y = 0;
   const bossSplats = new Splats(boss.pivot, coarse ? 24 : 48, atlas, 'goreBoss');
   const bossWounds = new Splats(boss.pivot, 18, atlas, 'goreWounds');
+  // UC-SBF30 3: the boss bleeds storm-light: its decals, drops and pools use bossblood.js's look; hero blood keeps the drops below
+  const bossBlood = createBossBlood({scene, camera, coarse, reduce, atlas});
+  bossSplats.mesh.material = bossBlood.decalMaterial(); bossWounds.mesh.material = bossBlood.decalMaterial();
   let landT = 0;
   const drops = new Drops(scene, coarse ? 280 : 760, (x, z, size, r, g, b) => {
     if (getGore() <= 0 || Math.random() > lerp3(getGore(), 0, .07, .11)) return;
@@ -299,8 +304,8 @@ export function createGore(ctx) {
   }
   function hitBoss(x, y, z, dmg, big) {
     if (getGore() <= 0) return;
-    const k = clamp(dmg / 40, .25, 3);
-    spray(x, y, z, R(-1, 1), .45, .4, (big ? 22 : 3) * k + (big ? 6 : 2), big ? 10 : 6, {size: Math.min(1.4, .8 + k * .25)});
+    const k = clamp(dmg / 40, .25, 3);   // UC-SBF30 4: more blood than the old hero-red spray (x1.6), toward the deck as well as up
+    bossBlood.spray(x, y, z, R(-1, 1), .45, .55, ((big ? 22 : 3) * k + (big ? 6 : 2)) * 1.6, big ? 10 : 6.5, {size: Math.min(1.5, .85 + k * .25)});
     const now = performance.now() / 1000;
     if (now - rayT > (big ? .5 : .9)) { rayT = now; const d = bossDecal(x, y, z, R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15), false); if (d) lastBossHit = d; }
   }
@@ -326,11 +331,11 @@ export function createGore(ctx) {
       else if (hm && col === '#ff6b81') { let best = null; for (const h of S.h) if (!best || Math.abs(h.x - x) < Math.abs(best.x - x)) best = h; const o = best && heroes.get(best.id); if (o && Math.abs(best.x - x) < .6) hitHero(o, best, +hm[1]); }
     } else if (k === 'saw') {                                     // chainsaw upgrade: a fat stream out of the cut every tick, toward the camera
       const [, id, st, x, y] = ev, h = S.h.find((o) => o.id === id), f = h ? (h.face || 1) : 1, now = performance.now() / 1000;
-      spray(x, y, -.6, -f * .55, .55, .95, 3 + 2 * st, 6 + 1.6 * st, {size: 1 + .14 * st, streaks: .7});
-      if (st >= 3 && Math.random() < .25) spray(x, y + R(-.4, .4), -.6, -f * .3, .9, .6, 10 + 3 * st, 9 + 2 * st, {size: 1.5, streaks: .4});   // a gush
+      bossBlood.spray(x, y, -.6, -f * .55, .55, .95, 3 + 2 * st, 6 + 1.6 * st, {size: 1 + .14 * st});   // UC-SBF30: the saw cuts the boss: its blood
+      if (st >= 3 && Math.random() < .25) bossBlood.spray(x, y + R(-.4, .4), -.6, -f * .3, .9, .6, 10 + 3 * st, 9 + 2 * st, {size: 1.5});   // a gush
       if (now - sawDecalT > (st >= 4 ? .3 : .55)) { sawDecalT = now; const d = bossDecal(x, y, -.6, R(1.6, 2.6) * (1 + .15 * st), false); if (d) lastBossHit = d; }
     } else if (k === 'ab' && ev[2] === 2) {                       // a super: it lands on the boss shortly after the cast
-      timers.push({t: .75, f: () => { const H = headW(); spray(H.x, H.y - 5, H.z + 6, 0, .3, .5, 60, 12, {size: 1.6}); const d = bossDecal(H.x, H.y - 5, -.6, 4, false); if (d) lastBossHit = d; }});
+      timers.push({t: .75, f: () => { const H = headW(); bossBlood.spray(H.x, H.y - 5, H.z + 6, 0, .3, .6, 80, 12, {size: 1.6}); const d = bossDecal(H.x, H.y - 5, -.6, 4, false); if (d) lastBossHit = d; }});
     }
   }
 
@@ -562,13 +567,16 @@ export function createGore(ctx) {
       for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
       while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
       if (f > bossHpSeen + .08) bossHpSeen = f;
-      if (b.state === 'dying') { dyingT += dt; if (dyingT < 4 && Math.random() < dt * 14 * M()) { const H = headW(); spray(H.x + R(-6, 6), H.y - R(2, 12), H.z + 6, R(-1, 1), .3, .5, 30, 11, {size: 1.8}); } } else dyingT = 0;
+      if (b.state === 'dying') { dyingT += dt; if (dyingT < 4 && Math.random() < dt * 14 * M()) { const H = headW(); bossBlood.spray(H.x + R(-6, 6), H.y - R(2, 12), H.z + 6, R(-1, 1), .3, .5, 30, 11, {size: 1.8}); } } else dyingT = 0;
+      // UC-SBF30 2: every wound leaks, more at every damage level: spurts arc onto the deck and pool, dribbles run down the body
+      if (b.state !== 'dying' && b.state !== 'intro') { leakSrc.length = 0; for (const it of bossWounds.items.concat(bossSplats.items.slice(-6))) leakSrc.push(boss.pivot.localToWorld(it.p.clone()));
+        bossBlood.leak(dt, levelOf(f), leakSrc); }
     }
     drops.guard.length = 0; if (S && S.h) for (const h of S.h) drops.guard.push(h.x, h.y);
-    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt);
+    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt); bossBlood.update(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.f(); } }
   }
-  let dyingT = 0, sawDecalT = 0;
+  let dyingT = 0, sawDecalT = 0;const leakSrc = [];
   const bossAim = (d) => { const w = boss.pivot.localToWorld(d.p.clone()), cam = camera.position, dir = w.clone().sub(cam).normalize(); return [w.x - dir.x * 1.0, w.y - dir.y * 1.0, w.z - dir.z * 1.0]; };
   function hideStick(o, part) {
     const K = o.stick, P = STICK_PARTS[part]; if (!P) return;
@@ -580,7 +588,8 @@ export function createGore(ctx) {
   function showStickAll(o) { const K = o.stick; for (const n in K.seg) K.seg[n].visible = true; K.joints.forEach((j) => { j.visible = true; }); K.head.visible = true; if (K.wpn) K.wpn.visible = true; }
   // the setting went to Off: everything cosmetic is undone at once
   function resetAll() {
-    if (!(stumps.length || chunks.length || drops.n || hstate.size || deckSplats.items.length || bossSplats.items.length || bossWounds.items.length)) return;
+    if (!(stumps.length || chunks.length || drops.n || hstate.size || deckSplats.items.length || bossSplats.items.length || bossWounds.items.length || bossBlood.busy)) return;
+    bossBlood.clear();
     for (const [id, st] of hstate) { const o = heroes.get(id); if (!o) continue; for (const p in st.lost) { const r = st.lost[p]; if (r.root) { r.root.scale.copy(r.orig); r.cap.parent && r.cap.parent.remove(r.cap); } } if (o.stick) { showStickAll(o); o.stick.g.visible = true; o.stick.g.scale.setScalar(1); } if (o.goreU) for (const u of o.goreU) u.w.value = 0; }
     hstate.clear(); stumps.length = 0; for (const c of chunks) scene.remove(c.g); chunks.length = 0; drops.n = 0; drops.mesh.count = 0;
     deckSplats.clear(); bossSplats.clear(); bossWounds.clear(); deckSplats.update(0); bossSplats.update(0); bossWounds.update(0);
@@ -589,7 +598,7 @@ export function createGore(ctx) {
 
   // evidence and tests drive these (the browser harness in polish/tools/shot_gore.py); the game itself never calls them
   const debug = {
-    get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs}; },
+    get stats() { return {drops: drops.n, deck: deckSplats.items.length, boss: bossSplats.items.length, wounds: bossWounds.items.length, chunks: chunks.length, stumps: stumps.length, rayMs, bossBlood: bossBlood.stats}; },
     sever(id, part) { const h = S.h.find((x) => x.id === id), o = heroes.get(id), st = hstate.get(id); if (!h || !o || !st) throw new Error('no hero ' + id); return sever(o, h, st, part, 1); },
     lost(id) { const st = hstate.get(id); return st ? Object.keys(st.lost) : null; },
     parts(id) { const o = heroes.get(id); if (!o || !o.ready) return []; return o.stick ? Object.keys(STICK_PARTS) : partsFor(o); },

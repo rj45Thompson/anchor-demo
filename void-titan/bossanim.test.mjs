@@ -42,5 +42,8 @@ ok(checked>=28,'checked '+checked+' attack/phase pairs');
  ok(hitW(2)>hitW(0)*1.5,'a heavy flinches more than a light');
  const D=new BossAnim();for(let i=0;i<60;i++)D.update(b,def,H,1/60);for(let i=0;i<120;i++)D.update({...b,state:'dying'},def,H,1/60);ok(Math.abs(D.R.x)+Math.abs(D.R.y)<1e-3,'dying lets the layer go');
  const P=new BossAnim();P.update(b,def,H,1/60);for(let i=0;i<30;i++)P.update({...b,phase:2},def,H,1/60);ok(P.B.roar>.5,'a phase change roars')}
+// UC-SBF30 1: the damage levels step at 80 / 60 / 40 / 20 / 10 % health, never go down as health falls, and a whole boss is level 0
+{const {levelOf}=await import('./bosslevel.js');const want=[[1,0],[.8,0],[.79,1],[.6,1],[.59,2],[.39,3],[.19,4],[.1,4],[.09,5],[0,5]];
+ for(const [f,l] of want)ok(levelOf(f)===l,`levelOf(${f}) = ${levelOf(f)}, want ${l}`);let last=0;for(let f=1;f>=0;f-=.01){const l=levelOf(f);ok(l>=last,'level fell at '+f);last=l}}
 if(!fails)console.log('PASS bossanim: '+checked+' attack/phase strike times match the sim; idle, freeze, flinch, dying, roar');
 if(import.meta.url===`file://${process.argv[1].replace(/\\/g,'/').replace(/^([A-Za-z]):/,'/$1:')}`||process.argv[1].endsWith('bossanim.test.mjs')){console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)}

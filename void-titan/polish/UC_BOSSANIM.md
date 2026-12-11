@@ -93,7 +93,7 @@ hit +0.06 / +0.3 s) and the motion number: mean screen-space movement of the bos
 reference camera (the game's CAM rest pose at 1280 x 640, so camera shake and follow do not count). "before" was measured from a
 clean worktree at the branch point with the same tool. The numbers vary run to run by about ±30 % (random drift targets, frame rate).
 
-Motion in px/s at 1280 x 640 (before: polish/out/bossanim/before in the branch-point worktree; after: polish/out/bossanim/after6).
+Motion in px/s at 1280 x 640 (before: measured in a clean worktree at the branch point, copied to polish/out/bossanim/before_branchpoint; after: polish/out/bossanim/after6).
 Head drift = world units between the drawn head and the sim's head(S); "fx" = the same after view.js moves a sim effect spawned in
 the boss's space (z < -6) by the layer's head shift, which is what a burst or a drain at the boss is actually off by.
 
@@ -110,3 +110,52 @@ Sim projectiles that spawn at the sim's head (Rally stars, the first frames of a
 puts them, so they can start up to the raw drift (3.3-5 units on a 30-40 unit boss) away from the drawn head. Bursts, drains ('z')
 and the eye beams follow the boss. The attack column moves most between runs (the strike lands while a screenshot is being taken);
 the idle and hit columns are the steady ones.
+
+# UC-SBF30: The boss breaks apart and bleeds storm-light
+
+Owner, 12-11: "for the bosses, also add many different damage levels as well. And maybe they could have blood leaking, and their blood
+is like stormlight. It's red, but it's shimmery. And make sure it's more bloody though. But not covering the screen this time."
+
+Actor: a player fighting a boss. Goal: how hurt the boss is reads at a glance from its body, and its blood is its own.
+
+1. DAMAGE LEVELS: at least 5 visible states as the boss's health falls (80 / 60 / 40 / 20 / 10 %). Each adds wounds, cracks, torn or
+   chipped parts, darker bruising and more leaking. Readable at a glance, on the boss's own surface, reset on a new boss.
+2. LEAKING: from the wounds, blood runs down the boss's body and drips onto the deck in streams. It grows per state.
+3. BOSS BLOOD LOOK: red, but shimmery, with a light of its own like liquid storm-light: an iridescent sheen, a faint inner glow,
+   sparkle in the drips and pools. In the blood material for the BOSS only; hero blood stays as it is.
+4. MORE BLOODY in the world (sprays on hits, pools, drips), NOT on the screen: boss blood adds nothing to the lens (screenblood.js is
+   untouched).
+
+Alternates:
+- 1a. Options gore level 0: none of this blood, but the cracks and the chipping still show.
+- 1b. A boss that heals (Devour) can drop back a level; the level follows its health.
+
+## What was built
+
+- `bosslevel.js` (new, pure): `LEVELS` [.8, .6, .4, .2, .1] and `levelOf(fraction)`; tested in bossanim.test.mjs (each step, and that
+  the level never falls as health falls).
+- `bossblood.js` (new):
+  - `prepareBossDamage(mesh)`: a material patch on the boss's own materials (chained after view.js's void clip and gore.js's wound
+    mask, its own program key so the warm-up compiles it with the model). Per level: purple-black bruising over more of the body,
+    chipped craters (level 2+), a 3D crack network over a share of the body that grows each level (step 1); at gore > 0 the cracks fill
+    with storm-light and thin streams of blood flow DOWN the body from them, more streams per level (step 2); at gore 0 the cracks
+    keep a pale broken edge and a dim cold light inside, no blood (1a).
+  - `BossDamage`: eases the level up with a short flash on each new step; resets on a new boss and on the title flight.
+  - `createBossBlood()`: the boss's own drops (instanced, stretched along their velocity) and deck pools (a wobbly blob drawn in the
+    shader, growing as more lands near it, capped at 70), both in the storm-light shader (step 3); `leak()` sends spurts from every
+    wound decal AND from the boss's measured mouth / hands (anchors.json; a decal needs a hit's ray to meet the body, and on the seraph
+    those rays missed in a whole run) that arc forward onto the deck, and dribbles that run down the body, more per level (step 2); the storm-light decal material
+    for gore.js's boss decals.
+  - storm-light (one GLSL block): a deep red base, an iridescent sheen sliding crimson -> magenta -> ember at grazing angles, a faint
+    breathing glow of its own, and glints re-rolled 9 times a second.
+- `gore.js` (boss blood only): the boss decals use the storm-light material; hits on the boss, the saw in the boss, supers landing on
+  it and the dying fountain spray boss blood (1.6x the old hit spray, thrown toward the deck too); the boss frame leaks from the wound
+  decals by level; Off clears it. Hero blood, the shared drops and the lens are untouched.
+- `view.js` (boss lines only): `prepareBossDamage` at model load beside `prepareWound`; `bossDmg.frame()` every fight frame at ANY gore
+  level (gore.js's frame returns early at 0, so it cannot live there); `bossDmg.rest()` on the title flight.
+
+## Evidence
+
+`py void-titan/polish/tools/shot_bossdmg.py <label>`: per boss a strip of the six states (100 / 75 / 55 / 35 / 15 / 6 % health) plus
+level 5 at gore 0, and 1:1 close-ups of the shimmer (body, deck) and of the gore-0 body. It prints the boss blood counts and whether
+the lens has blood on it at every state (the lens must stay clean: step 4).
