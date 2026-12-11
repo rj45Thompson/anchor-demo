@@ -133,7 +133,8 @@ export function createSelect3d({ view, sfx, usable }) {
       : st ? 'Team play: ' + st.teamHook : 'Team play: ' + r.tip;
     tip.classList.toggle('lockmsg', !open);
     $('#bFight').disabled = !open;
-    $('#detail').innerHTML = open ? r.ab.map((a) => `<div><strong>${a.ic} ${esc(a.n)} <span>· ${a.cd}s</span></strong>${esc(a.d)}</div>`).join('')
+    // super-badge: the super gets a gold edge and a SUPER tag instead of the word "SUPER:" inside its text
+    $('#detail').innerHTML = open ? r.ab.map((a) => `<div${a.sup ? ' class="su"' : ''}><strong>${a.ic} ${esc(a.n)} <span>· ${a.cd}s</span>${a.sup ? '<em class="sutag">SUPER</em>' : ''}</strong>${esc(a.sup ? a.d.replace(/^SUPER:\s*(.)/, (m, c) => c.toUpperCase()) : a.d)}</div>`).join('')
       : r.ab.map(() => `<div class="lk"><strong>🔒 ???</strong>Locked</div>`).join('');
     $('#dmore').scrollTop = 0; requestAnimationFrame(storyFade);   // card-phone-overflow: a new hero's text starts at its top
     $('#select').style.setProperty('--c', r.col);
