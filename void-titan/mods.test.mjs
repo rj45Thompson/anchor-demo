@@ -138,7 +138,7 @@ const brood = (mod, n = 1) => { const S = newState(); if (mod) applyMod(S, mod);
   const sn = snapshot(S); ok(sn.b.n === 'Tyrant' && JSON.stringify(sn.pl) === '[[-3,3,1.6]]', 'the snapshot carries the boss name and the mod\'s stage');
   ok(S.boss.def.stars === 5 && S.boss.def.atk.join() === 'meteors,halo' && S.boss.def.sups.length === 0, 'the boss uses the mod\'s stars and attacks');
   h.inv = 999; h.hp = h.maxHp = 9999; Object.assign(S.boss, {state: 'idle', next: 999, supT: 999, rise: S.boss.rest});
-  h.x = 0; h.y = 0; h.ground = true; idle(S, h, 10); tap(S, h, 'u'); idle(S, h, 80);
+  h.x = 0; h.y = 0; h.ground = true; idle(S, h, 10); tap(S, h, 'u'); idle(S, h, 200);   // UC-SBF26 4: a whole jump now lasts about 157 steps (99 before), with its float at the top; 200 covers it as 80 covered the old one
   ok(h.ground && Math.abs(h.y - 1.6) < 1e-6, 'a hero lands on the mod\'s platform: y=' + h.y.toFixed(2));
   const seen = new Set(); Object.assign(S.boss, {next: 0}); for (let i = 0; i < 40 * 60 && S.phase === 'play'; i++) { step(S, DT, {}); S.fx.length = 0; seen.add(S.boss.state); }
   ok([...seen].every((s) => ['idle', 'meteors', 'halo', 'stag', 'dying'].includes(s)), 'the boss only used the mod\'s attacks: ' + [...seen].join()); }

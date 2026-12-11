@@ -7,7 +7,7 @@ function quiet(id='knight'){const S=newState({pace:1});const h=addHero(S,{ch:0})
  h.inv=999;h.hp=h.maxHp=99999;return {S,h}}
 const press=(h,k)=>({[h.id]:{pc:{...h.pc,[k]:(h.pc[k]||0)+1}}});
 const hold=(S,h,sec,inp={})=>{for(let i=0;i<sec*60;i++){step(S,DT,{[h.id]:{pc:{...h.pc},...inp}});S.fx.length=0}};
-// every boss has a layout, inside the arena, reachable: low tops under one jump's apex (2.4), all under the double jump's (4.2)
+// every boss has a layout, inside the arena, reachable: low tops under one jump's apex (2.51 since UC-SBF26 4), all under the double jump's (4.4)
 for(const id in PLATS)for(const p of platsOf(id))ok(p[0]<p[1]&&Math.abs(p[0])<=11&&Math.abs(p[1])<=11&&p[2]>=2&&p[2]<=3.9,id+' platform out of reach '+p);
 {const {S,h}=quiet();h.x=-7.3;h.y=0;h.ground=true;hold(S,h,.2);   // under the left low platform (-9..-5.6, top 2.2)
  step(S,DT,press(h,'u'));hold(S,h,1.2);ok(h.ground&&Math.abs(h.y-2.2)<1e-6,'one jump up through the low platform lands on its top, y='+h.y.toFixed(2));
