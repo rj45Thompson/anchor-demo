@@ -94,8 +94,8 @@ export function buildStations(T, root) {
       const rope = new T.Mesh(new T.TorusGeometry(1.9, 0.06, 6, 32), glow('#ff4d5e', 1.4)); rope.rotation.x = Math.PI / 2; rope.position.y = 0.85; g.add(rope); pulse.push([rope, 9]);
       for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = cyl(0.1, 0.12, 1.1, wood, 6); p.position.set(Math.sin(a) * 1.9, 0.55, Math.cos(a) * 1.9); g.add(p); }
       const floor = new T.Mesh(new T.CircleGeometry(1.85, 32), new T.MeshStandardMaterial({color: 0x3a1a1a, roughness: 1})); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; g.add(floor);
-      // the stub: a plain OPENS SOON sign on two posts (the bets branch replaces the sheet behind it with hub.registerPit)
-      const sg = new T.Mesh(new T.PlaneGeometry(2.6, 1.3), new T.MeshBasicMaterial({map: signTex(T, ['THE PIT', 'OPENS SOON'], 512, 256, '#ff4d5e'), transparent: true, side: T.DoubleSide})); sg.position.set(0, 2.3, 2.05); g.add(sg);
+      // the pit's sign on two posts (main.js registers the pit hall for this station with hub.registerPit)
+      const sg = new T.Mesh(new T.PlaneGeometry(2.6, 1.3), new T.MeshBasicMaterial({map: signTex(T, ['THE PIT', 'BETS + GAMES'], 512, 256, '#ff4d5e'), transparent: true, side: T.DoubleSide})); sg.position.set(0, 2.3, 2.05); g.add(sg);
       for (const x of [-1.2, 1.2]) { const p = box(0.12, 2.4, 0.12, wood); p.position.set(x, 1.2, 2.0); g.add(p); }
     } else if (s.id === 'training') {
       const post = cyl(0.08, 0.08, 1.0, wood, 8); post.position.set(-0.9, 0.5, 0); g.add(post);

@@ -56,6 +56,12 @@ def tour(br, url, key, errors, rows, notes):
     if pg.evaluate(CARDS) != ["lobby"]: raise mf.Fail(f"[{tag}] after the press: {pg.evaluate(CARDS)}")
     pg.wait_for_timeout(2500)   # the armory loads after the hero stands
     pg.screenshot(path=str(OUT / f"{key}_1_hub.png"))
+    # UC-HUB 2: no two station labels closer than a label's height (they crowded at the top of the ring on a phone)
+    near_pairs = pg.evaluate("""()=>{const r=[...document.querySelectorAll('.hlabel')].filter(e=>e.style.display!=='none').map(e=>({n:e.textContent,b:e.getBoundingClientRect()}));const out=[];
+      for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i].b,c=r[j].b,h=Math.min(a.height,c.height),dx=Math.max(0,Math.max(a.left,c.left)-Math.min(a.right,c.right)),dy=Math.max(0,Math.max(a.top,c.top)-Math.min(a.bottom,c.bottom));
+       if(Math.max(dx,dy)<h-1)out.push(r[i].n+' / '+r[j].n+' '+Math.round(Math.max(dx,dy))+'px');}return {n:r.length,out}}""")
+    if near_pairs["out"]: raise mf.Fail(f"[{tag}] station labels closer than their height: {near_pairs['out']}")
+    rows.append(f"{tag} {near_pairs['n']} station labels on screen, none closer than a label's height")
     if key == "desk":
         fr = pg.evaluate("()=>new Promise(res=>{const t=[];let l=performance.now();function f(n){t.push(n-l);l=n;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})")
         rows.append(f"{tag} hub frame median {fr:.2f} ms ({1000 / fr:.0f} fps)")

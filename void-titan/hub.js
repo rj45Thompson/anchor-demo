@@ -41,6 +41,8 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   }
   const tp = new view.showcase.THREE.Vector3();
   // UC-HUB 2: the floating labels, projected each frame; a nearer station wins when two would overlap, the far one fades
+  // the spots a crowded label may take round its own, nearest first: [label widths x 0.6, two label heights]
+  const OFFS = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-1, -2], [1, -2], [-1, 2], [1, 2], [-2, 0], [2, 0]];
   function drawLabels(a) {
     const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [], small = W < 560 || H < 470;
     // the hub's own panels (party, top bar, buttons, prompt, stick) count as placed: a label is never drawn under one
@@ -52,12 +54,16 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
       if (on) {
         if (!L.w) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
         let x = (tp.x + 1) / 2 * W, y = (1 - tp.y) / 2 * H - L.h;
-        x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(small ? 46 : 52, y);   // stay clear of the top bar
-        // rects as {l,t,r,b}; a label that meets one moves past it (a few times at most), else it hides
-        const meets = (q, pad) => q.l < x + L.w / 2 + pad && q.r > x - L.w / 2 - pad && q.t < y + L.h + pad && q.b > y - pad;
-        for (let k = 0; k < 4; k++) { const hit = placed.find((q) => meets(q, 3)); if (!hit) break; y = hit.t - L.h - 4 >= 0 ? hit.t - L.h - 4 : hit.b + 4; }   // above it, or below when above is off the screen
-        if (y < 0 || placed.some((q) => meets(q, 1))) on = false;
-        else { placed.push({l: x - L.w / 2, t: y, r: x + L.w / 2, b: y + L.h}); L.el.style.transform = `translate(${x - L.w / 2}px,${y}px)`; L.el.style.opacity = d < 9 ? 1 : d > 24 ? 0.62 : 1 - (d - 9) / 15 * 0.38; }
+        x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x));
+        // rects as {l,t,r,b}. Two labels keep at least a label's height apart (coordinator 12-11: BOSS GATE, ARMORY and SETTINGS SHRINE
+        // crowded each other on a phone); a panel needs only a few px. A label that meets one takes the nearest free spot of a small grid
+        // round its own (up and down in label steps, a little left and right), and hides only when none is free.
+        const gap = (q) => q.lab ? L.h : 3, free = (cx, cy) => cy >= 0 && cy + L.h <= H && cx - L.w / 2 >= 2 && cx + L.w / 2 <= W - 2 &&
+          !placed.some((q) => q.l < cx + L.w / 2 + gap(q) && q.r > cx - L.w / 2 - gap(q) && q.t < cy + L.h + gap(q) && q.b > cy - gap(q));
+        let spot = null;
+        for (const [dx, dy] of OFFS) { const cx = x + dx * L.w * 0.6, cy = y + dy * (L.h * 2 + 2); if (free(cx, cy)) { spot = [cx, cy]; break; } }
+        if (!spot) on = false;
+        else { x = spot[0]; y = spot[1]; placed.push({l: x - L.w / 2, t: y, r: x + L.w / 2, b: y + L.h, lab: true}); L.el.style.transform = `translate(${x - L.w / 2}px,${y}px)`; L.el.style.opacity = d < 9 ? 1 : d > 24 ? 0.62 : 1 - (d - 9) / 15 * 0.38; }
       }
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
     }
