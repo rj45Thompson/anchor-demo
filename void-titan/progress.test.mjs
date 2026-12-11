@@ -1,5 +1,5 @@
 // player-levels: the level curve, XP per fight, level-ups with their rewards, and a broken saved profile refused, never silently reset.
-import {xpToNext,newProfile,fightXp,addXp,readProfile,titleFor,ringFor,LEVEL_CAP,nextRing,profileRows} from './progress.js';
+import {xpToNext,newProfile,fightXp,addXp,addCoins,readProfile,titleFor,ringFor,LEVEL_CAP,nextRing,profileRows} from './progress.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL progress:',m)}};
 for(let n=1;n<LEVEL_CAP;n++)ok(xpToNext(n+1)>xpToNext(n),'each level costs more than the last ('+n+')');
 ok(fightXp({win:true,stars:3,seconds:90,team:4})>fightXp({win:false,stars:3,seconds:90,team:4}),'a win is worth more than a loss');
@@ -22,4 +22,9 @@ ok(readProfile(null).level===1,'no saved profile -> a new one');threw=false;try{
  ok(profileRows(newProfile(),nm).stats[2][1]==='none yet','no fights: no win rate invented');
  ok(nextRing(30)===null&&profileRows({...newProfile(),level:LEVEL_CAP},nm).xpNeed===null,'past the last ring and at the cap: nothing next');
  let t=false;try{profileRows({...newProfile(),beaten:['nope']},nm)}catch(e){t=true}ok(t,'an unknown boss id in a saved profile is an error')}
+// coins: a fight's collected coins add into the profile's total, exactly; an old save without the field reads as none collected; a broken one is refused
+{let p=newProfile();ok(p.coins===0,'a new profile has no coins');for(const n of [37,0,120]){const q=addCoins(p,n);ok(q.coins===p.coins+n&&p.coins===(q.coins-n),'the fight adds exactly its '+n+' coins');p=q}
+ ok(p.coins===157,'157 coins over three fights: '+p.coins);ok(addXp(p,10,{win:false}).profile.coins===157,'a fight XP award leaves the coin total alone');let th=false;try{addCoins(p,-1)}catch(e){th=true}ok(th,'a negative coin count is an error');
+ ok(readProfile(JSON.stringify({v:1,level:2,xp:1,total:5,wins:0,fights:1,team:0,beaten:[]})).coins===0,'a profile saved before coins reads as 0');
+ let t=false;try{readProfile(JSON.stringify({...p,coins:-3}))}catch(e){t=true}ok(t,'a broken coin total is refused');ok(profileRows(p,()=>'x').stats.some(r=>r[0]==='Coins collected'&&r[1]===157),'the profile card shows the total')}
 if(!fails)console.log('PASS progress: curve, fight XP, level-ups with titles and rings, cap, broken saves refused');

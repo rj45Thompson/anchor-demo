@@ -9,7 +9,7 @@ import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, aft
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
-import {readProfile,addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {readProfile,addXp,addCoins,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 
 const $=s=>document.querySelector(s);
@@ -189,14 +189,18 @@ async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$(
  for(const g of r.gained){if(app.barTok!==tok)return;set(100,800);await wait(850);if(app.barTok!==tok)return;
   sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');box.classList.add('rolling');set(0,0);await wait(450)}
  if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length)lv.classList.add('up');set(pct(r.profile.level,r.profile.xp),900)}
+// THE ONE WRITE of the persistent coin wallet (RJ 12-10: all persistent-currency writes behind one function). Today it adds to the saved profile's coins;
+// when save.js (the h-save helper's wallet.add(n, why)) lands, repoint this body to it and nothing else changes. Returns the new total, or null if the profile is unreadable.
+function bankCoins(n){if(!(n>0))return loadProfile()&&loadProfile().coins;const p=loadProfile();if(!p)return null;const q=addCoins(p,n);localStorage.setItem(PROFILE_KEY,JSON.stringify(q));return q.coins}
 function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
- const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
- localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();animateXpBar(p,r);
+ const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),coins=s.h.filter(h=>app.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0),   // coins: the gold this player's own heroes picked up this fight
+  r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
+ localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));const total=bankCoins(coins);showLevel();animateXpBar(p,r);
  if(s.win&&s.el>0)try{recordKill(localStorage,def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e)}
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
- return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${up}`}
+ return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` ${coins} coin${coins>1?'s':''} picked up (wallet total ${total}).`:''}${up}`}
 showLevel();   // player-levels: the title card shows your level from the start
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
