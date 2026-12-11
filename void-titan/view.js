@@ -23,6 +23,7 @@ import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
+import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat up, and their ragdolls
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED} from './sim.js';
@@ -707,33 +708,10 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(act==='run')o.cur.timeScale=Math.max(.6,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
- /* minions (AAA backlog): the boss's brood, drawn with the stick rig in a dark void ink, a step behind the heroes. A shield-bearer carries a round
-    shield: raised and pale while it guards, dropped and tilted while its guard is broken. A wind-up is the stick rig's heavy swing pose. */
- const DOODLE=ROSTER.findIndex(r=>r.n==='Doodle'),mobObjs=new Map(),deadMobs=[],MOB_Z=-.45;
- const MOB_LOOK={grunt:{...ROSTER[DOODLE],col:'#2b1645',w:'fists'},shield:{...ROSTER[DOODLE],col:'#1d2b4f',w:'fists'}};
- const mobShieldMat=new THREE.MeshStandardMaterial({color:0x9fb4d8,metalness:.7,roughness:.35});
- // mob-shields: a bigger shield with a pale rim (painted, not lit), and guard pips over the head - one per guard point left
- const mobRimMat=new THREE.MeshBasicMaterial({color:0xe2e8f0}),mobPipMat=new THREE.MeshBasicMaterial({color:0xfef3c7}),pipGeo=new THREE.SphereGeometry(.15,12,10);
- function mobShield(){const g=new THREE.Group(),d=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.1,28),mobShieldMat),rim=new THREE.Mesh(new THREE.TorusGeometry(.75,.05,8,32),mobRimMat);
-  d.castShadow=true;rim.rotation.x=Math.PI/2;g.add(d,rim);const pips=[0,1,2].map(i=>{const p=new THREE.Mesh(pipGeo,mobPipMat);scene.add(p);return p});return {g,pips}}
- function drawMobs(list,dt){const seen=new Set();
-  for(const [id,k,x,y,face,hp,guard,wind,hurt,stun] of list||[]){seen.add(id);let o=mobObjs.get(id);
-   if(!o){const K=makeStick(MOB_LOOK[k]);scene.add(K.g);let sh=null;if(k==='shield'){sh=mobShield();scene.add(sh.g)}
-    o={K,sh,t:0,ph:0,x,h:{ch:DOODLE,ground:true,vx:0,face,hurtT:0,act:null}};mobObjs.set(id,o)}
-   o.t+=dt;const px=o.x;o.x+=(x-o.x)*Math.min(1,dt*20);const vx=(o.x-px)/Math.max(dt,1e-3);o.ph+=dt*(2+Math.abs(vx)*1.75);const W=MOB[k].wind;
-   Object.assign(o.h,{vx,face,hurtT:hurt,ground:y<=0,act:wind>0?{k:'atk',v:2,t:W-wind,dur:W}:null});
-   const P=stickPose(o.h,o);o.pts=stickPoints(P,o.x,y,MOB_Z,face,0);o.vx=vx;o.face=face;drawStick(o.K,o.pts,face,P.wp);
-   o.K.mat.emissive.setScalar(hurt>0?.6:0);o.K.mat.color.set(MOB_LOOK[k].col).multiplyScalar(.6+.4*hp);
-   if(o.sh){o.sh.g.position.set(o.x+face*.5,y+(guard?1.2:.45),MOB_Z+.15);o.sh.g.rotation.set(Math.PI/2,0,0);o.sh.g.rotateZ(guard?face*.55:face*1.3);o.sh.g.rotateX(guard?0:.9);   // the disc faces the camera, turned toward its foe (edge-on it was invisible); dropped and tipped when broken
-    o.sh.pips.forEach((p,i)=>{p.visible=i<guard;p.position.set(o.x+(i-1)*.3,y+2.1,1.35)})}}
-  // real-ragdoll: a minion that leaves the snapshot died - it ragdolls from its last pose, thrown the way it was being knocked, then sinks away
-  for(const [id,o] of mobObjs)if(!seen.has(id)){mobObjs.delete(id);if(o.sh){o.sh.pips.forEach(p=>scene.remove(p))}
-   if(!o.pts||!dt){scene.remove(o.K.g);if(o.sh)scene.remove(o.sh.g);continue}
-   const rd=new Ragdoll(o.pts,STICK_LINKS,STICK_REACH),k=Math.sign(o.vx||-(o.face||1));rd.kick([k*5+(Math.random()-.5),5,(Math.random()-.5)*.6],1/60,{hd:[k*2,2.5,0]});deadMobs.push({o,rd,t:0})}
-  for(let i=deadMobs.length-1;i>=0;i--){const d=deadMobs[i];d.t+=dt;d.rd.step(dt);const sink=Math.max(0,d.t-2.5)*.6;
-   if(sink)for(const k of d.rd.n)d.rd.p[k].y-=sink*dt*4;drawStick(d.o.K,d.rd.p,d.o.face||1,.9);if(d.o.sh)d.o.sh.g.position.y=Math.max(-1,.1-sink);
-   if(d.t>4){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g);deadMobs.splice(i,1)}}
-  if(!list||!list.length&&!dt){for(const d of deadMobs){scene.remove(d.o.K.g);if(d.o.sh)scene.remove(d.o.sh.g)}deadMobs.length=0}}
+ /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
+    reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
+ const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
+ function drawMobs(list,dt,hs){if(!dt&&!(list&&list.length)){mobs.clear();return}mobs.draw(list,dt,hs)}
  let asClient=false;
  // tags-clutter: tags sorted left to right; a tag whose box meets an earlier one steps up by one line until clear (a CPU tag steps, a local player's never does)
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
@@ -899,7 +877,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
   for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
  function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
- function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}if(ev[0]==='mh'){mobs.event(ev);return}gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -942,7 +920,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   mineNow=myIds;coins.frame(S,rdt,myIds);saws.frame(S,dt,myIds);   // chainsaw upgrade
   snd.frame(S,myIds);   // h-sound: music bed, jump/land efforts, pad rumble
-  drawMobs(S.mb,dt);
+  drawMobs(S.mb,dt,S.h);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
   const br=Math.sin(clock*1.3);

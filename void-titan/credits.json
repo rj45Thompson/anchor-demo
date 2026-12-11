@@ -251,6 +251,26 @@
    "read": "NIGHT 23:20"
   }
  ],
+ "minions": [
+  {
+   "what": "Brood grunt",
+   "model": "drawn by the game (armoured parts on the ragdoll skeleton)",
+   "author": null,
+   "licence": null,
+   "via": null,
+   "read": "minions.js KINDS",
+   "why": "no model file"
+  },
+  {
+   "what": "Brood shield-bearer",
+   "model": "drawn by the game (armoured parts on the ragdoll skeleton)",
+   "author": null,
+   "licence": null,
+   "via": null,
+   "read": "minions.js KINDS",
+   "why": "no model file"
+  }
+ ],
  "animation": "Rigging and animation clips: Meshy (Meshy's own Animate clips and its public animation clip library), retargeted in the game.",
  "uiArt": "Menu frames: generated for this game with Meshy text-to-image.",
  "sound": {
@@ -274,6 +294,7 @@
     "publisher": "3maze",
     "packs": [
      "Ac Guitar FX",
+     "Electric Motors",
      "FINAL IMPACT",
      "IMPACTUS",
      "Sci-Fi FX",
@@ -295,6 +316,7 @@
      "Manic Glitches",
      "Organic Whooshes",
      "Power Accents",
+     "Tools",
      "Transmission - Interference"
     ]
    },
@@ -434,6 +456,12 @@
      "Obscure Frequencies",
      "STEPS Dirt & Gravel",
      "SynthAssault"
+    ]
+   },
+   {
+    "publisher": "Pole Position",
+    "packs": [
+     "Arctic Cat M 8000 2015"
     ]
    },
    {
