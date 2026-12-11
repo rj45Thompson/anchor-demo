@@ -17,6 +17,8 @@ export const BANK={
  // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
  impact_med:{from:'punch',rate:.62,v:.7,p:1},
  // sfx-more (RJ 12-10 "need more sound effects"): moments that were silent, from recordings already in the bank at a new pitch
+ // coins (12-10): the pickup ding is the menu confirm bell two octaves-ish up (rate 2.6); coins3d.js raises it a semitone per quick pickup
+ coin:{from:'ui_confirm',rate:2.6,v:.3,p:0,j:.01},
  levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:1},
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder

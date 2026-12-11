@@ -312,6 +312,17 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 #stGore{width:min(220px,38vw);accent-color:#e11d2a}#stGoreVal{min-width:3.2em;text-align:right;font:700 12px var(--disp)}
 @media (pointer:coarse){#goreWipe{width:44px;height:44px;right:34px}#goreThumb{width:28px;height:20px;margin-left:-14px}}
 @media (max-height:470px){#gore{top:calc(max(8px,env(safe-area-inset-top)) + 54px);bottom:clamp(116px,42vh,160px);width:30px}#goreTrack{width:30px}}
+/* coins (RJ 12-10): the pickup counter (one pill per hero this player controls) and the floating +N. Own block: nothing above is changed. */
+#coinhud{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 6px);left:calc(50% + min(22vw,270px) + 10px);display:flex;gap:6px;pointer-events:none}   /* the free slot right of the boss bar, left of MENU / the room badge */
+#coinhud[hidden]{display:none}
+.cpill{display:flex;align-items:center;gap:6px;padding:3px 12px 3px 8px;border-radius:999px;background:#1a1033d9;border:1px solid #fbbf24aa;font:800 16px var(--disp);color:#fde68a;text-shadow:0 0 8px #f59e0b88;min-width:64px;justify-content:center}
+.cpill[hidden]{display:none}
+.cpill i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#fbbf24 55%,#b45309);box-shadow:0 0 8px #f59e0b99;flex:none}
+.cpill.bump{animation:coinbump .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes coinbump{0%{transform:scale(1)}35%{transform:scale(1.28);box-shadow:0 0 18px #fbbf24}100%{transform:scale(1)}}
+.cplus{position:fixed;left:0;top:0;display:none;font:900 24px var(--disp);color:#fde047;text-shadow:0 0 6px #000,0 0 12px #f59e0b;pointer-events:none;white-space:nowrap;z-index:5}
+body.incard .cplus{display:none!important}
+@media (max-height:470px){#coinhud{top:calc(max(6px,env(safe-area-inset-top)) + 4px)}.cpill{font-size:13px;padding:2px 9px 2px 6px;min-width:52px}.cpill i{width:13px;height:13px}.cplus{font-size:19px}}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css">
 </head>
@@ -320,6 +331,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <div class="hud" id="hud" hidden>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
   <div id="party"></div>
+  <div id="coinhud" hidden></div>
   <div id="modTag" hidden></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
   <div id="warn"></div>

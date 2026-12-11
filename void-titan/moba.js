@@ -12,6 +12,7 @@ export const RATE={
  supWin:6, supBonus:.3,                 // level 6: for 6 s after casting the super, damage +30%
  xpDmg:.09, xpHeal:.09, goldDmg:.06, goldHeal:.08,   // per point of damage dealt / health healed
  killGold:80, killGoldStar:40, killXp:40,            // per hero when a boss falls, plus per star of the boss
+ mobGold:6, phaseGold:40,                          // coins (RJ 12-10): extra gold per minion kill, and per hero at each boss phase break - they make the burst and the fountain
  buyback:160, buybackLv:50, sell:.7};   // buyback = 160 + 50*level gold; a sold item refunds 70%
 
 export const lvOf=xp=>{let l=1;while(l<LV_MAX&&xp>=XPT[l])l++;return l};

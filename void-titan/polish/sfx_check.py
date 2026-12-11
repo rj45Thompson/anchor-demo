@@ -48,12 +48,12 @@ def call_args(src, head):
     return out
 
 
-def asked_names(sim, main):
+def asked_names(sim, main, coins=""):
     roster = sim.split("export const ROSTER", 1)[1].split("];", 1)[0]
     elements = set(re.findall(r"\bel:'(\w+)'", roster))
     heroes = re.findall(r"^ \{n:'(\w+)'", roster, re.M)
     names, where = set(), {}
-    for arg, file in [(a, "sim.js") for a in call_args(sim, "fx(S,'s',")] + [(a, "main.js") for a in call_args(main, "sfx.play(")]:
+    for arg, file in [(a, "sim.js") for a in call_args(sim, "fx(S,'s',")] + [(a, "main.js") for a in call_args(main, "sfx.play(")] + [(a, "coins3d.js") for a in call_args(coins, "sfx.play(")]:   # coins3d.js plays the pickup ding
         if "'hit_'+" in arg:
             got = {"hit_" + e for e in elements}
         elif "'ab_'+r.n+'_'+s" in arg or "'ab_'+f[0]+'_'+f[1]" in arg:  # UC-SBF12: every hero's three specials (mods: f = the [hero, slot] a modded button borrows, still one of them)
@@ -112,7 +112,7 @@ def check(game):
     faults = []
     rd = lambda p: open(os.path.join(game, p), encoding="utf-8").read()
     B = bank(rd("sfx.js"))
-    names, where, elements, heroes = asked_names(rd("sim.js"), rd("main.js") + chr(10) + rd("goreui.js"))   # goreui.js plays the wiper sounds
+    names, where, elements, heroes = asked_names(rd("sim.js"), rd("main.js") + chr(10) + rd("goreui.js"), rd("coins3d.js"))   # goreui.js plays the wiper sounds, coins3d.js the pickup dings
     for n in sorted(names - B.keys()):
         faults.append(f"names: {where[n]} plays '{n}' but sfx.js BANK has no such key")
     # voices-mf: view.js plays 'vo_<g>_<kind>' for the sim's fx 'vo' events (voices.js voiceKey): those keys are asked for when view.js handles 'vo'

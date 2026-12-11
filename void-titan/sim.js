@@ -13,6 +13,7 @@ const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
 import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending,SAW,sawRate,sawStage} from './moba.js';
 export * from './moba.js';
+import {coinEarn,coinsStep,coinsFlush,surfaceOf} from './coins.js';   // coins: gold made visible (coins.js)
 let CUR=null;   // the hero whose ability is running right now: heals and kills are credited to it
 
 /* ---------------- the 20 heroes ----------------
@@ -162,7 +163,7 @@ export const platsFor=S=>{const id=S.boss&&S.boss.id;return S.mod&&S.mod.plats[i
 export const defOf=(S,id)=>S.mod&&S.mod.bosses[id]||bossDef(id);
 // the platform top a falling hero lands on between y0 (last step) and y1 (this step), or null; the walkway (0) is handled by the caller
 function landOn(S,x,y0,y1){let best=null;for(const p of platsFor(S))if(x>=p[0]&&x<=p[1]&&p[2]<=y0+1e-4&&p[2]>=y1&&(best==null||p[2]>best))best=p[2];return best}
-export function newState(o={}){return {...(o.pace!=null?{pace:o.pace}:{}),t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0}}
+export function newState(o={}){return {...(o.pace!=null?{pace:o.pace}:{}),t:0,elapsed:0,phase:'select',win:null,boss:newBoss(BOSSES[5],1),bossId:null,done:[],complete:false,heroes:[],projs:[],zones:[],sums:[],fx:[],timers:[],nid:1,loseT:0,coins:[],cid:1,cs:0x2f6e2b1}}
 const CBASE=6000, CPER=3000;
 function newBoss(def,n){const hp=Math.round((CBASE+CPER*Math.max(0,n-1))*def.hp),rest=REST*def.h/40;
  return {id:def.id,n:def.n,h:def.h,hy:def.h*.41,rest,col:def.laser,def,per:Math.round(CPER*def.hp),hp,max:hp,state:'intro',st:0,phase:1,rise:rest-30,z:-22,lean:0,leanT:0,yaw:0,flash:0,next:1.2,supT:16,last:'',
@@ -172,7 +173,7 @@ export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes
  S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.team=0;S.meter=0;S.surge=0;S.fullT=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
  S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
  fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'));fx(S,'s','roar');return true}
-export function toSelect(S){if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
+export function toSelect(S){coinsFlush(S);S.coins=[];if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
 export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
@@ -244,8 +245,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(o.st)status(S,o.st[0],o.st[1]);
  {const G=grabHand(S);if(G&&h&&!h.held&&!o.dot&&Math.abs((o.x??h.x)-G.x)<2.6&&Math.abs((o.y??G.y)-G.y)<3.2)b.gdmg+=dmg}   // UC-SBF13: a hit on the hand of a Grab
  if(!o.dot){if(b.state==='devour')b.brk=(b.brk||0)+dmg;if(b.wall>0){b.wallHp-=dmg;if(b.wallHp<=0)breakWall(S)}}   // UC-SBF8 counters: damage breaks Devour; a direct hit chips the Shield Wall
- const real=Math.min(dmg,b.hp);b.hp=Math.max(0,b.hp-dmg);b.flash=o.w===2?.16:.1;if(h)dealt(S,h,real);
- const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);
+ const real=Math.min(dmg,b.hp);b.hp=Math.max(0,b.hp-dmg);b.flash=o.w===2?.16:.1;const x=o.x??(h?h.x:0),y=o.y??Math.max(2,head(S).y-6);if(h){COINAT={x,y:Math.max(2.5,Math.min(9,y)),k:'hit'};dealt(S,h,real);COINAT=null}
  // impact-sf: a medium hit sparks between a light and a heavy (count, speed); a heavy uses the element's big pack effect
  if(!o.quiet)fx(S,'b',x,y,-.6,o.col||(h?ROSTER[h.ch].col:'#fff'),o.big?24:o.w===1?15:9,o.big?10:o.w===1?8:6,.5,(el||(h?ROSTER[h.ch].el:'phys'))+(o.big?'.big':'.hit'));
  if(!o.dot&&!o.quiet&&h)fx(S,'s','hit_'+(el||ROSTER[h.ch].el));
@@ -257,7 +257,7 @@ function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.st
  if(o.big)fx(S,'k',.6,.07);
  if(h&&h.bf.ramp>0)heal(S,h,dmg*.3,true);
  const ph=b.hp/b.max<.3?3:b.hp/b.max<.6?2:1;
- if(ph>b.phase){b.phase=ph;fx(S,'w',ph===2?'THE COLOSSUS AWAKENS':'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
+ if(ph>b.phase){b.phase=ph;phaseFountain(S);fx(S,'w',ph===2?'THE COLOSSUS AWAKENS':'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
  if(b.hp<=0)bossDie(S);return dmg}
 // impact-sf: taking a hit holds the view a beat (fx 'k' hold 0.06). voices-mf: a hurt voice at most every 0.9 s per hero.
 function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;
@@ -378,7 +378,7 @@ function hurtMob(S,h,m,d,w){
  if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){teamMove(S);d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
  if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
  m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
- if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h)credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5)}}
+ if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h){COINAT={x:m.x,y:1.4,k:'mob'};credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5);earn(S,h,RATE.mobGold);COINAT=null}}}
 function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
  for(const m of S.mobs){const d=mobDef(S,m.k);m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
   if(m.y>0||m.vy){m.vy-=gv(S)*dt;m.y+=m.vy*dt;if(m.y<=0){m.y=0;m.vy=0;m.launcher=0;fx(S,'b',m.x,.1,0,'#4c1d95',10,4,.3)}}
@@ -686,12 +686,12 @@ function attack(S,h,w){const r=ROSTER[h.ch];
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
-export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED);if(S.phase!=='play'){S.fx.length>400&&(S.fx.length=0);return}
+export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED);if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{},wdt);
- CUR=null;updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
+ CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
 function updHero(S,h,dt,I,wdt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
@@ -865,7 +865,7 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
-const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','bbU','tal','items','icd','sawR','sawC'];
+const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','cn','bbU','tal','items','icd','sawR','sawC'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
  return {t:r2(S.t),el:r2(S.elapsed),tm:S.team||0,mt:S.meter||0,sg:r2(S.surge||0),ph:S.phase,   // player-levels: tm = team moves this fight (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN)
  win:S.win,bid:S.bossId,done:S.done,complete:S.complete,
@@ -877,7 +877,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
-  pl:S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
+  cc:S.coins.length,pl:S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
   tu:S.timeUp?1:0,
   mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?m.guard:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions; [6] = guard points left while guarding (mob-shields), else 0
 
@@ -886,7 +886,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
    Hero fields: lv xp (level, experience)  mana mm (now, max)  gold  items (up to 4 ids)  icd (item button cooldowns)
    tal (3 picks, -1 none, 0/1 the side taken)  bbU (buyback used this fight)  supx (level-6 super surge timer)  mod (sums, rebuilt by recalc). */
 function mobaInit(S,role){const xs=S.heroes.map(x=>x.xp),xp=Math.max(xs.length?Math.min(...xs):0,startXp(S));   // a drop-in joins at the weakest level of the team
- return {lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,mana:RATE.mana,mm:RATE.mana,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],tr:role,bbU:0,supx:0,mod:null,_k:''}}
+ return {lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,cn:0,cp:0,mana:RATE.mana,mm:RATE.mana,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],tr:role,bbU:0,supx:0,mod:null,_k:''}}
 // rebuild what level, items and talents give; cheap because it only runs when one of them changed
 function recalc(S,h,fill){const role=ROSTER[h.ch].role;
  if(h.tr!==role){h.tr=role;h.tal=[-1,-1,-1];if(h.cpu)autoTalent(h)}   // talents belong to a role: a new role starts the picks again
@@ -895,7 +895,7 @@ function recalc(S,h,fill){const role=ROSTER[h.ch].role;
  const mh=Math.max(40,Math.round((100+RATE.hpLv*(h.lv-1)+m.hp)*hm)),mm=Math.round(RATE.mana+RATE.mmLv*(h.lv-1)+m.mana);
  const dh=mh-h.maxHp;h.maxHp=mh;if(fill)h.hp=mh;else if(!h.down&&dh>0)h.hp+=dh;if(h.hp>mh)h.hp=mh;
  const dm=mm-h.mm;h.mm=mm;if(fill)h.mana=mm;else if(dm>0)h.mana+=dm;if(h.mana>mm)h.mana=mm}
-function fresh(S,h){recalc(S,h);h.hp=h.maxHp;h.mana=h.mm;h.icd=[0,0,0,0];h.bbU=0;h.supx=0}
+function fresh(S,h){h.cn=0;recalc(S,h);h.hp=h.maxHp;h.mana=h.mm;h.icd=[0,0,0,0];h.bbU=0;h.supx=0}
 // a mod's start level as experience (XPT[lv-1] is what level lv needs), else 0
 const startXp=S=>S.mod?XPT[S.mod.r.startLevel-1]:0;
 function newRun(S,h){const xp=startXp(S);Object.assign(h,{lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],bbU:0,supx:0});recalc(S,h,true)}
@@ -904,12 +904,15 @@ export const manaCost=(h,s)=>manaCostOf(h.cdm?h.cdm[s]:ROSTER[h.ch].ab[s].cd,h.m
 export const buybackCost=h=>buybackCostOf(h.lv,h.mod);
 const canBuyback=h=>h.down&&!h.bbU&&h.gold>=buybackCost(h);
 function noMana(S,h){if(!(h.nmT>S.t-1)){h.nmT=S.t;fx(S,'tx','NO MANA',h.x,h.y+3,0,'#60a5fa',16)}}
-function earn(S,h,g){h.gold+=g*(1+(h.mod?h.mod.gold:0))*(S.mod?S.mod.r.gold:1)}
+let COINAT=null;   // where the coins of the gold being earned right now leave from (set around the earning call), null = from the hero
+function earn(S,h,g){coinEarn(S,h,g*(1+(h.mod?h.mod.gold:0))*(S.mod?S.mod.r.gold:1),COINAT,surfaceOf(platsFor(S)))}
+// coins: a boss phase break pays every hero RATE.phaseGold, as a fountain from the boss
+function phaseFountain(S){const H=head(S);for(const h of S.heroes){COINAT={x:Math.max(-9,Math.min(9,H.x)),y:7,k:'fountain'};earn(S,h,RATE.phaseGold);COINAT=null}}
 function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.lv<LV_MAX&&h.xp>=XPT[h.lv]){h.lv++;up=1}
  if(up){fx(S,'s','levelup');fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
 function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
 function dealt(S,h,dmg){credit(S,h,dmg,RATE.xpDmg,RATE.goldDmg);if(h.mod&&h.mod.ls>0&&!h.down)h.hp=Math.min(h.maxHp,h.hp+dmg*h.mod.ls)}
-function killBonus(S){const st=(S.boss.def&&S.boss.def.stars)||1;for(const h of S.heroes){earn(S,h,RATE.killGold+RATE.killGoldStar*st);gain(S,h,RATE.killXp*st)}}
+function killBonus(S){const st=(S.boss.def&&S.boss.def.stars)||1,H=head(S);for(const h of S.heroes){COINAT={x:Math.max(-6,Math.min(6,H.x)),y:9,k:'shower'};earn(S,h,RATE.killGold+RATE.killGoldStar*st);COINAT=null;gain(S,h,RATE.killXp*st)}}
 function autoTalent(h){for(const t of talentsPending(h.lv,h.tal))h.tal[t]=(h.id+h.ch+t)%2}   // the CPU picks without asking
 export function pickTalent(S,id,tier,c){const h=S.heroes.find(o=>o.id===id);
  if(!h||!Number.isInteger(tier)||(c!==0&&c!==1)||!talentsPending(h.lv,h.tal).includes(tier)||!talentPair(ROSTER[h.ch].role,tier))return false;h.tal[tier]=c;recalc(S,h);return true}

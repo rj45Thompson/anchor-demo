@@ -5,6 +5,8 @@ import {ROSTER,BOSSES,newState,addHero,removeHero,step,snapshot,cpuInput,pickBos
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
 const DT=1/60,near=(a,b,e)=>Math.abs(a-b)<=e;
 const idx=n=>ROSTER.findIndex(r=>r.n===n);
+// coins (12-10): earned gold is a coin on the floor, in a purse, or already banked - all of it is the hero's wealth
+const wealth=(S,h)=>h.gold+(h.cp||0)+S.coins.filter(c=>c.o===h.id).reduce((a,c)=>a+c.v,0);
 // a quiet arena: the boss stands idle, the hero stands in reach
 function arena(names,bid='champion'){const S=newState({pace:1});for(const n of names)addHero(S,{ch:idx(n)});ok(pickBoss(S,bid),'pick '+bid);
  Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:99,supT:99});S.heroes.forEach((h,i)=>Object.assign(h,{x:i*.5,inv:0}));return S}
@@ -56,10 +58,10 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
 {const S=arena(['Lumen','Aegis']),l=S.heroes[0],a=S.heroes[1];a.hp=40;l.cd=[0,0,0];l.mana=l.mm;const xp0=l.xp,g0=l.gold;stepN(S,2,(x,i)=>x===l?press(x,'s0'):{});
  ok(a.hp>40&&l.xp>xp0&&l.gold>g0,'a heal pays the healer: +'+(l.xp-xp0).toFixed(1)+' xp, +'+(l.gold-g0).toFixed(1)+' gold');ok(!(a.xp>0)||a.xp<l.xp,'and not the one healed')}
 // 5. gold: from damage and boss kills; kill gold scales with the boss
-{const S=arena(['Aegis','Frost']);const [a,f]=S.heroes;stepN(S,60,(x)=>x===a?{a:1}:{});ok(a.gold>0&&f.gold===0,'damage earns gold for the one who did it: '+a.gold.toFixed(1));
- const g0=S.heroes.map(h=>h.gold);win(S);ok(S.win&&S.phase==='end','boss beaten');
- const stars=S.boss.def.stars;ok(S.heroes.every((h,i)=>h.gold-g0[i]>=RATE.killGold+RATE.killGoldStar*stars-.01),'every hero gets the kill gold: '+S.heroes.map((h,i)=>(h.gold-g0[i]).toFixed(0)))}
-{const gold=bid=>{const S=newState({pace:1});addHero(S,{ch:0});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);pickBoss(S,bid);win(S);return S.heroes[0].gold};
+{const S=arena(['Aegis','Frost']);const [a,f]=S.heroes;stepN(S,60,(x)=>x===a?{a:1}:{});ok(wealth(S,a)>0&&wealth(S,f)===0,'damage earns gold for the one who did it: '+wealth(S,a).toFixed(1));
+ const g0=S.heroes.map(h=>wealth(S,h));win(S);ok(S.win&&S.phase==='end','boss beaten');
+ const stars=S.boss.def.stars;ok(S.heroes.every((h,i)=>wealth(S,h)-g0[i]>=RATE.killGold+RATE.killGoldStar*stars-.01),'every hero gets the kill gold: '+S.heroes.map((h,i)=>(wealth(S,h)-g0[i]).toFixed(0)))}
+{const gold=bid=>{const S=newState({pace:1});addHero(S,{ch:0});if(BOSSES.find(b=>b.id===bid).mega)S.done=BOSSES.filter(b=>!b.mega).map(b=>b.id);pickBoss(S,bid);win(S);return wealth(S,S.heroes[0])};
  ok(gold('colossus')>gold('champion')+60,'a bigger boss pays more: '+gold('champion').toFixed(0)+' vs '+gold('colossus').toFixed(0))}
 // 6. the shop: 21 original items (20 + the chainsaw upgrade, 12-10), 4 per hero, only between bosses, persists through the run, resets with a new run
 {ok(ITEMS.length===21&&new Set(ITEMS.map(i=>i.id)).size===21&&new Set(ITEMS.map(i=>i.n)).size===21,'21 items, all different');
