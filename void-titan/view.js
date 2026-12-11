@@ -163,7 +163,7 @@ export function createView(canvas){
  const disc=(r,tex,col)=>new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({map:tex,color:col||0xffffff,fog:false,transparent:true,depthWrite:false}));
  const radial=(stops)=>canvasTex(256,256,(g,w)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(([u,c])=>gr.addColorStop(u,c));g.fillStyle=gr;g.fillRect(0,0,w,w)});
  const BUILD={
-  sunset(){const g=new THREE.Group();const sun=disc(34,radial([[0,'#fff7d6'],[.35,'#ffb347'],[.6,'rgba(255,110,40,.55)'],[1,'rgba(255,80,40,0)']]));sun.position.set(0,6,-200);g.add(sun);
+  sunset(){const g=new THREE.Group();const sun=disc(34,radial([[0,'#ffcf8a'],[.35,'#ffa940'],[.6,'rgba(255,110,40,.55)'],[1,'rgba(255,80,40,0)']]));sun.position.set(0,6,-200);g.add(sun);
    // a ruined colosseum ring on the horizon
    for(let i=0;i<46;i++){const a=Math.PI*(.06+i/46*.88),x=Math.cos(a)*-150,z=-Math.sin(a)*150-40,h=16+(i%3?0:5)-(i%7===0?9:0);
     const col=new THREE.Mesh(new THREE.BoxGeometry(5,h,4),flat(0x2a1420));col.position.set(x,h/2-12,z);col.lookAt(0,col.position.y,-40);g.add(col);
@@ -195,7 +195,7 @@ export function createView(canvas){
    const lens=disc(30,radial([[0,'rgba(0,0,0,0)'],[.58,'rgba(0,0,0,0)'],[.62,'rgba(255,220,160,.9)'],[.7,'rgba(255,160,80,.2)'],[1,'rgba(0,0,0,0)']]));lens.position.set(0,45,-205);g.add(lens);return g}};
  const STAGES={
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
-  champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum'},
+  champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum',bloomCap:.15},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
   seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#c58bff',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:1,deco:'throne',name:'Throne of the Void'},
@@ -953,6 +953,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // final pass 2026-12-10: an 8 s burn (Ember's Inferno) at glow 2-2.5 under bloom .8 washed the whole boss orange-white for its length
   // (polish/out/final/inferno_before); the burn reads from its fire effects and the ember light (atmos.js), so the body glows less and blooms little
   const glow=burning?1.1+Math.sin(clock*8)*.25:b.state==='nova'?Math.min(2.5,b.st*1.2):.3;
+  // aaa-super-whiteout: the Sunset Colosseum takes the same cap (.15) and its sun core is gold, not white, so the boss is never a silhouette on a white disc
   // seraph-washout: a stage whose sky already sits above the bloom threshold caps it (STAGES bloomCap); at .8 a super bloomed Heaven's Gate to 21-27 % white pixels
   // for its whole length (polish/tools/seraph_probe.py; cap .15 -> max 3.7 %, .3 -> 7.8 %)
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
