@@ -563,7 +563,8 @@ export function createGore(ctx) {
     if (b && b.max) {
       const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * lerp3(getGore(), 0, .7, 1);
       for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
-      while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
+      // one wound per frame: each is a ray cast (~10 ms); a big health drop (a super, the kill, a test setting 1 HP) caught up all at once in ONE frame (11 casts, 115-145 ms measured 12-11)
+      if (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
       if (f > bossHpSeen + .08) bossHpSeen = f;
       if (b.state === 'dying') { dyingT += dt; if (dyingT < 4 && Math.random() < dt * 14 * M()) { const H = headW(); spray(H.x + R(-6, 6), H.y - R(2, 12), H.z + 6, R(-1, 1), .3, .5, 30, 11, {size: 1.8}); } } else dyingT = 0;
     }

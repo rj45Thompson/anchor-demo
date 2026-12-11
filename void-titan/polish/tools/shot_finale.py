@@ -16,9 +16,10 @@ START = """async([boss])=>{const m=await import('./sim.js');const A=__sbf.app;A.
  if(!m.pickBoss(A.S,boss))return 'pick failed';const h=A.S.heroes[0];h.hp=h.maxHp=99999;h.inv=99999;return 'ok'}"""
 STATE = """async()=>{const g=await import('./goremeter.js');const A=__sbf.app,S=A.S,h=S.heroes[0],c=__sbfCoins;return {state:S.boss.state,phase:S.phase,st:Math.round(S.boss.st*100)/100,gore:g.getGore(),saved:g.getGoreSaved(),finale:g.isFinale(),
  coinsSim:S.coins.length,coinsDrawn:c.live(),cn:h.cn,pill:(document.querySelector('.cpill b')||{}).textContent,coarse:matchMedia('(pointer:coarse)').matches,lens:!!(__sbfLens&&__sbfLens.on),...(window.__finNoMeasure?{}:{lensM:__sbfLens.measure(null,__sbfFinBand)})}}"""
-# the frame clock: every requestAnimationFrame interval, tagged with the boss state of that frame
-RECORD = """()=>{window.__fin={all:[],slow:[],dying:[],last:performance.now(),stop:false};const f=t=>{const d=performance.now()-window.__fin.last;window.__fin.last=performance.now();
- const S=__sbf.app.S;window.__fin.all.push(d);if(d>40)window.__fin.slow.push([Math.round(d),S.boss.state,S.phase,Math.round(S.boss.st*100)/100]);if(S.boss.state==='dying'&&S.phase==='play')window.__fin.dying.push(d);if(!window.__fin.stop)requestAnimationFrame(f)};requestAnimationFrame(f)}"""
+# the frame clock: every requestAnimationFrame interval. The finale window starts at the killing blow's frame (its sim step turns the boss to 'dying'
+# after this callback has read the state), and stops before the results screenshot. 'idle' = the same fight just before the kill, the control.
+RECORD = """()=>{window.__fin={all:[],slow:[],dying:[],idle:[],killed:false,last:performance.now(),stop:false};const f=t=>{const d=performance.now()-window.__fin.last;window.__fin.last=performance.now();
+ const S=__sbf.app.S;window.__fin.all.push(d);if(d>40)window.__fin.slow.push([Math.round(d),S.boss.state,S.phase,Math.round(S.boss.st*100)/100]);if(window.__fin.killed&&S.phase==='play')window.__fin.dying.push(d);else if(S.phase==='play'&&!window.__fin.killed)window.__fin.idle.push(d);if(!window.__fin.stop)requestAnimationFrame(f)};requestAnimationFrame(f)}"""
 def q(a, p): a = sorted(a); return round(a[min(len(a) - 1, int(len(a) * p))], 2) if a else None
 def main():
     prefix = sys.argv[1]
@@ -60,7 +61,8 @@ def main():
                 pg.evaluate("()=>{const S=__sbf.app.S;if(S.boss.state==='idle'){S.boss.next=999;S.boss.supT=999}}")
             pg.wait_for_timeout(1500)   # let the warm-up hitches pass before the clock starts
             pg.evaluate(RECORD)
-            pg.evaluate("()=>{const S=__sbf.app.S;S.boss.hp=1}")
+            pg.wait_for_timeout(4200)   # the same length of an ordinary fight frame before the kill: the control for this machine's noise right now
+            pg.evaluate("()=>{const S=__sbf.app.S;S.boss.hp=1;window.__fin.killed=true}")
             for i in range(10):
                 pg.keyboard.press("f"); pg.wait_for_timeout(100)
                 if pg.evaluate("()=>__sbf.app.S.boss.state==='dying'"): break
@@ -74,6 +76,7 @@ def main():
                 if "lensM" in s and s["lensM"]["band"] is not None and s["lensM"]["band"] >= .15: bad.append("lens blood over the hero/coin band: %s" % s["lensM"])
             if s1["state"] == "dying" and not (s1["finale"] and s1["gore"] == 1): bad.append("finale off during the sequence (+1 s)")
             pg.wait_for_function("()=>__sbf.app.S.phase==='end'", timeout=20000); pg.wait_for_timeout(1800)
+            pg.evaluate("()=>{window.__fin.stop=true}")   # the results screenshot stalls the page: the clock stops before it
             s3 = shot("3_results")
             if s3["finale"] or s3["gore"] != s3["saved"]: bad.append("boost still on at the results: " + json.dumps(s3))
             if s3["saved"] != pre["saved"]: bad.append("the saved gore level changed")
@@ -82,8 +85,9 @@ def main():
             res["delta"] = res["wallet"] - w0; print("RESULTS", json.dumps(res))
             if res["delta"] != res["cn"]: bad.append("wallet delta %s != picked up %s" % (res["delta"], res["cn"]))
             d, a = ft["dying"], ft["all"]
-            print("FRAMES dying window: n=%d median %s ms  p90 %s  worst %s  (fps at median %s) | whole run: n=%d median %s worst %s" % (
+            print("FRAMES finale window (killing blow -> results): n=%d median %s ms  p90 %s  worst %s  (fps at median %s) | whole run: n=%d median %s worst %s" % (
                 len(d), q(d, .5), q(d, .9), round(max(d), 2) if d else None, round(1000 / q(d, .5), 1) if d else None, len(a), q(a, .5), round(max(a), 2) if a else None))
+            c = ft["idle"]; print("CONTROL same run, 4.2 s before the kill (boss idle): n=%d median %s ms  p90 %s  worst %s" % (len(c), q(c, .5), q(c, .9), round(max(c), 2) if c else None))
             print("SLOW frames (>40 ms): [ms, boss state, phase, boss.st]", ft["slow"][:12])
             print("viewport", w, h, "touch" if touch else "mouse", "coarse:", s0["coarse"], "spawned/liveMax:", res["spawned"], res["liveMax"])
         finally:
