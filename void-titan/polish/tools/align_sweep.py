@@ -70,7 +70,15 @@ MEASURE_JS = r"""(card)=>{
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
-    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
+    class S(socketserver.ThreadingTCPServer):
+        # a page closed mid-download (the hub now streams its booth and yard models) aborts the socket; the server printed that as a traceback on
+        # stderr, AFTER the PASS line, and check.py (which reads stdout + stderr) then saw no verdict at the end. Only a client hang-up is quiet;
+        # any other server error still prints.
+        def handle_error(self, request, client_address):
+            import sys as _s
+            if isinstance(_s.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)): return
+            super().handle_error(request, client_address)
+    srv = S(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
