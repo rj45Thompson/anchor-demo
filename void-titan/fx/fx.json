@@ -33660,6 +33660,9 @@
    "vo": {
     "exempt": "hero voice - played by sfx.js through voices.js (voices-mf)"
    },
+   "mh": {
+    "exempt": "a hit on a minion (UC-SBF31): id, direction, weight, what happened - drives the minion flinch and ragdoll in minions.js, not a particle"
+   },
    "s": {
     "exempt": "sound - played by sfx.js"
    },

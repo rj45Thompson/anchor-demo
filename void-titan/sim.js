@@ -373,13 +373,14 @@ export const guardedFor=(S,h)=>(S.mobs||[]).some(m=>guarding(m)&&Math.abs(m.x-h.
 // the minion a hero's swing touches: in front, within reach, on the walkway level
 function mobInSwing(S,h){let best=null;for(const m of S.mobs||[]){const dx=(m.x-h.x)*(h.face||1);if(dx>-.3&&dx<1.6&&Math.abs(m.y-h.y)<1.4&&(!best||dx<(best.x-h.x)*(h.face||1)))best=m}return best}
 function hurtMob(S,h,m,d,w){
- if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');return}
-  m.guard-=w===1?2:1;m.hurt=.15;fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
+ // UC-SBF31 3a: 'mh' = [id, hit direction, weight, what: 0 hit, 1 launched, 2 killed, 3 guard chipped, 4 blocked] - output only, for the view's ragdolls
+ if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');fx(S,'mh',m.id,h?h.face:1,2,4);return}
+  m.guard-=w===1?2:1;m.hurt=.15;fx(S,'mh',m.id,h?h.face:1,w||0,3);fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
   if(m.guard<=0){teamMove(S);m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo');fx(S,'b',m.x+(h?h.face:1)*.4,1.2,0,'#e2e8f0',26,10,.5,'phys.big')}return}   // mob-shields: the guard shatters
  // team-roles JUGGLE: a heavy launches the minion; a teammate's hit while it is still in the air pays double
  if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){teamMove(S);d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
  if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
- m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
+ m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'mh',m.id,h?h.face:1,w||0,m.hp<=0?2:w===2&&h?1:0);fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
  if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h){COINAT={x:m.x,y:1.4,k:'mob'};credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5);earn(S,h,RATE.mobGold);COINAT=null}}}
 function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
  for(const m of S.mobs){const d=mobDef(S,m.k);m.hurt=Math.max(0,m.hurt-dt);m.cd-=dt;
