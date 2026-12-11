@@ -1,12 +1,14 @@
-// pit-hall DOM: the panel inside the lobby hub (so the hub keeps running behind it): coin flip, hi-lo, slots, and the trainer. Rules: hall.js.
+// pit-hall DOM: the panel inside the lobby hub card: coin flip, hi-lo, slots, and the trainer. Rules: hall.js.
+// UC-SBF32 4/6: two places open it. The Pit's booth opens the COIN GAMES (open('games'), the game hall diorama behind it); the Training Grounds
+// open THE TRAINER (open('trainer'), the training yard behind it). The two never share a panel: the trainer is not a tab of the games.
 // Every play moves the same wallet as the pit bets: the wager leaves when you play, the payout comes back, and what you see is what the profile holds.
 import {WAGER, clampWager, nudgeWager, coinFlip, hiloDeal, hiloOdds, hiloPlay, RANK, slotsSpin, SYM, STRIP, trainOffer, trainOnce, FLIP_PAYS, PAYTABLE} from './hall.js';
 import {ringFor} from './progress.js';
 import {showBackdrop, hideBackdrop} from './backdrops.js';
 
 export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel, rng = Math.random}) {   // every coin goes through `wallet` (wallet.js)
- const root = $('#hall'), inner = $('#hallIn'); let tab = 'flip', wager = 10, card = null, busy = false, p = null;
- const TABS = [['flip', 'COIN FLIP'], ['hilo', 'HI-LO'], ['slots', 'SLOTS'], ['train', 'TRAINER']];
+ const root = $('#hall'), inner = $('#hallIn'); let tab = 'flip', wager = 10, card = null, busy = false, p = null, mode = 'games';
+ const TABS = [['flip', 'COIN FLIP'], ['hilo', 'HI-LO'], ['slots', 'SLOTS']];
  const purse = () => wallet.get();
  const msg = (t, cls = '') => { const e = $('#hlMsg'); e.textContent = t; e.className = cls; };
  function pay(delta) { if (delta < 0) wallet.spend(-delta, 'pit hall wager'); else wallet.add(delta, 'pit hall payout'); }   // the one place the hall changes the wallet
@@ -23,11 +25,13 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
  }
  function paint(keepMsg) {
   const m = keepMsg ? $('#hlMsg') && $('#hlMsg').textContent : '', c = keepMsg ? $('#hlMsg') && $('#hlMsg').className : '';
-  inner.innerHTML = `<div class="hlh"><b>PIT HALL</b><span id="hlPurse">PURSE <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
-   <div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div><div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div>`;
+  const tabs = mode === 'trainer' ? '' : `<div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>`;
+  inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'COIN GAMES'}</b><span id="hlPurse">PURSE <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
+   ${tabs}<div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div>`;
  }
- function open() {
-  p = loadProfile(); if (!p) return; root.hidden = false; tab = 'flip'; card = null; busy = false; paint(); sfx.play('ui_click'); showBackdrop('hall');
+ function open(m = 'games') {
+  if (m !== 'games' && m !== 'trainer') throw new Error('hall: open games or trainer, got ' + m);
+  p = loadProfile(); if (!p) return; mode = m; root.hidden = false; root.dataset.mode = m; tab = m === 'trainer' ? 'train' : 'flip'; card = null; busy = false; paint(); sfx.play('ui_click'); showBackdrop(m === 'trainer' ? 'trainer' : 'hall');
   const f = root.querySelector('button[data-a="heads"]') || root.querySelector('button'); if (f) f.focus({preventScroll: true});
  }
  function close() { root.hidden = true; inner.innerHTML = ''; hideBackdrop('hall'); hideBackdrop('trainer'); }
@@ -35,7 +39,7 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
  async function act(a, el) {
   if (busy) return;
   if (a === 'close') { close(); return; }
-  if (a === 'tab') { tab = el.dataset.k; card = null; p = loadProfile(); paint(); if (tab === 'train') showBackdrop('trainer'); else hideBackdrop('trainer'); return; }
+  if (a === 'tab') { tab = el.dataset.k; card = null; p = loadProfile(); paint(); return; }
   if (a === 'wm' || a === 'wp') { wager = nudgeWager(wager, a === 'wp' ? 1 : -1, purse()); paint(true); sfx.play('ui_click'); return; }
   if (a === 'wmax') { wager = clampWager(WAGER.max, purse()) || WAGER.min; paint(true); sfx.play('ui_click'); return; }
   const w = clampWager(wager, purse()); if (!w) { msg('Your purse is under the ' + WAGER.min + ' coin minimum.', 'bad'); return; }
@@ -57,7 +61,6 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
  root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.a && !b.disabled) act(b.dataset.a, b).catch(err => { console.error('hall', err); msg('Hall error: ' + err.message, 'bad'); }); });
  // while the hall is open the lobby's walking keys are the hall's: Esc closes it first, the rest do not move the avatar behind it
  addEventListener('keydown', e => { if (root.hidden || e.target.tagName === 'INPUT') return; if (e.code === 'Escape') { close(); e.preventDefault(); } e.stopImmediatePropagation(); }, true);
- new MutationObserver(() => { if ($('#lobby').hidden) close(); }).observe($('#lobby'), {attributes: true, attributeFilter: ['hidden']});
- $('#lHall').onclick = open;
- return {open, close, get open_() { return !root.hidden; }, get tab() { return tab; }};
+ new MutationObserver(() => { if ($('#lobby').hidden && !root.hidden) close(); }).observe($('#lobby'), {attributes: true, attributeFilter: ['hidden']});
+ return {open, close, get open_() { return !root.hidden; }, get tab() { return tab; }, get mode() { return mode; }};
 }

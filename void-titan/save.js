@@ -8,6 +8,8 @@
 //   picks     {hero, lobbyHero, boss}   the last hero and boss the player chose
 //   settings  the settings screen's record ({gore 0..1, sound, ...}; an old {blood} is migrated to gore); name = lobby name; learn = {tut, mob}
 //   records   {fastest: {day, rows}, best: {bossId: seconds}}
+//   next      UC-SBF32: what is set up in the lobby for the NEXT boss fight: {slip: null | {boss, bets: [{type, param, stake, mult}]}, loadout: [item ids]}
+//             (an older save has no `next`; nextOf() adds the empty one in memory and the next save writes it)
 // It lives in localStorage under 'brp-save'. The old scattered keys are READ ONCE into it (migrate) and then left alone.
 //
 // API (everything else is internal)
@@ -38,7 +40,7 @@ export function newSave() {
     profile: {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: []},
     wallet: {coins: 0, earned: 0, spent: 0, log: []},
     unlocks: {heroes: false, owned: []}, story: {flags: {}}, picks: {hero: null, lobbyHero: null, boss: null},
-    settings: {}, name: '', learn: {}, records: {fastest: null, best: {}}};
+    settings: {}, name: '', learn: {}, records: {fastest: null, best: {}}, next: {slip: null, loadout: []}};
 }
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -70,8 +72,20 @@ export function validate(o) {
   for (const [b, s] of Object.entries(o.records.best)) if (typeof s !== 'number' || !(s > 0)) throw new Error('save: bad records.best.' + b);
   const f = o.records.fastest;
   if (f !== null && !(isObj(f) && typeof f.day === 'string' && Array.isArray(f.rows))) throw new Error('save: bad records.fastest');
+  if (o.next !== undefined) validateNext(o.next);
   return o;
 }
+
+// UC-SBF32: the lobby's set-up for the next fight. A slip's stakes are whole coins above 0 (they already left the wallet); the loadout is item ids
+function validateNext(n) {
+  if (!isObj(n)) throw new Error('save: bad next');
+  if (!Array.isArray(n.loadout) || n.loadout.some((i) => typeof i !== 'string') || new Set(n.loadout).size !== n.loadout.length) throw new Error('save: bad next.loadout');
+  const sl = n.slip; if (sl === null) return;
+  if (!isObj(sl) || typeof sl.boss !== 'string' || !Array.isArray(sl.bets) || !sl.bets.length) throw new Error('save: bad next.slip');
+  for (const b of sl.bets) if (!isObj(b) || typeof b.type !== 'string' || !Number.isInteger(b.stake) || b.stake <= 0 || typeof b.mult !== 'number' || !(b.mult > 0) || !(b.param === null || typeof b.param === 'number')) throw new Error('save: bad next.slip bet');
+}
+// the next-fight record of a save's data, created empty in memory for a save written before UC-SBF32 (the caller saves when it changes it)
+export function nextOf(data) { if (!data.next) data.next = {slip: null, loadout: []}; return data.next; }
 
 // the old scattered keys -> one save. `get(key)` returns a string or null. A key that is present but broken THROWS (shown, never reset).
 export function migrate(get) {

@@ -25,11 +25,11 @@ added round it.
 2. The hub shows STATIONS as places, each with a 3D landmark and a floating label (hubstations.js holds the list):
    | station | where | what it opens |
    |---|---|---|
-   | Armory | north-east rim | the real armory and keeper models (shop/armory.glb, shop/keeper.glb) stand in the hub; walking in opens the shop scene with the item list, read only, because items are bought with fight gold between bosses |
+   | Armory | north-east rim | the real armory and keeper models (shop/armory.glb, shop/keeper.glb) stand in the hub; walking in opens the shop scene, which sells a LOADOUT for the next fight for wallet coins (UC-SBF32 5) |
    | Boss Gate | north, the Rift Gate | a sheet: FIGHT SOLO (with two CPU heroes, then boss select) and QUICK PLAY ONLINE |
    | Party Board | north-west rim | a sheet: CREATE ROOM, JOIN ROOM with a code, COUCH 2 PLAYERS |
-   | The Pit | west rim | the pit hall (hallui.js: coin flip, hi-lo, slots, the trainer), registered with `hub.registerPit`; closing it walks back out of the Pit's door. The PLACE YOUR BETS card still shows before every boss fight, never before a versus match |
-   | Training Grounds | east rim, where two CPU heroes spar | the training room (hero select, then the dummy) |
+   | The Pit | west rim, the betting booth (shop/bets.glb) with its bookie | a sheet: BET ON YOUR NEXT FIGHT and the COIN GAMES (UC-SBF32 1 and 4); no bets card pops up before a fight any more |
+   | Training Grounds | east rim, the training yard (shop/trainer.glb) with its coach | a sheet: SPAR (the training room) and THE TRAINER (UC-SBF32 6) |
    | Hero Mirror | south-east rim | hero select; the hub hero changes |
    | Notice Pillar | west rim, south of the Pit | the 3D board of today's fastest kills; the action opens the PROFILE card (level, stats, BACK UP and RESTORE of the save) |
    | Theatre | east rim, south of Training | a sheet: WATCH INTRO and CREDITS |
@@ -49,11 +49,11 @@ added round it.
      while the hub fades up (0.45 s, skippable the same way).
    The owner, on this step: "you walk to the shop and click and then it enters the shop, for example, or training". The genre
    (fighting-game lobbies) is the reference only.
-4. After a fight (victory, defeat, run complete), the end card's last button reads BACK TO HUB and puts the player at the Boss
-   Gate. LEAVE in boss select and LEAVE MATCH in the pause menu do the same. The run choices that exist today (retry, choose
+4. After a fight (victory, defeat, run complete), the end card's main (first) button reads BACK TO LOBBY and puts the player at the
+   Boss Gate (UC-SBF32 2). LEAVE in boss select and LEAVE TO LOBBY in the pause menu do the same. The run choices that exist today (retry, choose
    another boss, change hero, next boss, new run) stay as they are.
-5. Esc, the pad's Start, or the MENU button in the hub's corner opens a small pause sheet with SETTINGS, RESUME and QUIT TO TITLE
-   only.
+5. Esc, the pad's Start, or the MENU button in the hub's corner opens a small pause sheet with RESUME and QUIT TO TITLE only
+   (UC-SBF32 3: settings open only at the Settings Shrine).
 
 **Alternates**
 - 1a. The lobby server cannot be reached, or the page runs offline: the hub still loads, solo, with a small OFFLINE chip. Every

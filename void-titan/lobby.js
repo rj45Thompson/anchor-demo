@@ -228,7 +228,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     exit() { leave(); onExit(''); },
   };
   $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
-  $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lHero').onclick = act.hero; $('#lExit').onclick = act.exit;
+  $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty; $('#lExit').onclick = act.exit;   // UC-SBF32 3: no HERO button in the bar; the Hero Mirror changes the hero
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
   $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };
   const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};

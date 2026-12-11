@@ -6,8 +6,8 @@
 //
 // Flows (local = solo and couch on this device, guest = a room on the server; the server is unchanged, no new message types):
 //   pause    local: the fight freezes. guest: the fight keeps running for everyone; the menu says so and the hero stands still.
-//   restart  local only: back to boss select state and the same boss again.
-//   leave    closes the room link (net.js link.close, through toMenu) and returns to the title.
+//   pause    UC-SBF32 3 (polish/UC_LOBBY_MENUS.md): minimal, RESUME, SETTINGS (with the MOVE LIST), LEAVE TO LOBBY. No restart, no hero change.
+//   leave    closes the room link (net.js link.close, through toMenu) and returns to the lobby at the Boss Gate.
 //   defeat   Retry This Boss (local: toSelect + pickBoss; guest: 'again' then 'boss', both already in the server), Choose Another Boss, Change Hero, Main Menu.
 //   win      Choose Next Boss (the boss carousel, where the shop panel lives), Change Hero, Main Menu.
 //   complete run summary + the unlocks, New Run or Main Menu (which is the title).
@@ -66,8 +66,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (local) app.paused = true;
     $('#pmKick').textContent = app.training ? 'TRAINING ROOM' : local ? 'PAUSED' : 'MENU';
     $('#pmNote').textContent = local ? '' : 'The fight keeps going for everyone while this is open.';
-    $('#pmRestart').hidden = !local || !!app.training || !!(app.S && app.S.vs); $('#pmHero').hidden = !!(app.S && app.S.vs) || (app.role === 'guest' && !!(app.snap && app.snap.vs));
-    $('#pmLeave').textContent = local ? 'LEAVE MATCH' : 'LEAVE ROOM';
+    $('#pmLeave').textContent = 'LEAVE TO LOBBY';
     showCard('#pausemenu'); app.menuOpen = true; return true;
   }
   function closePause() {
@@ -75,32 +74,26 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false; document.body.classList.remove('incard');
     if (app.role === 'local') app.paused = false;
   }
-  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) { hideCard('#movelist'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
+  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) { hideCard('#movelist'); openFightSettings(); } else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
-  $('#pmSet').onclick = () => { hideCard('#pausemenu'); buildSettings(); showCard('#settings'); };
+  // UC-SBF32 3: SETTINGS in a fight carries the MOVE LIST (the Shrine's settings card has no fight to list moves for)
+  function openFightSettings() { buildSettings(); $('#pmMoves').hidden = false; showCard('#settings'); }
+  $('#pmSet').onclick = () => { hideCard('#pausemenu'); openFightSettings(); };
   // h-sound sound-test-page: Settings > Sound test lists and plays every sound; opening the game with ?soundtest shows it with no fight behind it
   const soundTest = createSoundTest({root: $('#stTest'), btn: $('#stTestBtn'), now: view.audio, sfx, BANK, classOf, CLASSES, music, STAGES});
   // standalone: the settings card opened with no fight under it (the hub's Settings Shrine and pause sheet, UC-HUB 2 and 5, or ?soundtest)
   const standalone = () => !app.S && !app.snap && !inFight();
   function closeStandalone() { soundTest.show(false); hideCard('#settings'); document.body.classList.remove('incard'); afterStandalone(); }
   $('#stBack').onclick = () => { if (standalone()) { closeStandalone(); return; } soundTest.show(false); hideCard('#settings'); showCard('#pausemenu'); };
-  function openSettings() { buildSettings(); showCard('#settings'); }
+  function openSettings() { buildSettings(); $('#pmMoves').hidden = true; showCard('#settings'); }
   // move-list: the buttons, frames and specials of each hero played on this device (the second couch player's own keys too)
   $('#pmMoves').onclick = () => {
     const mine = app.local.length ? app.local : [{slot: 0, ch: (app.snap && app.snap.h.find((h) => app.myIds.includes(h.id)) || {ch: 0}).ch}];
     $('#mlBody').innerHTML = mine.map((p) => moveListHtml(p.ch, p.slot)).join('');
-    hideCard('#pausemenu'); showCard('#movelist');
+    hideCard('#settings'); showCard('#movelist');
   };
-  $('#mlBack').onclick = () => { hideCard('#movelist'); showCard('#pausemenu'); };
+  $('#mlBack').onclick = () => { hideCard('#movelist'); openFightSettings(); };
   $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
-  $('#pmHero').onclick = () => { hideCard('#pausemenu'); app.menuOpen = false; app.pickFrom = 'pause'; changeHero(); };
-  $('#pmRestart').onclick = () => {
-    const S = app.S, id = S && S.bossId;
-    if (!S || !id) { console.error('pause: restart with no fight to restart'); return; }
-    // pit-bets: a restart is a new fight, so the bets card comes up first; the old fight stays frozen behind it until go() runs
-    hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false;
-    app.beginFight(id, () => { toSelect(S); if (!pickBoss(S, id)) console.error('pause: could not restart', id); });
-  };
   $('#pause').onclick = togglePause;
   // coming back from Change Hero (or its Back button) in the pause menu
   function afterHeroPick() { if (app.pickFrom === 'pause') { app.pickFrom = null; app.screen = undefined; show(null); app.menuOpen = true; showCard('#pausemenu'); return true; } return false; }
@@ -113,7 +106,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bAgain').textContent = label.toUpperCase();
     $('#bBoss').hidden = kind !== 'loss';
     $('#bChange').hidden = kind === 'complete';
-    $('#bLeave').textContent = 'BACK TO HUB';   // UC-HUB 4
+    $('#bLeave').textContent = 'BACK TO LOBBY';   // UC-HUB 4, UC-SBF32 2: the main button, you stand at the Boss Gate
     $('#end').style.setProperty('--c', kind === 'loss' ? '#ff4d5e' : kind === 'complete' ? '#fde047' : '#4ade80');
     const done = (s.done || []).filter((id) => id !== 'colossus');
     $('#endStats').innerHTML = kind === 'complete'
@@ -219,6 +212,6 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
   }
   // (after main.js's own start-up has put the title up, which resets the menus)
-  if (/[?&]soundtest(&|$)/.test(location.search)) setTimeout(() => { buildSettings(); showCard('#settings'); soundTest.show(true); }, 300);
+  if (/[?&]soundtest(&|$)/.test(location.search)) setTimeout(() => { openSettings(); soundTest.show(true); }, 300);
   return {soundTest, togglePause, openPause, openSettings, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
 }

@@ -133,3 +133,36 @@ export function xpSegments(from, to) {
  while (lv < to.lv) { out.push({lv, a, b: 1, up: lv + 1}); lv++; a = 0; }
  out.push({lv, a, b: heroFrac(to.lv, to.xp), up: null}); return out;
 }
+
+// ---- UC-SBF32 1: the slip for the NEXT fight, placed at the Pit in the lobby and kept in the save (save.data.next.slip) ----
+// The stake leaves the wallet when the slip is placed (as it always did); re-placing first returns the old slip's stake in full; cancelling a
+// slip that has not been fought returns its stake in full. Nothing else moves coins. `wallet` is wallet.js's adapter (get / add / spend).
+// rows: [{type, param, stake}] as the card edits them; boss: the boss id; stars: its stars; level: the player's level when placing.
+export function placeNext(next, wallet, {rows, boss, stars, level}) {
+ if (typeof boss !== 'string' || !boss) throw new Error('bets: a slip needs a boss');
+ const sl = makeSlip(rows, stars, level); if (!sl.bets.length) throw new Error('bets: an empty slip is not placed (cancel it instead)');
+ const back = next.slip ? slipTotal(next.slip) : 0, want = slipTotal(sl);
+ if (want > wallet.get() + back) throw new Error('bets: the slip stakes ' + want + ' and the purse holds ' + (wallet.get() + back));
+ if (back) wallet.add(back, 'pit slip replaced');
+ wallet.spend(want, 'pit bet stake');
+ next.slip = {boss, bets: sl.bets}; return next.slip;
+}
+export function cancelNext(next, wallet) {
+ if (!next.slip) return 0; const back = slipTotal(next.slip); next.slip = null;
+ wallet.add(back, 'pit slip cancelled'); return back;
+}
+// the slip a fight against `bossId` takes: the saved one when it names that boss (and it is then spent from the save), else none
+export function takeNext(next, bossId) {
+ const sl = next.slip; if (!sl || sl.boss !== bossId) return null;
+ next.slip = null; return {bets: sl.bets.map(b => ({...b}))};
+}
+// the rows the card opens on: the saved slip's own bets when it names this boss, else every bet at its default with no stake
+export function rowsFor(next, bossId) {
+ const sl = next.slip && next.slip.boss === bossId ? next.slip : null;
+ return BET_ORDER.map(t => { const b = sl && sl.bets.find(x => x.type === t); return {type: t, param: b ? b.param : defaultParam(t), stake: b ? b.stake : 0}; });
+}
+// the chip text: '2 BETS · 40 ON KNIGHT' (bossName: id -> shown name)
+export function slipChip(next, bossName) {
+ const sl = next && next.slip; if (!sl) return '';
+ return sl.bets.length + ' BET' + (sl.bets.length > 1 ? 'S' : '') + ' · ' + slipTotal(sl) + ' ON ' + String(bossName(sl.boss)).toUpperCase();
+}

@@ -157,7 +157,7 @@ export function createSelect3d({ view, sfx, usable }) {
   function heroDragTo(f) { hTo = f; const i = mod(Math.round(f), ROSTER.length); if (i !== hSel) { hSel = i; kick = 0.6; heroText(); sfx.play('ui_click'); if (cb.heroChange) cb.heroChange(i); } }
 
   /* ======================= boss select ======================= */
-  let seeded = false, bSel = 0, shown = null, bx = 0, bState = 'in', bDir = 1, info = { done: [], n: 0 };
+  let seeded = false, seedFor = null, bSel = 0, shown = null, bx = 0, bState = 'in', bDir = 1, info = { done: [], n: 0 };
   const open = (id) => { const d = BOSSES.find((b) => b.id === id); return !(info.done.includes(id)) && !(d.mega && info.n < 5); };
   const sigs = (id) => Object.values(BOSS_ATTACKS).filter((a) => a.sig === id).map((a) => a.n);
 
@@ -411,7 +411,9 @@ export function createSelect3d({ view, sfx, usable }) {
       // info = {done:[ids], n:beaten of the five, guest:bool}; pick(id) starts that fight
       set(i, pick) {
         info = i; cb.bossPick = pick; for (const d of BOSSES) view.loadBoss(d.id);
-        if (!seeded) { seeded = true; const k = BOSSES.findIndex((b) => b.id === info.last && open(b.id)); if (k >= 0) { bSel = k; shown = null; } }   // the first boss screen of a visit opens on the boss picked last (save.picks.boss)
+        // the first boss screen of a visit opens on the boss picked last (save.picks.boss); UC-SBF32 2: a slip on the next fight (info.seed) opens on its boss, once per slip
+        const want = info.seed && info.seed !== seedFor ? info.seed : !seeded ? info.last : null; seeded = true; if (info.seed) seedFor = info.seed;
+        if (want) { const k = BOSSES.findIndex((b) => b.id === want && open(b.id)); if (k >= 0) { bSel = k; shown = null; } }
         buildThumbs();
         if (!open(BOSSES[bSel].id)) { const k = BOSSES.findIndex((b) => open(b.id)); if (k >= 0) { bSel = k; shown = null; } }
         bossText();

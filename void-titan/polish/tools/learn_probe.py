@@ -79,9 +79,9 @@ def main():
         if vis("#tutor"): fail("tutorial: a returning profile sees the prompts again")
         ok("a returning profile (stored brp-learn) sees no tutorial")
 
-        # ---- the move list in the pause menu
-        pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-        if not vis("#pmMoves"): fail("pause menu has no MOVE LIST button")
+        # ---- the move list (UC-SBF32 3: in the fight's settings card, opened from the pause menu's SETTINGS)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(300); pg.click("#pmSet"); pg.wait_for_timeout(300)
+        if not vis("#pmMoves"): fail("the fight's settings have no MOVE LIST button")
         pg.click("#pmMoves"); pg.wait_for_timeout(500)
         if not vis("#movelist"): fail("move list did not open")
         body = txt("#mlBody")
@@ -89,14 +89,14 @@ def main():
             if w not in body: fail("move list lacks " + w)
         hero = pg.evaluate("__sbf.ROSTER[__sbf.app.local[0].ch].n")
         if hero not in body: fail("move list is not for the hero played: " + hero)
-        shot("movelist"); ok("pause > MOVE LIST shows the played hero (" + hero + "): attacks, specials, combo, drop, jump, revive")
+        shot("movelist"); ok("pause > SETTINGS > MOVE LIST shows the played hero (" + hero + "): attacks, specials, combo, drop, jump, revive")
         pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
-        if not vis("#pausemenu") or vis("#movelist"): fail("Esc in the move list did not go back to the pause menu")
+        if not vis("#settings") or vis("#movelist"): fail("Esc in the move list did not go back to the settings")
         pg.click("#pmMoves"); pg.wait_for_timeout(300); pg.click("#mlBack"); pg.wait_for_timeout(400)
-        if not vis("#pausemenu") or vis("#movelist"): fail("BACK in the move list did not return to the pause menu")
-        pg.click("#pmResume"); pg.wait_for_timeout(300)
+        if not vis("#settings") or vis("#movelist"): fail("BACK in the move list did not return to the settings")
+        pg.click("#stBack"); pg.wait_for_timeout(300); pg.click("#pmResume"); pg.wait_for_timeout(300)
         if pg.evaluate("__sbf.app.paused"): fail("resume left the fight paused")
-        ok("move list: Esc and BACK return to the pause menu, resume runs the fight")
+        ok("move list: Esc and BACK return to the settings, resume runs the fight")
 
         # ---- the shield hint: once per profile, over the first shield-bearer
         pg.evaluate("localStorage.removeItem('brp-learn')"); pg.evaluate("localStorage.setItem('brp-learn','{\"tut\":1}')")

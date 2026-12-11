@@ -1,17 +1,19 @@
 // pit-bets screen and pit flavour (the rules are in bets.js, pure and tested). This file is the DOM: the PLACE YOUR BETS card, the active-bets chip and
 // crowd-favour meter in the fight HUD, the crowd's throws, the announcer, and the settlement on the results card.
+// UC-SBF32 1 (polish/UC_LOBBY_MENUS.md): the card is opened at the Pit in the lobby (openSlip) and bets on the NEXT fight; the slip is kept in the
+// save (save.data.next.slip). Nothing pops up before a fight any more: arm() runs as the fight starts and takes the slip when it names that boss.
 //
-// Online (room) fights: the picker sets stakes locally before the pick goes out and each player settles against their OWN wallet from the same
-// snapshots the HUD reads, so bets never touch the sim. The crowd's favour, calls and throws are LOCAL-fight only (a throw that heals would write
+// Online (room) fights: the slip rides the fight when this device makes the pick (alternate 1a); each player settles against their OWN wallet from
+// the same snapshots the HUD reads, so bets never touch the sim. The crowd's favour, calls and throws are LOCAL-fight only (a throw that heals would write
 // into the sim; online the sim is the server's), so in a room only the bet chip shows.
 import {BET_ORDER, PIT_STAKES, STAKE_STEP, multiplier, defaultParam, paramList, stakeCap, nudgeStake, makeSlip, slipTotal, settle, createTracker, createFavour,
-  callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments} from './bets.js';
+  callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments, placeNext, cancelNext, takeNext, rowsFor, slipChip} from './bets.js';
 import {showBackdrop, hideBackdrop} from './backdrops.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
-export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER, BOSSES}) {   // every coin goes through `wallet` (wallet.js): get / add / spend
- let rows = [], boss = null, stars = 1, level = 1, purse = 0, go = null, slip = null, tracker = null, favour = null, callN = 0, callT = 0, firstBlood = false, lastEv = 0;
+export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER, BOSSES, next, onSaved = () => {}}) {   // next(): save.data.next (save.js nextOf); onSaved(why): save it   // every coin goes through `wallet` (wallet.js): get / add / spend
+ let rows = [], boss = null, stars = 1, level = 1, purse = 0, closeFn = null, slip = null, tracker = null, favour = null, callN = 0, callT = 0, firstBlood = false, lastEv = 0;
  let startHeroes = null, barsKey = '', hpLow = false, phase60 = false, phase30 = false, near = false, pouch = 0, drops = [], chipT = 0, settledOut = null, timers = [], barTimers = [];
  const total = () => rows.reduce((a, r) => a + r.stake, 0);
 
@@ -41,53 +43,62 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   const n = rows.filter(r => r.stake > 0).length;
   $('#bpGo').textContent = n ? `PLACE ${n} BET${n > 1 ? 'S' : ''} · ${total()}` : 'PLACE BETS';
   $('#bpGo').disabled = !n;
+  const sl = next().slip; $('#bpCancel').hidden = !sl; if (sl) $('#bpCancel').textContent = 'CANCEL MY SLIP · ' + slipTotal(sl) + ' BACK';
  }
  function enemyHtml() {
   const def = BOSSES.find(b => b.id === boss) || BOSSES[0], m = multiplier('win', null, stars, level);
-  return `<div class="bpen" style="--c:${def.laser || '#ff4d5e'}"><div class="bpk">TONIGHT'S BOSS</div><b class="bpn">${esc(def.n)}</b>
+  return `<div class="bpen" style="--c:${def.laser || '#ff4d5e'}"><div class="bpk">YOUR NEXT BOSS</div><div class="bppick"><button data-a="bprev" aria-label="previous boss">&#8249;</button><b class="bpn">${esc(def.n)}</b><button data-a="bnext" aria-label="next boss">&#8250;</button></div>
    <div class="bps">${'&#9733;'.repeat(stars)}<i>${'&#9733;'.repeat(Math.max(0, 5 - stars))}</i> <em>THREAT ${threatOf(stars)}</em></div>
    <div class="bpt">${esc(def.tip || '')}</div><div class="bpw">A plain win pays x${m.toFixed(2).replace(/0$/, '')}</div></div>`;
  }
- function teamHtml() {
-  const hs = app.role === 'guest' ? (app.snap && app.snap.h) || [] : app.S ? app.S.heroes : [];
-  return `<div class="bpteam"><div class="bpk">YOUR SIDE</div>${hs.map(h => { const r = ROSTER[h.ch]; return `<span class="bph${app.myIds.includes(h.id) ? ' me' : ''}" style="--c:${r.col}"><i>${r.ic}</i>${esc(h.dn || h.name || r.n)}<small>L${h.lv || 1}</small></span>`; }).join('')}</div>`;
+ function teamHtml() {   // UC-SBF32 1: what is on the slip now (the card can replace it)
+  const sl = next().slip, nm = id => (BOSSES.find(b => b.id === id) || {n: id}).n;
+  if (!sl) return `<div class="bpteam"><div class="bpk">YOUR SLIP</div><span class="bpnone">Empty. A slip rides your next fight against its boss.</span></div>`;
+  return `<div class="bpteam"><div class="bpk">YOUR SLIP · ${esc(nm(sl.boss).toUpperCase())}</div>${sl.bets.map(b => `<span class="bph"><i>&#9679;</i>${esc(rowLabel(b))}<small>${b.stake} x${b.mult}</small></span>`).join('')}${sl.boss !== boss ? `<span class="bpnone">Placing a slip on ${esc(nm(boss))} replaces it.</span>` : ''}</div>`;
  }
- // open(bossId, go): the card goes up; go() runs the real pick once the player places the slip or skips
- function open(bossId, goFn) {
-  const p = loadProfile();
-  if (!p) { goFn(); return; }   // an unreadable profile already told the player why (status line); a fight with no wallet starts unbet
-  boss = bossId; stars = (BOSSES.find(b => b.id === bossId) || BOSSES[0]).stars || 1; level = p.level; purse = wallet.get(); go = goFn;
-  rows = BET_ORDER.map(t => ({type: t, param: defaultParam(t), stake: 0}));
-  if (app.role === 'local') app.paused = true;   // a restart from the pause menu keeps the old fight frozen behind the card
-  $('#bpEnemy').innerHTML = enemyHtml(); $('#bpTeam').innerHTML = teamHtml();
+ // UC-SBF32 1: the card at the Pit. It bets on the NEXT fight: pick the boss (its stars set the odds), stake on the five bets, PLACE (the stake leaves
+ // the wallet now; a slip already placed is replaced and its stake comes back first), CANCEL MY SLIP (the full stake back), or BACK. onClose: back to the hub.
+ const choices = () => BOSSES;   // every boss; a slip on one you do not fight next waits for it (alternate 1b)
+ function setBoss(id) {
+  const def = BOSSES.find(b => b.id === id); if (!def) throw new Error('bets: no boss ' + id);
+  boss = id; stars = def.stars || 1; rows = rowsFor(next(), id);
+  $('#bpEnemy').innerHTML = enemyHtml(); $('#bpTeam').innerHTML = teamHtml(); paint();
+  if (!$('#bets').hidden) { hideBackdrop('bets'); showBackdrop('bets'); }   // the betting booth shows this boss beyond its window
+ }
+ function openSlip({boss: want = null, onClose = () => {}} = {}) {
+  const p = loadProfile(); if (!p) return false;   // an unreadable profile is already shown (status line); no wallet, no slip
+  level = p.level; const sl = next().slip; purse = wallet.get() + (sl ? slipTotal(sl) : 0); closeFn = onClose;
   $('#bpCall').textContent = callLine('open', callN++);
-  paint(); $('#bpSkip').disabled = false; show('#bets'); showBackdrop('bets');   // app.screen keeps naming the card underneath, so syncScreens leaves the bets card up
-  sfx.play('combo'); roar(0.5, 1.8);
+  show('#bets'); setBoss(want || (sl && sl.boss) || BOSSES[0].id); showBackdrop('bets');
+  sfx.play('combo'); roar(0.5, 1.8); return true;
  }
- function begin(sl) {   // the slip is placed (or empty): the stake leaves the wallet, the fight's trackers start
-  if (sl.bets.length) {
+ function closeSlip() { const f = closeFn; closeFn = null; hideBackdrop('bets'); if (f) f(); }   // the backdrop first: it hands the camera back before the hub takes the frame
+ // UC-SBF32 1: a fight starts (main.js app.beginFight). No card: the saved slip rides it when it names this boss, then go() makes the real pick.
+ function arm(bossId, goFn) {
+  const p = loadProfile();
+  const sl = p ? takeNext(next(), bossId) : null;   // an unreadable profile: the fight starts unbet (the status line already says why)
+  if (sl) onSaved('slip on the fight');
+  begin(sl || {bets: []}, true);
+  goFn();
+  if (app.role === 'local') { app.screen = undefined; app.landScreen(); }   // the fight's phase now shows, in this same call
+ }
+ function begin(sl, paid = false) {   // the slip is placed (or empty): the stake leaves the wallet (paid: it left at the Pit), the fight's trackers start
+  if (sl.bets.length && !paid) {
    wallet.spend(slipTotal(sl), 'pit bet stake');
   }
   startHeroes = null; slip = sl.bets.length ? sl : null; tracker = createTracker(app.myIds); favour = createFavour(); firstBlood = hpLow = phase60 = phase30 = near = false; pouch = 0; settledOut = null;
   clearDrops(); $('#pitcall').textContent = ''; return true;
  }
- function leave() {
-  const g = go; go = null; if (!g) return; hideBackdrop('bets');
-  g();
-  if (app.role === 'guest') {   // a room: the server flips the phase a moment later. The bets card stays up until it does (syncScreens swaps it for the fight in one call), so the boss card never flashes between
-   app.pitWait = true; $('#bpCall').textContent = 'The pit is opening...'; $('#bpGo').disabled = true; $('#bpSkip').disabled = true;
-   setTimeout(() => { app.pitWait = false; if (!$('#bets').hidden) { app.screen = undefined; app.landScreen(); } }, 6000);   // the pick never arrived: show whatever phase the room is really in
-   return;
-  }
-  if (app.role === 'local') app.paused = false;
-  app.screen = undefined; app.landScreen();   // whatever the fight's phase shows now, in this same call
- }
  document.addEventListener('click', e => {
-  if (!go) return;
-  const b = e.target.closest('#bpRows button, #bpGo, #bpSkip'); if (!b) return;
-  if (b.id === 'bpSkip') { begin({bets: []}); sfx.play('ui_click'); leave(); return; }
-  if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; if (begin(makeSlip(rows, stars, level))) { sfx.play('levelup'); roar(0.7, 1.4); leave(); } return; }
-  const el = b.closest('.bprow'), r = rows[+el.dataset.i], a = b.dataset.a, others = total() - r.stake, cap = stakeCap(purse, others);
+  if (!closeFn) return;
+  const b = e.target.closest('#bets .bpen button, #bpRows button, #bpGo, #bpCancel, #bpBack'); if (!b) return;
+  if (b.id === 'bpBack') { sfx.play('ui_click'); closeSlip(); return; }
+  if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('drop'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' coins back in your purse.'); return; }
+  if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; placeNext(next(), wallet, {rows, boss, stars, level}); onSaved('slip placed'); sfx.play('levelup'); roar(0.7, 1.4);
+   const txt = slipChip(next(), id => (BOSSES.find(x => x.id === id) || {n: id}).n); closeSlip(); app.note && app.note('Slip placed: ' + txt + '. It rides your next fight against that boss.'); return; }
+  const a = b.dataset.a;
+  if (a === 'bprev' || a === 'bnext') { const L = choices(), i = L.findIndex(x => x.id === boss); setBoss(L[(i + (a === 'bnext' ? 1 : L.length - 1)) % L.length].id); sfx.play('ui_click'); return; }
+  const el = b.closest('.bprow'), r = rows[+el.dataset.i], others = total() - r.stake, cap = stakeCap(purse, others);
   if (a === 'minus') r.stake = nudgeStake(r.stake, -1, cap);
   else if (a === 'plus') r.stake = nudgeStake(r.stake, 1, cap);
   else if (a === 'max') r.stake = cap;
@@ -95,6 +106,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   sfx.play('ui_click'); const f = document.activeElement && document.activeElement.closest('.bprow') && `[data-i="${r && rows.indexOf(r)}"] [data-a="${a}"]`;
   paint(); if (f) { const n = $('#bpRows ' + f); if (n) { n.focus({preventScroll: true}); n.classList.add('kf'); } }
  });
+ addEventListener('keydown', e => { if (closeFn && !$('#bets').hidden && (e.code === 'Escape' || e.code === 'Backspace') && e.target.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); closeSlip(); } }, true);
 
  // ---- the fight: tracker, favour, chip, announcer, throws ----
  const pit = () => $('#pit');
@@ -220,7 +232,7 @@ function heroBars(s) {
   });
   timers.push(setTimeout(() => { box.querySelectorAll('.pz').forEach(e => e.classList.add('on')); fin.textContent = o.after; box.classList.add('done'); }, reduced ? 0 : 500 + rowsEl.length * 900 + 400));
  }
- function reset() { app.pitWait = false; startHeroes = null; barsKey = ''; for (const t of barTimers) clearTimeout(t); barTimers = []; $('#endHeroes').hidden = true; go = null; slip = null; tracker = null; favour = null; clearDrops(); for (const t of timers) clearTimeout(t); timers = []; $('#endBets').hidden = true; pit().hidden = true; }
+ function reset() { startHeroes = null; barsKey = ''; for (const t of barTimers) clearTimeout(t); barTimers = []; $('#endHeroes').hidden = true; slip = null; tracker = null; favour = null; clearDrops(); for (const t of timers) clearTimeout(t); timers = []; $('#endBets').hidden = true; pit().hidden = true; }
 
  // the HUD part: built once, inside the boss bar's column (top centre), clear of the right edge and the party frames
  const hudEl = document.createElement('div'); hudEl.id = 'pit'; hudEl.hidden = true;
@@ -228,6 +240,6 @@ function heroBars(s) {
  $('#bossbar').appendChild(hudEl);
  const dl = document.createElement('div'); dl.id = 'pitdrops'; document.body.appendChild(dl);
 
- return {open, feed, fx, settleFight, heroBars, reset, roar, get slip() { return slip; }, get favour() { return favour; }, get tracker() { return tracker; }, get drops() { return drops; }, get last() { return settledOut; },
+ return {openSlip, closeSlip, arm, feed, fx, settleFight, heroBars, reset, roar, get slip() { return slip; }, get favour() { return favour; }, get tracker() { return tracker; }, get drops() { return drops; }, get last() { return settledOut; }, get boss() { return boss; }, chipText: () => slipChip(next(), id => (BOSSES.find(x => x.id === id) || {n: id}).n),
   forceThrow(kind) { if (app.S) throwIn(kind, {h: app.S.heroes.map(h => ({id: h.id, x: h.x, y: h.y, down: h.down}))}); }, _begin: begin};
 }

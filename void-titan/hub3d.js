@@ -7,6 +7,15 @@
 // when the player walks into the Armory's reach.
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {loadShopModels} from './shop3d.js';
+import {loadGlbOnce} from './diorama3d.js';
+// UC-SBF32 4: the Pit is the betting booth (shop/bets.glb) with the bookie (shop/hall_bookie.glb) at its window; UC-SBF32 6: the Training Grounds
+// are the training yard (shop/trainer.glb) with its coach (shop/trainer_coach.glb). The same files the bets, hall and trainer screens show behind
+// them (bets3d.js, hall3d.js, trainer3d.js), loaded once (diorama3d.js loadGlbOnce) and cloned here.
+//   w: the model's width in the hub; k: the character {x, z, h (height), yaw} in the station's own frame (+z faces the plaza)
+export const DIO = {
+  pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
+  training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'idle'], ['greet', 'sword_shout-v6']]},
+};
 
 // the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11
 export const P = {w: 7.4, keeper: {x: 0.1, y: 0.45, z: 0.1, h: 4.6}, shopW: 11};
@@ -14,8 +23,27 @@ export const P = {w: 7.4, keeper: {x: 0.1, y: 0.45, z: 0.1, h: 4.6}, shopW: 11};
 export function createHub3d({view, groups, onReady = () => {}}) {
   const V = view.showcase, T = V.THREE;
   // every station that waits for a model file: its group in the hub and how to fill it
-  const jobs = [{id: 'armory', group: groups.armory, load: loadArmory, state: 'idle'}];
+  const jobs = [{id: 'armory', group: groups.armory, load: loadArmory, state: 'idle'},
+    ...Object.keys(DIO).map((id) => ({id, group: groups[id], load: (g) => loadDio(id, g), state: 'idle'}))];
   let mixer = null, acts = {}, cur = null, err = null;
+  const chars = {};   // station id -> {mixer, acts, cur}: the bookie and the coach
+
+  // UC-SBF32 4/6: a diorama and its character in a station's group: the model scaled to D.w wide and stood on the platform, the character D.k.h tall
+  async function loadDio(id, g) {
+    const D = DIO[id], [a, kf] = await Promise.all([loadGlbOnce(V, D.scene), loadGlbOnce(V, D.keeper)]);
+    const m = a.scene.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
+    m.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } });
+    m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = D.w / (b.max.x - b.min.x); m.scale.setScalar(s); m.updateMatrixWorld(true);
+    const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2); g.add(m);
+    const k = SkeletonUtils.clone(kf.scene); k.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
+    k.updateMatrixWorld(true); const kb = new T.Box3().setFromObject(k), ks = D.k.h / (kb.max.y - kb.min.y);
+    k.scale.setScalar(ks); const hold = new T.Group(); hold.position.set(D.k.x, 0, D.k.z); hold.rotation.y = D.k.yaw; hold.add(k);
+    k.position.set(-(kb.max.x + kb.min.x) / 2 * ks, -kb.min.y * ks, -(kb.max.z + kb.min.z) / 2 * ks); g.add(hold);
+    const mx = new T.AnimationMixer(k), ac = {};
+    for (const c of await Promise.all(D.clips.map(([act, file]) => V.loadClip(file).then((S) => V.retargetClip(k, S, act))))) ac[c.name] = mx.clipAction(c);
+    ac.idle.play(); const C = chars[id] = {mixer: mx, acts: ac, cur: ac.idle};
+    mx.addEventListener('finished', () => { if (C.cur !== ac.idle) { ac.idle.reset().crossFadeFrom(C.cur, 0.25, false).play(); C.cur = ac.idle; } });
+  }
 
   async function loadArmory(g) {
     const {armory, keeper} = await loadShopModels(V);
@@ -41,9 +69,10 @@ export function createHub3d({view, groups, onReady = () => {}}) {
     busy = true; next.state = 'loading';
     next.load(next.group).then(() => { next.state = 'ready'; onReady(next.id); }, (e) => { next.state = 'failed'; err = e; console.error('hub: the ' + next.id + ' models failed to load', e); }).finally(() => { busy = false; });
   }
-  function greet() {
+  function greet(id = 'armory') {
+    if (id !== 'armory') { const C = chars[id], g = C && C.acts.greet; if (!g || C.cur === g) return; g.reset(); g.setLoop(T.LoopOnce, 1); g.clampWhenFinished = true; g.crossFadeFrom(C.cur, 0.25, false); g.play(); C.cur = g; return; }
     const a = acts.greet; if (!a || cur === a) return;
     a.reset(); a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; a.crossFadeFrom(cur, 0.25, false); a.play(); cur = a;
   }
-  return {pump, greet, tick(dt) { if (mixer) mixer.update(dt); }, get state() { return Object.fromEntries(jobs.map((j) => [j.id, j.state])); }, get error() { return err; }};
+  return {pump, greet, tick(dt) { if (mixer) mixer.update(dt); for (const id in chars) chars[id].mixer.update(dt); }, get state() { return Object.fromEntries(jobs.map((j) => [j.id, j.state])); }, get error() { return err; }};
 }

@@ -70,7 +70,15 @@ MEASURE_JS = r"""(card)=>{
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
-    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
+    class S(socketserver.ThreadingTCPServer):
+        # a page closed mid-download (the hub now streams its booth and yard models) aborts the socket; the server printed that as a traceback on
+        # stderr, AFTER the PASS line, and check.py (which reads stdout + stderr) then saw no verdict at the end. Only a client hang-up is quiet;
+        # any other server error still prints.
+        def handle_error(self, request, client_address):
+            import sys as _s
+            if isinstance(_s.exc_info()[1], (ConnectionResetError, ConnectionAbortedError, BrokenPipeError)): return
+            super().handle_error(request, client_address)
+    srv = S(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
@@ -118,20 +126,21 @@ def sweep(br, url, w, h, touch, findings, errors):
         click(pg, "hpResume"); wait_card(pg, "lobby", "resume")
         hub("notice"); wait_card(pg, "profile", "profile"); measure("profile", "profile")
         click(pg, "bPrBack"); wait_card(pg, "lobby", "back to the hub")
+        # UC-SBF32 1: the bets card is at the Pit and bets on the next fight (swept with a stake placed so the results card carries its settlement rows too)
+        hub("pit"); wait_card(pg, "hubsheet", "the pit sheet"); measure("pitsheet", "hubsheet")
+        click(pg, "bPitBet"); wait_card(pg, "bets", "bets card"); measure("bets", "bets")
+        pg.evaluate("document.querySelector('#bpRows [data-t=win] [data-a=plus]').click();document.querySelector('#bpRows [data-t=combo] [data-a=plus]').click()")
+        click(pg, "bpGo"); wait_card(pg, "lobby", "placed, back to the hub")
         # a fight to reach the pause menu, the path menu_flow walks; clicks by script so a portrait phone (TURN SIDEWAYS) is still measured
         pg.wait_for_timeout(600); hub("gate"); wait_card(pg, "hubsheet", "the boss gate")
         click(pg, "bSolo"); wait_card(pg, "select", "hero select"); pg.wait_for_timeout(600); measure("select", "select")
         click(pg, "bFight"); wait_card(pg, "bosssel", "boss select"); measure("bosssel", "bosssel")
-        # pit-bets: every fight opens on the bets card (swept with a stake placed so the results card carries its settlement rows too)
-        click(pg, "bsFight"); wait_card(pg, "bets", "bets card"); measure("bets", "bets")
-        pg.evaluate("document.querySelector('#bpRows [data-t=win] [data-a=plus]').click();document.querySelector('#bpRows [data-t=combo] [data-a=plus]').click()")
-        click(pg, "bpGo"); pg.wait_for_timeout(1500)
+        click(pg, "bsFight"); pg.wait_for_timeout(1500)   # UC-SBF32 1: straight into the fight, the slip rides it
         click(pg, "pause"); wait_card(pg, "pausemenu", "pause"); measure("pause", "pausemenu")
         click(pg, "pmSet"); wait_card(pg, "settings", "settings"); measure("settings", "settings")
-        click(pg, "stBack"); wait_card(pg, "pausemenu", "settings back")
-        click(pg, "pmMoves"); wait_card(pg, "movelist", "move list"); measure("movelist", "movelist")
+        click(pg, "pmMoves"); wait_card(pg, "movelist", "move list"); measure("movelist", "movelist")   # UC-SBF32 3: the move list is in the fight's settings
         # the end card: back to the fight, the boss dies the way bossDie leaves it (menu_flow kill_boss); the sim ends the fight ~4.2 s later
-        click(pg, "mlBack"); wait_card(pg, "pausemenu", "move list back"); click(pg, "pmResume"); pg.wait_for_timeout(400)
+        click(pg, "mlBack"); wait_card(pg, "settings", "move list back"); click(pg, "stBack"); wait_card(pg, "pausemenu", "settings back"); click(pg, "pmResume"); pg.wait_for_timeout(400)
         pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()")
         wait_card(pg, "end", "end card", tries=200); pg.wait_for_timeout(1500); measure("end", "end")
     except RuntimeError as e:

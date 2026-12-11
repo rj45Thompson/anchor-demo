@@ -21,11 +21,12 @@ export function hubHero(picks, usable) {
 }
 const SKIP_KEY = /^(Tab|Escape|Shift.*|Control.*|Alt.*|Meta.*|OS.*|F\d+|CapsLock|NumLock|ScrollLock|PrintScreen|ContextMenu|Pause)$/;
 
-export function createHub({view, show, app, sfx, usable, actions, onModels = () => {}, onNear = () => {}}) {
+// chips(): UC-SBF32 1/5, what is set up for the next fight: {bet: 'slip text' or '', loadout: 'loadout text' or '', note: 'what applies where'}
+export function createHub({view, show, app, sfx, usable, actions, chips = () => ({bet: '', loadout: '', note: ''}), onModels = () => {}, onNear = () => {}}) {
   const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
   const mode = netMode(location.search, !!navigator.webdriver);
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
-  let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', settingsFrom = null, labels = [];
+  let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
@@ -78,7 +79,7 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
-      if (s !== near) { near = s; prompt(); if (s && s.id === 'armory') h3d.greet(); if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
     }
@@ -88,9 +89,12 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   // always there (it waves when nothing is in reach).
   function prompt() {
     const b = $('#hubAct');
-    if (near) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>' + near.verb + '</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = near.id; }
+    if (near) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>' + near.verb + '</span>' + (near.id === 'gate' ? chipHtml('hc') : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = near.id; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse(); b.classList.remove('st'); delete b.dataset.st; }
   }
+  // UC-SBF32 1/5: the bet chip and the loadout chip on the Boss Gate's prompt and sheet
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function chipHtml(cls, lo = true) { const c = chips(); return (c.bet ? `<span class="${cls}" data-chip="bet">${escH(c.bet)}</span>` : '') + (lo && c.loadout ? `<span class="${cls} lo" data-chip="loadout">${escH(c.loadout)}</span>` : ''); }
   // UC-HUB 3: use the station in reach; false when there is none (lobby.js then waves on E)
   function act() { if (!near) return false; open(near.id); return true; }
   // UC-HUB 3a: a click or tap on a station's building or label: walk to its door by yourself, then go in
@@ -158,6 +162,9 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   addEventListener('pointerdown', (e) => { if (anim) skip(e); }, true);
   function openSheet(s) {
     $('#hsKick').textContent = s.kick; $('#hsTitle').textContent = s.label; $('#hsText').textContent = s.text;
+    // UC-SBF32 1/5: the Gate shows what rides the next fight; the Pit shows the slip it holds
+    const box = $('#hsChips'), c = chips(), html = s.id === 'gate' ? chipHtml('') + (c.note && (c.bet || c.loadout) ? `<em>${escH(c.note)}</em>` : '') : s.id === 'pit' ? chipHtml('', false) : '';
+    box.innerHTML = html; box.hidden = !html;
     for (const g of document.querySelectorAll('#hubsheet .hsg')) g.hidden = g.dataset.st !== s.id;
     setNet(net, why); show('#hubsheet');
   }
@@ -169,10 +176,9 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   function openPause() { show('#hubpause'); }
   $('#hubMenu').onclick = openPause;
   $('#hpResume').onclick = back;
-  $('#hpSet').onclick = () => { settingsFrom = 'pause'; actions.shrine(); };
   $('#hpQuit').onclick = () => toTitle();
   // the settings card was closed (menus.js stBack): back to where it was opened from
-  function settingsClosed() { const f = settingsFrom; settingsFrom = null; if (app.role === 'lobby' && lobby.open) show(f === 'pause' ? '#hubpause' : '#lobby'); }
+  function settingsClosed() { if (app.role === 'lobby' && lobby.open) show('#lobby'); }   // UC-SBF32 3: settings open only from the Shrine
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || e.defaultPrevented || e.target.tagName === 'INPUT') return;   // defaultPrevented: this Esc just opened the sheet (lobby.js)
     if (!$('#hubsheet').hidden) { e.preventDefault(); back(); } else if (!$('#hubpause').hidden) { e.preventDefault(); back(); }
@@ -246,7 +252,10 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); lobby.note('Offline hub: ' + w); }};
   // a station that opens a panel inside the hub card (the Pit's hall) calls this when the panel closes: the walk-out plays
   function leftStation() { onShow('#lobby'); }
-  const api = {hooks, bind(l) { lobby = l; }, leftStation, enter, titlePress, toTitle, suspend, open, goStation, openSheet, openPause, settingsClosed, setNet, tick,
+  // UC-SBF32 4/6: a sheet's button opens a panel inside the hub card (the coin games, the trainer): the hub card comes back WITHOUT the walk-out,
+  // which plays when that panel closes (leftStation)
+  function showInside(id) { const k = inside; inside = null; show(id); inside = k; }
+  const api = {hooks, bind(l) { lobby = l; }, leftStation, showInside, enter, titlePress, toTitle, suspend, open, goStation, openSheet, openPause, settingsClosed, setNet, tick,
     // UC-HUB 2: the bets branch wires the Pit with one line: hub.registerPit(({back}) => { ...open the pit... })
     registerPit(fn) { api.registerStation('pit', fn); },
     // the versus branch: hub.registerVersus(({back}) => openVersusSetup()); the Versus Arena opens it instead of its OPENS SOON sheet
