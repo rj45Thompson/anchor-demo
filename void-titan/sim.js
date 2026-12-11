@@ -212,6 +212,8 @@ export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0
 // UC-SBF11: an optional last argument names the pack effect case (b: 'fire.hit', 'hurt', 'heal'...; z: an element; bm: a beam id).
 // It only picks the drawing in view.js (fx/fx.json map); an untagged burst draws the generic pack spark in its own colour.
 export function fx(S,...a){S.fx.push(a)}
+// aaa-banner-lanes: a boss TELL (an attack starting, a grab, a phase change) says how to survive; its banner event carries 'tell' so the view gives it the main lane and lets no team callout cover it
+export function tell(S,big,small){fx(S,'w',big,small,'tell')}
 const r2=v=>Math.round(v*100)/100;
 export function head(S){const b=S.boss,hy=b.hy||HEAD_Y;return {x:0,y:b.rise+hy*Math.cos(b.lean),z:(b.z??BOSS_Z)+hy*Math.sin(b.lean)}}
 const later=(S,t,fn)=>{const c=CUR;S.timers.push({t,a:c?1:0,fn:()=>{const o=CUR;CUR=c;try{fn()}finally{CUR=o}}})};   // UC-SBF26 2: a delay a hero's ability set (CUR is that hero) counts on the action clock
@@ -271,7 +273,7 @@ function hurtBoss(S,h,d,o={}){if(S.vs)return vsHurt(S,h,d,o);const b=S.boss;if(b
  if(o.big)fx(S,'k',.6,.07);
  if(h&&h.bf.ramp>0)heal(S,h,dmg*.3,true);
  const ph=b.hp/b.max<.3?3:b.hp/b.max<.6?2:1;
- if(ph>b.phase){b.phase=ph;phaseFountain(S);fx(S,'w',ph===2?'THE COLOSSUS AWAKENS':'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
+ if(ph>b.phase){b.phase=ph;phaseFountain(S);tell(S,ph===2?'THE COLOSSUS AWAKENS':'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
  if(b.hp<=0)bossDie(S);return dmg}
 // impact-sf: taking a hit holds the view a beat (fx 'k' hold 0.06). voices-mf: a hurt voice at most every 0.9 s per hero.
 function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;
@@ -417,7 +419,7 @@ const ATTACKS={
    if(Math.random()<.5)fx(S,'b',x,.1,0,'#ff2d75',3,6,.35);S.heroes.forEach(h=>{if(Math.abs(h.x-x)<.75&&h.y<1.3)hitHero(S,h,18,Math.sign(h.x-x)||1)})}
   else{b.beam=null;b.tele=null;b.eye=0;return true}}},
  // minions: Brood spits a wave (grunts + shield-bearers); skipped while a wave is still standing
- brood:{w:2,run(S,b,dt){if(b.st===0){if((S.mobs||[]).length>=2||(S.mod&&S.mod.mobs.count===0))return true;b.leanT=-.1;fx(S,'w','BROOD','shield-bearers block heavies: break their guard with light hits')}
+ brood:{w:2,run(S,b,dt){if(b.st===0){if((S.mobs||[]).length>=2||(S.mod&&S.mod.mobs.count===0))return true;b.leanT=-.1;tell(S,'BROOD','shield-bearers block heavies: break their guard with light hits')}
   if(b.st>.8&&!b.fired){b.fired=1;const n=S.heroes.length;spawnMobs(S,Math.min(4,1+n),n>=3||b.phase>1?2:1)}
   return b.st>1.6}},
  volley:{w:3,run(S,b,dt){const n=(b.phase>1?6:4)+S.heroes.length-1,gap=.3/b.spd;
@@ -437,13 +439,13 @@ const ATTACKS={
   if(b.st>2.6)return true}},
  nova:{w:0,sup:1,run(S,b,dt){const tele=1.9,dur=1.3;
   if(b.st===0){const tt=S.heroes.find(h=>h.bf.taunt>0&&!h.down);b.side=tt?Math.sign(tt.x||1):(targetable(S).reduce((s,h)=>s+Math.sign(h.x||1),0)>=0?1:-1);
-   fx(S,'w','⚠ NOVA CANNON','get to the other side');fx(S,'s','nova_charge');b.leanT=-.15}
+   tell(S,'⚠ NOVA CANNON','get to the other side');fx(S,'s','nova_charge');b.leanT=-.15}
   if(b.st<tele){b.nova=.15+.25*Math.abs(Math.sin(S.t*12));b.eye=b.st/tele*1.4}
   else if(b.st<tele+dur){if(!b.fired){b.fired=1;fx(S,'s','nova');fx(S,'k',1.6,.08);fx(S,'f',.08)}b.leanT=.1;b.nova=.45;
    b.beam=['nova',b.side*(ARENA+1)/2,1.5];S.heroes.forEach(h=>{if(h.x*b.side>-.2)hitHero(S,h,40,b.side)})}
   else{b.beam=null;b.nova=0;b.eye=0;b.leanT=0;return true}}},
  blackhole:{w:0,sup:1,run(S,b,dt){const dur=4.2;
-  if(b.st===0){fx(S,'w','⚠ BLACK HOLE','run against the pull');fx(S,'s','blackhole');b.leanT=.12}
+  if(b.st===0){tell(S,'⚠ BLACK HOLE','run against the pull');fx(S,'s','blackhole');b.leanT=.12}
   const u=b.st/dur;b.hole=Math.min(1,b.st*2)*(1-Math.max(0,u-.9)*10);
   if(b.st>.4&&b.st<dur){S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=-h.x;h.vx+=Math.sign(dx)*16*dt;h.pull=Math.sign(dx)*5.2;if(Math.abs(h.x)<1.3&&h.y<3.4)hitHero(S,h,12,-Math.sign(dx)||1)});
    if(b.phase>2&&Math.random()<dt*2.5){const t=pick(targetable(S));if(t)bossShot(S,t,22)}}
@@ -513,7 +515,7 @@ const SIG={
  // Cosmic Champion: a gold circle marks where the mace lands, then a shock ring runs out of it
  maceslam:{sig:'champion',n:'Mace Slam',run(S,b,dt){const tele=1.4/b.spd;
   if(b.st===0){const t=pick(targetable(S));b.tx=Math.max(-9,Math.min(9,t?t.x:0));b.hs=sideOf(b.tx);b.k=0;bossZone(S,'mace',b.tx,4.4,'#fde047');
-   fx(S,'w','MACE SLAM','get out of the gold circle, then jump the shock ring');fx(S,'s','charge');fx(S,'b',b.tx,.3,0,'#fde047',12,5,.5);b.leanT=-.2}
+   tell(S,'MACE SLAM','get out of the gold circle, then jump the shock ring');fx(S,'s','charge');fx(S,'b',b.tx,.3,0,'#fde047',12,5,.5);b.leanT=-.2}
   slamBody(b,tele,1);
   if(b.st<tele){b.tele=b.tx;b.eye=b.st/tele;if(every(b,dt,.35))fx(S,'r',b.tx,'#fde047',2.2,.35)}
   else if(!b.fired){b.fired=1;b.tele=null;b.eye=0;b.leanT=.25;dropZones(S,'mace');fx(S,'s','slam');fx(S,'k',1.2,.06);fx(S,'b',b.tx,.3,0,'#fde047',40,12,.7,'light.big');fx(S,'r',b.tx,'#fde047',2.6,.4);
@@ -522,7 +524,7 @@ const SIG={
   if(b.st>tele+1){b.leanT=0;b.body=null;return true}}},
  // Cosmic Champion: slow homing stars; a melee swing pops them, running outpaces them, walls and Erase stop them
  rally:{sig:'champion',n:"Champion's Rally",run(S,b,dt){
-  if(b.st===0){const H=head(S),n=3+(lvl(b)>=3?1:0);fx(S,'w',"CHAMPION'S RALLY",'slow homing stars: smack them or outrun them');fx(S,'s','roar');b.leanT=-.1;
+  if(b.st===0){const H=head(S),n=3+(lvl(b)>=3?1:0);tell(S,"CHAMPION'S RALLY",'slow homing stars: smack them or outrun them');fx(S,'s','roar');b.leanT=-.1;
    for(let i=0;i<n;i++){const t=pick(targetable(S)),x=H.x+(i-(n-1)/2)*3,y=H.y-3;
     S.projs.push({k:'star',ai:'home',team:'boss',x,y,z:H.z+2,vx:0,vy:2,vz:0,sp:5.2,l:9,tid:t?t.id:0,col:'#fde047',s:2.4,dmg:14});fx(S,'b',x,y,H.z+2,'#fde047',14,6,.5);fx(S,'s','star_spawn')}}
   b.eye=.5;if(b.st>1.2/b.spd){b.eye=0;b.leanT=0;return true}}},
@@ -532,7 +534,7 @@ const SIG={
   const i=Math.floor(b.st/per),u=b.st-i*per;b.lu=u;b.ltele=tele;
   if(i>=n){b.tele=null;b.eye=0;b.leanT=0;return true}
   if(i!==b.k){b.k=i;if(i>0)b.hi=1-b.hi;b.lside=Math.random()<.5?-1:1;b.fired=0;
-   fx(S,'w','LANCE CHARGE',b.hi?'HIGH - stay on the ground':'LOW - jump over it');fx(S,'s','charge');b.leanT=-.08}
+   tell(S,'LANCE CHARGE',b.hi?'HIGH - stay on the ground':'LOW - jump over it');fx(S,'s','charge');b.leanT=-.08}
   const y=b.hi?3.1:.55,x0=b.lside*(ARENA+1);
   if(u<tele){b.tele=x0;b.eye=u/tele;if(every(b,dt,.12)){fx(S,'bm',x0,y,0,-x0,y,0,b.col,.05,.14,null,'eyes');fx(S,'b',x0,y,0,b.col,3,4,.3)}}
   else if(u<tele+act){b.tele=null;b.eye=1;if(!b.fired){b.fired=1;fx(S,'s','laser');fx(S,'k',.5,.03);b.leanT=.1}
@@ -541,7 +543,7 @@ const SIG={
   else{b.eye=0;b.leanT=0}}},
  // Celestial Knight: for 2 s every hero shot bounces back at its shooter; direct hits (melee, zaps) break it
  shieldwall:{sig:'knight',n:'Shield Wall',run(S,b,dt){const up=.5,dur=2+(lvl(b)>=4?.6:0);
-  if(b.st===0){fx(S,'w','SHIELD WALL','shots bounce back - hit it up close to break it');fx(S,'s','shield');b.leanT=-.05;
+  if(b.st===0){tell(S,'SHIELD WALL','shots bounce back - hit it up close to break it');fx(S,'s','shield');b.leanT=-.05;
    b.wallHp=140+50*S.heroes.length;bossZone(S,'aegis',0,BOSS_REACH*2,b.col,{bad:0})}
   if(b.st<up){b.eye=b.st/up}
   else if(b.st<up+dur){if(!b.fired){b.fired=1;b.wall=1;fx(S,'r',0,b.col,BOSS_REACH,.4)}
@@ -549,7 +551,7 @@ const SIG={
   else{b.wall=0;b.eye=0;b.leanT=0;dropZones(S,'aegis');return true}}},
  // Gilded Seraph: golden hoops roll out of the boss; their rim hits feet and heads, a single jump goes through the middle
  halo:{sig:'seraph',n:'Halo Rings',run(S,b,dt){const tele=.9/b.spd,gap=.9/b.spd,n=lvl(b)>=4?3:2;
-  if(b.st===0){b.k=0;fx(S,'w','HALO RINGS','jump THROUGH the hoops, not over them');fx(S,'s','charge');b.leanT=-.1}
+  if(b.st===0){b.k=0;tell(S,'HALO RINGS','jump THROUGH the hoops, not over them');fx(S,'s','charge');b.leanT=-.1}
   if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.3))fx(S,'r',0,'#fef08a',3,.3)}
   else if(b.k<n&&b.st>=tele+b.k*gap){b.k++;fx(S,'s','shockwave');fx(S,'r',0,'#fef08a',6,.5);
    for(const d of[-1,1])S.projs.push({k:'wave',ai:'hoop',team:'boss',x:d*1.2,y:1.8,z:0,vx:d*Math.min(8,6*b.spd),vy:0,vz:0,l:4,col:'#fef08a',s:2,dmg:18})}
@@ -558,14 +560,14 @@ const SIG={
  feathers:{sig:'seraph',n:'Judgement Feathers',run(S,b,dt){const tele=1.5/b.spd,LN=8,lw=ARENA*2/LN;
   if(b.st===0){const safe=new Set(b.opt&&b.opt.safe||[]),ns=lvl(b)>=5?1:2;while(safe.size<ns)safe.add(Math.floor(Math.random()*LN));
    b.lanes=[];for(let i=0;i<LN;i++)if(!safe.has(i)){const x=-ARENA+lw*(i+.5);b.lanes.push(x);bossZone(S,'feather',x,lw-.2,'#fef08a')}
-   fx(S,'w','JUDGEMENT FEATHERS','stand in a lane with no gold mark');fx(S,'s','charge');b.leanT=-.12}
+   tell(S,'JUDGEMENT FEATHERS','stand in a lane with no gold mark');fx(S,'s','charge');b.leanT=-.12}
   if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.15))fx(S,'b',pick(b.lanes),14,0,'#fef08a',3,3,.5)}
   else if(!b.fired){b.fired=1;fx(S,'s','shard_rain');for(const x of b.lanes)for(let j=0;j<3;j++)S.projs.push({k:'arrow',ai:'fall',team:'boss',x:x+(j-1)*lw*.3,y:15+j*2.5,z:0,vx:0,vy:-24,vz:0,col:'#fef08a',s:2.2,dmg:12})}
   if(b.st>tele+1.3){dropZones(S,'feather');b.eye=0;b.leanT=0;return true}}},
  // Void Sovereign: everyone is dragged toward a point at the side, which then implodes; walk against the pull
  gravwell:{sig:'sovereign',n:'Gravity Well',run(S,b,dt){const tele=.7/b.spd,dur=3,pull=lvl(b)>=4?5.4:4.6;
   if(b.st===0){const A=alive(S),avg=A.reduce((s,h)=>s+h.x,0)/Math.max(1,A.length);b.px=b.opt&&b.opt.px!=null?b.opt.px:(avg>0?-1:1)*(5+Math.random()*2.5);
-   bossZone(S,'well',b.px,2.4,'#c084fc');fx(S,'w','GRAVITY WELL','walk against the pull - it implodes');fx(S,'s','roar');b.leanT=.1}
+   bossZone(S,'well',b.px,2.4,'#c084fc');tell(S,'GRAVITY WELL','walk against the pull - it implodes');fx(S,'s','roar');b.leanT=.1}
   if(b.st<tele){b.eye=b.st/tele;if(every(b,dt,.25))fx(S,'r',b.px,'#c084fc',2.4,.25)}
   else if(b.st<tele+dur){b.eye=.6;S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=b.px-h.x;h.vx+=Math.sign(dx)*12*dt;h.pull=Math.sign(dx)*pull;if(Math.abs(dx)<1.1&&h.y<3)hitHero(S,h,10,-Math.sign(dx)||1)});
    if(every(b,dt,.3)){fx(S,'r',b.px,'#c084fc',3,.3);fx(S,'b',b.px,1.5,0,'#c084fc',6,3,.4)}}
@@ -574,13 +576,13 @@ const SIG={
   if(b.st>tele+dur+.4){b.eye=0;b.leanT=0;return true}}},
  // Void Sovereign: floating heads at the sides fire bolts until popped (jump into one), erased, or they fade
  clones:{sig:'sovereign',n:'Void Clones',run(S,b,dt){
-  if(b.st===0){const xs=lvl(b)>=5?[-6.5,0,6.5]:[-6,6];fx(S,'w','VOID CLONES','jump into the floating heads to pop them');fx(S,'s','roar');b.leanT=-.06;
+  if(b.st===0){const xs=lvl(b)>=5?[-6.5,0,6.5]:[-6,6];tell(S,'VOID CLONES','jump into the floating heads to pop them');fx(S,'s','roar');b.leanT=-.06;
    xs.forEach((x,i)=>{S.projs.push({k:'comet',ai:'clone',team:'boss',x,y:3.4,z:0,vx:0,vy:0,vz:0,l:7,cd:1+i*.45,rate:1.4/b.spd,col:'#c084fc',s:3});fx(S,'b',x,3.4,0,'#c084fc',24,8,.6);fx(S,'r',x,'#c084fc',1.6,.5)})}
   b.eye=.4;if(b.st>1){b.eye=0;b.leanT=0;return true}}},
  // Vharaxis: a slow beam follows one hero, drains them and heals the boss; outrun it or deal enough damage to break it
  devour:{sig:'vharaxis',n:'Devour',run(S,b,dt){const tele=1/b.spd,dur=3.2,L=lvl(b);
   if(b.st===0){const t=pick(targetable(S));b.tid=t?t.id:0;b.bx=t?t.x:0;b.brk=0;b.need=Math.round((200+70*S.heroes.length)*(1+.1*Math.max(0,L-4)));
-   b.dz=bossZone(S,'devour',b.bx,1.8,'#ff4d2e');fx(S,'w','DEVOUR','it drains you to heal - deal '+b.need+' damage to break it');fx(S,'s','charge');b.leanT=.08}
+   b.dz=bossZone(S,'devour',b.bx,1.8,'#ff4d2e');tell(S,'DEVOUR','it drains you to heal - deal '+b.need+' damage to break it');fx(S,'s','charge');b.leanT=.08}
   if(b.brk>=b.need){fx(S,'w','DEVOUR BROKEN','it reels');fx(S,'s','slam');fx(S,'k',.8,.05);sigCleanup(S);b.state='stag';b.stagger=1.8;b.st=0;return false}
   const t=S.heroes.find(h=>h.id===b.tid&&!h.down)||pick(targetable(S));if(t){b.tid=t.id;const sp=b.st<tele?1.2:2.6+.4*Math.max(0,L-4);b.bx+=Math.max(-sp*dt,Math.min(sp*dt,t.x-b.bx))}
   setZone(b.dz,b.bx,1.8);
@@ -591,13 +593,13 @@ const SIG={
   else{b.beam=null;b.eye=0;b.leanT=0;dropZones(S,'devour');return true}}},
  // Vharaxis: rocks fall at an angle onto red floor marks, half of them aimed at heroes; walls catch them
  meteors:{sig:'vharaxis',n:'Meteor Swarm',run(S,b,dt){const L=lvl(b),n=5+S.heroes.length+2*Math.max(0,L-4),gap=.32/b.spd;
-  if(b.st===0){b.k=0;fx(S,'w','METEOR SWARM','get off the red marks');fx(S,'s','roar');fx(S,'s','meteor');b.leanT=-.1}
+  if(b.st===0){b.k=0;tell(S,'METEOR SWARM','get off the red marks');fx(S,'s','roar');fx(S,'s','meteor');b.leanT=-.1}
   b.eye=.5;
   if(b.k<n&&b.st>=.5+b.k*gap){const t=b.k%2===0?pick(targetable(S)):null;meteor(S,Math.max(-ARENA,Math.min(ARENA,t?t.x+(Math.random()-.5)*1.5:(Math.random()*2-1)*ARENA)),22);b.k++}
   if(b.k>=n&&b.st>.5+n*gap+.3){b.eye=0;b.leanT=0;return true}}},
  // Void Colossus: both edges of the walkway burn inward until only the middle is safe, then open again
  collapse:{sig:'colossus',n:'Collapse',run(S,b,dt){const tele=1.2/b.spd,close=2.2/b.spd,hold=.7,open=.6,L=lvl(b),hw=L>=7?1.3:L>=6?1.7:2.2,E=ARENA+1;
-  if(b.st===0){b.zl=bossZone(S,'collapse',-E,.05,'#ff2d75');b.zr=bossZone(S,'collapse',E,.05,'#ff2d75');fx(S,'w','COLLAPSE','both edges close in - get to the middle');fx(S,'s','roar');b.leanT=.06}
+  if(b.st===0){b.zl=bossZone(S,'collapse',-E,.05,'#ff2d75');b.zr=bossZone(S,'collapse',E,.05,'#ff2d75');tell(S,'COLLAPSE','both edges close in - get to the middle');fx(S,'s','roar');b.leanT=.06}
   let e=E,live=false;
   if(b.st<tele){b.eye=b.st/tele;b.tele=(Math.floor(b.st*4)%2?1:-1)*ARENA}
   else if(b.st<tele+close){b.tele=null;b.eye=1;e=E-(b.st-tele)/close*(E-hw);live=true}
@@ -609,7 +611,7 @@ const SIG={
   if(live){if(every(b,dt,.5))fx(S,'s','laser');S.heroes.forEach(h=>{if(Math.abs(h.x)>e&&h.y<1.6)hitHero(S,h,14,-Math.sign(h.x))})}}},
  // Void Colossus: a hole at the centre pulls everyone in and pushes shock rings out; at 6+ meteors land on every hero too
  horizon:{sig:'colossus',n:'Event Horizon',run(S,b,dt){const dur=4.6,L=lvl(b),gap=Math.max(.75,1.15-.15*(L-5))/b.spd*1.2;
-  if(b.st===0){b.k=0;fx(S,'w','EVENT HORIZON','stay off the core and jump the rings');fx(S,'s','blackhole');b.leanT=.12}
+  if(b.st===0){b.k=0;tell(S,'EVENT HORIZON','stay off the core and jump the rings');fx(S,'s','blackhole');b.leanT=.12}
   b.hole=Math.min(1,b.st*2)*Math.max(0,1-Math.max(0,b.st/dur-.9)*10);
   if(b.st>.5&&b.st<dur){S.heroes.forEach(h=>{if(h.down||h.sup)return;const dx=-h.x;h.vx+=Math.sign(dx)*10*dt;h.pull=Math.sign(dx)*3.4;if(Math.abs(h.x)<1.4&&h.y<3.4)hitHero(S,h,14,-Math.sign(dx)||1)});
    if(b.st>=.9+b.k*gap){b.k++;ring(S,0,8,'#ff2d75');fx(S,'r',0,'#ff2d75',5,.4);fx(S,'s','shockwave')}
@@ -625,13 +627,13 @@ Object.assign(ATTACKS,SIG);
 ATTACKS.grab={w:2,n:'Grab',run(S,b,dt){const tele=1.25/b.spd,hold=2.6/b.spd,L=lvl(b),body=(ph,u)=>{b.body=['grab',b.hs,ph,r2(Math.min(1,u)),r2(b.gx),r2(b.gh)]};
  if(b.st===0){const t=(b.opt&&b.opt.tid&&S.heroes.find(h=>h.id===b.opt.tid&&!h.down))||pick(targetable(S));b.gid=t?t.id:0;b.gx=t?t.x:0;b.hs=sideOf(b.gx);b.gp=0;b.gt=0;b.gh=7;b.gdmg=0;
   b.gneed=Math.round((90+45*S.heroes.length)*(1+.1*Math.max(0,L-3)));b.gz=bossZone(S,'grab',b.gx,2.2,b.col);
-  fx(S,'w','GRAB',"get out of the hand's shadow - hit the hand to free a friend");fx(S,'s','charge');b.leanT=-.14}
+  tell(S,'GRAB',"get out of the hand's shadow - hit the hand to free a friend");fx(S,'s','charge');b.leanT=-.14}
  if(b.gp===0){const t=S.heroes.find(h=>h.id===b.gid&&!h.down);if(t&&b.st<tele-.3)b.gx=Math.max(-ARENA,Math.min(ARENA,b.gx+Math.max(-1.6*dt,Math.min(1.6*dt,t.x-b.gx))));
   setZone(b.gz,b.gx,2.2);b.eye=b.st/tele;b.gh=7-5.4*Math.min(1,b.st/tele);body(0,b.st/tele);
   if(b.st>=tele){dropZones(S,'grab');b.gt=0;b.leanT=.15;b.eye=0;fx(S,'s','slam');fx(S,'k',.6,.04);fx(S,'b',b.gx,.4,0,b.col,24,8,.5,'boss.hit');
    const t=S.heroes.filter(h=>!h.down&&!h.held&&Math.abs(h.x-b.gx)<1.1&&h.y<2).sort((p,q)=>Math.abs(p.x-b.gx)-Math.abs(q.x-b.gx))[0];
    if(t&&(t.sup||t.inv>0||t.bf.stealth>0||t.bf.blink>0||t.bf.shield>0||t.bf.inv>0)){b.gp=3;fx(S,'tx','SLIPPED FREE',t.x,t.y+3,0,'#e2e8f0',18)}
-   else if(t){b.gp=1;b.gid=t.id;t.held=1;t.act=null;t.vx=0;t.vy=0;t.pull=0;fx(S,'w','CAUGHT: '+t.name,'hit the hand to free them - '+b.gneed+' damage');fx(S,'s','hurt')}
+   else if(t){b.gp=1;b.gid=t.id;t.held=1;t.act=null;t.vx=0;t.vy=0;t.pull=0;tell(S,'CAUGHT: '+t.name,'hit the hand to free them - '+b.gneed+' damage');fx(S,'s','hurt')}
    else{b.gp=3;fx(S,'tx','MISSED',b.gx,2.6,0,'#e2e8f0',16)}}
   return false}
  b.gt+=dt;
