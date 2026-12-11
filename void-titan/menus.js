@@ -206,10 +206,15 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     }
     // the in-fight Menu button: only while a fight is on screen
     $('#pause').hidden = !(inFight() || isOpen());
+    // aaa-rotate-pauses: a local fight on a portrait phone holds still behind TURN SIDEWAYS (no menu drawn under the card) and runs again when the phone turns back
+    if (rotMq.matches) { if (!rotPaused && app.role === 'local' && inFight() && !isOpen()) { releaseKeys(); app.paused = true; rotPaused = true; } }
+    else if (rotPaused) { rotPaused = false; if (!isOpen()) app.paused = false; }
+    $('#rotNote').hidden = app.role === 'local';
   }
+  const rotMq = matchMedia('(orientation:portrait) and (pointer:coarse)'); let rotPaused = false;
   // everything a fight leaves behind on the way to the title
   function reset() {
-    closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;
+    rotPaused = false; closePause(); app.menuOpen = false; app.paused = false; if (app.pitReset) app.pitReset(); app.pickFrom = null; app.endKind = null;
     slots.forEach((s, i) => { for (const k in s.held) press(i, k, false); for (const k in s.pc) s.pc[k] = 0; });
     app.fxLocal.length = 0; app.acc = 0; app.lastSent = null; app.sendT = 0; app.hudBoss = null; app.screen = undefined;
   }
