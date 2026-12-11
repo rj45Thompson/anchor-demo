@@ -6,7 +6,10 @@ import {COIN, stepCoin, surfaceOf} from './coins.js';
 
 const FLY = .24, GOLD = [1, .78, .2], MAXLIVE = COIN.cap + 60;   // a coin in flight to its hero stays in the mesh for FLY s
 
-export function createCoins(THREE, scene, camera, {sfx, plats}) {
+// UC-SBF24 2a: on a phone (coarse pointer) at most PHONE_LIVE coins are DRAWN at once so the finale's fountain holds the frame rate. The sim still drops, picks up and banks every coin
+// (it is authoritative); a coin not drawn is just not seen, and its value arrives in the pickup's +N and the counter, which therefore jump by more.
+export const PHONE_LIVE = 110;
+export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) {
  // a coin: a disc with a raised rim and a sunken face, faces towards the camera when its spin is 0
  const R = COIN.R, prof = [[0, .035], [R * .76, .035], [R * .8, .062], [R, .062], [R, -.062], [R * .8, -.062], [R * .76, -.035], [0, -.035]].map(p => new THREE.Vector2(p[0], p[1]));
  const geo = new THREE.LatheGeometry(prof, 22); geo.rotateX(Math.PI / 2);
@@ -37,7 +40,7 @@ export function createCoins(THREE, scene, camera, {sfx, plats}) {
   if (k === 'cs') {   // spawn: [ownerId, flat id,x,y,vx,vy,v ...]
    const f = ev[2];
    for (let i = 0; i < f.length; i += 6) {
-    if (live.size >= MAXLIVE - 1) break;
+    if (live.size >= (coarse ? PHONE_LIVE : MAXLIVE) - 1) break;   // UC-SBF24 2a
     const id = f[i]; live.set(id, {id, o: ev[1], x: f[i + 1], y: f[i + 2], vx: f[i + 3], vy: f[i + 4], v: f[i + 5], acc: 0, age: 0, rest: false, z: ((id * 7919) % 11 - 5) * .05, ph: (id * 2.399) % 6.283, sp: 6 + (id % 5) * 1.4, fly: -1, ding: false})}
    stats.spawned += f.length / 6}
   else if (k === 'cp') {   // pickup: [heroId, coin ids, value]

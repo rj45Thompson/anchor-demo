@@ -1,6 +1,9 @@
 // UC-SBF23: the GORE meter's scaling curves, the stored record, the sound gains and the windshield wiper's sweep (no browser; the GPU twin is measured by polish/tools/shot_gore_meter.py).
 import {DEFAULT_GORE,LENS_FROM,lensLevel,lerp3,goreFromRecord,goreSfxGain,GORE_SFX,wipeAngle,inWipe,clearWiped,WIPE_S,isFull,clamp01} from './goremeter.js';
 import {BANK} from './sfx.js';
+import {getGore,getGoreSaved,setGore,setFinale,isFinale,finaleRule,FINALE_GORE} from './goremeter.js';
+import {save} from './save.js';
+import {newState,addHero,step,pickBoss,snapshot,ROSTER} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL gore:',m)}};
 const near=(a,b,e=1e-9)=>Math.abs(a-b)<=e;
 
@@ -26,6 +29,27 @@ for(const k of GORE_SFX)ok(BANK[k],'GORE_SFX names a real sound: '+k);
 let untouched=true,silent=true,half=true,others=true;
 for(const k in BANK){if(goreSfxGain(k,1)!==1)untouched=false;const g=GORE_SFX.has(k);if(g&&goreSfxGain(k,0)!==0)silent=false;if(g&&!near(goreSfxGain(k,.5),.5))half=false;if(!g&&(goreSfxGain(k,0)!==1||goreSfxGain(k,.4)!==1))others=false}
 ok(untouched,'at max no sound changes');ok(silent,'at 0 every gore sound is silent');ok(half,'at half a gore sound is half');ok(others,'a non-gore sound ignores the meter');
+
+// UC-SBF24 1: the finale boost. On at the boss's dying, off after; the saved level is never written; level 0 stays 0 (blood off is respected)
+{const saved0=JSON.stringify(save.data.settings);
+ for(const L of [.2,DEFAULT_GORE,.9]){setGore(L);const rec=JSON.stringify(save.data.settings);
+  ok(near(getGore(),L)&&!isFinale(),'before the finale the level is the Options level '+L);
+  setFinale(true);ok(getGore()===FINALE_GORE&&FINALE_GORE===1,'in the finale gore is FULL at Options '+L);ok(near(getGoreSaved(),L)&&JSON.stringify(save.data.settings)===rec,'the saved level is untouched by the finale');
+  setFinale(false);ok(near(getGore(),L),'after the finale the level returns to the Options level '+L)}
+ setGore(0);setFinale(true);ok(getGore()===0,'Options 0: the finale boost leaves blood off');setFinale(false);ok(getGore()===0,'Options 0 stays 0 afterwards');
+ // a level changed during the finale is kept for after it
+ setGore(.5);setFinale(true);setGore(.3);ok(getGore()===1&&near(getGoreSaved(),.3),'a change in the finale is kept');setFinale(false);ok(near(getGore(),.3),'and applies after it');
+ // the finale also lifts the gore sounds and the lens: they read getGore()
+ setGore(.5);setFinale(true);ok(goreSfxGain('saw_gore',getGore())===1&&lensLevel(getGore())===1,'in the finale the gore sounds and the lens are at full');setFinale(false);ok(goreSfxGain('saw_gore',getGore())===.5,'after it they are back');
+ setGore(DEFAULT_GORE);void saved0}
+// the rule rides the sim's snapshot: dying + play = on; before the kill, after it (results) and team versus = off
+{const S=newState({pace:1});addHero(S,{ch:0});pickBoss(S,'champion');const b=S.boss;Object.assign(b,{state:'idle',st:0,next:999,supT:999});
+ const hs=S.heroes;hs[0].inv=999;hs[0].hp=hs[0].maxHp=99999;
+ ok(!finaleRule(snapshot(S)),'a live boss: no finale');
+ b.hp=0;b.state='dying';b.st=0;ok(finaleRule(snapshot(S)),'dying: the finale is on');
+ let t=0;const I={};I[hs[0].id]={pc:{...hs[0].pc}};let on=0;while(S.phase==='play'&&t++<60*10){step(S,1/60,I);if(finaleRule(snapshot(S)))on++}
+ console.log('  dying sequence: '+(on/60).toFixed(2)+' s sim');ok(S.phase==='end'&&S.win===true&&!finaleRule(snapshot(S)),'at the results the finale is off');ok(on>60*3&&on<60*8,'it lasted the dying sequence ('+(on/60).toFixed(1)+' s of sim time)');
+ ok(!finaleRule({ph:'play',vs:{},b:{state:'dying'}})&&!finaleRule(null)&&!finaleRule({ph:'select',b:{state:'dying'}}),'no finale in versus, with no state, or on the select screen')}
 
 // the wiper: left to right in WIPE_S, eased
 ok(near(wipeAngle(0),Math.PI)&&near(wipeAngle(WIPE_S),0)&&near(wipeAngle(WIPE_S*9),0),'the blade starts pointing left and ends pointing right');

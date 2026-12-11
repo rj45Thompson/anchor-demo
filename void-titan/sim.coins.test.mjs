@@ -1,6 +1,7 @@
 // COINS (RJ 12-10): gold made visible. Each check plants a fight, steps the real sim and reads the coins the sim itself drops, picks up and banks.
 // Runs on its own (node sim.coins.test.mjs) and as the tail of sim.test.mjs.
-import {ROSTER,newState,addHero,step,pickBoss,MOB,RATE} from './sim.js';
+import {ROSTER,newState,addHero,step,pickBoss,MOB,RATE,FINALE_GOLD_PER_HERO,FINALE_WAVES,FINALE_WAVE_GAP,FINALE_COINS_PER_HERO} from './sim.js';
+import {startVersus} from './versus.js';
 import {COIN} from './coins.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL coins:',m)}};
 const DT=1/60;
@@ -66,5 +67,23 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e;
 
 // 8. the same fight drops the same coins (the state's own seeded generator, not Math.random)
 {const run=()=>{seed=777;const {S,h}=quiet();for(let i=0;i<4;i++){swing(S,h,'hv');swing(S,h,'a')}return JSON.stringify([evs.filter(e=>e[0]==='cs'),S.coins])};const a=run(),b=run();ok(a===b&&a.length>50,'two identical fights drop identical coins ('+a.length+' bytes)')}
+// 9. UC-SBF24 2: the boss-death finale. The kill pours FINALE_WAVES more bursts after the shower: dozens of coins, worth exactly FINALE_GOLD_PER_HERO per hero, in the order of a fountain
+{const {S,h}=quiet();S.boss.hp=1;evs.length=0;let k=0;while(S.boss.state!=='dying'&&k++<400)tap(S,h,'a');ok(S.boss.state==='dying','the boss is dying');
+ idle(S,Math.ceil(FINALE_WAVE_GAP*FINALE_WAVES*60)+30);
+ const mine=evs.filter(e=>e[0]==='cs'&&e[1]===h.id),waves=mine.slice(-FINALE_WAVES),val=e=>{let v=0;for(let i=5;i<e[2].length;i+=6)v+=e[2][i];return v};
+ ok(mine.length>=FINALE_WAVES+1,'the finale comes on top of the kill shower ('+mine.length+' bursts)');
+ ok(waves.reduce((a,e)=>a+val(e),0)===FINALE_GOLD_PER_HERO,'the finale coins carry exactly FINALE_GOLD_PER_HERO gold: '+waves.reduce((a,e)=>a+val(e),0)+' vs '+FINALE_GOLD_PER_HERO);
+ const nc=waves.reduce((a,e)=>a+e[2].length/6,0);ok(nc===FINALE_COINS_PER_HERO&&nc>=36,'the finale is '+nc+' coins for one hero (dozens, more than the 20 of a phase fountain wave)');
+ ok(FINALE_GOLD_PER_HERO===3*RATE.phaseGold,'the finale is 3 x a phase break');
+ console.log('  finale: '+waves.length+' waves, '+nc+' coins, '+FINALE_GOLD_PER_HERO+' gold per hero')}
+// 9b. the finale's coins are picked up like any: a hero that walks the deck collects them and the counter climbs; the rest is banked with the fight
+{const {S,h}=quiet();S.boss.hp=1;let k=0;while(S.boss.state!=='dying'&&k++<400)tap(S,h,'a');const cn0=h.cn;idle(S,200);
+ for(const c of [...S.coins]){h.x=c.x;h.y=Math.max(0,c.y-COIN.R);h.vy=0;idle(S,2)}
+ ok(h.cn>cn0,'the pickup counter climbs in the finale: +'+(h.cn-cn0));
+ const g0=h.gold;idle(S,600);ok(S.phase==='end'&&S.win===true,'the finale ends in the results (win)');ok(S.coins.length===0,'nothing is left on the deck once the fight ends')}
+// 9c. team versus has no boss and no finale: a versus fight (heroes hitting each other) drops no coin burst of the finale's size, and the boss never enters 'dying'
+{const S=newState();startVersus(S,{players:[{ch:0,team:0},{ch:2,team:1}],stocks:3,timeLimit:30});evs.length=0;for(let i=0;i<60*8;i++)tick(S);
+ const n=evs.filter(e=>e[0]==='cs').reduce((a,e)=>a+e[2].length/6,0);
+ ok(!!S.vs&&S.boss.state!=='dying','versus: no dying boss');ok(n<FINALE_COINS_PER_HERO,'versus: no finale fountain ('+n+' coins in 8 s)')}
 Math.random=realRandom;
 if(!fails)console.log('PASS coins: hits spill, minions burst, phases fountain, the kill showers, one pickup per coin, banking, cap, determinism');

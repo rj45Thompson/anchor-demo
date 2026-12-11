@@ -22,6 +22,7 @@ import {createFx} from './fx.js';
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
+import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
@@ -287,7 +288,7 @@ export function createView(canvas){
  function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
- const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
+ const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS,coarse});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
  const AC=()=>sfx.ctx();
  const rumble=createRumble({reduce:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
  const snd=createSoundtrack({sfx,music,rumble,VOICE,ROSTER,voiceKey,BANK,pausedEl:()=>!!document.querySelector('#pausemenu:not([hidden]),#settings:not([hidden])')});
@@ -932,7 +933,18 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
+ // UC-SBF24 1: while the boss dies (snapshot b.state 'dying', never in team versus) gore runs at FULL: the boost goes on for the whole sequence and off when the fight leaves 'play'
+ // (results). It rides the snapshot, so every client of a room does it. The screen blood gets a burst every FIN_GAP s over the first 3.6 s and the wet sounds play on the edge; at Options 0 the boost is
+ // inert (goremeter.getGore keeps 0), so there is nothing to splat and no sound.
+ const FIN_GAP=.34;let finT=-1,finSnd=0;
+ function finaleStep(S,dt,myIds){const on=finaleRule(S);setFinale(on);
+  if(!on){finT=-1;return}
+  if(finT<0){finT=0;finSnd=0;for(const t of FIN_SOUNDS)t[2]=0}finT+=dt;
+  if(finT<3.6&&myIds.length){while(finT>=finSnd*FIN_GAP){finSnd++;const H=headW();lensAt(H.x+(Math.random()-.5)*8,H.y-4-Math.random()*8,H.z+6,1.4,.55,4,{grace:false})}}
+  for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
+ const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
  function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+  finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();

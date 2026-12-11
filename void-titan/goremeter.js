@@ -49,7 +49,17 @@ let level = goreFromRecord(save.data.settings);
 // UC-SBF23b (RJ 12-10, "it's hard to see"): a save from before the clear-view default (no goreV) and above it moves down to DEFAULT_GORE once;
 // a player who had chosen less keeps it. Every later change stamps goreV, so this runs once per save.
 if (!(save.data.settings.goreV >= GORE_V)) { if (level > DEFAULT_GORE) level = DEFAULT_GORE; save.data.settings.gore = level; save.data.settings.goreV = GORE_V; delete save.data.settings.blood; try { save.save('settings'); } catch (e) { console.error('goremeter: could not store the clear-view default', e); } }
-export const getGore = () => level;
+// UC-SBF24 1 (RJ 12-11, "when the boss dies you can go full gore"): the FINALE boost. While the boss is dying every reader of getGore() (sprays, wounds, lens, gore sounds)
+// sees FINALE_GORE, whatever the Options level; the saved level (getGoreSaved, save.data.settings.gore) is never touched, and 0 stays 0 (UC-SBF24 1a: blood off is respected).
+// view.js switches it from the snapshot (b.state === 'dying'), so every client of an online room does the same.
+export const FINALE_GORE = 1;
+let finale = false;
+export const setFinale = (on) => { finale = !!on; };
+export const isFinale = () => finale;
+// the rule, on a snapshot (net.js / sim.snapshot): the finale runs while the boss is dying inside a fight that is still on, never in team versus
+export const finaleRule = (snap) => !!(snap && snap.ph === 'play' && !snap.vs && snap.b && snap.b.state === 'dying');
+export const getGoreSaved = () => level;
+export const getGore = () => finale && level > 0 ? FINALE_GORE : level;
 // the one place the level changes: persist it through the save with the other settings and tell everyone (menus.js keeps its copy, the slider and the options row redraw)
 export function setGore(L) {
   L = clamp01(+L); if (!Number.isFinite(L)) throw new Error('goremeter: not a number');

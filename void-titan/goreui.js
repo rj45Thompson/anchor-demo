@@ -4,7 +4,7 @@
 //   #stGore     the gore level's ONE control, a slider on the SETTINGS (Options) screen; it redraws from the 'sbf-settings' event. Default DEFAULT_GORE.
 //   #wiper      the blade: an arm pivoting under the bottom edge, drawn while a sweep runs; each frame it tells the lens (screenblood.js wipe) which
 //               sector it just passed.
-import {getGore, setGore, isFull, wipeAngle, wipeReach, WIPE_S, WIPE_COOLDOWN, WIPE_PIVOT} from './goremeter.js';
+import {getGore, getGoreSaved, setGore, isFull, wipeAngle, wipeReach, WIPE_S, WIPE_COOLDOWN, WIPE_PIVOT} from './goremeter.js';
 import {sfx} from './sfx.js';
 
 export function createGoreUI({getLens, active = () => true}) {
@@ -18,7 +18,7 @@ export function createGoreUI({getLens, active = () => true}) {
   const btn = $('#goreWipe'), st = $('#stGore'), stVal = $('#stGoreVal');
 
   function draw() {
-    const L = getGore(), pct = Math.round(L * 100);
+    const L = getGoreSaved(), pct = Math.round(L * 100);
     root.classList.toggle('full', isFull(L)); btn.hidden = !isFull(L);
     if (st && +st.value !== pct) st.value = pct;
     if (stVal) stVal.textContent = pct + '%';
