@@ -191,11 +191,12 @@ def walk_solo(br, url, errors):
     w.click("#pmSet"); w.expect("settings open", {}, cards=["settings"]); w.shot("settings")
     # UC-SBF23: Blood Off / Normal / Extra became the GORE slider (0..100); the settings row and the HUD slider are one level
     pg.fill("#stGore", "0"); w.click("#stSound [data-v=false]")
-    st = pg.evaluate("JSON.stringify(__sbf.app.settings)+'|'+__sbf.view.audio.muted+'|'+document.querySelector('#goreTrack').getAttribute('aria-valuenow')+'|'+JSON.parse(localStorage.getItem('brp-save')).settings.gore")
+    st = pg.evaluate("JSON.stringify(__sbf.app.settings)+'|'+__sbf.view.audio.muted+'|'+__sbfGoreUI.level()*100+'|'+JSON.parse(localStorage.getItem('brp-save')).settings.gore")
     if '"gore":0' not in st or not st.endswith("|0|0") or "|true|" not in st: raise Fail("[solo] settings did not apply: " + st)
     pg.fill("#stGore", "100"); w.click("#stSound [data-v=true]")
-    st = pg.evaluate("document.querySelector('#goreTrack').getAttribute('aria-valuenow')+'|'+__sbf.app.settings.gore")
-    if st != "100|1": raise Fail("[solo] the options slider and the HUD gore meter are not one level: " + st)
+    # UC-SBF23b: the HUD slider is gone (Options is the one control); the fight screen shows no slider, only the wiper at full
+    st = pg.evaluate("__sbfGoreUI.level()*100+'|'+__sbf.app.settings.gore+'|'+!!document.querySelector('#goreTrack')+'|'+!document.querySelector('#goreWipe').hidden")
+    if st != "100|1|false|true": raise Fail("[solo] the options slider did not set the one gore level (or a HUD slider is back): " + st)
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
     w.click("#pmMoves"); w.expect("move list opens", {}, cards=["movelist"]); w.shot("movelist")
     pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to the pause menu", {}, cards=["pausemenu"])

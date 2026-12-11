@@ -24,7 +24,7 @@ OVERLAP_JS = """()=>{const q=s=>[...document.querySelectorAll(s)].filter(e=>e.of
   const mine=[...q('#goreTrack'),...q('#goreLab'),...q('#goreWipe')],others=[...q('#bossbar'),...q('#party'),...q('#pause'),...q('#team'),...q('#warn'),...q('.ctl .btn'),...q('.ctl .sp'),...q('.ctl .stick'),...q('#effects'),...q('#room')];
   const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom,out=[];
   for(const m of mine){const r=m.r;if(r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight)out.push(m.s+' offscreen');for(const o of others)if(hit(r,o.r))out.push(m.s+' overlaps '+o.s+' '+Math.round(o.r.left)+','+Math.round(o.r.top))}
-  const t=document.querySelector('#goreTrack').getBoundingClientRect();return {track:[Math.round(t.left),Math.round(t.top),Math.round(t.width),Math.round(t.height)],findings:out}}"""
+  return {track:!!document.querySelector('#goreTrack'),findings:out}}"""
 VIEWS = {"desk": dict(viewport={"width": 1280, "height": 640}),
          "touch": dict(viewport={"width": 800, "height": 400}, has_touch=True, is_mobile=True),
          "portrait": dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)}
@@ -80,8 +80,9 @@ def main():
                 def keep(): pg.evaluate("()=>{for(const h of __sbf.app.S.heroes){h.hp=h.maxHp}}")
                 def track(): return pg.evaluate("()=>{const r=document.querySelector('#goreTrack').getBoundingClientRect();return [r.left,r.top,r.width,r.height]}")
                 def set_level(L):
-                    x, y, w, h = track(); pg.mouse.click(x + w / 2, y + min(h - 2, max(2, (1 - L) * h)))
-                    return pg.evaluate("()=>[JSON.parse(localStorage.getItem('sbf_settings')).gore,document.querySelector('#goreTrack').getAttribute('aria-valuenow'),!document.querySelector('#goreWipe').hidden]")
+                    # UC-SBF23b: the level's one control is the Options slider (#stGore); the fight HUD has no slider any more
+                    pg.evaluate("(L)=>{const st=document.querySelector('#stGore');st.value=Math.round(L*100);st.dispatchEvent(new Event('input'))}", L)
+                    return pg.evaluate("()=>[JSON.parse(localStorage.getItem('brp-save')).settings.gore,String(Math.round(__sbfGoreUI.level()*100)),!document.querySelector('#goreWipe').hidden]")
                 def burst():
                     pg.evaluate("""()=>{__sbf.view.lens.clear();const v=__sbf.view,A=__sbf.app,h=A.S.heroes[0];
                         v.play(['tx','80',1.5,13,-.5,'#ffe066',24]);v.play(['tx','60',-2,9,-.5,'#ffe066',24]);v.play(['tx','45',0,11,-.5,'#ffe066',24]);

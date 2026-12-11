@@ -9,9 +9,9 @@
 //               screen from the left to the right in WIPE_S seconds and clears the lens blood (screenblood.js wipe) under the blade as it passes.
 //
 // The maths is here, with no DOM and no three, so the node tests (gore.test.mjs) and the browser run the same functions.
-import {clamp01, goreFromRecord} from './gorelevel.js';
+import {clamp01, goreFromRecord, DEFAULT_GORE, LENS_FROM, lensLevel, GORE_V} from './gorelevel.js';
 import {save} from './save.js';   // the level is save.data.settings.gore (save.js owns storage)
-export {clamp01, goreFromRecord};
+export {clamp01, goreFromRecord, DEFAULT_GORE, LENS_FROM, lensLevel, GORE_V};
 export const WIPE_S = .42, WIPE_COOLDOWN = .25, WIPE_PIVOT = [.5, -.2];   // pivot in screen units (u 0..1 across, v 0..1 up; below the bottom edge)
 
 // a three-point curve through the three old settings: Off at 0, Normal at .5, Extra at 1 (so 1 is exactly what Extra was)
@@ -46,12 +46,15 @@ export const wipeReach = (asp) => Math.hypot(.5 * asp, 1 - WIPE_PIVOT[1]) + .05;
 
 // ---- the level: one field of the save's settings record (save.js); every import of this file in node still works ----
 let level = goreFromRecord(save.data.settings);
+// UC-SBF23b (RJ 12-10, "it's hard to see"): a save from before the clear-view default (no goreV) and above it moves down to DEFAULT_GORE once;
+// a player who had chosen less keeps it. Every later change stamps goreV, so this runs once per save.
+if (!(save.data.settings.goreV >= GORE_V)) { if (level > DEFAULT_GORE) level = DEFAULT_GORE; save.data.settings.gore = level; save.data.settings.goreV = GORE_V; delete save.data.settings.blood; try { save.save('settings'); } catch (e) { console.error('goremeter: could not store the clear-view default', e); } }
 export const getGore = () => level;
 // the one place the level changes: persist it through the save with the other settings and tell everyone (menus.js keeps its copy, the slider and the options row redraw)
 export function setGore(L) {
   L = clamp01(+L); if (!Number.isFinite(L)) throw new Error('goremeter: not a number');
   level = L;
-  save.data.settings.gore = +L.toFixed(3); delete save.data.settings.blood;
+  save.data.settings.gore = +L.toFixed(3); save.data.settings.goreV = GORE_V; delete save.data.settings.blood;
   save.save('settings');   // a failure is reported by save.js ('error' event); the level still applies in memory
   if (typeof dispatchEvent === 'function') dispatchEvent(new CustomEvent('sbf-settings', {detail: {...save.data.settings}}));
 }

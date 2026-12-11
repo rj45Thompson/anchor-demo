@@ -22,12 +22,14 @@
 //                   splats over CAP of the screen; Normal halves amounts, caps lower and dries faster; Off draws nothing and clears.
 import * as THREE from 'three';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {lerp3, inWipe, WIPE_PIVOT} from './goremeter.js';
+import {lerp3, inWipe, WIPE_PIVOT, lensLevel} from './goremeter.js';
 
 const SET = {
   extra: {amt: 1, tau: 3.4, wet: 1.6, cap: .42, drips: 1},
   normal: {amt: .5, tau: 2, wet: 1, cap: .22, drips: .5},
 };
+// UC-SBF23b (RJ 12-10: "make it appear then quickly go transparent", "increase fade out speed 70 percent"): every lens fade runs FADE_SPEED times faster
+export const FADE_SPEED = 1.7, ANIM_SPEED = 1.7;
 const FRESH = {extra: .17, normal: .14};                  // seconds for a splat's fresh part to fall to a third: the middle is clear after about 2.4 of these
 const HERO_GRACE = .35, HERO_TAU = .45, HERO_R = .085;   // the hero window: radius in screen heights around your hero's chest
 const MAXI = 192;                                         // stamps per frame (splats + drip heads and their sub-steps)
@@ -144,7 +146,7 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
   let mute = false;   // the frame-cost tool switches the lens off alone to price it (phone_fps.py); the game never sets it
   // the gore level (0..1) -> the lens numbers: a curve through the old Off (nothing), Normal and Extra rows, so 1 is exactly what Extra was
   const S = () => {
-    const L = getMode(); if (mute || !(L > 0)) return null;
+    const L = lensLevel(getMode()); if (mute || !(L > 0)) return null;   // UC-SBF23b: no screen blood up to LENS_FROM, the old Extra at 1
     const e = SET.extra, n = SET.normal; return {amt: lerp3(L, 0, n.amt, e.amt), tau: lerp3(L, n.tau, n.tau, e.tau), wet: lerp3(L, n.wet, n.wet, e.wet), cap: lerp3(L, 0, n.cap, e.cap), drips: lerp3(L, 0, n.drips, e.drips)};
   };
 
@@ -196,20 +198,21 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
     const h2 = Math.round(W / aspect); if (h2 !== H) { H = h2; rt.setSize(W, H); pass.uniforms.uTexel.value.set(1 / W, 1 / H); }
     heroT += dt; heroUV = hero;
     // drips: stick-slip down the glass, mass into the trail, a sideways wobble, a bead at the end
+    const ddt = dt * ANIM_SPEED;   // UC-SBF23b (RJ 12-10 "and animation speed"): drips run 70 % faster too
     for (let i = drips.length - 1; i >= 0; i--) {
       const d = drips[i];
-      if (d.stop > 0) { d.stop -= dt; d.v = 0; continue; }
-      d.v = Math.min(.09 + d.m * .16, d.v + dt * (.05 + d.m * .25));
-      const dy = d.v * dt, steps = Math.max(1, Math.ceil(dy / (d.w * .5)));
+      if (d.stop > 0) { d.stop -= ddt; d.v = 0; continue; }
+      d.v = Math.min(.09 + d.m * .16, d.v + ddt * (.05 + d.m * .25));
+      const dy = d.v * ddt, steps = Math.max(1, Math.ceil(dy / (d.w * .5)));
       const thin = inHero(d.x, d.y) ? .35 : 1;   // a drip crossing your hero's window runs thin
       for (let k = 1; k <= steps; k++) stamp(d.x + Math.sin(d.ph + (d.y - dy * k / steps) * 40) * .0015, d.y - dy * k / steps, d.w * (.7 + d.m * .5), 0, 3, s.amt * .5 * Math.min(1, d.m + .2) * thin, 1.6);
       d.y -= dy; d.m -= dy * .9;
-      if (R() < dt * (d.m < .4 ? 2.5 : .8)) d.stop = .08 + R() * .5;      // stick-slip: a thin drip catches more often
+      if (R() < ddt * (d.m < .4 ? 2.5 : .8)) d.stop = .08 + R() * .5;      // stick-slip: a thin drip catches more often
       if (d.m <= .05 || d.y < -.05) { stamp(d.x, d.y, d.w * 1.4, 0, 3, s.amt * .6, 1.1); drips.splice(i, 1); }
     }
     // dry: thickness on tau, wetness faster; your hero's window after its grace much faster
-    const fR = Math.exp(-dt / s.tau), fG = Math.exp(-dt / s.wet), fH = heroT > HERO_GRACE ? Math.exp(-dt / HERO_TAU) : fR;
-    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFB.value = Math.exp(-dt / lerp3(getMode(), FRESH.normal, FRESH.normal, FRESH.extra)); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
+    const fR = Math.exp(-dt * FADE_SPEED / s.tau), fG = Math.exp(-dt * FADE_SPEED / s.wet), fH = heroT > HERO_GRACE ? Math.exp(-dt * FADE_SPEED / HERO_TAU) : fR;
+    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFB.value = Math.exp(-dt * FADE_SPEED / lerp3(getMode(), FRESH.normal, FRESH.normal, FRESH.extra)); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
     if (hero) fadeMat.uniforms.uHero.value.set(hero[0], hero[1], HERO_R * 2); else fadeMat.uniforms.uHero.value.set(-9, -9, 0);
     cov *= fR;
     stampMat.uniforms.uAsp.value = aspect;

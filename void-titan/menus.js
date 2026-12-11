@@ -16,11 +16,11 @@ import {moveListHtml} from './learn.js';
 import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
 import {music, STAGES} from './music.js';
 import {createSoundTest} from './soundtest.js';
-import {goreFromRecord} from './gorelevel.js';
+import {goreFromRecord, DEFAULT_GORE} from './gorelevel.js';
 import {save} from './save.js';   // settings are one field of the save (save.js owns storage)
 
 const $ = (s) => document.querySelector(s);
-const DEF = {gore: 1, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
+const DEF = {gore: DEFAULT_GORE, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
 
 export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
   /* ---------------- settings (gore, sound) ---------------- */

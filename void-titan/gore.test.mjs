@@ -1,5 +1,5 @@
 // UC-SBF23: the GORE meter's scaling curves, the stored record, the sound gains and the windshield wiper's sweep (no browser; the GPU twin is measured by polish/tools/shot_gore_meter.py).
-import {lerp3,goreFromRecord,goreSfxGain,GORE_SFX,wipeAngle,inWipe,clearWiped,WIPE_S,isFull,clamp01} from './goremeter.js';
+import {DEFAULT_GORE,LENS_FROM,lensLevel,lerp3,goreFromRecord,goreSfxGain,GORE_SFX,wipeAngle,inWipe,clearWiped,WIPE_S,isFull,clamp01} from './goremeter.js';
 import {BANK} from './sfx.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL gore:',m)}};
 const near=(a,b,e=1e-9)=>Math.abs(a-b)<=e;
@@ -12,7 +12,10 @@ ok(lerp3(-3,0,.5,1)===0&&lerp3(9,0,.5,1)===1,'lerp3 clamps the level');
 // max = exactly what Extra was (RJ: nothing reduced at max); the half way point is Normal
 ok(lerp3(1,0,.07,.11)===.11&&lerp3(.5,0,.5,1)===.5&&lerp3(1,1,1,1.25)===1.25,'at max the amounts are the old Extra numbers');
 // the record: default max, a new {gore}, an old {blood}, a bad one refuses loudly
-ok(goreFromRecord({})===1&&goreFromRecord(null)===1&&goreFromRecord({sound:false})===1,'nothing stored = max');
+ok(goreFromRecord({})===DEFAULT_GORE&&goreFromRecord(null)===DEFAULT_GORE&&goreFromRecord({sound:false})===DEFAULT_GORE,'nothing stored = the clear-view default');
+// UC-SBF23b: the default keeps the screen clear (no lens blood), and the lens still reaches the old Extra at 1
+ok(DEFAULT_GORE<1&&lensLevel(DEFAULT_GORE)>0&&lensLevel(DEFAULT_GORE)<.5,'the default shows light screen blood, well under the old Extra');
+ok(lensLevel(1)===1&&lensLevel(0)===0&&lensLevel(.7)>0&&lensLevel(.7)<1,'the lens ramps from LENS_FROM to the old Extra at 1');
 ok(goreFromRecord({gore:.3})===.3&&goreFromRecord({gore:7})===1&&goreFromRecord({gore:-1})===0,'a stored level is read and clamped');
 ok(goreFromRecord({blood:'off'})===0&&goreFromRecord({blood:'normal'})===.5&&goreFromRecord({blood:'extra'})===1,'an old Blood setting maps to a level');
 ok(goreFromRecord({gore:.2,blood:'extra'})===.2,'{gore} beats an old {blood}');
