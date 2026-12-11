@@ -15,6 +15,8 @@ import {save,wallet,fastestStore} from './save.js';   // one versioned save for 
 import {createWallet} from './wallet.js';   // the pit's wallet adapter over save.js's wallet
 import {createHall} from './hallui.js';   // pit-hall: coin games and the trainer in the lobby hub
 import {createBets} from './betsui.js';   // pit-bets: place your bets before a fight, the crowd during it, the settlement after
+import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, match HUD, results (rules: versus.js)
+import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 
 const $=s=>document.querySelector(s);
@@ -90,14 +92,14 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
 // the card between two screens while something is awaited (a room, a match, the lobby): never the title or a half-built screen
 function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcard')}
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
+function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';show('#title');status(msg);history.replaceState(null,'',location.pathname);
  if(app.backToLobby&&lobbyCh!=null){app.backToLobby=false;enterLobby(lobbyCh,msg)}}   // a fight that came from the lobby goes back to the lobby
 
@@ -120,6 +122,7 @@ function startLocal(picks,cpus){app.S=newState();if(app.mod)applyMod(app.S,app.m
 const guestHandlers={
  onSnap(m){app.snap=m.s;for(const ev of m.fx||[])view.play(ev)},
  onBye(why){toMenu(why)},
+ onVsErr(m){vsui.say(m)},
  onWelcome(m){app.pendingId=m.id;app.myIds=[m.id];if(app.local[0])app.local[0].heroId=m.id;
   // the room's mod, whoever made the room: checked here too; one this page refuses is said, never played under its name
   if(m.mod){const v=validateMod(m.mod.mod);if(!v.ok)throw new Error('the room runs a mod this page refuses: '+v.errors.slice(0,3).join('; '));setMod({mod:v.mod,id:m.mod.id})}else setMod(null)}};
@@ -187,6 +190,25 @@ function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch
  buildControls();landScreen();menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
 const gore=createGoreUI({getLens:()=>view.lens,active:()=>!$('#hud').hidden&&!document.body.classList.contains('incard')&&!menus.open});globalThis.__sbfGoreUI=gore;
+/* ---------------- TEAM VERSUS (versus.js rules, versus.ui.js screens): a platform-fighter match, heroes against heroes ---------------- */
+const hostOf=s=>{const ids=s.h.filter(h=>!h.cpu).map(h=>h.id);return ids.length>0&&Math.min(...ids)===app.myIds[0]};   // the room's host = its first player still here (the server uses the same rule)
+function awardVs(s,R){const key='vs|'+s.vs.t+'|'+s.vs.w;if(app.xpKey===key)return app.xpLine;app.xpKey=key;const mine=R.filter(r=>app.myIds.includes(r.id)),p=loadProfile();if(!p||!mine.length)return app.xpLine='';
+ let xp=0,coins=0;for(const r of mine){const a=vsAward(r,s.vs.t);xp+=a.xp;coins+=a.coins}
+ const r=addXp(p,xp,{win:mine.some(x=>x.won)});save.data.profile=r.profile;save.save('results');const total=bankCoins(coins);showLevel();
+ if(r.gained.length)view.warn('LEVEL '+r.profile.level,titleFor(r.profile.level));
+ return app.xpLine=`+${xp} XP. ${coins} coin${coins>1?'s':''} earned (wallet total ${total}).${r.gained.length?' LEVEL UP: '+r.profile.level:''}`}
+function startVsLocal(cfg){app.role='local';app.mode='versus';app.training=false;app.xpKey=null;app.S=newState();app.local=[];app.myIds=[];setMod(null);
+ const hs=startVersus(app.S,{players:cfg.players.map(p=>({ch:p.ch,team:p.team,cpu:p.dev==null,owner:p.dev==null?'cpu':'local'+p.dev,name:p.name})),stocks:cfg.stocks,ff:cfg.ff,timeLimit:cfg.timeLimit,stage:cfg.stage});
+ hs.forEach((h,i)=>{const p=cfg.players[i];if(p.dev!=null){app.local.push({slot:p.dev,heroId:h.id,ch:p.ch});app.myIds.push(h.id)}});
+ buildControls();app.screen=undefined;app.vsPad=0;landScreen();goFull()}
+const vsui=createVersusUI({$,usable,coarse,awardFor:awardVs,
+ onStart(cfg,again){if(app.role==='guest'){app.link.vs(app.vsRoomCfg);return}startVsLocal(cfg)},
+ onBack(online){if(online){app.screen=undefined;landScreen()}else show('#title')},
+ onRoomStart(rc){app.vsRoomCfg=rc;app.link.vs(rc);setTimeout(()=>{if(app.role==='guest'&&!(app.snap&&app.snap.vs))view.warn('TEAM VERSUS','This game server does not run Team Versus yet')},3500)}});
+$('#bVersus').onclick=()=>{app.role='menu';app.mode='versus';vsui.openLocal();show('#vsset')};
+$('#bsVersus').onclick=()=>{if(app.snap){vsui.openRoom(app.snap,app.myIds);show('#vsset')}};
+$('#vrLeave').onclick=()=>toMenu('');
+$('#vrSetup').onclick=()=>{toMenu('');vsui.openLocal();show('#vsset')};
 /* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
 function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
 const modsUI=createModsUI({show,onBack:()=>show('#title'),
@@ -247,7 +269,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
-function buildBossGrid(s){const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
+function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
  const ever=save.data.profile.beaten.filter(id=>id!=='colossus').length;   // every boss this device has ever beaten (the save), next to this run's count
  s3.bosses.set({done,n,last:save.data.picks.boss,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+` Career: ${ever} of 5 ever beaten.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
   id=>{save.data.picks.boss=id;save.save('boss pick');view.loadBoss(id,true);app.beginFight(id,()=>{if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)})});
@@ -256,10 +278,11 @@ $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
 $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
-function syncScreens(s){if(!$('#select').hidden)return;if(app.pitWait){if(s.ph==='play')app.pitWait=false;else if(s.ph==='select'||s.ph==='end')return}   // pit-bets: a room's pick is on its way, the bets card stays up until the fight starts
- const want=s.ph==='select'?'#bosssel':s.ph==='end'?'#end':null;
+function syncScreens(s){if(!!s.vs!==!!app.vsPad){app.vsPad=s.vs?1:0;if(s.vs)view.setSidePad(coarse?9:8);else buildControls()}   // team versus frames the whole stage
+ if(!$('#select').hidden)return;if(app.pitWait){if(s.ph==='play')app.pitWait=false;else if(s.ph==='select'||s.ph==='end')return}   // pit-bets: a room's pick is on its way, the bets card stays up until the fight starts
+ const want=s.ph==='select'?'#bosssel':s.ph==='end'?(s.vs?'#vres':'#end'):null;
  if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
- if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#end')showEnd(s);else show(null)}
+ if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#vres'){vsui.showResults(s,app.role==='guest'?hostOf(s):'local');show('#vres')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room
 const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+qRoom.toUpperCase()+'…');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
@@ -267,7 +290,7 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
-function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
+function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctlSync(s);return}document.body.classList.remove('vs');shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
@@ -275,9 +298,10 @@ function hud(s,dt){shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){ap
  {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);[...P.children].forEach((e,i)=>e.classList.toggle('on',sg>0||i<n));$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
  $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
- // ability icons for this device's players
- document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
+ ctlSync(s)}
+function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
   el.querySelectorAll('.sp').forEach(sp=>{const k=+sp.dataset.k[1],c=h.cd[k],max=h.cdm?h.cdm[k]:ROSTER[h.ch].ab[k].cd;sp.style.setProperty('--a',(c/max*360)+'deg');sp.querySelector('.t').textContent=c>0?Math.ceil(c):'';sp.classList.toggle('ready',c<=0&&!h.down);const mc=h.mc[k];sp.dataset.mc=mc;sp.classList.toggle('nomana',h.mana<mc)})})}
+
 
 /* ---------------- the fight ticks on a worker timer, the screen redraws on animation frames ----------------
    A background tab gets no animation frames, so a host who switches apps would freeze the fight for everyone.
@@ -298,9 +322,9 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap)}else view.titleSpin(dt);return}
- const snap=snapshot(app.S);bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap)}
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
+ const snap=snapshot(app.S);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
+ view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;

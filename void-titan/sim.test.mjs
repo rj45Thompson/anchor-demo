@@ -132,6 +132,9 @@ console.log(res.join('\n'));
 {const m=await import('./progress.test.mjs');fails+=m.fails}
 // platform-fighter stages (2026-12-10) have their own file
 {const m=await import('./sim.plats.test.mjs');fails+=m.fails}
+// TEAM VERSUS (2026-12-10): the hero-vs-hero platform-fighter mode (versus.js)
+{const m=await import('./sim.versus.test.mjs');fails+=m.fails}
+{const m=await import('./server/room_versus.test.mjs');fails+=m.fails}
 // UC-SBF13: the body attacks (hand slams, Grab) have their own file
 {const m=await import('./sim.body.test.mjs');fails+=m.fails}
 {const m=await import('./sim.saw.test.mjs');fails+=m.fails}

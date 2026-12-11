@@ -3,7 +3,7 @@
 // Visual and sound effects are pushed onto S.fx as small arrays and played by view.js.
 
 export const ARENA = 11, BOSS_REACH = 7.2, BOSS_Z = -18, BOSS_H = 40, REST = -5, HEAD_Y = BOSS_H * 0.41;
-export const MAX_HEROES = 5;
+export const MAX_HEROES=5;export const MAX_VS=8;   // team versus (versus.js) seats up to 8
 // pacing (RJ 12-10: "slow the action down quite considerably, but make the punches fast"): the WORLD (boss, minions, boss shots, hero walking, jumping and
 // knockback) runs at this share of real time; the hero's own attack actions, cooldowns, presses and shots stay at full speed. S.pace overrides it (tests).
 export const WORLD_SPEED = 0.6;
@@ -11,6 +11,7 @@ const GRAV = 30;
 // BossRipperPro mods (mods.js): S.mod is a checked, compiled mod or absent; every reader below falls back to the normal game ONLY when no mod is loaded
 const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
+import {vsHurt,vsProj,vsShoot,vsTick,vsCpu,vsSnap} from './versus.js';   // TEAM VERSUS: the hero-vs-hero mode lives in versus.js; S.vs is null in a boss fight
 import {LV_MAX,MAX_ITEMS,TAL_LV,SUPER_LV,RATE,XPT,lvOf,ITEM_BY,CPU_BUY,talentPair,sumMods,manaCostOf,buybackCostOf,talentsPending,SAW,sawRate,sawStage} from './moba.js';
 export * from './moba.js';
 import {coinEarn,coinsStep,coinsFlush,surfaceOf} from './coins.js';   // coins: gold made visible (coins.js)
@@ -158,7 +159,7 @@ export const PLATS={
  colossus:[[-9.6,-6.2,2.2],[-4.2,-1,3.7],[1,4.2,3.7],[6.2,9.6,2.2]]};
 export const platsOf=id=>PLATS[id]||[];
 // the stage the fight is on: a mod's own platforms for this boss, else the boss's normal set
-export const platsFor=S=>{const id=S.boss&&S.boss.id;return S.mod&&S.mod.plats[id]||platsOf(id)};
+export const platsFor=S=>{if(S.vs)return platsOf(S.vs.stage);const id=S.boss&&S.boss.id;return S.mod&&S.mod.plats[id]||platsOf(id)};
 // a boss's definition in this fight: the mod's merged one (mods.js compileMod) or the normal one
 export const defOf=(S,id)=>S.mod&&S.mod.bosses[id]||bossDef(id);
 // the platform top a falling hero lands on between y0 (last step) and y1 (this step), or null; the walkway (0) is handled by the caller
@@ -177,7 +178,7 @@ export function toSelect(S){coinsFlush(S);S.coins=[];if(S.complete){S.done=[];S.
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
 export function addHero(S,{owner='local',ch=0,name='',cpu=false}={}){
- if(S.heroes.length>=MAX_HEROES)return null;
+ if(S.heroes.length>=(S.vs?MAX_VS:MAX_HEROES))return null;
  const used=S.heroes.map(h=>h.x);let x=0;for(let tries=0;tries<20;tries++){x=(Math.random()*2-1)*6;if(used.every(u=>Math.abs(u-x)>1.4))break}
  const h={id:S.nid++,owner,ch,name:name||ROSTER[ch].n,cpu,x,y:0,vx:0,vy:0,face:x>0?-1:1,hp:100,maxHp:100,down:false,downT:0,revive:0,inv:2,hurtT:0,
   act:null,combo:0,comboGap:9,ground:true,jumps:0,cd:[0,0,0],bf:{},sup:null,pull:0,hist:[],histT:0,pc:{},held:0,link:0,nextX2:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,...mobaInit(S,ROSTER[ch].role)};
@@ -206,7 +207,8 @@ const alive=S=>S.heroes.filter(h=>!h.down);
 const targetable=S=>{const a=alive(S).filter(h=>!(h.bf.stealth>0));const tt=S.heroes.find(h=>h.bf.taunt>0&&!h.down);return tt?[tt]:a};
 const pick=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
 const weakest=S=>{let b=null;for(const h of S.heroes){const v=h.down?-1:h.hp/h.maxHp;if(!b||v<(b.down?-1:b.hp/b.maxHp))b=h}return b};
-const near=(S,h,r)=>S.heroes.filter(o=>Math.abs(o.x-h.x)<r);
+const near=(S,h,r)=>S.heroes.filter(o=>Math.abs(o.x-h.x)<r&&(!S.vs||o.team===h.team));   // team versus: area buffs reach the caster's own team
+const mates=(S,h)=>S.vs?S.heroes.filter(o=>o.team===h.team):S.heroes;
 function heal(S,h,a,quiet){if(!h||h.down)return;if(CUR&&CUR.mod)a*=1+CUR.mod.heal;if(CUR&&CUR.kit)a*=CUR.kit.heal;const v=Math.min(a,h.maxHp-h.hp);if(v<=0)return;h.hp+=v;if(CUR&&CUR!==h)credit(S,CUR,v,RATE.xpHeal,RATE.goldHeal);if(!quiet){fx(S,'tx','+'+Math.round(v),h.x,h.y+2.8,0,'#86efac',15);fx(S,'b',h.x,h.y+1.2,0,'#86efac',0,0,0,'heal')}}
 function revive(S,h,frac=.5){if(!h.down)return;h.down=false;h.hp=Math.round(h.maxHp*frac);h.inv=2;h.revive=0;fx(S,'b',h.x,1.2,0,'#22d3ee',30,7,.7,'revive');fx(S,'s','revive');fx(S,'tx','BACK UP',h.x,h.y+3,0,'#67e8f9',18)}
 
@@ -224,7 +226,7 @@ function surgeTick(S,dt){if((S.meter||0)>=TEAM_FULL)S.fullT=(S.fullT||0)+dt;if(S
 const STAT_NAMES=['shock','chill','freeze','burn','weaken','root','tstop'];
 export function bossEffects(b){const out=[];for(const k of STAT_NAMES)if(b.fz[k]>0)out.push(k);if(b.marks>0)out.push('mark');if(b.corrode>0)out.push('corrode');return out}
 function status(S,k,t){const b=S.boss;b.fz[k]=Math.max(b.fz[k]||0,t)}
-function hurtBoss(S,h,d,o={}){const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;
+function hurtBoss(S,h,d,o={}){if(S.vs)return vsHurt(S,h,d,o);const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;
  let m=1;
  if(S.mod){m*=S.mod.r.heroDamage;if(h&&h.kit)m*=h.kit.dmg}
  if(h){m*=dmgMul(h);if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}
@@ -273,7 +275,7 @@ function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=nu
  fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
-function shoot(S,h,dmg,o={}){const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
+function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
  const tx=G?G.x+(Math.random()-.5)*.6:Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=G?G.y+.3:head(S).y-5-Math.random()*6,tz=G?0:head(S).z+5;
  const sx=h.x+h.face*.5,sy=h.y+1.7,sz=0,dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz),sp=o.sp||32;
  S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,w:o.w,on:o.on,s:o.s||1})}
@@ -295,13 +297,13 @@ const AB={
   (S,h)=>{h.sup={t:0,dur:1.2,k:0,st:'float'};status(S,'burn',8);S.boss.burnHot=8;fx(S,'w','INFERNO','');later(S,1,()=>{const H=head(S);hurtBoss(S,h,150,{el:'fire',big:1,x:H.x,y:H.y-4,col:'#ff7a1a'})})}],
  Aegis:[(S,h)=>{h.act={k:'atk',v:2,t:0,dur:.4,d:{a0:.1,a1:.25,dmg:60},hit:0,stag:1}},
   (S,h)=>{h.act={k:'cast',t:0,dur:.45};h.bf.taunt=6;fx(S,'w',h.name.toUpperCase()+' TAUNTS','the boss only sees '+h.name)},
-  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};S.heroes.forEach(o=>{if(!o.down)o.bf.inv=3});fx(S,'w','BASTION','team invulnerable 3 s')}],
+  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};mates(S,h).forEach(o=>{if(!o.down)o.bf.inv=3});fx(S,'w','BASTION','team invulnerable 3 s')}],
  Lumen:[(S,h)=>{h.act={k:'cast',t:0,dur:.35};const w=weakest(S);if(w&&!w.down){heal(S,w,35);fx(S,'z',h.x,h.y+2,0,w.x,w.y+1.3,0,'#86efac',.08,.3)}},
   (S,h)=>{h.act={k:'cast',t:0,dur:.5};near(S,h,5).forEach(o=>{if(o.down)revive(S,o,.5);else heal(S,o,20)});fx(S,'r',h.x,'#86efac',5,.6)},
   (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};S.zones.push({k:'sanct',x:h.x,w:3.5,t:6,dur:6,owner:h.id,col:'#86efac'});fx(S,'w','SANCTUARY','')}],
  Volt:[(S,h)=>{h.act={k:'cast',t:0,dur:.35};const n=bossEffects(S.boss).length;const H=head(S);fx(S,'z',h.x,h.y+1.8,0,H.x,H.y-5,H.z+4,'#22d3ee',.12,1.2);hurtBoss(S,h,40+40*n,{el:'shock',st:['shock',3],big:1,y:H.y-5})},
   (S,h)=>{const nx=Math.max(-ARENA,Math.min(ARENA,h.x+h.face*5));fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink');h.x=nx;h.bf.blink=.5;fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink')},
-  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};S.heroes.forEach(o=>o.bf.oc=6);fx(S,'w','OVERCHARGE','team cooldowns x2 for 6 s')}],
+  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};mates(S,h).forEach(o=>o.bf.oc=6);fx(S,'w','OVERCHARGE','team cooldowns x2 for 6 s')}],
  Titan:[(S,h)=>{h.act={k:'atk',v:2,t:0,dur:.5,d:{a0:.2,a1:.32,dmg:90},hit:0,pound:1}},
   (S,h)=>{h.act={k:'cast',t:0,dur:.4};S.zones.push({k:'wall',x:h.x+h.face*1.2,w:.9,t:6,dur:6,owner:h.id,col:'#d6a46b',stopWaves:1})},
   (S,h)=>{h.sup={t:0,dur:1.3,k:0,st:'leap'};h.vy=16;fx(S,'w','METEOR HAMMER','')}],
@@ -312,8 +314,8 @@ const AB={
   (S,h)=>{h.act={k:'shoot',t:0,dur:.3};S.boss.marks=6;shoot(S,h,20,{k:'arrow',s:1.6});fx(S,'w','MARKED','next 6 hits crit')},
   (S,h)=>{h.sup={t:0,dur:3,k:0,st:'rain'};fx(S,'w','RAIN OF ARROWS','')}],
  Echo:[(S,h)=>{h.act={k:'shoot',t:0,dur:.35};stag(S,.9);shoot(S,h,50,{k:'note',big:1,s:2});fx(S,'r',h.x,'#f472b6',3,.4)},
-  (S,h)=>{h.act={k:'cast',t:0,dur:.45};S.heroes.forEach(o=>{if(!o.down)o.bf.dmg=6});fx(S,'w','ANTHEM','team +30% damage')},
-  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};S.heroes.forEach(o=>{if(o!==h){o.cd=o.cd.map(c=>c*.4)}heal(S,o,15)});fx(S,'w','ENCORE','specials 60% closer')}],
+  (S,h)=>{h.act={k:'cast',t:0,dur:.45};mates(S,h).forEach(o=>{if(!o.down)o.bf.dmg=6});fx(S,'w','ANTHEM','team +30% damage')},
+  (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};mates(S,h).forEach(o=>{if(o!==h){o.cd=o.cd.map(c=>c*.4)}heal(S,o,15)});fx(S,'w','ENCORE','specials 60% closer')}],
  Rivet:[(S,h)=>{h.act={k:'cast',t:0,dur:.35};S.sums.push({k:'turret',x:h.x+h.face*.8,t:8,dur:8,owner:h.id,cd:.3})},
   (S,h)=>{h.act={k:'shoot',t:0,dur:.35};shoot(S,h,90,{k:'rocket',big:1,sp:22,s:1.6})},
   (S,h)=>{h.sup={t:0,dur:1.2,k:0,st:'float'};fx(S,'w','ORBITAL STRIKE','');later(S,1,()=>{const H=head(S);fx(S,'bm',H.x,70,H.z+2,H.x,H.y-8,H.z+2,'#fb923c',2.4,.6,'laser.fire');hurtBoss(S,h,400,{big:1,x:H.x,y:H.y-4,col:'#fdba74'});fx(S,'f',.15)})}],
@@ -321,7 +323,7 @@ const AB={
   (S,h)=>{h.act={k:'cast',t:0,dur:.4};const w=weakest(S);if(w){if(w.down)revive(S,w,.3);heal(S,w,30);fx(S,'z',h.x,h.y+1.6,0,w.x,w.y+1.3,0,'#fbbf24',.07,.2)}},
   (S,h)=>{h.sup={t:0,dur:2,k:0,st:'flurry',n:20,per:12,fin:100};fx(S,'w','HUNDRED PALMS','')}],
  Thorn:[(S,h)=>{h.act={k:'cast',t:0,dur:.4};status(S,'root',4);fx(S,'w','ROOTED','boss 20% slower')},
-  (S,h)=>{h.act={k:'cast',t:0,dur:.4};S.heroes.forEach(o=>{if(!o.down)o.bf.hot=6});fx(S,'r',h.x,'#a3e635',6,.6)},
+  (S,h)=>{h.act={k:'cast',t:0,dur:.4};mates(S,h).forEach(o=>{if(!o.down)o.bf.hot=6});fx(S,'r',h.x,'#a3e635',6,.6)},
   (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};S.sums.push({k:'treant',x:h.x,t:10,dur:10,owner:h.id,cd:.6});fx(S,'w','ANCIENT TREANT','')}],
  Tempo:[(S,h)=>{h.act={k:'cast',t:0,dur:.4};S.zones.push({k:'slow',x:h.x,w:4,t:5,dur:5,owner:h.id,col:'#2dd4bf'})},
   (S,h)=>{h.act={k:'cast',t:0,dur:.4};const w=weakest(S);if(w&&!w.down&&w.hist.length){const old=w.hist[0];if(old>w.hp){fx(S,'tx','REWIND',w.x,w.y+3.2,0,'#5eead4',16);heal(S,w,old-w.hp)}}},
@@ -346,7 +348,7 @@ const AB={
   (S,h)=>{h.sup={t:0,dur:2.2,k:0,st:'flurry',n:24,per:14,fin:120};fx(S,'w','SCRIBBLE STORM','')}],
  Sketch:[(S,h)=>{h.act={k:'cast',t:0,dur:.4};S.zones.push({k:'wall',x:h.x+h.face*1.2,w:.85,t:5,dur:5,owner:h.id,col:'#fbbf24',stopWaves:1})},
   (S,h)=>{h.act={k:'cast',t:0,dur:.4};let n=0;for(const p of S.projs)if(p.team==='boss'&&!p.dead){p.dead=1;n++;fx(S,'b',p.x,p.y,p.z||0,'#fbbf24',6,4,.3)}fx(S,'w','ERASED',n+' boss shots gone')},
-  (S,h)=>{h.sup={t:0,dur:1,k:0,st:'float'};S.heroes.forEach(o=>{if(o.down)revive(S,o,.4);else heal(S,o,25)});fx(S,'w','REDRAW','the whole team is back')}]};
+  (S,h)=>{h.sup={t:0,dur:1,k:0,st:'float'};mates(S,h).forEach(o=>{if(o.down)revive(S,o,.4);else heal(S,o,25)});fx(S,'w','REDRAW','the whole team is back')}]};
 
 /* ---------------- boss attacks ---------------- */
 function bossShot(S,t,sp=26){const H=head(S);const tx=t.x+t.vx*.25,ty=t.y+1.3;const dx=tx-H.x,dy=ty-H.y,dz=-H.z,L=Math.hypot(dx,dy,dz);
@@ -691,7 +693,8 @@ export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED);if(
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
  if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{},wdt);
- CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
+ CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));if(S.vs){updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;vsTick(S,dt);return}   // team versus: no boss, minions or boss attacks
+ updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
 function updHero(S,h,dt,I,wdt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
@@ -703,7 +706,7 @@ function updHero(S,h,dt,I,wdt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h
  const eT=edge('ts');if(eT&&!h.down)teamSurge(S,h);   // team meter: a press of TEAM SURGE while it is full
  const eU=edge('u'),eD=edge('d'),eA=edge('a'),eM=edge('m'),eH=edge('hv'),eS=[edge('s0'),edge('s1'),edge('s2')],eI=[edge('i0'),edge('i1'),edge('i2'),edge('i3')];
  const saw=hasSaw(h);if(h.held||h.down||h.sup||!saw){h.sawR=0;h.sawC=0;h.sawT=0}
- if(h.held)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
+ if(h.held||h.gone)return;   // UC-SBF13: in the boss's hand - the Grab moves them; presses are used up so nothing fires on release
  if(h.fling>0)h.fling-=wdt;
  if(h.down){h.downT-=dt;h.vx*=.9;h.x+=h.vx*dt;if(h.y>0){h.vy-=gv(S)*dt;h.y=Math.max(0,h.y+h.vy*dt);if(!h.y)h.vy=0}   // a hero downed on a platform falls to the walkway, as its ragdoll does
   const helpers=S.heroes.filter(o=>o!==h&&!o.down&&Math.abs(o.x-h.x)<1.7&&o.ground&&Math.abs(o.y-h.y)<1),helper=helpers[0];   // team-roles: two helpers revive twice as fast
@@ -718,8 +721,9 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
  if(h.act){const a=h.act;a.t+=dt;
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));
    if(idx>=0&&a.hit<=idx){a.hit=idx+1;
-    const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
-    const MB=G?null:mobInSwing(S,h);if(MB){a.con=1;hurtMob(S,h,MB,d.dmg,a.w??0)}   // minions: the swing hits the minion in front first
+    const VS=!!S.vs;if(VS&&hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:h.y+1.3,w:a.w,big:a.w!=null?a.w===2:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null}))a.con=1;   // team versus: the swing hits the foe in front (versus.js)
+    const G=VS?null:grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
+    const MB=G||VS?null:mobInSwing(S,h);if(VS){}else if(MB){a.con=1;hurtMob(S,h,MB,d.dmg,a.w??0)}   // minions: the swing hits the minion in front first
     else if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
     else if(Math.abs(h.x)<BOSS_REACH&&a.w===2&&guardedFor(S,h)){a.con=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
     else if(Math.abs(h.x)<BOSS_REACH){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
@@ -736,7 +740,8 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
   if(a.k==='atk'&&a.con&&h.buf&&h.buf.w>(a.w??0)&&a.t>=a.d.a0)   // a.con: the swing touched something (a whiff, 'too far', cannot cancel)
 {const w=h.buf.w;h.buf=null;fx(S,'s','combo');attack(S,h,w)}
   else if(a.t>=a.dur/(h.bf.ramp>0?2:1)){h.act=null;h.comboGap=0}}
- else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0))h.vx=dir*spd+(h.pull||0);if(dir)h.face=dir;
+ else{const spd=7.2*(h.bf.rush>0||h.bf.ramp>0?1.35:1)*(1+h.mod.spd)*(S.mod?S.mod.r.heroSpeed*(h.kit?h.kit.spd:1):1)*(saw&&I.a?SAW.move:1);if(!(h.fling>0)){if(S.vs&&!h.ground)h.vx+=(dir*spd-h.vx)*Math.min(1,dt*(dir?6:1.2));else h.vx=dir*spd+(h.pull||0)}if(dir)h.face=dir;   // team versus: in the air a launched hero keeps its momentum and steers back by easing toward its walk speed
+
   if(eU&&h.jumps<2){h.vy=h.jumps?10.5:12;h.jumps++;h.ground=false;fx(S,'s','jump');if(h.jumps===2)fx(S,'b',h.x,h.y,0,r.col,8,3,.3)}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
@@ -745,11 +750,13 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
  const g=h.bf.lift>0?gv(S)*.25:gv(S);h.vy-=g*md;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
  if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
+ if(S.vs&&h.spawnT>0)h.vy=0;   // team versus: a respawning hero hovers on its pad
  const y0=h.y;h.x+=h.vx*md;h.y+=h.vy*md;
  const top=h.vy<=0&&!(h.dropT>0)?landOn(S,h.x,y0,h.y):null;
- if(top!=null||h.y<=0){const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
+ if(top!=null||(h.y<=0&&(!S.vs||(Math.abs(h.x)<=S.vs.half&&y0>=-.3)))){   // team versus: the floor ends at the ledge
+const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
- h.x=Math.max(-ARENA,Math.min(ARENA,h.x))}
+ if(!S.vs)h.x=Math.max(-ARENA,Math.min(ARENA,h.x))}
 /* ---------------- the chainsaw upgrade (RJ 12-10): hold light to rev it, the cut ramps up like a gatling ----------------
    h.sawR rev 0..1 (SAW.spin s to full while held, SAW.coast s back down when let go), h.sawT the tick clock, h.sawC 1 while the chain
    touches something. A tick cuts what is in front: a minion first, the boss's hand while a Grab holds a friend, else the boss in reach.
@@ -790,7 +797,7 @@ function updSuper(S,h,dt){const s=h.sup,r=ROSTER[h.ch];s.t+=dt;h.inv=.3;const H=
 function updProjs(S,hdt,dt){const b=S.boss,stop=b.fz.tstop>0;
  for(let i=S.projs.length-1;i>=0;i--){const p=S.projs[i];if(!p)continue;let gone=!!p.dead;
   if(gone){S.projs.splice(i,1);continue}
-  if(p.team==='hero'){p.l-=hdt;p.x+=p.vx*hdt;p.y+=p.vy*hdt;p.z+=p.vz*hdt;
+  if(p.team==='hero'){if(S.vs){if(vsProj(S,p,hdt))S.projs.splice(i,1);continue}p.l-=hdt;p.x+=p.vx*hdt;p.y+=p.vy*hdt;p.z+=p.vz*hdt;
    if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
     hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});
@@ -824,7 +831,7 @@ function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t
 // per fight state: hero ids restart at 1 in every newState(), so a module-wide table let one fight's CPU press counters and timers leak
 // into the next (found 2026-12-10: the same seed gave different boss fights in one process)
 const aiStates=new WeakMap();
-export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};
+export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={});const A=T[h.id]||(T[h.id]={pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0},t:0});const I={pc:A.pc};if(S.vs)return vsCpu(S,h,dt,A,I);
  if(h.down&&h.cpu&&S.phase==='play'&&h.downT<8.5)buyback(S,h.id);
  if(h.down||h.sup||S.phase!=='play')return I;const b=S.boss,r=ROSTER[h.ch];
  const down=S.heroes.find(o=>o.down&&o!==h);
@@ -877,7 +884,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
   p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
-  cc:S.coins.length,pl:S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
+  cc:S.coins.length,...(S.vs?{vs:vsSnap(S)}:{}),pl:S.vs?platsOf(S.vs.stage):S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms
   tu:S.timeUp?1:0,
   mb:(S.mobs||[]).map(m=>[m.id,m.k,r2(m.x),r2(m.y),m.face,r2(m.hp/m.max),guarding(m)?m.guard:0,r2(m.wind),r2(m.hurt),m.stun>0?1:0])}}   // minions; [6] = guard points left while guarding (mob-shields), else 0
 
@@ -899,7 +906,7 @@ function fresh(S,h){h.cn=0;recalc(S,h);h.hp=h.maxHp;h.mana=h.mm;h.icd=[0,0,0,0];
 // a mod's start level as experience (XPT[lv-1] is what level lv needs), else 0
 const startXp=S=>S.mod?XPT[S.mod.r.startLevel-1]:0;
 function newRun(S,h){const xp=startXp(S);Object.assign(h,{lv:lvOf(xp),xp,gold:S.mod?S.mod.r.startGold:0,items:[],icd:[0,0,0,0],tal:[-1,-1,-1],bbU:0,supx:0});recalc(S,h,true)}
-const dmgMul=h=>h.mod?(1+RATE.dmgLv*((h.lv||1)-1))*(1+h.mod.dmg)*(h.supx>0?1+RATE.supBonus+h.mod.sup:1):1;
+export const dmgMul=h=>h.mod?(1+RATE.dmgLv*((h.lv||1)-1))*(1+h.mod.dmg)*(h.supx>0?1+RATE.supBonus+h.mod.sup:1):1;
 export const manaCost=(h,s)=>manaCostOf(h.cdm?h.cdm[s]:ROSTER[h.ch].ab[s].cd,h.mod);
 export const buybackCost=h=>buybackCostOf(h.lv,h.mod);
 const canBuyback=h=>h.down&&!h.bbU&&h.gold>=buybackCost(h);

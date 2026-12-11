@@ -176,6 +176,17 @@ def solo(br, url, errors, flashes):
     S("couch fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
     fight("defeat>couch retry", "#bAgain", {"phase": "play", "heroes": 2}, phase="end", wait=500)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
+    # team versus (versus.js): setup, fight, pause, results, rematch, leave
+    S("title>versus setup", lambda: c("#bVersus"), ["vsset"]); pg.wait_for_timeout(500)
+    S("versus setup>title (back)", lambda: c("#vsBack"), ["title"]); S("title>versus setup", lambda: c("#bVersus"), ["vsset"]); pg.wait_for_timeout(400)
+    S("versus setup>versus fight", lambda: c("#vsGo"), [], {"phase": "play"}); pg.wait_for_timeout(700)
+    S("versus fight>pause", esc, ["pausemenu"]); S("pause>versus fight", lambda: c("#pmResume"), [])
+    S("versus fight>results", lambda: pg.evaluate("__sbf.app.S.heroes.forEach(h=>{if(h.team===1){h.stocks=0;h.out=true}})"), ["vres"], {"phase": "end"}, 15); pg.wait_for_timeout(500)
+    S("results>versus rematch", lambda: c("#vrAgain"), [], {"phase": "play"}); pg.wait_for_timeout(500)
+    S("versus rematch>results", lambda: pg.evaluate("__sbf.app.S.heroes.forEach(h=>{if(h.team===1){h.stocks=0;h.out=true}})"), ["vres"], {"phase": "end"}, 15); pg.wait_for_timeout(500)
+    S("results>versus setup (change setup)", lambda: c("#vrSetup"), ["vsset"]); S("versus setup>title (back)", lambda: c("#vsBack"), ["title"])
+    S("title>versus setup", lambda: c("#bVersus"), ["vsset"]); S("versus setup>versus fight", lambda: c("#vsGo"), [], {"phase": "play"}); pg.wait_for_timeout(500)
+    S("versus fight>pause", esc, ["pausemenu"]); S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
     w.no_errors("solo chains"); pg.close(); return w.n
 
 
@@ -192,6 +203,12 @@ def online(br, url, errors, flashes):
     pg.fill("#code", "ZZZZ")
     S("title>hero select (join a missing room)", lambda: c("#bJoin"), ["select"]); pg.wait_for_timeout(400)
     S("hero select>title (no such room)", lambda: c("#bFight"), ["title"], {"role": "menu"}, 20)
+    # team versus in a room: the host opens the setup from the boss select, starts it, the room runs it, results, back to the room
+    S("title>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(400)
+    S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest"}, 20); pg.wait_for_timeout(500)
+    S("room boss select>versus setup (host)", lambda: c("#bsVersus"), ["vsset"]); pg.wait_for_timeout(400)
+    S("versus setup>room versus fight", lambda: c("#vsGo"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
+    S("room versus fight>pause", esc, ["pausemenu"]); S("pause>title (leave room)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
     w.no_errors("room chains"); pg.close(); return w.n
 
 
@@ -219,7 +236,7 @@ def main():
             for r in range(RUNS):
                 print(f"run {r + 1}/{RUNS} at {VIEW[0]}x{VIEW[1]}{' throttle x' + str(THROTTLE) if THROTTLE else ''}", flush=True)
                 steps += solo(br, url, errors, flashes)
-                if "--online" in sys.argv: steps += online(br, url, errors, flashes)
+                if "--online" in sys.argv: steps += online(br, url + ("?server=" + lobby_ws if lobby_ws else ""), errors, flashes)   # a localhost stand-in server when --lobby is given, never the production one by accident
                 if lobby_ws: steps += lobby(br, url, errors, flashes, lobby_ws)
         except Fail as e:
             print("FAIL (dead end or wrong state)", e); return 1

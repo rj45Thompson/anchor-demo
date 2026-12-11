@@ -331,6 +331,28 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 .cplus{position:fixed;left:0;top:0;display:none;font:900 24px var(--disp);color:#fde047;text-shadow:0 0 6px #000,0 0 12px #f59e0b;pointer-events:none;white-space:nowrap;z-index:5}
 body.incard .cplus{display:none!important}
 @media (max-height:470px){#coinhud{top:calc(max(6px,env(safe-area-inset-top)) + 4px)}.cpill{font-size:13px;padding:2px 9px 2px 6px;min-width:52px}.cpill i{width:13px;height:13px}.cplus{font-size:19px}}
+
+/* TEAM VERSUS (versus.ui.js): setup card, match HUD, results */
+#vsset .mpanel{max-width:min(96vw,720px)!important}body #vsset button{min-width:0}body .vsrow button,body .vsopts button{background:#1b1236!important;border:1px solid #6d5bb5!important;border-image:none!important;border-radius:7px!important;min-width:30px!important;min-height:30px!important;height:30px;padding:0 8px!important;font:800 14px var(--disp);color:#fff;box-shadow:none!important}body .vsopts button{min-width:70px!important}body .vsrow button.kf,body .vsopts button.kf{outline:2px solid #59e6ff}.vsnm{display:block!important}#vsTeams{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+.vsteam{border:2px solid var(--c);border-radius:12px;padding:6px 8px;background:#0a0618cc;min-height:92px;max-height:34vh;overflow:auto}.vsteam.red{--c:#ff4d5e}.vsteam.blue{--c:#38bdf8}
+.vsteam h3{margin:0 0 4px;font:800 13px var(--disp);letter-spacing:.18em;color:var(--c)}.vsteam h3 span{color:#fff;opacity:.7;margin-left:6px}
+.vsrow{display:flex;align-items:center;gap:4px;padding:2px 0}.vsrow button{min-width:30px;min-height:30px!important;padding:2px 6px!important;font-size:14px}.vsnm{flex:1;min-width:0;font:700 13px var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vsic{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:#120d24;font-size:15px;flex:none}
+.vsdev{font:700 9px var(--body);letter-spacing:.08em;color:#cbd5e1;opacity:.8;min-width:54px;text-align:right}.vsempty{opacity:.4;font-size:12px;padding:8px}
+.vsadd,.vsopts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.vsopts div{display:flex;align-items:center;gap:4px;font:700 11px var(--disp);letter-spacing:.06em}.vsopts b{min-width:62px;text-align:center;color:#ffe08a}
+#vsMsg{min-height:16px;margin-top:6px;font:700 12px var(--body);color:#fda4af}
+@media (max-height:470px){#vsset .in{padding:6px 12px}#vsset h2{margin:0}.vsteam{min-height:60px;max-height:30vh}.vsadd,.vsopts{margin-top:4px}#vsset .row{margin-top:4px!important}#vsset button{min-height:32px}}
+#vshud{position:absolute;inset:0;display:none;pointer-events:none}body.vs #vshud{display:block}
+body.vs #bossbar,body.vs #party,body.vs #team,body.vs #shop,body.vs #teamGo{display:none!important}
+body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-content:flex-start;padding-left:max(6px,env(safe-area-inset-left))}body:not(.desk) .vsc{flex:0 1 82px;gap:2px;padding:2px 3px}body:not(.desk) .vsc .vsic{width:18px;height:18px;font-size:11px}body:not(.desk) .vsp{font-size:15px}
+#vsTop{position:absolute;left:0;right:0;top:max(6px,env(safe-area-inset-top));display:flex;justify-content:center;gap:14px;font:800 16px var(--title);text-shadow:0 2px 4px #000;pointer-events:none}.vc{min-width:60px;text-align:center;color:#ffe08a}
+#vsCards{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;padding:0 6px}
+.vsc{display:flex;align-items:center;gap:5px;padding:3px 8px 3px 4px;border-radius:10px;background:linear-gradient(180deg,#0a0618dd,#05030fdd);border:2px solid var(--c);min-width:0;flex:0 1 118px}.vsc.me{box-shadow:0 0 12px var(--c)}.vsc.gone{opacity:.45}.vsc.out{opacity:.3;filter:grayscale(1)}
+.vsc .vsic{width:30px;height:30px;font-size:17px}.vsi{display:grid;min-width:0}.vsn{font:700 9px var(--disp);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e2e8f0}
+.vsp{font:800 24px/1 var(--title);text-shadow:0 2px 3px #000;font-variant-numeric:tabular-nums}.vsp small{font-size:13px}.vss{display:flex;gap:3px;margin-top:1px}.vss u{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 5px var(--c)}.vss u.x{background:#fff2;box-shadow:none}
+@media (max-height:470px){.vsc{padding:2px 5px 2px 3px;gap:3px;flex-basis:96px}.vsc .vsic{width:22px;height:22px;font-size:13px}.vsp{font-size:18px}.vsn{font-size:8px}#vsTop{font-size:13px}}
+#vres .in{max-width:min(96vw,520px)!important}#vrT{font-size:clamp(24px,6.5vh,44px)!important;white-space:nowrap}#vrRows{display:grid;gap:2px;margin:8px 0;text-align:left;max-height:40vh;overflow:auto}.vrh,.vrr{display:grid;grid-template-columns:30px 1fr 44px 52px 70px;gap:6px;align-items:center;font:700 12px var(--disp);padding:2px 4px}.vrh{font-size:9px;letter-spacing:.12em;opacity:.7}.vrr{border-left:4px solid var(--c);background:#ffffff0d;border-radius:6px}.vrr.won{background:#ffffff1c}.vrr b{text-align:right}
+@media (max-height:470px){#vres .mpanel,#vres .in{padding:6px 12px!important}#vrRows{max-height:30vh}.vrh,.vrr{font-size:10px;padding:1px 4px}#vres h1{font-size:22px}}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -339,6 +361,7 @@ body.incard .cplus{display:none!important}
 <div class="hud" id="hud" hidden>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
   <div id="party"></div>
+  <div id="vshud"><div id="vsTop"></div><div id="vsCards"></div></div>
   <div id="coinhud" hidden></div>
   <div id="modTag" hidden></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
@@ -356,7 +379,7 @@ body.incard .cplus{display:none!important}
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
   <div class="row"><button class="go" id="bContinue" hidden>CONTINUE</button><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
-  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bTrain">TRAINING ROOM</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bProfile">PROFILE</button><button id="bCredits">CREDITS</button></div>
+  <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bTrain">TRAINING ROOM</button><button id="bCouch">COUCH 2 PLAYERS</button><button class="go" id="bVersus">TEAM VERSUS</button><button id="bIntro">WATCH INTRO</button><button id="bProfile">PROFILE</button><button id="bCredits">CREDITS</button></div>
   <div class="row" style="margin-top:10px"><button class="go" id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
   <div id="status"></div>
   <div class="small">Keyboard: <kbd>A</kbd><kbd>D</kbd> move <kbd>W</kbd> jump <kbd>S</kbd> drop <kbd>F</kbd> light <kbd>R</kbd> medium <kbd>E</kbd> heavy <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials (second couch player: arrows, <kbd>/</kbd> <kbd>.</kbd><kbd>;</kbd><kbd>'</kbd>). Gamepads work.</div>
@@ -418,12 +441,23 @@ body.incard .cplus{display:none!important}
     <p id="bsSub"></p>
   </aside>
   <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
-  <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
+  <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsVersus" hidden>TEAM VERSUS</button><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
 </div>
 <div class="card menu" id="bets" hidden><div class="bgl" id="betsBg"></div><div class="in mpanel panel betspanel"><div class="kick">THE PIT</div><h2>PLACE YOUR BETS</h2><p id="bpCall"></p>
   <div class="bpgrid"><div class="bpside"><div id="bpEnemy"></div><div id="bpTeam"></div></div>
    <div class="bpmain"><div id="bpPurse"></div><div id="bpRows"></div></div></div>
   <div class="mlist bpact"><button class="go" id="bpGo" disabled>PLACE BETS</button><button id="bpSkip">NO BET</button></div></div></div>
+<div class="card menu" id="vsset" hidden><div class="in mpanel panel">
+  <div class="kick">TEAM VERSUS</div><h2>PICK TEAMS</h2>
+  <div id="vsTeams"><div class="vsteam red"><h3>RED<span id="vsRn"></span></h3><div id="vsRed"></div></div><div class="vsteam blue"><h3>BLUE<span id="vsBn"></span></h3><div id="vsBlue"></div></div></div>
+  <div class="vsadd"><button data-act="addP" id="vsAddP">+ PLAYER</button><button data-act="addC" id="vsAddC">+ CPU</button></div>
+  <div class="vsopts"><div>STOCKS <button data-act="stocksDn" aria-label="Fewer stocks">&#8211;</button><b id="vsStocks">3</b><button data-act="stocksUp" aria-label="More stocks">+</button></div>
+   <div>FRIENDLY FIRE <button data-act="ff" id="vsFF">OFF</button></div><div>TIME <button data-act="time" id="vsTime">NO LIMIT</button></div><div>STAGE <button data-act="stage" id="vsStage">ARENA</button></div></div>
+  <div id="vsMsg"></div>
+  <div class="row" style="margin-top:8px"><button class="go" id="vsGo">START MATCH</button><button id="vsBack">BACK</button></div>
+</div></div>
+<div class="card menu" id="vres" hidden><div class="in mpanel panel"><div class="kick">TEAM VERSUS</div><h1 id="vrT">RED TEAM WINS</h1><p id="vrS"></p><div id="vrRows"></div><p id="vrXp"></p>
+  <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">MAIN MENU</button></div></div></div>
 <div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><b id="endLv"></b><div class="trk"><i id="endFill"></i></div><span id="endNum"></span></div><div id="endStats"></div>
   <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>

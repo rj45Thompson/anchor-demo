@@ -66,7 +66,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (local) app.paused = true;
     $('#pmKick').textContent = app.training ? 'TRAINING ROOM' : local ? 'PAUSED' : 'MENU';
     $('#pmNote').textContent = local ? '' : 'The fight keeps going for everyone while this is open.';
-    $('#pmRestart').hidden = !local || !!app.training;
+    $('#pmRestart').hidden = !local || !!app.training || !!(app.S && app.S.vs); $('#pmHero').hidden = !!(app.S && app.S.vs) || (app.role === 'guest' && !!(app.snap && app.snap.vs));
     $('#pmLeave').textContent = local ? 'LEAVE MATCH' : 'LEAVE ROOM';
     showCard('#pausemenu'); app.menuOpen = true; return true;
   }

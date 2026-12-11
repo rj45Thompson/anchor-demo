@@ -427,7 +427,7 @@ def main():
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] + (["--remote-debugging-port=9333"] if os.environ.get("MF_CDP") else []))
         try:
             if "--lobby-only" not in sys.argv: steps += walk_solo(br, url, errors)
-            if ONLINE: steps += walk_online(br, url, errors)
+            if ONLINE: steps += walk_online(br, url + ("?server=" + LOBBY if LOBBY else ""), errors)   # rooms go to the same localhost server as the lobby when --lobby is given
             if LOBBY: steps += walk_lobby(br, url, errors)
         except Fail as e:
             print("FAIL", e); return 1
