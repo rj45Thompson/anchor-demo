@@ -155,7 +155,7 @@ function becomeGuest(link,ch){hub.suspend();app.link=link;app.role='guest';app.s
 // title card text from the story bible (story.json ui), and the credits card from credits.json (polish/tools/build_credits.py)
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 fetch('story.json').then(r=>{if(!r.ok)throw new Error('story.json '+r.status);return r.json()}).then(st=>{const u=st.ui||{};$('#tSub').textContent=u.titleSubtitle||'';
- for(const [id,k] of [['bQuick','quickPlay'],['bCreate','createRoom'],['bJoin','join'],['bSolo','solo'],['bCouch','couch']])if(u[k])$('#'+id).textContent=u[k].toUpperCase()}).catch(e=>console.error('title text',e));
+ for(const [id,k] of [['bQuick','quickPlay'],['bCreate','createRoom'],['bJoin','join'],['bSolo','solo'],['bCouch','couch'],['bCouch2','couch']])if(u[k])$('#'+id).textContent=u[k].toUpperCase()}).catch(e=>console.error('title text',e));
 let credits=null;
 function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an author the project never recorded is left out (credits.json says why), never guessed
  L.push('<h3>Heroes</h3><ul>'+c.heroes.map(h=>'<li><b>'+esc(h.hero)+'</b>: '+(h.via?'"'+esc(h.model)+'" '+who(h.author)+' <i>('+esc(h.licence)+', '+esc(h.via)+')</i>':'<i>'+esc(h.model)+'</i>')+'</li>').join('')+'</ul>');
@@ -196,7 +196,8 @@ addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.ke
 $('#bLobby').onclick=()=>hub.enter();
 // training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
 $('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0,BOSSES[0].id);learn.trainStart(app.S)});
-$('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
+$('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],0)});   // UC-PACE 4: no CPU allies
+$('#bCouch2').onclick=()=>$('#bCouch').onclick();
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
 $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
@@ -370,7 +371,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
- sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
+ sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */

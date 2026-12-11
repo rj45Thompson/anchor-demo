@@ -16,7 +16,7 @@ const at = (deg, r) => { const a = deg * Math.PI / 180; return {x: Math.sin(a) *
 //   sheet  hub.js shows #hubsheet with this station's group of buttons (index.html .hsg[data-st=id])
 //   direct the action main.js registered for the id (hub.js `actions`)
 export const STATIONS = [
-  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE RIFT GATE', text: 'Pick a boss and fight. Two CPU heroes come with you when you go alone.'},
+  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE RIFT GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', deg: 144, reach: 3.0, open: 'direct', glb: true},
   {id: 'party', label: 'PARTY BOARD', verb: 'PARTY BOARD', deg: 216, reach: 3.0, open: 'sheet', kick: 'THE PARTY BOARD', text: 'Open a room for your friends, join theirs with its code, or play two on this device.'},
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach); the sheet offers the training room and the trainer

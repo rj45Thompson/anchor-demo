@@ -17,7 +17,7 @@ ok(s1!=null&&sd!=null&&Math.abs(s1-sd)<1e-9,'a light attack reaches its active f
 ok(attackData(ROSTER[0],0,false).a0<.1,'light startup stays under 0.1 s: '+attackData(ROSTER[0],0,false).a0.toFixed(3));
 // walking and jumping are slower: 1 s of holding right moves the hero less
 function walk(pace){const {S,h}=arena(pace);h.x=-9;for(let i=0;i<60;i++)step(S,DT,{[h.id]:{r:1,pc:{}}});return h.x+9}
-ok(Math.abs(walk()/walk(1)-WORLD_SPEED)<.05,'hero walking follows the world speed: '+walk(1).toFixed(2)+' -> '+walk().toFixed(2));
+ok(Math.abs(walk()/walk(1)-1)<.05,'UC-PACE 1: hero walking is at real speed: '+walk(1).toFixed(2)+' -> '+walk().toFixed(2));
 // a cooldown still runs in real time (a press stays instant)
 {const {S,h}=arena();h.cd[0]=3;for(let i=0;i<60;i++)step(S,DT,{[h.id]:{pc:{}}});ok(Math.abs(h.cd[0]-2)<.15,'cooldowns run in real time: '+h.cd[0].toFixed(2))}
 // UC-SBF26 (RJ 12-11: "slow down the action a bit more by twenty percent except light punch")
@@ -54,5 +54,9 @@ function oldJump(){const md=DT*WORLD_SPEED;let vy=12,y=0,n=1,ys=[];while(n<2000)
  ok(J.top>2.4&&J.top<2.6,'UC-SBF26 4: the apex is a little higher than 2.35 and under the 2.6 platforms: '+J.top.toFixed(2));
  ok(D.top>3.8+.3,'UC-SBF26 4: the double jump still clears the highest platform (3.8): '+D.top.toFixed(2));
  const k=Math.round(.27/WORLD_SPEED/DT);ok(JUMP_V===12&&JUMP_RISE_G===30&&Math.abs(J.ys[k]-O.ys[k+1])<1e-9,'UC-SBF26 4: the take-off is the old one (dodges keep their timing): y '+J.ys[k].toFixed(3)+' vs '+O.ys[k+1].toFixed(3)+' at .27 world s')}
+// UC-PACE 3: jabbing in the air lifts the hero once per jump, never holds it up or climbs
+{const S=newState();const h=addHero(S,{ch:0});pickBoss(S,'champion');Object.assign(S.boss,{state:'idle',st:0,next:99});let top=0,n=0;
+ step(S,DT,{[h.id]:{pc:{u:1}}});for(;n<600&&!(h.ground&&n>10);n++){top=Math.max(top,h.y);step(S,DT,{[h.id]:{a:1,pc:{}}})}
+ ok(top<2.7&&h.ground,'UC-PACE 3: jabbing through a jump does not hover or climb: apex '+top.toFixed(2)+', landed after '+n+' steps')}
 console.log('pace numbers: boss sweep wind-up',w1.toFixed(2),'->',wd.toFixed(2),'s; light startup',s1&&s1.toFixed(3),'->',sd&&sd.toFixed(3),'s');
 if(!process.argv[1]||process.argv[1].endsWith('sim.pace.test.mjs')){console.log(fails?fails+' FAILED':'sim.pace: all passed');process.exit(fails?1:0)}

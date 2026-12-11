@@ -177,6 +177,12 @@ class Walker:
         n = self.pg.evaluate("__sbfHub.near")
         if n != "gate": raise Fail(f"[{self.name}] {what}: back in the hub but not at the Boss Gate (near {n})")
 
+    def at_station(self, what, sid):
+        """UC-HUB 4 (RJ 12-11): the training room leaves at its own door"""
+        self.expect(what, {"role": "lobby"}, timeout=10, cards=["lobby"]); self.hub_idle()
+        n = self.pg.evaluate("__sbfHub.near")
+        if n != sid: raise Fail(f"[{self.name}] {what}: back in the hub but not at the {sid} (near {n})")
+
     def fight_hero(self):
         self.click("#bFight"); self.pg.wait_for_timeout(300)
 
@@ -298,7 +304,7 @@ def walk_solo(br, url, errors):
     w.to_hero_select("#bTrain"); w.fight_hero(); w.expect("training fight starts", {"phase": "play", "hud": True}, cards=[]); pg.wait_for_timeout(700); w.shot("training")
     pg.keyboard.press("Escape"); w.expect("pause in the training room", {"paused": True}, cards=["pausemenu"])
     if "pmRestart" in w.st()["btns"]: raise Fail("[solo] training: the pause menu offers RESTART FIGHT")
-    w.click("#pmLeave"); w.at_gate("leave the training room"); w.no_errors("leave the training room")
+    w.click("#pmLeave"); w.at_station("leave the training room","training"); w.no_errors("leave the training room")
     # 3. the fight and its pause menu
     w.start_solo_fight()
     w.expect("menu button visible in a fight", {"pauseBtn": True})
