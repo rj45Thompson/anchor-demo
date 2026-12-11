@@ -112,6 +112,16 @@ export function createSelect3d({ view, sfx, usable }) {
   }
   const shortestTo = (a, b, n) => shortest(b - a, n);
 
+  // card-phone-overflow (AAA loop): the team-play line and backstory scroll inside the hero card; fade the last line while more is below
+  function storyFade() {
+    const e = $('#dmore');
+    if (e) e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 2);
+  }
+  if (typeof document !== 'undefined' && $('#dmore')) {
+    $('#dmore').addEventListener('scroll', storyFade, { passive: true });
+    addEventListener('resize', () => requestAnimationFrame(storyFade));
+  }
+
   function heroText() {
     const r = ROSTER[hSel], open = usable(hSel), st = story && story.heroes && story.heroes[r.n];
     $('#dname').textContent = r.ic + ' ' + r.n; $('#dname').style.color = r.col;
@@ -125,6 +135,7 @@ export function createSelect3d({ view, sfx, usable }) {
     $('#bFight').disabled = !open;
     $('#detail').innerHTML = open ? r.ab.map((a) => `<div><strong>${a.ic} ${esc(a.n)} <span>· ${a.cd}s</span></strong>${esc(a.d)}</div>`).join('')
       : r.ab.map(() => `<div class="lk"><strong>🔒 ???</strong>Locked</div>`).join('');
+    $('#dmore').scrollTop = 0; requestAnimationFrame(storyFade);   // card-phone-overflow: a new hero's text starts at its top
     $('#select').style.setProperty('--c', r.col);
     const dots = $('#hdots').children; for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === hSel);
   }
