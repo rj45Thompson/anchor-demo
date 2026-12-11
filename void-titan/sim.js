@@ -277,6 +277,7 @@ function bossDie(S){const b=S.boss;killBonus(S);b.state='dying';b.st=0;b.beam=nu
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
 function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
  const tx=G?G.x+(Math.random()-.5)*.6:Math.max(-3,Math.min(3,h.x*.3))+(Math.random()-.5)*2,ty=G?G.y+.3:head(S).y-5-Math.random()*6,tz=G?0:head(S).z+5;
+ if(Math.abs(tx-h.x)>.3)h.face=tx>h.x?1:-1;   // facing-only (UC-FACING): a shot flies at the boss, so the hero turns to face the way it goes; else the muzzle, flash and spawn are on one side and the shot leaves through the other (through the hero's body)
  const sx=h.x+h.face*.5,sy=h.y+1.7,sz=0,dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz),sp=o.sp||32;
  S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,w:o.w,on:o.on,s:o.s||1})}
 
@@ -316,7 +317,7 @@ const AB={
  Echo:[(S,h)=>{h.act={k:'shoot',t:0,dur:.35};stag(S,.9);shoot(S,h,50,{k:'note',big:1,s:2});fx(S,'r',h.x,'#f472b6',3,.4)},
   (S,h)=>{h.act={k:'cast',t:0,dur:.45};mates(S,h).forEach(o=>{if(!o.down)o.bf.dmg=6});fx(S,'w','ANTHEM','team +30% damage')},
   (S,h)=>{h.sup={t:0,dur:.8,k:0,st:'float'};mates(S,h).forEach(o=>{if(o!==h){o.cd=o.cd.map(c=>c*.4)}heal(S,o,15)});fx(S,'w','ENCORE','specials 60% closer')}],
- Rivet:[(S,h)=>{h.act={k:'cast',t:0,dur:.35};S.sums.push({k:'turret',x:h.x+h.face*.8,t:8,dur:8,owner:h.id,cd:.3})},
+ Rivet:[(S,h)=>{h.act={k:'cast',t:0,dur:.35};S.sums.push({k:'turret',x:h.x+h.face*.8,face:h.face||1,t:8,dur:8,owner:h.id,cd:.3})},
   (S,h)=>{h.act={k:'shoot',t:0,dur:.35};shoot(S,h,90,{k:'rocket',big:1,sp:22,s:1.6})},
   (S,h)=>{h.sup={t:0,dur:1.2,k:0,st:'float'};fx(S,'w','ORBITAL STRIKE','');later(S,1,()=>{const H=head(S);fx(S,'bm',H.x,70,H.z+2,H.x,H.y-8,H.z+2,'#fb923c',2.4,.6,'laser.fire');hurtBoss(S,h,400,{big:1,x:H.x,y:H.y-4,col:'#fdba74'});fx(S,'f',.15)})}],
  Zen:[(S,h)=>{h.sup={t:0,dur:.8,k:0,st:'flurry',n:8,per:12}},
@@ -687,7 +688,7 @@ function attack(S,h,w){const r=ROSTER[h.ch];
   shoot(S,h,dmg,{el:r.el,st,big:w===2,w,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
-function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');fx(S,'ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]);AB[f[0]][f[1]](S,h)}   // UC-SBF12: which special fired, for its own effect recipe in view.js
+function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');const ab=['ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]];S.fx.push(ab);AB[f[0]][f[1]](S,h);ab[5]=h.face||1}   // UC-FACING: a special's shot may turn the hero toward the boss (shoot), so the event carries the facing the move ENDED with, not the one it was pressed in; its fan, sweep and front anchors read it   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED);if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
@@ -822,7 +823,7 @@ function updZones(S,hdt,wdt){for(let i=S.zones.length-1;i>=0;i--){const z=S.zone
  if(z.k==='sanct')S.heroes.forEach(h=>{if(Math.abs(h.x-z.x)<z.w/2){if(h.down&&z.t<z.dur-1)revive(S,h,.3);heal(S,h,15*dt,true)}});
  if(z.t<=0)S.zones.splice(i,1)}}
 function updSums(S,dt){for(let i=S.sums.length-1;i>=0;i--){const s=S.sums[i];s.t-=dt;s.cd-=dt;const o=S.heroes.find(h=>h.id===s.owner);
- if(s.k==='turret'&&s.cd<=0&&o){s.cd=.4;shoot(S,{...o,x:s.x,y:.4,face:1},12,{k:'bullet',col:'#fdba74'})}
+ if(s.k==='turret'&&s.cd<=0&&o){s.cd=.4;shoot(S,{...o,x:s.x,y:.4,face:s.face||1},12,{k:'bullet',col:'#fdba74'})   /* UC-FACING: the turret fires the way it was set down facing (it was always +1: in versus, set down facing left, it shot behind itself); at a boss, shoot turns it to the boss */}
  if(s.k==='treant'){s.x+=(Math.sign(-s.x)*Math.max(0,Math.abs(s.x)-3))*dt;if(s.cd<=0&&o){s.cd=.8;hurtBoss(S,o,40,{x:s.x,y:5,col:'#a3e635'});fx(S,'k',.3,0);fx(S,'s','slam')}}
  if(s.k==='clone'&&s.cd<=0&&o){s.cd=.3;hurtBoss(S,o,20,{x:s.x,y:3+Math.random()*4,col:'#f43f5e'});fx(S,'s','slash')}
  if(s.t<=0)S.sums.splice(i,1)}}
@@ -881,7 +882,7 @@ export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
    o.bf={};for(const k in h.bf)if(h.bf[k]>0)o.bf[k]=r2(h.bf[k]);return o}),
   b:(()=>{const b=S.boss,o={};for(const k of ['id','n','h','col','hp','max','state','st','phase','rise','z','lean','yaw','flash','eye','tele','nova','hole','marks','corrode','side','wall'])o[k]=R(b[k]);
    o.beam=b.beam?b.beam.map(R):null;o.body=b.body?b.body.map(R):null;/* UC-SBF13: what the boss's arm is doing */o.fz={};for(const k in b.fz)if(b.fz[k]>0)o.fz[k]=r2(b.fz[k]);return o})(),
-  p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1)]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11)
+  p:S.projs.map(p=>[p.k,r2(p.x),r2(p.y),r2(p.z),p.col,r2(p.vx),r2(p.vy),r2(p.vz),r2(p.t||0),p.s||1,p.team==='boss'?'boss':p.fe||'phys',p.ai||'',p.id||(p.id=S.pidN=(S.pidN||0)+1),p.owner??0]),   // [10] whose element draws it, [11] boss behaviour, [12] a stable id (UC-SBF11), [13] the hero that fired it (0 = the boss; UC-FACING: versus effects follow that hero's shot)
   z:S.zones.map(z=>{const o=z.owner==='boss'?null:S.heroes.find(h=>h.id===z.owner);return [z.k,r2(z.x),z.w,r2(z.t),z.dur,z.col||'',z.owner==='boss'?'boss':o?ROSTER[o.ch].el:'phys']}),
   m:S.sums.map(s=>[s.k,r2(s.x),r2(s.t),s.owner]),
   cc:S.coins.length,...(S.vs?{vs:vsSnap(S)}:{}),pl:S.vs?platsOf(S.vs.stage):S.mod&&S.mod.plats[S.boss.id]||null,   // a mod's own stage for this boss (view.js draws it); null = the boss's normal platforms

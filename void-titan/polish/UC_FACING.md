@@ -24,6 +24,33 @@ that aims at the boss or at the boss's side, because there "the boss side" and "
   its muzzle flash and its swing trail still belong in front of the hero. These are listed by name in the check, with the reason beside them.
 - B. A move that is meant to go behind the hero (a dash backwards, a "behind" anchor): none exist today; the check would list it by name.
 
+## Decisions taken (12-11), with the cause each one fixes
+- **A shot at the boss turns the hero to face it** (sim.js `shoot`). A boss-fight shot always flies at the boss (it is aimed there, by design). Facing away, it spawned
+  in FRONT of the hero and flew back out through the hero's body, while the hand flash pointed the other way: measured 100 % of shots for every ranged basic and every
+  shooting special (fx_facing `uturn`). The same rule already existed for minions (`attack`: a ranged basic turns to the minion it shoots). The model turns at once
+  when a move starts (view.js yaw), so the swing ribbon and the hand do not start on the old side.
+- **A special's event carries the facing the move ended with** (sim.js `special`): the shot inside it may have turned the hero, and the recipe's fan, sweep and
+  `front` anchors read that facing. Pressed facing away, Kage's fan of sparks otherwise went away from the stars it throws.
+- **Rivet's turret shoots the way it was set down facing** (it was hard-coded +1: in versus, set down facing left, it shot behind itself).
+- **Versus: an effect aimed at the boss goes where the move lands** (view.js `special`). While the hero has a shot in flight (snapshot projectile [13] = owner),
+  it lands on the nearest foe AHEAD (a versus shot flies straight along the facing); otherwise on the nearest foe either side (a homing hit reaches either side,
+  versus.js vsHurt). Brew's flask was drawn on a foe behind the hero while the real flask flew the other way.
+- **Melee facing away from the boss still hits the boss** (sim.js, `Math.abs(h.x) < BOSS_REACH`, no facing test). Its hit spark is drawn in front of the hero
+  (`x: h.x + face*.8`), so the effect follows the hero's facing as this use case asks; whether a swing facing away should hit at all is a game-rule question for RJ.
+- **Boss-anchored recipe steps stay on the boss** when the hero faces away (alternate A): Star, Kage, Storm, Hawk, Shade, Doodle, Zen, Brew supers and the like
+  aim at the boss by design (recipe anchors `boss`, `bossTop`, `bossGround`), so they are not compared against the hero's front.
+- **Versus statuses on the absent boss** (Frost freeze, Thorn root, Shade curse, Tempo time stop, Volt chain lightning out of reach) are drawn on the nearest foe
+  but do nothing to it on either side. Not a facing fault; listed by the check as a designer note.
+- **Camera**: one side-on camera for desk and phone (view.js resize, cinema.js); the kill cam orbits at most ~41 degrees; no negative scale or mirrored camera anywhere.
+
 ## Check
-`py void-titan/polish/tools/fx_facing.py` runs cases FACING, AWAY and TURN (and versus) for every hero and move; exit 1 on any FAIL.
+`py void-titan/polish/tools/fx_facing.py --cases all` runs cases to (facing the boss), away, turn, turnaway, foefront and foebehind (team versus)
+for every hero, every move (a m hv s0 s1 s2) and the four item buttons; exit 1 on any FAIL.
 The check is proven able to fail by planting a facing fault in one effect and seeing it go red.
+
+## Measured (12-11, fx_facing --cases all, 22 heroes x 10 moves x 6 cases = 1320)
+- Before the fixes: 91 FAIL. 82 are "100 % of the shots spawn on one side of the hero and fly out through the other" in away/turnaway: every ranged basic of
+  Frost, Lumen, Hawk, Echo, Rivet, Thorn, Tempo, Star, Brew, Sketch, and the shooting specials Blade s0, Frost s0, Ember s0, Hawk s0 s1 s2, Echo s0, Star s0,
+  Kage s0, Brew s0, Rivet s1. 7 are versus foe-behind (Blade s0, Frost s0, Hawk s0 s1 s2, Star s0, Brew s0: drawn on the foe behind, the move only hits ahead).
+  2 are Rivet s0 versus (turret shoots +x whatever its facing: proj L -6.32 / -3.79).
+- After: 0 FAIL. Each rule was proven able to fail by a planted fault (Kage s0 event facing, Brew s0 versus aim, Frost a shot turn), red, then reverted.

@@ -756,7 +756,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const vx=(o.x-px)/Math.max(dt,1e-3),acc=(vx-o.vx)/Math.max(dt,1e-3);o.vx+=(vx-o.vx)*Math.min(1,dt*12);
   const f=h.face||1,z=((h.id%5)-2)*.22,floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
   // new action / new hit: counters the animation keys and the hit jolt read
-  const a=h.act;if(a&&(o.lastAT==null||a.t<o.lastAT-1e-4))o.n++;o.lastAT=a?a.t:null;
+  const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
   if((h.hurtT||0)>o.lastHurt+1e-4){o.n++;o.jolt.v+=9}o.lastHurt=h.hurtT||0;
   // springs: lean into speed and acceleration, a backward jolt when hit, a squash on landing
   const lean=spring(o.lean,Math.max(-.25,Math.min(.35,Math.abs(o.vx)*.03+Math.sign(o.vx)*f*Math.max(-.15,Math.min(.15,acc*.004)))),90,dt,.6,.6);
@@ -767,7 +767,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(h.down&&!o.rag&&o.ready){o.rag=o.stick?stickRagdoll(o,h,z):modelRagdoll(o,h);o.blend=1}
   if(!h.down&&o.rag){o.rag=null;o.blend=1;if(o.mixer)o.key=null}
   if(o.rag)o.rag.step(dt);
-  const want=f>0?Math.PI/2-.45:-Math.PI/2+.45;o.yaw+=(want-o.yaw)*(1-Math.exp(-dt*14));
+  const want=f>0?Math.PI/2-.45:-Math.PI/2+.45;if(na)o.yaw=want;else o.yaw+=(want-o.yaw)*(1-Math.exp(-dt*14));   // UC-FACING: a move starts facing its way at once (a shot turns the hero to the boss); eased, the swing trail and hand began on the old side
   const bf=h.bf||{},stealth=bf.stealth>0||bf.blink>0,fl=h.hurtT>0&&Math.floor(clock*30)%2?.5:0,blink=h.inv>0&&!h.down&&Math.floor(clock*16)%2;
   let swing=!!(a&&(a.k==='atk'||a.k==='wave'))||!!(h.sup&&['cuts','flurry'].includes(h.sup.st));
   if(o.stick){const K=o.stick;o.ph+=dt*(2+Math.abs(o.vx)*1.75);
@@ -884,7 +884,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
   const cast=face<0?-1:face>0?1:(h0.face||1);   // the facing the sim cast it with (event arg 4): its direction is committed there, so the fan, sweep and 'front' read this, not the live facing
   fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?(lastS.vs?M.scale.hero*.4:M.scale.boss):M.scale.hero)})),(at,k)=>{const h=me(),f=cast,H=headW(),up=lastS.h.filter(o=>!o.down);
-   if(lastS.vs&&String(at).startsWith('boss')){const T=new Map(lastS.vs.h.map(v=>[v[0],v[1]])),mine=T.get(id),foe=lastS.h.filter(o=>o.id!==id&&T.get(o.id)!==mine&&!(lastS.vs.h.find(v=>v[0]===o.id)||[])[7]).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];   // team versus: what aimed at the boss lands on the nearest foe
+   if(lastS.vs&&String(at).startsWith('boss')){const T=new Map(lastS.vs.h.map(v=>[v[0],v[1]])),mine=T.get(id),shot=(lastS.p||[]).some(p=>p[13]===id),foe=lastS.h.filter(o=>o.id!==id&&T.get(o.id)!==mine&&!(lastS.vs.h.find(v=>v[0]===o.id)||[])[7]&&(!shot||((o.x-h.x)*f>0&&Math.abs(o.x-h.x)<14))).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];   // team versus: what aimed at the boss lands on the nearest foe (a homing hit reaches either side, versus.js vsHurt); while this hero has a shot in flight it lands where the shot goes, on the nearest foe AHEAD in its 14 of range (vsShoot flies straight along the facing), never on one behind the hero
     const x=foe?foe.x:h.x+f*5,y=foe?foe.y:h.y;return[new THREE.Vector3(x,at==='bossTop'?y+4:at==='bossGround'?.1:y+1.3,0)]}
    switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
     case 'ground':return[new THREE.Vector3(h.x,.1,0)];case 'boss':return[new THREE.Vector3(H.x,H.y-4,H.z+5)];case 'bossTop':return[H.clone()];case 'bossGround':return[new THREE.Vector3(0,.1,-2.5)];
