@@ -40,6 +40,14 @@ added round it.
 3. The player walks to a station. Within reach, a prompt shows ("E  ARMORY" on a desktop, a big ARMORY button on a touch screen).
    Pressing it opens that existing screen over the hub. Closing it (BACK, Esc or the pad's B) returns the player to the same spot
    in the hub, not to the title.
+   - 3c. Clicking or tapping a station's building or its label walks the hero there by itself, then enters it. A key, the stick or
+     a click on the floor on the way takes the walk back.
+   - 3d. Entering plays a short walk-in: the camera leans to the station's door, then a quick fade into that station's screen. It
+     takes under 0.6 s in all (0.3 s lean and fade, 0.1 s fade up, on the wall clock, plus the new screen's first frame), and pressing again (key, click, tap or the pad's A) skips it.
+   - 3e. Leaving plays the reverse: the hero stands just outside the same door, facing the plaza, and the camera leans back out
+     while the hub fades up (0.45 s, skippable the same way).
+   The owner, on this step: "you walk to the shop and click and then it enters the shop, for example, or training". The genre
+   (fighting-game lobbies) is the reference only.
 4. After a fight (victory, defeat, run complete), the end card's last button reads BACK TO HUB and puts the player at the Boss
    Gate. LEAVE in boss select and LEAVE MATCH in the pause menu do the same. The run choices that exist today (retry, choose
    another boss, change hero, next boss, new run) stay as they are.
@@ -68,7 +76,7 @@ added round it.
 |---|---|
 | 1, 1b | index.html (`#title` card), hub.js (`titlePress`, `enter`), main.js (`home`) |
 | 2 | hubstations.js (the list and the landmarks), hub3d.js (the armory and keeper in the hub), lobby.js (hub layout of the pillar and the mod sign) |
-| 3, 3a, 3b | hub.js (reach, prompt, `#hubAct`, the pad), lobby.js (`setPad`, `onAct`) |
+| 3, 3a-3e | hub.js (reach, prompt, `#hubAct`, the pad, `goStation`/`pick`, the walk-in `open`/`stepAnim` and walk-out `onShow`), hubstations.js (the pick columns), lobby.js (`setPad`, `walkTo`, `place`, `setFocus`) |
 | 4, 4a | main.js (`toMenu` -> `home('gate')`), menus.js (BACK TO HUB label) |
 | 5 | hub.js (`#hubpause`), index.html |
 | 1a | hub.js (`netMode`), lobby.js (`enterLocal`, `goOnline`, `onLost`) |

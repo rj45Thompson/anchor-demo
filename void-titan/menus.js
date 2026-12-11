@@ -22,7 +22,7 @@ import {save} from './save.js';   // settings are one field of the save (save.js
 const $ = (s) => document.querySelector(s);
 const DEF = {gore: 1, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
 
-export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
+export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable, afterStandalone = () => {}}) {
   /* ---------------- settings (gore, sound) ---------------- */
   let story = null;
   fetch('story.json').then((r) => r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error('story.json: HTTP ' + r.status)))
@@ -75,13 +75,16 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false; document.body.classList.remove('incard');
     if (app.role === 'local') app.paused = false;
   }
-  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { hideCard('#settings'); showCard('#pausemenu'); } else if (!$('#movelist').hidden) { hideCard('#movelist'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
+  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) { hideCard('#movelist'); showCard('#pausemenu'); } else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
   $('#pmSet').onclick = () => { hideCard('#pausemenu'); buildSettings(); showCard('#settings'); };
   // h-sound sound-test-page: Settings > Sound test lists and plays every sound; opening the game with ?soundtest shows it with no fight behind it
   const soundTest = createSoundTest({root: $('#stTest'), btn: $('#stTestBtn'), now: view.audio, sfx, BANK, classOf, CLASSES, music, STAGES});
-  const standalone = () => app.role === 'menu' && !inFight();
-  $('#stBack').onclick = () => { soundTest.show(false); hideCard('#settings'); if (standalone()) document.body.classList.remove('incard'); else showCard('#pausemenu'); };
+  // standalone: the settings card opened with no fight under it (the hub's Settings Shrine and pause sheet, UC-HUB 2 and 5, or ?soundtest)
+  const standalone = () => !app.S && !app.snap && !inFight();
+  function closeStandalone() { soundTest.show(false); hideCard('#settings'); document.body.classList.remove('incard'); afterStandalone(); }
+  $('#stBack').onclick = () => { if (standalone()) { closeStandalone(); return; } soundTest.show(false); hideCard('#settings'); showCard('#pausemenu'); };
+  function openSettings() { buildSettings(); showCard('#settings'); }
   // move-list: the buttons, frames and specials of each hero played on this device (the second couch player's own keys too)
   $('#pmMoves').onclick = () => {
     const mine = app.local.length ? app.local : [{slot: 0, ch: (app.snap && app.snap.h.find((h) => app.myIds.includes(h.id)) || {ch: 0}).ch}];
@@ -110,7 +113,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bAgain').textContent = label.toUpperCase();
     $('#bBoss').hidden = kind !== 'loss';
     $('#bChange').hidden = kind === 'complete';
-    $('#bLeave').textContent = 'MAIN MENU';
+    $('#bLeave').textContent = 'BACK TO HUB';   // UC-HUB 4
     $('#end').style.setProperty('--c', kind === 'loss' ? '#ff4d5e' : kind === 'complete' ? '#fde047' : '#4ade80');
     const done = (s.done || []).filter((id) => id !== 'colossus');
     $('#endStats').innerHTML = kind === 'complete'
@@ -209,5 +212,5 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   }
   // (after main.js's own start-up has put the title up, which resets the menus)
   if (/[?&]soundtest(&|$)/.test(location.search)) setTimeout(() => { buildSettings(); showCard('#settings'); soundTest.show(true); }, 300);
-  return {soundTest, togglePause, openPause, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
+  return {soundTest, togglePause, openPause, openSettings, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
 }

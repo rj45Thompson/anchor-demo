@@ -1,0 +1,246 @@
+// UC-HUB (polish/UC_HUB.md): the walk-around hub is the home screen. The title card waits for one press; the press drops the player's
+// hero into the Rift Walk (lobby.js) at once, with no server, and every menu of the game is a STATION round it (hubstations.js). Walking
+// into a station's reach shows the prompt; the action opens the screen that already exists (main.js registers them as `actions`), and
+// closing it comes back to the same spot. The lobby server is dialled after the hero stands; when it answers, the other players appear.
+//
+// This file owns: the title press (UC-HUB 1), entering and leaving the hub, the reach and the prompt (3), the labels (2), the station
+// sheets and the pause sheet (5), the gamepad (3b), the online state (1a) and the Pit's hook for the bets branch.
+import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout} from './hubstations.js';
+import {createHub3d} from './hub3d.js';
+import {ROSTER} from './sim.js';
+import {save} from './save.js';
+
+// the cards that open over the hub with the hub still drawn behind them (lobby.js screen())
+// (not #shop: shop3d.js draws its own scene, and the hub's two lights would make the light count differ, which recompiles every material)
+export const OVER = new Set(['#hubsheet', '#hubpause', '#profile', '#credits', '#mods', '#settings']);
+// UC-HUB 1a-test: under automation the hub never dials the production lobby. It tries only for a real player, or when the page names a
+// localhost server (?server=ws://127.0.0.1:port, the only kind net.js accepts). ?offline keeps anyone offline.
+export function netMode(search, webdriver) {
+  const q = new URLSearchParams(search);
+  if (q.has('offline')) return 'off';
+  const srv = q.get('server'), local = !!srv && /^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(srv);
+  return webdriver && !local ? 'off' : 'try';
+}
+// UC-HUB 1: the hero a player walks in with: the last hub hero, else the last picked hero, else the first unlocked one
+export function hubHero(picks, usable) {
+  for (const c of [picks.lobbyHero, picks.hero]) if (Number.isInteger(c) && c >= 0 && c < ROSTER.length && usable(c)) return c;
+  const i = ROSTER.findIndex((_, k) => usable(k)); if (i < 0) throw new Error('hub: no hero is unlocked'); return i;
+}
+const SKIP_KEY = /^(Tab|Escape|Shift.*|Control.*|Alt.*|Meta.*|OS.*|F\d+|CapsLock|NumLock|ScrollLock|PrintScreen|ContextMenu|Pause)$/;
+
+export function createHub({view, show, app, sfx, usable, actions, onModels = () => {}, onNear = () => {}}) {
+  const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
+  const mode = netMode(location.search, !!navigator.webdriver);
+  let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', pitFn = null, settingsFrom = null, labels = [];
+  let auto = null, anim = null, inside = null;   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
+  const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
+  const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
+
+  /* ---------------- the stations (built once, into the lobby's hub group) ---------------- */
+  function build() {
+    if (built) return; const T = view.showcase.THREE;
+    built = buildStations(T, lobby.root);
+    h3d = createHub3d({view, groups: built.groups, onReady: onModels});
+    const box = $('#hubLabels'); box.innerHTML = '';
+    labels = STATIONS.map((s) => { const el = document.createElement('div'); el.className = 'hlabel'; el.textContent = s.label; el.dataset.st = s.id; el.onclick = () => goStation(s.id); box.appendChild(el); return {s, el, w: 0, h: 0}; });
+  }
+  const tp = new view.showcase.THREE.Vector3();
+  // UC-HUB 2: the floating labels, projected each frame; a nearer station wins when two would overlap, the far one fades
+  function drawLabels(a) {
+    const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [], small = W < 560 || H < 470;
+    const order = labels.map((L) => ({L, d: a ? Math.hypot(L.s.land.x - a.x, L.s.land.z - a.z) : 0})).sort((p, q) => p.d - q.d);
+    for (const {L, d} of order) {
+      tp.set(L.s.land.x + O[0], L.s.labelY, L.s.land.z + O[2]).project(cam);
+      let on = tp.z < 1 && Math.abs(tp.x) < 1.05 && Math.abs(tp.y) < 1.05;
+      if (on) {
+        if (!L.w) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
+        let x = (tp.x + 1) / 2 * W, y = (1 - tp.y) / 2 * H - L.h;
+        x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(small ? 46 : 52, y);   // stay clear of the top bar
+        for (let k = 0; k < 3; k++) { const hit = placed.find((r) => Math.abs(r.x - x) < (r.w + L.w) / 2 + 4 && Math.abs(r.y - y) < (r.h + L.h) / 2 + 2); if (!hit) break; y = hit.y - (hit.h + L.h) / 2 - 3; }
+        if (placed.some((r) => Math.abs(r.x - x) < (r.w + L.w) / 2 + 2 && Math.abs(r.y - y) < (r.h + L.h) / 2)) on = false;
+        else { placed.push({x, y, w: L.w, h: L.h}); L.el.style.transform = `translate(${x - L.w / 2}px,${y}px)`; L.el.style.opacity = d < 9 ? 1 : d > 24 ? 0.62 : 1 - (d - 9) / 15 * 0.38; }
+      }
+      L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
+    }
+  }
+
+  /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */
+  function onFrame(dt, a, t) {
+    if (!built) return;
+    built.tick(dt, t); h3d.tick(dt);
+    if (a) {
+      last = {x: a.x, z: a.z, f: a.tf};
+      if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
+      if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
+      const s = stationAt(a.x, a.z);
+      if (s !== near) { near = s; prompt(); if (s && s.id === 'armory') h3d.greet(); if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
+      if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
+    }
+    drawLabels(a);
+  }
+  // UC-HUB 3 / 3a: the prompt. Desktop: a pill over the button bar while a station is in reach. Touch: one big action button that is
+  // always there (it waves when nothing is in reach).
+  function prompt() {
+    const b = $('#hubAct');
+    if (near) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>' + near.verb + '</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = near.id; }
+    else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse(); b.classList.remove('st'); delete b.dataset.st; }
+  }
+  // UC-HUB 3: use the station in reach; false when there is none (lobby.js then waves on E)
+  function act() { if (!near) return false; open(near.id); return true; }
+  // UC-HUB 3a: a click or tap on a station's building or label: walk to its door by yourself, then go in
+  function goStation(id) {
+    const s = byId[id]; if (!s) throw new Error('hub: no station ' + id);
+    if (anim || !lobby.open) return;
+    if (near === s) { open(id); return; }
+    auto = s; lobby.walkTo(s.door.x, s.door.z);
+  }
+  function pick(ray) {
+    if (!built) return false; const h = ray.intersectObjects(built.picks, false)[0];
+    if (!h) return false; goStation(h.object.userData.station); return true;
+  }
+  // UC-HUB 3b: going in. The camera leans to the door and the screen fades, under 0.6 s in all (IN + FADE_OUT); a press skips it
+  const IN = 0.3, FADE_OUT = 0.1, OUT = 0.45;   // seconds of wall clock, so a slow frame cannot stretch them
+  const ease = (u) => u * u * (3 - 2 * u), clamp = (u) => Math.max(0, Math.min(1, u));
+  function open(id) {
+    const s = byId[id]; if (!s) throw new Error('hub: no station ' + id);
+    if (anim && anim.kind === 'in') return;
+    sfx.play('ui_confirm'); auto = null; lobby.halt();
+    anim = {kind: 'in', s, t: 0, armed: false, t0: performance.now()};
+  }
+  function enterNow(s) {
+    inside = s.id; const id = s.id;
+    if (id === 'pit' && pitFn) { pitFn({back: () => show('#lobby')}); return; }
+    if (s.open === 'sheet') { openSheet(s); return; }
+    if (!actions[id]) throw new Error('hub: nothing registered for the ' + id + ' station');
+    actions[id]();
+  }
+  function finishIn() {
+    const a = anim; if (!a || a.kind !== 'in') return;
+    anim = {kind: 'fadeout', t: 0, t0: a.t0, s: a.s, ts: performance.now()}; fadeEl.style.opacity = 1;
+    enterNow(a.s); timing.walkIn = Math.round(performance.now() - a.t0);   // the press to the station's screen being up (under the fade)
+  }
+  // UC-HUB 3c: coming back out (lobby.js screen('#lobby') -> onShow): the hero stands outside the same door, facing the plaza, and the
+  // camera leans back out of the door while the screen fades up
+  function onShow(id) {
+    if (id !== '#lobby' || !inside || !lobby.open) return;
+    const s = byId[inside]; inside = null;
+    if (s.id === 'shrine') lobby.place(0, 1.4, 0); else lobby.place(s.door.x, s.door.z, s.yaw);
+    lobby.setFocus(s.door.x, s.door.z, 1); fadeEl.style.opacity = 1; anim = {kind: 'out', s, t: 0, t0: performance.now(), armed: false};
+  }
+  function stepAnim(dt) {
+    if (!anim) return;
+    const a = anim; a.t = (performance.now() - (a.ts || (a.ts = performance.now()))) / 1000; if (a.t > 0.05) a.armed = true;
+    if (a.kind === 'in') {
+      lobby.halt(); lobby.setFocus(a.s.door.x, a.s.door.z, ease(clamp(a.t / (IN * 0.85)))); fadeEl.style.opacity = clamp((a.t - IN * 0.55) / (IN * 0.45));
+      if (a.t >= IN) finishIn();
+    } else if (a.kind === 'fadeout') {
+      fadeEl.style.opacity = 1 - clamp(a.t / FADE_OUT);
+      // walkInFull: to the fade fully up, which adds the new screen's own first frames
+      if (a.t >= FADE_OUT) { timing.walkInFull = Math.round(performance.now() - a.t0); fadeEl.style.opacity = 0; anim = null; }
+    } else if (a.kind === 'out') {
+      lobby.setFocus(a.s.door.x, a.s.door.z, 1 - ease(clamp(a.t / OUT))); fadeEl.style.opacity = 1 - clamp(a.t / (OUT * 0.65));
+      if (a.t >= OUT) { timing.walkOut = Math.round(performance.now() - a.t0); lobby.setFocus(0, 0, 0); fadeEl.style.opacity = 0; anim = null; }
+    }
+  }
+  // pressing again skips the walk-in or the walk-out (key, click or tap; the pad's A in tick)
+  function skip(e) {
+    if (!anim || !anim.armed) return;
+    if (anim.kind === 'in') { e && e.preventDefault(); e && e.stopPropagation(); anim.t = IN; finishIn(); }
+    else if (anim.kind === 'out') { anim.ts = performance.now() - OUT * 1000; stepAnim(0); }
+  }
+  addEventListener('keydown', (e) => { if (anim && !e.repeat) skip(e); }, true);
+  addEventListener('pointerdown', (e) => { if (anim) skip(e); }, true);
+  function openSheet(s) {
+    $('#hsKick').textContent = s.kick; $('#hsTitle').textContent = s.label; $('#hsText').textContent = s.text;
+    for (const g of document.querySelectorAll('#hubsheet .hsg')) g.hidden = g.dataset.st !== s.id;
+    setNet(net, why); show('#hubsheet');
+  }
+  const back = () => { show('#lobby'); };
+  $('#hsBack').onclick = back;
+  $('#hubAct').onclick = () => { if (!act()) lobby.act.emote(); };
+
+  /* ---------------- UC-HUB 5: the pause sheet ---------------- */
+  function openPause() { show('#hubpause'); }
+  $('#hubMenu').onclick = openPause;
+  $('#hpResume').onclick = back;
+  $('#hpSet').onclick = () => { settingsFrom = 'pause'; actions.shrine(); };
+  $('#hpQuit').onclick = () => toTitle();
+  // the settings card was closed (menus.js stBack): back to where it was opened from
+  function settingsClosed() { const f = settingsFrom; settingsFrom = null; if (app.role === 'lobby' && lobby.open) show(f === 'pause' ? '#hubpause' : '#lobby'); }
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.defaultPrevented || e.target.tagName === 'INPUT') return;   // defaultPrevented: this Esc just opened the sheet (lobby.js)
+    if (!$('#hubsheet').hidden) { e.preventDefault(); back(); } else if (!$('#hubpause').hidden) { e.preventDefault(); back(); }
+  });
+
+  /* ---------------- UC-HUB 1a: online or not ---------------- */
+  function setNet(state, reason = '') {
+    net = state; why = reason; const on = state === 'online';
+    $('#lobby').classList.toggle('offline', !on);
+    const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
+    chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'Solo hub: ' + (reason || 'the lobby server is not reached from here.');
+    for (const b of document.querySelectorAll('#hubsheet [data-online]')) b.disabled = !on;
+    $('#hsWhy').textContent = on ? '' : state === 'connecting' ? 'Online play wakes up as soon as the lobby server answers.' : 'Offline: the game server cannot be reached, so the online buttons are greyed. Everything else works.';
+  }
+  function dial() {
+    if (mode === 'off') { setNet('off', 'offline mode'); return; }
+    setNet('connecting');
+    lobby.goOnline().then(() => setNet('online'), (e) => { if (!lobby.open) return; setNet('offline', e.message); lobby.note('Offline hub: ' + e.message); });
+  }
+
+  /* ---------------- UC-HUB 1: the title press, entering and leaving ---------------- */
+  function enter({at = 'last', ch = null, msg = ''} = {}) {
+    anim = null; auto = null; fadeEl.style.opacity = 0; if (at !== 'last') inside = null;
+    if (!lobby) throw new Error('hub: no lobby bound');
+    const c = ch != null ? ch : hubHero(save.data.picks, usable);
+    if (ch != null && save.data.picks.lobbyHero !== ch) { save.data.picks.lobbyHero = ch; save.save('lobby hero'); }
+    app.role = 'lobby'; app.mode = 'hub';
+    const pos = at === 'gate' ? SPAWN.gate : at === 'start' ? SPAWN.start : (last || SPAWN.start);
+    build(); timing.enter = performance.now(); timing.hero = 0; timing.ms = null; near = null;
+    lobby.enterLocal(c, pos); show('#lobby'); prompt();
+    if (msg) lobby.note(msg);
+    dial();
+  }
+  function titlePress() {
+    if ($('#title').hidden || document.body.classList.contains('cin-fly') || app.role !== 'menu') return;
+    timing.press = performance.now(); enter({at: 'last'});
+  }
+  addEventListener('keydown', (e) => {
+    if ($('#title').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || SKIP_KEY.test(e.code) || e.target.tagName === 'INPUT') return;
+    if (!document.body.classList.contains('cin-fly')) { e.preventDefault(); titlePress(); }
+  });
+  $('#title').addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') titlePress(); });
+  $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
+  // a fight starts (main.js startLocal / becomeGuest): the hub's link closes; the spot is kept for the way back
+  function suspend() { if (lobby && lobby.open) lobby.leave(); setNet('off'); }
+  function toTitle() { if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; show('#title'); }
+
+  /* ---------------- UC-HUB 3b: the gamepad (main.js frame calls tick every frame) ---------------- */
+  const pp = {};
+  function tick(dt = 0) {
+    stepAnim(Math.min(dt, 0.1));
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    let moved = false;
+    for (const g of pads) {
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), p = pp[g.index] || (pp[g.index] = {}), a = B(0), st = B(9);
+      if (!$('#title').hidden && ((a && !p.a) || (st && !p.s))) titlePress();
+      else if (app.role === 'lobby' && lobby.open && !$('#lobby').hidden) {
+        const dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0);
+        if (x || z || p.mv) { lobby.setPad(x, z); p.mv = !!(x || z); moved = moved || p.mv; }
+        if (a && !p.a && anim) skip(null); else if (a && !p.a && !act()) lobby.act.emote();
+        if (st && !p.s) openPause();
+      } else if (!$('#hubpause').hidden && st && !p.s) back();
+      p.a = a; p.s = st;
+    }
+    return moved;
+  }
+
+  // lobby.js calls these (createLobby {hub})
+  const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); lobby.note('Offline hub: ' + w); }};
+  const api = {hooks, bind(l) { lobby = l; }, enter, titlePress, toTitle, suspend, open, goStation, openSheet, openPause, settingsClosed, setNet, tick,
+    // UC-HUB 2: the bets branch wires the Pit with one line: hub.registerPit(({back}) => { ...open the pit... })
+    registerPit(fn) { if (typeof fn !== 'function') throw new Error('hub.registerPit wants a function'); pitFn = fn; },
+    get mode() { return mode; }, get net() { return net; }, get near() { return near && near.id; }, get anim() { return anim && anim.kind; }, get inside() { return inside; }, get last() { return last; }, timing, get models() { return h3d && h3d.state; }};
+  window.__sbfHub = api;
+  return api;
+}
