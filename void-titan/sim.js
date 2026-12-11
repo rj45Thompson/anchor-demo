@@ -14,6 +14,9 @@ export const WORLD_SPEED = 0.48;
 export const ACTION_SPEED = 0.8;
 const isLight=a=>!!a&&a.w===0&&(a.k==='atk'||a.k==='shoot');   // UC-SBF26 3: attack(S,h,0) is the only place an act gets w 0 (abilities set no w)
 const GRAV = 30;
+// UC-FACING-MISS (RJ 12-11): a melee swing or a saw cut lands only on what the hero faces; standing within FACE_FREE of the target's centre, either side is in front
+export const FACE_FREE=3;
+export const facesAt=(h,x)=>Math.abs(h.x-x)<FACE_FREE||Math.sign(x-h.x)===(h.face||1);
 // UC-SBF26 4 (RJ 12-11: "make jumps much longer"): a hero in a jump (h.jumps>0, not flung) takes off as before (JUMP_V, JUMP_V2 for the double
 // jump) and rises under JUMP_RISE_G (the old 30, so every dodge that needs the first instants of a jump - the Grab, the floor rings - keeps its
 // timing); while its vertical speed is within JUMP_HANG_V it floats under the light JUMP_HANG_G (the floaty top), then falls under JUMP_FALL_G.
@@ -709,7 +712,7 @@ function attack(S,h,w){const r=ROSTER[h.ch];
   const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
   shoot(S,h,dmg,{el:r.el,st,big:w===2,w,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
  const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=w===0?(alt?1:0):w;
- h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground)h.vy=Math.max(h.vy,2)}
+ h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground&&!h.airAtk){h.airAtk=1;h.vy=Math.max(h.vy,2)}}   // UC-PACE 3: one small lift per jump; a jab chain no longer holds the hero up or climbs
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');const ab=['ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]];S.fx.push(ab);AB[f[0]][f[1]](S,h);ab[5]=h.face||1}   // UC-FACING: a special's shot may turn the hero toward the boss (shoot), so the event carries the facing the move ENDED with, not the one it was pressed in; its fan, sweep and front anchors read it   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt=dt*(S.actPace??ACTION_SPEED);   // UC-SBF26 1+2: world clock, hero action clock
  if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
@@ -748,9 +751,9 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
     const VS=!!S.vs;if(VS&&hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:h.y+1.3,w:a.w,big:a.w!=null?a.w===2:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null}))a.con=1;   // team versus: the swing hits the foe in front (versus.js)
     const G=VS?null:grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
     const MB=G||VS?null:mobInSwing(S,h);if(VS){}else if(MB){a.con=1;hurtMob(S,h,MB,d.dmg,a.w??0)}   // minions: the swing hits the minion in front first
-    else if(G&&Math.abs(h.x-G.x)<2.4&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
-    else if(Math.abs(h.x)<BOSS_REACH&&a.w===2&&guardedFor(S,h)){a.con=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
-    else if(Math.abs(h.x)<BOSS_REACH){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
+    else if(G&&Math.abs(h.x-G.x)<2.4&&facesAt(h,G.x)&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
+    else if(Math.abs(h.x)<BOSS_REACH&&facesAt(h,0)&&a.w===2&&guardedFor(S,h)){a.con=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
+    else if(Math.abs(h.x)<BOSS_REACH&&facesAt(h,0)){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
      hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
@@ -770,16 +773,16 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
- const md=h.act&&h.act.k==='atk'?(isLight(h.act)?dt:adt):wdt;   // pacing: walking, jumping, knockback and a dash's travel run on world time; a swing's lunge on its act's clock (UC-SBF26 2+3)
+ const md=h.act&&h.act.k==='atk'?(isLight(h.act)?dt:adt):dt,vd=wdt;   // UC-PACE 1+2: a hero walks at real speed, a swing's lunge on its act's clock; height and fall on the steady world clock (the jump keeps its 12-11 length, and a swing no longer changes how fast the hero falls)   // pacing: walking, jumping, knockback and a dash's travel run on world time; a swing's lunge on its act's clock (UC-SBF26 2+3)
  const jg=h.jumps>0&&!h.ground&&!(h.fling>0)?(h.vy>=JUMP_HANG_V?JUMP_RISE_G:h.vy>-JUMP_HANG_V?JUMP_HANG_G:JUMP_FALL_G)*(S.mod?S.mod.r.gravity:1):gv(S);   // UC-SBF26 4: the jump's own gravity, lighter at the top
- const g=h.bf.lift>0?gv(S)*.25:jg;h.vy-=g*md;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
+ const g=h.bf.lift>0?gv(S)*.25:jg;h.vy-=g*vd;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
  if(eD&&h.ground&&h.y>.05){h.dropT=.28;h.ground=false;h.y-=.06;h.vy=Math.min(h.vy,-2);fx(S,'s','drop')}   // Down on a platform: fall through it
  if(S.vs&&h.spawnT>0)h.vy=0;   // team versus: a respawning hero hovers on its pad
- const y0=h.y;h.x+=h.vx*md;h.y+=h.vy*md;
+ const y0=h.y;h.x+=h.vx*(h.fling>0?wdt:md);h.y+=h.vy*vd;
  const top=h.vy<=0&&!(h.dropT>0)?landOn(S,h.x,y0,h.y):null;
  if(top!=null||(h.y<=0&&(!S.vs||(Math.abs(h.x)<=S.vs.half&&y0>=-.3)))){   // team versus: the floor ends at the ledge
-const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0}else h.ground=false;
+const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,'s','land')}h.y=fy;h.vy=0;h.ground=true;h.jumps=0;h.airAtk=0}else h.ground=false;
  if(h.ground&&!h.act&&!h.sup&&Math.abs(h.vx-(h.pull||0))>3){h.stepT=(h.stepT||0)+dt;if(h.stepT>=.28){h.stepT=0;fx(S,'s','step')}}else h.stepT=.2;   // UC-SBF11 footsteps
  if(!S.vs)h.x=Math.max(-ARENA,Math.min(ARENA,h.x))}
 /* ---------------- the chainsaw upgrade (RJ 12-10): hold light to rev it, the cut ramps up like a gatling ----------------
@@ -789,7 +792,7 @@ const fy=top??0;if(!h.ground&&h.vy<-6){fx(S,'b',h.x,fy,0,'#ffffff',4,2,.2);fx(S,
    the sum shown every SAW.num s, and the gore sound plays every SAW.gore s of cutting. The ramp lives in moba.js (SAW, sawRate). */
 const hasSaw=h=>!!(h.items&&h.items.includes('saw'));
 function sawTarget(S,h){const G=grabHand(S);const MB=G?null:mobInSwing(S,h);if(MB)return {m:MB};
- if(G)return Math.abs(h.x-G.x)<2.4?{g:G}:null;return Math.abs(h.x)<BOSS_REACH&&h.y<4?{b:1}:null}
+ if(G)return Math.abs(h.x-G.x)<2.4&&facesAt(h,G.x)?{g:G}:null;return Math.abs(h.x)<BOSS_REACH&&h.y<4&&facesAt(h,0)?{b:1}:null}
 function sawStep(S,h,dt,held){const was=h.sawR;
  h.sawR=held?Math.min(1,was+dt/SAW.spin):Math.max(0,was-dt/SAW.coast);
  if(held&&was===0)fx(S,'s','saw_start');
@@ -879,6 +882,7 @@ export function cpuInput(S,h,dt){let T=aiStates.get(S);if(!T)aiStates.set(S,T={}
   const pool=near.length?near:hunter?(mobs.filter(m=>m.k==='shield').length?mobs.filter(m=>m.k==='shield'):mobs):[];
   mobT=pool.sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0]||null;if(mobT&&r.melee)goal=mobT.x-Math.sign(mobT.x-h.x||1)*.9}
  if(goal-h.x>.4)I.r=1;else if(goal-h.x<-.4)I.l=1;
+ else if(!mobT&&!G&&!facesAt(h,0))I[h.x>0?'l':'r']=1;   // UC-FACING-MISS: standing in its spot, a CPU turns to the boss (one step) so its swings land
 let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2&&Math.sign(h.x-p.x)===Math.sign(p.vx))||(p.k==='shard'&&Math.abs(p.x-h.x)<1.3&&p.t>.6))||(b.state==='sweep'&&b.beam&&b.beam[0]==='sweep'&&Math.abs(b.beam[1]-h.x)<2.5);
  if(b.state==='lance')danger=!b.hi&&b.lu>b.ltele-.14&&b.lu<b.ltele+.05;   // jump the low lance just before it fires, never the high one
  if(mobs.some(m=>m.wind>0&&Math.abs(m.x-h.x)<1.5))danger=true;   // minions: a grunt's wind-up is jumped

@@ -35,8 +35,7 @@ that aims at the boss or at the boss's side, because there "the boss side" and "
 - **Versus: an effect aimed at the boss goes where the move lands** (view.js `special`). While the hero has a shot in flight (snapshot projectile [13] = owner),
   it lands on the nearest foe AHEAD (a versus shot flies straight along the facing); otherwise on the nearest foe either side (a homing hit reaches either side,
   versus.js vsHurt). Brew's flask was drawn on a foe behind the hero while the real flask flew the other way.
-- **Melee facing away from the boss still hits the boss** (sim.js, `Math.abs(h.x) < BOSS_REACH`, no facing test). Its hit spark is drawn in front of the hero
-  (`x: h.x + face*.8`), so the effect follows the hero's facing as this use case asks; whether a swing facing away should hit at all is a game-rule question for RJ.
+- **Melee facing away from the boss MISSES** (RJ 12-11: "Yes, miss"; was: still hit). See UC-FACING-MISS below.
 - **Boss-anchored recipe steps stay on the boss** when the hero faces away (alternate A): Star, Kage, Storm, Hawk, Shade, Doodle, Zen, Brew supers and the like
   aim at the boss by design (recipe anchors `boss`, `bossTop`, `bossGround`), so they are not compared against the hero's front.
 - **Versus statuses on the absent boss** (Frost freeze, Thorn root, Shade curse, Tempo time stop, Volt chain lightning out of reach) are drawn on the nearest foe
@@ -54,3 +53,27 @@ The check is proven able to fail by planting a facing fault in one effect and se
   Kage s0, Brew s0, Rivet s1. 7 are versus foe-behind (Blade s0, Frost s0, Hawk s0 s1 s2, Star s0, Brew s0: drawn on the foe behind, the move only hits ahead).
   2 are Rivet s0 versus (turret shoots +x whatever its facing: proj L -6.32 / -3.79).
 - After: 0 FAIL. Each rule was proven able to fail by a planted fault (Kage s0 event facing, Brew s0 versus aim, Frost a shot turn), red, then reverted.
+
+
+# UC-FACING-MISS: a melee swing facing away from the boss misses
+
+RJ 12-11, asked "should a melee hit miss when the hero is facing away from the boss?": *"Yes, miss"*.
+
+**Actor:** the player (a CPU ally too). **Goal:** a swing lands only where the hero is looking, so turning to the boss is part of fighting it.
+
+## Main flow, with the observable outcome of each step
+1. FACING. The hero, in reach (|x| < BOSS_REACH), faces the boss (face points toward x = 0) and swings light, medium or heavy. Outcome: the boss takes the hit, as before.
+2. AWAY. The same hero faces away from the boss and swings. Outcome: the boss takes NO damage and no hit lands (no hit stop, no kick, no stagger, no heal from a holy swing); the swing still plays.
+3. UNDER. The hero stands under the boss (|x| < FACE_FREE = 3 of its centre) and swings either way. Outcome: it lands; the boss is wider than the hero there, so either side is in front.
+4. GRAB HAND. While a Grab holds a friend, a swing hits the hand only when the hero faces the hand (or stands under it, within FACE_FREE). Outcome: as 1 / 2, measured against the hand's x.
+5. CHAINSAW. The saw cuts the boss or the hand only when the hero faces it. Outcome: facing away, no saw tick damage (the chain revs, cuts nothing).
+6. CPU. CPU allies turn to the boss before swinging. Outcome: their damage per fight is not lower than before (sim.team / moba tests still pass).
+7. ONLINE. The room server runs the same sim.js, so online play follows the same rule once it is deployed.
+
+## Alternates
+- 2a. A minion in front: unchanged, the swing hits the minion in front (it already used facing, mobInSwing).
+- 2b. Specials that carry the hero into the boss (dash, flurry) and the cleave special: unchanged here, they are moves aimed at the boss, not a swing in the facing direction.
+- 2c. Team versus: unchanged, the swing already hits only the foe in front (versus.js).
+
+## Where it lives
+sim.js `facesAt(h, x)` (steps 1-5), used by the melee contact in `step` and by `sawTarget`; tests sim.facemiss.test.mjs (steps 1-5) and the existing team / moba tests (step 6).

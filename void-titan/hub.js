@@ -203,6 +203,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function enter({at = 'last', ch = null, msg = ''} = {}) {
     anim = null; auto = null; fadeEl.style.opacity = 0; if (at !== 'last') inside = null;
     if (!lobby) throw new Error('hub: no lobby bound');
+    lobby.setFocus(0, 0, 0);   // a fight starts from inside a station sheet with the camera still leaning to its door (focus.k 1); coming back (results, leave, training) the lean was never released, so the camera sat low and did not follow the hero
     const c = ch != null ? ch : hubHero(save.data.picks, usable);
     if (ch != null && save.data.picks.lobbyHero !== ch) { save.data.picks.lobbyHero = ch; save.save('lobby hero'); }
     app.role = 'lobby'; app.mode = 'hub';
