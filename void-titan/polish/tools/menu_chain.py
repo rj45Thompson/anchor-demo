@@ -1,6 +1,6 @@
 """UC-SBF23 menu chain test: walks every chain of screens and samples WHICH screens are visible on EVERY animation frame during each transition.
 
-    py void-titan/polish/tools/menu_chain.py [--phone] [--online] [--lobby wss://sbf-rooms.tami-play.workers.dev] [--runs N] [--throttle K] [--root DIR] [--shots DIR]
+    py void-titan/polish/tools/menu_chain.py [--phone] [--online] [--lobby ws://127.0.0.1:8787] [--runs N] [--throttle K] [--root DIR] [--shots DIR]
 
 menu_flow.py asks "did the expected screen arrive"; this asks "was anything ELSE on screen on the way". A requestAnimationFrame recorder in the page
 (installed before the game loads) lists the visible cards (+ the fight HUD, + the loading card) once per frame. A transition is one action plus its settle time.
@@ -10,7 +10,7 @@ Each one must read as  [from, to]  (or [to]), optionally with the loading card b
   - FLICKER: the target lands and then something else shows (or the from screen comes back)
 A flash is listed with its frame times, so the cause (which show() call, which await) can be read off.  --runs N repeats the whole walk in fresh pages (a race is intermittent),
 --throttle K slows the CPU K times (a slow phone makes late loads and awaits land in the middle of a transition).  --root DIR serves another checkout (the before/after proof).
-Chains: title, hero select, boss select, shop, fight, pause, settings, defeat, victory, mega-boss summary, credits, profile, mods, couch, and with --online / --lobby the room and the lobby.
+Chains (UC-HUB): title > hub, every station and back, the pause sheet, quit to title; then hero select, boss select, shop, fight, pause, settings, defeat, victory, mega-boss summary, credits, profile, mods, couch, and with --online / --lobby the room and the lobby.
 There is no move-list screen in this game.
 """
 import sys, os, time, json
@@ -92,17 +92,34 @@ def boot(pg, url):
 
 
 def solo(br, url, errors, flashes):
+    """UC-HUB: title > hub > every station and back; the fights start at their stations and every way out lands in the hub"""
     pg, w = new_page(br, errors, "solo", flashes); boot(pg, url); S = w.step; c = w.click
-    esc = lambda: pg.keyboard.press("Escape")
+    esc = lambda: pg.keyboard.press("Escape"); E = lambda: pg.keyboard.press("KeyE")
+    def door(sid):   # stand at a station's door, its prompt up, nothing playing (no transition is recorded for this)
+        w.hub_idle(); pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
+        pg.wait_for_function(f"__sbfHub.near==='{sid}'", timeout=4000)
+    def settle(): w.hub_idle()
+    HUB = {"role": "lobby"}
     def to_boss():
-        S("title>hero select", lambda: c("#bSolo"), ["select"]); S("hero select>boss select", lambda: c("#bFight"), ["bosssel"], {"phase": "select"})
+        door("gate"); S("hub>boss gate", E, ["hubsheet"]); S("boss gate>hero select", lambda: c("#bSolo"), ["select"]); pg.wait_for_timeout(400)
+        S("hero select>boss select", lambda: c("#bFight"), ["bosssel"], {"phase": "select"})
     def to_fight():
-        to_boss(); S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play", "hud": True})
-        pg.wait_for_timeout(600)
-    S("title>hero select", lambda: c("#bSolo"), ["select"]); pg.wait_for_timeout(600)
-    S("hero select>title (back)", lambda: c("#bBack"), ["title"])
-    S("title>hero select", lambda: c("#bSolo"), ["select"]); pg.wait_for_timeout(400)
-    S("hero select>boss select", lambda: c("#bFight"), ["bosssel"], {"phase": "select"}); pg.wait_for_timeout(600)
+        to_boss(); S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(600)
+    S("title>hub (one press)", E, ["lobby"], HUB); settle()
+    # every station and back to the hub
+    for sid, card, back in (("gate", ["hubsheet"], "#hsBack"), ("armory", ["shop"], "#shop [data-close]"), ("party", ["hubsheet"], "#hsBack"), ("training", ["select"], "#bBack"),
+                            ("pit", ["hubsheet"], "#hsBack"), ("theatre", ["hubsheet"], "#hsBack"), ("notice", ["profile"], "#bPrBack"), ("mirror", ["select"], "#bBack"),
+                            ("workshop", ["mods"], "#mBack"), ("versus", ["hubsheet"], "#hsBack"), ("shrine", ["settings"], "#stBack")):
+        door(sid); S(f"hub>{sid}", E, card); pg.wait_for_timeout(400 if sid in ("armory", "training", "mirror", "workshop") else 150)
+        S(f"{sid}>hub (back)", lambda: c(back), ["lobby"], HUB); settle()
+    door("notice"); S("hub>profile", E, ["profile"]); S("profile>hub (Esc)", esc, ["lobby"], HUB); settle()
+    door("theatre"); S("hub>theatre", E, ["hubsheet"]); S("theatre>credits", lambda: c("#bCredits"), ["credits"]); pg.wait_for_timeout(400); S("credits>hub (Esc)", esc, ["lobby"], HUB); settle()
+    S("hub>pause sheet", esc, ["hubpause"]); S("pause sheet>settings", lambda: c("#hpSet"), ["settings"]); S("settings>pause sheet", lambda: c("#stBack"), ["hubpause"])
+    S("pause sheet>hub (resume)", lambda: c("#hpResume"), ["lobby"], HUB); settle()
+    S("hub>pause sheet", esc, ["hubpause"]); S("pause sheet>title (quit)", lambda: c("#hpQuit"), ["title"], {"role": "menu"})
+    S("title>hub (one press)", E, ["lobby"], HUB); settle()
+    # the fights: boss select, change hero, shop, pause chains, and every way back lands in the hub
+    to_boss()
     S("boss select>change hero", lambda: c("#bsHero"), ["select"]); pg.wait_for_timeout(400)
     S("change hero>boss select (back)", lambda: c("#bBack"), ["bosssel"])
     S("boss select>change hero again", lambda: c("#bsHero"), ["select"]); pg.wait_for_timeout(300)
@@ -123,7 +140,7 @@ def solo(br, url, errors, flashes):
     S("change hero>pause (FIGHT)", lambda: c("#bFight"), ["pausemenu"])
     S("pause>restart fight", lambda: c("#pmRestart"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(500)
     S("fight>pause", esc, ["pausemenu"])
-    S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
+    S("pause>hub (leave)", lambda: c("#pmLeave"), ["lobby"], HUB); settle()
     # a loss
     to_fight(); S("fight>defeat", w.kill_team, ["end"], {"phase": "end", "title": "DEFEATED"}, 15)
     S("defeat>retry fight", lambda: c("#bAgain"), [], {"phase": "play", "hud": True}); pg.wait_for_timeout(700)
@@ -135,67 +152,66 @@ def solo(br, url, errors, flashes):
     S("change hero>defeat (back)", lambda: c("#bBack"), ["end"])
     S("defeat>change hero", lambda: c("#bChange"), ["select"]); pg.wait_for_timeout(300)
     S("change hero>defeat (FIGHT)", lambda: c("#bFight"), ["end"])
-    S("defeat>title (main menu)", lambda: c("#bLeave"), ["title"], {"role": "menu"})
+    S("defeat>hub (back to hub)", lambda: c("#bLeave"), ["lobby"], HUB); settle()
     # a win
     to_fight(); S("fight>victory", w.kill_boss, ["end"], {"phase": "end", "win": True}, 15)
     S("victory>boss select", lambda: c("#bAgain"), ["bosssel"]); pg.wait_for_timeout(400)
     S("boss select>fight", lambda: c("#bsFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
     S("fight>victory", w.kill_boss, ["end"], {"phase": "end", "win": True}, 15)
-    S("victory>title (main menu)", lambda: c("#bLeave"), ["title"], {"role": "menu"})
+    S("victory>hub (back to hub)", lambda: c("#bLeave"), ["lobby"], HUB); settle()
     # the mega boss summary
     to_fight()
     S("fight>run complete", lambda: pg.evaluate("(async()=>{const m=await import('./sim.js');const S=__sbf.app.S;S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);S.phase='select';m.pickBoss(S,'colossus');const b=S.boss;b.hp=0;b.state='dying';b.st=0})()"),
       ["end"], {"phase": "end", "title": "YOU WIN!"}, 15)
     S("run complete>boss select (new run)", lambda: c("#bAgain"), ["bosssel"])
-    S("boss select>title (leave)", lambda: c("#bsLeave"), ["title"], {"role": "menu"})
+    S("boss select>hub (leave)", lambda: c("#bsLeave"), ["lobby"], HUB); settle()
     pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
-    # credits, profile
-    S("title>credits", lambda: c("#bCredits"), ["credits"]); pg.wait_for_timeout(500); S("credits>title (back)", lambda: c("#bCrBack"), ["title"])
-    S("title>credits", lambda: c("#bCredits"), ["credits"]); S("credits>title (Esc)", esc, ["title"])
-    S("title>profile", lambda: c("#bProfile"), ["profile"]); S("profile>title (back)", lambda: c("#bPrBack"), ["title"])
-    S("title>profile", lambda: c("#bProfile"), ["profile"]); S("profile>title (Esc)", esc, ["title"])
+    # the training room
+    door("training"); S("hub>training hero select", E, ["select"]); pg.wait_for_timeout(400)
+    S("hero select>training fight", lambda: c("#bFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
+    S("training>pause", esc, ["pausemenu"]); S("pause>hub (leave training)", lambda: c("#pmLeave"), ["lobby"], HUB); settle()
     # mods
-    S("title>mods", lambda: c("#bMods"), ["mods"]); pg.wait_for_timeout(500); S("mods>title (back)", lambda: c("#mBack"), ["title"])
-    S("title>mods", lambda: c("#bMods"), ["mods"]); pg.wait_for_timeout(500)
+    door("workshop"); S("hub>mods", E, ["mods"]); pg.wait_for_timeout(500)
     pg.click("#modList .mrow[data-src=ex]", timeout=4000); pg.wait_for_timeout(300)
     S("mods>hero select (play solo)", lambda: c("#mSolo"), ["select"]); pg.wait_for_timeout(400)
-    S("hero select>boss select (mod)", lambda: c("#bFight"), ["bosssel"]); S("boss select>title (leave)", lambda: c("#bsLeave"), ["title"], {"role": "menu"})
+    S("hero select>boss select (mod)", lambda: c("#bFight"), ["bosssel"]); S("boss select>hub (leave)", lambda: c("#bsLeave"), ["lobby"], HUB); settle()
     # couch
-    S("title>player 1 picks", lambda: c("#bCouch"), ["select"]); pg.wait_for_timeout(500)
+    door("party"); S("hub>party board", E, ["hubsheet"])
+    S("party board>player 1 picks", lambda: c("#bCouch"), ["select"]); pg.wait_for_timeout(500)
     S("player 1>player 2 picks", lambda: c("#bFight"), ["select"]); pg.wait_for_timeout(500)
     S("player 2>boss select", lambda: c("#bFight"), ["bosssel"], {"heroes": 2})
     S("boss select>couch fight", lambda: c("#bsFight"), [], {"phase": "play"}); pg.wait_for_timeout(600)
     S("couch fight>pause", esc, ["pausemenu"]); S("pause>couch fight", lambda: c("#pmResume"), [])
     S("couch fight>defeat", w.kill_team, ["end"], {"phase": "end"}, 15)
     S("defeat>couch retry", lambda: c("#bAgain"), [], {"phase": "play", "heroes": 2}); pg.wait_for_timeout(500)
-    S("couch fight>pause", esc, ["pausemenu"]); S("pause>title (leave)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
+    S("couch fight>pause", esc, ["pausemenu"]); S("pause>hub (leave)", lambda: c("#pmLeave"), ["lobby"], HUB)
     w.no_errors("solo chains"); pg.close(); return w.n
 
 
-def online(br, url, errors, flashes):
-    pg, w = new_page(br, errors, "room", flashes); boot(pg, url); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
-    S("title>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(500)
+def online(br, url, errors, flashes, server):
+    """rooms from the hub's Party Board, against a LOCAL server only (UC-HUB 1a-test)"""
+    pg, w = new_page(br, errors, "room", flashes); boot(pg, url + "?server=" + server); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
+    HUB = {"role": "lobby"}
+    w.station("party", "hubsheet")
+    S("party board>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(500)
     S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest", "phase": "select"}, 20); pg.wait_for_timeout(500)
     S("room boss select>fight", lambda: c("#bsFight"), [], {"phase": "play"}, 15); pg.wait_for_timeout(800)
-    S("room fight>pause", esc, ["pausemenu"]); S("pause>title (leave room)", lambda: c("#pmLeave"), ["title"], {"role": "menu"})
-    S("title>hero select (create room)", lambda: c("#bCreate"), ["select"]); pg.wait_for_timeout(400)
-    S("hero select>room boss select", lambda: c("#bFight"), ["bosssel"], {"role": "guest"}, 20)
-    S("room boss select>title (leave)", lambda: c("#bsLeave"), ["title"], {"role": "menu"})
-    pg.fill("#code", "ZZZZ")
-    S("title>hero select (join a missing room)", lambda: c("#bJoin"), ["select"]); pg.wait_for_timeout(400)
-    S("hero select>title (no such room)", lambda: c("#bFight"), ["title"], {"role": "menu"}, 20)
+    S("room fight>pause", esc, ["pausemenu"]); S("pause>hub (leave room)", lambda: c("#pmLeave"), ["lobby"], HUB)
+    w.station("party", "hubsheet"); pg.fill("#code", "ZZZZ")
+    S("party board>hero select (join a missing room)", lambda: c("#bJoin"), ["select"]); pg.wait_for_timeout(400)
+    S("hero select>hub (no such room)", lambda: c("#bFight"), ["lobby"], HUB, 20)
     w.no_errors("room chains"); pg.close(); return w.n
 
 
 def lobby(br, url, errors, flashes, server):
-    pg, w = new_page(br, errors, "lobby", flashes); boot(pg, url); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
-    S("title>hero select (lobby)", lambda: c("#bLobby"), ["select"]); pg.wait_for_timeout(500)
-    S("hero select>lobby", lambda: c("#bFight"), ["lobby"], {"role": "lobby"}, 20); pg.wait_for_timeout(800)
-    S("lobby>hero select (change hero)", lambda: c("#lHero"), ["select"]); pg.wait_for_timeout(400)
-    S("hero select>lobby (back)", lambda: c("#bBack"), ["lobby"]); pg.wait_for_timeout(500)
-    S("lobby>match boss select (PLAY NOW)", lambda: c("#lNow"), ["bosssel"], {"role": "guest"}, 25); pg.wait_for_timeout(500)
-    S("match boss select>lobby (leave)", lambda: c("#bsLeave"), ["lobby"], {"role": "lobby"}, 20); pg.wait_for_timeout(800)
-    S("lobby>title (exit)", lambda: c("#lExit"), ["title"], {"role": "menu"})
+    pg, w = new_page(br, errors, "lobby", flashes); boot(pg, url + "?server=" + server); S = w.step; c = w.click; esc = lambda: pg.keyboard.press("Escape")
+    HUB = {"role": "lobby"}
+    S("title>hub", lambda: pg.keyboard.press("KeyE"), ["lobby"], HUB, 20); pg.wait_for_function("__sbfHub.net==='online'", timeout=20000); w.hub_idle()
+    S("hub>hero select (change hero)", lambda: c("#lHero"), ["select"]); pg.wait_for_timeout(400)
+    S("hero select>hub (back)", lambda: c("#bBack"), ["lobby"], HUB); pg.wait_for_timeout(500); w.hub_idle()
+    S("hub>match boss select (PLAY NOW)", lambda: c("#lNow"), ["bosssel"], {"role": "guest"}, 25); pg.wait_for_timeout(500)
+    S("match boss select>hub (leave)", lambda: c("#bsLeave"), ["lobby"], HUB, 20); pg.wait_for_timeout(800); w.hub_idle()
+    S("hub>pause sheet", esc, ["hubpause"]); S("pause sheet>title (quit)", lambda: c("#hpQuit"), ["title"], {"role": "menu"})
     w.no_errors("lobby chains"); pg.close(); return w.n
 
 
@@ -205,13 +221,15 @@ def main():
     srv = serve_root(mf.ROOT)
     url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors, flashes, steps = [], [], 0
     lobby_ws = ARG("--lobby")
+    if ("--online" in sys.argv or lobby_ws) and not (lobby_ws or "").startswith("ws://127.0.0.1"):   # UC-HUB 1a-test: never the production lobby
+        print("menu_chain: --online and --lobby need --lobby ws://127.0.0.1:<port> (a local wrangler dev)"); return 2
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
         try:
             for r in range(RUNS):
                 print(f"run {r + 1}/{RUNS} at {VIEW[0]}x{VIEW[1]}{' throttle x' + str(THROTTLE) if THROTTLE else ''}", flush=True)
                 steps += solo(br, url, errors, flashes)
-                if "--online" in sys.argv: steps += online(br, url, errors, flashes)
+                if "--online" in sys.argv: steps += online(br, url, errors, flashes, lobby_ws)
                 if lobby_ws: steps += lobby(br, url, errors, flashes, lobby_ws)
         except Fail as e:
             print("FAIL (dead end or wrong state)", e); return 1
@@ -226,7 +244,7 @@ def main():
         print(f"FAIL menu_chain: {len(flashes)} bad transition(s) in {steps} transitions over {RUNS} run(s); {len(seen)} distinct:")
         for (who, name), v in seen.items(): print(f"  {who} | {name}: {len(v)}x {'/'.join(v[0][0])}  e.g. {v[0][1]}")
         return 1
-    print(f"PASS menu_chain: {steps} transitions over {RUNS} run(s) at {VIEW[0]}x{VIEW[1]}, every one [from > to] with nothing else on any frame")
+    print(f"PASS menu_chain (title > hub > stations, fights back to the hub): {steps} transitions over {RUNS} run(s) at {VIEW[0]}x{VIEW[1]}, every one [from > to] with nothing else on any frame")
     return 0
 
 

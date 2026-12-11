@@ -124,9 +124,10 @@ function enterLobby(ch,msg){hub.enter({ch,msg:msg||''})}
 function hubHeroSafe(){const p=save.data.picks;for(const c of [p.lobbyHero,p.hero])if(Number.isInteger(c)&&ROSTER[c]&&usable(c))return c;const i=ROSTER.findIndex((_,k)=>usable(k));return i<0?null:i}
 
 /* ---------------- local + host fights ---------------- */
-function startLocal(picks,cpus){hub.suspend();app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
+function startLocal(picks,cpus,boss=null){hub.suspend();app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
+ if(boss&&!pickBoss(app.S,boss))throw new Error('could not start the fight on '+boss);   // a fight that skips boss select picks before the first screen is drawn (the training room flashed boss select for a frame)
  buildControls();landScreen();goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
 const guestHandlers={
@@ -185,7 +186,7 @@ $('#bIntro').onclick=()=>{hub.toTitle();view.replayIntro()};   // plays the titl
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 $('#bLobby').onclick=()=>hub.enter();
 // training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
-$('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0);if(!pickBoss(app.S,BOSSES[0].id)){console.error('training: could not start');return}learn.trainStart(app.S)});
+$('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0,BOSSES[0].id);learn.trainStart(app.S)});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)});
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
