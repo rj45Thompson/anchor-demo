@@ -22,6 +22,7 @@
 //                   splats over CAP of the screen; Normal halves amounts, caps lower and dries faster; Off draws nothing and clears.
 import * as THREE from 'three';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {lerp3, inWipe, WIPE_PIVOT} from './goremeter.js';
 
 const SET = {
   extra: {amt: 1, tau: 3.4, wet: 1.6, cap: .42, drips: 1},
@@ -79,6 +80,17 @@ export function createScreenBlood({renderer, composer, coarse, reduce, getMode})
 void main(){vec2 d=vUv-uHero.xy;d.x*=uAsp;float m=(1.-smoothstep(uHero.z*.6,uHero.z,length(d)));float f=mix(uF.x,uFH,m);gl_FragColor=vec4(f,min(uF.y,f),min(uFB,f),1.);}`,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, depthTest: false, depthWrite: false,
   });
+  // the WIPER (goremeter.js): zero every texel whose angle round the pivot lies between the blade's old and new angle. Same maths as goremeter.inWipe.
+  const wipeMat = new THREE.ShaderMaterial({
+    uniforms: {uAsp: {value: 1}, uA: {value: new THREE.Vector2(0, 0)}, uPivot: {value: new THREE.Vector2(WIPE_PIVOT[0], WIPE_PIVOT[1])}},
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',
+    fragmentShader: `varying vec2 vUv;uniform float uAsp;uniform vec2 uA;uniform vec2 uPivot;
+void main(){vec2 p=vec2((vUv.x-uPivot.x)*uAsp,vUv.y-uPivot.y);float a=atan(p.y,p.x);if(a>uA.x||a<uA.y)discard;gl_FragColor=vec4(0.);}`,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, depthTest: false, depthWrite: false,
+  });
+  const wipeScene = new THREE.Scene(); { const m = new THREE.Mesh(quad, wipeMat); m.frustumCulled = false; wipeScene.add(m); }
+  const wipes = [];   // [a0, a1] sectors the blade has passed since the last frame
+  function wipe(a0, a1) { if (a0 > a1) wipes.push([a0, a1]); }
   const fadeScene = new THREE.Scene(); { const m = new THREE.Mesh(quad, fadeMat); m.frustumCulled = false; fadeScene.add(m); }
 
   // the stamps: one instanced quad, per instance centre/size/rotation (aP) and cell/amount/stretch (aK)
@@ -130,7 +142,11 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
   const drips = [], R = Math.random;
   let cov = 0, live = false, heroT = 9, clearOnce = true, stampsTotal = 0;
   let mute = false;   // the frame-cost tool switches the lens off alone to price it (phone_fps.py); the game never sets it
-  const S = () => mute ? null : SET[getMode()] || null;
+  // the gore level (0..1) -> the lens numbers: a curve through the old Off (nothing), Normal and Extra rows, so 1 is exactly what Extra was
+  const S = () => {
+    const L = getMode(); if (mute || !(L > 0)) return null;
+    const e = SET.extra, n = SET.normal; return {amt: lerp3(L, 0, n.amt, e.amt), tau: lerp3(L, n.tau, n.tau, e.tau), wet: lerp3(L, n.wet, n.wet, e.wet), cap: lerp3(L, 0, n.cap, e.cap), drips: lerp3(L, 0, n.drips, e.drips)};
+  };
 
   function clear() {
     const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); renderer.setRenderTarget(prev);
@@ -193,12 +209,18 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
     }
     // dry: thickness on tau, wetness faster; your hero's window after its grace much faster
     const fR = Math.exp(-dt / s.tau), fG = Math.exp(-dt / s.wet), fH = heroT > HERO_GRACE ? Math.exp(-dt / HERO_TAU) : fR;
-    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFB.value = Math.exp(-dt / FRESH[getMode()]); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
+    fadeMat.uniforms.uF.value.set(fR, fG); fadeMat.uniforms.uFB.value = Math.exp(-dt / lerp3(getMode(), FRESH.normal, FRESH.normal, FRESH.extra)); fadeMat.uniforms.uFH.value = fH; fadeMat.uniforms.uAsp.value = aspect;
     if (hero) fadeMat.uniforms.uHero.value.set(hero[0], hero[1], HERO_R * 2); else fadeMat.uniforms.uHero.value.set(-9, -9, 0);
     cov *= fR;
     stampMat.uniforms.uAsp.value = aspect;
     aP.needsUpdate = true; aK.needsUpdate = true; geo.instanceCount = n;
     const prev = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt);
+    for (const [a0, a1] of wipes) {   // the blade passed: clear its sector, its drips and its share of the budget
+      wipeMat.uniforms.uAsp.value = aspect; wipeMat.uniforms.uA.value.set(a0, a1); renderer.render(wipeScene, cam);
+      for (let i = drips.length - 1; i >= 0; i--) if (inWipe(drips[i].x, drips[i].y, aspect, a0, a1)) drips.splice(i, 1);
+      cov *= 1 - (a0 - a1) / Math.PI;
+    }
+    wipes.length = 0;
     renderer.render(fadeScene, cam); if (n) renderer.render(stampScene, cam);
     renderer.setRenderTarget(prev); renderer.autoClear = ac; n = 0;
     // nothing left on the lens: switch the pass off
@@ -215,5 +237,5 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
     }
     return {coverage: +(c / (W * H)).toFixed(3), hero: hn ? +(hc / hn).toFixed(3) : null, max: +mx.toFixed(2), drips: drips.length, budget: +cov.toFixed(3), on: pass.enabled};
   }
-  return {splat, mist, frame, clear, measure, get on() { return pass.enabled; }, set mute(v) { mute = !!v; }, get drips() { return drips.length; }, get cov() { return cov; }, pass, rt, SET, HERO_R};
+  return {splat, mist, frame, clear, measure, wipe, get on() { return pass.enabled; }, set mute(v) { mute = !!v; }, get drips() { return drips.length; }, get cov() { return cov; }, pass, rt, SET, HERO_R};
 }

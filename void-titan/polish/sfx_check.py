@@ -112,7 +112,7 @@ def check(game):
     faults = []
     rd = lambda p: open(os.path.join(game, p), encoding="utf-8").read()
     B = bank(rd("sfx.js"))
-    names, where, elements, heroes = asked_names(rd("sim.js"), rd("main.js"))
+    names, where, elements, heroes = asked_names(rd("sim.js"), rd("main.js") + chr(10) + rd("goreui.js"))   # goreui.js plays the wiper sounds
     for n in sorted(names - B.keys()):
         faults.append(f"names: {where[n]} plays '{n}' but sfx.js BANK has no such key")
     # voices-mf: view.js plays 'vo_<g>_<kind>' for the sim's fx 'vo' events (voices.js voiceKey): those keys are asked for when view.js handles 'vo'
