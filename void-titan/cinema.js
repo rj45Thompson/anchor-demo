@@ -47,9 +47,14 @@ export function createCinema(c){
   if(!seen.includes(id)){seen.push(id);store(SEEN_BOSS,seen.join(','))}
   el.kick.textContent=intro.title;el.name.textContent=(def.mega?'MEGA BOSS · ':'')+def.n.toUpperCase();el.hint.textContent=intro.canSkip?'TAP OR PRESS ANY KEY TO SKIP':'';
   root.classList.add('cinOn')}
- function endIntro(){intro=null;root.classList.remove('cinOn','showName','showCap');el.hint.textContent=''}
+ function endIntro(){intro=null;root.classList.remove('cinOn','showName','showCap');el.hint.textContent='';placeCard(false)}
+ // aaa-center-stack (boss-namecard-overlap): the card gets its own lane under the boss bar (name, HP bar, chips, team row), measured every frame
+ // because chips can add a row; while it shows, move banners (#warn) drop below it so the three never sit on each other
+ function placeCard(on){const bar=document.getElementById('bossbar'),r=on&&bar?bar.getBoundingClientRect():null;
+  if(!r||!r.height){el.card.style.top='';document.body.classList.remove('cin-card');return}
+  el.card.style.top=Math.round(r.bottom+6)+'px';document.body.style.setProperty('--cinWarnTop',Math.round(el.card.getBoundingClientRect().bottom+8)+'px');document.body.classList.add('cin-card')}
  function tickIntro(dt){if(!intro)return;intro.t+=dt;const t=intro.t,n=intro.lines.length;
-  root.classList.toggle('showName',t>=CARD_AT&&t<CARD_LEN);
+  const nameOn=t>=CARD_AT&&t<CARD_LEN;root.classList.toggle('showName',nameOn);placeCard(nameOn);
   const i=Math.floor((t-CAP_AT)/CAP_LEN),inCap=t>=CAP_AT&&i<n;
   if(inCap){const line=intro.lines[i];if(el.cap.textContent!==line)el.cap.textContent=line;const u=(t-CAP_AT)-i*CAP_LEN;root.classList.toggle('showCap',u<CAP_LEN-.25)}else root.classList.remove('showCap');
   if(t>CAP_AT+n*CAP_LEN)endIntro()}
