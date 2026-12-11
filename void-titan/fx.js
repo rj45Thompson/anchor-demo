@@ -89,7 +89,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
  // one play of an effect: its layers emit by their own bursts / rate for their own duration
  function inst(id, x, y, z, o = {}) {if (!doc) return null;const e = doc.effects[id];if (!e) throw new Error('fx: no effect ' + id);
   const I = {id, e, x, y, z, s: (o.scale || 1) * ((doc.map.effectScale || {})[id] ?? 1), tint: o.tint ? lin(new THREE.Color(o.tint).toArray().map(v => v)).map((v, i) => i < 3 ? v : 1) : null,
-   tintS: o.tint ? new THREE.Color(o.tint) : null, cap: (o.scale || 1) * 2.5, axis: o.axis || [0, 0, 1], dens: (o.density ?? 1) * DENS, t: 0, loop: !!o.loop, alive: true, n: 0,
+   tintS: o.tint ? new THREE.Color(o.tint) : null, cap: (o.scale || 1) * 2.5, axis: o.axis || [0, 0, 1], dir: o.dir || null, dens: (o.density ?? 1) * DENS, t: 0, loop: !!o.loop, alive: true, n: 0,
    // noDecals: a flying projectile does not drag its prefab's ground decals (Horizontal layers; the prefab's child transforms that put them on the ground are not read)
    L: e.layers.filter(L => !(o.noDecals && L.mode === 'Horizontal')).map(L => ({L, d: rnd(L.delay), acc: 0, bi: 0, n: 0}))};
   if (I.tintS) {const c = I.tintS.clone();I.tint = [c.r, c.g, c.b]}   // THREE.Color from a hex is already linear
@@ -115,6 +115,9 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
    const cap = I.cap, sp = rnd(L.speed) * s, life = rnd(L.life), sz = Math.min(cap, rnd(L.size) * s * ls), sy = L.sizeY ? Math.min(cap, rnd(L.sizeY) * s * ls) : sz, c = startColor(L.color);
    const fr = L.sheet ? L.sheet : null, nfr = fr ? fr.x * fr.y : 1;
    const w = L.vel;   // Velocity over Lifetime, a READ constant (fx_build.py), in the effect's scale like the start speed
+   // a streak body (Stretch mode, start speed ~0: the pack's 2D projectile) is drawn along its velocity, and the pack leaves that velocity a random unit vector times 1e-4,
+   // so every dagger, bullet and fireball pointed anywhere. An instance that knows its heading (o.dir) gives that vector the heading: the streak lies along the flight.
+   if (I.dir && L.mode === 'Stretch' && sp < .01 * s) {const dl = Math.hypot(I.dir[0], I.dir[1], I.dir[2]) || 1;dx = I.dir[0] / dl;dy = I.dir[1] / dl;dz = I.dir[2] / dl}
    const vx = dx * sp + (w ? w[0] * s : 0), vy = dy * sp + (w ? w[1] * s : 0), vz = dz * sp + (w ? w[2] * s : 0), rot = rnd(L.rot);
    const f0 = fr && fr.start ? Math.floor(rnd(fr.start) * (fr.start[1] > 1 ? 1 : nfr)) : 0, gr = rnd(L.gravity) * 9.81 * s;
    if (K) {const q = count * LAYOUT.PF, qi = count * LAYOUT.PIF;   // kernel mode: the same particle, written into the flat store
@@ -202,12 +205,14 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
  const runs = [], rbeams = [];let rk = 0;
  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
  function rbeam(id) {let b = rbeams.find(b => !b.busy);if (!b) {if (rbeams.length >= 24) return null;b = {o: makeBeam('r'), busy: false};rbeams.push(b)}b.busy = true;b.o.use(id);return b}
- function recipe(steps, A) {if (!doc) return;runs.push({steps: steps.map(s => ({s, on: false, done: false, t: 0, st: {}})), A, t: 0})}
+ // face: the way the attacker faced when the move was cast (the sim commits a move's direction at the cast, so its effects read that, not the live facing).
+ // Every motion authored 'toward the front' (fan, sweep) is authored facing RIGHT; stepRun hands it S.face, -1 mirrors it. One place, so a new directional motion cannot forget.
+ function recipe(steps, A, face) {if (!doc) return;runs.push({steps: steps.map(s => ({s, on: false, done: false, t: 0, st: {}})), A, t: 0, face: face < 0 ? -1 : 1})}
  const flat = at => !String(at).startsWith('boss');   // rings and orbits lie on the floor near heroes, stand up in front of the boss
  function circ(P, r, a, at) {return flat(at) ? V3(P.x + Math.cos(a) * r, P.y, P.z + Math.sin(a) * r * .6) : V3(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, P.z + 1)}
  function stepRun(R, dt) {R.t += dt;let live = false;
   for (const S of R.steps) {const s = S.s;if (S.done) continue;live = true;if (R.t < s.t) continue;
-   if (!S.on) {S.on = true;S.P = R.A(s.at, s.k);S.Q = s.to ? R.A(s.to, s.k) : null;startStep(S)}
+   if (!S.on) {S.on = true;S.face = flat(s.at) ? R.face : 1;S.P = R.A(s.at, s.k);S.Q = s.to ? R.A(s.to, s.k) : null;startStep(S)}
    S.t += dt;if (!S.done) tickStep(S, R, dt)}
   return live}
  function sp(id, p, s) {return inst(id, p.x, p.y, p.z, {scale: s || 1})}
@@ -240,7 +245,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
     for (let i = S.live.length - 1; i >= 0; i--) {const L = S.live[i];L.life -= dt;if (L.life <= 0) {L.b.o.mesh.visible = false;L.b.busy = false;S.live.splice(i, 1)}}
     if (S.k >= n && !S.live.length) S.done = true;break}
    case 'link': case 'links': case 'sweep': {const P2 = R.A(s.at, s.k), Q2 = s.to ? R.A(s.to, s.k) : null;
-    S.objs.forEach((b, i) => {if (s.m === 'sweep') {const p = P2[0], a = (s.a[0] + (s.a[1] - s.a[0]) * u) * Math.PI / 180;b.o.setAB(p, V3(p.x + Math.cos(a) * s.r, p.y + Math.sin(a) * s.r, p.z + 1), s.w || .5)}
+    S.objs.forEach((b, i) => {if (s.m === 'sweep') {const p = P2[0], a = (s.a[0] + (s.a[1] - s.a[0]) * u) * Math.PI / 180;b.o.setAB(p, V3(p.x + Math.cos(a) * s.r * S.face, p.y + Math.sin(a) * s.r, p.z + 1), s.w || .5)}
      else {const a = P2[0], q = (Q2 || [])[s.m === 'links' ? i : 0];if (a && q) b.o.setAB(a, q, s.w || .2, s.op ?? 1); else b.o.mesh.visible = false}});
     if (end) {S.objs.forEach(b => {b.o.mesh.visible = false;b.busy = false});S.done = true}break}
    case 'line': {S.k = S.k || 0;const n = s.n, a = P[0], q = (S.Q || [])[0];while (a && q && S.k < n && S.t >= S.k / n * s.d) {sp(s.fx, a.clone().lerp(q, (S.k + 1) / n), s.s);S.k++}if (!a || !q || S.k >= n) S.done = true;break}

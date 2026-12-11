@@ -814,7 +814,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     // polish shockring-colour: a ring wears the colour its attack sends (Mace Slam gold, Event Horizon orange); purple stays the default shock wave
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
-   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
+   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
    m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
@@ -858,20 +858,21 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
-    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8})}
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
     fxAct[h.id]=a?a.t:null;
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
  /* UC-SBF12: a special's own recipe (map.specials), its anchors resolved from the latest fight state */
- function special(id,s,src){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
+ function special(id,s,src,face){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
   if(!rec)throw new Error('no effect recipe for special '+key);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
-  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=h.face||1,H=headW(),up=lastS.h.filter(o=>!o.down);
+  const cast=face<0?-1:face>0?1:(h0.face||1);   // the facing the sim cast it with (event arg 4): its direction is committed there, so the fan, sweep and 'front' read this, not the live facing
+  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=cast,H=headW(),up=lastS.h.filter(o=>!o.down);
    switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
     case 'ground':return[new THREE.Vector3(h.x,.1,0)];case 'boss':return[new THREE.Vector3(H.x,H.y-4,H.z+5)];case 'bossTop':return[H.clone()];case 'bossGround':return[new THREE.Vector3(0,.1,-2.5)];
     case 'ally':{const o=lastS.h.filter(o=>o.id!==id&&!o.down).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||h;return[chest(o)]}
     case 'team':return(up.length?up:[h]).map(chest);case 'clones':return[-3,0,3].map(x=>new THREE.Vector3(x,1.3,.6));case 'sky':return[new THREE.Vector3(h.x,30,0)];
-    default:throw new Error('unknown fx anchor '+at)}})}
+    default:throw new Error('unknown fx anchor '+at)}},cast)}
 
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -889,7 +890,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(k==='ab'&&a[1]===2&&mineNow.includes(a[0]))setTimeout(()=>{const H=headW();lensAt(H.x,H.y-5,H.z+6,1.3,.5,4)},750);   // a super's finisher lands ~0.75 s after the cast
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
-  else if(k==='ab')special(a[0],a[1],a[5]);
+  else if(k==='ab')special(a[0],a[1],a[5],a[4]);
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}

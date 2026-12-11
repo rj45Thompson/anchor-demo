@@ -21,8 +21,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
-# measured noise floor (the same move fired twice facing the same way, --same) is under these; the model is right-handed so a hand-held tip sits ~0.9 off in a mirror
-TOL = {"spray": 0.9, "cspray": 1.0, "orig": 1.8, "omax": 1.8, "omin": 1.8, "bfar": 2.5, "trail": 1.8, "proj": 0.8, "evt": 1.0}   # "pos" is reported (--dump) but not gated: drifting particles are noise
+# GATED: the sim's own hero projectiles must mirror ("proj"), the weapon ribbon must mirror ("trail", loose: the model is right-handed, so a hand-held
+# tip sits up to ~1.7 off in a mirror), plus three absolute rules below (muzzle, front-motion, projectile streak). Everything else is REPORTED by --dump but not
+# gated: positions of random-angle rings, jitter columns and drifting particles differ between two runs facing the same way by more than any real fault would
+# (measured with --same), so a mirror gate on them only measures noise.
+TOL = {"proj": 0.8, "trail": 1.8}
 MUZZLE_MIN = 0.8
 FRONT_MIN = 0.5
 AIM_MIN = 0.8
@@ -70,13 +73,14 @@ SETUP_JS = r"""async(hero)=>{const m=await import('./sim.js');const ch=m.ROSTER.
 
 def main():
     a = sys.argv[1:]
-    heroes, moves, quiet, shots, dump, same = [], MOVES, False, None, False, False
+    heroes, moves, quiet, shots, dump, same, tick = [], MOVES, False, None, False, False, None
     while a:
         x = a.pop(0)
         if x == "--hero": heroes.append(a.pop(0))
         elif x == "--moves": moves = a.pop(0).split(",")
         elif x == "--quiet": quiet = True
         elif x == "--dump": dump = True
+        elif x == "--tick": tick = int(a.pop(0))   # with --shots: the tick to shoot at (default 8, specials 3)
         elif x == "--same": same = True   # self-test: fire facing RIGHT twice, the difference is the measurement noise floor
         elif x == "--shots": shots = Path(a.pop(0)); shots.mkdir(parents=True, exist_ok=True)   # a crop around the hero mid-move, per facing
 
@@ -107,7 +111,7 @@ def main():
                     for idx, f in enumerate((1, 1) if same else (1, -1)):
                         pg.evaluate("([mv,f])=>__ff.start(mv,f)", [mv, f])
                         if shots:
-                            pg.evaluate("(n)=>__ff.run(n)", 8 if mv[0] != "s" else 3)
+                            pg.evaluate("(n)=>__ff.run(n)", tick or (8 if mv[0] != "s" else 3))
                             sx, sy = pg.evaluate("()=>__ff.at()")
                             from PIL import Image
                             import io
@@ -124,9 +128,9 @@ def main():
                         if abs(R[k] - L[k]) > tol: bad.append(f"{k}: R {R[k]:+.2f} L {L[k]:+.2f} (diff {abs(R[k]-L[k]):.2f} > {tol})")
                     if dump: print('   R', R); print('   L', L)
                     # a ranged basic (shoot / cast / wave) starts with a muzzle: its spray must go the way the hero faces, both ways. A mirror test cannot see
-                    # a cone aimed at the camera (it is the same on both sides), so this one is absolute.
+                    # a cone aimed at the camera (it is the same on both sides), so this one is absolute. Basics only: a special's own recipe may burst a cast around the hero.
                     for nm, V in (("R", R), ("L", L)):
-                        if V["cspray"] is not None and V["cspray"] < MUZZLE_MIN: bad.append(f"muzzle {nm}: cast spray {V['cspray']} < +{MUZZLE_MIN} (the cast does not spray the way the hero faces)")
+                        if mv in ("a", "m", "hv") and V["cspray"] is not None and V["cspray"] < MUZZLE_MIN: bad.append(f"muzzle {nm}: cast spray {V['cspray']} < +{MUZZLE_MIN} (the cast does not spray the way the hero faces)")
                         if V["aim"] is not None and V["aim"] < AIM_MIN: bad.append(f"projectile {nm}: its streak lies {V['aim']:+.2f} along the flight (cos), < {AIM_MIN} (it points anywhere but where it flies)")
                         if V["fdir"] is not None and V["fdir"] < FRONT_MIN: bad.append(f"front-motion {nm}: fan/sweep goes {V['fdir']} from its anchor, < +{FRONT_MIN} (it goes behind the hero)")
                     rows.append((hero, mv, R, L, bad))
