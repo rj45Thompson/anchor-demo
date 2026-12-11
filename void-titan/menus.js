@@ -20,7 +20,7 @@ import {goreFromRecord, DEFAULT_GORE} from './gorelevel.js';
 import {save} from './save.js';   // settings are one field of the save (save.js owns storage)
 
 const $ = (s) => document.querySelector(s);
-const DEF = {gore: DEFAULT_GORE, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
+const DEF = {gore: DEFAULT_GORE, sound: true, camera: 'dynamic'};   // camera: UC-SBF27 1b, Dynamic (default) or Fixed; cinema.js reads it from the save each frame   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
 
 export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
   /* ---------------- settings (gore, sound) ---------------- */
@@ -40,6 +40,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   applySettings(false);   // boot: apply, do not write
   function buildSettings() {
     $('#stSound').innerHTML = [[true, 'On'], [false, 'Off']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.sound === v}">${l}</button>`).join('');
+    $('#stCam').innerHTML = [['dynamic', 'Dynamic'], ['fixed', 'Fixed']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.camera === v}">${l}</button>`).join('');   // UC-SBF27 1b
     const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
     $('#stKeys').innerHTML = (matchMedia('(pointer:coarse)').matches
       ? '<b>Touch</b> left stick: walk, push up to jump. Right: HIT and the three specials.'
@@ -47,9 +48,9 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
       + '<br><b>Gamepad' + (pad ? '' : ' (when plugged in)') + '</b> stick or pad: move, A jump, X hit, Y B RB specials, Start menu.';
   }
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('#stSound button'); if (!b) return;
+    const b = e.target.closest('#stSound button, #stCam button'); if (!b) return;
     const row = b.parentElement.id, v = b.dataset.v;          // buildSettings below replaces the buttons, so read them first
-    app.settings.sound = v === 'true';
+    if (row === 'stCam') app.settings.camera = v === 'fixed' ? 'fixed' : 'dynamic'; else app.settings.sound = v === 'true';
     applySettings(); buildSettings();
     const same = $('#' + row + ' [data-v="' + v + '"]'); if (same) { same.classList.add('kf'); same.focus(); }
   });

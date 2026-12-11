@@ -282,7 +282,7 @@ export function createView(canvas){
     for(const T of tags){const th=T.offsetHeight||15;if(Math.abs(e._x-T._sx)<(T._w+e._w)/2&&Math.abs(e._y-T._sy)<(th+e._h)/2){e._y=T._sy-(th+e._h)/2;moved=true}}
     for(let j=0;j<i;j++){const o=live[j];if(Math.abs(e._x-o._x)<(e._w+o._w)/2&&Math.abs(e._y-o._y)<(e._h+o._h)/2){e._y=o._y-(e._h+o._h)/2;moved=true}}
     if(!moved)break}}
-  for(const e of live){e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}
+  for(const e of live){e._y=Math.max(e._h+4,e._y);e._x=Math.max(e._w/2+4,Math.min(innerWidth-e._w/2-4,e._x));e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}   // UC-SBF27: the closer dynamic frame lifts hits near the top edge; a number (or a stack of them) never leaves the screen
  const warnEl=document.getElementById('warn');let warnT=0;
  function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
@@ -984,7 +984,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
-  cin.frame(S,dt,rdt,{mx,sx,sy,client});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);
+  cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
  function titleSpin(dt){clock+=dt;if(lens.on)lens.clear();if(hook){if(lens.on)lens.clear();hook(dt,clock);return}const fl=cin.flightPlan(dt);setStage(fl?fl.stage:'void');showPlats(fl&&fl.beat==='boss'?fl.boss:null);

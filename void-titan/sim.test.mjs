@@ -120,6 +120,7 @@ console.log(res.join('\n'));
 {const m=await import('./sim.coins.test.mjs');fails+=m.fails}
 // inline-comment-gate (2026-12-10)
 {const m=await import('./lint.test.mjs');fails+=m.fails}
+{const m=await import('./camera.test.mjs');fails+=m.fails}   // UC-SBF27: the dynamic camera's framing maths
 // minions (2026-12-10)
 {const m=await import('./sim.mobs.test.mjs');fails+=m.fails}
 // counter-hit: a heavy into a wind-up (2026-12-10)

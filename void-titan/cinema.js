@@ -9,9 +9,10 @@
 //  - prefers-reduced-motion: half punch, no slow motion, no drift, no title flight.
 //  - the boss intro card + its three story.json lines, and the title flight past the six stages with the logo slam.
 import * as THREE from 'three';
-import {BOSSES,bossDef,REST} from './sim.js';
+import {BOSSES,bossDef,REST,ARENA} from './sim.js';
 import {sfx} from './sfx.js';
 import {save} from './save.js';
+import {createFrameRig,CAMCFG} from './camera.js';   // UC-SBF27: the dynamic fight camera (pure framing maths)
 
 const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
 // the title flight (UC-SBF16 step 1), a short story told in five beats with story.json titleIntro as its captions, then the logo (under the 20 s limit):
@@ -79,8 +80,9 @@ export function createCinema(c){
   if(head){W.copy(head).project(camera);if(Math.abs(W.x)>1.04||W.y>1.04)return false}return true}
  function frame(S,dt,rdt,o){
   lastS=S;clock+=rdt;const b=S.b,mx=o.mx;
-  // the plain fight camera (what view.js always did)
+  // the plain fight camera (what view.js always did; Options > Camera: Fixed keeps it, UC-SBF27 1b)
   P0.set(mx,CAM.y,CAM.z);L0.set(mx*.6,CAM.ly,CAM.lz);
+  dynFrame(S,rdt,o);   // UC-SBF27: or the dynamic frame replaces it; every cinematic below blends from this base (step 4)
   // boss intro: starts when the sim's intro state starts (local or online), follows its timer
   const isIntro=S.ph==='play'&&b.state==='intro';if(isIntro&&!wasIntro){if(intro)endIntro();startIntro(b.id)}if(!isIntro&&wasIntro&&intro&&intro.t<1)endIntro();wasIntro=isIntro;
   tickIntro(rdt);
@@ -108,7 +110,34 @@ export function createCinema(c){
   camera.position.set(P.x+o.sx,P.y+o.sy,P.z);camera.lookAt(L);
   const z=1+punch*.035;if(Math.abs(z-camera.zoom)>.0005){camera.zoom=z;camera.updateProjectionMatrix()}
   state.fit=s}
- const state={fit:1,get hold(){return hold},get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
+ /* ---------------- UC-SBF27: the dynamic frame (camera.js does the maths) ---------------- */
+ const rig=createFrameRig(),FP=[],SLOPE=(CAM.ly-CAM.y)/(CAM.z-CAM.lz);let leadX=0,dyn=null,headY=null;
+ const camMode=()=>save.data.settings&&save.data.settings.camera==='fixed'?'fixed':'dynamic';
+ const fp=(x,y,z,w,more)=>{FP.push(more?{x,y,z,w,...more}:{x,y,z,w})};
+ function dynFrame(S,rdt,o){
+  if(camMode()==='fixed'||S.ph==='select'||!S.h){rig.drop();dyn=null;return}
+  const V=S.vs,b=S.b;FP.length=0;
+  // UC-SBF27 1 / 3: every live fighter (feet and head); in versus the gone and the rung-out leave the frame
+  const out=V?new Set(V.h.filter(v=>v[7]||v[9]).map(v=>v[0])):null;let vx=0,n=0;
+  for(const h of S.h){if(V?out.has(h.id):h.down)continue;const y=h.y||0;fp(h.x,y-.1,0,.5);fp(h.x,y+1.9,0,.5);vx+=h.vx||0;n++}
+  // UC-SBF27 1: the boss's readable body (its head: the eyes and lasers) is held but does not pull the centre; its live attack area pulls a little
+  if(!V&&b){const H=headW();headY=headY==null||!rig.live?H.y:headY+(H.y-headY)*(1-Math.exp(-rdt));fp(H.x,headY+1.5,H.z,0,{s:CAMCFG.headShare,soft:1});   // the head's breathing is eased out, so the frame does not breathe with it
+   const area=(x,w)=>{const r=Math.min(w/2,3);fp(x,0,0,.4);if(r>0){fp(x-r,0,0,0);fp(x+r,0,0,0)}};
+   if(b.tele!=null)area(b.tele,1);if(b.beam)area(b.beam[1],(b.beam[2]||.5)*2);if((b.nova||0)>.05)area((b.side||1)*(ARENA+1)/2,ARENA+1);
+   for(const z of S.z||[])if(z[6]==='boss')area(z[1],z[2]||1);
+   for(const p of S.p||[])if(p[10]==='boss')area(p[1],1.5)}
+  const tV=Math.tan(camera.fov*Math.PI/360),tX=tV*camera.aspect,pad=o.sidePad??5.2;
+  // UC-SBF27 5: on a touch screen the side controls take the screen edges, so the side margin grows with the side padding
+  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?.16:CAMCFG.margin;   // portrait: the game asks to turn sideways; the side controls are not at the frame's sides there
+  const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-1.6,y1:Infinity};   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
+  // UC-SBF27 1a: one fighter zooms in less
+  const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac);   // versus has no boss behind the plane to lose in the fog
+  // the lead: a low-passed share of the group's velocity (a flip of the stick does not jerk the frame)
+  const mv=n?vx/n:0,want=Math.abs(mv)<CAMCFG.leadDead?0:Math.max(-CAMCFG.leadMax,Math.min(CAMCFG.leadMax,(mv-Math.sign(mv)*CAMCFG.leadDead)*CAMCFG.lead));leadX+=(want-leadX)*(1-Math.exp(-CAMCFG.leadRate*rdt));   // a melee's back-and-forth (under leadDead) does not swing the frame
+  if(!rig.live)rig.reset({cx:o.mx,cy:CAM.y+SLOPE*CAM.z,d:CAM.z});   // the first frame starts from the fixed camera and glides
+  dyn=rig.step(FP,{tX,tV,mX,mT:CAMCFG.marginTop,mB,dMin,dMax,bounds,lead:[leadX,0],cx0:o.mx,cy0:CAM.y},rdt);
+  P0.set(dyn.cx,dyn.cy-SLOPE*dyn.d,dyn.d);L0.set(dyn.cx,P0.y+SLOPE*(dyn.d-CAM.lz),CAM.lz)}
+ const state={fit:1,get cam(){return dyn},get camMode(){return camMode()},get hold(){return hold},get intro(){return intro},get swell(){return swell},get punch(){return punch},get slow(){return ts},get push(){return push},get flight(){return fl}};
 
  /* ---------------- title intro (UC-SBF16 step 1) ---------------- */
  let fl=null,ready=false,crewReady=false,crewAsked=false;
