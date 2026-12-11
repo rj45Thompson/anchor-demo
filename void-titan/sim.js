@@ -273,7 +273,7 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
 function bossDie(S){const b=S.boss;killBonus(S);finaleFountain(S);   // UC-SBF24 2
  b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
- fx(S,'w','VOID COLOSSUS SHATTERED','');fx(S,'s','roar');fx(S,'s','slam')}
+ fx(S,'w',((b.n||(BOSSES.find(d=>d.id===S.bossId)||{}).n||'THE BOSS')+' SHATTERED').toUpperCase(),'');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
 function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
