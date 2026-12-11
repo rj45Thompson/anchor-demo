@@ -196,6 +196,11 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 #dstory,#bstory{font-size:13px;line-height:1.45;color:#e9e4ff;margin:0 0 8px}
 #dhead{justify-content:flex-start;flex-wrap:wrap}
 #dhead .nm{font:800 clamp(22px,3.2vw,32px) var(--disp)}
+/* card-phone-overflow (AAA loop): the specials never leave the hero card at any size. The card is a column: name, tagline, the abilities, then
+   #dmore (the team-play line and the backstory), the one part that gives up room: it shrinks and scrolls inside itself, fading while more is below. */
+#hside{display:flex;flex-direction:column}#hside>*{flex:0 0 auto}#hside #detail{margin-bottom:4px}
+#hside #dmore{flex:0 1 auto;min-height:2.8em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#hside #dmore.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
 #hside #detail{grid-template-columns:1fr;gap:5px}#hside #detail div strong span{font-weight:500;color:#a9a3d6}#detail div.lk{opacity:.5}
 #bname{font:800 clamp(20px,2.8vw,30px) var(--disp);line-height:1.1}#bstars{color:#fde047;letter-spacing:.14em;font-size:15px;margin:2px 0}
 #bsig{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}#bsig b{flex:0 0 100%;font:700 10px var(--body);letter-spacing:.16em;color:var(--mut)}
@@ -237,7 +242,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 }
 /* select-card-tall (AAA loop): a tall window with room (>= 700 x 760) keeps the stacked card's text at the wide side panel's sizes; the small sizes above are for phones */
 @media (max-aspect-ratio:5/4) and (min-width:700px) and (min-height:760px){.s3 .side{width:min(94vw,680px);max-height:min(44dvh,460px);padding:12px 16px}#bsel.side{max-height:min(38dvh,400px)}#dstory,#bstory{font-size:13px;line-height:1.45;margin-bottom:6px}#hside #detail div{padding:6px 8px!important;font-size:12px!important}#hside #detail div strong{font-size:13px!important}#dtip{font-size:13px!important;margin:4px 0 6px!important}#dtag,#btitle{font-size:12px}#bsig span{font-size:12px;padding:3px 9px}}
-@media (max-aspect-ratio:5/4) and (max-width:520px){#dstory,#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}#dtip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+@media (max-aspect-ratio:5/4) and (max-width:520px){#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
 @media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])) #rot{display:grid;z-index:9}body:has(#end:not([hidden])) #rot{display:none}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
 /* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
@@ -288,6 +293,9 @@ body:not(.desk):has(#controls .ctl.one) #modTag{left:calc((clamp(120px,min(22vw,
 @media (max-height:500px){.mgrid{height:78dvh;grid-template-columns:1fr 1.3fr}#chatLog{max-height:26dvh}}
 @media (max-width:640px){.mgrid{grid-template-columns:1fr;height:auto}}
 #title .tlevel{margin:.1em auto .5em;font:700 clamp(10px,1.6vh,13px) var(--body,sans-serif);letter-spacing:.2em;color:#fde68a;text-align:center}   /* player-levels; align-sweep-1: auto margins centre the 400 px box under the title */
+#saveTick{position:fixed;right:14px;bottom:12px;z-index:60;padding:.25em .7em;border-radius:1em;background:#0b2a1acc;border:1px solid #4ade80aa;color:#bbf7d0;font:700 12px var(--body,sans-serif);letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .35s;pointer-events:none}#saveTick.on{opacity:1}   /* save.js: a small tick after each save, never a dialog */
+#saveErr{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:70;max-width:min(92vw,640px);padding:.5em 1em;border-radius:.6em;background:#450a0aee;border:1px solid #f87171;color:#fecaca;font:600 13px var(--body,sans-serif);text-align:center}#saveErr[hidden]{display:none}
+#prBody .grid.g4{grid-template-columns:repeat(4,1fr)}#prSave{margin-top:.6em}#prSave input{width:100%;box-sizing:border-box;margin:.5em 0;padding:.5em;border-radius:.4em;border:1px solid #fde68a66;background:#1b1230;color:#fff;font:12px monospace}#prMsg{min-height:1.2em;margin:.3em 0 0;font:600 13px var(--body,sans-serif);color:#bbf7d0}#prMsg.err{color:#fecaca}
 #endXp{margin:.2em 0 .6em;font:700 clamp(12px,2vh,16px) var(--body,sans-serif);letter-spacing:.06em;color:#fde68a}#endXp:empty{display:none}   /* player-levels: the XP line */
 #prBody .big{font:700 clamp(18px,3.2vh,26px) var(--body,sans-serif);color:#fde68a;letter-spacing:.06em;margin:.2em 0}#prBody .sub{color:#c4b5fd;font-size:clamp(11px,1.8vh,14px);margin:.1em 0 .6em}#prBody .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5em;margin:.7em 0}#prBody .grid div{background:#1b1230;border:1px solid #fde68a44;border-radius:.5em;padding:.4em .2em;text-align:center}#prBody .grid b{display:block;font-size:clamp(14px,2.6vh,20px);color:#fff}#prBody .grid span{font-size:clamp(9px,1.5vh,12px);letter-spacing:.08em;color:#c4b5fd}#prBody .trk{height:.9em;border-radius:.5em;background:#1b1230;border:1px solid #fde68a66;overflow:hidden}#prBody .trk i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde68a)}#prBody .err{color:#fca5a5}#prBody .bb{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center}#prBody .bb span{border:1px solid #fde68a66;border-radius:.4em;padding:.15em .6em;color:#fde68a;font-size:clamp(10px,1.7vh,13px)}   /* profile-card */
 #endBar{display:flex;align-items:center;gap:.8em;margin:0 0 .8em;font:700 clamp(11px,1.8vh,14px) var(--body,sans-serif);letter-spacing:.08em;color:#fde68a}#endBar[hidden]{display:none}#endBar .trk{flex:1;height:1.1em;border-radius:.6em;background:#1b1230;border:1px solid #fde68a66;overflow:hidden}#endFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fde68a);border-radius:.6em}#endLv{min-width:6.5em;text-align:left;transition:transform .25s,color .25s}#endLv.up{color:#fff;transform:scale(1.25)}#endBar.rolling .trk{border-color:#fff}#endNum{min-width:8.5em;text-align:right}   /* xp-bar */
@@ -295,6 +303,34 @@ body:not(.desk):has(#controls .ctl.one) #modTag{left:calc((clamp(120px,min(22vw,
 #lStick{display:none;pointer-events:auto;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(96px,18vh,140px);height:clamp(96px,18vh,140px);border-radius:50%;border:2px solid #fff3;background:#140c2b99;touch-action:none;z-index:7}
 #lStick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9d5ff,#7c3aed);box-shadow:0 0 10px #7c3aed88}
 body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
+/* ---- GORE meter + WIPER (UC-SBF23, helper h-gore): its own block; nothing above reads these ids ---- */
+#gore{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 80px);bottom:clamp(150px,44vh,330px);width:34px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4}
+#gore #goreLab{font:800 9px var(--disp);letter-spacing:.14em;color:#fda4af;text-shadow:0 1px 3px #000}
+#goreTrack{pointer-events:auto;position:relative;flex:1 1 auto;min-height:60px;width:34px;touch-action:none;cursor:pointer;outline:none}
+#goreTrack::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;border-radius:5px;background:#140c2bcc;border:1px solid #6d5bd0}
+#goreFill{position:absolute;left:50%;bottom:0;width:8px;margin-left:-4px;border-radius:5px;background:linear-gradient(180deg,#ff3b4a,#8f0a18);box-shadow:0 0 8px #e11d2a99}
+#goreThumb{position:absolute;left:50%;width:22px;height:14px;margin-left:-11px;border-radius:7px;background:linear-gradient(180deg,#fecdd3,#e11d2a);border:1px solid #fff8;box-shadow:0 1px 6px #000a}
+#goreTrack:focus-visible #goreThumb{outline:2px solid #fff}
+#goreWipe{pointer-events:auto;position:absolute;top:0;right:40px;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #67e8f9;background:#0e7490e6;color:#fff;cursor:pointer;display:grid;place-items:center;animation:teamfull .6s ease-in-out infinite alternate}
+#goreWipe[hidden]{display:none}#goreWipe svg{width:26px;height:26px}
+#wiper{position:fixed;z-index:5;width:0;pointer-events:none;transform-origin:50% 100%;margin-top:0}
+#wiper[hidden]{display:none}
+#wiper i{position:absolute;left:-3px;bottom:0;width:6px;height:100%;border-radius:3px;background:linear-gradient(90deg,#1a1a22,#4a4a58 50%,#1a1a22);box-shadow:0 0 10px #000a}
+#wiper i::after{content:"";position:absolute;left:-1px;right:-1px;top:8%;height:62%;border-radius:3px;background:#0b0b10;border:1px solid #6b6b7a}
+#stGore{width:min(220px,38vw);accent-color:#e11d2a}#stGoreVal{min-width:3.2em;text-align:right;font:700 12px var(--disp)}
+@media (pointer:coarse){#goreWipe{width:44px;height:44px;right:34px}#goreThumb{width:28px;height:20px;margin-left:-14px}}
+@media (max-height:470px){#gore{top:calc(max(8px,env(safe-area-inset-top)) + 54px);bottom:clamp(116px,42vh,160px);width:30px}#goreTrack{width:30px}}
+/* coins (RJ 12-10): the pickup counter (one pill per hero this player controls) and the floating +N. Own block: nothing above is changed. */
+#coinhud{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 6px);left:calc(50% + min(22vw,270px) + 10px);display:flex;gap:6px;pointer-events:none}   /* the free slot right of the boss bar, left of MENU / the room badge */
+#coinhud[hidden]{display:none}
+.cpill{display:flex;align-items:center;gap:6px;padding:3px 12px 3px 8px;border-radius:999px;background:#1a1033d9;border:1px solid #fbbf24aa;font:800 16px var(--disp);color:#fde68a;text-shadow:0 0 8px #f59e0b88;min-width:64px;justify-content:center}
+.cpill[hidden]{display:none}
+.cpill i{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#fbbf24 55%,#b45309);box-shadow:0 0 8px #f59e0b99;flex:none}
+.cpill.bump{animation:coinbump .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes coinbump{0%{transform:scale(1)}35%{transform:scale(1.28);box-shadow:0 0 18px #fbbf24}100%{transform:scale(1)}}
+.cplus{position:fixed;left:0;top:0;display:none;font:900 24px var(--disp);color:#fde047;text-shadow:0 0 6px #000,0 0 12px #f59e0b;pointer-events:none;white-space:nowrap;z-index:5}
+body.incard .cplus{display:none!important}
+@media (max-height:470px){#coinhud{top:calc(max(6px,env(safe-area-inset-top)) + 4px)}.cpill{font-size:13px;padding:2px 9px 2px 6px;min-width:52px}.cpill i{width:13px;height:13px}.cplus{font-size:19px}}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css">
 </head>
@@ -303,12 +339,14 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <div class="hud" id="hud" hidden>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
   <div id="party"></div>
+  <div id="coinhud" hidden></div>
   <div id="modTag" hidden></div>
   <div id="room" hidden><span class="code" id="roomCode"></span><button id="invite">Invite</button></div>
   <div id="warn"></div>
   <button id="pause" hidden>MENU</button>
 </div>
 <div id="controls"></div>
+<div id="saveTick" aria-live="polite">Saved</div><div id="saveErr" role="alert" hidden></div>
 
 <div class="card menu" id="title"><div class="in">
   <h1>BOSSRIPPER<br>PRO</h1>
@@ -316,7 +354,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
   <p id="tBlurb">Up to five heroes against six bosses and one very big Colossus. Pick from 22 heroes whose powers combine: freeze it, shock it, mark it, shield each other. Friends can drop into your fight any time.</p>
-  <div class="row"><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
+  <div class="row"><button class="go" id="bContinue" hidden>CONTINUE</button><button class="go" id="bLobby">ENTER LOBBY</button><button id="bQuick">QUICK PLAY ONLINE</button><button id="bCreate">CREATE ROOM</button></div>
   <div class="row" style="margin-top:10px"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off"><button id="bJoin">JOIN ROOM</button></div>
   <div class="row" style="margin-top:10px"><button id="bSolo">SOLO + CPU</button><button id="bTrain">TRAINING ROOM</button><button id="bCouch">COUCH 2 PLAYERS</button><button id="bIntro">WATCH INTRO</button><button id="bProfile">PROFILE</button><button id="bCredits">CREDITS</button></div>
   <div class="row" style="margin-top:10px"><button class="go" id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
@@ -339,6 +377,9 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 <div class="card menu" id="profile" hidden><div class="in mpanel panel">
   <h2>YOUR PROFILE</h2>
   <div id="prBody"></div>
+  <div id="prSave"><div class="row"><button id="bPrBackup">BACK UP</button><button id="bPrRestore">RESTORE</button></div>
+   <div id="prCodeBox" hidden><input id="prCode" type="text" spellcheck="false" autocomplete="off" aria-label="Save code"><div class="row"><button id="bPrCopy">COPY</button><button class="go" id="bPrApply" hidden>LOAD THIS SAVE</button></div></div>
+   <p id="prMsg" role="status"></p></div>
   <div class="row" style="margin-top:10px"><button class="go" id="bPrBack">BACK</button></div>
 </div></div>
 
@@ -359,9 +400,8 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
   <aside class="side panel" id="hside">
     <div id="dhead"><span class="nm" id="dname"></span><span class="rl" id="drole"></span></div>
     <div id="dtag"></div>
-    <div id="dstory"></div>
-    <div id="dtip"></div>
     <div id="detail"></div>
+    <div id="dmore"><div id="dtip"></div><div id="dstory"></div></div>
   </aside>
   <button class="arrow L" id="hPrev" aria-label="Previous hero">&#8249;</button><button class="arrow R" id="hNext" aria-label="Next hero">&#8250;</button>
   <div class="s3foot"><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
@@ -388,7 +428,7 @@ body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
   <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>
 <div class="card menu" id="loadcard" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h2 id="lcT">LOADING…</h2><p id="lcS"></p></div></div>
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
-  <div class="setrow"><span>Blood</span><div class="seg" id="stBlood"></div></div>
+  <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="100" aria-label="Gore level"><span id="stGoreVal">100%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>

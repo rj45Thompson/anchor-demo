@@ -112,6 +112,16 @@ export function createSelect3d({ view, sfx, usable }) {
   }
   const shortestTo = (a, b, n) => shortest(b - a, n);
 
+  // card-phone-overflow (AAA loop): the team-play line and backstory scroll inside the hero card; fade the last line while more is below
+  function storyFade() {
+    const e = $('#dmore');
+    if (e) e.classList.toggle('more', e.scrollHeight - e.clientHeight - e.scrollTop > 2);
+  }
+  if (typeof document !== 'undefined' && $('#dmore')) {
+    $('#dmore').addEventListener('scroll', storyFade, { passive: true });
+    addEventListener('resize', () => requestAnimationFrame(storyFade));
+  }
+
   function heroText() {
     const r = ROSTER[hSel], open = usable(hSel), st = story && story.heroes && story.heroes[r.n];
     $('#dname').textContent = r.ic + ' ' + r.n; $('#dname').style.color = r.col;
@@ -125,6 +135,7 @@ export function createSelect3d({ view, sfx, usable }) {
     $('#bFight').disabled = !open;
     $('#detail').innerHTML = open ? r.ab.map((a) => `<div><strong>${a.ic} ${esc(a.n)} <span>· ${a.cd}s</span></strong>${esc(a.d)}</div>`).join('')
       : r.ab.map(() => `<div class="lk"><strong>🔒 ???</strong>Locked</div>`).join('');
+    $('#dmore').scrollTop = 0; requestAnimationFrame(storyFade);   // card-phone-overflow: a new hero's text starts at its top
     $('#select').style.setProperty('--c', r.col);
     const dots = $('#hdots').children; for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === hSel);
   }
@@ -145,7 +156,7 @@ export function createSelect3d({ view, sfx, usable }) {
   function heroDragTo(f) { hTo = f; const i = mod(Math.round(f), ROSTER.length); if (i !== hSel) { hSel = i; kick = 0.6; heroText(); sfx.play('ui_click'); if (cb.heroChange) cb.heroChange(i); } }
 
   /* ======================= boss select ======================= */
-  let bSel = 0, shown = null, bx = 0, bState = 'in', bDir = 1, info = { done: [], n: 0 };
+  let seeded = false, bSel = 0, shown = null, bx = 0, bState = 'in', bDir = 1, info = { done: [], n: 0 };
   const open = (id) => { const d = BOSSES.find((b) => b.id === id); return !(info.done.includes(id)) && !(d.mega && info.n < 5); };
   const sigs = (id) => Object.values(BOSS_ATTACKS).filter((a) => a.sig === id).map((a) => a.n);
 
@@ -399,6 +410,7 @@ export function createSelect3d({ view, sfx, usable }) {
       // info = {done:[ids], n:beaten of the five, guest:bool}; pick(id) starts that fight
       set(i, pick) {
         info = i; cb.bossPick = pick; for (const d of BOSSES) view.loadBoss(d.id);
+        if (!seeded) { seeded = true; const k = BOSSES.findIndex((b) => b.id === info.last && open(b.id)); if (k >= 0) { bSel = k; shown = null; } }   // the first boss screen of a visit opens on the boss picked last (save.picks.boss)
         buildThumbs();
         if (!open(BOSSES[bSel].id)) { const k = BOSSES.findIndex((b) => open(b.id)); if (k >= 0) { bSel = k; shown = null; } }
         bossText();

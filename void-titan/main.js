@@ -5,11 +5,13 @@ import * as net from './net.js';
 import {sfx} from './sfx.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
+import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the fight HUD and the windshield wiper
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
-import {readProfile,addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {save,wallet,fastestStore} from './save.js';   // one versioned save for everything kept on this device (save.js)
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 
 const $=s=>document.querySelector(s);
@@ -32,9 +34,9 @@ function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])retur
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
-const padPrev=[{},{}];
+const padPrev=[{},{}],wpPrev=[false,false];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
- const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};
+ const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};if(B(8)&&!wpPrev[i])gore.wipe();wpPrev[i]=B(8);   // Back / Select: the windshield wiper (full gore only)
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 $('#teamGo').addEventListener('click',()=>{press(0,'ts',true);press(0,'ts',false)});   // team meter: tap the button (the T key does the same)
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -67,10 +69,9 @@ const heroName=ch=>app.modC&&app.modC.heroes[ch]?app.modC.heroes[ch].name:ROSTER
 /* ---------------- hero select ---------------- */
 let selIdx=0,selCb=null;
 // UC-SBF6 steps 1-2, 4-5: some heroes are locked on this device until it has seen the Mega Boss beaten
-const UNLOCK_KEY='sbf_heroes_unlocked';
-const unlocked=()=>{try{return localStorage.getItem(UNLOCK_KEY)==='1'}catch(e){return false}};
+const unlocked=()=>save.data.unlocks.heroes;
 const usable=i=>!ROSTER[i].lock||unlocked();
-function unlockAll(){if(unlocked())return false;try{localStorage.setItem(UNLOCK_KEY,'1')}catch(e){console.error('could not save the unlock',e);return false}buildGrid();sfx.play('ui_unlock');return true}
+function unlockAll(){if(unlocked())return false;save.data.unlocks.heroes=true;save.save('unlock');buildGrid();sfx.play('ui_unlock');return true}
 // UC-SBF15: the hero ring (select3d.js) replaces the flat grid; buildGrid/showHero keep their names so unlockAll and the modes work as before
 const s3=createSelect3d({view,sfx,usable});
 s3.heroes.onChange=i=>{selIdx=i};
@@ -78,11 +79,11 @@ function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
 // select-model-pop: the hero the card opens on is rolled ahead of time and its model (and its neighbours) loads while the title or end card is up, so the pedestal is never empty when the card opens
 let heroNext=-1;
-function rollHero(){const open=ROSTER.map((_,i)=>i).filter(usable);return heroNext=open[Math.floor(Math.random()*open.length)]}
+function rollHero(){const open=ROSTER.map((_,i)=>i).filter(usable),last=save.data.picks.hero;return heroNext=last!==null&&usable(last)?last:open[Math.floor(Math.random()*open.length)]}   // the carousel opens on the hero you picked last (save.picks.hero)
 function warmHero(){view.loaded.then(()=>(globalThis.requestIdleCallback||setTimeout)(()=>s3.heroes.warm(heroNext>=0&&usable(heroNext)?heroNext:rollHero()),{timeout:1500}))}
 function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
 warmHero();   // select-model-pop: the first card of the page too
-$('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;cb&&cb(selIdx)};
+$('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;save.data.picks.hero=selIdx;save.save('hero pick');cb&&cb(selIdx)};
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
@@ -104,7 +105,7 @@ const lobby=createLobby({view,net,sfx,status,
   startGuest(room,ch,true).then(ok=>{if(ok)app.backToLobby=true;else enterLobby(ch,'The match room could not be joined.')})},
  onExit(why){app.role='menu';app.backToLobby=false;show('#title');status(why||'')},
  onHero(ch){pickHero('CHANGE HERO',c=>{lobbyCh=c;lobby.setHero(c);show('#lobby')},ch)}});
-async function enterLobby(ch,msg){lobbyCh=ch;app.role='lobby';app.mode='lobby';wait('ENTERING THE LOBBY…');
+async function enterLobby(ch,msg){lobbyCh=ch;save.data.picks.lobbyHero=ch;save.save('lobby hero');app.role='lobby';app.mode='lobby';wait('ENTERING THE LOBBY…');
  try{await lobby.enter(ch);show('#lobby');if(msg)status(msg)}catch(e){app.role='menu';show('#title');status('Could not enter the lobby: '+e.message)}}
 
 /* ---------------- local + host fights ---------------- */
@@ -143,14 +144,27 @@ $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits
  fetch('credits.json').then(r=>{if(!r.ok)throw new Error('credits.json '+r.status);return r.json()}).then(c=>{credits=c;renderCredits(c)}).catch(e=>{console.error('credits',e);$('#crList').textContent='Credits could not be loaded: '+e.message})};
 // profile-card: what the saved profile says, from the title; a profile that cannot be read is shown as the error it is
 function renderProfile(){const el=$('#prBody'),esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);let r;
- try{const p=readProfile(localStorage.getItem(PROFILE_KEY));r=profileRows(p,id=>(BOSSES.find(b=>b.id===id)||{}).n)}catch(e){console.error('profile unreadable',e);el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(e.message)}</p>`;return}
+ if(save.broken){el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(save.broken)}</p>`;return}
+ try{r=profileRows(save.data.profile,id=>(BOSSES.find(b=>b.id===id)||{}).n,save.data.wallet.earned)}catch(e){console.error('profile unreadable',e);el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(e.message)}</p>`;return}
+ const d=save.data,best=Object.entries(d.records.best).map(([id,s])=>`${esc((BOSSES.find(b=>b.id===id)||{n:id}).n)} ${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`),
+  extra=[['Coins',wallet.get()],['Heroes',d.unlocks.heroes?'all open':'some locked'],['Last hero',d.picks.hero===null?'none yet':esc(ROSTER[d.picks.hero].n)],['Saved',d.savedAt?new Date(d.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'not yet']];
  const nx=r.nextRing?`Next ring: ${r.nextRing.ring} at level ${r.nextRing.level}`:'Every ring style unlocked';
  el.innerHTML=`<div class="big">LEVEL ${r.level} &middot; ${esc(r.title.toUpperCase())}</div><div class="sub">Ring: ${r.ring} &middot; ${nx} &middot; ${r.total} XP earned in all</div>
  <div class="trk"><i style="width:${r.xpNeed?Math.min(100,r.xp/r.xpNeed*100):100}%"></i></div><div class="sub">${r.xpNeed?`${r.xp} / ${r.xpNeed} XP to level ${r.level+1}`:'Top level'}</div>
  <div class="grid">${r.stats.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
- <div class="bb">${r.beaten.length?r.beaten.map(n=>`<span>${esc(n)}</span>`).join(''):'<span>No boss beaten yet</span>'}</div>`}
+ <div class="grid g4">${extra.map(([k,v])=>`<div><b>${v}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
+ <div class="bb">${r.beaten.length?r.beaten.map(n=>`<span>${esc(n)}</span>`).join(''):'<span>No boss beaten yet</span>'}</div>
+ <div class="sub">${best.length?'Best kills: '+best.join(' · '):'No best kill times yet'}</div>`}
 $('#bProfile').onclick=()=>{renderProfile();show('#profile')};
 $('#bPrBack').onclick=()=>show('#title');
+// back up / restore: a save code (save.js exportCode / importCode); a bad code is a clear message and changes nothing
+{const box=$('#prCodeBox'),inp=$('#prCode'),msg=$('#prMsg'),say=(t,bad)=>{msg.textContent=t;msg.className=bad?'err':''};
+ $('#bPrBackup').onclick=()=>{try{inp.value=save.exportCode();inp.readOnly=true;box.hidden=false;$('#bPrApply').hidden=true;$('#bPrCopy').hidden=false;inp.select();say('This code is your whole save. Keep it somewhere safe; RESTORE on any device loads it.')}catch(e){say(e.message,1)}};
+ $('#bPrRestore').onclick=()=>{inp.value='';inp.readOnly=false;box.hidden=false;$('#bPrApply').hidden=false;$('#bPrCopy').hidden=true;inp.focus();say('Paste a save code, then press LOAD THIS SAVE.')};
+ $('#bPrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(inp.value);say('Copied.')}catch(e){inp.select();say('Could not copy automatically ('+e.message+'). The code is selected: press Ctrl+C.',1)}};
+ $('#bPrApply').onclick=()=>{try{const r=save.importCode(inp.value);say(`Loaded: level ${r.level}, ${r.coins} coins, ${r.beaten} boss${r.beaten===1?'':'es'} beaten.`);inp.value='';box.hidden=true;renderProfile();showLevel();buildGrid()}catch(e){say(e.message,1)}};
+ addEventListener('keydown',e=>{if(e.target===inp&&e.key==='Backspace')e.stopPropagation()},true)}
+$('#bContinue').onclick=()=>pickHero('CONTINUE · PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],2)},save.data.picks.hero);
 addEventListener('keydown',e=>{if(!$('#profile').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();show('#title')}});
 $('#bCrBack').onclick=()=>show('#title');
 $('#bIntro').onclick=()=>view.replayIntro();   // plays the title flight again (cinema.js); it ends on the title card
@@ -169,6 +183,7 @@ function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
  buildControls();landScreen();menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
+const gore=createGoreUI({getLens:()=>view.lens,active:()=>!$('#hud').hidden&&!document.body.classList.contains('incard')&&!menus.open});globalThis.__sbfGoreUI=gore;
 /* ---------------- BossRipperPro Community Game Builder: play a mod solo or in a room (mods_ui.js shows the list and the chat) ---------------- */
 function setMod(m){app.mod=m;app.modC=m?compileMod(m.mod,m.id):null;$('#modTag').hidden=!m;$('#modTag').textContent=m?'MOD · '+m.mod.name:''}
 const modsUI=createModsUI({show,onBack:()=>show('#title'),
@@ -176,10 +191,14 @@ const modsUI=createModsUI({show,onBack:()=>show('#title'),
  playRoom(e){pickHero('PICK YOUR HERO · '+e.mod.name.toUpperCase(),async ch=>{wait('OPENING ROOM…');setMod({mod:e.mod,id:e.id});app.mode='room';await startGuest(net.code4(),ch,true)})}});
 $('#bMods').onclick=()=>modsUI.open();
 if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.openLink(modsUI.pendingLink);   // a shared mod's link: ?mod=<id>
-// player-levels: the profile lives in localStorage ('brp-profile'); a broken one is shown as an error, never silently reset
-const PROFILE_KEY='brp-profile';
-function loadProfile(){try{return readProfile(localStorage.getItem(PROFILE_KEY))}catch(e){console.error('profile unreadable',e);status('Your saved level could not be read: '+e.message);return null}}
-function showLevel(){const p=loadProfile(),el=$('#tLevel');view.setRing(p?ringFor(p.level):'plain');if(!el)return;el.textContent=p?`LEVEL ${p.level} · ${titleFor(p.level).toUpperCase()} · ${p.xp}/${xpToNext(p.level)} XP`:''}
+// player-levels: the profile is save.data.profile (save.js); a broken save is shown as an error, never silently reset
+function loadProfile(){if(save.broken){status('Your saved level could not be read: '+save.broken);return null}return save.data.profile}
+// the title's save line: a returning player sees CONTINUE with level, title, coins and bosses beaten; a first visit sees NEW GAME
+function showLevel(){const p=loadProfile(),el=$('#tLevel'),cont=$('#bContinue');view.setRing(p?ringFor(p.level):'plain');if(!el)return;
+ const ever=p?p.beaten.filter(id=>id!=='colossus').length:0,fresh=save.isFresh();
+ el.innerHTML=!p?'':fresh?'NEW GAME':[`LEVEL ${p.level}`,titleFor(p.level).toUpperCase(),`${wallet.get()} COINS`,`${ever} OF 5 BOSSES`].map(t=>`<span style="white-space:nowrap">${t}</span>`).join(' · ');
+ if(cont)cont.hidden=!p||fresh}
+save.on('wallet',()=>showLevel());save.on('loaded',()=>showLevel());
 // XP once per fight end (showEnd runs every frame the end card is up): the key is the fight's boss, length and result
 // xp-bar: the end card's bar fills from where you were; a level-up fills it to the top, sounds a sting, rolls to the next level and fills the rest
 async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
@@ -189,14 +208,24 @@ async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$(
  for(const g of r.gained){if(app.barTok!==tok)return;set(100,800);await wait(850);if(app.barTok!==tok)return;
   sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');box.classList.add('rolling');set(0,0);await wait(450)}
  if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length)lv.classList.add('up');set(pct(r.profile.level,r.profile.xp),900)}
+// THE ONE WRITE of the persistent coin wallet (RJ 12-10: all persistent-currency writes behind one function): save.js's wallet. Returns the new total.
+function bankCoins(n){return n>0?wallet.add(n,'fight'):wallet.get()}
 function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
- const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
- localStorage.setItem(PROFILE_KEY,JSON.stringify(r.profile));showLevel();animateXpBar(p,r);
- if(s.win&&s.el>0)try{recordKill(localStorage,def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e)}
+ const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),coins=s.h.filter(h=>app.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0),   // coins: the gold this player's own heroes picked up this fight
+  r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
+ save.data.profile=r.profile;
+ if(s.win&&s.el>0){try{recordKill(fastestStore(save),def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e);status('The fastest-kill board could not be saved: '+e.message)}
+  const best=save.data.records.best;if(!best[s.bid]||s.el<best[s.bid])best[s.bid]=Math.round(s.el*10)/10}
+ save.save('results');const total=bankCoins(coins);showLevel();animateXpBar(p,r);
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
- return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${up}`}
+ return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` ${coins} coin${coins>1?'s':''} picked up (wallet total ${total}).`:''}${up}`}
+// save.js: a small "Saved" tick after each save (one line, no dialog), and any failure stays on screen until a save works
+{const tick=$('#saveTick'),bar=$('#saveErr');let tm=0;
+ save.on('saved',()=>{tick.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>tick.classList.remove('on'),1300);bar.hidden=true});
+ const err=m=>{bar.textContent=m;bar.hidden=false;console.error('save:',m)};
+ save.on('error',e=>err(e.message));if(save.error)err(save.error)}
 showLevel();   // player-levels: the title card shows your level from the start
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
@@ -210,8 +239,9 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
- s3.bosses.set({done,n,sub:n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
-  id=>{view.loadBoss(id,true);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
+ const ever=save.data.profile.beaten.filter(id=>id!=='colossus').length;   // every boss this device has ever beaten (the save), next to this run's count
+ s3.bosses.set({done,n,last:save.data.picks.boss,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+` Career: ${ever} of 5 ever beaten.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
+  id=>{save.data.picks.boss=id;save.save('boss pick');view.loadBoss(id,true);if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)});
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
@@ -268,4 +298,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#t
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
-window.__sbf={learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
+window.__sbf={save,wallet,learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};

@@ -1,8 +1,8 @@
 // UC-SBF17 / UC-SBF18: the satire's blood. Over-the-top cartoon blood and destructible heroes, all in the view (no sim rule changes,
 // nothing here travels over the network; a guest draws the same blood from the same fx events).
 //
-//   Blood setting   Off / Normal / Extra, default EXTRA. Stored by menus.js under localStorage 'sbf_settings' {blood}; this file reads that
-//                   same key at start and listens for the 'sbf-settings' event it dispatches. setBlood() writes the same record.
+//   Gore level      0..1 from the GORE meter (goremeter.js), default 1 = max. Every amount below is a curve through the three old settings
+//                   (Off at 0, Normal at .5, Extra at 1), read each time something spawns, so sliding it scales all of it at once.
 //   Spray           every hero hit on the boss and every boss hit on a hero (read from the fx events 'tx': a number in the hit's colour)
 //                   throws droplets and streaks scaled by the damage; big hits, crits and supers burst. One instanced mesh, capped.
 //   Splats          droplets that land on the walkway leave a splat (instanced decal quads, 20 s, capped); hits on the boss leave a decal
@@ -16,28 +16,10 @@
 //   Stickmen        Doodle and Sketch burst into their own drawn pieces (the cylinders, the head, the weapon) with ink and blood.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {getGore, lerp3} from './goremeter.js';
 
-const SET_KEY = 'sbf_settings';              // menus.js owns this record
-export const BLOOD_MODES = ['off', 'normal', 'extra'];
-export const BLOOD_DEFAULT = 'extra';
-let mode = BLOOD_DEFAULT;
-export const getBlood = () => mode;
-function readStored() {
-  try { const j = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); return j && BLOOD_MODES.includes(j.blood) ? j.blood : BLOOD_DEFAULT; }
-  catch (e) { console.error('gore: settings record unreadable, using the default', e); return BLOOD_DEFAULT; }
-}
-mode = readStored();
-// the settings screen calls this (or dispatches 'sbf-settings'); both land in the same place
-export function setBlood(m) {
-  if (!BLOOD_MODES.includes(m)) throw new Error('unknown blood setting ' + m);
-  let rec = {};
-  try { rec = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch (e) { console.error('gore: settings record unreadable, rewriting it', e); }
-  rec.blood = m;
-  try { localStorage.setItem(SET_KEY, JSON.stringify(rec)); } catch (e) { console.error('gore: could not save the blood setting', e); }
-  mode = m;
-  dispatchEvent(new CustomEvent('sbf-settings', {detail: rec}));
-}
-addEventListener('sbf-settings', (e) => { const b = e.detail && e.detail.blood; if (BLOOD_MODES.includes(b)) mode = b; });
+// the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
+export const getBlood = getGore;
 
 const UP = new THREE.Vector3(0, 1, 0), ZP = new THREE.Vector3(0, 0, 1);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(),
@@ -260,7 +242,7 @@ export function createGore(ctx) {
   const bossWounds = new Splats(boss.pivot, 18, atlas, 'goreWounds');
   let landT = 0;
   const drops = new Drops(scene, coarse ? 280 : 760, (x, z, size, r, g, b) => {
-    if (mode === 'off' || Math.random() > (mode === 'extra' ? .11 : .07)) return;
+    if (getGore() <= 0 || Math.random() > lerp3(getGore(), 0, .07, .11)) return;
     const big = size > .1;
     deckSplats.add(_c.set(x, .02, z), UP, size * R(big ? 4 : 3, big ? 8 : 6), big ? (Math.random() * 4 | 0) : 7, 20, {shade: .85 + Math.random() * .15});
   }, camera);
@@ -268,18 +250,18 @@ export function createGore(ctx) {
   const maxChunks = coarse ? 5 : 10;
   const rc = new THREE.Raycaster();
   let S = null, prevPh = null, prevBid = null, bossHpSeen = 1, lastBossHit = null, rayT = 0, rayMs = 0;
-  const M = () => mode === 'extra' ? 1 : mode === 'normal' ? .5 : 0;   // amount of blood, Extra = 1
+  const M = () => lerp3(getGore(), 0, .5, 1);   // amount of blood, Extra = 1
 
   /* ---- spray ---- */
   function pick(cols) { return cols[Math.random() * cols.length | 0]; }
   function spray(x, y, z, dx, dy, dz, n, speed, o = {}) {
-    if (mode === 'off') return;
-    n = Math.round(n * (mode === 'extra' ? 1 : .5) * dens);
+    if (getGore() <= 0) return;
+    n = Math.round(n * lerp3(getGore(), 0, .5, 1) * dens);
     for (let i = 0; i < n; i++) {
       const st = Math.random() < (o.streaks ?? .3), sp = speed * R(.35, 1.1);
       _a.set(dx + R(-.7, .7), dy + R(-.5, .7), dz + R(-.7, .7)).normalize();
       const col = o.ink && Math.random() < .5 ? o.ink : (Math.random() < .15 ? DARK : pick(REDS));
-      drops.add(x, y, z, _a.x * sp, _a.y * sp, _a.z * sp, (st ? R(.035, .06) : R(.05, .13)) * (o.size || 1) * (mode === 'extra' ? 1.25 : 1), col, R(1.6, 3), st ? 1 : 0);
+      drops.add(x, y, z, _a.x * sp, _a.y * sp, _a.z * sp, (st ? R(.035, .06) : R(.05, .13)) * (o.size || 1) * lerp3(getGore(), 1, 1, 1.25), col, R(1.6, 3), st ? 1 : 0);
     }
   }
   // blood on the boss: a decal where the ray from the camera through the hit meets the boss, on its pivot
@@ -316,27 +298,27 @@ export function createGore(ctx) {
     return info;
   }
   function hitBoss(x, y, z, dmg, big) {
-    if (mode === 'off') return;
+    if (getGore() <= 0) return;
     const k = clamp(dmg / 40, .25, 3);
     spray(x, y, z, R(-1, 1), .45, .4, (big ? 22 : 3) * k + (big ? 6 : 2), big ? 10 : 6, {size: Math.min(1.4, .8 + k * .25)});
     const now = performance.now() / 1000;
     if (now - rayT > (big ? .5 : .9)) { rayT = now; const d = bossDecal(x, y, z, R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15), false); if (d) lastBossHit = d; }
   }
   function hitHero(o, h, dmg) {
-    if (mode === 'off') return;
+    if (getGore() <= 0) return;
     const maxHp = h.maxHp || 100, big = dmg >= maxHp * .13, f = Math.sign(h.vx) || (Math.random() < .5 ? 1 : -1), y = o.y + 1.4;
     spray(o.x, y, 0, f * .8, .6, .3, 7 + dmg * .6 + (big ? 14 : 0), big ? 10 : 7, {ink: o.stick ? INK : null});
     if (big) deckSplats.add(_c.set(o.x - f * R(.2, 1), .02, R(-.5, .6)), UP, R(.6, 1.2), 4 + (Math.random() * 2 | 0), 20, {rot: f > 0 ? 0 : 3.14});
     const st = hstate.get(h.id);
     if (st && big && (h.hp > 0)) {
-      const p = (mode === 'extra' ? .3 : .1) * (1 + (1 - h.hp / maxHp));
+      const p = lerp3(getGore(), 0, .1, .3) * (1 + (1 - h.hp / maxHp));
       if (Math.random() < p) sever(o, h, st, null, f);
     }
   }
 
   /* ---- events from view.play ---- */
   function play(ev) {
-    if (mode === 'off' || !S) return;
+    if (getGore() <= 0 || !S) return;
     const k = ev[0];
     if (k === 'tx') {
       const [, text, x, y, z, col] = ev, m = /^(CRIT )?(\d+)$/.exec(text), hm = /^-(\d+)$/.exec(text);
@@ -354,19 +336,19 @@ export function createGore(ctx) {
 
   /* ---- stumps: spurt, then drip, then pool ---- */
   function emitStump(sm, pos, dir, dt) {
-    const t = sm.t, ex = mode === 'extra';
+    const t = sm.t, L = getGore();
     let rate = 0, speed = 0;
-    if (t < 1.5) { rate = (ex ? 110 : 55) * (.35 + .65 * Math.abs(Math.sin(t * 8))); speed = 4.5 + 3 * Math.abs(Math.sin(t * 8)); }
-    else if (t < 3.5) { rate = ex ? 28 : 14; speed = 2; }
-    else if (t < (ex ? 12 : 7)) { rate = ex ? 5 : 3; speed = .5; }
+    if (t < 1.5) { rate = lerp3(L, 0, 55, 110) * (.35 + .65 * Math.abs(Math.sin(t * 8))); speed = 4.5 + 3 * Math.abs(Math.sin(t * 8)); }
+    else if (t < 3.5) { rate = lerp3(L, 0, 14, 28); speed = 2; }
+    else if (t < lerp3(L, 0, 7, 12)) { rate = lerp3(L, 0, 3, 5); speed = .5; }
     else return false;
     sm.acc += rate * dt * dens;
     while (sm.acc >= 1) {
       sm.acc -= 1;
       _a.set(dir.x + R(-.35, .35), dir.y + R(-.35, .35), dir.z + R(-.35, .35)).normalize();
-      drops.add(pos.x, pos.y, pos.z, _a.x * speed * R(.6, 1.1), _a.y * speed * R(.6, 1.1) + (speed < 1 ? 0 : 1.2), _a.z * speed * R(.6, 1.1), R(.04, .09) * (ex ? 1.3 : 1), pick(REDS), R(1.2, 2.4), speed > 3 ? .6 : 0);
+      drops.add(pos.x, pos.y, pos.z, _a.x * speed * R(.6, 1.1), _a.y * speed * R(.6, 1.1) + (speed < 1 ? 0 : 1.2), _a.z * speed * R(.6, 1.1), R(.04, .09) * lerp3(L, 1, 1, 1.3), pick(REDS), R(1.2, 2.4), speed > 3 ? .6 : 0);
     }
-    if (!sm.pooled && t > 2.2 && pos.y < 1.6) { sm.pooled = true; deckSplats.add(_c.set(pos.x, .02, clamp(pos.z, DECK.z0 + .5, DECK.z1 - .4)), UP, ex ? 1.7 : 1.1, 0, 20, {grow: .7, rot: R(0, 6)}); }
+    if (!sm.pooled && t > 2.2 && pos.y < 1.6) { sm.pooled = true; deckSplats.add(_c.set(pos.x, .02, clamp(pos.z, DECK.z0 + .5, DECK.z1 - .4)), UP, lerp3(L, 1.1, 1.1, 1.7), 0, 20, {grow: .7, rot: R(0, 6)}); }
     return true;
   }
 
@@ -375,7 +357,7 @@ export function createGore(ctx) {
   // a limb came off: tell the view (screenblood.js bloodies the lens when it is your hero or right next to it)
   function sever(o, h, st, part, f) { const ok = severPart(o, h, st, part, f); if (ok && ctx.onSever) ctx.onSever(h.id, o.x, (o.y || 0) + 1.2); return ok; }
   function severPart(o, h, st, part, f) {
-    if (mode === 'off' || !o.ready) return false;
+    if (getGore() <= 0 || !o.ready) return false;
     if (o.stick) return severStick(o, h, st, part, f);
     const avail = partsFor(o).filter((p) => !st.lost[p] && (p !== 'head' || part === 'head' || h.down));
     if (!avail.length || Object.keys(st.lost).length >= 3) return false;
@@ -521,7 +503,7 @@ export function createGore(ctx) {
   const elastic = (u) => 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
   function frame(Sn, dt) {
     S = Sn;
-    if (mode === 'off') { resetAll(); return; }
+    if (getGore() <= 0) { resetAll(); return; }
     const newFight = (Sn.ph === 'play' && prevPh !== 'play') || (Sn.bid !== prevBid && prevBid !== null);
     prevPh = Sn.ph; prevBid = Sn.bid;
     if (newFight) { bossSplats.clear(); bossWounds.clear(); bossHpSeen = 1; lastBossHit = null; }
@@ -532,12 +514,12 @@ export function createGore(ctx) {
       let st = hstate.get(h.id); if (!st) hstate.set(h.id, st = {down: false, lost: {}, growing: [], burst: false, ch: h.ch});
       if (st.ch !== h.ch) { hstate.delete(h.id); continue; }
       if (!o.goreOn) { o.goreOn = true; o.goreU = []; const hgt = o.stick ? 3 : meshHeight(o.model); for (const m of (o.stick ? [o.stick.mat] : o.mats)) o.goreU.push(patchWound(m, hgt)); }
-      const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? 1 : clamp((1 - f) / .85, 0, 1) * (mode === 'extra' ? 1 : .7);   // the shader maps w = 1 to ~45 % of the body, darker-red streaks over the model's own colours
+      const f = h.maxHp ? h.hp / h.maxHp : 1, w = h.down ? 1 : clamp((1 - f) / .85, 0, 1) * lerp3(getGore(), 0, .7, 1);   // the shader maps w = 1 to ~45 % of the body, darker-red streaks over the model's own colours
       for (const u of o.goreU) u.w.value = w;
       if (newFight && (Object.keys(st.lost).length)) regrow(o, st, 'fight');
       if (h.down && !st.down) {                                   // going down: the body comes apart
-        if (o.stick) { if (!st.burst && mode !== 'off') stickBurst(o, h, st); }
-        else { sever(o, h, st, null); if (mode === 'extra' && Math.random() < .55) sever(o, h, st, null); }
+        if (o.stick) { if (!st.burst && getGore() > 0) stickBurst(o, h, st); }
+        else { sever(o, h, st, null); if (Math.random() < lerp3(getGore(), 0, 0, .55)) sever(o, h, st, null); }
       }
       if (!h.down && st.down) regrow(o, st, 'revive');
       st.down = h.down;
@@ -576,7 +558,7 @@ export function createGore(ctx) {
     // the boss: wound decals every ~8 % of its health, a wound mask, a fountain when it dies
     const b = Sn.b;
     if (b && b.max) {
-      const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * (mode === 'extra' ? 1 : .7);
+      const f = clamp(b.hp / b.max, 0, 1), w = clamp((1 - f) / .9, 0, 1) * lerp3(getGore(), 0, .7, 1);
       for (const m of boss.mats) { const u = WOUND.get(m) || patchWound(m, 40); u.w.value = w; }
       while (f < bossHpSeen - .08 && lastBossHit) { bossHpSeen -= .08; bossDecal(...bossAim(lastBossHit), R(3, 5.5), true); }
       if (f > bossHpSeen + .08) bossHpSeen = f;
@@ -616,5 +598,5 @@ export function createGore(ctx) {
     hitBoss(x, y, dmg, big) { hitBoss(x, y, -.6, dmg, big); }, hitHero(id, dmg) { const h = S.h.find((x) => x.id === id); hitHero(heroes.get(id), h, dmg); },
     get chunks() { return chunks; }, get splats() { return {deck: deckSplats.items, boss: bossSplats.items, wounds: bossWounds.items}; },
   };
-  return {play, frame, debug, get mode() { return mode; }};
+  return {play, frame, debug, get mode() { return getGore(); }};
 }
