@@ -25,7 +25,7 @@ import {createProjector} from './projector.js';   // UC-SBF21: the projector dis
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,PLATS,MOB,WORLD_SPEED} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED} from './sim.js';
 import {BossBody} from './bossbody.js';   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
 
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -668,7 +668,8 @@ function ringStyles(col){
   void:mk(band(1.04,1.34,0x1a0033,.95),band(1.08,1.24,0xd9a6ff,1,2),band(1.3,1.38,0x9b30ff,1,2),spk(8,1.38,1.9,.16,-.3,0x9b30ff,1,2),spk(8,1.38,1.7,.07,-.3,0xf0d6ff,1,3)),
   gold:mk(band(1.04,1.26,0x7a5200,.8),band(1.08,1.22,0xffc933,1),band(1.13,1.17,0xfff3b0,1,2),spk(16,1.26,1.4,.05,0,0xffd24a,1,2))}}
 function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
-  const glow=heroGlows.find(l=>!l.userData.used);if(!glow)throw new Error('more heroes than MAX_HEROES ('+MAX_HEROES+')');glow.userData.used=true;glow.color.set(r.col);glow.intensity=0;
+  /* the 5 scene lights are the boss fight's pool (a light added mid-game recompiles every shader); a 6th-8th fighter in a team versus match is drawn without its coloured glow */
+  let glow=heroGlows.find(l=>!l.userData.used);if(!glow){if(heroes.size>=MAX_VS)throw new Error('more heroes than MAX_VS ('+MAX_VS+')');glow=new THREE.PointLight(0xffffff,0,6);glow.userData.detached=1}glow.userData.used=true;glow.color.set(r.col);glow.intensity=0;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
   const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',.8),transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));bubble.visible=false;scene.add(bubble);
   const rr=ringMesh('#22d3ee',1.4);rr.visible=false;
@@ -739,6 +740,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const placed=[];for(const o of L){const w=o.tag.textContent.length*(innerHeight<500?5.2:6)+8,hh=innerHeight<500?11:14;let y=o.ty;
    for(let n=0;n<8;n++){const hit=placed.find(p=>Math.abs(p.x-o.tx)<(p.w+w)/2&&Math.abs(p.y-y)<hh);if(!hit)break;y=hit.y-hh}
    placed.push({x:o.tx,y,w});o.tag._sx=o.tx;o.tag._sy=y;o.tag.style.transform=`translate(${o.tx}px,${y}px) translate(-50%,-50%)`}}
+ // TEAM VERSUS (versus.js): hero ids that are out of play right now are hidden (the hero keeps its model for the respawn); a glowing pad under each respawning hero
+ const vsPads=[];let vsHid=new Set();
+ function vsFrame(S){const V=S.vs,gone=new Set(V?V.h.filter(v=>v[7]||v[9]).map(v=>v[0]):[]);
+  for(const id of vsHid)if(!gone.has(id)){const o=heroes.get(id);if(o){o.g.visible=true;o.shadow.visible=true;o.tag.style.display=''}}
+  for(const id of gone){const o=heroes.get(id);if(o){o.g.visible=false;o.shadow.visible=false;o.tag.style.display='none'}}
+  vsHid=gone;
+  const pads=V?V.pads:[];while(vsPads.length<pads.length){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,24),new THREE.MeshBasicMaterial({color:hdr('#7dd3fc',1.2),toneMapped:false,transparent:true,opacity:.85}));scene.add(m);vsPads.push(m)}
+  vsPads.forEach((m,i)=>{m.visible=i<pads.length;if(m.visible)m.position.set(pads[i][0],pads[i][1]-.08,0)})}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
@@ -874,7 +883,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(!rec)throw new Error('no effect recipe for special '+key);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
   const cast=face<0?-1:face>0?1:(h0.face||1);   // the facing the sim cast it with (event arg 4): its direction is committed there, so the fan, sweep and 'front' read this, not the live facing
-  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=cast,H=headW(),up=lastS.h.filter(o=>!o.down);
+  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?(lastS.vs?M.scale.hero*.4:M.scale.boss):M.scale.hero)})),(at,k)=>{const h=me(),f=cast,H=headW(),up=lastS.h.filter(o=>!o.down);
+   if(lastS.vs&&String(at).startsWith('boss')){const T=new Map(lastS.vs.h.map(v=>[v[0],v[1]])),mine=T.get(id),foe=lastS.h.filter(o=>o.id!==id&&T.get(o.id)!==mine&&!(lastS.vs.h.find(v=>v[0]===o.id)||[])[7]).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];   // team versus: what aimed at the boss lands on the nearest foe
+    const x=foe?foe.x:h.x+f*5,y=foe?foe.y:h.y;return[new THREE.Vector3(x,at==='bossTop'?y+4:at==='bossGround'?.1:y+1.3,0)]}
    switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
     case 'ground':return[new THREE.Vector3(h.x,.1,0)];case 'boss':return[new THREE.Vector3(H.x,H.y-4,H.z+5)];case 'bossTop':return[H.clone()];case 'bossGround':return[new THREE.Vector3(0,.1,-2.5)];
     case 'ally':{const o=lastS.h.filter(o=>o.id!==id&&!o.down).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||h;return[chest(o)]}
@@ -926,6 +937,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
   placeTags()   // tags-clutter: after every hero has its screen spot, no two name tags overlap
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   mineNow=myIds;coins.frame(S,rdt,myIds);saws.frame(S,dt,myIds);   // chainsaw upgrade
@@ -945,7 +957,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // for its whole length (polish/tools/seraph_probe.py; cap .15 -> max 3.7 %, .3 -> 7.8 %)
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
-  if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
+  if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);

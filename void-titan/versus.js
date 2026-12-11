@@ -188,10 +188,20 @@ export function pctColor(p) {
 }
 
 // ---- per step: drag, blast zones, respawns, the win condition ----
+// the moves were written against a boss: effects drawn on the boss's plane (far behind the fighters) or worded for a boss are dropped, so a freeze or a
+// thunder strike does not flash the whole screen white or announce 'free hits' on nobody. What hurts a foe is drawn at the foe by strike().
+const BOSSWORD = /boss|free hits|its laser|stagger/i;
+function scrub(S) {
+  for (let i = S.fx.length - 1; i >= 0; i--) {const e = S.fx[i];
+    if ((e[0] === 'b' && Math.abs(e[3]) > 4) || (e[0] === 'z' && Math.abs(e[6]) > 4) || (e[0] === 'w' && BOSSWORD.test(e[2] || '')) || (e[0] === 'f' && S.vs.t < .1)) S.fx.splice(i, 1);}
+}
+
 export function vsTick(S, dt) {
   const V = S.vs;
   if (V.over) return;
   V.t += dt;
+  scrub(S);
+  S.boss.fz = {}; S.boss.marks = 0; S.boss.corrode = 0;   // statuses the moves put on the (absent) boss would draw their effect around it
   for (const h of S.heroes) {
     if (h.out) continue;
     if (h.gone) {h.goneT -= dt; if (h.goneT <= 0) respawn(S, h); continue}
