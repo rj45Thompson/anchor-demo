@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 
 const V=()=>new THREE.Vector3(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();
-const BONES=['Hips','Spine','Spine1','Spine2','Neck','Head','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'];
+const BONES=['Hips','Spine','Spine1','Spine2','Neck','Head','RightShoulder','LeftShoulder','RightArm','RightForeArm','RightHand','LeftArm','LeftForeArm','LeftHand'];
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 /* Per-rig limits on the procedural arm pose (final pass 2026-12-10, from looking at out/bossbody frames). Side keys: '-1' = the model's
    Right arm, '1' = its Left arm (BossBody.bind side()). open = how far the arm swings outward in the rear (x the 0.5 rad default);
@@ -62,24 +62,28 @@ export class BossBody{
   const sp=['Spine','Spine1','Spine2'].filter(k=>bones[k]);if(!sp.length)throw new Error(id+' rig has no spine bone');
   bones.Low=bones[sp[0]];bones.Chest=bones[sp[sp.length-1]];
   const rest={};for(const [k,o] of Object.entries(bones))rest[k]={q:o.quaternion.clone(),p:o.position.clone()};
+  // UC-SBF29 1a: the secondary chains (Meshy's Bone_NNN: capes, wings, tails, hair) and how deep each bone sits in its chain
+  const extra=[];root.traverse(o=>{if(!o.isBone||!/^Bone_\d+$/.test(o.name))return;let d=0,p=o.parent;while(p&&p.isBone&&/^Bone_\d+$/.test(p.name)){d++;p=p.parent}extra.push([o,d,o.quaternion.clone()])});
   const anchors=new BossAnchors(def,root);
   const side=s=>{const n=s<0?'Right':'Left';return {s,arm:bones[n+'Arm'],fore:bones[n+'ForeArm'],hand:bones[n+'Hand'],anchor:'hand'+(s<0?'R':'L')}};
-  this.cur=root.userData.body={id,root,bones,rest,anchors,arms:{'-1':side(-1),'1':side(1)}};return this.cur}
+  this.cur=root.userData.body={id,root,bones,rest,anchors,extra,arms:{'-1':side(-1),'1':side(1)}};return this.cur}
  beamPoints(out=[]){const c=this.cur;out.length=0;if(!c)return out;for(const k of c.anchors.beam)out.push(c.anchors.world(k));return out}
  point(k,out){return this.cur.anchors.world(k,out)}
 
  /* b: the boss in the snapshot; heroes: S.h; pivot: the group the model hangs from (its world frame is the boss's frame) */
  flinch(w){const st=this.state,a=[.3,.55,1][w]??.3;if(a>st.hit){st.hit=a;st.hitSide=-st.hitSide}}   // w: 0 light, 1 medium, 2 heavy
- pose(b,heroes,dt,clock){const c=this.cur;if(!c)return;const B=c.bones,st=this.state,R=c.root;
+ pose(b,heroes,dt,clock,anim=null){const c=this.cur;if(!c)return;const B=c.bones,st=this.state,R=c.root;   // anim: bossanim.js BossAnim (UC-SBF29)
   for(const [k,o] of Object.entries(B))if(c.rest[k]){o.quaternion.copy(c.rest[k].q);o.position.copy(c.rest[k].p)}
+  for(const [o,,q] of c.extra)o.quaternion.copy(q);
   R.updateWorldMatrix(true,true);
   // the boss's own frame in the world: right (lateral), up, forward (toward the walkway)
   const q=R.getWorldQuaternion(_q2),right=V().set(1,0,0).applyQuaternion(q),up=V().set(0,1,0).applyQuaternion(q),fwd=V().set(0,0,1).applyQuaternion(q),scale=R.getWorldScale(V()).x;
   // anticipation: every attack opens with a rear (chest back, arms open) for half a second; a lean back from the sim adds to it
   if(b.state!==st.lastState){st.lastState=b.state;st.stT=0}st.stT+=dt;
   const attacking=b.state&&!['idle','intro','dying','stag'].includes(b.state);
-  const antT=attacking?Math.max(1-smooth(.35,.75,st.stT),0):0,antL=Math.max(0,-(b.lean||0))/.15;
-  st.ant+=(Math.min(1,Math.max(antT,antL))-st.ant)*Math.min(1,dt*8);
+  const antT=attacking?Math.max(1-smooth(.35,.75,st.stT),0):0,antL=Math.max(0,-(b.lean||0))/.15,antA=anim?anim.B.ant:0;   // UC-SBF29 2: the rear lasts the whole telegraph
+  st.ant+=(Math.min(1,Math.max(antT,antL,antA))-st.ant)*Math.min(1,dt*8);
+  if(anim)anim.bones(B,right,up,fwd,rot,c.extra);   // UC-SBF29: before the arm IK, so a hand still lands where the sim says
   const body=b.body||null,stag=b.state==='stag',dying=b.state==='dying';
   // breathing: the chest rises and falls; faster and deeper in a later phase
   const br=Math.sin(clock*(b.phase>2?2.1:1.4));
@@ -91,7 +95,8 @@ export class BossBody{
   // boss-hitreact (view only, additive, never touches the sim): a hit snaps the head back and recoils the chest and shoulders, then eases out
   st.hit*=Math.exp(-dt*7);const hit=st.hit>.01?st.hit:0;if(hit){rot(B.Chest,right,-.2*hit);rot(B.Head,right,-.5*hit);rot(B.Head,up,st.hitSide*.3*hit);for(const s of ['-1','1'])rot(c.arms[s].arm,fwd,c.arms[s].s*-.22*hit)}
   // head: track the hand's target while an arm acts, else the team; nod with the breath
-  let tx=0,ty=0;if(body){tx=body[4];ty=body[5]}else{const up2=(heroes||[]).filter(h=>!h.down);if(up2.length){tx=up2.reduce((s,h)=>s+h.x,0)/up2.length;ty=1}}
+  let tx=0,ty=0;if(body){tx=body[4];ty=body[5]}else{const up2=(heroes||[]).filter(h=>!h.down),rx=R.getWorldPosition(_c).x;   // UC-SBF29 1: the head tracks the NEAREST hero
+   if(up2.length){tx=up2.reduce((a,h)=>Math.abs(h.x-rx)<Math.abs(a.x-rx)?h:a).x;ty=1+(up2.find(h=>h.x===tx).y||0)}}
   const hp=B.Head.getWorldPosition(_a),to=_b.set(tx,ty,0).sub(hp),lx=to.dot(right),ly=to.dot(up),lz=Math.max(.1,to.dot(fwd));
   const yaw=Math.max(-.6,Math.min(.6,Math.atan2(lx,lz))),pitch=Math.max(-.2,Math.min(.55,Math.atan2(-ly,Math.hypot(lx,lz))-.35));
   st.yaw+=(yaw-st.yaw)*Math.min(1,dt*4);st.pitch+=(pitch-st.pitch)*Math.min(1,dt*4);
