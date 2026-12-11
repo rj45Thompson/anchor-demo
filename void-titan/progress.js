@@ -13,7 +13,7 @@ export const titleFor = n => TITLES[Math.min(TITLES.length - 1, Math.floor((n - 
 export const RINGS = {1: 'plain', 5: 'double', 10: 'spiked', 15: 'flame', 20: 'void', 30: 'gold'};
 export const ringFor = n => {let r = 'plain'; for (const k in RINGS) if (n >= +k) r = RINGS[k]; return r};
 
-export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: [], coins: 0}}   // coins: the gold picked up from coins on the floor, over every fight (coins.js)
+export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: []}}   // coins live in the wallet (save.js), not here
 
 // the XP one fight is worth, from what the fight did (all read from the sim's snapshot by main.js)
 export function fightXp({win, stars = 1, seconds = 0, team = 0}) {
@@ -23,17 +23,12 @@ export function fightXp({win, stars = 1, seconds = 0, team = 0}) {
 // add XP: returns the new profile and what was gained (levels and their rewards) - never mutates the one it was given
 export function addXp(p, amount, rec = {}) {
  if (!(amount >= 0)) throw new Error('addXp: amount must be >= 0, got ' + amount);
- const q = {...p, beaten: [...(p.beaten || [])], total: p.total + amount, fights: p.fights + 1, wins: p.wins + (rec.win ? 1 : 0), team: p.team + (rec.team || 0), coins: p.coins || 0};
+ const q = {...p, beaten: [...(p.beaten || [])], total: p.total + amount, fights: p.fights + 1, wins: p.wins + (rec.win ? 1 : 0), team: p.team + (rec.team || 0)};
  if (rec.win && rec.boss && !q.beaten.includes(rec.boss)) q.beaten.push(rec.boss);
  let xp = p.xp + amount, level = p.level;const gained = [];
  while (level < LEVEL_CAP && xp >= xpToNext(level)) {xp -= xpToNext(level);level++;gained.push({level, title: titleFor(level), ring: RINGS[level] || null})}
  if (level >= LEVEL_CAP) xp = 0;
  q.xp = xp;q.level = level;return {profile: q, gained}}
-
-// coins picked up in a fight added to the profile's wallet total: returns a new profile, never mutates the one given
-export function addCoins(p, n) {
- if (!(n >= 0) || !Number.isInteger(n)) throw new Error('addCoins: n must be a whole number >= 0, got ' + n);
- return {...p, coins: (p.coins || 0) + n}}
 
 // a stored profile is checked before use: a broken one is an error the caller shows, not a silent reset
 export function readProfile(json) {
@@ -41,17 +36,15 @@ export function readProfile(json) {
  const p = JSON.parse(json);
  for (const k of ['level', 'xp', 'total', 'wins', 'fights', 'team']) if (typeof p[k] !== 'number' || p[k] < 0) throw new Error('profile: bad ' + k);
  if (!Array.isArray(p.beaten)) throw new Error('profile: bad beaten');
- if (p.coins === undefined) p.coins = 0;   // a profile saved before coins existed: it has collected none, by definition
- else if (typeof p.coins !== 'number' || p.coins < 0) throw new Error('profile: bad coins');
  return p}
 
 // the next ring style still to unlock: {level, ring}, or null once all are owned
 export function nextRing(n) {const k = Object.keys(RINGS).map(Number).find(l => l > n); return k === undefined ? null : {level: k, ring: RINGS[k]}}
 
 // the profile card's rows: what the player has done, read from the saved profile. bossName maps a boss id to its display name (an unknown id is an error)
-export function profileRows(p, bossName) {
+export function profileRows(p, bossName, coinsEarned = 0) {   // coinsEarned: the wallet's lifetime earnings (save.js), shown as Coins collected
  const names = p.beaten.map(id => {const n = bossName(id); if (!n) throw new Error('profile: unknown boss ' + id); return n});
  const nx = nextRing(p.level);
  return {level: p.level, title: titleFor(p.level), ring: ringFor(p.level), nextRing: nx, xp: p.xp, xpNeed: p.level >= LEVEL_CAP ? null : xpToNext(p.level), total: p.total,
-  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6'], ['Coins collected', p.coins || 0]],
+  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6'], ['Coins collected', coinsEarned]],
   beaten: names}}

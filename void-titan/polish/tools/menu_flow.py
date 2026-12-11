@@ -260,10 +260,10 @@ def walk_solo(br, url, errors):
     s = w.expect("run complete screen", {"phase": "end", "title": "YOU WIN!"}, timeout=12, cards=["end"]); w.shot("complete")
     if "bChange" in [x.rstrip("!") for x in s["btns"]]: raise Fail("[solo] run-complete screen offers Change Hero")
     txt = pg.evaluate("document.querySelector('#end').innerText")
-    if "UNLOCKED" not in txt and pg.evaluate("localStorage.getItem('sbf_heroes_unlocked')") != "1": raise Fail("[solo] mega boss win unlocked nothing")
+    if "UNLOCKED" not in txt and pg.evaluate("window.__sbf.save.data.unlocks.heroes") is not True: raise Fail("[solo] mega boss win unlocked nothing")
     w.click("#bAgain"); w.expect("new run", {"phase": "select", "done": lambda d: d == []}, cards=["bosssel"])
     w.click("#bsLeave"); w.expect("leave", {"role": "menu"}, cards=["title"]); w.no_errors("solo")
-    pg.evaluate("localStorage.removeItem('sbf_heroes_unlocked')")
+    pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
     # 7. couch
     w.to_hero_select("#bCouch"); w.fight_hero(); w.expect("player 2 picks", {}, cards=["select"]); pg.wait_for_timeout(400); w.fight_hero()
     w.expect("couch boss select", {"phase": "select", "heroes": 2}, cards=["bosssel"]); w.click("#bsFight"); w.expect("couch fight", {"phase": "play"}, cards=[])

@@ -16,33 +16,28 @@ import {moveListHtml} from './learn.js';
 import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
 import {music, STAGES} from './music.js';
 import {createSoundTest} from './soundtest.js';
-import {goreFromRecord} from './goremeter.js';
+import {goreFromRecord} from './gorelevel.js';
+import {save} from './save.js';   // settings are one field of the save (save.js owns storage)
 
 const $ = (s) => document.querySelector(s);
-const SET_KEY = 'sbf_settings';
-const DEF = {gore: 1, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is read as a level there
+const DEF = {gore: 1, sound: true};   // gore: the GORE meter's level (goremeter.js); an old {blood} record is migrated to a level by save.js
 
 export function createMenus({app, view, slots, press, show, toMenu, changeHero, usable}) {
   /* ---------------- settings (gore, sound) ---------------- */
   let story = null;
   fetch('story.json').then((r) => r.status === 404 ? null : r.ok ? r.json() : Promise.reject(new Error('story.json: HTTP ' + r.status)))
     .then((j) => { story = j; buildSettings(); }).catch((e) => console.error('story.json', e));
-  function loadSettings() {
-    let raw = null;
-    try { raw = localStorage.getItem(SET_KEY); } catch (e) { console.error('settings: storage unreadable', e); }
-    if (raw === null) return {...DEF};
-    try { const r = {...DEF, ...JSON.parse(raw)}; r.gore = goreFromRecord(r); delete r.blood; return r; } catch (e) { console.error('settings: stored value is not JSON, using the defaults', e); return {...DEF}; }
-  }
-  app.settings = loadSettings();
+  app.settings = {...DEF, ...save.data.settings};   // the save was read (and any broken one reported) by save.js
+  app.settings.gore = goreFromRecord(app.settings); delete app.settings.blood;
   // the GORE slider (HUD or this screen) changes the level elsewhere: keep this copy, so the next save here does not write the old one back
   addEventListener('sbf-settings', (e) => { const d = e.detail; if (d && d !== app.settings && d.gore !== undefined) app.settings.gore = goreFromRecord(d); });
-  function applySettings() {
+  function applySettings(persist = true) {
     view.audio.muted = !app.settings.sound;
-    try { localStorage.setItem(SET_KEY, JSON.stringify(app.settings)); } catch (e) { console.error('settings: could not save', e); }
+    if (persist) { Object.assign(save.data.settings, app.settings); delete save.data.settings.blood; save.save('settings'); }
     // the blood effect reads the gore level each time it spawns; this event lets it react at once
     dispatchEvent(new CustomEvent('sbf-settings', {detail: app.settings}));
   }
-  applySettings();
+  applySettings(false);   // boot: apply, do not write
   function buildSettings() {
     $('#stSound').innerHTML = [[true, 'On'], [false, 'Off']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.sound === v}">${l}</button>`).join('');
     const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
