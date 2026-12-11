@@ -469,14 +469,14 @@ def walk_lobby(br, url, errors):
     until(b, "lobbyB", "B is in A's party, not the leader", lambda q: q["party"] == 2 and not q["lead"])
     wa.shot("lobby_party")
     # click the floor: A walks towards the spot
-    s0 = ls(a); a.mouse.click(VIEW[0] * 0.5, VIEW[1] * 0.28); a.wait_for_timeout(900); s1 = ls(a)
+    s0 = ls(a); a.mouse.click(VIEW[0] * 0.32, VIEW[1] * 0.62); a.wait_for_timeout(900); s1 = ls(a)   # open floor: UC-HUB 3c, a click on a station (the gate, the shrine) walks in
     if abs(s1["x"] - s0["x"]) + abs(s1["z"] - s0["z"]) < 0.8: raise Fail(f"[lobbyA] clicking the floor did not walk ({s0['x']:.1f},{s0['z']:.1f}) -> ({s1['x']:.1f},{s1['z']:.1f})")
     # B (not the leader) cannot search; A searches and cancels
     if not b.evaluate("document.querySelector('#lFind').disabled"): raise Fail("[lobbyB] a party member can press FIND MATCH")
     a.keyboard.press("KeyQ"); until(a, "lobbyA", "A searching", lambda q: q["queued"]); until(b, "lobbyB", "B sees the search", lambda q: q["queued"])
     wa.shot("lobby_search"); a.click("#lFind"); until(a, "lobbyA", "search cancelled", lambda q: not q["queued"])
-    # emote reaches the other page
-    a.keyboard.press("KeyE"); b.wait_for_function("[...document.querySelectorAll('.ltag')].some(t=>t.textContent.includes('👋'))", timeout=4000)
+    # emote reaches the other page (the WAVE button: in the hub, E uses a station when one is in reach)
+    a.click("#lEmote"); b.wait_for_function("[...document.querySelectorAll('.ltag')].some(t=>t.textContent.includes('👋'))", timeout=4000)
     # change hero in the lobby
     ch0 = ls(b)["ch"]; b.click("#lHero"); wb.expect("hero select from the lobby", {}, cards=["select"]); wb.other_hero()
     wb.expect("back in the lobby", {"role": "lobby"}, cards=["lobby"])
