@@ -1,14 +1,19 @@
 // learn.js: frame data read from the sim, the move list for every hero, the tutorial order, the stored once-per-profile flag.
-import {ROSTER,newState,addHero,step,pickBoss,attackData,RANGED} from './sim.js';
+import {ROSTER,newState,addHero,step,pickBoss,attackData,RANGED,ACTION_SPEED} from './sim.js';
 import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT} from './learn.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL learn:',m)}};
 const DT=1/60;
+// UC-SBF26 3d measured: the frames the move list shows for Storm's LIGHT and HEAVY are the steps the sim really takes (within one frame: the act clock adds 1/60 steps, which can land a hair under the end)
+{const r=ROSTER[0],rows=frameRows(r);for(const [k,w] of [['a',0],['hv',2]]){const S=newState({});const h=addHero(S,{ch:0});pickBoss(S,'champion');Object.assign(S.boss,{state:'idle',st:0,rise:S.boss.rest,next:999,supT:999});h.x=0;h.inv=99;
+  step(S,DT,{[h.id]:{pc:{[k]:1}}});let n=1;while(n<300&&h.act){S.boss.next=999;step(S,DT,{[h.id]:{pc:{[k]:1}}});n++}const x=rows.find(o=>o.w===w&&!o.alt);ok(Math.abs(n-1-x.total)<=1,r.n+' '+x.n+': the act lived '+(n-1)+' steps after the press, the move list says '+x.total)}}
 // frame data: melee rows are attackData in frames and add up to the move's length; light < medium < heavy; ranged heroes fire on the press
+// UC-SBF26 3d: the rows are REAL frames; every attack but the light runs on the action clock, so its seconds are divided by ACTION_SPEED
+const RF=(s,w)=>Math.round((w===0?s:s/ACTION_SPEED)*60);
 for(const r of ROSTER){const rows=frameRows(r);
  if(r.melee){ok(rows.length===4,r.n+' four melee rows (light, light 2, medium, heavy)');
-  for(const x of rows){const d=attackData(r,x.w,x.alt);ok(x.startup===Math.round(d.a0*60)&&x.startup+x.active===Math.round(d.a1*60)&&x.total===Math.round(d.dur*60)&&x.startup+x.active+x.recovery===x.total&&x.dmg===d.dmg,r.n+' '+x.n+' frames match attackData');ok(x.active>0&&x.recovery>0,r.n+' '+x.n+' has an active window and a recovery')}
+  for(const x of rows){const d=attackData(r,x.w,x.alt);ok(x.startup===RF(d.a0,x.w)&&x.startup+x.active===RF(d.a1,x.w)&&x.total===RF(d.dur,x.w)&&x.startup+x.active+x.recovery===x.total&&x.dmg===d.dmg,r.n+' '+x.n+' frames match attackData');ok(x.active>0&&x.recovery>0,r.n+' '+x.n+' has an active window and a recovery')}
   ok(rows[0].startup<=rows[2].startup&&rows[2].startup<=rows[3].startup,r.n+' startup order light<=medium<=heavy')}
- else{ok(rows.length===3&&rows.every((x,i)=>x.ranged&&x.startup===0&&x.dmg===RANGED.dmg[i]&&x.total===Math.round(RANGED.dur[i]*60)),r.n+' ranged rows come from RANGED')}
+ else{ok(rows.length===3&&rows.every((x,i)=>x.ranged&&x.startup===0&&x.dmg===RANGED.dmg[i]&&x.total===RF(RANGED.dur[i],i)),r.n+' ranged rows come from RANGED')}
  const html=moveListHtml(ROSTER.indexOf(r),0);
  ok(html.includes(r.n)&&r.ab.every(a=>html.includes(a.n.replace(/&/g,'&amp;'))),r.n+' move list names the hero and all three specials');
  ok(/LIGHT/.test(html)&&/MEDIUM/.test(html)&&/HEAVY/.test(html)&&/COMBO/.test(html)&&/DROP/.test(html)&&/double jump/.test(html)&&/REVIVE/.test(html),r.n+' move list has the three weights, the combo, drop, double jump and revive');

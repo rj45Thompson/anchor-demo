@@ -116,7 +116,7 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
 // which failed the suite now and then. Three fixed seeds, each must be won, so the check is deterministic and asks more than one lucky run.
 {const realRandom=Math.random;let S,c,d;
  for(const seed of [101,202,303]){let a=seed>>>0;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
- S=newState({pace:1});c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
+ S=newState({pace:1,actPace:1});c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
  c.xp=XPT[1]-1;d.xp=XPT[1]-1;for(let i=0;i<60*120&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
  ok(S.win,'two CPU heroes beat the champion (seed '+seed+')')}
  Math.random=realRandom;ok(c.lv>=3&&c.tal[0]>=0&&d.tal[0]>=0,'CPU heroes picked their level-3 talent without being asked: '+c.tal+' / '+d.tal+' at levels '+c.lv+'/'+d.lv);

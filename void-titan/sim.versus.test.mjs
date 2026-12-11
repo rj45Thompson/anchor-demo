@@ -1,5 +1,5 @@
 // TEAM VERSUS (versus.js): the hero-vs-hero platform-fighter mode. Each check drives the real sim; the numbers asserted are the tuning in versus.js VS.
-import {ROSTER,newState,addHero,step,snapshot,cpuInput,MAX_VS} from './sim.js';
+import {ROSTER,newState,addHero,step,snapshot,cpuInput,MAX_VS,WORLD_SPEED} from './sim.js';
 import {startVersus,VS,launch,vsResults,vsAward,pctColor,TEAMS} from './versus.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL versus:',m)}};
 const DT=1/60,ID=n=>ROSTER.findIndex(r=>r.n===n);
@@ -21,7 +21,8 @@ function duel(o={}){const S=newState();const [a,b]=startVersus(S,{players:[{ch:I
  ok(far[2]>VS.half,'a heavy at 100 % sends the foe past the stage edge (x '+far[2].toFixed(1)+' > '+VS.half+')');
  ok(far[0]<VS.half-6,'a heavy at 0 % does not (x '+far[0].toFixed(1)+')')}
 // the light chain never kills a fresh foe; a heavy at 150 % from mid-stage rings out
-{const {S,a,b}=duel();b.pct=150;step(S,DT,press(a,'hv'));run(S,300);ok(b.falls===1&&b.stocks===2,'a heavy at 150 % is a ring-out (falls '+b.falls+', stocks '+b.stocks+')')}
+// UC-SBF26: the flight is world motion, so the wait is 3 WORLD seconds (it was 300 steps = 3 world s at world speed .6)
+{const {S,a,b}=duel();b.pct=150;step(S,DT,press(a,'hv'));run(S,Math.ceil(3/WORLD_SPEED/DT));ok(b.falls===1&&b.stocks===2,'a heavy at 150 % is a ring-out (falls '+b.falls+', stocks '+b.stocks+')')}
 {const {S,a,b}=duel();b.pct=20;step(S,DT,press(a,'a'));run(S,300);ok(b.falls===0&&!b.gone,'a light hit at 20 % is no ring-out')}
 // a hit raises the percent by damage x pctPer, capped per hit
 {const {S,a,b}=duel();step(S,DT,press(a,'a'));run(S,40);ok(b.pct>1&&b.pct<12&&a.dealt>0&&Math.abs(a.dealt-b.pct)<.2,'a light hit adds a few percent ('+b.pct+') and the hitter is credited ('+a.dealt+')')}
@@ -41,7 +42,8 @@ function duel(o={}){const S=newState();const [a,b]=startVersus(S,{players:[{ch:I
  run(S,Math.ceil(VS.respawnDelay/DT)+2);ok(!b.gone&&b.pct===0&&Math.abs(b.y-VS.padY)<1&&b.spawnT>0&&b.inv>0,'it respawns on the pad with 0 % and invulnerable (y '+b.y.toFixed(1)+')');
  const sn=snapshot(S);ok(sn.vs&&sn.vs.pads.length===1,'the snapshot names the respawn pad');
  b.x=a.x+1;step(S,DT,press(a,'hv'));run(S,20);ok(b.pct===0,'a respawned hero cannot be hit while invulnerable');
- run(S,Math.ceil(VS.padTime/DT));ok(b.spawnT<=0&&b.y<VS.padY-.5,'the pad lets go after '+VS.padTime+' s and the hero falls to the stage')}
+ // UC-SBF26: + 0.1 WORLD s of fall, gravity is world time (at world .6 the 20 steps above gave .2 world s; at .48 they give .16 and the drop was .38 < .5)
+ run(S,Math.ceil(VS.padTime/DT)+Math.ceil(.1/WORLD_SPEED/DT));ok(b.spawnT<=0&&b.y<VS.padY-.5,'the pad lets go after '+VS.padTime+' s and the hero falls to the stage')}
 {const {S,a,b}=duel();b.y=VS.blastTop+1;step(S,DT,{});ok(b.stocks===2,'past the top blast zone costs a stock too');b.gone=false;b.goneT=0}
 {const {S,a,b}=duel();b.y=VS.blastBot-1;b.x=3;step(S,DT,{});ok(b.stocks===2,'falling past the bottom costs a stock');ok(a.kos===0,'a self-destruct credits nobody')}
 // a fall long after the last hit is not a KO

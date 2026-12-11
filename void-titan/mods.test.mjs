@@ -93,7 +93,8 @@ const rocket = (mod) => { const {S, h} = quiet(mod, 'Rivet'); h.mana = h.mm; con
 { const a = quiet(null).S.boss.max, b = quiet(base({rules: {bossHp: 3}})).S.boss.max; ok(Math.abs(b / a - 3) < 0.01, 'bossHp 3 triples boss health: ' + a + ' -> ' + b); }
 { const a = quiet(null).h.maxHp, b = quiet(base({rules: {heroHp: 2}, heroes: [{hero: 'Storm', hp: 1.5}]})).h.maxHp; ok(b === a * 3, 'heroHp 2 x Storm hp 1.5 = 3x health: ' + a + ' -> ' + b); }
 // bossDamage: the Shock slam lands 16 on a hero standing where it aims
-const slam = (mod) => { const {S, h} = quiet(mod); h.x = 0; h.inv = 0; const hp = h.hp; forceAttack(S, 'shock'); for (let i = 0; i < 120 && S.boss.state === 'shock'; i++) idle(S, h, 1); return hp - h.hp; };
+// UC-SBF26: the slam is world time: wait up to 1.2 WORLD s (was 120 steps = 1.2 world s at world speed .6)
+const slam = (mod) => { const {S, h} = quiet(mod); h.x = 0; h.inv = 0; const hp = h.hp; forceAttack(S, 'shock'); for (let i = 0; i < Math.ceil(1.2 / WORLD_SPEED / DT) && S.boss.state === 'shock'; i++) idle(S, h, 1); return hp - h.hp; };
 { const a = slam(null), b = slam(base({rules: {bossDamage: 2}})); ok(a === 16 && b === 32, 'the slam hits 16, 32 with bossDamage 2: ' + a + ', ' + b); }
 // cooldowns: Storm's Thunder Dash (4 s) after 1 s
 const cdAfter = (mod) => { const {S, h} = quiet(mod); h.mana = h.mm; tap(S, h, 's0'); idle(S, h, 60); return h.cd[0]; };
