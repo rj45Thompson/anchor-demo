@@ -31,3 +31,5 @@ body.cin-slam #title h1{animation:cinUp .8s both}#cinema .cinCard,#cinema .cinCa
 #cinema.fly .cinName{font-size:clamp(20px,6vh,54px)}
 /* align-sweep-1: the boss name card and the story caption never sit over the pause menu, settings or move list (seen at 800x400 and 1280x640: COSMIC CHAMPION across the pause panel) */
 body:has(#pausemenu:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#settings:not([hidden])) #cinema :is(.cinCard,.cinCap),body:has(#movelist:not([hidden])) #cinema :is(.cinCard,.cinCap){opacity:0;transition:none}
+/* aaa-center-stack: while the boss name card shows under the boss bar, move banners take the lane below it (cinema.js placeCard) */
+body.cin-card #warn{top:var(--cinWarnTop,24%)}
