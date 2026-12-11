@@ -302,7 +302,10 @@ export function createGore(ctx) {
     const k = clamp(dmg / 40, .25, 3);
     spray(x, y, z, R(-1, 1), .45, .4, (big ? 22 : 3) * k + (big ? 6 : 2), big ? 10 : 6, {size: Math.min(1.4, .8 + k * .25)});
     const now = performance.now() / 1000;
-    if (now - rayT > (big ? .5 : .9)) { rayT = now; const d = bossDecal(x, y, z, R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15), false); if (d) lastBossHit = d; }
+    if (now - rayT > (big ? .5 : .9)) {   // UC-SBF24 (finale hitch): the decal's ray cast costs 10-16 ms; it is taken ~3 frames after the spray, not in the frame the blow lands (the kill frame also starts the shower and the death effects)
+      rayT = now; const size = R(1.4, 2.4) * (big ? 1.7 : 1) * (1 + k * .15);
+      timers.push({t: .05, f: () => { const d = bossDecal(x, y, z, size, false); if (d) lastBossHit = d; }});
+    }
   }
   function hitHero(o, h, dmg) {
     if (getGore() <= 0) return;

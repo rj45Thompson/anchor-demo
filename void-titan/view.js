@@ -367,6 +367,7 @@ export function createView(canvas){
    if(whole)for(const id in models){const m=models[id].m;if(m&&!m.parent)jobs.push(compileLive(m,camera,scene))}   // the unshown bosses: only with a whole warm-up, not with each new object
    for(const o of objs)jobs.push(compileLive(o,camera,scene))}finally{renderer.setRenderTarget(prev)}
   if(atm&&whole)jobs.push(...atm.warm());
+  if(whole)lens.warm();   // UC-SBF24: the screen blood's own shaders, so the first splat of the finale does not link them
   return Promise.all(jobs)}   // each call compiles what is new now; a model that arrives while an earlier one is still linking is not skipped
  // every boss model is needed by boss select anyway; load them behind the title and warm their shaders while it is idle
  loaded.then(()=>Promise.all(BOSSES.map(b=>loadBoss(b.id)))).then(()=>new Promise(r=>(globalThis.requestIdleCallback||setTimeout)(r,{timeout:2000}))).then(()=>prewarm()).then(()=>{globalThis.__sbfWarm=performance.now()}).catch(e=>console.error('boss preload / shader warm-up failed',e));
@@ -900,7 +901,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
   for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
  function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
- function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ // UC-SBF24 (finale hitch): the boss decal of a hit (a ray cast on the boss, ~10 ms measured on the kill frame) is taken one hit per frame instead of all in the frame the event arrives, so the kill's own
+ // blood, shower and death effects do not land in one frame. A queue longer than 6 is drained at once so a crowded fight never lags behind.
+ const goreQ=[];let goreFr=0;function goreEv(ev){if(ev[0]==='tx')goreQ.push([goreFr,ev]);else gore.play(ev)}
+ function goreDrain(){goreFr++;let n=goreQ.length>6?goreQ.length:1;while(n-->0&&goreQ.length&&goreQ[0][0]<goreFr)gore.play(goreQ.shift()[1])}   // an event is taken the frame AFTER it arrived
+ function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}goreEv(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -934,14 +939,24 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
  // UC-SBF24 1: while the boss dies (snapshot b.state 'dying', never in team versus) gore runs at FULL: the boost goes on for the whole sequence and off when the fight leaves 'play'
- // (results). It rides the snapshot, so every client of a room does it. The screen blood gets a burst every FIN_GAP s over the first 3.6 s and the wet sounds play on the edge; at Options 0 the boost is
- // inert (goremeter.getGore keeps 0), so there is nothing to splat and no sound.
- const FIN_GAP=.34;let finT=-1,finSnd=0;
+ // (results). It rides the snapshot, so every client of a room does it. At Options 0 the boost is inert (goremeter.getGore keeps 0): nothing to splat, no sound.
+ // The screen blood of the finale (coordinator 12-11: "the coins are the payoff and must read"): a few BIG bursts on the left and right edges and along the top, never in the
+ // band where the hero and the coins are (FIN_BAND: the middle half across, the lower middle up the screen). A top splat over that band sheds no drips, so nothing runs down
+ // into it. World gore (sprays, wounds, gore sounds) stays full. shot_finale.py measures the band's lens coverage (must stay under 15 %).
+ const FIN_BAND=[.25,.75,.12,.62];   // u0,u1,v0,v1 of the screen (v up) kept mostly clear
+ const FIN_BURSTS=[[.08,'L'],[.45,'R'],[.9,'T'],[1.45,'L'],[2.05,'R'],[2.75,'T']];   // [s after the death, where]
+ let finT=-1;
+ function finBurst(where){const r=Math.random;
+  for(let i=0;i<3;i++){let u,v;
+   if(where==='L'){u=.02+r()*.12;v=.2+r()*.75}else if(where==='R'){u=.86+r()*.12;v=.2+r()*.75}else{u=.05+r()*.9;v=.87+r()*.1}
+   const overBand=u>FIN_BAND[0]-.05&&u<FIN_BAND[1]+.05;
+   lens.splat(u,v,1.5,{grace:false,drips:where==='T'&&overBand?0:1})}}
  function finaleStep(S,dt,myIds){const on=finaleRule(S);setFinale(on);
   if(!on){finT=-1;return}
-  if(finT<0){finT=0;finSnd=0;for(const t of FIN_SOUNDS)t[2]=0}finT+=dt;
-  if(finT<3.6&&myIds.length){while(finT>=finSnd*FIN_GAP){finSnd++;const H=headW();lensAt(H.x+(Math.random()-.5)*8,H.y-4-Math.random()*8,H.z+6,1.4,.55,4,{grace:false})}}
+  if(finT<0){finT=0;for(const t of FIN_SOUNDS)t[2]=0;for(const b of FIN_BURSTS)b[2]=0}finT+=dt;
+  if(myIds.length)for(const b of FIN_BURSTS)if(finT>=b[0]&&!b[2]){b[2]=1;finBurst(b[1])}
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
+ globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
  function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
@@ -988,7 +1003,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
-  drawProjs(S,dt,client);gore.frame(S,wdt);
+  drawProjs(S,dt,client);goreDrain();gore.frame(S,wdt);
   updParts(wdt);updSparks(dt);packFrame(S,wdt);bolts.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
   for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.t+=wdt;const u=p.t/p.dur;p.m.scale.setScalar(.2+u*p.r);p.m.material.opacity=.8*(1-u);if(u>=1){scene.remove(p.m);pulses.splice(i,1)}}

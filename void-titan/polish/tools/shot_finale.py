@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 START = """async([boss])=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],0);await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss(boss);
  if(!m.pickBoss(A.S,boss))return 'pick failed';const h=A.S.heroes[0];h.hp=h.maxHp=99999;h.inv=99999;return 'ok'}"""
 STATE = """async()=>{const g=await import('./goremeter.js');const A=__sbf.app,S=A.S,h=S.heroes[0],c=__sbfCoins;return {state:S.boss.state,phase:S.phase,st:Math.round(S.boss.st*100)/100,gore:g.getGore(),saved:g.getGoreSaved(),finale:g.isFinale(),
- coinsSim:S.coins.length,coinsDrawn:c.live(),cn:h.cn,pill:(document.querySelector('.cpill b')||{}).textContent,coarse:matchMedia('(pointer:coarse)').matches,lens:!!(__sbfLens&&__sbfLens.on)}}"""
+ coinsSim:S.coins.length,coinsDrawn:c.live(),cn:h.cn,pill:(document.querySelector('.cpill b')||{}).textContent,coarse:matchMedia('(pointer:coarse)').matches,lens:!!(__sbfLens&&__sbfLens.on),...(window.__finNoMeasure?{}:{lensM:__sbfLens.measure(null,__sbfFinBand)})}}"""
 # the frame clock: every requestAnimationFrame interval, tagged with the boss state of that frame
 RECORD = """()=>{window.__fin={all:[],slow:[],dying:[],last:performance.now(),stop:false};const f=t=>{const d=performance.now()-window.__fin.last;window.__fin.last=performance.now();
  const S=__sbf.app.S;window.__fin.all.push(d);if(d>40)window.__fin.slow.push([Math.round(d),S.boss.state,S.phase,Math.round(S.boss.st*100)/100]);if(S.boss.state==='dying'&&S.phase==='play')window.__fin.dying.push(d);if(!window.__fin.stop)requestAnimationFrame(f)};requestAnimationFrame(f)}"""
@@ -40,6 +40,7 @@ def main():
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             pg.goto(url); pg.wait_for_function("window.__sbf&&__sbf.view", timeout=30000)
+            pg.wait_for_function("window.__sbfWarm", timeout=90000)   # the boot-time shader warm-up of every boss model (view.js) is its own one-off cost, not the finale's
             r = pg.evaluate(START, [boss])
             if r != "ok": print("start:", r); sys.exit(2)
             pg.wait_for_timeout(5000)
@@ -50,6 +51,7 @@ def main():
                 f = f"{prefix}_{name}_{w}x{h}.png"
                 if not (noshot and name != '3_results'): pg.screenshot(path=f)
                 s = pg.evaluate(STATE); print(f, json.dumps(s)); return s
+            if noshot: pg.evaluate("window.__finNoMeasure=true")   # reading the lens back stalls the GPU: not in the frame-time pass
             pre = pg.evaluate(STATE); print("BEFORE", json.dumps(pre))
             if pre["finale"] or pre["gore"] != pre["saved"]: bad.append("boost on before the kill")
             pg.keyboard.down("d"); pg.wait_for_timeout(500); pg.keyboard.up("d")
@@ -68,6 +70,8 @@ def main():
             if not (s0["state"] == "dying" and s0["finale"] and s0["gore"] == 1): bad.append("finale not on at death: " + json.dumps(s0))
             pg.wait_for_timeout(1000); s1 = shot("1_plus1s")
             pg.wait_for_timeout(1000); s2 = shot("2_plus2s")
+            for s in (s0, s1, s2):
+                if "lensM" in s and s["lensM"]["band"] is not None and s["lensM"]["band"] >= .15: bad.append("lens blood over the hero/coin band: %s" % s["lensM"])
             if s1["state"] == "dying" and not (s1["finale"] and s1["gore"] == 1): bad.append("finale off during the sequence (+1 s)")
             pg.wait_for_function("()=>__sbf.app.S.phase==='end'", timeout=20000); pg.wait_for_timeout(1800)
             s3 = shot("3_results")

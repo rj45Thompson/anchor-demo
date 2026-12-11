@@ -230,15 +230,31 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
     if (!drips.length && cov < .0015) { live = false; clear(); }
   }
 
+  // UC-SBF24 (finale hitch): the lens's four shaders, its atlas and its buffers are first used at the first splat, i.e. the kill frame of a fight at the default level (measured:
+  // 3 programs + 4 geometries + 2 textures = 66-80 ms inside one render). warm() draws one off-screen stamp, the fade and the composite once into scratch targets so the first real
+  // splat finds them linked and uploaded. view.js calls it with the shader warm-up; it leaves the lens clear and the pass off.
+  let warmed = false;
+  function warm() {
+    if (warmed) return; warmed = true;
+    const prev = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(rt);
+    aspect = innerWidth / Math.max(1, innerHeight);
+    aP.setXYZW(0, -2, -2, .001, 0); aK.setXYZW(0, 0, 0, 1, 0); aP.needsUpdate = true; aK.needsUpdate = true; geo.instanceCount = 1; stampMat.uniforms.uAsp.value = aspect;
+    renderer.render(fadeScene, cam); renderer.render(stampScene, cam); renderer.render(wipeScene, cam);
+    geo.instanceCount = 0; renderer.setRenderTarget(prev); renderer.autoClear = ac;
+    pass.render(renderer, composer.writeBuffer, composer.readBuffer, 0, false);   // the composite, into the composer's scratch buffer (the next frame overwrites it)
+    renderer.setRenderTarget(prev); clear();
+  }
+
   // evidence: the polish tools read what is on the lens (the game never calls these)
-  function measure(hero) {
+  function measure(hero, band) {   // band: [u0,u1,v0,v1] -> the share of that screen box under blood (UC-SBF24: the finale keeps the hero/coin band clear)
     const buf = new Uint16Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
-    let c = 0, hc = 0, hn = 0, mx = 0; const asp2 = W / H;
+    let c = 0, hc = 0, hn = 0, mx = 0, bc = 0, bn = 0; const asp2 = W / H;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const v = THREE.DataUtils.fromHalfFloat(buf[(y * W + x) * 4]); if (v > mx) mx = v; const on = v > .06; if (on) c++;
+      if (band) { const u = (x + .5) / W, w = (y + .5) / H; if (u >= band[0] && u <= band[1] && w >= band[2] && w <= band[3]) { bn++; if (on) bc++; } }
       if (hero) { const dx = (x / W - hero[0]) * asp2, dy = y / H - hero[1]; if (dx * dx + dy * dy < HERO_R * HERO_R) { hn++; if (on) hc++; } }
     }
-    return {coverage: +(c / (W * H)).toFixed(3), hero: hn ? +(hc / hn).toFixed(3) : null, max: +mx.toFixed(2), drips: drips.length, budget: +cov.toFixed(3), on: pass.enabled};
+    return {band: bn ? +(bc / bn).toFixed(3) : null, coverage: +(c / (W * H)).toFixed(3), hero: hn ? +(hc / hn).toFixed(3) : null, max: +mx.toFixed(2), drips: drips.length, budget: +cov.toFixed(3), on: pass.enabled};
   }
-  return {splat, mist, frame, clear, measure, wipe, get on() { return pass.enabled; }, set mute(v) { mute = !!v; }, get drips() { return drips.length; }, get cov() { return cov; }, pass, rt, SET, HERO_R};
+  return {splat, mist, frame, clear, measure, wipe, warm, get on() { return pass.enabled; }, set mute(v) { mute = !!v; }, get drips() { return drips.length; }, get cov() { return cov; }, pass, rt, SET, HERO_R};
 }
