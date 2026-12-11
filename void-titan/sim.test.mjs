@@ -122,6 +122,7 @@ console.log(res.join('\n'));
 {const m=await import('./lint.test.mjs');fails+=m.fails}
 {const m=await import('./camera.test.mjs');fails+=m.fails}   // UC-SBF27: the dynamic camera's framing maths
 {const m=await import('./sim.crit.test.mjs');fails+=m.fails}   // UC-SBF28: critical hits
+{const m=await import('./sim.facemiss.test.mjs');fails+=m.fails}   // UC-FACING-MISS: a swing facing away from the boss misses
 // minions (2026-12-10)
 {const m=await import('./sim.mobs.test.mjs');fails+=m.fails}
 // counter-hit: a heavy into a wind-up (2026-12-10)

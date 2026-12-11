@@ -105,7 +105,7 @@ function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcar
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';history.replaceState(null,'',location.pathname);
- home(msg,app.mode==='versus'?'versus':'gate')}   // a versus match comes back out of the Versus Arena   // UC-HUB 4: every way out of a fight (and a matched fight, 4a) lands at the Boss Gate
+ home(msg,app.mode==='versus'?'versus':app.mode==='training'?'training':'gate')}   // a versus match comes back out of the Versus Arena; the training room out of the Training Grounds (it came back at the far Boss Gate)   // UC-HUB 4: every way out of a fight (and a matched fight, 4a) lands at the Boss Gate
 // UC-HUB 3: closing a screen opened in the hub goes back to the same spot; from anywhere else the hub opens (at the gate after a fight)
 function home(msg,at){if(app.role==='lobby'&&lobby.open){show('#lobby');if(msg)lobby.note(msg);return}hub.enter({at:at||'last',msg:msg||''})}
 

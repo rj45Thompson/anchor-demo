@@ -12,7 +12,7 @@ function quiet(names=['Storm'],boss='champion'){evs.length=0;const S=newState({p
 function tick(S,I={}){const inp={};for(const h of S.heroes)inp[h.id]=I[h.id]||{pc:{...h.pc}};step(S,DT,inp);const b=S.boss;if(b.state==='idle'){b.next=999;b.supT=999}evs.push(...S.fx);S.fx.length=0}
 const tap=(S,h,k)=>tick(S,{[h.id]:{pc:{...h.pc,[k]:(h.pc[k]||0)+1}}});
 const idle=(S,n=1)=>{for(let i=0;i<n;i++)tick(S)};
-const swing=(S,h,k)=>{tap(S,h,k);let i=0;while(h.act&&i++<90)idle(S);idle(S,2)};
+const swing=(S,h,k)=>{if(Math.abs(h.x)>1)h.face=h.x>0?-1:1;tap(S,h,k);let i=0;while(h.act&&i++<90)idle(S);idle(S,2)};   // UC-FACING-MISS: a swing lands on what the hero faces, so the hero turns to the boss first (a heavy lunges it out the far side)
 const wealth=(S,h)=>h.gold+(h.cp||0)+S.coins.filter(c=>c.o===h.id).reduce((a,c)=>a+c.v,0);
 const spawned=()=>evs.filter(e=>e[0]==='cs').reduce((a,e)=>a+e[2].length/6,0);
 const picks=()=>evs.filter(e=>e[0]==='cp');

@@ -64,7 +64,7 @@ RJ 12-11, asked "should a melee hit miss when the hero is facing away from the b
 ## Main flow, with the observable outcome of each step
 1. FACING. The hero, in reach (|x| < BOSS_REACH), faces the boss (face points toward x = 0) and swings light, medium or heavy. Outcome: the boss takes the hit, as before.
 2. AWAY. The same hero faces away from the boss and swings. Outcome: the boss takes NO damage and no hit lands (no hit stop, no kick, no stagger, no heal from a holy swing); the swing still plays.
-3. UNDER. The hero stands under the boss (|x| < FACE_FREE = 1.2 of its centre) and swings either way. Outcome: it lands; the boss is wider than the hero there, so either side is in front.
+3. UNDER. The hero stands under the boss (|x| < FACE_FREE = 3 of its centre) and swings either way. Outcome: it lands; the boss is wider than the hero there, so either side is in front.
 4. GRAB HAND. While a Grab holds a friend, a swing hits the hand only when the hero faces the hand (or stands under it, within FACE_FREE). Outcome: as 1 / 2, measured against the hand's x.
 5. CHAINSAW. The saw cuts the boss or the hand only when the hero faces it. Outcome: facing away, no saw tick damage (the chain revs, cuts nothing).
 6. CPU. CPU allies turn to the boss before swinging. Outcome: their damage per fight is not lower than before (sim.team / moba tests still pass).
