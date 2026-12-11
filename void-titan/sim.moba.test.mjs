@@ -113,10 +113,10 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
  a.lv=3;a.xp=XPT[2];S.phase='play';ok(shopAct(S,a.id,{t:'talent',tier:0,c:1})&&a.tal[0]===1,'a talent message works')}
 // 9. CPU heroes pick talents and shop by themselves, within the limits
 // seeded (2026-12-10): unseeded, about 1 fight in 100-200 was lost by bad luck (300-600 seeded fights measured; polish NIGHT final pass),
-// which failed the suite now and then. Three fixed seeds, each must be won, so the check is deterministic and asks more than one lucky run.
+// which failed the suite now and then. UC-SBF28: crits off here (S.noCrit), so the three seeded fights last as long as they were measured to (with crits the third ends before level 3). Three fixed seeds, each must be won, so the check is deterministic and asks more than one lucky run.
 {const realRandom=Math.random;let S,c,d;
  for(const seed of [101,202,303]){let a=seed>>>0;Math.random=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
- S=newState({pace:1,actPace:1});c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
+ S=newState({pace:1,actPace:1});S.noCrit=1;c=addHero(S,{ch:idx('Aegis'),cpu:true});d=addHero(S,{ch:idx('Storm'),cpu:true});pickBoss(S,'champion');
  c.xp=XPT[1]-1;d.xp=XPT[1]-1;for(let i=0;i<60*120&&S.phase==='play';i++){const I={};for(const h of S.heroes)I[h.id]=cpuInput(S,h,DT);step(S,DT,I);S.fx.length=0}
  ok(S.win,'two CPU heroes beat the champion (seed '+seed+')')}
  Math.random=realRandom;ok(c.lv>=3&&c.tal[0]>=0&&d.tal[0]>=0,'CPU heroes picked their level-3 talent without being asked: '+c.tal+' / '+d.tal+' at levels '+c.lv+'/'+d.lv);

@@ -50,9 +50,11 @@ CASES = {"foefront": ("versus, the foe in front", "foefront", False), "foebehind
 # an effect measured in the hero's frame must read the same wherever the boss is and whether or not the hero turned (the dump of a --same run gives the noise floor)
 XTOL = {"trail": 1.8}
 
+# S.noCrit (UC-SBF28): a crit in one of the two mirrored runs and not the other (the roll stream moves on) is 1.75x the hit and a
+# camera beat, so the two runs stop mirroring (Star hv spray 0.77, measured). This gate measures facing, so crits are off here.
 SETUP_JS = r"""async([hero,vsMode])=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n===hero);if(ch<0)return 'no hero '+hero;
  const A=__sbf.app,F=__sbfFx,V=__sbf.view,raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
- A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await V.loadBoss('champion');if(!m.pickBoss(A.S,'champion'))return 'pick failed';
+ A.role='local';A.mode='solo';__sbf.startLocal([ch],0);await new Promise(r=>setTimeout(r,300));await V.loadBoss('champion');if(!m.pickBoss(A.S,'champion'))return 'pick failed';A.S.noCrit=1;A.S.noCrit=1;
  const t0=performance.now();while(A.S.boss.state==='intro'&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,50));
  A.S.boss.next=99;await new Promise(r=>setTimeout(r,1800));
  if(vsMode){   // team versus: no boss; a foe stands on the other team (versus.js startVersus, the same call main.js startVsLocal makes)

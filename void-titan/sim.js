@@ -238,7 +238,13 @@ function surgeTick(S,dt){if((S.meter||0)>=TEAM_FULL)S.fullT=(S.fullT||0)+dt;if(S
 const STAT_NAMES=['shock','chill','freeze','burn','weaken','root','tstop'];
 export function bossEffects(b){const out=[];for(const k of STAT_NAMES)if(b.fz[k]>0)out.push(k);if(b.marks>0)out.push('mark');if(b.corrode>0)out.push('corrode');return out}
 function status(S,k,t){const b=S.boss;b.fz[k]=Math.max(b.fz[k]||0,t)}
-function hurtBoss(S,h,d,o={}){if(S.vs)return vsHurt(S,h,d,o);const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;
+// UC-SBF28 1 (polish/UC_CRITS.md): critical hits. This block is the whole sim side: the roll, the 1.75x and the 'crit' fx event the view plays.
+// The roll is mulberry32 (as coins.js crand) on the state's own counter S.crs, seeded from S.cs, so a room's server decides it, every guest sees it, the
+// same seed and the same hits give the same crits, and the coin drops (which draw on S.cs) are not shifted. A dot, a saw tick or a quiet hit never crits; S.noCrit turns it off.
+export const CRIT={base:.08,heavy:.12,mul:1.75};   // light/medium 8 %; a heavy, a big hit or a special (no weight) 12 %
+export function critRoll(S,h,o={}){if(!h||o.dot||o.saw||o.quiet||S.noCrit)return 1;S.crs=((S.crs??(S.cs^0x5bd1e995))+0x6D2B79F5)|0;let t=S.crs;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296<(o.w===2||o.w==null||o.big?CRIT.heavy:CRIT.base)?CRIT.mul:1}
+function hurtBoss(S,h,d,o={}){const ck=critRoll(S,h,o);d*=ck;const critAt=(y)=>fx(S,'crit',h.id,r2(o.x??h.x),r2(y),Math.round(d));
+ if(S.vs){const r=vsHurt(S,h,d,o);if(ck>1&&r)critAt(o.y??h.y+1.3);return r}const b=S.boss;if(b.hp<=0||b.state==='intro'||b.state==='dying'||S.phase!=='play')return 0;if(ck>1)critAt(o.y??Math.max(2,head(S).y-6));   // UC-SBF28 1: a crit that lands is announced
  let m=1;
  if(S.mod){m*=S.mod.r.heroDamage;if(h&&h.kit)m*=h.kit.dmg}
  if(h){m*=dmgMul(h);if(h.bf.dmg>0)m*=1.3;if(h.bf.rush>0)m*=1.5;if(h.bf.ramp>0)m*=1.5;if(h.nextX2){m*=2;h.nextX2=0}}

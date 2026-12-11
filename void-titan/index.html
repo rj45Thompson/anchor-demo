@@ -105,6 +105,9 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .tag{position:fixed;left:0;top:0;font:700 10px var(--disp);letter-spacing:.03em;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;pointer-events:none;white-space:nowrap}
 .tag.me::after{content:" ▼";color:#fff}.tag.me{font-size:12px}.tag.cpu{opacity:.72;font-size:9px}   /* tags-clutter: yours is the biggest, CPU heroes fade */
 .dmg{position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
+.dmg.crit{letter-spacing:.06em;text-shadow:0 0 6px #000,0 0 16px #ff3d6e,0 0 28px #ffb703;animation:critPop .42s cubic-bezier(.2,1.6,.4,1)}   /* UC-SBF28 2: CRITICAL! pops */
+@keyframes critPop{0%{transform:translate(-50%,-50%) scale(.3)}55%{transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.dmg.crit{animation:none}}
 #warn{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(16px,3.2vw,34px) var(--disp);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff2d55,0 0 30px #ff2d55,0 2px 3px #000;opacity:0;transition:opacity .2s;text-align:center;white-space:normal;width:max-content;max-width:calc(100vw - 2*(min(24vw,250px) + 24px));box-sizing:border-box;padding:.15em 1.6em .3em;background:radial-gradient(ellipse at center,#000d 0,#000a 55%,#0000 100%);pointer-events:none}   /* align-sweep-2: a long line (room link, boss tip) wraps between the party column and its mirror instead of running under the party rows */
 @media (max-height:470px){#warn{max-width:calc(100vw - 2*(min(26vw,210px) + 24px))}}
 #warn small{display:block;font:600 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#fff0f3;text-shadow:0 0 4px #000,0 1px 3px #000}
@@ -527,6 +530,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
+  <div class="setrow"><span>Camera</span><div class="seg" id="stCam"></div></div>
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>

@@ -33654,6 +33654,9 @@
     "effect": "spark",
     "where": "chainsaw upgrade: chain sparks at the cut, in the hero colour; gore.js runs the blood stream and screenblood.js the lens blood from the same event"
    },
+   "crit": {
+    "exempt": "a critical hit (UC-SBF28) - drives the CRITICAL! number (view.js) and the crit beat (cinema.js), not a pack particle"
+   },
    "gb": {
     "exempt": "big close hit by a hero - drives screenblood.js (the lens blood overlay) and gore.js, not a pack particle"
    },
