@@ -21,7 +21,7 @@ SCREENS = {"desk": (1280, 640, False), "tall": (390, 844, True), "phone": (800, 
 # station -> (the card its action opens, the button that closes it)
 OPENS = {"gate": ("hubsheet", "#hsBack"), "armory": ("shop", "#shop [data-close]"), "party": ("hubsheet", "#hsBack"), "training": ("select", "#bBack"),
          "pit": ("hubsheet", "#hsBack"), "theatre": ("hubsheet", "#hsBack"), "notice": ("profile", "#bPrBack"), "mirror": ("select", "#bBack"),
-         "workshop": ("mods", "#mBack"), "shrine": ("settings", "#stBack")}
+         "workshop": ("mods", "#mBack"), "versus": ("hubsheet", "#hsBack"), "shrine": ("settings", "#stBack")}
 CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='rot'&&!c.classList.contains('ghost')).map(c=>c.id)"
 HUB = "(()=>{const H=__sbfHub,L=__sbf.lobby,m=L.me;return {near:H.near,anim:H.anim,inside:H.inside,net:H.net,t:H.timing,x:m?m.x:null,z:m?m.z:null,hero:!!(m&&m.hero),models:H.models,role:__sbf.app.role}})()"
 

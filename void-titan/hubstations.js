@@ -25,6 +25,7 @@ export const STATIONS = [
   {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', deg: 288, reach: 3.0, open: 'direct'},
   {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', deg: 36, reach: 3.0, open: 'direct'},
   {id: 'workshop', label: 'WORKSHOP', verb: 'MODS + MOD CHAT', deg: 324, reach: 3.0, open: 'direct'},
+  {id: 'versus', label: 'VERSUS ARENA', verb: 'TEAM VERSUS', deg: 0, reach: 3.0, open: 'sheet', kick: 'THE VERSUS ARENA', text: 'Team against team, heroes on both sides. It opens with the versus update.'},
   {id: 'shrine', label: 'SETTINGS SHRINE', verb: 'SETTINGS', deg: null, reach: 1.7, open: 'direct'},
 ];
 for (const s of STATIONS) {
@@ -37,7 +38,7 @@ export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
 // UC-HUB 1 and 4: where the hero stands on entering. start: the south side, facing the gate, so the whole ring is in view.
 // gate: just inside the Rift Gate after a fight, facing the plaza.
-export const SPAWN = {start: {x: 0, z: 6.5, f: Math.PI}, gate: {x: 0, z: -(DOOR_R - 3.2), f: 0}};
+export const SPAWN = {start: {x: 0, z: 6.5, f: Math.PI}, gate: {x: 0, z: -(DOOR_R - 2.4), f: 0}};   // gate: inside its reach (3.2), outside the online search zone (z < -9.5, lobby.js)
 // UC-HUB 3: the station whose reach circle the player stands in (the nearest door), or null
 export function stationAt(x, z) {
   let best = null, bd = Infinity;
@@ -115,6 +116,11 @@ export function buildStations(T, root) {
       const bench = box(2.6, 0.9, 1.0, wood); bench.position.set(0, 0.45, -0.3); g.add(bench);
       const anvil = box(0.7, 0.35, 0.35, new T.MeshStandardMaterial({color: 0x3c3c48, metalness: 0.7, roughness: 0.4})); anvil.position.set(-0.6, 1.08, -0.3); g.add(anvil);
       for (const [x, y, r, sp] of [[0.7, 1.9, 0.55, 0.6], [1.35, 1.4, 0.32, -1.0]]) { const gr = new T.Mesh(new T.TorusGeometry(r, r * 0.28, 6, 10), brass); gr.position.set(x, y, -0.5); g.add(gr); spin.push([gr, sp]); }
+    } else if (s.id === 'versus') {
+      // a standing ring, half red and half cyan (the two teams), with a dim veil; kept under 3.6 m so it never hides the hero from the camera behind it
+      for (const [c, a0] of [['#ff4d5e', 0], ['#59e6ff', Math.PI]]) { const r = new T.Mesh(new T.TorusGeometry(1.45, 0.12, 8, 32, Math.PI), glow(c, 1.6)); r.rotation.z = a0 + Math.PI / 2; r.position.y = 1.85; g.add(r); pulse.push([r, a0 ? 5 : 7]); }
+      const veil = new T.Mesh(new T.CircleGeometry(1.35, 32), new T.MeshBasicMaterial({color: 0x2a0f3a, transparent: true, opacity: 0.7, side: T.DoubleSide})); veil.position.y = 1.85; g.add(veil);
+      for (const x of [-1.7, 1.7]) { const b = box(0.5, 0.5, 0.5, stone); b.position.set(x, 0.25, 0); g.add(b); }
     } else if (s.id === 'shrine') {
       const seal = new T.Mesh(new T.RingGeometry(1.1, 1.3, 48), glow('#59e6ff', 1.3)); seal.rotation.x = -Math.PI / 2; seal.position.y = 0.025; g.add(seal);
       const core = new T.Mesh(new T.OctahedronGeometry(0.32), glow('#a78bfa', 2.4)); core.position.y = 3.2; g.add(core); bob.push(core);

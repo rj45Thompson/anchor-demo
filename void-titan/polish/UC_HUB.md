@@ -6,7 +6,7 @@ around."* And: *"the shop model that was cool ancient is gone"*: the 3D armory a
 the between-boss shop, and the menu redo hid where to find them.
 
 Genre reference only (sports-game neighbourhood hubs, MMO towns). No other game's names, layout or art are copied. The hub is
-the Rift Walk that lobby.js already draws (a stone ring over the Void with the Rift Gate on its far side), with ten stations
+the Rift Walk that lobby.js already draws (a stone ring over the Void with the Rift Gate on its far side), with eleven stations
 added round it.
 
 ## Use case
@@ -34,6 +34,7 @@ added round it.
    | Notice Pillar | west rim, south of the Pit | the 3D board of today's fastest kills; the action opens the PROFILE card (level, stats, BACK UP and RESTORE of the save) |
    | Theatre | east rim, south of Training | a sheet: WATCH INTRO and CREDITS |
    | Workshop | south-west rim, with the mod of the day | the MODS screen and MOD CHAT |
+   | Versus Arena | south rim, nearest the camera | a sign saying it opens soon; the versus branch registers one function (`hub.registerVersus`) that opens its setup card |
    | Settings Shrine | the centre seal | the settings card: gore, sound, sound test, controls |
    Other players walk round live when the lobby server can be reached, with their name tags, waves, invites and the party panel
    exactly as lobby.js had them.

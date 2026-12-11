@@ -31,7 +31,8 @@ const SKIP_KEY = /^(Tab|Escape|Shift.*|Control.*|Alt.*|Meta.*|OS.*|F\d+|CapsLock
 export function createHub({view, show, app, sfx, usable, actions, onModels = () => {}, onNear = () => {}}) {
   const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
   const mode = netMode(location.search, !!navigator.webdriver);
-  let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', pitFn = null, settingsFrom = null, labels = [];
+  const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
+  let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', settingsFrom = null, labels = [];
   let auto = null, anim = null, inside = null;   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
@@ -110,7 +111,7 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   }
   function enterNow(s) {
     inside = s.id; const id = s.id;
-    if (id === 'pit' && pitFn) { pitFn({back: () => show('#lobby')}); return; }
+    if (hooked[id]) { hooked[id]({back: () => show('#lobby')}); return; }   // a registered station opens its own screen
     if (s.open === 'sheet') { openSheet(s); return; }
     if (!actions[id]) throw new Error('hub: nothing registered for the ' + id + ' station');
     actions[id]();
@@ -239,7 +240,10 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   const hooks = {layout: hubLayout(), onEsc: openPause, onAct: act, onFrame, pick, onShow, over: (id) => OVER.has(id), onLost: (w) => { setNet('offline', w); lobby.note('Offline hub: ' + w); }};
   const api = {hooks, bind(l) { lobby = l; }, enter, titlePress, toTitle, suspend, open, goStation, openSheet, openPause, settingsClosed, setNet, tick,
     // UC-HUB 2: the bets branch wires the Pit with one line: hub.registerPit(({back}) => { ...open the pit... })
-    registerPit(fn) { if (typeof fn !== 'function') throw new Error('hub.registerPit wants a function'); pitFn = fn; },
+    registerPit(fn) { api.registerStation('pit', fn); },
+    // the versus branch: hub.registerVersus(({back}) => openVersusSetup()); the Versus Arena opens it instead of its OPENS SOON sheet
+    registerVersus(fn) { api.registerStation('versus', fn); },
+    registerStation(id, fn) { if (!byId[id]) throw new Error('hub: no station ' + id); if (typeof fn !== 'function') throw new Error('hub.registerStation wants a function'); hooked[id] = fn; },
     get mode() { return mode; }, get net() { return net; }, get near() { return near && near.id; }, get anim() { return anim && anim.kind; }, get inside() { return inside; }, get last() { return last; }, timing, get models() { return h3d && h3d.state; }};
   window.__sbfHub = api;
   return api;
