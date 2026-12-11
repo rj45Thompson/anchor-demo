@@ -12,6 +12,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {sfx,BANK} from './sfx.js';
+import {createCoins} from './coins3d.js';   // coins: the gold the sim drops, drawn and picked up
 import {VOICE,voiceKey} from './voices.js';   // voices-mf
 import {music} from './music.js';   // h-sound: the music bed per stage
 import {createRumble} from './rumble.js';   // h-sound: gamepad rumble
@@ -196,7 +197,7 @@ export function createView(canvas){
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum'},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
-  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate"},
+  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#c58bff',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:1,deco:'throne',name:'Throne of the Void'},
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
@@ -286,6 +287,7 @@ export function createView(canvas){
  function warn(big,small){warnEl.innerHTML=big+(small?'<small>'+small+'</small>':'');warnEl.style.opacity=1;warnT=1.8}
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
+ const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
  const AC=()=>sfx.ctx();
  const rumble=createRumble({reduce:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
  const snd=createSoundtrack({sfx,music,rumble,VOICE,ROSTER,voiceKey,BANK,pausedEl:()=>!!document.querySelector('#pausemenu:not([hidden]),#settings:not([hidden])')});
@@ -819,7 +821,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     // polish shockring-colour: a ring wears the colour its attack sends (Mace Slam gold, Event Horizon orange); purple stays the default shock wave
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
-   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
+   fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
    m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
@@ -863,20 +865,21 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
-    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8})}
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
     fxAct[h.id]=a?a.t:null;
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
  /* UC-SBF12: a special's own recipe (map.specials), its anchors resolved from the latest fight state */
- function special(id,s,src){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
+ function special(id,s,src,face){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
   if(!rec)throw new Error('no effect recipe for special '+key);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
-  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=h.face||1,H=headW(),up=lastS.h.filter(o=>!o.down);
+  const cast=face<0?-1:face>0?1:(h0.face||1);   // the facing the sim cast it with (event arg 4): its direction is committed there, so the fan, sweep and 'front' read this, not the live facing
+  fx.recipe(rec.map(st=>({...st,s:(st.s||1)*(String(st.at).startsWith('boss')?M.scale.boss:M.scale.hero)})),(at,k)=>{const h=me(),f=cast,H=headW(),up=lastS.h.filter(o=>!o.down);
    switch(at){case 'hero':return[chest(h)];case 'tip':return[handOf(h,heroes.get(id))];case 'front':return[new THREE.Vector3(Math.max(-ARENA,Math.min(ARENA,h.x+f*(k??5))),1.2,0)];
     case 'ground':return[new THREE.Vector3(h.x,.1,0)];case 'boss':return[new THREE.Vector3(H.x,H.y-4,H.z+5)];case 'bossTop':return[H.clone()];case 'bossGround':return[new THREE.Vector3(0,.1,-2.5)];
     case 'ally':{const o=lastS.h.filter(o=>o.id!==id&&!o.down).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0]||h;return[chest(o)]}
     case 'team':return(up.length?up:[h]).map(chest);case 'clones':return[-3,0,3].map(x=>new THREE.Vector3(x,1.3,.6));case 'sky':return[new THREE.Vector3(h.x,30,0)];
-    default:throw new Error('unknown fx anchor '+at)}})}
+    default:throw new Error('unknown fx anchor '+at)}},cast)}
 
  /* fx events */
  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -885,7 +888,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function lensAt(x,y,z,power,spread,n=1,o){lensP.set(x,y,z).project(camera);const u=(lensP.x+1)/2,v=(lensP.y+1)/2;
   for(let i=0;i<n;i++){const s=i?spread:spread*.25;lens.splat(Math.min(.97,Math.max(.03,u+(Math.random()-.5)*s*2)),Math.min(.97,Math.max(.03,v+(Math.random()-.5)*s*2)),i?power*.7:power,o)}}
  function lensMist(x,y,z,power,spread){lensP.set(x,y,z).project(camera);lens.mist(Math.min(.98,Math.max(.02,(lensP.x+1)/2+(Math.random()-.5)*spread)),Math.min(.98,Math.max(.02,(lensP.y+1)/2+(Math.random()-.5)*spread)),power)}
- function play(ev){gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}gore.play(ev);cin.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -894,7 +897,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(k==='ab'&&a[1]===2&&mineNow.includes(a[0]))setTimeout(()=>{const H=headW();lensAt(H.x,H.y-5,H.z+6,1.3,.5,4)},750);   // a super's finisher lands ~0.75 s after the cast
   if(k==='b')burst(a[0],a[1],a[2],a[3],a[4],a[5],a[6],1,-6,a[7]);
   else if(k==='z')zap(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[6],a[7],a[8],a[9]);
-  else if(k==='ab')special(a[0],a[1],a[5]);
+  else if(k==='ab')special(a[0],a[1],a[5],a[4]);
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
@@ -925,7 +928,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   placeTags()   // tags-clutter: after every hero has its screen spot, no two name tags overlap
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
-  mineNow=myIds;saws.frame(S,dt,myIds);   // chainsaw upgrade
+  mineNow=myIds;coins.frame(S,rdt,myIds);saws.frame(S,dt,myIds);   // chainsaw upgrade
   snd.frame(S,myIds);   // h-sound: music bed, jump/land efforts, pad rumble
   drawMobs(S.mb,dt);
   // boss
@@ -938,7 +941,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // final pass 2026-12-10: an 8 s burn (Ember's Inferno) at glow 2-2.5 under bloom .8 washed the whole boss orange-white for its length
   // (polish/out/final/inferno_before); the burn reads from its fire effects and the ember light (atmos.js), so the body glows less and blooms little
   const glow=burning?1.1+Math.sin(clock*8)*.25:b.state==='nova'?Math.min(2.5,b.st*1.2):.3;
-  const bloomTo=b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0;
+  // seraph-washout: a stage whose sky already sits above the bloom threshold caps it (STAGES bloomCap); at .8 a super bloomed Heaven's Gate to 21-27 % white pixels
+  // for its whole length (polish/tools/seraph_probe.py; cap .15 -> max 3.7 %, .3 -> 7.8 %)
+  const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
@@ -992,4 +997,4 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}
+ return {lens,mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}

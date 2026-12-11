@@ -17,7 +17,7 @@ def serve():
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
     threading.Thread(target=srv.serve_forever, daemon=True).start(); return srv
 
-COINS = "(JSON.parse(localStorage.getItem('brp-profile')||'{\"coins\":100}').coins)"
+COINS = "__sbf.wallet.get()"
 
 def main():
     from playwright.sync_api import sync_playwright

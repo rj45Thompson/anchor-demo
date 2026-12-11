@@ -155,7 +155,7 @@ def solo(br, url, errors, flashes):
       ["end"], {"phase": "end", "title": "YOU WIN!"}, 15)
     S("run complete>boss select (new run)", lambda: c("#bAgain"), ["bosssel"])
     S("boss select>title (leave)", lambda: c("#bsLeave"), ["title"], {"role": "menu"})
-    pg.evaluate("localStorage.removeItem('sbf_heroes_unlocked')")
+    pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
     # credits, profile
     S("title>credits", lambda: c("#bCredits"), ["credits"]); pg.wait_for_timeout(500); S("credits>title (back)", lambda: c("#bCrBack"), ["title"])
     S("title>credits", lambda: c("#bCredits"), ["credits"]); S("credits>title (Esc)", esc, ["title"])

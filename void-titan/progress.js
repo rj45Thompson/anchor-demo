@@ -13,15 +13,7 @@ export const titleFor = n => TITLES[Math.min(TITLES.length - 1, Math.floor((n - 
 export const RINGS = {1: 'plain', 5: 'double', 10: 'spiked', 15: 'flame', 20: 'void', 30: 'gold'};
 export const ringFor = n => {let r = 'plain'; for (const k in RINGS) if (n >= +k) r = RINGS[k]; return r};
 
-// pit-bets: the coin wallet lives in the profile. A new player starts with STARTER_COINS (authored for this game); a profile saved before coins existed
-// is given the same purse once, on read (the one documented migration), a coins value that is present and broken is an error.
-export const STARTER_COINS = 100;
-export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: [], coins: STARTER_COINS}}
-// coins in or out of the wallet: never mutates, never below zero (a spend the wallet cannot cover is an error the caller shows)
-export function addCoins(p, n) {
- if (!Number.isInteger(n)) throw new Error('addCoins: amount must be a whole number, got ' + n);
- if (p.coins + n < 0) throw new Error('addCoins: the wallet holds ' + p.coins + ', cannot take ' + (-n));
- return {...p, coins: p.coins + n}}
+export function newProfile() {return {v: 1, level: 1, xp: 0, total: 0, wins: 0, fights: 0, team: 0, beaten: []}}   // coins live in the wallet (save.js), not here
 
 // the XP one fight is worth, from what the fight did (all read from the sim's snapshot by main.js)
 export function fightXp({win, stars = 1, seconds = 0, team = 0}) {
@@ -52,9 +44,9 @@ export function readProfile(json) {
 export function nextRing(n) {const k = Object.keys(RINGS).map(Number).find(l => l > n); return k === undefined ? null : {level: k, ring: RINGS[k]}}
 
 // the profile card's rows: what the player has done, read from the saved profile. bossName maps a boss id to its display name (an unknown id is an error)
-export function profileRows(p, bossName) {
+export function profileRows(p, bossName, coinsEarned = 0) {   // coinsEarned: the wallet's lifetime earnings (save.js), shown as Coins collected
  const names = p.beaten.map(id => {const n = bossName(id); if (!n) throw new Error('profile: unknown boss ' + id); return n});
  const nx = nextRing(p.level);
  return {level: p.level, title: titleFor(p.level), ring: ringFor(p.level), nextRing: nx, xp: p.xp, xpNeed: p.level >= LEVEL_CAP ? null : xpToNext(p.level), total: p.total,
-  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6']],
+  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6'], ['Coins collected', coinsEarned]],
   beaten: names}}

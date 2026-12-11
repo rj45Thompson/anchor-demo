@@ -1,8 +1,11 @@
 // pit-bets: the maths of the five bets, the wallet moving by exactly the payout, the crowd's favour rules, and the tracker on real sim fights.
 import {BET_ORDER, PIT_STAKES, TIMES, COMBOS, STAKE_STEP, multiplier, stakeCap, nudgeStake, makeSlip, slipTotal, settle, holds, createTracker, createFavour, FAVOUR, callLine, CALLS, threatOf, COMBO_GAP, heroFrac, xpSegments} from './bets.js';
-import {newProfile, readProfile, addCoins, STARTER_COINS} from './progress.js';
+import {newProfile} from './progress.js';
+import {Save, SAVE_KEY} from './save.js';
 import {BOSSES, newState, addHero, step, snapshot, cpuInput, pickBoss} from './sim.js';
-import {createWallet} from './wallet.js';
+import {createWallet, STARTER_COINS} from './wallet.js';
+// a purse as plain data for the pure maths below (the real coins live in save.js's wallet; see the adapter test)
+const purse0 = () => ({...newProfile(), coins: STARTER_COINS}); const addCoins = (p, n) => { if (!Number.isInteger(n)) throw new Error('whole coins'); if (p.coins + n < 0) throw new Error('overdraft'); return {...p, coins: p.coins + n}; };
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } }; const throws = (f, m) => { let e = null; try { f(); } catch (x) { e = x; } ok(e, m + ' (should throw)'); };
 
 // odds: harder boss pays more, a higher level pays less, every table entry exists, and a missing one is an error
@@ -35,15 +38,12 @@ throws(() => holds({type: 'zzz'}, R()), 'holds on an unknown bet');
 // the wallet moves by exactly the payout: stake leaves at placing, the payout comes back at settling, nothing else
 for (const res of [R(), R({win: false, deaths: 3, topCombo: 4, finisher: false}), R({el: 20, topCombo: 31, finisher: false})]) {
  const sl = makeSlip([{type: 'win', stake: 30}, {type: 'fast', param: 45, stake: 20}, {type: 'combo', param: 30, stake: 10}, {type: 'clean', stake: 0}], 3, 12);
- ok(sl.bets.length === 3, 'a zero stake is not on the slip'); let p = newProfile(); const w0 = p.coins;
+ ok(sl.bets.length === 3, 'a zero stake is not on the slip'); let p = purse0(); const w0 = p.coins;
  p = addCoins(p, -slipTotal(sl)); ok(p.coins === w0 - 60, 'the stake left the wallet'); const o = settle(sl, res); p = addCoins(p, o.payout);
  ok(p.coins === w0 + o.net, 'wallet = start + net (' + p.coins + ' vs ' + (w0 + o.net) + ')'); ok(p.coins === w0 - 60 + o.payout, 'wallet changed by exactly the payout');
 }
-throws(() => addCoins(newProfile(), -STARTER_COINS - 1), 'a stake the wallet cannot cover'); throws(() => addCoins(newProfile(), 1.5), 'fractional coins');
-ok(newProfile().coins === STARTER_COINS, 'a new profile starts with the starter purse');
-ok(readProfile(JSON.stringify({level: 3, xp: 1, total: 5, wins: 1, fights: 2, team: 0, beaten: []})).coins === STARTER_COINS, 'a profile saved before coins existed gets the purse once');
-ok(readProfile(JSON.stringify({...newProfile(), coins: 7})).coins === 7, 'a saved purse is kept'); throws(() => readProfile(JSON.stringify({...newProfile(), coins: -3})), 'a negative saved purse'); throws(() => readProfile(JSON.stringify({...newProfile(), coins: 'x'})), 'a non-number saved purse');
-const q = newProfile(); const before = JSON.stringify(q); addCoins(q, 5); ok(JSON.stringify(q) === before, 'addCoins never mutates');
+throws(() => addCoins(purse0(), -STARTER_COINS - 1), 'a stake the wallet cannot cover'); throws(() => addCoins(purse0(), 1.5), 'fractional coins');
+const q = purse0(); const before = JSON.stringify(q); addCoins(q, 5); ok(JSON.stringify(q) === before, 'addCoins never mutates');
 
 // stake chips: steps, the cap at the wallet, MAX is the exact remainder (not a multiple of the step), 2a: can't afford -> capped
 ok(stakeCap(100, 0) === 100 && stakeCap(100, 60) === 40 && stakeCap(100, 100) === 0 && stakeCap(100, 130) === 0, 'stakeCap');
@@ -58,11 +58,19 @@ ok(threatOf(1) === 'LIGHT' && threatOf(5) === 'DEADLY' && threatOf(9) === 'DEADL
  const H = createFavour(); H.cd = 0; H.v = 99; H.event(['hit']); ok(H.v <= 100, 'favour tops out at 100'); ok(H.tick(1 / 60, 1) === 'pouch', 'a healthy team gets a coin pouch'); ok(H.v === FAVOUR.afterThrow && H.throws === 1, 'the throw spends the favour');
  H.v = 99; ok(H.tick(1 / 60, 1) === null, 'no second throw inside the cooldown'); H.cd = 0; H.v = 99; ok(H.tick(1 / 60, 0.3) === 'heal', 'a hurt hero gets a health pickup'); const L = createFavour(); L.v = 0; L.event(['down']); ok(L.v === 0, 'favour never goes below 0'); }
 
-// the wallet adapter (the one place coins move): get/add/spend over a saved profile, an overdraft refused, a broken profile an error
-{ let store = JSON.stringify(newProfile()); const W = createWallet({loadProfile: () => store ? readProfile(store) : null, saveProfile: p => { store = JSON.stringify(p); }});
- ok(W.get() === STARTER_COINS && W.ready(), 'the adapter reads the purse'); ok(W.spend(30, 'test') === 70 && W.get() === 70, 'spend leaves the wallet'); ok(W.add(50, 'test') === 120 && JSON.parse(store).coins === 120, 'add is saved at once');
- throws(() => W.spend(121, 'test'), 'an overdraft'); ok(W.get() === 120, 'a refused spend changes nothing'); throws(() => W.add(-1, 'x'), 'a negative add'); throws(() => W.spend(1.5, 'x'), 'a fractional spend'); ok(W.add(0, 'x') === 120, 'adding 0 is fine');
- store = null; throws(() => W.get(), 'an unreadable profile is an error, not a zero'); ok(!W.ready(), 'ready() says so'); }
+// the wallet adapter (the one place coins move): a thin layer over save.js's wallet, one save, the starter purse granted once, an overdraft refused
+{ const m = new Map(); const st = {getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v))}; const sv = new Save(st, () => 5000); sv.load();
+ const W = createWallet({save: sv, wallet: sv.wallet});
+ ok(W.get() === 0 && W.ready(), 'a fresh save holds nothing until the starter purse'); ok(sv.isFresh(), 'fresh before the grant');
+ ok(W.grantStarter() === true && W.get() === STARTER_COINS && sv.wallet.get() === STARTER_COINS, 'the starter purse is granted once, into the save wallet'); ok(sv.isFresh() && sv.data.wallet.earned === 0, 'the grant is not earnings and a fresh save stays fresh');
+ ok(JSON.parse(m.get(SAVE_KEY)).wallet.starter === true && JSON.parse(m.get(SAVE_KEY)).wallet.coins === STARTER_COINS, 'the grant is recorded in the save and saved at once'); ok([...m.keys()].join() === SAVE_KEY, 'no localStorage key but brp-save');
+ ok(W.grantStarter() === false && W.get() === STARTER_COINS, 'never granted twice');
+ ok(W.spend(30, 'test') === 70 && W.get() === 70 && JSON.parse(m.get(SAVE_KEY)).wallet.coins === 70, 'spend leaves the wallet and is saved'); ok(W.add(50, 'test') === 120 && JSON.parse(m.get(SAVE_KEY)).wallet.coins === 120, 'add is saved at once');
+ throws(() => W.spend(121, 'test'), 'an overdraft'); ok(W.get() === 120, 'a refused spend changes nothing'); throws(() => W.add(-1, 'x'), 'a negative add'); throws(() => W.spend(1.5, 'x'), 'a fractional spend'); ok(W.add(0, 'x') === 120 && W.spend(0, 'x') === 120, '0 is a no-op');
+ ok(sv.data.wallet.earned === 50 && sv.data.wallet.spent === 30, 'the save counts earned and spent');
+ { const m3 = new Map(); const s3 = new Save({getItem: k => m3.has(k) ? m3.get(k) : null, setItem: (k, v) => m3.set(k, String(v))}, () => 7); s3.load(); s3.wallet.add(5, 'pickup'); const W3 = createWallet({save: s3, wallet: s3.wallet});
+ ok(W3.grantStarter() === false && W3.get() === 5 && s3.data.wallet.starter === true, 'a wallet that already held coins is marked and gets no second purse'); }
+ const m2 = new Map([[SAVE_KEY, '{broken']]); const bad = new Save({getItem: k => m2.get(k) ?? null, setItem() { throw new Error('no'); }}, () => 1); bad.load(); const B = createWallet({save: bad, wallet: bad.wallet}); ok(!B.ready() && B.grantStarter() === false, 'an unreadable save is not ready and gets no grant (nothing is overwritten)'); }
 
 // the tracker on synthetic snapshots: hits, strings broken by a pause and by being hit, deaths, the finisher
 const snap = (hp, o = {}) => ({el: o.el || 0, tm: o.tm || 0, ph: 'play', win: null, b: {hp, max: 1000}, h: [{id: 1, hp: o.hp ?? 100, down: !!o.down, act: o.act === undefined ? {k: 'atk', v: 0} : o.act}]});

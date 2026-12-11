@@ -116,6 +116,8 @@ console.log(res.join('\n'));
 {const m=await import('./sim.moba.test.mjs');fails+=m.fails}
 // light / medium / heavy, the input buffer and target combos (2026-12-10)
 {const m=await import('./sim.lmh.test.mjs');fails+=m.fails}
+// coins (2026-12-10)
+{const m=await import('./sim.coins.test.mjs');fails+=m.fails}
 // inline-comment-gate (2026-12-10)
 {const m=await import('./lint.test.mjs');fails+=m.fails}
 // minions (2026-12-10)
@@ -137,4 +139,7 @@ console.log(res.join('\n'));
 // the lobby hub's server rules (server/lobby.js: shards, parties, matchmaking) and the Lobby Durable Object's message path
 {const m=await import('./server/lobby.test.mjs');fails+=m.fails}
 {const m=await import('./lobby.test.mjs');fails+=m.fails}
+{const m=await import('./gore.test.mjs');fails+=m.fails}   // UC-SBF23: the GORE meter and the windshield wiper
+// save.js: migrate from each old key, wallet, newer-wins between tabs, export/import, bad codes, blocked storage
+{const m=await import('./save.test.mjs');fails+=m.fails}
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)

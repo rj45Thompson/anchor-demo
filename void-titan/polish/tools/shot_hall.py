@@ -19,7 +19,7 @@ def main():
     from playwright.sync_api import sync_playwright
     if not LOBBY: print("pass --lobby wss://..."); return 2
     srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html?server={LOBBY}"; errors = []; bad = 0
-    coins = lambda pg: pg.evaluate("JSON.parse(localStorage.getItem('brp-profile')).coins")
+    coins = lambda pg: pg.evaluate("__sbf.wallet.get()")
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"])
         try:
@@ -43,9 +43,9 @@ def main():
                 play("#hall [data-a=hi]:not([disabled]), #hall [data-a=lo]:not([disabled])", "hi-lo", 900); pg.screenshot(path=str(OUT / f"{name}_4_hilo_result.png"))
                 pg.click("#hall [data-k=slots]"); pg.wait_for_timeout(300); play("#hall [data-a=spin]", "slots", 2400); pg.screenshot(path=str(OUT / f"{name}_5_slots.png"))
                 pg.click("#hall [data-k=train]"); pg.wait_for_timeout(300); pg.screenshot(path=str(OUT / f"{name}_6_trainer.png"))
-                before = coins(pg); lv0 = pg.evaluate("JSON.parse(localStorage.getItem('brp-profile')).level")
+                before = coins(pg); lv0 = pg.evaluate("__sbf.save.data.profile.level")
                 if pg.evaluate("!document.querySelector('#hall [data-a=train]').disabled"):
-                    pg.click("#hall [data-a=train]"); pg.wait_for_timeout(500); after = coins(pg); lv1 = pg.evaluate("JSON.parse(localStorage.getItem('brp-profile')).level")
+                    pg.click("#hall [data-a=train]"); pg.wait_for_timeout(500); after = coins(pg); lv1 = pg.evaluate("__sbf.save.data.profile.level")
                     okk = lv1 == lv0 + 1 and before - after == 180; bad += 0 if okk else 1
                     print(f"{name} trainer: level {lv0} -> {lv1}, purse {before} -> {after} {'ok' if okk else 'MISMATCH'}", flush=True)
                 else: print(f"{name} trainer: closed (purse {before}): " + pg.evaluate("document.querySelector('#hall .hln').textContent")); bad += 1

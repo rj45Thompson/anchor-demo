@@ -1,6 +1,7 @@
 import {trainOnce, WAGER, clampWager, nudgeWager, FLIP_PAYS, coinFlip, hiloOdds, hiloPlay, HILO_RTP, STRIP, PAYTABLE, slotsPay, slotsSpin, slotsReturn, trainCost, trainOffer, TRAIN_CAP, trainTotalToCap} from './hall.js';
-import {newProfile, addCoins, addXp, xpToNext, LEVEL_CAP} from './progress.js';
+import {newProfile, addXp, xpToNext, LEVEL_CAP} from './progress.js';
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } }; const throws = (f, m) => { let e = null; try { f(); } catch (x) { e = x; } ok(e, m + ' (should throw)'); };
+const newProfile0 = newProfile; const purse0 = () => ({...newProfile0(), coins: 100}); const addCoins = (p, n) => { if (p.coins + n < 0) throw new Error('overdraft'); return {...p, coins: p.coins + n}; };
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
 
 // the wager clamp
@@ -31,17 +32,17 @@ ok(slotsPay(['cherry', 'bell', 'cherry']) === 1, 'two cherries anywhere'); throw
 { let seed = 12345; const rng = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296; let staked = 0, back = 0; for (let i = 0; i < 200000; i++) { staked += 10; back += slotsSpin(rng, 10).payout; } ok(Math.abs(back / staked - rtp) < 0.02, 'simulated return ' + (back / staked).toFixed(3) + ' matches the enumerated ' + rtp.toFixed(3)); }
 
 // the wallet: a hall play moves the purse by exactly (payout - wager)
-{ let p = newProfile(); const w0 = p.coins; p = addCoins(p, -20); const s = slotsSpin(seq(0, 0, 0), 20); p = addCoins(p, s.payout); ok(p.coins === w0 - 20 + s.payout && s.payout === 80, 'wallet = start - wager + payout (three cherries pay 4x)'); }
+{ let p = purse0(); const w0 = p.coins; p = addCoins(p, -20); const s = slotsSpin(seq(0, 0, 0), 20); p = addCoins(p, s.payout); ok(p.coins === w0 - 20 + s.payout && s.payout === 80, 'wallet = start - wager + payout (three cherries pay 4x)'); }
 
 // the trainer: priced by the XP a level takes, closed at TRAIN_CAP, and it moves the same profile the fights do
 ok(trainCost(1) === 180 && trainCost(2) === Math.round(xpToNext(2) * 1.5), 'level 1 -> 2 costs 180'); for (let l = 1; l < LEVEL_CAP; l++) ok(trainCost(l + 1) > trainCost(l), 'each level costs more than the last: ' + l);
-throws(() => trainCost(0), 'level 0'); const poor = newProfile(); ok(trainOffer(poor).why && trainOffer(poor).cost === 180, 'a starter purse cannot afford it, and says how many coins short'); ok(/80 more coins/.test(trainOffer(poor).why), 'short by 80: ' + trainOffer(poor).why);
+throws(() => trainCost(0), 'level 0'); const poor = purse0(); ok(trainOffer(poor).why && trainOffer(poor).cost === 180, 'a starter purse cannot afford it, and says how many coins short'); ok(/80 more coins/.test(trainOffer(poor).why), 'short by 80: ' + trainOffer(poor).why);
 ok(!trainOffer({...poor, coins: 180}).why && trainOffer({...poor, coins: 180}).to === 2, 'with 180 coins level 2 is offered'); ok(/only takes you to level 12/.test(trainOffer({...poor, level: TRAIN_CAP}).why), 'closed at the cap with the reason'); ok(/top level/.test(trainOffer({...poor, level: LEVEL_CAP}).why), 'closed at the top');
 { // buying a level = coins out, one level up with the bar empty, fights untouched
- let p = {...newProfile(), coins: 1000, xp: 50}; const r = trainOnce(p); ok(r.profile.level === 2 && r.profile.xp === 0 && r.profile.coins === 820 && r.profile.fights === p.fights, 'one level, the purse paid 180, no fight counted');
+ let p = {...purse0(), coins: 1000, xp: 50}; const r = trainOnce(p); ok(r.profile.level === 2 && r.profile.xp === 0 && r.profile.coins === 820 && r.profile.fights === p.fights, 'one level, the purse paid 180, no fight counted');
  ok(r.profile.total === p.total + 70, 'the XP it replaces (120 - 50) is added to the lifetime total'); ok(p.level === 1 && p.coins === 1000, 'trainOnce never mutates');
- throws(() => trainOnce({...newProfile(), coins: 100}), 'cannot afford it'); throws(() => trainOnce({...newProfile(), level: TRAIN_CAP, coins: 99999}), 'past the cap');
- let q = {...newProfile(), coins: 99999}; let n = 0; while (!trainOffer(q).why) { q = trainOnce(q).profile; n++; } ok(q.level === TRAIN_CAP && n === TRAIN_CAP - 1, 'the trainer stops at the cap after ' + n + ' purchases'); }
+ throws(() => trainOnce({...purse0(), coins: 100}), 'cannot afford it'); throws(() => trainOnce({...newProfile(), level: TRAIN_CAP, coins: 99999}), 'past the cap');
+ let q = {...purse0(), coins: 99999}; let n = 0; while (!trainOffer(q).why) { q = trainOnce(q).profile; n++; } ok(q.level === TRAIN_CAP && n === TRAIN_CAP - 1, 'the trainer stops at the cap after ' + n + ' purchases'); }
 { const t = trainTotalToCap(); let xp = 0; for (let l = 1; l < TRAIN_CAP; l++) xp += xpToNext(l); let rest = 0; for (let l = TRAIN_CAP; l < LEVEL_CAP; l++) rest += xpToNext(l);
  ok(rest / (rest + xp) > 0.97, `fights still earn ${(100 * rest / (rest + xp)).toFixed(1)} % of the XP road`); console.log(`trainer: levels 1..${TRAIN_CAP} cost ${t} coins in all (${xp} XP of ${xp + rest} XP, ${(100 * xp / (xp + rest)).toFixed(1)} % of the road); level costs ${Array.from({length: TRAIN_CAP - 1}, (_, i) => trainCost(i + 1)).join(', ')}`); }
 console.log(fails ? `FAIL hall.test: ${fails}` : 'PASS hall.test: wager clamp, coin flip, hi-lo odds by enumeration, slots return, trainer price table, wallet = payout exactly');

@@ -1,3 +1,4 @@
+import {goreSfxGain,getGore} from './goremeter.js';
 // Sampled sound effects for Stickman Boss Fight (UC-SBF11 steps 3-4).
 // The sounds are cuts from the Sonniss #GameAudioGDC 2019 bundle, built by polish/tools/sfx_build.py;
 // sfx/SOURCES.md says which source file each one came from.
@@ -16,6 +17,8 @@ export const BANK={
  // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
  impact_med:{from:'punch',rate:.62,v:.7,p:1},
  // sfx-more (RJ 12-10 "need more sound effects"): moments that were silent, from recordings already in the bank at a new pitch
+ // coins (12-10): the pickup ding is the menu confirm bell two octaves-ish up (rate 2.6); coins3d.js raises it a semitone per quick pickup
+ coin:{from:'ui_confirm',rate:2.6,v:.3,p:0,j:.01},
  levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:1},
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
@@ -61,6 +64,8 @@ export const BANK={
  ab_Sketch_0:{n:1,v:.8,p:1,j:.03},ab_Sketch_1:{n:1,v:.8,p:1,j:.03},ab_Sketch_2:{n:1,v:.95,p:2,j:.015},
  // chainsaw upgrade (RJ 12-10 "very loud cool wind up like a gatling"): the wind-up one-shot and a wet hit while it cuts (sim fx 's');
  // loop:1 keys are held LOOPS that view.js (chainsaw.js) runs with sfx.loop(): pitch and volume follow the rev every frame
+ // the windshield wiper (goremeter.js): a swish (the slash recording pitched up) and a glassy squeak layer (the shard recording pitched up); no squeak recording exists
+ wiper:{from:'slash',rate:1.9,v:.5,p:0,j:.04},wiper_sq:{from:'shard',rate:2.4,v:.22,p:0,j:.1},
  saw_start:{n:1,v:1,p:2,j:.02},saw_gore:{from:'hit_acid',rate:.8,v:.75,p:0},
  saw_run:{n:1,v:1,p:1,loop:1},saw_whine:{n:1,v:.6,p:1,loop:1},saw_cut:{n:1,v:.85,p:1,loop:1},
  ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
@@ -145,6 +150,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
   s.start(t);if(!off){const v={s,g,p:b.p,end:t+buf.duration/s.playbackRate.value};voices.push(v)}}
  function play(name,o={}){
   const b=BANK[name];
+  const gk=goreSfxGain(name,getGore());if(gk<=0)return;if(gk<1)o={...o,vol:(o.vol??1)*gk};   // the GORE meter (goremeter.js) scales the wet sounds
   if(!b){if(!warned[name]){warned[name]=1;console.error('sfx: no sound named "'+name+'" in BANK')}return}
   if(flag.muted||!unlocked||!ac||ac.state!=='running'&&ac.state!=='suspended')return;
   if(b.from){o={...o,rate:(o.rate||1)*b.rate,cls:classOf(name)};const src=b.from,base=BANK[src];if(!base)throw new Error('sfx: '+name+' plays from unknown '+src);const l=bufs[src];
@@ -161,7 +167,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
   return {set(rate,vol){if(flag.muted||!unlocked||!ac||ac.state!=='running'){end(0);return}
     const l=bufs[name];if(!l){load(name);return}if(!l.length)return;const t=ac.currentTime;
     if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(cbus('saw',true));s.playbackRate.value=rate;s.start(t)}
-    s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v,t,.03)},
+    s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v*goreSfxGain(name,getGore()),t,.03)},
    stop(fall=0){end(fall)},get on(){return !!s}}}
  // levels(): the class meters as {class:{rms,peak}} in dBFS over the last 2048 samples (about 46 ms); graph(): what is wired (the proof the music node exists)
  const buf=new Float32Array(2048);

@@ -142,7 +142,7 @@ class Walker:
         """pit-bets: every fight opens on the PLACE YOUR BETS card. NO BET (one tap) starts the fight; place=True stakes 20 on WIN first and checks the purse arithmetic."""
         pg = self.pg
         self.expect("the bets card opens", {"phase": phase}, cards=["bets"]); pg.wait_for_timeout(450)
-        coins = lambda: pg.evaluate("(JSON.parse(localStorage.getItem('brp-profile')||'{\"coins\":100}')).coins")
+        coins = lambda: pg.evaluate("__sbf.wallet.get()")
         if not place:
             self.click("#bpSkip", "NO BET"); return
         w0 = coins(); self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=plus]")
@@ -214,10 +214,13 @@ def walk_solo(br, url, errors):
     if w.st()["t"] <= t0 + 0.2: raise Fail("[solo] resume: the fight did not run again")
     w.click("#pause"); w.expect("menu button opens the pause menu", {"paused": True}, cards=["pausemenu"])
     w.click("#pmSet"); w.expect("settings open", {}, cards=["settings"]); w.shot("settings")
-    w.click("#stBlood [data-v=off]"); w.click("#stSound [data-v=false]")
-    st = pg.evaluate("JSON.stringify(__sbf.app.settings)+'|'+__sbf.view.audio.muted")
-    if '"blood":"off"' not in st or not st.endswith("true"): raise Fail("[solo] settings did not apply: " + st)
-    w.click("#stBlood [data-v=extra]"); w.click("#stSound [data-v=true]")
+    # UC-SBF23: Blood Off / Normal / Extra became the GORE slider (0..100); the settings row and the HUD slider are one level
+    pg.fill("#stGore", "0"); w.click("#stSound [data-v=false]")
+    st = pg.evaluate("JSON.stringify(__sbf.app.settings)+'|'+__sbf.view.audio.muted+'|'+document.querySelector('#goreTrack').getAttribute('aria-valuenow')+'|'+JSON.parse(localStorage.getItem('brp-save')).settings.gore")
+    if '"gore":0' not in st or not st.endswith("|0|0") or "|true|" not in st: raise Fail("[solo] settings did not apply: " + st)
+    pg.fill("#stGore", "100"); w.click("#stSound [data-v=true]")
+    st = pg.evaluate("document.querySelector('#goreTrack').getAttribute('aria-valuenow')+'|'+__sbf.app.settings.gore")
+    if st != "100|1": raise Fail("[solo] the options slider and the HUD gore meter are not one level: " + st)
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
     w.click("#pmMoves"); w.expect("move list opens", {}, cards=["movelist"]); w.shot("movelist")
     pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to the pause menu", {}, cards=["pausemenu"])
@@ -283,7 +286,7 @@ def walk_solo(br, url, errors):
     w.expect("victory 2", {"phase": "end", "win": True}, timeout=12, cards=["end"]); pg.wait_for_timeout(5200)
     # pit-bets: the wallet changed by exactly the payout (the stake left at placing, floor(stake x odds) came back on the win), and the card shows it
     last = pg.evaluate("(()=>{const l=__sbf.bets.last;return l&&{payout:l.payout,staked:l.staked,after:l.after,rows:l.rows.length,won:l.rows[0].won,pouch:l.pouch}})()")
-    now = pg.evaluate("(JSON.parse(localStorage.getItem('brp-profile'))).coins")
+    now = pg.evaluate("__sbf.wallet.get()")
     if not last or last["staked"] != 20 or not last["won"] or now != w.stake0 - 20 + last["payout"] or last["after"] != now: raise Fail(f"[solo] bets: wallet {w.stake0} -> {now}, settlement {last}")
     if pg.evaluate("document.querySelector('#bpFin')&&document.querySelector('#bpFin').textContent") != str(now): raise Fail("[solo] bets: the results card does not show the purse " + str(now))
     w.click("#bLeave"); w.expect("main menu from victory", {"role": "menu"}, cards=["title"])
@@ -293,10 +296,10 @@ def walk_solo(br, url, errors):
     s = w.expect("run complete screen", {"phase": "end", "title": "YOU WIN!"}, timeout=12, cards=["end"]); w.shot("complete")
     if "bChange" in [x.rstrip("!") for x in s["btns"]]: raise Fail("[solo] run-complete screen offers Change Hero")
     txt = pg.evaluate("document.querySelector('#end').innerText")
-    if "UNLOCKED" not in txt and pg.evaluate("localStorage.getItem('sbf_heroes_unlocked')") != "1": raise Fail("[solo] mega boss win unlocked nothing")
+    if "UNLOCKED" not in txt and pg.evaluate("window.__sbf.save.data.unlocks.heroes") is not True: raise Fail("[solo] mega boss win unlocked nothing")
     w.click("#bAgain"); w.expect("new run", {"phase": "select", "done": lambda d: d == []}, cards=["bosssel"])
     w.click("#bsLeave"); w.expect("leave", {"role": "menu"}, cards=["title"]); w.no_errors("solo")
-    pg.evaluate("localStorage.removeItem('sbf_heroes_unlocked')")
+    pg.evaluate("window.__sbf.save.data.unlocks.heroes=false;window.__sbf.save.save('test: relock')")
     # 7. couch
     w.to_hero_select("#bCouch"); w.fight_hero(); w.expect("player 2 picks", {}, cards=["select"]); pg.wait_for_timeout(400); w.fight_hero()
     w.expect("couch boss select", {"phase": "select", "heroes": 2}, cards=["bosssel"]); w.click("#bsFight"); w.through_bets(); w.expect("couch fight", {"phase": "play"}, cards=[])
