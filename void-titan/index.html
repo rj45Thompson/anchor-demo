@@ -367,7 +367,13 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 #lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}
 #lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lCount{display:none}
 body:not(.desk) #lobby #lEmote{display:none}   /* touch: the big action button waves */
+body:not(.desk) #lobby.offline .lbar{display:none}   /* UC-SBF32 3: with HERO gone from the bar, a touch screen offline has nothing left in it (WAVE is the big button, INVITE needs the server) */
 #lobby:has(#hall:not([hidden])) #hubAct{display:none}   /* the pit hall is open: its own buttons, no station prompt over them */
+/* UC-SBF32 4/6: the hall and the trainer draw their own diorama behind them; the hub's labels and panels would float over it frozen */
+#lobby:has(#hall:not([hidden])) :is(#hubLabels,.ltop,.lparty,.lbar,.lhelp,#lStick,#lTags,#lNote,.linv){visibility:hidden}
+.hschips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 8px}.hschips span,#hubAct .hc{display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid #f0cd7a;background:#2a1a0acc;color:#fde68a;font:700 11px var(--disp);letter-spacing:.04em}
+.hschips span.lo,#hubAct .hc.lo{border-color:#59e6ff;color:#bfe9f5;background:#0a1e2acc}#hubAct .hc{margin-left:6px;font-size:10px}
+.hschips em{flex-basis:100%;font:500 11px var(--body);color:var(--mut);font-style:normal}
 .card.lobby #hubMenu{min-height:30px;padding:3px 12px;font-size:12px}
 #hubAct{position:absolute;pointer-events:auto;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);min-height:48px;padding:6px 20px;font:800 16px var(--disp);letter-spacing:.1em;border:2px solid #f0cd7a;background:#120d1ef2;color:#fff3c4;border-radius:6px;box-shadow:0 0 22px #f0cd7a66;cursor:pointer;animation:hubin .25s ease-out both}
 #hubAct[hidden]{display:none}#hubAct kbd{display:inline-block;min-width:1.4em;margin-right:8px;padding:1px 5px;border:1px solid #f0cd7a;border-radius:3px;font-size:13px;opacity:1}
@@ -415,19 +421,23 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 <!-- UC-HUB 2: the station sheets. Each .hsg is one station's buttons (hubstations.js names the station); the ids are the old title buttons, so their handlers in main.js are unchanged -->
 <div class="card menu hubcard" id="hubsheet" hidden><div class="in mpanel panel">
   <div class="kick" id="hsKick">STATION</div><h2 id="hsTitle"></h2><p class="hstext" id="hsText"></p>
+  <div class="hschips" id="hsChips" hidden></div>
   <div class="hsg mlist" data-st="gate"><button class="go" id="bSolo">FIGHT SOLO + 2 CPU</button><button id="bQuick" data-online>QUICK PLAY ONLINE</button></div>
   <div class="hsg mlist" data-st="party"><button class="go" id="bCreate" data-online>CREATE ROOM</button><div class="hsjoin"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code"><button id="bJoin" data-online>JOIN ROOM</button></div><button id="bCouch">COUCH 2 PLAYERS</button></div>
   <div class="hsg mlist" data-st="theatre"><button class="go" id="bIntro">WATCH INTRO</button><button id="bCredits">CREDITS</button></div>
-  <div class="hsg" data-st="pit"><p class="hssoon">OPENS SOON</p></div>
+  <!-- UC-SBF32 4: the gambling booth's options; UC-SBF32 6: the training yard's -->
+  <div class="hsg mlist" data-st="pit"><button class="go" id="bPitBet">BET ON YOUR NEXT FIGHT</button><button id="bPitGames">COIN GAMES: FLIP, HI-LO, SLOTS</button></div>
+  <div class="hsg mlist" data-st="training"><button class="go" id="bTrain">SPAR IN THE TRAINING ROOM</button><button id="bTrainer">THE TRAINER: BUY A LEVEL</button></div>
   <div class="hsg" data-st="versus"><p class="hssoon">OPENS SOON</p></div>
   <p class="mnote" id="hsWhy"></p>
   <div class="mlist"><button id="hsBack" data-back>BACK TO THE HUB</button></div>
 </div></div>
 <!-- UC-HUB 5: the hub's pause sheet -->
 <div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h2>MENU</h2>
-  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpSet">SETTINGS</button><button id="hpQuit">QUIT TO TITLE</button></div></div></div>
+  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO TITLE</button></div>
+  <p class="mnote">Settings live at the Settings Shrine, the seal in the middle of the ring.</p></div></div>
 <!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
-<div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bTrain">TRAINING ROOM</button><button id="bProfile">PROFILE</button><button id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
+<div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
 
 <!-- the lobby hub (lobby.js): the 3D hub shows through; only the panels take the pointer, so a click on the floor walks there -->
 <div class="card lobby" id="lobby" hidden><div id="lStick" aria-label="walk"><i></i></div>
@@ -436,7 +446,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <button id="hubAct" hidden></button>
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
-  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lHall" hidden>PIT HALL</button><button id="lHero">HERO</button><button id="lExit" hidden>LEAVE LOBBY</button></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lExit" hidden>LEAVE LOBBY</button></div>
   <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
   <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
   <div id="lNote"></div>
@@ -488,10 +498,11 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <button class="arrow L" id="bPrev" aria-label="Previous boss">&#8249;</button><button class="arrow R" id="bNext" aria-label="Next boss">&#8250;</button>
   <div class="s3foot"><div id="bthumbs"></div><div class="row"><button id="bsVersus" hidden>TEAM VERSUS</button><button id="bsHero">CHANGE HERO</button><button id="bsLeave">LEAVE</button><button class="go" id="bsFight">FIGHT</button></div></div>
 </div>
-<div class="card menu" id="bets" hidden><div class="bgl" id="betsBg"></div><div class="in mpanel panel betspanel"><div class="kick">THE PIT</div><h2>PLACE YOUR BETS</h2><p id="bpCall"></p>
+<!-- UC-SBF32 1: opened at the Pit only; it bets on the NEXT fight and the slip is saved -->
+<div class="card menu" id="bets" hidden><div class="bgl" id="betsBg"></div><div class="in mpanel panel betspanel"><div class="kick">THE PIT</div><h2>BET ON YOUR NEXT FIGHT</h2><p id="bpCall"></p>
   <div class="bpgrid"><div class="bpside"><div id="bpEnemy"></div><div id="bpTeam"></div></div>
    <div class="bpmain"><div id="bpPurse"></div><div id="bpRows"></div></div></div>
-  <div class="mlist bpact"><button class="go" id="bpGo" disabled>PLACE BETS</button><button id="bpSkip">NO BET</button></div></div></div>
+  <div class="mlist bpact"><button class="go" id="bpGo" disabled>PLACE BETS</button><button id="bpBack" data-back>BACK</button><button id="bpCancel" hidden>CANCEL MY SLIP</button></div></div></div>
 <div class="card menu" id="vsset" hidden><div class="in mpanel panel">
   <div class="kick">TEAM VERSUS</div><h2>PICK TEAMS</h2>
   <div id="vsTeams"><div class="vsteam red"><h3>RED<span id="vsRn"></span></h3><div id="vsRed"></div></div><div class="vsteam blue"><h3>BLUE<span id="vsBn"></span></h3><div id="vsBlue"></div></div></div>
@@ -502,11 +513,13 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <div class="row" style="margin-top:8px"><button class="go" id="vsGo">START MATCH</button><button id="vsBack">BACK</button></div>
 </div></div>
 <div class="card menu" id="vres" hidden><div class="in mpanel panel"><div class="kick">TEAM VERSUS</div><h1 id="vrT">RED TEAM WINS</h1><p id="vrS"></p><div id="vrRows"></div><p id="vrXp"></p>
-  <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">MAIN MENU</button></div></div></div>
+  <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">BACK TO LOBBY</button></div></div></div>
 <div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><b id="endLv"></b><div class="trk"><i id="endFill"></i></div><span id="endNum"></span></div><div id="endStats"></div>
-  <div class="mlist"><button class="go" id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button><button id="bLeave">MAIN MENU</button></div></div></div>
+  <!-- UC-SBF32 2: the main button goes back to the lobby (at the Boss Gate); retry and next boss are secondary -->
+  <div class="mlist"><button class="go" id="bLeave">BACK TO LOBBY</button><button id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
-  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmRestart">RESTART FIGHT</button><button id="pmHero">CHANGE HERO</button><button id="pmMoves">MOVE LIST</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE MATCH</button></div>
+  <!-- UC-SBF32 3: the fight's pause stays minimal; the move list is in settings -->
+  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE TO LOBBY</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
 <div class="card menu" id="movelist" hidden><div class="in mpanel panel"><div class="kick">MOVE LIST</div><div id="mlBody"></div>
   <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>
@@ -517,7 +530,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>
-  <div class="mlist"><button class="go" id="stBack" data-back>BACK</button></div></div></div>
+  <div class="mlist"><button id="pmMoves" hidden>MOVE LIST</button><button class="go" id="stBack" data-back>BACK</button></div></div></div>
 <div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p></div></div>
 <div id="load">Loading…</div>
 <script type="module" src="main.js"></script>

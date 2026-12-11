@@ -100,18 +100,30 @@ export function createShop({app,slots,press,$,view}){
      <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
- // UC-HUB 2: the Armory station of the hub: the same scene and panel, the item list to look at (items are bought with fight gold between bosses)
- function renderBrowse(){const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>`<div class="it"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr">${it.cost} gold</span><small>${esc(it.d)}</small></div>`).join('');
-  el.innerHTML=`<div class="in"><div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">The keeper sells between bosses, for the gold you pick up in a fight. Look now; start a run at the Boss Gate to buy.</div></div></div>
-   <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div>
-   <div class="row2"><button class="go" data-close="1">BACK TO THE HUB</button></div></div>`}
- function browse(onClose){browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
+ // UC-HUB 2, UC-SBF32 5: the Armory station of the hub: the same scene and keeper, and a real shop. You buy a LOADOUT for your next boss fight with
+ // wallet coins (lobbyShop: main.js over loadout.js and save.js); it is equipped when a solo or couch fight starts. Selling back refunds 70 %.
+ let lobbyShop=null;
+ function renderBrowse(){const L=lobbyShop,list=L.list(),coins=L.coins();
+  const bag=[0,1,2,3].map(i=>{const id=list[i],it=id&&ITEM_BY[id];
+   return it?`<button class="slot" data-lsell="${i}" title="Sell back for ${L.refund(id)} coins">${it.ic} ${esc(it.n)}<em>SELL ${L.refund(id)}c</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
+  const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const why=L.whyNot(it.id),own=list.includes(it.id),poor=coins<L.price(it.id);
+   return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' coins'}</span><small>${esc(it.d)}</small></button>`}).join('');
+  el.innerHTML=`<div class="in"><div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">A loadout for your next boss fight, paid in coins. It goes on your hero when a solo or couch fight starts. Sell back for 70%.</div></div>
+    <div class="gold" id="loCoins">🪙 ${coins}</div></div>
+   <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div>
+    <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · in a run they stay until it ends</h3><div class="items">${grid}</div></div></div>
+   <div class="row2"><button class="go" data-close="1">BACK TO THE LOBBY</button></div></div>`}
+ function browse(onClose,shopApi){if(!shopApi)throw new Error('shop.browse: the Armory needs the lobby shop');lobbyShop=shopApi;browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
  function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}if(!v&&browsing){const cb=browsing;browsing=null;cb()}}   // the hub's callback after the scene hands the frame back
  function tickShop(){if(!isOpen||browsing)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
   if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
  open.onclick=()=>setOpen(true);
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=mine()[tab];
   if(b.dataset.close){setOpen(false);return}
+  if(browsing){const sy=el.scrollTop;   // UC-SBF32 5: the Armory in the lobby
+   if(b.dataset.lbuy){lobbyShop.buy(b.dataset.lbuy);sfx.play('ui_confirm');if(scene3d)scene3d.react('buy')}
+   else if(b.dataset.lsell!=null){lobbyShop.sell(+b.dataset.lsell);sfx.play('ui_click');if(scene3d)scene3d.react('sell')}
+   renderBrowse();el.scrollTop=sy;return}
   if(b.dataset.tab!=null){tab=+b.dataset.tab;keyShop='';tickShop();return}
   if(!m)return;
   if(b.dataset.buy){send(m.h.id,{t:'buy',id:b.dataset.buy});sfx.play('ui_confirm');if(scene3d)scene3d.react('buy')}

@@ -19,8 +19,10 @@ export const STATIONS = [
   {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE RIFT GATE', text: 'Pick a boss and fight. Two CPU heroes come with you when you go alone.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', deg: 144, reach: 3.0, open: 'direct', glb: true},
   {id: 'party', label: 'PARTY BOARD', verb: 'PARTY BOARD', deg: 216, reach: 3.0, open: 'sheet', kick: 'THE PARTY BOARD', text: 'Open a room for your friends, join theirs with its code, or play two on this device.'},
-  {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', deg: 108, reach: 3.0, open: 'direct'},
-  {id: 'pit', label: 'THE PIT', verb: 'THE PIT', deg: 252, reach: 3.0, open: 'sheet', kick: 'THE PIT', text: 'The fighting pit, where you place your bets on who walks out. It opens soon.'},
+  // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach); the sheet offers the training room and the trainer
+  {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', deg: 108, reach: 3.0, open: 'sheet', kick: 'THE TRAINING GROUNDS', text: 'Spar with a dummy that never hits back, or pay the coach to train you up a level.', glb: true},
+  // UC-SBF32 4: the gambling booth (hub3d.js: bets.glb with the bookie at its window); the sheet offers the bet on your next fight and the coin games
+  {id: 'pit', label: 'THE PIT', verb: 'BETS + COIN GAMES', deg: 252, reach: 3.0, open: 'sheet', kick: 'THE PIT', text: 'The bookie takes your bet on your next boss fight, and runs the coin games.', glb: true},
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', deg: 72, reach: 3.0, open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', deg: 288, reach: 3.0, open: 'direct'},
   {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', deg: 36, reach: 3.0, open: 'direct'},
@@ -84,26 +86,12 @@ export function buildStations(T, root) {
     const pk = new T.Mesh(new T.CylinderGeometry(pr, pr, ph, 12), pickMat); pk.position.y = s.id === 'shrine' ? 2.6 + ph / 2 - 2.2 : ph / 2; pk.userData.station = s.id; pk.renderOrder = -1; g.add(pk); picks.push(pk);
     if (s.id === 'gate') continue;   // lobby.js already draws the Rift Gate
     if (s.id !== 'shrine') g.add(plat(s.id === 'armory' ? 4.4 : 2.7));
-    if (s.id === 'armory') continue;   // hub3d.js puts the real armory and keeper here, nearest first
+    if (s.glb) continue;   // hub3d.js puts the real models here (the armory and keeper, the booth and bookie, the yard and coach), nearest first
     if (s.id === 'party') {
       for (const x of [-1.7, 1.7]) { const p = box(0.22, 3.2, 0.22, wood); p.position.set(x, 1.6, 0); g.add(p); }
       const b = box(3.8, 2.2, 0.14, wood); b.position.set(0, 2.3, 0); g.add(b);
       const cols = ['#59e6ff', '#f0cd7a', '#a78bfa', '#59e6ff', '#f0cd7a'];
       cols.forEach((c, i) => { const n = new T.Mesh(new T.PlaneGeometry(0.62, 0.46), glow(c, 0.9)); n.position.set(-1.35 + i * 0.68, 2.3 + (i % 2 ? 0.45 : -0.35), 0.08); n.rotation.z = (i - 2) * 0.06; g.add(n); pulse.push([n, i]); });
-    } else if (s.id === 'pit') {
-      const rope = new T.Mesh(new T.TorusGeometry(1.9, 0.06, 6, 32), glow('#ff4d5e', 1.4)); rope.rotation.x = Math.PI / 2; rope.position.y = 0.85; g.add(rope); pulse.push([rope, 9]);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, p = cyl(0.1, 0.12, 1.1, wood, 6); p.position.set(Math.sin(a) * 1.9, 0.55, Math.cos(a) * 1.9); g.add(p); }
-      const floor = new T.Mesh(new T.CircleGeometry(1.85, 32), new T.MeshStandardMaterial({color: 0x3a1a1a, roughness: 1})); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; g.add(floor);
-      // the pit's sign on two posts (main.js registers the pit hall for this station with hub.registerPit)
-      const sg = new T.Mesh(new T.PlaneGeometry(2.6, 1.3), new T.MeshBasicMaterial({map: signTex(T, ['THE PIT', 'BETS + GAMES'], 512, 256, '#ff4d5e'), transparent: true, side: T.DoubleSide})); sg.position.set(0, 2.3, 2.05); g.add(sg);
-      for (const x of [-1.2, 1.2]) { const p = box(0.12, 2.4, 0.12, wood); p.position.set(x, 1.2, 2.0); g.add(p); }
-    } else if (s.id === 'training') {
-      const post = cyl(0.08, 0.08, 1.0, wood, 8); post.position.set(-0.9, 0.5, 0); g.add(post);
-      const body = cyl(0.36, 0.42, 1.3, new T.MeshStandardMaterial({color: 0xc8a46a, roughness: 0.95}), 12); body.position.set(-0.9, 1.6, 0); g.add(body);
-      const head = new T.Mesh(new T.SphereGeometry(0.3, 12, 10), body.material); head.position.set(-0.9, 2.55, 0); g.add(head);
-      const arms = box(1.5, 0.14, 0.14, wood); arms.position.set(-0.9, 1.95, 0); g.add(arms);
-      const rack = box(1.6, 0.12, 0.3, wood); rack.position.set(1.0, 1.7, -0.4); g.add(rack);
-      for (let i = 0; i < 3; i++) { const w = cyl(0.04, 0.04, 2.0, brass, 6); w.position.set(0.5 + i * 0.5, 1.1, -0.3); w.rotation.z = 0.12; g.add(w); }
     } else if (s.id === 'mirror') {
       const fr = new T.Mesh(new T.TorusGeometry(1.0, 0.1, 8, 40), brass); fr.scale.set(1, 1.5, 1); fr.position.y = 2.1; g.add(fr);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c2 = cv.getContext('2d'), rg = c2.createLinearGradient(0, 0, 128, 128);

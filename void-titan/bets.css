@@ -80,3 +80,16 @@ body .card #hall .hltabs button[aria-pressed=true]{background:#f59e0b;color:#2b1
 /* backdrop layers (backdrops.js): a 3D scene module mounts into these behind the panels; empty until one registers */
 .bgl{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}.bgl:empty{display:none}
 #bets .betspanel,#hallIn{position:relative;z-index:1}
+/* UC-SBF32 1: the slip card at the Pit picks the boss it bets on */
+.bppick{display:flex;align-items:center;gap:6px}.bppick .bpn{flex:1;text-align:center}
+body .card .bppick button{min-width:30px;min-height:30px;height:30px;padding:0 8px;border-radius:7px;border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5ccc;color:#fff;font:800 15px var(--disp,sans-serif);box-shadow:none}
+.bpnone{display:block;font:600 11px var(--body,sans-serif);color:#a89bd6;line-height:1.3}
+.bpact{grid-template-columns:2fr 1fr 1fr}
+/* UC-SBF32 4: the betting booth (bets3d.js) stands left of the card on a wide window; on a tall one the card is a sheet along the bottom */
+@media (min-aspect-ratio:5/4) and (min-width:900px){#bets{place-items:center end}#bets .betspanel{max-width:min(720px,56vw);margin-right:2vw}}
+@media (max-aspect-ratio:5/4){#bets{place-items:end center}#bets .betspanel{max-height:58dvh;overflow:auto;margin-bottom:6px;width:min(96vw,680px);box-sizing:border-box}}
+/* UC-SBF32 4/6: the coin games and the trainer stand right of their diorama (hall3d.js, trainer3d.js), or along the bottom on a tall window */
+@media (min-aspect-ratio:5/4){#hall{left:auto;right:3vw;transform:translateY(-50%)}}
+@media (max-aspect-ratio:5/4){#hall{top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%)}}
+#bets{background:linear-gradient(90deg,#05030f00 0,#05030f22 35%,#05030faa 100%)}
+@media (max-aspect-ratio:5/4){#bets{background:linear-gradient(180deg,#05030f00 0,#05030f00 35%,#05030f99 100%)}}

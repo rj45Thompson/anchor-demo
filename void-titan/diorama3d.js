@@ -10,6 +10,9 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const STACK_ASPECT = 1.25;
+// UC-SBF32 4/6: one download and one parse per file, shared with the hub's booth and yard (hub3d.js clones what it shows; this file uses the original)
+const glbs = new Map();
+export function loadGlbOnce(V, url) { if (!glbs.has(url)) glbs.set(url, V.loader.loadAsync(url)); return glbs.get(url); }
 
 export function createDiorama3d({ view, name, org, files, P, clips, lights, extras }) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera;
@@ -20,7 +23,7 @@ export function createDiorama3d({ view, name, org, files, P, clips, lights, extr
   function load() {
     if (ready) return ready;
     ready = (async () => {
-      const jobs = [V.loader.loadAsync(files.scene)]; if (files.keeper) jobs.push(V.loader.loadAsync(files.keeper));
+      const jobs = [loadGlbOnce(V, files.scene)]; if (files.keeper) jobs.push(loadGlbOnce(V, files.keeper));
       const [a, k] = await Promise.all(jobs);
       dio = a.scene; dio.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
       root.add(dio);
@@ -46,10 +49,20 @@ export function createDiorama3d({ view, name, org, files, P, clips, lights, extr
       lamps = lights.map(l => { const L = new T.PointLight(l.color, l.i, l.d, 1.6); L.position.set(...l.p); root.add(L); L.userData.i = l.i; L.userData.f = l.f; return L; });
       if (extras) ex = extras({ T, V, root, dio, P, org });
       layout();
-      // warm the shaders now (the root is far from the deck and is hidden again at once): the first time the screen opens it draws without a compile hitch
-      root.visible = true; await view.prewarm([root], false).catch(e => console.error(name + ': shader warm-up failed', e)); root.visible = open;
+      // warm the shaders now, while the screen is opening (show() warms it if it was closed again before the models arrived)
+      if (open) await warm(); else cold = true;
     })();
     return ready;
+  }
+  // UC-SBF32 4/6: the first time the screen opens it must draw without a compile hitch, so the shaders are warmed for the exact light set frame() draws
+  // with: the 'void' stage, and (the caller's part) nothing else of the scene that frame() hides (the hub's ring is hidden by main.js before the mount).
+  // Warmed DETACHED from the scene: three's compile(obj, cam, scene) gathers the lights of obj AND of scene, so a root that is already in the scene had
+  // its lamps counted twice, every warmed program was a variant nothing draws, and the real ones were linked on the spot at the first frame
+  // (measured: a 4.7 to 9 s main-thread stall the first time the coin games or the bet card opened).
+  let cold = false;
+  async function warm() {
+    cold = false; scene.remove(root); root.visible = true; V.setStage('void'); V.boss.pivot.visible = false;
+    try { await view.prewarm([root], false); } catch (e) { throw new Error(name + ': shader warm-up failed: ' + e.message); } finally { scene.add(root); root.visible = open; }
   }
   function layout() {
     if (!dio) return;
@@ -114,7 +127,7 @@ export function createDiorama3d({ view, name, org, files, P, clips, lights, extr
   // el: the DOM screen this backdrop sits behind (its `.in` card, if it has one, is what the picture makes room for)
   async function show(el, opts = {}) {
     if (open) return; open = true; panelEl = el ? (el.querySelector('.in') || el) : null;
-    await load(); if (!open) return;
+    await load(); if (open && cold) await warm(); if (!open) return;
     root.visible = true; opened = 0; t = 0; layout(); if (ex && ex.open) ex.open(opts);
     prevHook = V.hook; V.setHook(frame); if (acts.greet) play('greet', true);
   }
@@ -125,7 +138,7 @@ export function createDiorama3d({ view, name, org, files, P, clips, lights, extr
     prevHook = null; if (mixer) { mixer.stopAllAction(); acts.idle && acts.idle.reset().play(); cur = acts.idle; }
   }
   function probe() {
-    if (!open) return null;
+    if (!open || !dio) return null;   // still loading: nothing to measure yet
     const c = new T.Vector3(), r = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 }, obj = keeper || dio, b = new T.Box3().setFromObject(obj, true);
     for (let i = 0; i < 8; i++) {
       c.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(cam);

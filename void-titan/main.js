@@ -1,5 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,buyItem} from './sim.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
@@ -11,14 +11,17 @@ import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mo
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
 import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
-import {save,wallet,fastestStore} from './save.js';   // one versioned save for everything kept on this device (save.js)
+import {save,wallet,fastestStore,nextOf} from './save.js';   // one versioned save for everything kept on this device (save.js)
 import {createWallet} from './wallet.js';   // the pit's wallet adapter over save.js's wallet
 import {createHall} from './hallui.js';   // pit-hall: coin games and the trainer in the lobby hub
-import {createBets} from './betsui.js';   // pit-bets: place your bets before a fight, the crowd during it, the settlement after
+import {createBets} from './betsui.js';   // pit-bets: the bet on your next fight (placed at the Pit, UC-SBF32 1), the crowd during it, the settlement after
 import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, match HUD, results (rules: versus.js)
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {createHub} from './hub.js';   // UC-HUB: the walk-around hub is the home screen; every menu is a station in it (polish/UC_HUB.md)
+import * as loadout from './loadout.js';   // UC-SBF32 5: the Armory's loadout for the next fight, bought with coins
+import {registerBackdrop} from './backdrops.js';   // UC-SBF32 4/6: the dioramas behind the bets card, the coin games and the trainer
+import {mountBets} from './bets3d.js';import {mountHall} from './hall3d.js';import {mountTrainer} from './trainer3d.js';
 
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
@@ -109,12 +112,12 @@ function home(msg,at){if(app.role==='lobby'&&lobby.open){show('#lobby');if(msg)l
 /* ---------------- the lobby hub (lobby.js): walk, party up, find a match; a match joins a room like a room code ---------------- */
 // UC-HUB 2: what each direct station opens (the sheet stations' buttons are the old title buttons in index.html #hubsheet)
 const hub=createHub({view,show,app,sfx,usable,actions:{
- armory(){show('#shop');shop.browse(()=>show('#lobby'))},   // the real armory scene and keeper, the item list (shop.js browse)
- training(){$('#bTrain').click()},
+ armory(){show('#shop');shop.browse(()=>show('#lobby'),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
  mirror(){heroMirror()},
  notice(){$('#bProfile').click()},
  workshop(){$('#bMods').click()},
  shrine(){show('#settings');menus.openSettings()}},
+ chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
  onNear(id){if(id==='training'||id==='mirror'||id==='gate'||id==='party')warmHero()},   // the hero ring's next model loads while the player stands at a door that opens it
  onModels(id){if(id==='armory')shop.warm().catch(e=>console.error('shop scene preload',e))}});   // the shop scene is ready before the first walk-in
 function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);show('#lobby')},lobby.me?lobby.me.heroCh:null)}
@@ -157,7 +160,7 @@ let credits=null;
 function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an author the project never recorded is left out (credits.json says why), never guessed
  L.push('<h3>Heroes</h3><ul>'+c.heroes.map(h=>'<li><b>'+esc(h.hero)+'</b>: '+(h.via?'"'+esc(h.model)+'" '+who(h.author)+' <i>('+esc(h.licence)+', '+esc(h.via)+')</i>':'<i>'+esc(h.model)+'</i>')+'</li>').join('')+'</ul>');
  L.push('<h3>Bosses</h3><ul>'+c.bosses.map(b=>'<li><b>'+esc(b.boss)+'</b> '+who(b.author)+' <i>('+esc(b.licence)+', '+esc(b.via)+')</i></li>').join('')+'</ul>');
- L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+'</p>');
+ L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+' '+esc(c.dioramas)+'</p>');
  L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
  L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul>');
  L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
@@ -267,16 +270,35 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
  const err=m=>{bar.textContent=m;bar.hidden=false;console.error('save:',m)};
  save.on('error',e=>err(e.message));if(save.error)err(save.error)}
 showLevel();   // player-levels: the title card shows your level from the start
-// pit-bets: every solo, couch and room fight opens on the bets card (the training room does not); go() makes the real pick once the slip is placed or skipped
+// pit-bets: the slip is placed at the Pit before the fight (UC-SBF32 1); a fight takes it with no card (app.beginFight below; never the training room)
 const betWallet=createWallet({save,wallet});betWallet.grantStarter();   // one wallet: save.js's; the 100-coin starter purse is granted once and recorded in the save
 const saveProfile=p=>{save.data.profile=p;save.save('trainer')};
-const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES});
+const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES,next:()=>nextOf(save.data),onSaved:why=>save.save(why)});
+app.note=m=>lobby.note(m);
 const hall=createHall({$,sfx,loadProfile,saveProfile,wallet:betWallet,showLevel});
-// UC-HUB 2: the Pit opens the pit hall (its coin games and the trainer); closing it walks back out of the Pit. The Versus Arena opens the versus setup.
-hub.registerPit(()=>{hall.open();if($('#hall').hidden)hub.leftStation()});
-new MutationObserver(()=>{if($('#hall').hidden&&hub.inside==='pit')hub.leftStation()}).observe($('#hall'),{attributes:true,attributeFilter:['hidden']});
+// UC-SBF32 4: the Pit's booth: the bet on your next fight (the bets card, the betting booth behind it) or the coin games (the game hall behind them).
+// UC-SBF32 6: the Training Grounds: the training room or the trainer (the yard behind it). A panel inside the hub card closes with the walk-out.
+$('#bPitBet').onclick=()=>bets.openSlip({onClose:()=>show('#lobby')});
+$('#bPitGames').onclick=()=>{hub.showInside('#lobby');hall.open('games');if($('#hall').hidden)hub.leftStation()};
+$('#bTrainer').onclick=()=>{hub.showInside('#lobby');hall.open('trainer');if($('#hall').hidden)hub.leftStation()};
+{let up=false;new MutationObserver(()=>{const now=!$('#hall').hidden;if(up&&!now&&(hub.inside==='pit'||hub.inside==='training'))hub.leftStation();up=now}).observe($('#hall'),{attributes:true,attributeFilter:['hidden']})}   // only a real close (an attribute write with no change also fires)
+registerBackdrop('bets',()=>{const s=mountBets(view,$('#bets'),bets.boss);return {dispose:()=>s.hide()}});
+// the coin games and the trainer are panels inside the hub card, so the hub is still attached under them: its ring is hidden while their diorama
+// draws (its lights would add to the diorama's, a light set no material was compiled for, and every program would relink on the spot)
+const inHub=mount=>()=>{lobby.root.visible=false;const s=mount();return {dispose(){s.hide();if(lobby.open&&!$('#lobby').hidden)lobby.root.visible=true}}};
+registerBackdrop('hall',inHub(()=>mountHall(view,$('#hall'))));
+registerBackdrop('trainer',inHub(()=>mountTrainer(view,$('#hall'))));
 hub.registerVersus(()=>$('#bVersus').click());
-app.beginFight=(id,go)=>app.training?go():bets.open(id,go);app.pitReset=()=>bets.reset();app.landScreen=landScreen;
+// UC-SBF32 5: the Armory's shop in the lobby (shop.js browse): buy and sell the loadout with wallet coins; every change is saved at once
+const lobbyShop={list:()=>nextOf(save.data).loadout,coins:()=>betWallet.get(),whyNot:id=>loadout.whyNot(nextOf(save.data).loadout,id,betWallet.get()),price:loadout.priceOf,refund:loadout.refundOf,
+ buy(id){const p=loadout.buy(nextOf(save.data),betWallet,id);save.save('loadout');return p},sell(i){const r=loadout.sell(nextOf(save.data),betWallet,i);save.save('loadout');return r}};
+// UC-SBF32 5: the loadout goes on player 1's hero as a solo or couch fight starts (boss select still up, so sim.js's buyItem takes it); the rest of
+// the run treats the items as the hero's. A room's fight runs on the server, so the loadout waits there (alternate 5a); training and versus never take it (5b).
+function equipLoadout(){const n=nextOf(save.data);if(!n.loadout.length||app.role!=='local'||app.training||!app.S||app.S.vs||app.S.phase!=='select'||!(app.mode==='solo'||app.mode==='couch'))return;
+ const me=app.local[0],h=me&&app.S.heroes.find(x=>x.id===me.heroId);if(!h)throw new Error('loadout: no hero of player 1 to equip');
+ const got=loadout.equip(n,app.S,h,buyItem);if(!got.length)return;save.save('loadout equipped');view.warn('LOADOUT EQUIPPED',got.map(loadout.iconOf).join(' '))}
+// UC-SBF32 1: no card before a fight: the loadout goes on, the saved slip rides the fight when it names this boss, and the pick is made
+app.beginFight=(id,go)=>{if(app.training){go();return}equipLoadout();bets.arm(id,go)};app.pitReset=()=>bets.reset();app.landScreen=landScreen;
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
  $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
@@ -290,7 +312,8 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
  const ever=save.data.profile.beaten.filter(id=>id!=='colossus').length;   // every boss this device has ever beaten (the save), next to this run's count
- s3.bosses.set({done,n,last:save.data.picks.boss,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+` Career: ${ever} of 5 ever beaten.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
+ const slipBoss=(nextOf(save.data).slip||{}).boss;   // UC-SBF32 2: boss select opens on the boss your slip names
+ s3.bosses.set({done,n,last:save.data.picks.boss,seed:slipBoss&&!done.includes(slipBoss)?slipBoss:null,sub:(n>=5?'All five are down. The Mega Boss is waiting.':`${n} of 5 beaten. Beat all five to unlock the Mega Boss.`)+` Career: ${ever} of 5 ever beaten.`+(app.role==='guest'?' Anyone in the room can pick.':'')},
   id=>{save.data.picks.boss=id;save.save('boss pick');view.loadBoss(id,true);app.beginFight(id,()=>{if(app.role==='guest')app.link.boss(id);else pickBoss(app.S,id)})});
  app.gridKey=JSON.stringify(done)}
 $('#bsFight').onclick=()=>s3.bosses.fight();
@@ -298,7 +321,7 @@ $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
 $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
 function syncScreens(s){if(!!s.vs!==!!app.vsPad){app.vsPad=s.vs?1:0;if(s.vs)view.setSidePad(coarse?9:8);else buildControls()}   // team versus frames the whole stage
- if(!$('#select').hidden)return;if(app.pitWait){if(s.ph==='play')app.pitWait=false;else if(s.ph==='select'||s.ph==='end')return}   // pit-bets: a room's pick is on its way, the bets card stays up until the fight starts
+ if(!$('#select').hidden)return;
  const want=s.ph==='select'?'#bosssel':s.ph==='end'?(s.vs?'#vres':'#end'):null;
  if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
  if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#vres'){vsui.showResults(s,app.role==='guest'?hostOf(s):'local');show('#vres')}else if(want==='#end')showEnd(s);else show(null)}
