@@ -26,7 +26,7 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
   const mode = netMode(location.search, !!navigator.webdriver);
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', settingsFrom = null, labels = [];
-  let auto = null, anim = null, inside = null;   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
+  let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
@@ -36,12 +36,15 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
     built = buildStations(T, lobby.root);
     h3d = createHub3d({view, groups: built.groups, onReady: onModels});
     const box = $('#hubLabels'); box.innerHTML = '';
+    panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
     labels = STATIONS.map((s) => { const el = document.createElement('div'); el.className = 'hlabel'; el.textContent = s.label; el.dataset.st = s.id; el.onclick = () => goStation(s.id); box.appendChild(el); return {s, el, w: 0, h: 0}; });
   }
   const tp = new view.showcase.THREE.Vector3();
   // UC-HUB 2: the floating labels, projected each frame; a nearer station wins when two would overlap, the far one fades
   function drawLabels(a) {
     const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [], small = W < 560 || H < 470;
+    // the hub's own panels (party, top bar, buttons, prompt, stick) count as placed: a label is never drawn under one
+    for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
     const order = labels.map((L) => ({L, d: a ? Math.hypot(L.s.land.x - a.x, L.s.land.z - a.z) : 0})).sort((p, q) => p.d - q.d);
     for (const {L, d} of order) {
       tp.set(L.s.land.x + O[0], L.s.labelY, L.s.land.z + O[2]).project(cam);
@@ -50,9 +53,11 @@ export function createHub({view, show, app, sfx, usable, actions, onModels = () 
         if (!L.w) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
         let x = (tp.x + 1) / 2 * W, y = (1 - tp.y) / 2 * H - L.h;
         x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x)); y = Math.max(small ? 46 : 52, y);   // stay clear of the top bar
-        for (let k = 0; k < 3; k++) { const hit = placed.find((r) => Math.abs(r.x - x) < (r.w + L.w) / 2 + 4 && Math.abs(r.y - y) < (r.h + L.h) / 2 + 2); if (!hit) break; y = hit.y - (hit.h + L.h) / 2 - 3; }
-        if (placed.some((r) => Math.abs(r.x - x) < (r.w + L.w) / 2 + 2 && Math.abs(r.y - y) < (r.h + L.h) / 2)) on = false;
-        else { placed.push({x, y, w: L.w, h: L.h}); L.el.style.transform = `translate(${x - L.w / 2}px,${y}px)`; L.el.style.opacity = d < 9 ? 1 : d > 24 ? 0.62 : 1 - (d - 9) / 15 * 0.38; }
+        // rects as {l,t,r,b}; a label that meets one moves past it (a few times at most), else it hides
+        const meets = (q, pad) => q.l < x + L.w / 2 + pad && q.r > x - L.w / 2 - pad && q.t < y + L.h + pad && q.b > y - pad;
+        for (let k = 0; k < 4; k++) { const hit = placed.find((q) => meets(q, 3)); if (!hit) break; y = hit.t - L.h - 4 >= 0 ? hit.t - L.h - 4 : hit.b + 4; }   // above it, or below when above is off the screen
+        if (y < 0 || placed.some((q) => meets(q, 1))) on = false;
+        else { placed.push({l: x - L.w / 2, t: y, r: x + L.w / 2, b: y + L.h}); L.el.style.transform = `translate(${x - L.w / 2}px,${y}px)`; L.el.style.opacity = d < 9 ? 1 : d > 24 ? 0.62 : 1 - (d - 9) / 15 * 0.38; }
       }
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
     }

@@ -7,7 +7,7 @@ root = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().pare
 sys.path.insert(0, str(root / "void-titan/polish/tools")); sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.argv = ["x", "--phone"]
 import types
-mf = types.ModuleType('mf'); mf.__file__ = str(root / 'void-titan/polish/tools/menu_flow.py'); _src = (root / 'void-titan/polish/tools/menu_flow.py').read_text(encoding='utf-8').replace('sys.exit(main())', ''); exec(compile(_src, 'menu_flow.py', 'exec'), mf.__dict__)
+mf = types.ModuleType('mf'); mf.__file__ = str(root / 'void-titan/polish/tools/menu_flow.py'); _src = (root / 'void-titan/polish/tools/menu_flow.py').read_text(encoding='utf-8').replace('sys.exit(main())', 'pass'); exec(compile(_src, 'menu_flow.py', 'exec'), mf.__dict__)
 from playwright.sync_api import sync_playwright
 import lobby_standin as LS
 srv = mf.serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors = []

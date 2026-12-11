@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[3]
 out = sys.argv[1]; phone = "--phone" in sys.argv; two = "--two" in sys.argv
 sys.path.insert(0, str(root / "void-titan/polish/tools")); sys.argv = ["x"] + (["--phone"] if phone else [])
 mf = types.ModuleType('mf'); mf.__file__ = str(root / 'void-titan/polish/tools/menu_flow.py')
-exec(compile((root / 'void-titan/polish/tools/menu_flow.py').read_text(encoding='utf-8').replace('sys.exit(main())', ''), 'menu_flow.py', 'exec'), mf.__dict__)
+exec(compile((root / 'void-titan/polish/tools/menu_flow.py').read_text(encoding='utf-8').replace('sys.exit(main())', 'pass'), 'menu_flow.py', 'exec'), mf.__dict__)
 from playwright.sync_api import sync_playwright
 import lobby_standin as LS
 srv = mf.serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors = []
