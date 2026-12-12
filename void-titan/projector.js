@@ -121,13 +121,14 @@ export function createProjector(c){
   // the lens in world space, the cone straight down from it, the fan to the line, the line on the deck
   rig.updateMatrixWorld(true);lens3.set(0,-.34,0);lens.localToWorld(lens3);
   const lit=sstep(.55,1.05,tt)*(1-sstep(T_SW1+.1,T_RISE0+.5,tt)),lineOn=(tt>T_SW0-.15&&tt<T_SW1+.35)?sstep(T_SW0-.15,T_SW0+.1,tt)*(1-sstep(T_SW1,T_SW1+.35,tt)):0;
-  coneU.uAmt.value=lit*.4;coneU.uT.value=clock;cone.visible=lit>.01&&!reduce;
+  const thin=1-.85*sstep(1.5,2.6,tt);   // intro-beam-on-hero: the light opens the fight, then thins as the boss rises so the boss and the heroes keep their colours
+  coneU.uAmt.value=lit*.32*thin;coneU.uT.value=clock;cone.visible=lit>.01&&!reduce;
   if(cone.visible){const H=Math.max(.5,lens3.y);cone.scale.set(1,H,1);cone.position.set(lens3.x,lens3.y-H/2,lens3.z)}
   fanU.uAmt.value=lineOn*.8;fanU.uT.value=clock;fan.visible=lineOn>.01&&!reduce;lineU.uAmt.value=lineOn;line.visible=fan.visible;U.uLine.value=lineOn*.9;
   if(fan.visible){const p=fanGeo.attributes.position.array,xa=xAt(s,zB),xb=xAt(s,zF);
    p[0]=lens3.x;p[1]=lens3.y;p[2]=lens3.z;p[3]=xa;p[4]=.05;p[5]=zB;p[6]=xb;p[7]=.05;p[8]=zF;fanGeo.attributes.position.needsUpdate=true;
    const q=lineGeo.attributes.position.array,hw=.55,pts=[[xa-hw,zB],[xa+hw,zB],[xb-hw,zF],[xb+hw,zF]];pts.forEach((v,i)=>{q[i*3]=v[0];q[i*3+1]=.06;q[i*3+2]=v[1]});lineGeo.attributes.position.needsUpdate=true}
-  spot.intensity=lit*(1-.0)*(reduce?0:520);spot.position.copy(lens3);spot.target.position.set(clamp(xAt(s,ZC),-W/2,W/2),0,ZC);spot.target.updateMatrixWorld();
+  spot.intensity=lit*thin*(reduce?0:420);spot.position.copy(lens3);spot.target.position.set(clamp(xAt(s,ZC),-W/2,W/2),0,ZC);spot.target.updateMatrixWorld();
   if(spot.castShadow&&spot.intensity>1)spot.shadow.needsUpdate=true}
 
  function frame(S,rdt){
