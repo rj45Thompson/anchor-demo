@@ -733,6 +733,10 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // the jump clip is not played on a clock, it is POSED by the hero's vertical speed, so take-off, apex and fall always match the arc and the pose never freezes
   // at the clip's last frame mid-air. vy +12 -> clip start, 0 -> its middle, -15 -> its end.
   if(act==='jump'&&!h.sup&&o.cur){const d=o.cur.getClip().duration,u=Math.max(0,Math.min(1,(JUMP_V-h.vy)/(JUMP_V+15)));o.cur.paused=false;o.cur.timeScale=0;o.cur.time=u*d*.98}
+  // UC-JUMP 5 (the jump's siblings): every other one-shot clip is posed by its action's progress the same way, so a swing, roll, shot, cast or flinch lands its
+  // strike frame when the sim does and never finishes early and freezes (the action clock runs at ACTION_SPEED, the mixer at real time)
+  {const prog=a&&a.dur>0&&(act==='slash'||act==='punch'||act==='roll'||act==='shoot'||act==='cast')?a.t/a.dur:act==='hit'?1-h.hurtT/.32:-1;
+   if(prog>=0&&o.cur){o.cur.paused=false;o.cur.timeScale=0;o.cur.time=Math.min(1,prog)*o.cur.getClip().duration*.98}}
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
