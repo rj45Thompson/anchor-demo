@@ -120,3 +120,4 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
 - The title flight is cinema.js (beats void/boss/crew/last); captions come from story.json titleIntro (story.test.mjs checks them).
 - Platforms: sim.js PLATS, tests in sim.plats.test.mjs; the view draws them per boss (view.js platSets).
 - GitHub Pages takes ~4-5 min after a push; check the live file with curl before calling a change live.
+- FETCH BEFORE BUILDING (12-12: a tick rebuilt an item already live): ticks that work from a clone push straight to GitHub, so D:/code/anchor-demo and its origin/main can be hours old. Run `git fetch origin` there (or clone from GitHub) and read AAA_BACKLOG.md from origin/main, not from a worktree, before picking.
