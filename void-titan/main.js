@@ -333,13 +333,18 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 /* ---------------- HUD ---------------- */
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
+// aaa-low-hp-feedback: danger at the edge of vision. Your lowest living hero under 30 % -> a red edge that grows toward 0 % and beats faster
+const LOW_HP=.3;
+function lowHpLevel(s,mine){let f=1;for(const h of s.h){if(!mine.includes(h.id)||h.down)continue;f=Math.min(f,h.hp/h.maxHp)}return Math.max(0,Math.min(1,(LOW_HP-f)/LOW_HP))}
+function lowHp(s){const k=lowHpLevel(s,app.myIds),e=$('#lowEdge');if(!e)return;const p=.5+.5*Math.sin(performance.now()/1000*(5+5*k)*Math.PI);e.style.opacity=k>0?(Math.min(1,k*1.4)*(.55+.45*p)).toFixed(3):'0';e.dataset.k=k.toFixed(2)}
 function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctlSync(s);return}document.body.classList.remove('vs');shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
+ lowHp(s);   // aaa-low-hp-feedback: every frame, so the edge pulse is smooth
  hudT-=dt;if(hudT>0)return;hudT=.1;
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
  // team meter (h-combat): pips fill on team moves; a full meter shows the TEAM SURGE button (tap or T); a running surge lights the pips gold
  {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);[...P.children].forEach((e,i)=>e.classList.toggle('on',sg>0||i<n));$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
 function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
