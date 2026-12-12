@@ -22,7 +22,7 @@ export const facesAt=(h,x)=>Math.abs(h.x-x)<FACE_FREE||Math.sign(x-h.x)===(h.fac
 // timing); while its vertical speed is within JUMP_HANG_V it floats under the light JUMP_HANG_G (the floaty top), then falls under JUMP_FALL_G.
 // Airtime about 1.6x the 12-10 jump; apex 2.51, a little above its 2.35 but under 2.6, so one jump still reaches only the low platforms
 // (2.2-2.4) and the Seraph's 2.6 tops stay a double jump (a try at 2.73 landed heroes there, over the Halo Rings). Knockback, ledges, downed heroes keep GRAV.
-export const JUMP_V = 12, JUMP_V2 = 10.5, JUMP_RISE_G = 30, JUMP_HANG_V = 1.5, JUMP_HANG_G = 5.5, JUMP_FALL_G = 26;
+export const JUMP_V = 12.2, JUMP_V2 = 10.5, JUMP_RISE_G = 30, JUMP_HANG_V = 1.5, JUMP_HANG_G = 14, JUMP_FALL_G = 48;
 // BossRipperPro mods (mods.js): S.mod is a checked, compiled mod or absent; every reader below falls back to the normal game ONLY when no mod is loaded
 const gv=S=>GRAV*(S.mod?S.mod.r.gravity:1);
 // UC-SBF16: the MOBA layer (levels, mana, talents, gold, shop, buyback); its data lives in moba.js, its rules at the end of this file
@@ -773,7 +773,7 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
   if(h.hurtT<=0){if(h.buf){const w=h.buf.w;h.buf=null;attack(S,h,w)}else if(I.a&&!saw&&h.comboGap>.04)attack(S,h,0)}}   // held light keeps jabbing (with the chainsaw it revs the saw instead)
  if(h.hurtT>0&&!(h.fling>0))h.vx*=.9;
  for(let s=0;s<3;s++)if(eS[s])special(S,h,s);for(let k=0;k<MAX_ITEMS;k++)if(eI[k])useItem(S,h,k);
- const md=h.act&&h.act.k==='atk'?(isLight(h.act)?dt:adt):dt,vd=wdt;   // UC-PACE 1+2: a hero walks at real speed, a swing's lunge on its act's clock; height and fall on the steady world clock (the jump keeps its 12-11 length, and a swing no longer changes how fast the hero falls)   // pacing: walking, jumping, knockback and a dash's travel run on world time; a swing's lunge on its act's clock (UC-SBF26 2+3)
+ const md=h.act&&h.act.k==='atk'?(isLight(h.act)?dt:adt):dt,vd=h.fling>0?wdt:dt;   // UC-PACE 1+2: a hero walks at real speed, a swing's lunge on its act's clock; height and fall on the steady world clock (the jump keeps its 12-11 length, and a swing no longer changes how fast the hero falls)   // pacing: walking, jumping, knockback and a dash's travel run on world time; a swing's lunge on its act's clock (UC-SBF26 2+3)
  const jg=h.jumps>0&&!h.ground&&!(h.fling>0)?(h.vy>=JUMP_HANG_V?JUMP_RISE_G:h.vy>-JUMP_HANG_V?JUMP_HANG_G:JUMP_FALL_G)*(S.mod?S.mod.r.gravity:1):gv(S);   // UC-SBF26 4: the jump's own gravity, lighter at the top
  const g=h.bf.lift>0?gv(S)*.25:jg;h.vy-=g*vd;if(h.bf.lift>0)h.vy=Math.max(h.vy,-2);
  if(h.dropT>0)h.dropT-=dt;
