@@ -1,9 +1,9 @@
 """Is danger felt at the edge of vision? (AAA audit aaa-low-hp-feedback)
 
-    py void-titan/polish/tools/lowhp_probe.py OUT
+    py void-titan/polish/tools/lowhp_probe.py OUT [BOSS] [MIN]     (BOSS default knight, MIN = levels the border must gain, default 12)
 
 Starts a fight (Storm + 3 CPUs, Celestial Knight) at 1280x640, 920x1000 and 800x400 (touch), takes a frame at full health and one with
-the local hero at 11 % (same moment, same boss state), and measures the mean red-minus-green-blue of the outer 40 px border.
+the local hero at 11 % (the sim held still: same moment, same boss state), and measures the mean red-minus-green-blue of the outer 40 px border.
 Also checks the hero's card carries .low only in the 11 % frame. Prints one row per size; exits 1 if the 11 % border is not
 redder by at least 12 levels or the card class is wrong, 2 if a fight could not start, 3 on a page error. One headless browser.
 """
@@ -40,6 +40,7 @@ def border_red(png, band=40):
 
 def main():
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+    boss = sys.argv[2] if len(sys.argv) > 2 else 'knight'; need = float(sys.argv[3]) if len(sys.argv) > 3 else 12.0
     srv, url = serve(); errors = []; bad = 0
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
@@ -49,19 +50,21 @@ def main():
                 pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
                 pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
                 pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view&&window.__sbfCinema", timeout=30000)
-                res = pg.evaluate(START, ["Storm", "knight", 3])
+                res = pg.evaluate(START, ["Storm", boss, 3])
                 if res != "ok": print("FAILED", res); sys.exit(2)
                 pg.wait_for_timeout(9000)   # past the intro
-                pg.evaluate(SETHP, 1.0); pg.wait_for_timeout(500)
+                # low-hp-red-stages: the fight is held still, so both frames show the same moment and only the low-health look differs
+                pg.evaluate("__sbf.app.paused=true")
+                pg.evaluate(SETHP, 1.0); pg.wait_for_timeout(1500)
                 full = pg.screenshot(); cf = pg.evaluate(CARD)
                 best = None
                 for _ in range(8):   # the edge beats: take the brightest of 8 frames, as a player sees it at the peak; hp re-set each time (a healer ally would lift it)
                     pg.evaluate(SETHP, 0.11); pg.wait_for_timeout(150); s = pg.screenshot(); r = border_red(s); c = pg.evaluate(CARD)
                     if best is None or r > best[0]: best = (r, s, c)
                 low = best[1]; cl = best[2]
-                (out / f"full_{w}x{h}.png").write_bytes(full); (out / f"low_{w}x{h}.png").write_bytes(low)
+                (out / f"full_{boss}_{w}x{h}.png").write_bytes(full); (out / f"low_{boss}_{w}x{h}.png").write_bytes(low)
                 rf, rl = border_red(full), best[0]
-                ok = rl - rf >= 12 and (not cf["low"]) and cl["low"]
+                ok = rl - rf >= need and (not cf["low"]) and cl["low"]
                 bad += 0 if ok else 1
                 print(f"{w}x{h}: border red full {rf:.1f} -> 11% {rl:.1f} (+{rl-rf:.1f}); card.low {cf['low']}->{cl['low']}; k {cf['k']}->{cl['k']}  {'PASS' if ok else 'FAIL'}")
                 ctx.close()

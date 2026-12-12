@@ -46,13 +46,13 @@ export function createView(canvas){
  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
  const bloom=new UnrealBloomPass(new THREE.Vector2(512,256),0,.55,.78);composer.addPass(bloom);composer.addPass(new OutputPass());
  // UC-SBF7 step 6: a little contrast and saturation, a soft vignette, then edge smoothing (desktop only, step 2a)
- const grade=new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));x=mix(vec3(l),x,1.1);x=(x-.5)*1.06+.5;vec2 d=vUv-.5;x*=1.-dot(d,d)*.55;gl_FragColor=vec4(clamp(x,0.,1.),c.a);}'});
+ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uDrain:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D tDiffuse;uniform float uDrain;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));vec2 d=vUv-.5;float dr=uDrain*smoothstep(.08,.55,length(d));x=mix(vec3(l),x,1.1*(1.-dr));x*=1.-.3*dr;x=(x-.5)*1.06+.5;x*=1.-dot(d,d)*.55;gl_FragColor=vec4(clamp(x,0.,1.),c.a);}'});
  composer.addPass(grade);if(!coarse)composer.addPass(new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()));
  const lens=createScreenBlood({renderer,composer,coarse,reduce,getMode:getBlood});globalThis.__sbfLens=lens;   // screenblood.js: its pass sits after the grade, off while the lens is clean
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
- let sidePad=5.2;const clamp01=x=>Math.max(0,Math.min(1,x));
+ let sidePad=5.2,drain=0;const clamp01=x=>Math.max(0,Math.min(1,x));
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
   const sm=clamp01((900-Math.min(h,w*.5))/480),half=(ARENA+sidePad-3.8*sm)/camera.aspect;   // readability: the shorter the screen, the closer the camera frames the walkway (heroes stay in: cinema.js eases back for them)
   camera.fov=Math.max(44-9*sm,Math.min(72,2*Math.atan(half/CAM.z)*180/Math.PI));camera.updateProjectionMatrix()}
@@ -373,6 +373,8 @@ export function createView(canvas){
   if(linking.size){if(!G.t0)G.t0=performance.now();
    for(const o of linking){if(!o.parent||linked(o))linking.delete(o);else if(o.visible){o.visible=false;_tmpHide.push(o)}}
    if(!linking.size){const d=performance.now()-G.t0;G.t0=0;G.holds++;G.ms+=d;G.max=Math.max(G.max,d);G.last=d}}
+  // low-hp-red-stages: main.js asks for the drain each frame it wants it; consumed here, so menus and the title are never left grey
+  grade.uniforms.uDrain.value=drain;drain=0;
   composer.render();
   for(const o of _tmpHide)o.visible=true;_tmpHide.length=0}
  // renderer.compileAsync() polls its materials from a timer and reads currentProgram.isReady() with no guard. A material disposed while it polls
@@ -1052,4 +1054,4 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {lens,mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}
+ return {lens,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}
