@@ -7,3 +7,9 @@ Actor: a player jumping. Goal: a jump that reads right and animates right.
 4. A knockback (fling) still moves on the world clock.
 Tests: sim.pace.test.mjs (UC-JUMP); the CPU tests are now seeded (sim.moba seeds 106/109/116, sim.team fixed draws).
 Lives in: sim.js JUMP_*, updHero `vd`; view.js animate() jump block.
+
+## Siblings (RJ 12-12: "in that line of thinking fix every sibling")
+The class: something drawn or moved on a clock other than the one the sim advances it on.
+5. Swing, roll, shot, cast and flinch clips are posed by their action's progress (a.t / a.dur, hurt timer for the flinch), like the jump, so the strike frame lands when the sim does and the pose never ends early and freezes (the action clock is 0.8, the mixer real time).
+6. A dash's travel runs on the action clock like a swing's lunge (it was left on the slowed world clock, then jumped to real time with the walk fix).
+Checked and fine: run cycle (matched to ground speed), boss and minion bodies (posed from sim state), knockback (world clock on purpose).
