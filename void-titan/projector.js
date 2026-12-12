@@ -2,11 +2,11 @@
 // Own code, written for this game from the idea only ("a flying disc projects the battleground grid onto the walkway").
 // view.js builds it once (createProjector) and calls frame() every fight frame and event() for every fx event; nothing here
 // touches the fight: it only reads the state it is handed, so the sim never waits for it and online play stays in step.
-//  - at the start of a boss intro a bronze disc with a glowing cyan circuit underside descends over the walkway, spins up and lights
+//  - at the start of a boss intro a bronze disc with a glowing cyan circuit underside flies in from the left, spins up and lights
 //    a cone; a bright laser line (a fan of light from the disc's lens to a line on the deck) sweeps across the walkway.
 //  - the grid is ETCHED in behind the line: the deck material (view.js) is patched so its grid is hidden ahead of the line, white-hot
 //    at the line and cooling to the stage's grid colour behind it (one shader, driven by the line's position; no mask texture).
-//  - then the disc rises out of frame. During the fight the grid glows faintly and pulses outward from big impacts and supers.
+//  - then the disc flies out the way it came. During the fight the grid glows faintly and pulses outward from big impacts and supers.
 //  - phones: no cone shadow, fewer cone segments. prefers-reduced-motion: no disc, no sweep, the grid just fades in.
 import * as THREE from 'three';
 
@@ -14,7 +14,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp
 // the timeline, in seconds of the boss intro (the sim's own intro timer, 3.2 s) and then on its own clock
 const T_DESC=1.0,T_SW0=.85,T_SW1=3.1,T_RISE0=3.3,T_RISE1=4.7,FADE=1.4;
 const SK=.32,ZC=-.5;   // the line is slanted: x + SK*(z-ZC) = sweep position
-const DISC_Y=10.2,DISC_Z=1.6,UP_Y=34,R=2.3;
+const DISC_Z=1.6,R=2.3,RIM=2.66;   // RIM: the radius of the outermost lugs, for the screen box
 const BIG=.6;          // an impact counts as big from this 'k' strength (sim.js: big hits .6, slams 1.2, the grab throw 1)
 
 // ---- the disc's circuit art: drawn here, polar, cyan traces on brushed bronze. Two canvases: the colour and the emissive mask ----
@@ -42,7 +42,7 @@ const LINE_F='uniform float uAmt;varying vec2 vU;void main(){float c=vU.x*2.-1.;
 const glowMat=(frag,u)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:GLOW_V,fragmentShader:frag,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide,fog:false});
 
 export function createProjector(c){
- const {scene,deck,W,D_FRONT,D_BACK,coarse,reduce}=c;
+ const {scene,camera,lane,deck,W,D_FRONT,D_BACK,coarse,reduce}=c;
  const mat=deck.material[2];   // the walkway's top face: view.js gives it the grid as map + emissiveMap
  const baseTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=4;const g=cv.getContext('2d');g.fillStyle='#120b26';g.fillRect(0,0,4,4);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t})();   // the deck's plain fill, no grid
 
@@ -84,7 +84,7 @@ export function createProjector(c){
  const lensMat=new THREE.MeshBasicMaterial({color:glowCol.clone().multiplyScalar(.1),toneMapped:false});
  const lens=new THREE.Mesh(new THREE.CircleGeometry(R*.27,40),lensMat);lens.rotation.x=Math.PI/2;lens.position.y=-.28;spinInner.add(lens);
  const innerRing=new THREE.Mesh(new THREE.TorusGeometry(R*.38,.05,8,56),new THREE.MeshBasicMaterial({color:glowCol.clone().multiplyScalar(.1),toneMapped:false}));innerRing.rotation.x=Math.PI/2;innerRing.position.y=-.2;spinInner.add(innerRing);
- const tilt=new THREE.Group();tilt.rotation.x=-.5;tilt.add(disc);const rig=new THREE.Group();rig.add(tilt);rig.position.set(0,UP_Y,DISC_Z);rig.visible=false;scene.add(rig);
+ const tilt=new THREE.Group();tilt.rotation.x=-.5;tilt.add(disc);const rig=new THREE.Group();rig.add(tilt);rig.position.set(0,10,DISC_Z);rig.visible=false;scene.add(rig);
 
  /* ---- the light: a spot (made now so no shader recompiles later), a cone, the fan to the line and the line on the deck ---- */
  const spot=new THREE.SpotLight(0x8feeff,0,0,.62,1,2);spot.castShadow=!coarse;
@@ -107,16 +107,28 @@ export function createProjector(c){
  const S0=-W/2-6,S1=W/2+6;
  function sweepPos(u){const e=u*u*(3-2*u);return S0+(S1-S0)*(.55*u+.45*e)}
 
+ /* ---- where the disc hangs (intro-disc-vs-hud): placed by SCREEN position, so every aspect works. It sits at the left side, its top edge under
+    the boss bar and the name card (lane(), pixels) and beside the boss, not over it; it flies in and out by the left edge, never through the HUD. ---- */
+ const vw=new THREE.Vector3(),vc=new THREE.Vector3();
+ function hang(inK,outK,drift){
+  camera.updateMatrixWorld();rig.updateMatrixWorld(true);vc.copy(rig.position).project(camera);let halfW=0,halfH=0;   // the disc's half size on screen, from where it was last frame
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;vw.set(Math.cos(a)*RIM,0,Math.sin(a)*RIM);disc.localToWorld(vw);vw.project(camera);halfW=Math.max(halfW,Math.abs(vw.x-vc.x));halfH=Math.max(halfH,Math.abs(vw.y-vc.y))}
+  const top=1-2*(lane()+30)/innerHeight;   // +30: the name's glyphs overhang its line box, and the disc bobs
+  const cy=Math.max(-.2,top-halfH),parkX=-1+halfW+.05+drift,offX=-1-halfW-.15;
+  const cx=offX+(parkX-offX)*inK*(1-outK);
+  vw.set(cx,cy,.5).unproject(camera).sub(camera.position);const k=(DISC_Z-camera.position.z)/vw.z;
+  rig.position.copy(camera.position).addScaledVector(vw,k);
+  return cx>offX+.05}
+
  // the disc and the light for time tt of the opening
  function pose(tt,dt){
-  const desc=sstep(0,T_DESC,tt),rise=sstep(T_RISE0,T_RISE1,tt),u=clamp((tt-T_SW0)/(T_SW1-T_SW0)),sweeping=tt>=T_SW0&&tt<=T_SW1+.05;
+  const desc=sstep(0,T_DESC,tt),rise=sstep(T_RISE0,T_RISE1,tt),u=clamp((tt-T_SW0)/(T_SW1-T_SW0));
   const s=tt<T_SW0?S0:tt>T_SW1?S1:sweepPos(u);U.uS.value=s;
   const power=sstep(.2,1.4,tt)*(1-sstep(T_SW1,T_RISE1,tt)*.7),spin=sstep(0,1.6,tt);
-  const hx=clamp(s*.42,-W*.3,W*.3)*(sweeping||tt>T_SW1?1:0)*(1-sstep(T_SW1,T_RISE1,tt));
-  const y=tt<T_RISE0?UP_Y+(DISC_Y-UP_Y)*(1-Math.pow(1-desc,3)):DISC_Y+(UP_Y-DISC_Y)*(rise*rise);
-  rig.position.set(hx,y+Math.sin(tt*2.1)*.12*(1-rise),DISC_Z);tilt.rotation.z=-hx*.012;
+  const onScreen=hang(1-Math.pow(1-desc,3),rise*rise,.06*u);rig.position.y+=Math.sin(tt*2.1)*.12*(1-rise);
+  tilt.rotation.z=-clamp(rig.position.x,-W*.3,W*.3)*.012;
   spinA.o+=dt*(.5+9*spin*(1-rise*.4));spinA.i-=dt*(1.2+16*spin);spinOuter.rotation.y=spinA.o;spinInner.rotation.y=spinA.i;
-  rig.visible=y<UP_Y-1&&!reduce;
+  rig.visible=onScreen&&!reduce;
   plateMat.emissiveIntensity=.12+1.9*power;lensMat.color.copy(glowCol).multiplyScalar(.1+.9*power);innerRing.material.color.copy(glowCol).multiplyScalar(.1+.9*power);
   // the lens in world space, the cone straight down from it, the fan to the line, the line on the deck
   rig.updateMatrixWorld(true);lens3.set(0,-.34,0);lens.localToWorld(lens3);
