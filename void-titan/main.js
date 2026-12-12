@@ -345,6 +345,8 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  $('#effects').innerHTML=fx.join('');
  // team meter (h-combat): pips fill on team moves; a full meter shows the TEAM SURGE button (tap or T); a running surge lights the pips gold
  {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);[...P.children].forEach((e,i)=>e.classList.toggle('on',sg>0||i<n));$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
+ // lowhp-rim-restarts: the cards are rebuilt on every HUD refresh, so the low-HP pulse takes its place from the clock or it never leaves frame one
+ $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
