@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: heroes-vs-boss (2026-12-12 10:55)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] heroes-vs-boss - At 800x400 the heroes are small shapes against Vharaxis's own body and the effects in front of it (seen this tick in every 800x400 frame, hard to pick out at full health too) - you must find your hero and your allies at a glance - a thin dark edge round heroes or the boss dimmed behind the hero lane; hero boxes gain luminance contrast on an 800x400 Vharaxis frame
