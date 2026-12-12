@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: training-no-intro (since 2026-12-12 14:57)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] training-no-intro - The training grounds play the Cosmic Champion's full boss entrance (white beam, "Show me what you carry. Then I will decide.", TAP TO SKIP; seen this tick in the gore_carry_probe training frame) - a practice room that opens with a boss speech makes a player wait to press buttons - training starts with the fight camera already down, no caption and no beam; a training frame 0.5 s after entry shows neither
