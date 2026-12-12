@@ -177,6 +177,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   is the h-cam lane).
 - Size: S.
 - Done when: a 3-frame strip at 0 / 0.2 / 0.6 s shows the burst at the exit edge; the stock pip animates.
+- [x] SHIPPED 2026-12-12 (ee7877d): edge blast with RING OUT and the name, lost stock pip pops; ringout_probe.py. No separate announcer voice line.
 
 ### P1 - it looks assembled, not art-directed
 
