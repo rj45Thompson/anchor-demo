@@ -891,14 +891,15 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
  // team meter: a CPU spends a full meter once nobody has for 3 s (a player gets the first chance), the first living CPU only
- if(S.meter>=TEAM_FULL&&S.fullT>3&&S.heroes.find(o=>o.cpu&&!o.down)===h)A.pc.ts=(A.pc.ts||0)+1;
+ const staged=b.state==='intro'||b.state==='dying';   // cpu-super-moments: the boss's intro and death are the player's - a CPU starts no special, super or team surge
+ if(!staged&&S.meter>=TEAM_FULL&&S.fullT>3&&S.heroes.find(o=>o.cpu&&!o.down)===h)A.pc.ts=(A.pc.ts||0)+1;
  // cpu-duo: a teammate (player or CPU) starts a heavy -> this CPU answers with its own heavy within 0.4 s, so DUO STRIKE (two heavies within 0.8 s) happens in CPU fights
  {const lead=S.heroes.some(o=>o!==h&&!o.down&&o.act&&o.act.w===2&&(o.act.k==='atk'||o.act.k==='shoot')&&o.act.t<.12);
   if(lead&&A.joinAt==null&&!(A.joinCd>S.t))A.joinAt=S.t+.1+Math.random()*.3;
   if(A.joinAt!=null&&S.t>=A.joinAt){A.joinAt=null;A.joinCd=S.t+1.5;const reach=!r.melee||Math.abs(h.x)<6;if(reach&&!danger&&!mobT&&!guardedFor(S,h)&&!(b.wall>0&&!r.melee))A.pc.hv++}}
  A.t-=dt;if(A.t<0){A.t=.15;if(!danger&&(!r.melee||Math.abs(h.x)<6)&&!(b.wall>0&&!r.melee)){I.a=1;   // lmh-attacks: CPUs mix in medium and heavy, heavy on a staggered or frozen boss
    const open=b.state==='stag'||(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));if(!mobT&&!guardedFor(S,h)&&(open?Math.random()<.5:Math.random()<.12))A.pc.hv++;else if(Math.random()<.2)A.pc.m++}if(G&&(!r.melee||Math.abs(h.x-G.x)<2.4))I.a=1;
-  for(let s=0;s<3;s++)if(h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
+  for(let s=0;s<3;s++)if(!staged&&h.cd[s]<=0&&h.mana>=manaCost(h,s)&&Math.random()<.35)A.pc['s'+s]++;cpuItems(h,A,danger)}
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
