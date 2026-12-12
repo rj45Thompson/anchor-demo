@@ -125,6 +125,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   intro; extend it to the death). Does not touch the finale itself.
 - Size: S. backlog: cpu-super-timing. CHECK FIRST the finale branch does not already gate this.
 - Done when: a sim test (3 seeds x 150 s): 0 CPU super starts in intro or dying; CPU 2-hero win times within the current band.
+- [x] SHIPPED 2026-12-12: no CPU special, super or team surge while boss.state is intro or dying. sim.cpustage.test.mjs (3 seeds x 3 bosses): 191 / 131 starts before, 0 / 0 after; intro_quiet_probe.py 41 casts -> 0; 60 seeded 2-CPU champion fights: wins 60 -> 59, mean 39.9 -> 39.8 s.
 
 **aaa-tutorial-first-fight** - First fight of a new save
 - Wrong: the first-ever boss fight is also the tutorial, with two CPUs already landing supers; the MOVE card waits for A/D and
