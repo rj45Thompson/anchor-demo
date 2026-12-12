@@ -678,7 +678,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull
  b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
  if(b.state==='stag'){b.stagger-=dt;b.lean=-.1+Math.sin(S.t*25)*.03;if(b.stagger<=0){b.state='idle';b.st=0;b.next=.8}return}
- if(b.state==='idle'){b.leanT=0;b.next-=dt;b.supT-=dt;
+ if(b.state==='idle'){b.leanT=0;b.next-=dt;b.supT-=dt;if(S.lesson)b.next=Math.max(b.next,.8);   // aaa-tutorial-first-fight: a new player's MOVE and JUMP steps are not attacked (learn.js sets S.lesson)
   if(b.next<=0&&alive(S).length){let p;
    const D=b.def||BOSSES[5];
    if(b.chain&&D.atk.includes(b.chain)){p=b.chain;b.chain=null}
@@ -891,7 +891,7 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  if(h.ground&&h.y>.05&&((b.state==='lance'&&b.hi)||down||Math.abs(goal-h.x)>3))A.pc.d++;
  if(hasSaw(h)&&!danger&&!G&&Math.abs(h.x)<BOSS_REACH-.5)I.a=1;   // chainsaw upgrade: a CPU with the saw holds the trigger in reach
  // team meter: a CPU spends a full meter once nobody has for 3 s (a player gets the first chance), the first living CPU only
- const staged=b.state==='intro'||b.state==='dying';   // cpu-super-moments: the boss's intro and death are the player's - a CPU starts no special, super or team surge
+ const staged=b.state==='intro'||b.state==='dying'||!!S.lesson;   // cpu-super-moments: the boss's intro and death are the player's - a CPU starts no special, super or team surge
  if(!staged&&S.meter>=TEAM_FULL&&S.fullT>3&&S.heroes.find(o=>o.cpu&&!o.down)===h)A.pc.ts=(A.pc.ts||0)+1;
  // cpu-duo: a teammate (player or CPU) starts a heavy -> this CPU answers with its own heavy within 0.4 s, so DUO STRIKE (two heavies within 0.8 s) happens in CPU fights
  {const lead=S.heroes.some(o=>o!==h&&!o.down&&o.act&&o.act.w===2&&(o.act.k==='atk'||o.act.k==='shoot')&&o.act.t<.12);

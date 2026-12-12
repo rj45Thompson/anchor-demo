@@ -81,6 +81,9 @@ export function createTutorial() {
   };
 }
 export function readLearn(raw) { return raw ? JSON.parse(raw) : {}; }   // a broken value throws: the caller shows it, never resets it silently
+// aaa-tutorial-first-fight: in a local first fight the boss and the CPU specials wait while MOVE and JUMP are learned, LESSON_MAX seconds at most
+export const LESSON_STEPS = 2, LESSON_MAX = 20;
+export const lessonOn = (role, tut, t) => role === 'local' && !!tut && tut.index < LESSON_STEPS && t < LESSON_MAX;
 
 export const MOB_HINT = 'Break the guard with light hits';
 
@@ -108,7 +111,7 @@ export function createLearn({app, slots, view, $, coarse}) {
     const key = app.S || app.link, play = !!snap && snap.ph === 'play' && (app.role === 'local' || app.role === 'guest') && !app.training;
     if (cur && cur.key !== key) endFight();
     if (!play) { if (cur && cur.started) endFight(); tutor.hidden = true; mobEl.hidden = true; return; }
-    if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0};
+    if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0, lessonT: 0};
     for (const h of snap.h) { if (prevDown[h.id] && !h.down) cur.revives++; prevDown[h.id] = !!h.down; }
     // the dark intro film runs first; prompts start once the boss is up
     if (cur.tut && snap.b.state !== 'intro' && !app.menuOpen) {
@@ -123,6 +126,8 @@ export function createLearn({app, slots, view, $, coarse}) {
         $('#tuN').textContent = `TUTORIAL ${r.step + 1}/${TUT_STEPS.length}`; $('#tuH').textContent = (r.ok ? '✓ ' : '') + s.head; $('#tuS').textContent = s.sub(label(0));
       }
     } else tutor.hidden = true;
+    if (snap.b.state !== 'intro' && !app.menuOpen && !app.paused) cur.lessonT += dt;   // the cap counts fight time only
+    if (app.role === 'local' && app.S) app.S.lesson = lessonOn(app.role, cur.tut, cur.lessonT);
     // first shield-bearer of the profile: a one-line hint over it while its guard is up
     if (!store().mob) {
       const m = (snap.mb || []).find((x) => x[1] === 'shield' && x[6] > 0);

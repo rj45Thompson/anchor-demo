@@ -30,7 +30,7 @@ SAMPLE = """()=>{const vis=e=>{if(!e||e.hidden)return null;const cs=getComputedS
 
 
 # tutorial-yields-danger: your hero at 11 % HP hides the card, healing brings the same step back
-SETHP = """f=>{const A=__sbf.app;for(const h of A.S.heroes)if(A.myIds.includes(h.id)){h.hp=h.maxHp*f;h.inv=999}return 1}"""
+SETHP = """f=>{const A=__sbf.app;A.S.boss.hp=A.S.boss.max;for(const h of A.S.heroes)if(A.myIds.includes(h.id)){h.hp=h.maxHp*f;h.inv=999}return 1}"""
 CARD = "()=>{const e=document.getElementById('tutor'),b=e.getBoundingClientRect();return {shown:!e.hidden&&b.width>0&&getComputedStyle(e).display!=='none',step:document.getElementById('tuN').textContent}}"
 
 
@@ -41,6 +41,33 @@ def danger(pg, out, tag):
     healthy = at(1.0); low = at(0.11); pg.screenshot(path=str(out / f"low_{tag}.png")); back = at(1.0)
     return {"healthy": healthy, "low": low, "back": back,
             "ok": healthy["shown"] and not low["shown"] and back["shown"] and back["step"] == healthy["step"]}
+
+
+# aaa-tutorial-first-fight: nothing attacks while MOVE and JUMP are unlearned, and the fight starts once both are done
+FIGHT = """()=>{const S=__sbf.app.S;return {attack:!['intro','idle','stag','dying'].includes(S.boss.state),cd:S.heroes.filter(h=>h.cpu).map(h=>h.cd.slice())}}"""
+
+
+def lesson(pg, out, tag):
+    def watch(secs, shot=None):
+        attacks, casts, last = 0, 0, None
+        for i in range(int(secs * 5)):
+            pg.evaluate(SETHP, 1.0); pg.evaluate("__sbf.app.S.boss.fz={}"); s = pg.evaluate(FIGHT)   # hero and boss stay up and unfrozen: CPU freezes can hold the boss for the whole window
+            attacks += s["attack"]
+            if last: casts += sum(c > d + .5 for a, b in zip(s["cd"], last) for c, d in zip(a, b))
+            last = s["cd"]
+            if shot and i == 20: pg.screenshot(path=str(out / shot))
+            pg.wait_for_timeout(200)
+        return attacks, casts
+    ha, hc = watch(8, f"lesson_{tag}.png")
+    step = pg.evaluate(CARD)["step"]
+    pg.keyboard.down("d"); pg.wait_for_timeout(500); pg.keyboard.up("d"); pg.wait_for_timeout(1200)
+    pg.keyboard.down("Space"); pg.wait_for_timeout(150); pg.keyboard.up("Space"); pg.wait_for_timeout(1200)
+    after = pg.evaluate(CARD)["step"]
+    fa, fc = watch(15)   # CPU freezes can hold the boss for seconds
+    why = pg.evaluate("()=>{const A=__sbf.app,S=A.S;return {phase:S.phase,boss:S.boss.state,next:S.boss.next,fz:S.boss.fz,lesson:S.lesson,menu:!!A.menuOpen,paused:!!A.paused,me:S.heroes.filter(h=>A.myIds.includes(h.id)).map(h=>[!!h.down,h.hp|0,h.maxHp|0])}}")
+    return {"why": why if not fa else None,"held_attack_samples": ha, "held_casts": hc, "card_before": step, "card_after": after,
+            "after_attack_samples": fa, "after_casts": fc,
+            "ok": ha == 0 and hc == 0 and "1/" in step and "3/" in after and fa > 0}
 
 
 def main():
@@ -63,10 +90,13 @@ def main():
                         pg.wait_for_function("(()=>{const e=document.getElementById('tutor');return e&&!e.hidden})()", timeout=20000)
                     except Exception:
                         print(json.dumps({"size": f"{w}x{h}", "boss": boss, "samples": 0})); bad += 1; ctx.close(); continue
+                    les = lesson(pg, out, f"{boss}_{w}x{h}")
+                    if not les["ok"]: bad += 1; print("LESSON FAIL", json.dumps(les))
+                    else: print("lesson", boss, f"{w}x{h}", json.dumps(les))
                     pg.wait_for_timeout(300)
                     n, over, withs, shot, box, under = 0, 0, {}, False, None, 0
                     for i in range(80):
-                        s = pg.evaluate(SAMPLE)
+                        pg.evaluate(SETHP, 1.0); s = pg.evaluate(SAMPLE)
                         if s["on"]:
                             n += 1; box = box or s["box"]; under += s["under"]
                             if s["hits"]:

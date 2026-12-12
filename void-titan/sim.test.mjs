@@ -118,6 +118,7 @@ console.log(res.join('\n'));
 {const m=await import('./sim.lmh.test.mjs');fails+=m.fails}
 {const m=await import('./sim.toofar.test.mjs');fails+=m.fails}
 {const m=await import('./sim.cpustage.test.mjs');fails+=m.fails}
+{const m=await import('./sim.lesson.test.mjs');fails+=m.fails}
 // coins (2026-12-10)
 {const m=await import('./sim.coins.test.mjs');fails+=m.fails}
 // inline-comment-gate (2026-12-10)
