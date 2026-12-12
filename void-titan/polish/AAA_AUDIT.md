@@ -145,6 +145,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: S.
 - Done when: an 11 % frame's 40 px border is measurably redder than a full-health frame of the same moment; the audio graph holds the
   heartbeat node only while under 30 %.
+- [~] PART SHIPPED 2026-12-12 f0605fc (visual half): red edge vignette + pulsing card rim under 30 %; lowhp_probe.py border +56..67 levels at 3 sizes, red on the plant. Still open: heartbeat audio (backlog low-hp-heartbeat), red stages (low-hp-red-stages).
 
 **aaa-leftover-gore** - Every fight after the first
 - Wrong: limbs and floor blood from the last fight lie on the floor of the next one before a single hit: yellow stick limbs and
