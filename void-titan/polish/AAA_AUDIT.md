@@ -115,6 +115,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   (backlog dmg-numbers does the merge).
 - Size: S. backlog: dmg-numbers (merging); this item is the lane and the draw order.
 - Done when: the aaa-center-stack gate also checks .dmg vs HUD and banners (0 intersections); frame.
+- [x] SHIPPED 2026-12-11 ddbf830 (lane and draw order): numbers_probe.py shows 0 HUD overlaps and 0 painted over a banner at 1280x640, 920x1000, 800x400 (before: 116/0/386 and 56/93/361). Merge half (dmg-numbers) still open.
 
 **aaa-cpu-super-moments** - CPU allies
 - Wrong: CPUs fire supers in the boss intro (`desk_047` INFERNO at 0.7 s, `desk_070` HUNDRED PALMS under the name card) and during
