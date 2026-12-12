@@ -102,20 +102,29 @@ export function createProjector(c){
  let run=false,t=0,lastT=0,wasIntro=false,clock=0,glow=0,pw=0,bigK=0,bigX=null,bigZ=null,held=null;
  const pulses=[],spinA={o:0,i:0},stageCol=new THREE.Color();
  const doneLook=()=>{U.uS.value=1e4;U.uFade.value=1;U.uLine.value=0;rig.visible=false;cone.visible=fan.visible=line.visible=false;spot.intensity=0;run=false};
- function start(){run=true;t=0;lastT=0;U.uFade.value=reduce?0:1;U.uS.value=reduce?1e4:-W/2-6;U.uLine.value=0;rig.visible=false}
+ function start(){run=true;size=0;t=0;lastT=0;U.uFade.value=reduce?0:1;U.uS.value=reduce?1e4:-W/2-6;U.uLine.value=0;rig.visible=false}
  function pulse(x,z,amp){if(pulses.length>=4)pulses.shift();pulses.push({x,z,t:0,a:amp})}
  const S0=-W/2-6,S1=W/2+6;
  function sweepPos(u){const e=u*u*(3-2*u);return S0+(S1-S0)*(.55*u+.45*e)}
 
  /* ---- where the disc hangs (intro-disc-vs-hud): placed by SCREEN position, so every aspect works. It sits at the left side, its top edge under
-    the boss bar and the name card (lane(), pixels) and beside the boss, not over it; it flies in and out by the left edge, never through the HUD. ---- */
+    the boss bar and the name card (lane(), pixels) and beside the boss, not over it; it flies in and out by the left edge, never through the HUD.
+     intro-disc-hides-hero: it also never hangs over a hero. It takes the largest size that fits over every head, or else left of the leftmost hero. ---- */
  const vw=new THREE.Vector3(),vc=new THREE.Vector3();
- function hang(inK,outK,drift){
+  let heroes=[],size=0;   // the snapshot's heroes this frame; the disc's size now (0 = not set yet, so the first frame takes it at once)
+ function hang(inK,outK,drift,dt){
   camera.updateMatrixWorld();rig.updateMatrixWorld(true);vc.copy(rig.position).project(camera);let halfW=0,halfH=0;   // the disc's half size on screen, from where it was last frame
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;vw.set(Math.cos(a)*RIM,0,Math.sin(a)*RIM);disc.localToWorld(vw);vw.project(camera);halfW=Math.max(halfW,Math.abs(vw.x-vc.x));halfH=Math.max(halfH,Math.abs(vw.y-vc.y))}
+   halfW/=rig.scale.x;halfH/=rig.scale.x;   // at full size
   const top=1-2*(lane()+30)/innerHeight;   // +30: the name's glyphs overhang its line box, and the disc bobs
-  const cy=Math.max(-.2,top-halfH),parkX=-1+halfW+.05+drift,offX=-1-halfW-.15;
-  const cx=offX+(parkX-offX)*inK*(1-outK);
+  let headTop=-1,left=1;
+   for(const h of heroes){vw.set(h.x,h.y+2.6,0).project(camera);headTop=Math.max(headTop,vw.y);   // 2.6: the head and the name tag over it
+    vw.set(h.x-.8,h.y+1,0).project(camera);left=Math.min(left,vw.x)}
+   const over=(top-headTop-.08)/(2*halfH),beside=(left+1-.1)/(2*halfW),want=clamp(Math.max(over,beside),.4,1);
+   size=size?size+(want-size)*Math.min(1,dt*8):want;rig.scale.setScalar(size);halfW*=size;halfH*=size;
+   const cy=Math.max(-.2,top-halfH),parkX=-1+halfW+.02+drift,offX=-1-halfW-.15;
+  let cx=offX+(parkX-offX)*inK*(1-outK);
+   if(cy-halfH<headTop+.05)cx=Math.min(cx,left-halfW-.03);   // not clear over the heads (flying out, or a hero dashed left): stay left of them
   vw.set(cx,cy,.5).unproject(camera).sub(camera.position);const k=(DISC_Z-camera.position.z)/vw.z;
   rig.position.copy(camera.position).addScaledVector(vw,k);
   return cx>offX+.05}
@@ -125,7 +134,7 @@ export function createProjector(c){
   const desc=sstep(0,T_DESC,tt),rise=sstep(T_RISE0,T_RISE1,tt),u=clamp((tt-T_SW0)/(T_SW1-T_SW0));
   const s=tt<T_SW0?S0:tt>T_SW1?S1:sweepPos(u);U.uS.value=s;
   const power=sstep(.2,1.4,tt)*(1-sstep(T_SW1,T_RISE1,tt)*.7),spin=sstep(0,1.6,tt);
-  const onScreen=hang(1-Math.pow(1-desc,3),rise*rise,.06*u);rig.position.y+=Math.sin(tt*2.1)*.12*(1-rise);
+  const onScreen=hang(1-Math.pow(1-desc,3),rise*rise,.06*u,dt);rig.position.y+=Math.sin(tt*2.1)*.12*(1-rise);
   tilt.rotation.z=-clamp(rig.position.x,-W*.3,W*.3)*.012;
   spinA.o+=dt*(.5+9*spin*(1-rise*.4));spinA.i-=dt*(1.2+16*spin);spinOuter.rotation.y=spinA.o;spinInner.rotation.y=spinA.i;
   rig.visible=onScreen&&!reduce;
@@ -144,7 +153,7 @@ export function createProjector(c){
   if(spot.castShadow&&spot.intensity>1)spot.shadow.needsUpdate=true}
 
  function frame(S,rdt){
-  clock+=rdt;const b=S.b,isIntro=S.ph==='play'&&b&&b.state==='intro';
+  clock+=rdt;heroes=S.h||[];const b=S.b,isIntro=S.ph==='play'&&b&&b.state==='intro';
   if(isIntro&&!wasIntro&&!(S.ph!=='play'))start();wasIntro=isIntro;
   if(S.ph!=='play'&&run){doneLook()}   // back to a menu mid-opening: the deck is simply the finished deck
   if(run){

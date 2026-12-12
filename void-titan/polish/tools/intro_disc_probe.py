@@ -1,4 +1,4 @@
-"""Does the intro's projector disc keep clear of the boss bar, the coin pill and the name card? (intro-disc-vs-hud)
+"""Does the intro's projector disc keep clear of the boss bar, the coin pill, the name card and the heroes? (intro-disc-vs-hud, intro-disc-hides-hero)
 
     py void-titan/polish/tools/intro_disc_probe.py OUT
 
@@ -21,7 +21,7 @@ SHOTS = [1.4, 2.2, 2.8]
 START = """async([boss,hero])=>{const m=await import('./sim.js');const A=__sbf.app;
  const ch=m.ROSTER.findIndex(r=>r.n===hero);await __sbf.view.loadHero(ch);await __sbf.view.loadBoss(boss);
  __sbfProjector.rig.traverse(o=>{if(o.isMesh)o.onBeforeRender=(r,s,cam)=>{if(cam.isPerspectiveCamera)window.__cam=cam}});
- A.role='local';A.mode='solo';__sbf.startLocal([ch],0,boss);return 'ok'}"""
+ A.role='local';A.mode='solo';__sbf.startLocal([ch],3,boss);return 'ok'}"""
 
 SAMPLE = """()=>{const p=__sbfProjector,S=__sbf.app.S,cam=window.__cam;const out={st:S&&S.b&&S.b.state==='intro'?S.b.st:null,t:p.t,disc:null,over:[],card:false};
  const box=e=>{if(!e)return null;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')return null;const r=e.getBoundingClientRect();return r.width&&r.height?[r.left,r.top,r.right,r.bottom]:null};
@@ -32,8 +32,11 @@ SAMPLE = """()=>{const p=__sbfProjector,S=__sbf.app.S,cam=window.__cam;const out
   if(d[3]>0&&d[1]<innerHeight)out.disc=d.map(Math.round)}
  const c=document.getElementById('cinema');out.card=!!c&&c.classList.contains('showName')&&+getComputedStyle(c.querySelector('.cinCard')).opacity>.15;
  const things={bossbar:box(document.getElementById('bossbar')),coins:box(document.getElementById('coinhud'))};
+ // intro-disc-hides-hero: every hero from the feet to just over the head (the tag), as a screen box
+ if(S)Object.values(S.heroes||{}).forEach((h,i)=>{const f=__sbf.view.mobScreen(h.x,h.y),u=__sbf.view.mobScreen(h.x,h.y+2.6),hw=(f[1]-u[1])*.22;if(hw>0)things['hero'+i]=[f[0]-hw,u[1],f[0]+hw,f[1]]});
  if(out.card){things.kick=text(c.querySelector('.cinKick'));things.name=text(c.querySelector('.cinName'))}
  if(out.disc){const d=out.disc;for(const [k,r] of Object.entries(things)){if(!r)continue;const w=Math.min(d[2],r[2])-Math.max(d[0],r[0]),h=Math.min(d[3],r[3])-Math.max(d[1],r[1]);if(w>2&&h>2)out.over.push([k,Math.round(w),Math.round(h)])}}
+ out.heroes=Object.keys(things).filter(k=>k.startsWith('hero')).length;
  return out}"""
 
 
@@ -50,10 +53,10 @@ def main():
                     pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
                     pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view&&window.__sbfCinema&&window.__sbfProjector", timeout=60000)
                     pg.wait_for_timeout(1500)
-                    pg.evaluate(START, [boss, "Zen"])
-                    seen = cards = 0; hits = {}; todo = list(SHOTS)
+                    pg.evaluate(START, [boss, "Storm"])
+                    seen = cards = heroes = 0; hits = {}; todo = list(SHOTS)
                     for _ in range(90):
-                        r = pg.evaluate(SAMPLE)
+                        r = pg.evaluate(SAMPLE); heroes = max(heroes, r["heroes"])
                         seen += 1 if r["disc"] else 0; cards += 1 if r["card"] else 0
                         for k, ow, oh in r["over"]:
                             n, mw, mh = hits.get(k, (0, 0, 0)); hits[k] = (n + 1, max(mw, ow), max(mh, oh))
@@ -61,9 +64,9 @@ def main():
                             f = out / f"{boss}_{w}x{h}_{todo.pop(0)}.png"; f.write_bytes(pg.screenshot()); shots.append(f)
                         if r["t"] > 5: break
                         pg.wait_for_timeout(100)
-                    ok = not hits and seen > 3 and cards > 3
+                    ok = not hits and seen > 3 and cards > 3 and heroes > 0
                     bad += 0 if ok else 1
-                    print(f"{boss} {w}x{h}: disc seen {seen}, card seen {cards}, overlaps {hits or 0}  {'PASS' if ok else 'FAIL'}")
+                    print(f"{boss} {w}x{h}: disc seen {seen}, card seen {cards}, heroes {heroes}, overlaps {hits or 0}  {'PASS' if ok else 'FAIL'}")
                     ctx.close()
         finally:
             br.close(); srv.shutdown()
