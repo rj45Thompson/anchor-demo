@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: intro-orange-arrows (since 2026-12-12 16:35, scratchpad clone)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] intro-orange-arrows - Two flat orange double-headed arrows lie across Vharaxis at hero height for the whole intro (seen this tick, 1.4-2.8 s frames) and read like a debug gizmo - CHECK FIRST what draws them (a telegraph or area marker left on) - nothing marks a danger while the boss cannot attack; a Vharaxis intro frame with no arrows
