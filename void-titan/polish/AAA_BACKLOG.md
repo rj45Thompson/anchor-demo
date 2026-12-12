@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: banner-red-on-red (started 2026-12-12 17:55)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] banner-red-on-red - A big red banner word at the top of the Vharaxis frame is almost invisible against the red sky and the boss (seen this tick: platform frame, above the STAGGERED line height) - CHECK FIRST which word it is and whether it was mid-fade - a callout nobody can read is noise - a dark outline behind banner words; a Vharaxis frame where the word reads
