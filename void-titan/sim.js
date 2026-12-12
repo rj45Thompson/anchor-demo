@@ -757,7 +757,7 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
      hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
-    else fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);
+    else if(!h.cpu)fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);   // too-far-cpu-only: the hint is for a player, a CPU ally's whiff stays silent
     if(r.el==='shock')fx(S,'z',h.x+h.face*.6,h.y+1.6,.35,h.x+h.face*1.8,h.y+1.6,.35,r.col,.05,.4)}
    h.vx=h.face*(a.v===2?5:2.5)*(a.t<a.dur*.5?1:0)}
   if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&Math.abs(h.x)<BOSS_REACH){a.hit=1;hurtBoss(S,h,70,{el:'shock',st:['shock',3],big:1,y:4})}
@@ -975,7 +975,7 @@ export function shopAct(S,id,m){if(!S||!m)return false;
 function useItem(S,h,k){const it=ITEM_BY[h.items[k]];if(!it||!it.act||h.icd[k]>0||h.down||h.sup||S.phase!=='play')return;const a=it.act.k;
  if(a==='blink'){fx(S,'s','blink');fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink');h.x=Math.max(-ARENA,Math.min(ARENA,h.x+h.face*4.5));h.bf.blink=.35;fx(S,'b',h.x,1.2,0,'#22d3ee',14,5,.3,'blink')}
  else if(a==='pop'){fx(S,'s','shield');h.bf.shield=1.8;heal(S,h,h.maxHp*.15);fx(S,'b',h.x,1.3,0,'#ffd23f',30,6,.6,'light.cast')}
- else if(a==='cleave'){if(Math.abs(h.x)>=BOSS_REACH){fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);return}
+ else if(a==='cleave'){if(Math.abs(h.x)>=BOSS_REACH){if(!h.cpu)fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);return}
   hurtBoss(S,h,160,{x:h.x+h.face*.8,big:1,col:'#fdba74'});stag(S,.8);fx(S,'k',.5,.06);fx(S,'s','slam')}
  else if(a==='burp'){h.mana=Math.min(h.mm,h.mana+45);fx(S,'tx','+45 mana',h.x,h.y+3,0,'#60a5fa',16);fx(S,'b',h.x,1.3,0,'#38bdf8',16,5,.4)}
  h.icd[k]=it.act.cd;fx(S,'s','jump')}
