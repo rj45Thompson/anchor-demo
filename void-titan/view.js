@@ -272,13 +272,14 @@ export function createView(canvas){
  /* floating text, warnings, sound */
  const dmgPool=[];let dmgSerial=0;
  function floatText(txt,x,y,z,col='#fff',size=18,cls=''){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
-  e._on=true;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
+  e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
  // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
  // tag-numbers: a number that reaches a hero's name tag is drawn just above it, so the tag stays readable. Both are screen-space and redone every frame.
+ const partyEl=document.getElementById('party'),bossbarEl=document.getElementById('bossbar');   // aaa-numbers-lane
  function updText(dt){const live=[];
   for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);
    if(e._t>.9){e._on=false;e.style.display='none';continue}
-   e._x=(v.x+1)/2*innerWidth;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*1.3;live.push(e)}
+   e._x=(v.x+1)/2*innerWidth;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*(e.classList.contains('crit')?1.9:1.3);if(!e._m){e._m=1;e._w=e.offsetWidth||e._w}live.push(e)}
   live.sort((a,b)=>a._n-b._n);
   const tags=[];for(const h of heroes.values()){const T=h.tag;if(T._sx===undefined)continue;if(!T._w)T._w=T.offsetWidth;tags.push(T)}
   for(let i=0;i<live.length;i++){const e=live[i];
@@ -286,7 +287,10 @@ export function createView(canvas){
     for(const T of tags){const th=T.offsetHeight||15;if(Math.abs(e._x-T._sx)<(T._w+e._w)/2&&Math.abs(e._y-T._sy)<(th+e._h)/2){e._y=T._sy-(th+e._h)/2;moved=true}}
     for(let j=0;j<i;j++){const o=live[j];if(Math.abs(e._x-o._x)<(e._w+o._w)/2&&Math.abs(e._y-o._y)<(e._h+o._h)/2){e._y=o._y-(e._h+o._h)/2;moved=true}}
     if(!moved)break}}
-  for(const e of live){e._y=Math.max(e._h/2+100,e._y);e._x=Math.max(e._w/2+4,Math.min(innerWidth-e._w/2-4,e._x));e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}   // UC-SBF27: the closer dynamic frame lifts hits near the top edge; a number (or a stack of them) stays on screen and below the boss bar (100 px)
+  const pr=partyEl.getBoundingClientRect(),br=bossbarEl.getBoundingClientRect();   // aaa-numbers-lane: the lane is under the boss bar and right of the party cards, measured each frame
+  const laneTop=Math.max(100,br.height?br.bottom+4:0);
+  for(const e of live){e._y=Math.max(e._h/2+laneTop,e._y);e._x=Math.max(e._w/2+4,Math.min(innerWidth-e._w/2-4,e._x));
+   if(pr.width&&e._y-e._h/2<pr.bottom&&e._y+e._h/2>pr.top&&e._x-e._w*(e._cr=e.classList.contains('crit')?.75:.5)<pr.right+4)e._x=Math.min(innerWidth-e._w/2-4,pr.right+4+e._w*e._cr);e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}   // UC-SBF27: the closer dynamic frame lifts hits near the top edge; a number (or a stack of them) stays on screen and below the boss bar (100 px)
  const warnEl=document.getElementById('warn'),warn2El=document.getElementById('warn2');let warnT=0;
  // aaa-banner-lanes: a boss tell (sim tell(), kind 'tell') owns the main lane (#warn) and wins every tie; every other banner (team callouts,
  // hero specials, menu notes) goes to the team lane (#warn2) under it: queued so each shows at least W2MIN s, a repeat merges into xN

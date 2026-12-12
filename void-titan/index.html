@@ -104,7 +104,7 @@ body:not(.desk) .card.lobby kbd{display:none}
 body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) + 54px)}   /* align-sweep-2: the room badge sat at the same corner as MENU and its Invite button was hidden under it */
 .tag{position:fixed;left:0;top:0;font:700 10px var(--disp);letter-spacing:.03em;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;pointer-events:none;white-space:nowrap}
 .tag.me::after{content:" ▼";color:#fff}.tag.me{font-size:12px}.tag.cpu{opacity:.72;font-size:9px}   /* tags-clutter: yours is the biggest, CPU heroes fade */
-.dmg{position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
+.dmg{z-index:1;position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
 .dmg.crit{letter-spacing:.06em;text-shadow:0 0 6px #000,0 0 16px #ff3d6e,0 0 28px #ffb703;animation:critPop .42s cubic-bezier(.2,1.6,.4,1)}   /* UC-SBF28 2: CRITICAL! pops */
 @keyframes critPop{0%{transform:translate(-50%,-50%) scale(.3)}55%{transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1)}}
 @media (prefers-reduced-motion:reduce){.dmg.crit{animation:none}}
@@ -271,7 +271,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 #stTest .stb{display:flex;flex-wrap:wrap;gap:4px}#stTest .stb button{all:unset;display:inline-block;cursor:pointer;font:600 11px var(--body);padding:3px 7px;border:1px solid #4b3a8a;border-radius:6px;background:#1a1033;color:#fff}#stTest .stb button:hover,#stTest .stb button.kf{background:#5b21b6;border-color:#e9d5ff}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
-#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn,body.incard #warn2{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
+#warn,#warn2{z-index:2}#pause{z-index:6}body.incard .tag,body.incard .dmg,body.incard #warn,body.incard #warn2{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#end .mlist:has(#bBoss[hidden]):has(#bChange:not([hidden])) #bLeave{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 #title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
