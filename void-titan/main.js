@@ -1,5 +1,6 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
 import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,buyItem} from './sim.js';
+import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
@@ -88,7 +89,7 @@ function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
 // select-model-pop: the hero the card opens on is rolled ahead of time and its model (and its neighbours) loads while the title or end card is up, so the pedestal is never empty when the card opens
 let heroNext=-1;
-function rollHero(){const open=ROSTER.map((_,i)=>i).filter(usable),last=save.data.picks.hero;return heroNext=last!==null&&usable(last)?last:open[Math.floor(Math.random()*open.length)]}   // the carousel opens on the hero you picked last (save.picks.hero)
+function rollHero(){return heroNext=openingHero(save.data.picks.hero,usable)}   // aaa-default-hero: the carousel opens on the hero you picked last (save.picks.hero), a new save on the flagship
 function warmHero(){view.loaded.then(()=>(globalThis.requestIdleCallback||setTimeout)(()=>s3.heroes.warm(heroNext>=0&&usable(heroNext)?heroNext:rollHero()),{timeout:1500}))}
 function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
 warmHero();   // select-model-pop: the first card of the page too
@@ -134,7 +135,7 @@ function hubHeroSafe(){const p=save.data.picks;for(const c of [p.lobbyHero,p.her
 /* ---------------- local + host fights ---------------- */
 function startLocal(picks,cpus,boss=null){hub.suspend();app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
- const taken=new Set(picks);for(let i=0;i<cpus;i++){let ch;do ch=Math.floor(Math.random()*ROSTER.length);while(taken.has(ch)||!usable(ch));taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
+ const taken=new Set(picks);for(let i=0;i<cpus;i++){const ch=cpuHero(taken,usable);taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
  if(boss&&!pickBoss(app.S,boss))throw new Error('could not start the fight on '+boss);   // a fight that skips boss select picks before the first screen is drawn (the training room flashed boss select for a frame)
  buildControls();landScreen();goFull()}
 /* ---------------- online: the room server runs the fight, this page sends presses and draws ---------------- */
