@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: aaa-leftover-gore (started 2026-12-12 14:05)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] tag-float-high - Name tags float about a hero's head-height above the head they name (seen this tick: Seraph and Colossus frames at 1280x640, 'CPU Lumen' and 'CPU Sketch' about 90-100 px over the heads, at platform height) - you cannot tell which tag belongs to which hero in a crowd, and a tag beside a platform reads as someone standing on it - anchor each tag to the drawn head of that hero's model; a frame where every tag sits within half a head of its hero, all 22 heroes measured
