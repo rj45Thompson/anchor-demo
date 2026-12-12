@@ -665,7 +665,7 @@ export function createGore(ctx) {
     if (getGore() <= 0) { resetAll(); return; }
     const newFight = (Sn.ph === 'play' && prevPh !== 'play') || (Sn.bid !== prevBid && prevBid !== null);
     prevPh = Sn.ph; prevBid = Sn.bid;
-    if (newFight) { bossSplats.clear(); bossWounds.clear(); bossHpSeen = 1; lastBossHit = null; }
+    if (newFight) { bossSplats.clear(); bossWounds.clear(); bossHpSeen = 1; lastBossHit = null; timers.length = 0; }
     const seen = new Set();
     for (const h of Sn.h) {
       seen.add(h.id);
@@ -705,6 +705,7 @@ export function createGore(ctx) {
     }
     for (const id of [...hstate.keys()]) if (!seen.has(id) || !heroes.get(id)) { const st = hstate.get(id); for (const p in st.lost) { const r = st.lost[p]; (r.chunks || []).forEach(popChunk); if (r.chunk) popChunk(r.chunk); } hstate.delete(id); }
     for (const [id, kit] of kits) if (!seen.has(id) || heroes.get(id) !== kit.o) retire(kit);   // UC-SBF25 5: a hero left, its kit goes
+    if (newFight) clearFloor();   // aaa-leftover-gore: after the regrows above, whose own sprays belong to the last fight too
     // stumps
     for (let i = stumps.length - 1; i >= 0; i--) {
       const sm = stumps[i];
@@ -754,6 +755,11 @@ export function createGore(ctx) {
     if (P.weapon && K.wpn) K.wpn.visible = false;
   }
   function showStickAll(o) { const K = o.stick; for (const n in K.seg) K.seg[n].visible = true; K.joints.forEach((j) => { j.visible = true; }); K.head.visible = true; if (K.wpn) K.wpn.visible = true; }
+  // aaa-leftover-gore: everything lying or flying from a fight (cut-off pieces, blood on the deck, drops, the boss's pools)
+  function clearFloor() {
+    bossBlood.clear(); for (const c of chunks) release(c); chunks.length = 0; drops.n = 0; drops.mesh.count = 0;
+    deckSplats.clear(); deckSplats.update(0);
+  }
   // the setting went to Off: everything cosmetic is undone at once
   function resetAll() {
     if (!(stumps.length || chunks.length || drops.n || hstate.size || deckSplats.items.length || bossSplats.items.length || bossWounds.items.length || bossBlood.busy)) return;
