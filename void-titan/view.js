@@ -113,17 +113,20 @@ export function createView(canvas){
  function buildPlats(list){const g=new THREE.Group();g.visible=false;scene.add(g);
   for(const [x0,x1,y] of list){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
-   const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);platSlabs.push({g,x0,x1,y,mats:[side,face,top],a:1});
+   const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
-   const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),platGlow);edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
-   for(const ex of [x0,x1]){const e=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,dz),platGlow);e.position.set(ex,y+.02,0);g.add(e)}
-   const under=new THREE.Mesh(new THREE.BoxGeometry(w*.8,.05,.05),platGlow);under.position.set((x0+x1)/2,y-T-.03,dz/2-.15);g.add(under)}mergeStatic(g,null,'plat');freezeStatic(g);return g}
+   // intro-orange-arrows: each platform owns its trim materials so the trim fades with its slab; solid trim round a see-through slab read as two double-headed arrows
+   const lip=platGlow.clone(),trim=platGlow.clone();for(const q of [lip,trim])q.transparent=true;platSlabs.push({g,x0,x1,y,mats:[side,face,top],lip,trim,a:1});
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),lip);edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
+   // both end lips and the under strip are one mesh (one draw per platform)
+   const parts=[x0,x1].map(ex=>new THREE.BoxGeometry(.1,.1,dz).translate(ex,y+.02,0));parts.push(new THREE.BoxGeometry(w*.8,.05,.05).translate((x0+x1)/2,y-T-.03,dz/2-.15));g.add(new THREE.Mesh(mergeGeometries(parts,false),trim))}freezeStatic(g);return g}
  for(const id in PLATS)platSets[id]=buildPlats(PLATS[id]);
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
  // a slab turns see-through (down to .22) while a hero stands under it, so a hero is never lost behind scenery; it eases back when the hero walks out
  function fadePlats(S,dt){for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
-  p.a+=((under?.22:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}}}
+  p.a+=((under?.22:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
+  const f=Math.max(0,(p.a-.22)/.78);p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.lip.opacity=.5+.5*f;p.trim.opacity=f;p.lip.depthWrite=p.trim.depthWrite=p.a>.95}}
  const arena0=scene.children.length,arenaGlow=glowMat('#38bdf8');   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
