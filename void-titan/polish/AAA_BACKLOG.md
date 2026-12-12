@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: aaa-tutorial-first-fight (started 2026-12-12 12:35)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] numbers-through-plate - Damage numbers (210, 150, 70, 40, 100) and CRITICAL! read straight through the banner plate over its title and counter hint (seen this tick: 800x400 DEVOUR and 920x1000 BROOD frames): they are painted under it, but the plate is see-through - the counter hint is the most useful text in the fight - a near-solid plate behind the tell's text, or numbers fade inside its box; luminance contrast of the hint text measured with numbers behind it
