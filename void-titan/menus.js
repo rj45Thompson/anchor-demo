@@ -112,7 +112,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     const done = (s.done || []).filter((id) => id !== 'colossus');
     $('#endStats').innerHTML = kind === 'complete'
       ? `<div class="stat">${BOSSES.map((d) => `<span class="${d.mega || done.includes(d.id) ? 'ok' : ''}">${d.mega || done.includes(d.id) ? '✓' : '·'} ${d.n}</span>`).join('')}</div>`
-      : `<div class="stat"><span>${boss.n}</span><span>${done.length} of 5 beaten</span></div>`;
+      : '';   // UC-SLIPS: the sentence above already says how many of 5 are beaten
   }
   const retryBoss = () => {
     const id = app.S ? app.S.bossId : app.snap && app.snap.bid;

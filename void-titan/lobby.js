@@ -307,10 +307,17 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
     if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateLbl.set(qq ? ['RIFT GATE', 'Searching... ' + pt[3] + ' s'] : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateLbl.set(['RIFT GATE', 'Searching... ' + pt[3] + ' s']); gateLbl.s = pt && pt[3]; }
     sparT += dt; const alone = avs.size <= 3, A0 = hub ? 2.2 : 2.0, SR = hub ? 5.4 : 9.6;   // hub: out on the open plaza between the Armory (144 deg) and the Training Grounds (108 deg), not on the rim where they stood in the Armory's doorway   // UC-HUB 2: in the hub they spar beside the Training Grounds, clear of its door   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
-    spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const ph = sparT % 6, close = ph < 2.2 ? 1 : 0, gap = close ? 1.5 : 3.2, cx = Math.sin(A0) * SR, cz = Math.cos(A0) * SR;
-      const ox = -Math.cos(A0) * o.side * gap / 2, oz = Math.sin(A0) * o.side * gap / 2; o.holder.position.set(cx + ox, 0, cz + oz); o.hero.group.rotation.y = Math.atan2(-ox, -oz) + P.yawOff;
-      if (close && ph > 1 && !o.hit && o.side === (Math.floor(sparT / 6) % 2 ? 1 : -1)) { o.hit = true; o.hero.emote && o.hero.emote(); } if (ph > 3) o.hit = false;
-      o.hero.update(dt, t, !close && ph > 3 && ph < 5); });
+    // UC-LOBBY2 (RJ 12-11: the bots "just stand there"): a spar of 9 s. They run in, trade swings (each flinches at the other's), clash once,
+    // then back off and circle before going again. `moving` is whether the gap is changing, so they run only while closing or opening.
+    const CY = 9, ph = sparT % CY, cyc = Math.floor(sparT / CY), lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
+    const gap = ph < 2 ? lerp(4.4, 1.6, ph / 2) : ph < 6.2 ? 1.6 : ph < 8.2 ? lerp(1.6, 4.4, (ph - 6.2) / 2) : 4.4, moving = ph < 2 || (ph >= 6.2 && ph < 8.2);
+    const EV = [[2.3, 0, 'strike'], [2.7, 1, 'flinch'], [3.7, 1, 'strike'], [4.1, 0, 'flinch'], [5.2, 0, 'strike'], [5.2, 1, 'strike'], [5.6, 0, 'flinch'], [5.6, 1, 'flinch']];
+    spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const k = o.side < 0 ? 0 : 1, cx = Math.sin(A0) * SR, cz = Math.cos(A0) * SR;
+      const lunge = EV.some(([te, who, what]) => what === 'strike' && who === k && ph > te && ph < te + 0.25) ? 0.25 : 0;   // a step into each swing
+      const ox = -Math.cos(A0) * o.side * (gap / 2 - lunge), oz = Math.sin(A0) * o.side * (gap / 2 - lunge); o.holder.position.set(cx + ox, 0, cz + oz); o.hero.group.rotation.y = Math.atan2(-ox, -oz) + P.yawOff;
+      if (o.cyc !== cyc) { o.cyc = cyc; o.fired = 0; }
+      EV.forEach(([te, who, what], n) => { if (who === k && ph >= te && !(o.fired & (1 << n))) { o.fired |= 1 << n; o.hero[what] && o.hero[what](); } });
+      o.hero.update(dt, t, moving); });
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)

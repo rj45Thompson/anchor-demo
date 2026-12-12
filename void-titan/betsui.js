@@ -91,8 +91,8 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  }
  document.addEventListener('click', e => {
   if (!closeFn) return;
-  const b = e.target.closest('#bets .bpen button, #bpRows button, #bpGo, #bpCancel, #bpBack'); if (!b) return;
-  if (b.id === 'bpBack') { sfx.play('ui_click'); closeSlip(); return; }
+  const b = e.target.closest('#bets .bpen button, #bpRows button, #bpGo, #bpCancel, #bpBack, #bpX'); if (!b) return;
+  if (b.id === 'bpBack' || b.id === 'bpX') { sfx.play('ui_click'); closeSlip(); return; }
   if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('drop'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' coins back in your purse.'); return; }
   if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; placeNext(next(), wallet, {rows, boss, stars, level}); onSaved('slip placed'); sfx.play('levelup'); roar(0.7, 1.4);
    const txt = slipChip(next(), id => (BOSSES.find(x => x.id === id) || {n: id}).n); closeSlip(); app.note && app.note('Slip placed: ' + txt + '. It rides your next fight against that boss.'); return; }

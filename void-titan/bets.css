@@ -54,7 +54,7 @@ body .card .bprow button.kf,body .card .bprow button:focus-visible{outline:2px s
 #endBets .br.won .bres{color:#86efac}#endBets .br.lost .bres{color:#fca5a5}#endBets .br.lost .bl{text-decoration:line-through;color:#8b7ab8}
 #endBets .tot{border-top:1px solid #3b2a66;margin-top:3px;color:#fde68a;font-size:clamp(12px,2vh,16px)}#endBets .tot b{color:#fff}
 /* pit-hall: the panel in the lobby hub (coin flip, hi-lo, slots, trainer). Own block. */
-#hall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);pointer-events:auto;z-index:6;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#140c2cf5,#080414f5);border:2px solid #f59e0b;box-shadow:0 0 30px #f59e0b55,0 0 0 4000px #0006}#hall[hidden]{display:none}
+#hall{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,470px);max-height:calc(100dvh - 20px);overflow-y:auto;box-sizing:border-box;pointer-events:auto;z-index:6;padding:calc(var(--pf)*.55) calc(var(--pf)*.6);--c:#f59e0b;box-shadow:0 0 0 4000px #0006}#hall[hidden]{display:none}
 .hlh{display:flex;align-items:center;gap:10px;font:800 14px var(--disp,sans-serif);color:#fde68a;letter-spacing:.1em}.hlh #hlPurse{margin-left:auto;font:700 12px var(--body,sans-serif);color:#c4b5fd}.hlh #hlPurse b{color:#fff;font-size:15px}
 body .card #hall button{min-height:32px;height:32px;padding:0 10px;border-radius:8px;border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5ccc;color:#fff;font:800 12px var(--disp,sans-serif);letter-spacing:.04em;cursor:pointer;box-shadow:none;transform:none}
 body .card #hall button:hover:not(:disabled){background:#3d2a85}body .card #hall button:disabled{opacity:.4}body .card #hall button.go{border-color:#f59e0b;background:#4a3514;color:#fff3d0}
@@ -93,3 +93,14 @@ body .card .bppick button{min-width:30px;min-height:30px;height:30px;padding:0 8
 @media (max-aspect-ratio:5/4){#hall{top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%)}}
 #bets{background:linear-gradient(90deg,#05030f00 0,#05030f22 35%,#05030faa 100%)}
 @media (max-aspect-ratio:5/4){#bets{background:linear-gradient(180deg,#05030f00 0,#05030f00 35%,#05030f99 100%)}}
+
+/* UC-LOBBY2 (RJ 12-11): the bookie's panels use the game's own ornate border (theme.css lists #hall with .mpanel) and always show their way out */
+.bpx{position:sticky;float:right;top:0;margin:-6px -4px 0 0;width:34px;height:34px;min-height:0;padding:0;border-radius:9px;font:800 20px/1 var(--disp,sans-serif);z-index:2}
+.hlback{display:flex;justify-content:center;margin-top:8px}.hlback button{min-width:200px}
+.betspanel{position:relative}
+@media (max-aspect-ratio:5/4){#bets .betspanel{max-height:64dvh}}
+body .card .betspanel .bpx{border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5c;color:#fff;box-shadow:none;transform:none;min-width:34px;width:34px;height:34px;min-height:34px;padding:0;border-radius:9px;font-size:20px}
+.betspanel h2{padding:0 34px}
+/* the rows scroll, the action row never does: nothing can slide under BACK or PLACE BETS */
+@media (max-aspect-ratio:5/4){#bets .betspanel{display:flex;flex-direction:column;overflow:hidden}#bets .betspanel .bpgrid{flex:1 1 auto;min-height:0;overflow-y:auto}#bets .betspanel .bpact{flex:0 0 auto;border-top:1px solid #3b2a66;padding-top:8px}}
+@media (max-aspect-ratio:5/4) and (max-width:560px){#bets .betspanel{max-height:94dvh}#bets .betspanel .kick,#bets .betspanel .bpside .bpt,#bets .betspanel #bpYour{display:none}#bets .betspanel #bpCall{margin:0 0 4px;font-size:13px}#bets .betspanel .bprow{padding:3px 6px;margin-bottom:3px}}

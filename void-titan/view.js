@@ -1026,12 +1026,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     setHook(f) hands the frame to f(dt,clock); setHook(null) gives it back to the fight. */
  function showcaseHero(ch){const r=ROSTER[ch];
   // lobby.js walks these too: update(dt,t,run) blends idle and run, emote() plays the hero's cast once (a stick figure floats up for it)
-  if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};let emT=0;return Promise.resolve({group:k.g,emote(){emT=1.4},update(dt,t,run){h.vx=run?7:0;emT=Math.max(0,emT-(dt||0));h.sup=emT>0?{st:'emote',t}:null;const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
+  if(r.stick){const k=makeStick(r),h={ch,ground:true,vx:0,face:1,hurtT:0};let emT=0;return Promise.resolve({group:k.g,emote(){emT=1.4},strike(){emT=.5},flinch(){emT=.4},update(dt,t,run){h.vx=run?7:0;emT=Math.max(0,emT-(dt||0));h.sup=emT>0?{st:'emote',t}:null;const P=stickPose(h,{t,ph:0});drawStick(k,stickPoints(P,0,0,0,1,0),1,P.wp)}})}
   return loadHero(ch).then(src=>{const o={g:new THREE.Group(),ch},C=artOf(ch).clips;dressHero(o,src,r);const idle=o.acts[C.idle];if(!idle)throw new Error('no Idle clip in '+heroFile(ch));idle.play();
-   const runA=o.acts[C.run],emA=o.acts[C.cast]||o.acts[C.super];if(!runA)throw new Error('no run clip in '+heroFile(ch));let cur=idle,emT=0;
+   const runA=o.acts[C.run],emA=o.acts[C.cast]||o.acts[C.super],atkA=o.acts[ARMED.has(r.w)?C.slash:C.punch]||emA,hitA=o.acts[C.hit]||emA;if(!runA)throw new Error('no run clip in '+heroFile(ch));let cur=idle,emT=0;
    const to=a=>{if(a===cur)return;a.reset().setEffectiveWeight(1).fadeIn(.15).play();cur.fadeOut(.15);cur=a};
+   const once=a=>{if(!a)return;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;if(a===cur)a.stop();to(a);a.reset().play();emT=Math.min(1.1,a.getClip().duration)};
    return {group:o.g,update(dt,t,run){if(emT>0)emT-=dt;else to(run?runA:idle);o.mixer.update(dt)},
-    emote(){if(!emA)return;emA.setLoop(THREE.LoopOnce,1);emA.clampWhenFinished=true;to(emA);emA.reset().play();emT=Math.min(2.5,emA.getClip().duration)},dispose(){o.mixer.stopAllAction()}}})}
+    emote(){if(!emA)return;emA.setLoop(THREE.LoopOnce,1);emA.clampWhenFinished=true;to(emA);emA.reset().play();emT=Math.min(2.5,emA.getClip().duration)},
+    strike(){once(atkA)},flinch(){once(hitA)},dispose(){o.mixer.stopAllAction()}}})}
  const showcase={THREE,scene,camera,composer,tree:{mergeStatic:(p,o)=>mergeStatic(p,o,null,true),freezeStatic},   // tree: polish/tools/tree_look.py applies the merges to a ?nomerge scene mid-page, to compare the same frame before and after
   draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,

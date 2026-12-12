@@ -27,7 +27,7 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
   const m = keepMsg ? $('#hlMsg') && $('#hlMsg').textContent : '', c = keepMsg ? $('#hlMsg') && $('#hlMsg').className : '';
   const tabs = mode === 'trainer' ? '' : `<div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>`;
   inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'COIN GAMES'}</b><span id="hlPurse">PURSE <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
-   ${tabs}<div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div>`;
+   ${tabs}<div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div><div class="hlback"><button data-a="close">BACK TO THE HUB</button></div>`;
  }
  function open(m = 'games') {
   if (m !== 'games' && m !== 'trainer') throw new Error('hall: open games or trainer, got ' + m);

@@ -32,7 +32,7 @@ body{font-family:var(--body);font-weight:500}
 .card:not(.s3){background:radial-gradient(ellipse at 50% 40%,#0a08108c,#05040aee 78%),linear-gradient(180deg,#59e6ff08,transparent 30%)}
 
 /* ---- panels ---- */
-body .panel,body .mpanel,body .s3 .side,body #title .in,body #credits .in,body #shop .pan{
+body .panel,body .mpanel,body #hall,body .s3 .side,body #title .in,body #credits .in,body #shop .pan{
  border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;
  background:linear-gradient(180deg,#201b27f0,#0d0a13f2);box-shadow:0 10px 40px #000a,0 0 30px color-mix(in srgb,var(--c,#59e6ff) 22%,transparent)}
 body .mpanel{padding:calc(var(--pf)*.55) calc(var(--pf)*.6)!important}

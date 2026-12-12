@@ -66,8 +66,8 @@ function buildControls(){const box=$('#controls');box.innerHTML='';const two=app
   // round joystick: left/right walks, pushing up jumps (push up again in the air for the double jump)
   const mv=el.querySelector('.stick');if(!mv)return;const knob=mv.querySelector('i');let id=null;
   const set=e=>{const r=mv.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const L=Math.hypot(dx,dy);if(L>1){dx/=L;dy/=L}
-   knob.style.transform=`translate(${dx*R*.55}px,${dy*R*.55}px)`;press(s,'l',dx<-.3);press(s,'r',dx>.3);press(s,'u',dy<-.55);press(s,'d',dy>.6);mv.classList.toggle('up',dy<-.55)};   // pulling down drops through a platform
-  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);press(s,'u',false);press(s,'d',false);knob.style.transform='';mv.classList.remove('up')};
+   knob.style.transform=`translate(${dx*R*.55}px,${dy*R*.55}px)`;press(s,'l',dx<-.2);press(s,'r',dx>.2);press(s,'u',dy<-.45);press(s,'d',dy>.6);mv.classList.add('held');mv.classList.toggle('up',dy<-.45)};   // UC-LOBBY2: a smaller dead zone (.3 -> .2) and an easier push-up for the jump (.55 -> .45)   // pulling down drops through a platform
+  const off=()=>{id=null;press(s,'l',false);press(s,'r',false);press(s,'u',false);press(s,'d',false);knob.style.transform='';mv.classList.remove('up','held')};
   mv.addEventListener('pointerdown',e=>{e.preventDefault();view.AC();id=e.pointerId;try{mv.setPointerCapture(id)}catch(_){}set(e)});mv.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
   mv.addEventListener('pointerup',off);mv.addEventListener('pointercancel',off);mv.addEventListener('lostpointercapture',off)});
  view.setSidePad(coarse?(two?6.6:6):5.2)}
@@ -350,6 +350,16 @@ function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{co
    A background tab gets no animation frames, so a host who switches apps would freeze the fight for everyone.
    Worker timers keep running in a background tab, so the fight and the network keep going. */
 const DT=1/60;let lastSim=performance.now(),last=performance.now();app.fxLocal=[];
+// UC-LAG (RJ 12-11: "a little bit laggy"): the sim runs at a fixed 60 Hz off a timer while frames come at the display's rate, so on a 60 or 144 Hz screen a frame
+// often showed the same state twice and then jumped two steps. stashPrev keeps where things stood one step ago; tweenSnap shows each one that far
+// between then and now (app.acc / DT of the way), at the price of one step (16 ms) of latency, so motion is even at any refresh rate.
+const prevPos={h:new Map(),m:new Map(),p:new Map()};
+function stashPrev(S){prevPos.h.clear();prevPos.m.clear();prevPos.p.clear();for(const h of S.heroes)prevPos.h.set(h.id,[h.x,h.y]);for(const m of S.mobs||[])prevPos.m.set(m.id,[m.x,m.y]);for(const p of S.projs)if(p.id)prevPos.p.set(p.id,[p.x,p.y,p.z])}
+function tweenSnap(snap,a){if(!(a>0))return snap;if(a>1)a=1;
+ for(const h of snap.h){const q=prevPos.h.get(h.id);if(q&&Math.abs(h.x-q[0])<3&&Math.abs(h.y-q[1])<3){h.x=q[0]+(h.x-q[0])*a;h.y=q[1]+(h.y-q[1])*a}}
+ for(const m of snap.mb){const q=prevPos.m.get(m[0]);if(q&&Math.abs(m[2]-q[0])<3&&Math.abs(m[3]-q[1])<3){m[2]=q[0]+(m[2]-q[0])*a;m[3]=q[1]+(m[3]-q[1])*a}}
+ for(const p of snap.p){const q=prevPos.p.get(p[12]);if(q&&Math.abs(p[1]-q[0])<4&&Math.abs(p[2]-q[1])<4){p[1]=q[0]+(p[1]-q[0])*a;p[2]=q[1]+(p[2]-q[1])*a;p[3]=q[2]+(p[3]-q[2])*a}}
+ return snap}
 function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/1000);lastSim=now;pollPads();
  if(app.role==='guest'){const me=slots[0];app.sendT-=dt;const msg={t:'in',s:{l:!!me.held.l,r:!!me.held.r,a:!!me.held.a},c:{...me.pc}};const key=JSON.stringify(msg);
   if(key!==app.lastSent||app.sendT<=0){app.link.input(msg);app.lastSent=key;app.sendT=.1}return}
@@ -358,7 +368,7 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
   const inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});
   for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];
   for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);
-  step(S,DT,inputs);if(app.training)learn.trainStep(S)}
+  stashPrev(S);step(S,DT,inputs);if(app.training)learn.trainStep(S)}
   if(app.acc>DT*15)app.acc=0}
  if(S.fx.length){app.fxLocal.push(...S.fx);if(app.fxLocal.length>300)app.fxLocal.splice(0,app.fxLocal.length-300);S.fx.length=0}
  }
@@ -366,7 +376,7 @@ const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessa
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
- const snap=snapshot(app.S);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
+ const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)

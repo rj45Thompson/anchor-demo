@@ -13,7 +13,7 @@ export function createTrainer3d({ view }) {
   const api = createDiorama3d({
     view, name: 'trainer3d', org: [900, 0, 240], P: TRAINER_P,
     files: { scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb' },
-    clips: { idle: 'idle', greet: 'sword_shout-v6', win: 'cheer_with_one_hand_up-v6', lose: 'agree_gesture-v6' },
+    clips: { idle: 'combat_stance-v6', greet: 'sword_shout-v6', win: 'cheer_with_one_hand_up-v6', lose: 'agree_gesture-v6' },
     lights: [{ color: 0xffc27a, i: 70, d: 22, p: [0, 9, 1], f: 2.1 }, { color: 0xff9a4a, i: 10, d: 12, p: [-1, 5, 7], f: 1.9 }],
   });
   window.__sbfTrainer3d = api; return api;

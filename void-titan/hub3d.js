@@ -12,9 +12,10 @@ import {loadGlbOnce} from './diorama3d.js';
 // are the training yard (shop/trainer.glb) with its coach (shop/trainer_coach.glb). The same files the bets, hall and trainer screens show behind
 // them (bets3d.js, hall3d.js, trainer3d.js), loaded once (diorama3d.js loadGlbOnce) and cloned here.
 //   w: the model's width in the hub; k: the character {x, z, h (height), yaw} in the station's own frame (+z faces the plaza)
+// UC-LOBBY2: the coach stands in a real fighting stance (combat_stance), not the arms-out idle
 export const DIO = {
   pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
-  training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'idle'], ['greet', 'sword_shout-v6']]},
+  training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'combat_stance-v6'], ['greet', 'sword_shout-v6']]},
 };
 
 // the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11

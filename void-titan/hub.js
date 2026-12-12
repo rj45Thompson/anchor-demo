@@ -191,7 +191,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
     chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'Solo hub: ' + (reason || 'the lobby server is not reached from here.');
     for (const b of document.querySelectorAll('#hubsheet [data-online]')) b.disabled = !on;
-    $('#hsWhy').textContent = on ? '' : state === 'connecting' ? 'Online play wakes up as soon as the lobby server answers.' : 'Offline: the game server cannot be reached, so the online buttons are greyed. Everything else works.';
+    $('#hsWhy').textContent = on ? '' : state === 'connecting' ? 'Online play wakes up as soon as the lobby server answers.' : 'Online play is unavailable right now. Everything else works.';
   }
   function dial() {
     if (mode === 'off') { setNet('off', 'offline mode'); return; }
