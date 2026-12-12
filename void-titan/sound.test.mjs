@@ -4,6 +4,7 @@ import {STAGES,createMusic} from './music.js';
 import {createRumble,strength,duration} from './rumble.js';
 import {createSoundtrack,intensityFor} from './soundtrack.js';
 import {VOICE,voiceKey} from './voices.js';
+import {createHeartbeat,lowHpLevel,beatPeriod} from './heartbeat.js';
 import {ROSTER,BOSSES} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL sound:',m)}};
 
@@ -38,7 +39,7 @@ ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globa
  const red=createRumble({pads:()=>[pad],reduce:()=>true,now:()=>1000});red.play(0,.12,'x');ok(calls[calls.length-1][1].strongMagnitude<strength(.12),'reduced motion halves it')}
 
 // soundtrack: jump / land efforts from the hero's state, own-hero hurt rumble, music from the boss
-{const played=[],sfx={play:(k,o)=>played.push(k)},musicLog=[],mus={held:null,active:false,stage:null,start(s,i){this.active=true;this.stage=s;musicLog.push(['start',s,i])},setIntensity(i){musicLog.push(['i',i])},stop(){this.active=false;musicLog.push(['stop'])}};
+{const played=[],sfx={play:(k,o)=>played.push(k)},musicLog=[],mus={held:null,active:false,stage:null,under(){},start(s,i){this.active=true;this.stage=s;musicLog.push(['start',s,i])},setIntensity(i){musicLog.push(['i',i])},stop(){this.active=false;musicLog.push(['stop'])}};
  const pulses=[],rum={play:(i,h,w)=>pulses.push([i,w]),all:()=>0};
  const ch=ROSTER.findIndex(r=>VOICE[r.n].g==='f'),chm=ROSTER.findIndex(r=>VOICE[r.n].g==='m');
  const st=createSoundtrack({sfx,music:mus,rumble:rum,VOICE,ROSTER,voiceKey,BANK});
@@ -54,4 +55,29 @@ ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globa
  Math.random=seed;
  st.frame(S(hero({}),{phase:3}),[1]);ok(musicLog.some(m=>m[0]==='i'&&m[1]===1),'the last phase did not set full intensity');
  st.frame({ph:'select',h:[],b:null},[1]);ok(!mus.active,'the bed keeps playing outside a fight')}
+// low-hp-heartbeat: the level, the node that exists only while a hero of yours is low, and when the soundtrack asks for it
+{const S=(hp,o={})=>({ph:'play',h:[{id:1,ch:0,hp,maxHp:100,ground:true,jumps:0,down:false,...o}],b:{id:'champion',state:'fight',phase:1}});
+ ok(lowHpLevel(S(100),[1])===0&&lowHpLevel(S(30),[1])===0&&Math.abs(lowHpLevel(S(15),[1])-.5)<1e-9,'level: 0 down to 30 %, .5 at 15 %');
+ ok(lowHpLevel(S(5,{down:true}),[1])===0&&lowHpLevel(S(5),[2])===0,'a downed hero and another player\'s hero are silent');
+ ok(beatPeriod(1)<beatPeriod(.1),'the heart must beat faster near death');
+ let started=0,muted=false;const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
+ const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){started++},stop(){},type:''});
+ const ctx={currentTime:0,createGain:node,createOscillator:node};let asked=0;
+ const hb=createHeartbeat(()=>{asked++;return {ctx,dest:{},muted:()=>muted}});
+ const run=(k,secs)=>{const a=started;for(let t=0;t<secs;t+=1/60){ctx.currentTime+=1/60;hb.frame(k)}return (started-a)/4};   // 2 thumps x 2 oscillators a beat
+ hb.frame(0);ok(!hb.graph()&&!asked,'at full health there is no node and no audio is asked for');
+ const slow=run(.1,10),fast=run(1,10);ok(hb.graph()&&hb.graph().node==='heartbeat','under 30 % the node is in the graph');
+ ok(slow>=11&&slow<=13&&fast>=20&&fast<=22,'beats in 10 s: '+slow+' just under 30 %, '+fast+' near 0');
+ hb.frame(0);ok(!hb.graph(),'healed: the node is gone');
+ hb.frame(1);muted=true;const m=run(1,3);ok(!hb.graph()&&m===0,'muted: nothing plays');
+ const got=[],under=[],mus={held:null,active:false,stage:null,start(){},setIntensity(){},stop(){},under:v=>under.push(v)};
+ let paused=false,sideways=false;
+ const st=createSoundtrack({sfx:{play(){}},music:mus,rumble:{play(){},all(){}},VOICE,ROSTER,voiceKey,BANK,pausedEl:()=>paused,turned:()=>sideways,beat:{frame:k=>got.push(k)}});
+ const last=(s)=>{st.frame(s,[1]);return [got.at(-1),under.at(-1)]};
+ let r=last(S(15));ok(r[0]===.5&&r[1]<1,'low: beat and a quieter bed, got '+r);
+ r=last(S(80));ok(r[0]===0&&r[1]===1,'healed: silent and the bed back, got '+r);
+ paused=true;ok(last(S(15))[0]===0,'the pause menu must silence it');paused=false;
+ sideways=true;ok(last(S(15))[0]===0,'the TURN SIDEWAYS card must silence it');sideways=false;
+ ok(last({...S(15),b:{id:'champion',state:'dying',phase:3}})[0]===0,'no heartbeat over the kill');
+ ok(last({ph:'select',h:[],b:null})[0]===0,'no heartbeat outside a fight')}
 if(!fails)console.log('PASS sound: classes, music layers and stages, rumble rules, jump/land efforts');

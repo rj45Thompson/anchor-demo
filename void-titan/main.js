@@ -334,8 +334,7 @@ if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.t
 const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
 let bossLag=1,hudT=0;
 // aaa-low-hp-feedback: danger at the edge of vision. Your lowest living hero under 30 % -> a red edge that grows toward 0 % and beats faster
-const LOW_HP=.3;
-function lowHpLevel(s,mine){let f=1;for(const h of s.h){if(!mine.includes(h.id)||h.down)continue;f=Math.min(f,h.hp/h.maxHp)}return Math.max(0,Math.min(1,(LOW_HP-f)/LOW_HP))}
+import {LOW_HP,lowHpLevel} from './heartbeat.js';   // low-hp-heartbeat: one threshold for the edge and the sound
 function lowHp(s){const k=lowHpLevel(s,app.myIds),e=$('#lowEdge');if(!e)return;const p=.5+.5*Math.sin(performance.now()/1000*(5+5*k)*Math.PI);e.style.opacity=k>0?(Math.min(1,k*1.4)*(.55+.45*p)).toFixed(3):'0';e.dataset.k=k.toFixed(2)}
 function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctlSync(s);return}document.body.classList.remove('vs');shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  lowHp(s);   // aaa-low-hp-feedback: every frame, so the edge pulse is smooth

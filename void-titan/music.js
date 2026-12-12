@@ -26,7 +26,7 @@ function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math
 
 // out: {ctx, dest, muted()} or a function that returns it (called at the first start, so the AudioContext exists by then); manual: no timer, the caller runs schedule()
 export function createMusic(out,{manual=false}={}){
- let o=null,ac=null,sess=null,timer=null,wasMuted=false,stage=null,inten=0,ti=0;
+ let o=null,ac=null,bed=null,bedLv=1,sess=null,timer=null,wasMuted=false,stage=null,inten=0,ti=0;
  const get=()=>{if(!o){o=typeof out==='function'?out():out;if(!o)return false;ac=o.ctx}return true};
  function noise(){const b=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=b.getChannelData(0),r=rng(7);for(let i=0;i<d.length;i++)d[i]=r()*2-1;return b}
  function tone(t,f,dur,type,gain,dest,{att=.01,rel=.12,lp=0}={}){
@@ -60,14 +60,16 @@ export function createMusic(out,{manual=false}={}){
   if(sess&&stage===name){setIntensity(i);return}
   if(sess)stop(.8);
   if(!get())return;stage=name;inten=ti=i;
-  const out=ac.createGain();out.gain.value=0;out.connect(o.dest);out.gain.setTargetAtTime(o.muted()?0:1,at??ac.currentTime,.4);
+  const out=ac.createGain();out.gain.value=0;if(!bed){bed=ac.createGain();bed.gain.value=bedLv;bed.connect(o.dest)}out.connect(bed);out.gain.setTargetAtTime(o.muted()?0:1,at??ac.currentTime,.4);
   const lay={};for(const k in LAYERS){lay[k]=ac.createGain();lay[k].gain.value=0;lay[k].connect(out)}
   sess={def:STAGES[name],out,lay,n:0,next:(at??ac.currentTime)+.05,r:rng(name.split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)),noise:noise()};
   wasMuted=o.muted();setLayers(i,at??ac.currentTime);
   if(!manual){tick();timer=setInterval(tick,60)}}
  function setIntensity(i){inten=Math.min(1,Math.max(0,i));if(sess)setLayers(inten,ac.currentTime)}
  function stop(fade=1){if(!sess)return;const s=sess;sess=null;stage=null;clearInterval(timer);timer=null;s.out.gain.setTargetAtTime(0,ac.currentTime,fade/3);setTimeout(()=>{try{s.out.disconnect()}catch(e){}},fade*1000+400)}
- return {held:null,start,setIntensity,stop,schedule,get active(){return !!sess},get stage(){return stage},get intensity(){return inten},
+ // under(v): the whole bed at v of its level (the low-HP heartbeat plays over it)
+ function under(v){if(v===bedLv)return;bedLv=v;if(bed)bed.gain.setTargetAtTime(v,ac.currentTime,.25)}
+ return {held:null,start,setIntensity,under,stop,schedule,get active(){return !!sess},get stage(){return stage},get intensity(){return inten},
   graph(){return sess?{node:'music',stage,layers:Object.keys(sess.lay),playing:!wasMuted}:null}}}
 
 export const music=createMusic(()=>sfx.musicOut());

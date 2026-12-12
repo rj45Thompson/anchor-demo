@@ -254,7 +254,7 @@ def browser():
     url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"
     faults = []
     with sync_playwright() as p:
-        br = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        br = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         try:
             pg = br.new_page(viewport={"width": 1280, "height": 640})
             errors = []
@@ -273,12 +273,21 @@ def browser():
             heard = pg.evaluate("""async()=>{const m=await import('./sim.js');const A=__sbf.app;const seen={};
                 const orig=__sbf.view.play;__sbf.view.play=ev=>{if(ev[0]==='s')seen[ev[1]]=(seen[ev[1]]||0)+1;return orig(ev)};
                 A.role='local';A.mode='solo';__sbf.startLocal([0],2);await new Promise(r=>setTimeout(r,300));
-                for(const id of m.BOSSES.map(b=>b.id)){A.S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);m.pickBoss(A.S,id);await new Promise(r=>setTimeout(r,9000))}
+                for(const id of m.BOSSES.map(b=>b.id)){A.S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);m.pickBoss(A.S,id);for(let k=0;k<100&&A.S.boss.state==='intro';k++)await new Promise(r=>setTimeout(r,200));await new Promise(r=>setTimeout(r,9000))}
                 __sbf.view.play=orig;return seen}""")
             print("heard in 6 fights:", heard)
             if len(heard) < 10: faults.append(f"only {len(heard)} distinct sounds in 6 fights")
             if not any(k.startswith("ab_") for k in heard): faults.append("no hero special was heard in 6 fights")
             if not any(k.startswith("hit_") for k in heard): faults.append("no element hit was heard in 6 fights")
+            # low-hp-heartbeat: the node is wired only while your own hero is under 30 %
+            beat = pg.evaluate("""async()=>{const m=await import('./sim.js'),{heart}=await import('./heartbeat.js');const A=__sbf.app;
+                __sbf.startLocal([0],2);await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss('knight');m.pickBoss(A.S,'knight');
+                const at=async f=>{let n=0,w=0;const end=performance.now()+1500;while(performance.now()<end){
+                  for(const h of A.S.heroes)if(A.myIds.includes(h.id)){h.hp=h.maxHp*f;h.inv=999}
+                  await new Promise(r=>requestAnimationFrame(r));n++;if(heart.graph())w++}return w/n};
+                return [await at(1),await at(.1),await at(1)]}""")
+            print("heartbeat node in the graph (full, 10 %, healed):", [round(x, 2) for x in beat])
+            if not (beat[0] == 0 and beat[1] > .9 and beat[2] < .1): faults.append(f"heartbeat node not tied to low health: {beat}")
             faults += [f"console during the fights: {e}" for e in errors]
             # a missing file must be loud: block one file and expect the console error that names it
             pg2 = br.new_page()
