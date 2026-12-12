@@ -100,7 +100,34 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
   $('#vsBack').onclick = () => onBack(st.online);
 
   // ---- the match HUD: per hero a portrait disc in its team colour, the percent (heats with damage), the stocks; team stock totals on top ----
+  // aaa-ringout-moment: a fighter's falls count going up = a ring-out. A blast bursts in from the screen edge they left by, and their lost stock
+  // pip pops on their card. View only (the sim's own K.O. shake already holds the view for a moment), so online play is untouched.
+  const popAt = new Map(); let falls = null, lastT = 0;
+  function ringouts(s) {
+    const V = s.vs, now = performance.now();
+    if (V.t < lastT) {falls = null; popAt.clear()}   // a new match
+    lastT = V.t;
+    for (const v of V.h) if (falls && v[5] > falls.get(v[0])) {popAt.set(v[0], now); hudT = 0; const h = s.h.find(o => o.id === v[0]); blast(V, h, v[1], (h.cpu ? 'CPU ' : '') + (h.dn || ROSTER[h.ch].n))}
+    falls = new Map(V.h.map(v => [v[0], v[5]]));
+  }
+  function blast(V, h, team, name) {
+    const side = h.y > V.bt - 2 ? 'top' : h.y < V.bb + 2 ? 'bottom' : h.x < 0 ? 'left' : 'right';
+    const [sx, sy] = window.__sbf.view.mobScreen(h.x, h.y), W = innerWidth, H = innerHeight, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const x = side === 'left' ? 0 : side === 'right' ? W : clamp(sx, 60, W - 60);
+    const y = side === 'top' ? 0 : side === 'bottom' ? H : clamp(sy, 70, H - 70);
+    const turn = {left: 0, top: 90, right: 180, bottom: 270}[side], R = Math.round(Math.min(W, H) * .55);
+    // solid spikes fanning inward from the edge (no glow): team colour long, white short on top
+    const spikes = (n, len, wide, fill) => Array.from({length: n}, (_, i) => {
+      const a = (-72 + 144 * i / (n - 1)) * Math.PI / 180, l = len * (i % 2 ? .62 : 1), p = (r, d) => `${(Math.cos(a + d) * r).toFixed(1)},${(Math.sin(a + d) * r).toFixed(1)}`;
+      return `<polygon fill="${fill}" points="0,0 ${p(l * .3, -wide)} ${p(l, 0)} ${p(l * .3, wide)}"/>`;
+    }).join('');
+    const el = document.createElement('div'); el.className = 'ringout ' + side; el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.innerHTML = `<svg width="1" height="1" style="overflow:visible"><g transform="rotate(${turn})"><g class="ro-burst">${spikes(11, R, .16, TEAMS[team].col)}${spikes(7, R * .55, .14, '#ffffff')}</g></g></svg>`
+      + `<b style="border-color:${TEAMS[team].col}">RING OUT<small>${esc(name)}</small></b>`;
+    $('#vshud').appendChild(el); setTimeout(() => el.remove(), 1100);
+  }
   function hud(s, dt) {
+    ringouts(s);
     hudT -= dt; if (hudT > 0) return; hudT = .08;
     const V = s.vs, hs = s.h, by = new Map(hs.map(h => [h.id, h]));
     const rows = V.h.map(v => ({id: v[0], team: v[1], pct: v[2], stocks: v[3], kos: v[4], gone: v[7], out: v[9], hero: by.get(v[0])}));
@@ -109,7 +136,10 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
     $('#vsTop').innerHTML = `<span class="vt" style="color:${TEAMS[0].col}">RED ${tot[0]}</span>` + (left != null ? `<span class="vc">${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}</span>` : '<span class="vc">&#9733;</span>') + `<span class="vt" style="color:${TEAMS[1].col}">${tot[1]} BLUE</span>`;
     $('#vsCards').innerHTML = rows.map(r => {
       const c = ROSTER[r.hero.ch], me = (window.__sbf && window.__sbf.app.myIds || []).includes(r.id);
-      return `<div class="vsc${r.out ? ' out' : ''}${r.gone && !r.out ? ' gone' : ''}${me ? ' me' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${c.ic}</i><div class="vsi"><span class="vsn">${r.hero.cpu ? 'CPU ' : ''}${esc(r.hero.dn || c.n)}</span><b class="vsp" style="color:${pctColor(r.pct)}">${r.out ? 'OUT' : Math.floor(r.pct) + '<small>%</small>'}</b><span class="vss">${'<u></u>'.repeat(Math.max(0, r.stocks))}${'<u class="x"></u>'.repeat(Math.max(0, V.s0 - r.stocks))}</span></div></div>`;
+      // the card is rebuilt every 80 ms, so the pip's animation is resumed where it was (negative delay)
+      const since = popAt.has(r.id) ? performance.now() - popAt.get(r.id) : 1e9, lost = V.s0 - r.stocks;
+      const gonePips = Array.from({length: Math.max(0, lost)}, (_, i) => i === 0 && since < 900 ? `<u class="x pop" style="animation-delay:-${Math.round(since)}ms"></u>` : '<u class="x"></u>').join('');
+      return `<div class="vsc${r.out ? ' out' : ''}${r.gone && !r.out ? ' gone' : ''}${me ? ' me' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${c.ic}</i><div class="vsi"><span class="vsn">${r.hero.cpu ? 'CPU ' : ''}${esc(r.hero.dn || c.n)}</span><b class="vsp" style="color:${pctColor(r.pct)}">${r.out ? 'OUT' : Math.floor(r.pct) + '<small>%</small>'}</b><span class="vss">${'<u></u>'.repeat(Math.max(0, r.stocks))}${gonePips}</span></div></div>`;
     }).join('');
   }
 

@@ -364,6 +364,18 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 .vsc{display:flex;align-items:center;gap:5px;padding:3px 8px 3px 4px;border-radius:10px;background:linear-gradient(180deg,#0a0618dd,#05030fdd);border:2px solid var(--c);min-width:0;flex:0 1 118px}.vsc.me{box-shadow:0 0 12px var(--c)}.vsc.gone{opacity:.45}.vsc.out{opacity:.3;filter:grayscale(1)}
 .vsc .vsic{width:30px;height:30px;font-size:17px}.vsi{display:grid;min-width:0}.vsn{font:700 9px var(--disp);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e2e8f0}
 .vsp{font:800 24px/1 var(--title);text-shadow:0 2px 3px #000;font-variant-numeric:tabular-nums}.vsp small{font-size:13px}.vss{display:flex;gap:3px;margin-top:1px}.vss u{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 5px var(--c)}.vss u.x{background:#fff2;box-shadow:none}
+/* aaa-ringout-moment: the blast from the edge a fighter left by, and the lost stock pip popping (solid shapes, no glow) */
+.vss u.x.pop{animation:ro-pip .9s ease-out both}
+@keyframes ro-pip{0%{transform:scale(1);background:#fff}20%{transform:scale(3.2);background:#fff}45%{transform:scale(2.6);background:var(--c)}100%{transform:scale(1);background:#fff2}}
+.ringout{position:absolute;width:0;height:0;z-index:-1}
+.ringout .ro-burst{animation:ro-burst 1.05s ease-out both}
+@keyframes ro-burst{0%{transform:scale(.15);opacity:1}14%{transform:scale(1);opacity:1}55%{transform:scale(1.04);opacity:.9}100%{transform:scale(1.1);opacity:0}}
+.ringout b{position:absolute;white-space:nowrap;font:900 clamp(18px,5vmin,34px)/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-align:center;padding:5px 12px;background:#0a0618e6;border:2px solid;border-radius:8px;animation:ro-word 1.05s ease-out both}
+.ringout b small{display:block;font-size:.5em;margin-top:3px;letter-spacing:.04em}
+.ringout.left b{transform-origin:left center}.ringout.right b{transform-origin:right center}.ringout.top b{transform-origin:center top}.ringout.bottom b{transform-origin:center bottom}
+.ringout.left b{left:14px;top:0;translate:0 -50%}.ringout.right b{right:14px;top:0;translate:0 -50%}
+.ringout.top b{top:66px;left:0;translate:-50% 0}.ringout.bottom b{bottom:74px;left:0;translate:-50% 0}
+@keyframes ro-word{0%{opacity:0;scale:1.7}14%{opacity:1;scale:1}75%{opacity:1;scale:1}100%{opacity:0;scale:1}}
 @media (max-height:470px){.vsc{padding:2px 5px 2px 3px;gap:3px;flex-basis:96px}.vsc .vsic{width:22px;height:22px;font-size:13px}.vsp{font-size:18px}.vsn{font-size:8px}#vsTop{font-size:13px}}
 #vres .in{max-width:min(96vw,520px)!important}#vrT{font-size:clamp(24px,6.5vh,44px)!important;white-space:nowrap}#vrRows{display:grid;gap:2px;margin:8px 0;text-align:left;max-height:40vh;overflow:auto}.vrh,.vrr{display:grid;grid-template-columns:30px 1fr 44px 52px 70px;gap:6px;align-items:center;font:700 12px var(--disp);padding:2px 4px}.vrh{font-size:9px;letter-spacing:.12em;opacity:.7}.vrr{border-left:4px solid var(--c);background:#ffffff0d;border-radius:6px}.vrr.won{background:#ffffff1c}.vrr b{text-align:right}
 @media (max-height:470px){#vres .mpanel,#vres .in{padding:6px 12px!important}#vrRows{max-height:30vh}.vrh,.vrr{font-size:10px;padding:1px 4px}#vres h1{font-size:22px}}
