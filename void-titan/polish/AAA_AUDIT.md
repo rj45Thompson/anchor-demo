@@ -215,7 +215,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Done when: a table of hero height and texel density per hero within +-15 %; `lineup.py` frame of all 22 read; no hero renders
   with an untextured default material.
 
-**aaa-default-hero** - Hero select, a new save
+**aaa-default-hero** - Hero select, a new save (DONE 2026-12-12, fbda02f)
 - Wrong: solo hero select opens on Doodle, the white stick mannequin (`desk_042_hero_select`, dot 21 of 22); the next press shows
   Sketch, the gold one. A newcomer's first hero is the least finished one. CPU Doodle also turns up in boss fights
   (`desk_087_colossus_mid`).
