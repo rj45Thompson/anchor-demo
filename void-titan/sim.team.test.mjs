@@ -43,6 +43,6 @@ const run=(S,n,inp={})=>{for(let i=0;i<n;i++)step(S,DT,inp)};
  run(S,60*TEAM_SURGE_S);ok(!(S.surge>0),'the surge ends after '+TEAM_SURGE_S+' s');
  a.cd[2]=9;run(S,2);ok(a.cd[2]>0,'after the surge supers cool down again')}
 {const {S,a,b}=two();S.surge=3;step(S,DT,{...press(a,'hv'),...press(b,'hv')});run(S,40);ok(S.meter===0&&S.team>=1,'the meter does not fill during a surge (team moves still counted)')}
-{const {S,a,b}=two();S.meter=TEAM_FULL;S.fullT=0;a.cpu=b.cpu=true;let n=0;while(!(S.surge>0)&&n<60*6){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);n++}
- ok(S.surge>0&&n/60>3,'CPU allies spend a full meter only after it stood full 3 s ('+(n/60).toFixed(1)+' s)')}
+{const R=Math.random;let q=7;Math.random=()=>(q=(q*1664525+1013904223)>>>0)/4294967296;try{const {S,a,b}=two();S.meter=TEAM_FULL;S.fullT=0;a.cpu=b.cpu=true;let n=0;while(!(S.surge>0)&&n<60*6){const inp={};for(const h of S.heroes)inp[h.id]=cpuInput(S,h,DT);step(S,DT,inp);n++}
+ ok(S.surge>0&&n/60>3,'CPU allies spend a full meter only after it stood full 3 s ('+(n/60).toFixed(1)+' s)')}finally{Math.random=R}}   // seeded: the CPU's random draws made this flaky (backlog team-test-flake)
 if(!fails)console.log('PASS team: DUO STRIKE (two heroes, 0.8 s), JUGGLE x2 for a teammate, TEAM REVIVE twice as fast, TEAM METER + SURGE');

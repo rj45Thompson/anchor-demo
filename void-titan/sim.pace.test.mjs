@@ -49,11 +49,13 @@ function flight1(name,k,o){const {S,h}=hero(name,o);h.x=-6;step(S,DT,hold(S,h,k)
 function jumpRun(dbl){const {S,h}=hero('Storm');S.boss.id='none';h.x=-10;let u=0;const I=()=>({[h.id]:{pc:{u}}});step(S,DT,I());u=1;step(S,DT,I());let n=1,top=0,two=0,ys=[];
  while(n<2000){if(dbl&&!two&&h.vy<=0){u=2;two=1}S.boss.next=999;step(S,DT,I());n++;top=Math.max(top,h.y);ys.push(h.y);if(h.ground)break}return {n,top,ys}}
 function oldJump(){const md=DT*WORLD_SPEED;let vy=12,y=0,n=1,ys=[];while(n<2000){vy-=30*md;y+=vy*md;n++;ys.push(Math.max(0,y));if(y<=0)break}return {n,ys}}   // the 12-10 integrator, same steps as updHero (its ys[0] is the take-off step; jumpRun's ys[0] is the step after)
-{const J=jumpRun(0),O=oldJump(),D=jumpRun(1);
- ok(J.n/O.n>1.5&&J.n/O.n<1.7,'UC-SBF26 4: a jump stays up about 1.6x as long: '+O.n+' -> '+J.n+' steps ('+(J.n/O.n).toFixed(2)+'x)');
- ok(J.top>2.4&&J.top<2.6,'UC-SBF26 4: the apex is a little higher than 2.35 and under the 2.6 platforms: '+J.top.toFixed(2));
- ok(D.top>3.8+.3,'UC-SBF26 4: the double jump still clears the highest platform (3.8): '+D.top.toFixed(2));
- const k=Math.round(.27/WORLD_SPEED/DT);ok(JUMP_V===12&&JUMP_RISE_G===30&&Math.abs(J.ys[k]-O.ys[k+1])<1e-9,'UC-SBF26 4: the take-off is the old one (dodges keep their timing): y '+J.ys[k].toFixed(3)+' vs '+O.ys[k+1].toFixed(3)+' at .27 world s')}
+// UC-JUMP (RJ 12-12: "just follow another game"): the jump runs in real time like the walk, with the usual platformer shape: a quick rise, a brief
+// float at the top, a heavier fall. Airtime about 0.8 s, apex under the 2.6 platforms, the double jump still clears the highest (3.8).
+{const J=jumpRun(0),D=jumpRun(1);
+ ok(J.n>=42&&J.n<=60,'UC-JUMP: a jump is about 0.8 s in the air: '+(J.n/60).toFixed(2)+' s ('+J.n+' steps)');
+ ok(J.top>2.4&&J.top<2.6,'UC-JUMP: the apex reaches the low platforms (2.2-2.4) and stays under 2.6: '+J.top.toFixed(2));
+ ok(D.top>3.8+.3,'UC-JUMP: the double jump still clears the highest platform (3.8): '+D.top.toFixed(2));
+ const k=Math.round(.27/DT);const y=JUMP_V*.27-.5*JUMP_RISE_G*.27*.27;ok(Math.abs(J.ys[k-1]-y)<.15,'UC-JUMP: the rise is real-time at the rise gravity: y '+J.ys[k-1].toFixed(3)+' vs '+y.toFixed(3)+' at .27 s')}
 // UC-PACE 3: jabbing in the air lifts the hero once per jump, never holds it up or climbs
 {const S=newState();const h=addHero(S,{ch:0});pickBoss(S,'champion');Object.assign(S.boss,{state:'idle',st:0,next:99});let top=0,n=0;
  step(S,DT,{[h.id]:{pc:{u:1}}});for(;n<600&&!(h.ground&&n>10);n++){top=Math.max(top,h.y);step(S,DT,{[h.id]:{a:1,pc:{}}})}

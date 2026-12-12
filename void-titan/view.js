@@ -27,7 +27,7 @@ import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-S
 import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat up, and their ragdolls
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -729,6 +729,10 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    next.timeScale=sp||Math.max(1,Math.min(5,next.getClip().duration/((a?a.dur:.3)*1.6)));
    next.setEffectiveWeight(1).fadeIn(fade).play();if(o.cur&&o.cur!==next)o.cur.fadeOut(fade);o.cur=next;o.key=key}
   if(act==='run')o.cur.timeScale=Math.max(.3,Math.abs(h.vx)/7.2)*1.15;   // feet keep pace with the ground: h.vx is the nominal speed and the world runs at WORLD_SPEED of real time, so the cycle ran about twice too fast for the ground covered (RJ 12-11: the animation felt off)
+  // UC-JUMP animation (prior art: velocity-driven jump states in Unreal's and Unity's locomotion graphs, and the pose-by-vertical-speed trick platformers use):
+  // the jump clip is not played on a clock, it is POSED by the hero's vertical speed, so take-off, apex and fall always match the arc and the pose never freezes
+  // at the clip's last frame mid-air. vy +12 -> clip start, 0 -> its middle, -15 -> its end.
+  if(act==='jump'&&!h.sup&&o.cur){const d=o.cur.getClip().duration,u=Math.max(0,Math.min(1,(JUMP_V-h.vy)/(JUMP_V+15)));o.cur.paused=false;o.cur.timeScale=0;o.cur.time=u*d*.98}
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
