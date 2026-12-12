@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: intro-disc-hides-hero
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] intro-disc-hides-hero - At 2.8 s of the Vharaxis intro the projector disc hangs in front of your own hero: the name tag floats on the disc and Storm cannot be seen (seen this tick, 1280x640 intro frames, before and after) - the opening shot should show who you are - hang the disc above or outside the hero lane; intro_disc_probe also counts hero boxes under the disc = 0 (2 bosses x 3 sizes)
