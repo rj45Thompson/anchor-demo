@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: lowhp-rim-restarts (started 2026-12-12 11:18)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] lowhp-rim-restarts - The low-HP card rim is meant to pulse red over 0.8 s, but main.js hud() rewrites #party's innerHTML every 0.1 s, so the animation starts again each time and likely never passes its first eighth (read in the code this tick, not yet measured; also check .pf hover or transition styles) - a warning that does not move is just a red border - set the animation's delay from the clock (or update the card in place); a probe samples the rim colour over 1 s and sees it swing
