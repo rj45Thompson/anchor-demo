@@ -137,6 +137,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: M.
 - Done when: a new-save Playwright run shows no CPU super and no boss attack before tutorial step 2 is done; the tutorial card never
   intersects a banner (center-stack gate).
+- [x] SHIPPED 2026-12-12 (3252a13): the boss and CPU specials wait through MOVE and JUMP (20 s cap, SKIP ends it); the training-grounds lesson was not built; CPU allies' normal hits continue (backlog lesson-cpu-hold-fire).
 
 **aaa-low-hp-feedback** - Fight, your own hero
 - Wrong: at 11 % health the only sign is the thin bar on the hero card (`desk_053_champ_lowhp`, `phone_052_champ_lowhp`): no screen
