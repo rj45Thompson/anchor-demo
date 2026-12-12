@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: intro-disc-vs-hud (since 2026-12-12 15:45)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] intro-disc-vs-hud - In the boss intro the projector disc is drawn through the boss health bar and coin pill (seen this tick, 2.2-2.8 s Champion and Vharaxis frames) and at 1.4 s the big name card sits straight across the disc - two show pieces fighting each other on the game's opening shot - the card waits until the disc is below it or the disc hangs lower than the bar; 1.4 s and 2.8 s frames with neither overlapping
