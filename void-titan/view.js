@@ -35,6 +35,10 @@ import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';  
 const coarse=matchMedia('(pointer:coarse)').matches,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const UP=new THREE.Vector3(0,1,0),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_v=new THREE.Vector3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_c=new THREE.Color(),_e=new THREE.Euler();
 const hdr=(hex,k=3)=>new THREE.Color(hex).multiplyScalar(k);
+// flat-fx-discs: a shield is a shell you can see through. Only its rim is drawn, the middle stays clear, so nothing behind it is hidden.
+// A plain sphere of one see-through colour draws as a flat disc over whoever is inside. .color and .opacity work as on any material.
+function rimShell(geo,color,opacity){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:color},op:{value:opacity}},vertexShader:'varying vec3 vN,vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'uniform vec3 c;uniform float op;varying vec3 vN,vV;void main(){float e=1.-abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(c,op*smoothstep(.35,.92,e));}'});
+ m.color=color;m.opacity=opacity;const s=new THREE.Mesh(geo,m);s.onBeforeRender=()=>{m.uniforms.op.value=m.opacity;m.uniformsNeedUpdate=true};return s}
 
 export function createView(canvas){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
@@ -321,7 +325,7 @@ export function createView(canvas){
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
  const eyeGlow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:new THREE.Color(2,1,4),toneMapped:false,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(eyeGlow);
  const wallShell=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshBasicMaterial({color:0x7dd3fc,wireframe:true,transparent:true,opacity:.25,depthWrite:false}));wallShell.scale.set(12,13,5);wallShell.visible=false;scene.add(wallShell);
- const frostShell=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color(.8,1.6,2.4),transparent:true,opacity:0,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));frostShell.scale.set(14,12,6);scene.add(frostShell);
+ const frostShell=rimShell(new THREE.SphereGeometry(1,48,32),new THREE.Color(.5,.85,1),0);frostShell.scale.set(14,12,6);scene.add(frostShell);
  // one model per boss, loaded the first time it is picked; the void clips everything below y = -8.5
  const models={},loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);let curId=null,curGlow=1;
  const bodyRig=new BossBody(),bossAnim=globalThis.__sbfBossAnim=new BossAnim(),bossDmg=globalThis.__sbfBossDmg=new BossDamage(),_eyes=[];
@@ -697,7 +701,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   /* the 5 scene lights are the boss fight's pool (a light added mid-game recompiles every shader); a 6th-8th fighter in a team versus match is drawn without its coloured glow */
   let glow=heroGlows.find(l=>!l.userData.used);if(!glow){if(heroes.size>=MAX_VS)throw new Error('more heroes than MAX_VS ('+MAX_VS+')');glow=new THREE.PointLight(0xffffff,0,6);glow.userData.detached=1}glow.userData.used=true;glow.color.set(r.col);glow.intensity=0;
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
-  const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',.8),transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));bubble.visible=false;scene.add(bubble);
+  const bubble=rimShell(new THREE.SphereGeometry(1.45,32,24),hdr('#ffd23f',.8),.85);bubble.visible=false;scene.add(bubble);
   const rr=ringMesh('#22d3ee',1.4);rr.visible=false;
   // own-hero-read: a ring in the hero's colour on the floor under each LOCAL player's hero (painted, not lit: no glow rule), so you find yourself in a crowded fight
   // three bands: a dark outline, the hero's colour, a white inner line - the colour alone vanished on a stage of the same hue (Storm red on Vharaxis red, seen)
@@ -1014,7 +1018,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   eyeGlow.scale.setScalar(.45*(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1));eyeGlow2.scale.copy(eyeGlow.scale);
   // UC-SBF8: the Knight's Shield Wall shows as a shimmering hex barrier in front of the boss
   wallShell.visible=(b.wall||0)>0;if(wallShell.visible){wallShell.position.set(0,H.y-8,(b.z??BOSS_Z)+6);wallShell.material.opacity=.22+.1*Math.sin(clock*9);wallShell.rotation.y+=dt*.4}
-  frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.18+.05*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?2:.8,b.fz&&b.fz.tstop>0?2:1.6,2.4);
+  frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.6+.12*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?.95:.5,b.fz&&b.fz.tstop>0?.95:.85,1);
   [[teleLine,tele2],[sweepBeam,sweep2],[novaBeam,nova2]].forEach(([one,two])=>{one.visible=false;two.visible=false});
   E.forEach((e,i)=>{const n=E.length;   // two eyes share the beam's width; the sim still decides where it lands
    if(b.tele!=null)(i?tele2:teleLine).setAB(e,_b.set(b.tele,0,0),.06,.5+.5*Math.sin(clock*40));
