@@ -3,6 +3,10 @@
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
 import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
+import {lowHpLevel} from './heartbeat.js';
+
+// tutorial-yields-danger: while a hero of yours is down or under LOW_HP the tutorial card is hidden and its clock stops, so no step passes unseen
+export const tutorDanger = (snap, mine) => lowHpLevel(snap, mine) > 0 || snap.h.some((h) => mine.includes(h.id) && h.down);
 
 export const LEARN_KEY = 'brp-learn';   // the OLD localStorage key (save.js migrates it into save.learn): {tut:1} once the tutorial was shown, {mob:1} once the shield hint was shown
 const F = (s) => Math.round(s * 60);   // the sim runs at 60 steps a second: seconds -> frames
@@ -108,9 +112,11 @@ export function createLearn({app, slots, view, $, coarse}) {
     for (const h of snap.h) { if (prevDown[h.id] && !h.down) cur.revives++; prevDown[h.id] = !!h.down; }
     // the dark intro film runs first; prompts start once the boss is up
     if (cur.tut && snap.b.state !== 'intro' && !app.menuOpen) {
-      cur.started = true;
-      const sl = slots[0], r = cur.tut.tick(dt, {held: sl.held, pc: sl.pc, revives: cur.revives});
+      const danger = tutorDanger(snap, app.myIds);   // tutorial-yields-danger: a step's action still counts under the hidden card
+      if (!danger) cur.started = true;
+      const sl = slots[0], r = cur.tut.tick(danger ? 0 : dt, {held: sl.held, pc: sl.pc, revives: cur.revives});
       if (!r) { mark('tut'); cur.tut = null; tutor.hidden = true; }
+      else if (danger) tutor.hidden = true;
       else {
         const s = TUT_STEPS[r.step];
         tutor.hidden = false; tutor.classList.toggle('ok', r.ok); placeTutor();

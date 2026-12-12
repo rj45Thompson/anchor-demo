@@ -1,6 +1,6 @@
 // learn.js: frame data read from the sim, the move list for every hero, the tutorial order, the stored once-per-profile flag.
 import {ROSTER,newState,addHero,step,pickBoss,attackData,RANGED,ACTION_SPEED} from './sim.js';
-import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT} from './learn.js';
+import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT,tutorDanger} from './learn.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL learn:',m)}};
 const DT=1/60;
 // UC-SBF26 3d measured: the frames the move list shows for Storm's LIGHT and HEAVY are the steps the sim really takes (within one frame: the act clock adds 1/60 steps, which can land a hair under the end)
@@ -35,6 +35,13 @@ for(const r of ROSTER){const rows=frameRows(r);
  const go=(f)=>{f();T.tick(DT,c);for(let k=0;k<50;k++)T.tick(DT,c)};
  go(()=>{});go(()=>pc.u++);go(()=>pc.d++);go(()=>pc.a++);go(()=>pc.s0++);
  ok(T.index===5,'four prompts done, revive is up');for(let t=0;t<8;t+=DT)T.tick(DT,c);ok(!T.done,'revive still waits at 8 s');for(let t=0;t<3;t+=DT)T.tick(DT,c);ok(T.done,'revive counts as read after 9 s')}
+// tutorial-yields-danger: a healthy hero keeps the card; under 30 % or down hides it; an ally's danger does not; a stopped clock passes no step
+{const h=(id,hp,down)=>({id,hp,maxHp:100,down});
+ ok(!tutorDanger({h:[h(1,30),h(2,5)]},[1]),'30 % is not danger, and an ally near death is not mine');
+ ok(tutorDanger({h:[h(1,29)]},[1]),'under 30 % is danger');ok(tutorDanger({h:[h(1,0,true)]},[1]),'a downed hero is danger');
+ const pc={u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0},c={held:{l:false,r:false},pc,revives:0},T=createTutorial();
+ T.tick(DT,c);c.held.l=true;let r;for(let k=0;k<200;k++)r=T.tick(0,c);ok(r.ok&&T.index===0,'walking under the hidden card counts but the step waits to be seen');
+ for(let k=0;k<50;k++)T.tick(DT,c);ok(T.index===1,'back in view, the check shows and the next step follows')}
 // stored flag: nothing stored = a fresh profile; a returning profile has tut set; a broken value is an error, not a reset
 ok(JSON.stringify(readLearn(null))==='{}'&&readLearn('{"tut":1}').tut===1,'readLearn: fresh vs returning');
 {let threw=false;try{readLearn('{nope')}catch(e){threw=true}ok(threw,'readLearn refuses a broken value')}

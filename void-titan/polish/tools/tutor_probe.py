@@ -8,7 +8,7 @@ allies on a FRESH profile (no stored brp-learn, so the tutorial shows), waits fo
 the tutorial card's box against the boss bar parts (#bossname, the HP bar, #effects, #team), both banner lanes (#warn, #warn2,
 only while shown), the party cards (#party) and every damage number (.dmg). Prints one row per run with the number of samples
 that overlapped and what with, saves the first frame that had a banner up (or the last frame), and exits 1 if any run
-overlaps or never showed the card, 2 if a fight could not be started, 3 on a page error. One headless browser, closed at the end.
+overlaps, never showed the card, or keeps the card up while your hero is at 11 % HP (tutorial-yields-danger), 2 if a fight could not be started, 3 on a page error. One headless browser, closed at the end.
 """
 import sys, json
 from pathlib import Path
@@ -27,6 +27,20 @@ SAMPLE = """()=>{const vis=e=>{if(!e||e.hidden)return null;const cs=getComputedS
   if(w>1&&h>1)hits.push(s)}
  const banner=['#warn','#warn2'].some(s=>{const e=document.querySelector(s);return vis(e)&&e.textContent.trim()});
  return {on:true,hits,banner,under,box:[Math.round(tu.l),Math.round(tu.t),Math.round(tu.r),Math.round(tu.b)]}}"""
+
+
+# tutorial-yields-danger: your hero at 11 % HP hides the card, healing brings the same step back
+SETHP = """f=>{const A=__sbf.app;for(const h of A.S.heroes)if(A.myIds.includes(h.id)){h.hp=h.maxHp*f;h.inv=999}return 1}"""
+CARD = "()=>{const e=document.getElementById('tutor'),b=e.getBoundingClientRect();return {shown:!e.hidden&&b.width>0&&getComputedStyle(e).display!=='none',step:document.getElementById('tuN').textContent}}"
+
+
+def danger(pg, out, tag):
+    def at(f):
+        for _ in range(6): pg.evaluate(SETHP, f); pg.wait_for_timeout(200)   # re-set: a healer ally would lift it
+        return pg.evaluate(CARD)
+    healthy = at(1.0); low = at(0.11); pg.screenshot(path=str(out / f"low_{tag}.png")); back = at(1.0)
+    return {"healthy": healthy, "low": low, "back": back,
+            "ok": healthy["shown"] and not low["shown"] and back["shown"] and back["step"] == healthy["step"]}
 
 
 def main():
@@ -62,7 +76,9 @@ def main():
                                 pg.screenshot(path=str(out / f"tutor_{boss}_{w}x{h}.png")); shot = True
                         pg.wait_for_timeout(150)
                     if not shot: pg.screenshot(path=str(out / f"tutor_{boss}_{w}x{h}.png"))
-                    row = {"size": f"{w}x{h}", "boss": boss, "samples": n, "overlapping": over, "with": withs, "dmg_under_card": under, "box": box}
+                    d = danger(pg, out, f"{boss}_{w}x{h}")
+                    if not d["ok"]: bad += 1; print("DANGER FAIL", json.dumps(d))
+                    row = {"size": f"{w}x{h}", "boss": boss, "danger_ok": d["ok"], "samples": n, "overlapping": over, "with": withs, "dmg_under_card": under, "box": box}
                     rows.append(row); print(json.dumps(row))
                     if over or n == 0: bad += 1
                     ctx.close()
@@ -70,7 +86,7 @@ def main():
             br.close(); srv.shutdown()
     (out / "tutor.json").write_text(json.dumps(rows, indent=1))
     if errors: print("PAGE ERRORS", errors[:3]); sys.exit(3)
-    print("FAIL" if bad else "PASS", f"{bad} of {len(rows)} runs overlap (or never showed the card)")
+    print("FAIL" if bad else "PASS", f"{bad} of {len(rows)} faults (overlap, no card, or the card staying up at low HP)")
     sys.exit(1 if bad else 0)
 
 
