@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: flat-fx-discs (clone tick, started 2026-12-12 10:28)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] flat-fx-discs - Big flat see-through discs sit on top of the heroes and the boss (seen this tick on Vharaxis: milky white ones in a THOUSAND CUTS frame at 1280x640, a yellow one over the heroes at 800x400) and read like placeholder bubbles - CHECK FIRST which specials draw them - a special should have a shape and never hide who is fighting - ring or burst shapes with a clear centre; the same frame shows the heroes through it
