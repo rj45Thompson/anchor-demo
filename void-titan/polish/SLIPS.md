@@ -21,3 +21,10 @@ Found by walking every screen at desktop, short-landscape and phone size and pla
 - Title card: PLAY and TAP TO PLAY say the same thing; "COMMUNITY GAME BUILDER" sits under the title of a boss fight game.
 - Armory shop at 1280x640: the title is clipped at the top and the back button floats over the item list.
 - Jump arc: still the long floaty arc from 12-11 (tests pin its timing and the Grab dodge).
+
+## Second pass (RJ 12-11 "do it all")
+- Story voice rewritten: premise, 22 hero taglines and backstories, boss titles and lines, 8 loading tips, title intro, subtitle, VICTORY / DEFEAT. Every game fact stays (genders, moves, team hooks apart from the jokes).
+- Item names rewritten as fantasy gear with the same numbers (Participation Trophy -> Iron Charm, Panic Button -> Ward Stone, Chainsaw of Corporate Restructuring -> Chainsaw ...).
+- Workshop text no longer mentions a "mod relay address". Title: PLAY only (no TAP TO PLAY); the subtitle reads "A boss fight for up to five heroes".
+- Armory shop: scrolls inside the screen and its last row clears the BACK button.
+- NOT changed: jump arc (a test of a shorter hang broke the pinned 12-11 timing and I could not tell from "a little weird" which part to change); boss-select thumbnails (the tuned select_layout tool measures the boss uncovered).

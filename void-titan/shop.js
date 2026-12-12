@@ -24,7 +24,7 @@ const CSS=`
 #mbitems .ib .t{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp);color:#fff;text-shadow:0 0 4px #000}
 #mbitems .ib .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
 #mbitems .ib.ready{border-color:#fde047;box-shadow:0 0 12px #fde047}#mbitems .ib.on{transform:scale(.92)}
-#shop{z-index:7;background:linear-gradient(90deg,#05030f00 0,#05030f22 30%,#05030f99 100%);place-items:stretch}#shop .in{max-width:min(800px,58vw);margin-left:auto;width:100%;text-align:left;padding:10px 14px;align-self:center}
+#shop{z-index:7;background:linear-gradient(90deg,#05030f00 0,#05030f22 30%,#05030f99 100%);place-items:stretch}#shop .in{max-width:min(800px,58vw);margin-left:auto;width:100%;text-align:left;padding:10px 14px 76px;align-self:center;max-height:100dvh;overflow-y:auto;box-sizing:border-box}   /* UC-SLIPS: scrolls inside the screen, and its last row clears the BACK button */
 
 #shop h2{margin:0;font:700 clamp(18px,2.6vw,26px) var(--disp)}#shop .sub{color:var(--mut);font-size:12px;margin:2px 0 8px}
 #shop .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}

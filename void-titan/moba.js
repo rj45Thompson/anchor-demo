@@ -28,28 +28,28 @@ const Z={hp:0,mana:0,regen:0,dmg:0,cdr:0,spd:0,heal:0,arm:0,ls:0,gold:0,cost:0,s
 /* ---------------- items: 16 stat items, 4 with a button, and the chainsaw upgrade ---------------- */
 // act: {k,cd} - the item has a button (i0..i3 = the item's slot); cd in seconds
 export const ITEMS=[
- {id:'trophy',  n:'Participation Trophy',          ic:'🏆',cost:80, d:'+25 health. Everyone gets one. Yours is bigger.',mod:{hp:25}},
- {id:'kettle',  n:'Emotional Support Kettlebell',  ic:'🏋️',cost:180,d:'+50 health. It listens, and it is heavy.',mod:{hp:50}},
- {id:'vest',    n:"Ambulance Chaser's Vest",       ic:'🦺',cost:330,d:'+90 health. You may be entitled to compensation.',mod:{hp:90}},
- {id:'gaunt',   n:'Passive-Aggressive Gauntlets',  ic:'🧤',cost:140,d:'+8% damage. "Per my last punch."',mod:{dmg:.08}},
- {id:'sword',   n:'Redundant Sword of Redundancy', ic:'⚔️',cost:290,d:'+15% damage. A second sword for the first sword.',mod:{dmg:.15}},
- {id:'sheet',   n:'Cursed Spreadsheet',            ic:'📊',cost:450,d:'+24% damage, -15 health. Do not open the macros.',mod:{dmg:.24,hp:-15}},
- {id:'thermos', n:'Overpriced Thermos',            ic:'🥤',cost:100,d:'+40 mana. Keeps drinks lukewarm for 40 hours.',mod:{mana:40}},
- {id:'latte',   n:'Bottomless Oat Latte',          ic:'☕',cost:250,d:'+70 mana, +1.5 mana per second.',mod:{mana:70,regen:1.5}},
- {id:'app',     n:'Meditation App Subscription',   ic:'📱',cost:130,d:'+2.2 mana per second. Renews automatically.',mod:{regen:2.2}},
- {id:'coupon',  n:'Coupon for Free Cooldowns',     ic:'🎟️',cost:170,d:'Abilities recharge 10% faster. Expires never.',mod:{cdr:.10}},
- {id:'lanyard', n:'Lanyard of Authority',          ic:'🪪',cost:360,d:'Abilities recharge 20% faster, +20 health.',mod:{cdr:.20,hp:20}},
- {id:'spinner', n:'Fidget Spinner of Speed',       ic:'🌀',cost:110,d:'+10% move speed. Spins itself.',mod:{spd:.10}},
- {id:'helmet',  n:'Skateboard Helmet',             ic:'⛑️',cost:150,d:'Take 8% less damage. Safety first, tricks never.',mod:{arm:.08}},
- {id:'hug',     n:'Corporate Hug',                 ic:'🫂',cost:160,d:'Your healing is 20% stronger. Mandatory.',mod:{heal:.20}},
- {id:'vamp',    n:'Vampire Coupon',                ic:'🧛',cost:240,d:'Heal 5% of the damage you deal. Valid on bosses only.',mod:{ls:.05}},
- {id:'calc',    n:'Gold-Plated Calculator',        ic:'🧮',cost:200,d:'+25% gold from everything. The math checks out.',mod:{gold:.25}},
- {id:'tele',    n:'Emergency Teleporter Bracelet', ic:'✨',cost:220,d:'BUTTON: blink 4.5 forward, untargetable for a moment. 11 s.',mod:{},act:{k:'blink',cd:11}},
- {id:'panic',   n:'Panic Button',                  ic:'🔴',cost:300,d:'BUTTON: pop a shield for 1.8 s and heal 15%. 24 s.',mod:{},act:{k:'pop',cd:24}},
- {id:'chair',   n:'Office Chair of Chaos',         ic:'🪑',cost:260,d:'BUTTON: cleave the boss for 160 and stagger it. 13 s.',mod:{},act:{k:'cleave',cd:13}},
- {id:'burp',    n:'Energy Drink Coupon',           ic:'🥫',cost:190,d:'BUTTON: gulp 45 mana at once. 28 s.',mod:{},act:{k:'burp',cd:28}},
+ {id:'trophy',  n:"Iron Charm",ic:'🔰',cost:80,d:"+25 health.",mod:{hp:25}},
+ {id:'kettle',  n:"Stone Heart",ic:'🪨',cost:180,d:"+50 health. Heavy, and worth it.",mod:{hp:50}},
+ {id:'vest',  n:"Warden's Plate",ic:'🛡️',cost:330,d:"+90 health.",mod:{hp:90}},
+ {id:'gaunt',  n:"Duelist's Gauntlets",ic:'🧤',cost:140,d:"+8% damage.",mod:{dmg:.08}},
+ {id:'sword',  n:"Twinblade",ic:'⚔️',cost:290,d:"+15% damage.",mod:{dmg:.15}},
+ {id:'sheet',  n:"Bloodpact Ring",ic:'💍',cost:450,d:"+24% damage, -15 health. Power at a price.",mod:{dmg:.24,hp:-15}},
+ {id:'thermos',  n:"Mana Vial",ic:'🧪',cost:100,d:"+40 mana.",mod:{mana:40}},
+ {id:'latte',  n:"Wellspring Flask",ic:'☕',cost:250,d:"+70 mana, +1.5 mana per second.",mod:{mana:70,regen:1.5}},
+ {id:'app',  n:"Focus Sigil",ic:'🔮',cost:130,d:"+2.2 mana per second.",mod:{regen:2.2}},
+ {id:'coupon',  n:"Swiftness Rune",ic:'⏳',cost:170,d:"Abilities recharge 10% faster.",mod:{cdr:.10}},
+ {id:'lanyard',  n:"Commander's Seal",ic:'🎖️',cost:360,d:"Abilities recharge 20% faster, +20 health.",mod:{cdr:.20,hp:20}},
+ {id:'spinner',  n:"Windrunner Anklets",ic:'👟',cost:110,d:"+10% move speed.",mod:{spd:.10}},
+ {id:'helmet',  n:"Guard Helm",ic:'⛑️',cost:150,d:"Take 8% less damage.",mod:{arm:.08}},
+ {id:'hug',  n:"Healer's Mantle",ic:'🧥',cost:160,d:"Your healing is 20% stronger.",mod:{heal:.20}},
+ {id:'vamp',  n:"Vampire Fang",ic:'🧛',cost:240,d:"Heal 5% of the damage you deal to bosses.",mod:{ls:.05}},
+ {id:'calc',  n:"Prospector's Charm",ic:'💰',cost:200,d:"+25% gold from everything.",mod:{gold:.25}},
+ {id:'tele',  n:"Blink Bracelet",ic:'✨',cost:220,d:"BUTTON: blink 4.5 forward, untargetable for a moment. 11 s.",mod:{},act:{k:'blink',cd:11}},
+ {id:'panic',  n:"Ward Stone",ic:'🔰',cost:300,d:"BUTTON: pop a shield for 1.8 s and heal 15%. 24 s.",mod:{},act:{k:'pop',cd:24}},
+ {id:'chair',  n:"Executioner's Axe",ic:'🪓',cost:260,d:"BUTTON: cleave the boss for 160 and stagger it. 13 s.",mod:{},act:{k:'cleave',cd:13}},
+ {id:'burp',  n:"Mana Draught",ic:'🍶',cost:190,d:"BUTTON: gulp 45 mana at once. 28 s.",mod:{},act:{k:'burp',cd:28}},
  // chainsaw upgrade (RJ 12-10): HOLD light attack to rev it; the cut speeds up the longer it runs (SAW below). Any hero, ranged ones too.
- {id:'saw',     n:'Chainsaw of Corporate Restructuring', ic:'🪚',cost:420,d:'HOLD light attack: rev a chainsaw. Cuts faster the longer it runs, up to 4x. Very loud. Very wet.',mod:{},saw:1}];
+ {id:'saw',  n:"Chainsaw",ic:'🪚',cost:420,d:"HOLD light attack: rev a chainsaw. Cuts faster the longer it runs, up to 4x.",mod:{},saw:1}];
 /* ---------------- the chainsaw upgrade: a gatling-style spin-up ----------------
    rev 0..1 climbs while light attack is HELD (spin s to full) and coasts down when let go (coast s from full), so a quick re-grip keeps
    the spin. The cut ticks at rate(rev) per second, linear from r0 to r1, dmg per tick before the hero's multipliers. While the trigger

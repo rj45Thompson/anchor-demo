@@ -63,7 +63,7 @@ mut('a caption over 90 chars',s=>{s.bosses.knight.intro[0]='x'.repeat(91)});
 mut('a missing unlockLine',s=>{delete s.heroes.Echo.unlockLine});
 mut('19 loading tips',s=>{s.loadingTips.pop()});
 mut('a missing ui label',s=>{delete s.ui.blood.extra});
-mut('a hero pronoun switched',s=>{const b=s.heroes.Thorn.backstory;s.heroes.Thorn.backstory=b.replace('He keeps','She keeps');ok(s.heroes.Thorn.backstory!==b,'pronoun mutation found no "He keeps" to switch')});
+mut('a hero pronoun switched',s=>{const b=s.heroes.Thorn.backstory;s.heroes.Thorn.backstory=b.replace('His Ancient','Her Ancient');ok(s.heroes.Thorn.backstory!==b,'pronoun mutation found no "His Ancient" to switch')});
 // the title screen's CREDITS card (credits.json, polish/tools/build_credits.py): every hero and boss model is credited, an unrecorded
 // author says why instead of carrying a made-up name, and the sound, VFX and font credits are there
 {const cr=JSON.parse(readFileSync(new URL('./credits.json',import.meta.url),'utf8'));

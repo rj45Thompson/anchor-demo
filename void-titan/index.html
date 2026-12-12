@@ -363,7 +363,7 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 /* UC-HUB (polish/UC_HUB.md): the title press, the station labels and prompt, the station sheets, the offline chip. Own block. */
 #title .tgo{font-size:clamp(18px,2.6vw,24px);padding:14px 44px;min-width:min(70vw,280px)}
 .tpress{margin:10px auto 0!important;font:700 clamp(12px,1.8vh,15px) var(--disp)!important;letter-spacing:.3em;color:#e9d5ff!important;animation:tpress 1.6s ease-in-out infinite}
-.tpress .tc{display:none}body:not(.desk) .tpress .tc{display:inline}body:not(.desk) .tpress .dk{display:none}
+.tpress .tc{display:none}body:not(.desk) .tpress{display:none}   /* UC-SLIPS: the PLAY button already says it */
 @keyframes tpress{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.tpress{animation:none}}
 #hubLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:3px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 13px var(--disp);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 2px #000;transition:border-color .2s,box-shadow .2s}
@@ -415,7 +415,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 
 <div class="card menu" id="title"><div class="in">
   <h1>BOSSRIPPER<br>PRO</h1>
-  <p class="tkick">COMMUNITY GAME BUILDER</p>
+  <p class="tkick">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
   <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->

@@ -88,8 +88,8 @@ const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=nu
  stepN(S,1,(x)=>press(x,'i0'));ok(h.icd[0]>10&&h.icd[0]<11.1,'a second press is refused by the cooldown');
  h.x=0;const hp0=S.boss.hp;stepN(S,2,(x)=>press(x,'i2'));ok(hp0-S.boss.hp>=160&&h.icd[2]>12,'Chair: cleaved the boss for 160+: '+(hp0-S.boss.hp));
  h.x=9;const icd=h.icd[2]=0;stepN(S,1,(x)=>press(x,'i2'));ok(h.icd[2]===0,'the Chair does not swing when the boss is out of reach');
- h.hp=40;stepN(S,2,(x)=>press(x,'i1'));ok(h.bf.shield>0&&h.hp>40+h.maxHp*.1,'Panic Button: shield and heal');
- h.mana=10;stepN(S,2,(x)=>press(x,'i3'));ok(h.mana>=54&&h.mana<56,'Energy Drink: +45 mana: '+h.mana);
+ h.hp=40;stepN(S,2,(x)=>press(x,'i1'));ok(h.bf.shield>0&&h.hp>40+h.maxHp*.1,'Ward Stone: shield and heal');
+ h.mana=10;stepN(S,2,(x)=>press(x,'i3'));ok(h.mana>=54&&h.mana<56,'Mana Draught: +45 mana: '+h.mana);
  ok(JSON.stringify(snapshot(S).h[0].icd).length>0&&snapshot(S).h[0].icd.length===4,'button cooldowns in the snapshot');
  const T=arena(['Aegis'],'knight'),g=T.heroes[0];g.items=['coupon','lanyard'];g.cd=[5,5,5];stepN(T,60);ok(near(g.cd[0],5-1.3,.05),'cooldown items recharge abilities faster: '+g.cd[0].toFixed(2));
  const U=arena(['Aegis']),w=U.heroes[0];w.items=['spinner'];w.x=0;stepN(U,60,()=>({r:1}));const V=arena(['Aegis']),v=V.heroes[0];v.x=0;stepN(V,60,()=>({r:1}));ok(w.x>v.x+.5,'speed item moves faster: '+w.x.toFixed(2)+' vs '+v.x.toFixed(2));

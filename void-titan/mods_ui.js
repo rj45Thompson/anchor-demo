@@ -36,7 +36,7 @@ export class ModRelay {
     return new ModRelay(m ? m.content.trim() : '');
   }
   async call(path, init) {
-    if (!this.base) return {ok: false, kind: 'no_relay', say: 'The mod builder is not switched on yet on this page (it has no mod relay address), so the MOD CHAT and shared mods are off. Built-in and saved mods still play.'};
+    if (!this.base) return {ok: false, kind: 'no_relay', say: 'The mod builder is not switched on yet, so the MOD CHAT and shared mods are off. Built-in and saved mods still play.'};
     let res;
     try { res = await fetch(this.base + path, init); } catch (e) { return {ok: false, say: 'The mod relay could not be reached: ' + e.message + '.'}; }
     let body;
