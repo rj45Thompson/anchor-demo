@@ -72,6 +72,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .pf.down{opacity:.5}
  /* aaa-low-hp-feedback: under 30 % your own card's rim pulses red and a red edge closes in from the screen border (a darkening vignette, not a glow) */
  .pf.low{border-color:#e0242c;animation:lowrim .8s ease-in-out infinite}
+ /* lowhp-own-number: while low, your own HP figure is the biggest thing on your card and takes the warning colour */
+ .pf.low .nm{align-items:center}.pf.low .hpn{font-size:1.8em;line-height:1;color:#ff7a7a;font-weight:900}
  @keyframes lowrim{0%,100%{background:linear-gradient(90deg,#07050ccc,#07050c99)}50%{background:linear-gradient(90deg,#4a0a10dd,#2a070cbb)}}
  #lowEdge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 66% at 50% 50%,#0000 50%,#d8141ecc 84%,#a80c14f5 100%)}
 @media (max-height:470px){#party{width:min(26vw,210px)}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}}
