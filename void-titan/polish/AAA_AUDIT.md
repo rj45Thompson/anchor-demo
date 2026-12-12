@@ -158,6 +158,8 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: a new fight clears deck splats, chunks and drops too (resetAll minus settings).
 - Size: S. CHECK FIRST h-limbs / h-gore.
 - Done when: at fight start `chunks.length === 0` and deck splats 0 (page evaluate), and a training frame shows a clean floor.
+- [x] SHIPPED 2026-12-12: a new fight clears cut-off pieces, deck blood, drops and pending boss decals (gore.js clearFloor);
+  gore_carry_probe.py rematch / next boss / training: 6+4+6 pieces and 99-260 deck splats carried over before, 0 after.
 
 **aaa-blood-sprites** - Fight blood look
 - Wrong: blood draws as flat red "virus" splats (a disc with satellite dots) floating mid-air, some a fifth of the screen wide
