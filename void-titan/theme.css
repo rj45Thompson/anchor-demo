@@ -102,6 +102,9 @@ body #shop .slot.empty{opacity:.7;border-image-source:url(ui/card.webp)!importan
 body #shop .it:disabled{opacity:1;filter:none}
 body #shop .it.dim{border-image:none!important;border-color:#342f42!important;background:linear-gradient(180deg,#17131df0,#0c0a11f2)!important}
 body #shop .it.dim .ic{filter:grayscale(1) opacity(.4)}
+/* talent-locked-read: a talent you cannot pick follows the same rule - no painted frame, every word readable */
+body #shop .tal:disabled{opacity:1;filter:none}
+body #shop .tal.lock,body #shop .tal.off{border-image:none!important;border-color:#342f42!important;background:linear-gradient(180deg,#17131df0,#0c0a11f2)!important}
 body #shop .it.dim .pr:not(.no){color:#9a95b0}
 body #shop .it.dim .tg{background:#8d8799}
 body #hdots button{border-radius:50%!important;border:1px solid var(--gold)!important;border-image:none!important;background:#0008!important;box-shadow:none!important}

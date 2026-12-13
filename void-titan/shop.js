@@ -37,11 +37,13 @@ const CSS=`
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
 #shop .stats{display:flex;gap:10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
 #shop .xpb{height:6px;border-radius:4px;background:#2a1a5c;overflow:hidden;margin:4px 0 8px}#shop .xpb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
-#shop .tier{display:grid;grid-template-columns:34px 1fr 1fr;gap:5px;margin-bottom:5px;align-items:stretch}
+#shop .tier{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:5px;margin-bottom:5px;align-items:stretch}
 #shop .tier>b{font:700 10px var(--disp);color:#a9a3d6;align-self:center;text-align:center}
+/* talent-locked-effect: in a narrow panel the two talents of a tier stack, so each effect reads as a sentence, not a word per line */
+#shop .pan{container-type:inline-size}@container (max-width:340px){#shop .tier{grid-template-columns:34px minmax(0,1fr);margin-bottom:12px}#shop .tier>b{grid-row:span 2}}
 #shop .tal,#shop .it,#shop .slot{font:700 11px var(--disp);text-align:left;color:#fff;background:#1b1140;border:2px solid #4b3a8a;border-radius:9px;padding:5px 6px;cursor:pointer;min-height:0;letter-spacing:0;line-height:1.2}
 #shop .tal small,#shop .it small,#shop .slot small{display:block;font:500 9.5px var(--body);color:#b9b3de;margin-top:2px;line-height:1.25}
-#shop .tal.pick{border-color:#fde047;box-shadow:0 0 14px #fde04788}#shop .tal.got{border-color:#86efac;background:#12301f}#shop .tal.lock{opacity:.4;cursor:default}#shop .tal.off{opacity:.35;cursor:default}
+#shop .tal.pick{border-color:#fde047;box-shadow:0 0 14px #fde04788}#shop .tal.got{border-color:#86efac;background:#12301f}#shop .tal.lock,#shop .tal.off{cursor:default}
 #shop .bag{display:grid;grid-template-columns:1fr 1fr;gap:5px}#shop .slot{min-height:46px}#shop .slot.empty{border-style:dashed;color:#7d76ad;cursor:default;display:grid;place-items:center}
 #shop .slot em{float:right;font:700 9px var(--disp);color:#fca5a5;font-style:normal}
 #shop .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -84,7 +86,7 @@ export function createShop({app,slots,press,$,view}){
   const pend=talentsPending(h.lv,h.tal);
   const tiers=[0,1,2].map(t=>{const pair=talentPair(role,t);const got=h.tal[t];const open=pend.includes(t);
    const btn=(c)=>{const x=pair[c];const cls=got===c?'got':got>=0?'off':open?'pick':'lock';
-    return `<button class="tal ${cls}" data-tal="${t}:${c}" ${open?'':'disabled'}>${got===c?'✔ ':''}${esc(x.n)}<small>${open||got>=0?esc(x.d):'Unlocks at level '+TAL_LV[t]}</small></button>`};
+    return `<button class="tal ${cls}" data-tal="${t}:${c}" ${open?'':'disabled'}><span class="tn">${got===c?'✔ ':''}${esc(x.n)}</span><small>${esc(x.d)}</small></button>`};
    return `<div class="tier"><b>LV ${TAL_LV[t]}</b>${btn(0)}${btn(1)}</div>`}).join('');
   const bag=[0,1,2,3].map(i=>{const id=h.items[i],it=id&&ITEM_BY[id];
    return it?`<button class="slot" data-sell="${i}" title="Sell for ${Math.floor(it.cost*RATE.sell)} gold">${it.ic} ${esc(it.n)}<em>SELL ${Math.floor(it.cost*RATE.sell)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');

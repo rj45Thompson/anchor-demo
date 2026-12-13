@@ -7,6 +7,7 @@ step 1: every card's name and effect stands at least 4.5:1 off its own card, buy
 step 2: a card that cannot be bought is disabled and still looks different (no painted frame).
 step 3 (shop-need-more): the cards at the two cheapest prices out of reach say "need N more", N = price - gold; no other card says it.
 Both shops, desk and phone. Contrast is read off the drawn pixels: the brightest 1 % of the text's box against its median.
+step 4 (talent-locked-read, talent-locked-effect): in the between-fights shop all six talents' names and effects read 4.5:1; a locked one says what it does and looks locked.
 Exit 1 on a miss, 3 on a page error. One headless browser.
 """
 import io, sys, threading, functools, http.server, socketserver
@@ -72,6 +73,20 @@ def main():
                             r = contrast(t.screenshot())
                             if r < worst: worst, worst_name = r, t.inner_text()[:30]
                     miss = []
+                    # talent-locked-read / talent-locked-effect: every talent's name and effect reads, a locked one says what it does and looks locked
+                    tals = pg.query_selector_all("#shop .tal"); tworst = 99.0; tname = ""
+                    for c in tals:
+                        c.scroll_into_view_if_needed()
+                        for sel in (".tn", "small"):
+                            t = c.query_selector(sel); r = contrast(t.screenshot())
+                            if r < tworst: tworst, tname = r, t.inner_text()[:30]
+                        if c.evaluate("e=>e.classList.contains('lock')"):
+                            if c.query_selector("small").inner_text().startswith("Unlocks at"): miss.append("a locked talent does not say what it does")
+                            if c.evaluate("e=>!e.disabled||getComputedStyle(e).borderImageSource!=='none'"): miss.append("a locked talent looks pickable")
+                    want = 6 if shop == "run" else 0   # the hub Armory lists items only
+                    if len(tals) != want: miss.append(f"{len(tals)} talents, wanted {want}")
+                    elif tals and tworst < NEED: miss.append(f"talent '{tname}' reads {tworst:.1f}:1")
+                    if tals: print(f"  talents: {len(tals)}, worst text {tworst:.1f}:1")
                     seen = pg.evaluate(GAPS)
                     held = seen["gold"]
                     steps = sorted({c["price"] for c in seen["cards"] if c["price"] is not None and c["price"] > held})[:2]
