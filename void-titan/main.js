@@ -266,9 +266,12 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
  return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` +${coins} gold picked up.`:''}${up}`}
-// save.js: a small "Saved" tick after each save (one line, no dialog), and any failure stays on screen until a save works
-{const tick=$('#saveTick'),bar=$('#saveErr');let tm=0;
- save.on('saved',()=>{tick.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>tick.classList.remove('on'),1300);bar.hidden=true});
+// aaa-saved-toast: a small spinning mark after a fight or a purchase, on menus only (a save made while the HUD is up waits for the next menu);
+// bets, coin games, settings, names and picks save without it. A failure stays on screen until a save works.
+{const tick=$('#saveTick'),bar=$('#saveErr'),hud=$('#hud'),marked=new Set(['results','loadout','trainer']);let tm=0,owed=false;
+ const paint=()=>{if(!hud.hidden){tick.classList.remove('on');return}if(!owed)return;owed=false;tick.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>tick.classList.remove('on'),1300)};
+ save.on('saved',e=>{bar.hidden=true;if(marked.has(e.why)){owed=true;paint()}});
+ new MutationObserver(paint).observe(hud,{attributes:true,attributeFilter:['hidden']});
  const err=m=>{bar.textContent=m;bar.hidden=false;console.error('save:',m)};
  save.on('error',e=>err(e.message));if(save.error)err(save.error)}
 showLevel();   // player-levels: the title card shows your level from the start
