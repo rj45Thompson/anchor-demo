@@ -245,6 +245,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   `renderer.capabilities.getMaxAnisotropy()`.
 - Size: M.
 - Done when: a page-side table of every boss/backdrop texture: width >= 1024 and anisotropy >= 4; crop pair before/after.
+- [ ] MEASURED 2026-12-13: boss maps are already 1024 px (roughness 512), anisotropy 1; anisotropy 16 made no visible change on the face-on Champion, and its blocks are painted into the base colour map (backlog BLOCKED champion-boss-blocky). The Colossus smear behind hero select was not looked at.
 
 **aaa-hub-lighting** - Hub
 - Wrong: the hub is a flat purple disc with chalk lines, a bright cyan neon rim and a black void with a few dots
@@ -353,6 +354,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: focus = the frame brightens with a small marker, shown only for keyboard/pad navigation; no auto-focus ring on pointer open.
 - Size: S.
 - Done when: a pointer-opened pause frame has no outline; menu_flow's keyboard focus check ("kf") still passes.
+- [x] SHIPPED 2026-12-13 (53ec4c1, polish/tools/focus_probe.py).
 
 **aaa-saved-toast** - Everywhere
 - Wrong: a green SAVED pill pops at the bottom right after every bet, every coin flip, in fights over the super button
