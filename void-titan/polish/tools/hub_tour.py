@@ -65,6 +65,10 @@ def tour(br, url, key, errors, rows, notes):
     pos = pg.evaluate("(()=>{const y=(id)=>{const e=document.querySelector('.hlabel[data-st='+id+']');return e&&e.style.display!=='none'?e.getBoundingClientRect().top:null};return [y('gate'),y('shrine')]})()")
     if None in pos or not pos[0] < pos[1]: raise mf.Fail(f"[{tag}] BOSS GATE must be on screen above SETTINGS SHRINE: tops {pos}")
     rows.append(f"{tag} {near_pairs['n']} station labels on screen, none closer than a label's height")
+    # hub-gate-cut: on arrival the whole gate arch is on screen, below the top strip
+    top, strip = pg.evaluate("[__sbf.lobby.gateTop(),document.querySelector('.lp.ltop').getBoundingClientRect().bottom]")
+    if top is None or top < strip: raise mf.Fail(f"[{tag}] the Boss Gate arch top is at y {top} under the top strip (bottom {strip})")
+    rows.append(f"{tag} gate arch top y {top:.0f}, top strip ends y {strip:.0f}")
     if key == "desk":
         fr = pg.evaluate("()=>new Promise(res=>{const t=[];let l=performance.now();function f(n){t.push(n-l);l=n;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})")
         rows.append(f"{tag} hub frame median {fr:.2f} ms ({1000 / fr:.0f} fps)")

@@ -31,7 +31,7 @@ export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160
 
 const ORG = [0, 0, -170];
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
-export const P = {cam: {y: 9, z: 13, ly: 1.4, lz: -1.5, fov: 46}, yawOff: 0, tagY: 3.5};   // tuned from screenshots (window.__sbfLobby.P)
+export const P = {cam: {y: 9, z: 13, ly: 1.4, lz: -1.5, fov: 46, hubLy: 3.3}, yawOff: 0, tagY: 3.5};   // tuned from screenshots (window.__sbfLobby.P)
 
 // UC-HUB (polish/UC_HUB.md): with `hub` set, this lobby is the game's home screen. The player walks a LOCAL hero at once (enterLocal), the
 // server is dialled after (goOnline) and a lost link drops back to the local hero (onLost) instead of leaving. hub = {layout, onEsc, onAct,
@@ -328,7 +328,9 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)
     const fk = focus.k, C0 = P.cam, pull = camPull(innerWidth, innerHeight) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
     cam.aspect = innerWidth / innerHeight; cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
-    eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, C.ly, ORG[2] + fz + C.lz);
+    // hub-gate-cut: on a landscape screen the hub camera looks higher so the Boss Gate's arch stays under the top strip; a walk-in eases back to the close aim
+    const ly = hub && cam.aspect > 1 ? C.hubLy + (C.ly - C.hubLy) * fk : C.ly;
+    eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, ly, ORG[2] + fz + C.lz);
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
     cam.lookAt(look); cam.updateProjectionMatrix();
     V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
@@ -349,7 +351,9 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const walkTo = (x, z) => { target = {x, z}; };
   function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
-  const api = {gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  // hub-gate-cut: screen y (px) of the top of the gate arch, read by tools/hub_tour.py
+  function gateTop() { if (!gate) return null; cam.updateMatrixWorld(); const p = gate.localToWorld(new T.Vector3(0, 3.3 + 3.1 + 0.28, 0)).project(cam); return (1 - p.y) / 2 * innerHeight; }
+  const api = {gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }
