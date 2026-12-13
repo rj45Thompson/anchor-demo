@@ -3,6 +3,7 @@
 // whose pitch climbs while pickups keep coming, a counter on the HUD that bumps, and a floating +N that adds up quick pickups into one number.
 // Nothing here changes the fight: the sim decides what is picked up (event 'cp') and what is swept at the end (event 'cf').
 import {COIN, stepCoin, surfaceOf} from './coins.js';
+import {coinSprites} from './coinsprite.js';   // REQ coins2d
 
 const FLY = .24, GOLD = [1, .78, .2], MAXLIVE = COIN.cap + 60;   // a coin in flight to its hero stays in the mesh for FLY s
 
@@ -11,12 +12,10 @@ const FLY = .24, GOLD = [1, .78, .2], MAXLIVE = COIN.cap + 60;   // a coin in fl
 export const PHONE_LIVE = 110;
 export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) {
  // a coin: a disc with a raised rim and a sunken face, faces towards the camera when its spin is 0
- const R = COIN.R, prof = [[0, .035], [R * .76, .035], [R * .8, .062], [R, .062], [R, -.062], [R * .8, -.062], [R * .76, -.035], [0, -.035]].map(p => new THREE.Vector2(p[0], p[1]));
- const geo = new THREE.LatheGeometry(prof, 22); geo.rotateX(Math.PI / 2);
- const mat = new THREE.MeshStandardMaterial({color: 0xffc83d, metalness: .85, roughness: .3, emissive: 0xc27c00, emissiveIntensity: .6});
- const mesh = new THREE.InstancedMesh(geo, mat, MAXLIVE); mesh.count = 0; mesh.frustumCulled = false; mesh.name = 'coins';
- mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXLIVE * 3), 3); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
- scene.add(mesh);
+ // REQ coins2d (RJ 12-11 "2D coins ... ones that spin ... retro ... bling"): the coins are flat pixel sprites with a flip-book spin and
+ // twinkles, drawn by coinsprite.js as two InstancedMeshes (coins + stars); this file keeps the events, the physics and the HUD
+ const spr = coinSprites(THREE, {R: COIN.R, max: MAXLIVE, fly: FLY}), mesh = spr.mesh;
+ scene.add(mesh); scene.add(spr.stars);
 
  let live = new Map(), land = surfaceOf([]), platKey = null, S = null, myIds = [], now = 0, combo = 0, comboT = 0, dingT = 0;
  const dummy = new THREE.Object3D(), col = new THREE.Color(), V = new THREE.Vector3(), plus = new Map(), pills = new Map();
@@ -75,7 +74,7 @@ export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) 
   else {
    const list = snap.pl || plats[snap.b && snap.b.id] || [], key = snap.pl ? JSON.stringify(snap.pl) : snap.b && snap.b.id;
    if (key !== platKey) {platKey = key; land = surfaceOf(list)}}
-  let n = 0;
+  let n = 0; spr.begin(camera);
   for (const c of live.values()) {
    if (c.fly >= 0) {
     c.fly += dt; const h = snap.h.find(o => o.id === c.to), u = Math.min(1, c.fly / FLY);
@@ -87,15 +86,9 @@ export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) 
     if (c.age >= COIN.life + .05) {live.delete(c.id); continue}
     c.dx = c.x; c.dy = c.y; c.sc = 1;
     if (c.age > COIN.life - COIN.blink && Math.floor(c.age * 9) % 2) c.sc = 0}   // the last 2 s: it blinks
-   const spin = c.ph + now * (c.rest ? 2.2 : c.sp);
-   dummy.position.set(c.dx, c.dy + (c.rest && c.fly < 0 ? Math.sin(now * 3 + c.ph) * .02 : 0), c.z);
-   dummy.rotation.set(c.rest ? 0 : Math.sin(now * 5 + c.ph) * .35, spin, 0); dummy.scale.setScalar(c.sc); dummy.updateMatrix();
-   mesh.setMatrixAt(n, dummy.matrix);
-   // glint: the face catching the light as it turns towards the camera, each coin on its own beat
-   const f = Math.abs(Math.cos(spin)), g = Math.pow(f, 40) * .9 + (c.fly >= 0 ? .6 : 0);
-   mesh.instanceColor.setXYZ(n, GOLD[0] + g * .6, GOLD[1] + g * .6, GOLD[2] + g * .5);
+   spr.put(n, c, dt, now);   // REQ coins2d: the flip-book frame, the twinkle and the pickup pop
    n++}
-  mesh.count = n; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+  spr.end(n, dt);
   stats.liveMax = Math.max(stats.liveMax, n);
   // counters follow the snapshot (the sim's own number); the +N floats above the hero and fades
   for (const h of snap ? snap.h : []) {
