@@ -2,7 +2,7 @@
 
     py void-titan/polish/tools/numbers_probe.py OUT [boss] [secs]
 
-For each of 1280x640, 920x1000 and 800x400 (touch) it starts a fight with three CPU allies against one boss (default vharaxis), waits
+For each of 1280x640, 920x1000 and 800x400 (touch) it starts a fight with three CPU allies against one boss (default vharaxis), its own hero walking in and hitting, waits
 out the intro, then samples every 100 ms for `secs` (default 25) seconds. Each live number (.dmg) is checked against the HUD it must
 stay out of: #party, #bossbar, #coinhud (any overlap of boxes) and the two banner lanes #warn / #warn2 while they show (the number
 must not be painted ABOVE the banner: pointer-events is none on numbers, so paint order is compared - z-index, then DOM order).
@@ -55,7 +55,12 @@ def main():
                 if res != "ok": print("FAILED", boss, res); sys.exit(2)
                 pg.wait_for_function("!document.getElementById('cinema').classList.contains('showName')", timeout=30000)
                 seen, hud, over, worst, shot, ex = 0, {}, 0, 0, False, None
-                for _ in range(secs * 10):
+                for i in range(secs * 10):
+                    # clear-view (RJ 12-13): only the local hero's numbers are drawn, so the probe's hero walks to the boss and keeps hitting
+                    if i % 5 == 0:
+                        x = pg.evaluate("__sbf.app.S.heroes[0].x")
+                        for k, on in (("d", x < -1.5), ("a", x > 1.5)): (pg.keyboard.down if on else pg.keyboard.up)(k)
+                        pg.keyboard.press("f" if i % 25 else "g")
                     s = pg.evaluate(SAMPLE)
                     seen += s["n"]; over += s["over"]
                     if s.get("ex") and not ex: ex = s["ex"]
