@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: green-leaf-ovals (2026-12-12 20:25)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] green-leaf-ovals - Flat dark-green ovals hang over the walkway and beside the heroes (seen this tick: lvup_probe 1280x640 Vharaxis full frame, x 340-365 y 430-480 and x 1130-1155 y 385-410) and read like paper cut-outs - CHECK FIRST what draws them (a brew or thorn effect?) - soft shaped leaves or droplets that fade, or none; the same moment with no hard flat ovals
