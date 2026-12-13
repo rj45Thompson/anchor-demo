@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: shop-back-covers-items
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] shop-back-covers-items - In the hub shop at 1280x640 the BACK TO THE LOBBY button floats over the item cards, hiding the bottom rows' prices and words (seen this tick: devspeak_probe shop frames) - you cannot read what you are buying - give the button its own row under the list; a shop frame where no card sits under it at 1280x640 and 800x400
