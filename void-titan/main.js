@@ -1,5 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,buyItem} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,buyItem,talentsPending} from './sim.js';
 import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
@@ -339,6 +339,8 @@ import {LOW_HP,lowHpLevel} from './heartbeat.js';   // low-hp-heartbeat: one thr
 function lowHp(s){const k=lowHpLevel(s,app.myIds),e=$('#lowEdge');if(!e)return;const p=.5+.5*Math.sin(performance.now()/1000*(5+5*k)*Math.PI);e.style.opacity=k>0?(Math.min(1,k*1.4)*(.55+.45*p)).toFixed(3):'0';e.dataset.k=k.toFixed(2);
  // low-hp-red-stages: a red edge vanishes on a red stage, so the scene greys toward its edges under it (not over the kill)
  view.setDrain(s.ph==='play'&&!(s.b&&s.b.state==='dying')?Math.min(1,k*1.5):0)}
+// levelup-gain-text: what the flashing card says the level gave, read from the hero's own numbers; a pick that opened with this level comes first
+function lvGain(h,from,me){if(me&&talentsPending(h.lv,h.tal).length>talentsPending(from.lv,h.tal).length)return 'TALENT READY';const hp=Math.round(h.maxHp-from.mh),mana=Math.round(h.mm-from.mm);return [hp>0?'+'+hp+' HP':'',mana>0?'+'+mana+' MANA':''].filter(Boolean).join(' ')}
 const lvSeen=new Map();   // levelup-on-card: hero id -> level and when it last went up
 function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctlSync(s);return}document.body.classList.remove('vs');shop.sync(s,dt);const b=s.b;if(b.id+'|'+b.n!==app.hudBoss){app.hudBoss=b.id+'|'+b.n;const d=BOSSES.find(x=>x.id===b.id);if(d)$('#bossname').textContent=(d.mega?'MEGA · ':'')+(b.n||d.n)}bossLag+=((b.hp/b.max)-bossLag)*Math.min(1,dt*3);$('#bossHp').style.transform=`scaleX(${b.hp/b.max})`;$('#bossLag').style.transform=`scaleX(${bossLag})`;
  lowHp(s);   // aaa-low-hp-feedback: every frame, so the edge pulse is smooth
@@ -350,8 +352,8 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  // lowhp-rim-restarts: the cards are rebuilt on every HUD refresh, so the low-HP pulse takes its place from the clock or it never leaves frame one
  $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  // levelup-on-card: remember when each hero's level went up; the first sight of a hero, a lower level and a boss intro are a new start, not a level up
- const nowL=performance.now();for(const h of s.h){const p=lvSeen.get(h.id);if(!p||h.lv<p.lv||b.state==='intro')lvSeen.set(h.id,{lv:h.lv,at:-1e9});else if(h.lv>p.lv)lvSeen.set(h.id,{lv:h.lv,at:nowL})}
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const up=nowL-lvSeen.get(h.id).at;return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${h.cpu?'CPU ':''}${esc(h.dn||r.n)}<small>L${h.lv}</small>${me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
+ const nowL=performance.now();for(const h of s.h){const p=lvSeen.get(h.id);if(!p||h.lv<p.lv||b.state==='intro')lvSeen.set(h.id,{lv:h.lv,at:-1e9,mh:h.maxHp,mm:h.mm});else if(h.lv>p.lv)lvSeen.set(h.id,{lv:h.lv,at:nowL,mh:h.maxHp,mm:h.mm,from:nowL-p.at<2000?p.from:{lv:p.lv,mh:p.mh,mm:p.mm}});else{p.mh=h.maxHp;p.mm=h.mm}}
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
 function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;

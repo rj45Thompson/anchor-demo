@@ -13,7 +13,7 @@ from numbers_probe import serve, START
 
 SIZES = [(1280, 640, False), (800, 400, True)]
 CARD = """()=>{const c=document.querySelector('#party .pf.me');if(!c)return null;
- return {up:c.classList.contains('lvup'),any:document.querySelectorAll('#party .pf.lvup').length,badge:c.querySelector('.nm small').textContent}}"""
+ const g=c.querySelector('.nm .lvg'),n=c.querySelector('.nm');return {up:c.classList.contains('lvup'),any:document.querySelectorAll('#party .pf.lvup').length,badge:c.querySelector('.nm small').textContent,gain:g?g.textContent:'',cut:n.scrollWidth-n.clientWidth}}"""
 # the card reads the hero's level from the fight state, so raising it is what a level up looks like to the HUD (sim.moba.test covers the sim side)
 ARM = """()=>{const S=__sbf.app.S,h=S.heroes.find(h=>__sbf.app.myIds.includes(h.id));return h.lv++}"""
 
@@ -45,9 +45,16 @@ def main():
                 pg.wait_for_timeout(2600)
                 after = pg.evaluate(CARD)
                 pg.screenshot(path=str(out / f"after_{w}x{h}.png"), clip=clip)
-                ok = bool(before and not before["any"] and got and got["up"] and got["badge"] != f"L{lv}" and after and not after["any"])
+                ok = bool(before and not before["any"] and got and got["up"] and got["badge"] != f"L{lv}" and got["gain"] == "+7 HP +6 MANA" and got["cut"] <= 0 and after and not after["any"] and not after["gain"])
                 bad += 0 if ok else 1
                 print(json.dumps({"size": f"{w}x{h}", "level_was": lv, "before": before, "flash": got, "after": after, "ok": ok}))
+                # levelup-gain-text: level 2 -> 3 opens the first talent pick, and the card says that instead of the numbers
+                pg.evaluate(ARM); pg.wait_for_timeout(250)
+                tal = pg.evaluate(CARD)
+                pg.screenshot(path=str(out / f"talent_{w}x{h}.png"), clip=clip)
+                tok = bool(tal and tal["gain"] == "TALENT READY" and tal["cut"] <= 0)
+                bad += 0 if tok else 1
+                print(json.dumps({"size": f"{w}x{h}", "talent": tal, "ok": tok}))
                 ctx.close()
         finally:
             br.close(); srv.shutdown()
