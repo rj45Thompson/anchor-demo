@@ -5,6 +5,7 @@
 Use case: a player with 100 gold opens a shop to decide what to save for.
 step 1: every card's name and effect stands at least 4.5:1 off its own card, buyable or not.
 step 2: a card that cannot be bought is disabled and still looks different (no painted frame).
+step 3 (shop-need-more): the cards at the two cheapest prices out of reach say "need N more", N = price - gold; no other card says it.
 Both shops, desk and phone. Contrast is read off the drawn pixels: the brightest 1 % of the text's box against its median.
 Exit 1 on a miss, 3 on a page error. One headless browser.
 """
@@ -16,6 +17,10 @@ from shop_fit_probe import ROOT, HUB, RUN
 
 SIZES = [(1280, 640, False), (800, 400, True)]
 NEED = 4.5
+GAPS = r"""()=>{const s=document.querySelector('#shop'),num=t=>{const m=/(\d+)\s*gold/.exec(t);return m?+m[1]:null};
+  const g=s.querySelector('.gold').textContent.replace(/\D/g,'');
+  return {gold:+g,cards:[...s.querySelectorAll('.it')].map(c=>{const p=c.querySelector('.pr'),x=c.querySelector('.gap');
+    return {name:c.querySelector('span:nth-of-type(2)').textContent,price:num(p.firstChild.textContent),gap:x?x.textContent:null}})}}"""
 
 
 def lum(rgb):
@@ -67,7 +72,20 @@ def main():
                             r = contrast(t.screenshot())
                             if r < worst: worst, worst_name = r, t.inner_text()[:30]
                     miss = []
-                    if not cards: miss.append("no cards")
+                    seen = pg.evaluate(GAPS)
+                    held = seen["gold"]
+                    steps = sorted({c["price"] for c in seen["cards"] if c["price"] is not None and c["price"] > held})[:2]
+                    said = 0
+                    for c in seen["cards"]:
+                        want = f"need {c['price'] - held} more" if c["price"] in steps else None
+                        said += c["gap"] is not None
+                        if c["gap"] != want: miss.append(f"{c['name']} says {c['gap']!r}, wanted {want!r}")
+                    if not said: miss.append("no card says how far off it is")
+                    for g in pg.query_selector_all("#shop .it .gap"):
+                        g.scroll_into_view_if_needed()
+                        r = contrast(g.screenshot())
+                        if r < NEED: miss.append(f"'{g.inner_text()}' reads {r:.1f}:1")
+                    print(f"  gold {held}: {said} cards say the gap, steps {steps}")
                     if worst < NEED: miss.append(f"'{worst_name}' reads {worst:.1f}:1")
                     if framed: miss.append(f"{framed} unbuyable cards look like buyable ones")
                     bad += len(miss)
