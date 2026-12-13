@@ -109,6 +109,8 @@ def sweep(br, url, w, h, touch, findings, errors):
 
     def measure(screen, cid):
         pg.wait_for_timeout(700)   # past the .45 s card fades
+        # align-bets-flake: a loaded machine can still be sliding the buttons in (btnin moves them 22 px sideways): wait for every ending animation
+        pg.evaluate("()=>Promise.allSettled(document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished))")
         pg.screenshot(path=str(OUT / f"{screen}_{w}x{h}.png"))
         r = pg.evaluate(MEASURE_JS, cid)
         for f in r["out"]: findings.append({"screen": screen, "aspect": f"{w}x{h}", **f})

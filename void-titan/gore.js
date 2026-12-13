@@ -22,6 +22,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
 import {limbPlan, limbCuts, limbReset, limbLens} from './limbs.js';   // UC-SBF25: which limb at which health
 import {createBossBlood} from './bossblood.js';
+import {veilAt} from './bloodrule.js';
 import {levelOf} from './bosslevel.js';   // UC-SBF30: the boss's own blood (storm-light), boss only
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
@@ -173,8 +174,7 @@ class Drops {
       // world sizes for a 2.9 tall hero: a drop in flight is a thin streak along its velocity (half as wide as it was, at least 2.4x as long as wide),
       // never grown with distance, shrunk close to the camera, and shrunk again while it passes in front of a hero (you never lose a hero behind gore)
       const cd = Math.hypot(this.p[j] - this.camera.position.x, this.p[j + 1] - this.camera.position.y, this.p[j + 2] - this.camera.position.z), near = clamp(cd / 12, .15, 1);
-      let veil = 1;
-      for (let g = 0; g < this.guard.length; g += 2) { const dx = this.p[j] - this.guard[g]; if (dx > -1.1 && dx < 1.1 && this.p[j + 2] > -.3 && this.p[j + 1] < this.guard[g + 1] + 3.4) { veil = .3; break; } }
+      const C = this.camera.position, veil = veilAt(this.p[j], this.p[j + 1], this.p[j + 2], C.x, C.y, C.z, this.guard);   // blood-flood: what the camera sees in front of a hero
       const w = Math.min(s, .22) * f * near * .5 * veil, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .3 * near * veil);
       _s.set(w, Math.max(w * 2.4, ln), w);
       _m.compose(_c.set(this.p[j], this.p[j + 1], this.p[j + 2]), _q, _s); this.mesh.setMatrixAt(i, _m);
@@ -742,7 +742,7 @@ export function createGore(ctx) {
         bossBlood.leak(dt, levelOf(f), leakSrc); }
     }
     drops.guard.length = 0; if (S && S.h) for (const h of S.h) drops.guard.push(h.x, h.y);
-    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt); bossBlood.update(dt);
+    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt); bossBlood.update(dt, drops.guard);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.f(); } }
   }
   let dyingT = 0, sawDecalT = 0;const leakSrc = [];

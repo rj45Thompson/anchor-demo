@@ -8,6 +8,7 @@
 //                Nothing here touches the screen (screenblood.js, the lens): step 4.
 import * as THREE from 'three';
 import {getGore, lerp3} from './goremeter.js';
+import {BOSS_DROPS, leakRoom, veilAt} from './bloodrule.js';   // blood-flood
 
 import {levelOf} from './bosslevel.js';   // UC-SBF30 1: the five damage levels (80 / 60 / 40 / 20 / 10 % health)
 export {LEVELS, levelOf} from './bosslevel.js';
@@ -106,7 +107,7 @@ const DECK = {x: 12.5, z0: -4.5, z1: 3.5}, G = 20;
 let anchorSrc = null;
 export function setBossLeakPoints(fn) { anchorSrc = fn; }
 export function createBossBlood({scene, camera, coarse, reduce, atlas}) {
-  const dens = (coarse ? .5 : 1) * (reduce ? .6 : 1), MAXD = coarse ? 260 : 700, MAXP = coarse ? 36 : 70;
+  const dens = (coarse ? .5 : 1) * (reduce ? .6 : 1), MAXD = coarse ? BOSS_DROPS.phone : BOSS_DROPS.desk, MAXP = coarse ? 36 : 70;   // blood-flood
   const T = {value: 0};
   /* drops: instanced spheres stretched along their velocity, storm-light shaded */
   const dGeo = new THREE.SphereGeometry(1, 10, 7);
@@ -136,7 +137,8 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
   const pools = [];
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _a = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
-  function addDrop(x, y, z, vx, vy, vz, s, l) { if (n >= MAXD) return; const j = n * 3; p[j] = x; p[j + 1] = y; p[j + 2] = z; v[j] = vx; v[j + 1] = vy; v[j + 2] = vz; size[n] = s; life[n] = l; n++; }
+  let turn = 0;   // blood-flood: a full list hands out its slots in turn, so a new hit always sprays
+  function addDrop(x, y, z, vx, vy, vz, s, l) { const i = n < MAXD ? n++ : turn++ % MAXD, j = i * 3; p[j] = x; p[j + 1] = y; p[j + 2] = z; v[j] = vx; v[j + 1] = vy; v[j + 2] = vz; size[i] = s; life[i] = l; }
   function kill(i) { const l = --n; if (i === l) return; for (let k = 0; k < 3; k++) { p[i * 3 + k] = p[l * 3 + k]; v[i * 3 + k] = v[l * 3 + k]; } size[i] = size[l]; life[i] = life[l]; }
   function land(x, z, s) {   // a drop reaches the deck: it feeds a pool nearby or starts a new one
     let best = null, bd = 1e9; for (const q of pools) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } }
@@ -159,14 +161,14 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
     if (anchorSrc) for (const q of anchorSrc()) srcs.push(q);
     if (!srcs.length) return;
     leakAcc += dt * level * 1.1 * lerp3(L, 0, .6, 1);
-    while (leakAcc >= 1) { leakAcc -= 1; const s = srcs[Math.random() * srcs.length | 0];
+    while (leakAcc >= 1) { leakAcc -= 1; if (!leakRoom(n, MAXD)) continue; const s = srcs[Math.random() * srcs.length | 0];
       const toDeck = Math.max(4, (DECK.z0 + 3 - s.z)), vy = R(1.5, 4.5), tf = (vy + Math.sqrt(vy * vy + 2 * G * Math.max(.5, s.y))) / G;   // time to fall to the deck
       const vz = toDeck / tf * R(.85, 1.25), m = 3 + level * 2;
       for (let i = 0; i < m; i++) addDrop(s.x + R(-.3, .3), s.y + R(-.3, .3), s.z, R(-1.2, 1.2), vy * R(.8, 1.15), vz * R(.9, 1.1), R(.07, .16) * (1 + level * .08), 4);
       for (let i = 0; i < 2 + level; i++) addDrop(s.x + R(-.4, .4), s.y, s.z, R(-.3, .3), R(-1, 0), R(0, .6), R(.05, .1), 3);   // dribbles down the body
     }
   }
-  function update(dt) {
+  function update(dt, guard) {   // guard: x, y of each hero (bloodrule.js veilAt)
     T.value += dt;
     for (let i = n - 1; i >= 0; i--) { const j = i * 3; v[j + 1] -= G * dt; p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt; life[i] -= dt;
       const x = p[j], y = p[j + 1], z = p[j + 2];
@@ -175,7 +177,8 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
     for (let i = 0; i < n; i++) { const j = i * 3, sp = Math.hypot(v[j], v[j + 1], v[j + 2]) || 1e-3, s = size[i], f = Math.min(1, life[i] * 3);
       const cd = Math.hypot(p[j] - camera.position.x, p[j + 1] - camera.position.y, p[j + 2] - camera.position.z), near = clamp(cd / 12, .15, 1);
       _a.set(v[j] / sp, v[j + 1] / sp, v[j + 2] / sp); _q.setFromUnitVectors(UP, _a);
-      const w = Math.min(s, .25) * f * near * .55, ln = Math.min(w * (2.4 + Math.min(sp * .2, 4.5)), .45 * near);
+      const veil = veilAt(p[j], p[j + 1], p[j + 2], camera.position.x, camera.position.y, camera.position.z, guard);
+      const w = Math.min(s, .25) * f * near * .55 * veil, ln = Math.min(w * (2.4 + Math.min(sp * .2, 4.5)), .45 * near * veil);
       _s.set(w, Math.max(w * 2.4, ln), w); _m.compose(_p.set(p[j], p[j + 1], p[j + 2]), _q, _s); dMesh.setMatrixAt(i, _m); }
     dMesh.count = n; dMesh.instanceMatrix.needsUpdate = true;
     for (let i = pools.length - 1; i >= 0; i--) { const q = pools[i]; q.age += dt; if (q.age > q.life) pools.splice(i, 1); }
