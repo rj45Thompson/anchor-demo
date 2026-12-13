@@ -137,8 +137,9 @@ export function createView(canvas){
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
  for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
   const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);scene.add(cap)}
- for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,0);scene.add(py);
-  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,0);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
+ // knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
+ for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,D_BACK);scene.add(py);
+  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,D_BACK);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
  for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
  {const arena=new Set(scene.children.slice(arena0));mergeStatic(scene,arena,'arena');for(const o of scene.children.slice(arena0))if(arena.has(o)||o.isMesh)freezeStatic(o)}   // D1 + D3: the rail, posts, caps and supports are one mesh per look and never move
  scene.matrixAutoUpdate=!on('root');   // D3: the root no longer forces every object's matrix every frame; anything that moves still has matrixAutoUpdate on
