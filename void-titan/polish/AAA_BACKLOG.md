@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: shop-loadout-adds
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] shop-loadout-adds - In the hub Armory the loadout column is four small slots over a tall empty panel and nothing says what the loadout gives you (seen this tick: hub_1280x640) - you buy blind - under the slots, what the loadout adds (health, mana, and the bonuses, with moba.js bonusList); a frame after buying two items shows both
