@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: boss-head-under-plate (claimed 2026-12-13 11:52, scratchpad clone)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] boss-head-under-plate - In the fight the boss bar, status chips and TEAM meter form one dark block that covers the Void Colossus's head and the top of other bosses (seen this tick: six check.py stage frames, 1280x640) - the face is where you read the next attack - a shorter plate (chips beside the bar, TEAM inline) or a camera that keeps the head below it; six frames with each boss's head clear of the plate
