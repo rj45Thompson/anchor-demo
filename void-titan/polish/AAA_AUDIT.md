@@ -267,6 +267,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: S.
 - Done when: hub_tour checks each label's centre projects inside its station's screen box and no label/tag pair overlaps, at 3
   screens; sign text == label text (string test).
+- [x] SHIPPED 2026-12-13 (969b39b): one name for the gate, label carries the online line, name tag gives way; hub_tour.py now fails on a tag over a label or a missing gate/shrine label. Not added: the check that each label projects inside its station's screen box.
 
 **aaa-hub-npcs-clip** - Hub
 - Wrong: the hub's CPU heroes walk through the player (`desk_014_door_training`: three bodies in one spot) and stand half off
