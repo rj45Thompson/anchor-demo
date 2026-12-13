@@ -92,6 +92,11 @@ export function sumMods(items,tal,role){const m={...Z};
  for(const id of items||[]){const it=ITEM_BY[id];if(it)add(it.mod)}
  for(let t=0;t<3;t++)if(tal&&tal[t]>=0){const p=talentPair(role,t);if(p&&p[tal[t]])add(p[tal[t]].mod)}
  m.cost=Math.min(1-RATE.costFloor,m.cost);m.bbf=m.bbf>0?1:0;m.bb=Math.min(.9,m.bb);return m}
+// shop-stats-show-buys: what a hero's items and talents add, as [name, value] for the shop's stat line. Only what is owned (not zero).
+// Health and mana are left out (the line shows their totals), as are the two buyback fields (the buyback line shows its price).
+export const BONUS_STATS=[['dmg','DAMAGE','+','%'],['spd','SPEED','+','%'],['cdr','RECHARGE','+','%'],['heal','HEALING','+','%'],['arm','DAMAGE TAKEN','-','%'],
+  ['ls','LIFE STEAL','','%'],['regen','MANA/S','+',''],['cost','MANA COST','-','%'],['gold','GOLD','+','%'],['sup','SURGE','+','%']];
+export const bonusList=m=>BONUS_STATS.filter(([k])=>m[k]>0).map(([k,n,sign,unit])=>[n,sign+(unit?Math.round(m[k]*100)+unit:Math.round(m[k]*10)/10)]);
 export const manaCostOf=(cd,mod)=>Math.max(1,Math.round(cd*RATE.mcost*(1-(mod?mod.cost:0))));
 export const buybackCostOf=(lv,mod)=>Math.round((RATE.buyback+RATE.buybackLv*lv)*(1-(mod?mod.bb:0)));
 export const talentsPending=(lv,tal)=>TAL_LV.map((l,t)=>lv>=l&&(!tal||tal[t]<0)?t:-1).filter(t=>t>=0);

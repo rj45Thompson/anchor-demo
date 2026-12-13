@@ -3,6 +3,7 @@
 // sim.js (locally) or a message the room server forwards (online). main.js only calls createShop() and shop.sync(snap).
 import {ROSTER,ITEMS,ITEM_BY,TAL_LV,SUPER_LV,MAX_ITEMS,RATE,XPT,LV_MAX,talentPair,talentsPending,shopAct} from './sim.js';
 import {sfx} from './sfx.js';
+import {sumMods,bonusList} from './moba.js';
 import {createShop3d} from './shop3d.js';   // UC-SBF20: the weapon shop and its keeper behind the panel
 
 const CSS=`
@@ -35,7 +36,7 @@ const CSS=`
 @media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
-#shop .stats{display:flex;gap:10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
+#shop .stats{display:flex;gap:3px 10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
 /* shop-buyback-says-what: what the buyback price buys, under the stat line */
 #shop .bbline{font:600 11px/1.35 var(--disp);color:#cfc8ea;margin-bottom:6px}#shop .bbline i{font-style:normal;color:#fde047}
 #shop .xpb{height:6px;border-radius:4px;background:#2a1a5c;overflow:hidden;margin:4px 0 8px}#shop .xpb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
@@ -102,7 +103,7 @@ export function createShop({app,slots,press,$,view}){
     <div class="gold">💰 ${gold}</div></div>
    <div class="cols">
     <div><div class="pan"><h3>${r.ic} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
-      <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span></div>
+      <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span>${bonusList(sumMods(h.items,h.tal,role)).map(([n,v])=>`<span class="bonus">${n} <i>${v}</i></span>`).join('')}</div>
        <div class="bbline">Buyback <i>${h.bbc}g</i>: if you go down in a fight, pay it to get straight back up. Once per fight.</div>
       <div class="xpb"><i style="width:${pct}%"></i></div>
       ${h.lv>=SUPER_LV?'<div class="sub" style="margin:0 0 6px;color:#fde68a">Level 6+: your super sets off a 6 s surge (+30% damage).</div>':''}
