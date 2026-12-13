@@ -47,7 +47,7 @@ def judge_tests(code, text):
 
 def judge_scene(scene):
     # the shots and frame times mean something only if each one is a live fight with that boss and heroes on the walkway
-    bad = {b: s for b, s in scene.items() if s.get("phase") not in ("play", "end") or s.get("boss") != b or s.get("heroes", 0) < 1 or s.get("title") or s.get("select")}
+    bad = {b: s for b, s in scene.items() if s.get("phase") not in ("play", "end") or s.get("boss") != b or s.get("heroes", 0) < 1 or s.get("title") or s.get("select") or s.get("intro") or s.get("disc")}
     return Result("scene", not bad and len(scene) == len(BOSSES), f"{len(scene) - len(bad)}/{len(BOSSES)} live fights captured", {"bad": bad})
 
 
@@ -138,8 +138,12 @@ def measure_browser(root, outdir):
                 pg.goto(url + "&b=" + b); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
                 pg.evaluate("""async(id)=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],2);
                     await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss(id);if(id==='colossus')A.S.done=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);m.pickBoss(A.S,id)}""", b)
-                pg.wait_for_timeout(4500)
+                # check-frames-mid-intro: shoot the fight, not its opening - wait for the boss intro to end and the projector disc to leave,
+                # then let the intro's name card and lines fade
+                pg.wait_for_function("""()=>{const S=__sbf.app.S;return !!(S&&S.boss&&S.bossId&&S.boss.state!=='intro'&&__sbfProjector.t>0&&!__sbfProjector.running)}""", timeout=30000)
+                pg.wait_for_timeout(1500)
                 scene[b] = pg.evaluate("""()=>{const S=__sbf.app.S;return {phase:S&&S.phase,boss:S&&S.bossId,heroes:S?S.heroes.length:0,
+                    intro:!S||!S.boss||S.boss.state==='intro',disc:__sbfProjector.running,
                     title:!document.querySelector('#title').hidden,select:!document.querySelector('#bosssel').hidden}}""")
                 ms = pg.evaluate("""()=>new Promise(res=>{const t=[];let last=performance.now();function f(now){t.push(now-last);last=now;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})""")
                 frames[b] = round(ms, 2)
@@ -194,6 +198,8 @@ def selftest():
     cases.append(("tests accepts clean", judge_tests(0, "PASS a\nALL PASS").ok))
     cases.append(("scene refuses a title-screen shot", not judge_scene({b: {"phase": "select", "boss": None, "heroes": 0, "title": True} for b in BOSSES}).ok))
     cases.append(("scene refuses a wrong boss", not judge_scene({b: {"phase": "play", "boss": "knight", "heroes": 3} for b in BOSSES}).ok))
+    cases.append(("scene refuses a shot taken in the intro", not judge_scene({b: {"phase": "play", "boss": b, "heroes": 3, "intro": True} for b in BOSSES}).ok))
+    cases.append(("scene refuses a shot with the intro disc up", not judge_scene({b: {"phase": "play", "boss": b, "heroes": 3, "disc": True} for b in BOSSES}).ok))
     cases.append(("scene accepts live fights", judge_scene({b: {"phase": "play", "boss": b, "heroes": 3} for b in BOSSES}).ok))
     cases.append(("console refuses one error", not judge_console(["pageerror: boom"]).ok))
     cases.append(("heroes refuses a missing portrait", not judge_heroes(21, 22, ["Doodle"]).ok))

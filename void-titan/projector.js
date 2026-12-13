@@ -112,7 +112,8 @@ export function createProjector(c){
      intro-disc-hides-hero: it also never hangs over a hero. It takes the largest size that fits over every head, or else left of the leftmost hero. ---- */
  const vw=new THREE.Vector3(),vc=new THREE.Vector3();
   let heroes=[],size=0;   // the snapshot's heroes this frame; the disc's size now (0 = not set yet, so the first frame takes it at once)
- function hang(inK,outK,drift,dt){
+ function hang(inK,rise,up,drift,dt){
+  const outK=rise*rise,away=1-.65*up;   // intro-disc-low: leaving, it shrinks away up to the line under the boss bar (above the platforms), then drifts off left
   camera.updateMatrixWorld();rig.updateMatrixWorld(true);vc.copy(rig.position).project(camera);let halfW=0,halfH=0;   // the disc's half size on screen, from where it was last frame
   for(let i=0;i<12;i++){const a=i/12*Math.PI*2;vw.set(Math.cos(a)*RIM,0,Math.sin(a)*RIM);disc.localToWorld(vw);vw.project(camera);halfW=Math.max(halfW,Math.abs(vw.x-vc.x));halfH=Math.max(halfH,Math.abs(vw.y-vc.y))}
    halfW/=rig.scale.x;halfH/=rig.scale.x;   // at full size
@@ -121,9 +122,9 @@ export function createProjector(c){
    for(const h of heroes){vw.set(h.x,h.y+2.6,0).project(camera);headTop=Math.max(headTop,vw.y);   // 2.6: the head and the name tag over it
     vw.set(h.x-.8,h.y+1,0).project(camera);left=Math.min(left,vw.x)}
    const over=(top-headTop-.08)/(2*halfH),beside=(left+1-.1)/(2*halfW),want=clamp(Math.max(over,beside),.4,1);
-   size=size?size+(want-size)*Math.min(1,dt*8):want;rig.scale.setScalar(size);halfW*=size;halfH*=size;
+   size=size?size+(want-size)*Math.min(1,dt*8):want;rig.scale.setScalar(size*away);halfW*=size*away;halfH*=size*away;
    const cy=Math.max(-.2,top-halfH),parkX=-1+halfW+.02+drift,offX=-1-halfW-.15;
-  let cx=offX+(parkX-offX)*inK*(1-outK);
+  let cx=offX+(parkX-offX)*inK*(1-Math.max(outK,.7*up));
    if(cy-halfH<headTop+.05)cx=Math.min(cx,left-halfW-.03);   // not clear over the heads (flying out, or a hero dashed left): stay left of them
   vw.set(cx,cy,.5).unproject(camera).sub(camera.position);const k=(DISC_Z-camera.position.z)/vw.z;
   rig.position.copy(camera.position).addScaledVector(vw,k);
@@ -134,7 +135,7 @@ export function createProjector(c){
   const desc=sstep(0,T_DESC,tt),rise=sstep(T_RISE0,T_RISE1,tt),u=clamp((tt-T_SW0)/(T_SW1-T_SW0));
   const s=tt<T_SW0?S0:tt>T_SW1?S1:sweepPos(u);U.uS.value=s;
   const power=sstep(.2,1.4,tt)*(1-sstep(T_SW1,T_RISE1,tt)*.7),spin=sstep(0,1.6,tt);
-  const onScreen=hang(1-Math.pow(1-desc,3),rise*rise,.06*u,dt);rig.position.y+=Math.sin(tt*2.1)*.12*(1-rise);
+  const onScreen=hang(1-Math.pow(1-desc,3),rise,1-Math.pow(1-clamp((tt-T_SW1)/.7),2),.06*u,dt);rig.position.y+=Math.sin(tt*2.1)*.12*(1-rise);   // up: it starts to leave as the etch ends
   tilt.rotation.z=-clamp(rig.position.x,-W*.3,W*.3)*.012;
   spinA.o+=dt*(.5+9*spin*(1-rise*.4));spinA.i-=dt*(1.2+16*spin);spinOuter.rotation.y=spinA.o;spinInner.rotation.y=spinA.i;
   rig.visible=onScreen&&!reduce;
