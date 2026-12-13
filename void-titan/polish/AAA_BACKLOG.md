@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: aaa-low-res-textures (with champion-boss-blocky), since 2026-12-13 10:50
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] champion-boss-blocky - Up close the Champion's armour and crown break into square blocks (seen this tick: ring frames behind Storm and Ember, 1280x640) and read like a low-resolution texture - the boss fills the screen of the first fight - CHECK FIRST the texture's size and filtering against the other bosses; a same-size crop with no visible squares, load size recorded before/after
