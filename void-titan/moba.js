@@ -44,10 +44,10 @@ export const ITEMS=[
  {id:'hug',  n:"Healer's Mantle",ic:'🧥',cost:160,d:"Your healing is 20% stronger.",mod:{heal:.20}},
  {id:'vamp',  n:"Vampire Fang",ic:'🧛',cost:240,d:"Heal 5% of the damage you deal to bosses.",mod:{ls:.05}},
  {id:'calc',  n:"Prospector's Charm",ic:'💰',cost:200,d:"+25% gold from everything.",mod:{gold:.25}},
- {id:'tele',  n:"Blink Bracelet",ic:'✨',cost:220,d:"BUTTON: blink 4.5 forward, untargetable for a moment. 11 s.",mod:{},act:{k:'blink',cd:11}},
- {id:'panic',  n:"Ward Stone",ic:'🔰',cost:300,d:"BUTTON: pop a shield for 1.8 s and heal 15%. 24 s.",mod:{},act:{k:'pop',cd:24}},
- {id:'chair',  n:"Executioner's Axe",ic:'🪓',cost:260,d:"BUTTON: cleave the boss for 160 and stagger it. 13 s.",mod:{},act:{k:'cleave',cd:13}},
- {id:'burp',  n:"Mana Draught",ic:'🍶',cost:190,d:"BUTTON: gulp 45 mana at once. 28 s.",mod:{},act:{k:'burp',cd:28}},
+ {id:'tele',  n:"Blink Bracelet",ic:'✨',cost:220,d:"ACTIVE: blink 4.5 forward, untargetable for a moment. 11 s.",mod:{},act:{k:'blink',cd:11}},
+ {id:'panic',  n:"Ward Stone",ic:'🔰',cost:300,d:"ACTIVE: pop a shield for 1.8 s and heal 15%. 24 s.",mod:{},act:{k:'pop',cd:24}},
+ {id:'chair',  n:"Executioner's Axe",ic:'🪓',cost:260,d:"ACTIVE: cleave the boss for 160 and stagger it. 13 s.",mod:{},act:{k:'cleave',cd:13}},
+ {id:'burp',  n:"Mana Draught",ic:'🍶',cost:190,d:"ACTIVE: gulp 45 mana at once. 28 s.",mod:{},act:{k:'burp',cd:28}},
  // chainsaw upgrade (RJ 12-10): HOLD light attack to rev it; the cut speeds up the longer it runs (SAW below). Any hero, ranged ones too.
  {id:'saw',  n:"Chainsaw",ic:'🪚',cost:420,d:"HOLD light attack: rev a chainsaw. Cuts faster the longer it runs, up to 4x.",mod:{},saw:1}];
 /* ---------------- the chainsaw upgrade: a gatling-style spin-up ----------------

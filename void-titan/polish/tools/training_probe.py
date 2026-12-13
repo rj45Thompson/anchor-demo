@@ -46,8 +46,8 @@ def main():
                 pg.keyboard.down("f"); pg.wait_for_timeout(120); pg.keyboard.up("f"); pg.wait_for_timeout(400)
                 after = pg.evaluate(STATE)["train"]
                 pg.wait_for_timeout(5000); pg.screenshot(path=str(out / f"train_late_{w}x{h}.png"))
-                # the history line says "press something" until the first press is seen (short screens hide the history)
-                ok = s["training"] and s["boss"] != "intro" and not s["skip"] and not s["cine"] and "press something" not in after
+                # the history line says "no inputs yet" until the first press is seen (short screens hide the history)
+                ok = s["training"] and s["boss"] != "intro" and not s["skip"] and not s["cine"] and "no inputs yet" not in after
                 bad += 0 if ok else 1
                 print(f"{w}x{h}: {'PASS' if ok else 'FAIL'} boss={s['boss']} skip={s['skip']} cine={s['cine']} input={after[:80]!r}")
                 ctx.close()

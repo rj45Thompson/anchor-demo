@@ -86,7 +86,7 @@ export function createShop({app,slots,press,$,view}){
    return it?`<button class="slot" data-sell="${i}" title="Sell for ${Math.floor(it.cost*RATE.sell)} gold">${it.ic} ${esc(it.n)}<em>SELL ${Math.floor(it.cost*RATE.sell)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
   const full=h.items.length>=MAX_ITEMS;
   const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const own=h.items.includes(it.id),poor=gold<it.cost,cls=own?'own':(poor||full)?'dim':'';
-   return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'}</span><small>${esc(it.d)}</small></button>`}).join('');
+   return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in">
    <div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">Between bosses. All sales final, except the ones where you sell it back for 70%.</div></div>
     <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ROSTER[x.h.ch].ic} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
@@ -107,7 +107,7 @@ export function createShop({app,slots,press,$,view}){
   const bag=[0,1,2,3].map(i=>{const id=list[i],it=id&&ITEM_BY[id];
    return it?`<button class="slot" data-lsell="${i}" title="Sell back for ${L.refund(id)} gold">${it.ic} ${esc(it.n)}<em>SELL ${L.refund(id)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
   const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const why=L.whyNot(it.id),own=list.includes(it.id),poor=coins<L.price(it.id);
-   return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">BUTTON</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'}</span><small>${esc(it.d)}</small></button>`}).join('');
+   return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in"><div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">A loadout for your next boss fight, paid in gold. It goes on your hero when a solo or couch fight starts. Sell back for 70%.</div></div>
     <div class="gold" id="loCoins">🪙 ${coins}</div></div>
    <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div>

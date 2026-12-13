@@ -195,7 +195,8 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
     chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'Solo hub: ' + (reason || 'the lobby server is not reached from here.');
     for (const b of document.querySelectorAll('#hubsheet [data-online]')) b.disabled = !on;
-    $('#hsWhy').textContent = on ? '' : state === 'connecting' ? 'Online play wakes up as soon as the lobby server answers.' : 'Online play is unavailable right now. Everything else works.';
+    // aaa-dev-speak: a short badge, and only on a sheet that has online buttons
+    $('#hsWhy').textContent = on || !document.querySelector('#hubsheet .hsg:not([hidden]) [data-online]') ? '' : state === 'connecting' ? 'CONNECTING…' : 'OFFLINE';
   }
   function dial() {
     if (mode === 'off') { setNet('off', 'offline mode'); return; }

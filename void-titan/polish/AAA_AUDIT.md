@@ -302,6 +302,9 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   ACTIVE instead of BUTTON; frames with a unit ("12 frames"); empty states with a dash or art.
 - Size: S.
 - Done when: a string gate on rendered text finds none of those strings; frames.
+- [x] SHIPPED 2026-12-13 (polish/tools/devspeak_probe.py: red 24 on the old code, PASS at 1280x640 and 800x400): a short OFFLINE badge only
+  on sheets with online buttons, no chat or shared list without a mod relay, ACTIVE items, frames named, a dash for empty profile values,
+  heroes counted, the save clock gone.
 
 **aaa-money-one-name** - Currency everywhere
 - Wrong: one currency, four names and two numbers: gold (shop "80 gold", hero card "0g"), coins (coin pill, trainer "180 coins",

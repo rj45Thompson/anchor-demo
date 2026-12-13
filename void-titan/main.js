@@ -173,7 +173,7 @@ function renderProfile(){const el=$('#prBody'),esc=t=>String(t).replace(/[&<>]/g
  if(save.broken){el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(save.broken)}</p>`;return}
  try{r=profileRows(save.data.profile,id=>(BOSSES.find(b=>b.id===id)||{}).n,save.data.wallet.earned)}catch(e){console.error('profile unreadable',e);el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(e.message)}</p>`;return}
  const d=save.data,best=Object.entries(d.records.best).map(([id,s])=>`${esc((BOSSES.find(b=>b.id===id)||{n:id}).n)} ${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`),
-  extra=[['Gold',wallet.get()],['Heroes',d.unlocks.heroes?'all open':'some locked'],['Last hero',d.picks.hero===null?'none yet':esc(ROSTER[d.picks.hero].n)],['Saved',d.savedAt?new Date(d.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'not yet']];
+  extra=[['Gold',wallet.get()],['Heroes',`${ROSTER.filter((_,i)=>usable(i)).length} of ${ROSTER.length}`],['Last hero',d.picks.hero===null?'—':esc(ROSTER[d.picks.hero].n)]];   // aaa-dev-speak: a count and a dash, no clock time
  const nx=r.nextRing?`Next ring: ${r.nextRing.ring} at level ${r.nextRing.level}`:'Every ring style unlocked';
  el.innerHTML=`<div class="big">LEVEL ${r.level} &middot; ${esc(r.title.toUpperCase())}</div><div class="sub">Ring: ${r.ring} &middot; ${nx} &middot; ${r.total} XP earned in all</div>
  <div class="trk"><i style="width:${r.xpNeed?Math.min(100,r.xp/r.xpNeed*100):100}%"></i></div><div class="sub">${r.xpNeed?`${r.xp} / ${r.xpNeed} XP to level ${r.level+1}`:'Top level'}</div>

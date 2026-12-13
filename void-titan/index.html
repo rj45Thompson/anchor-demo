@@ -423,6 +423,8 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #hubsheet .hsjoin{display:flex;gap:8px}#hubsheet .hsjoin input{width:7em;flex:none}#hubsheet .hsjoin button{flex:1}
 #hubsheet button:disabled{opacity:.42;cursor:not-allowed}
 #hubsheet .hsg[hidden]{display:none}
+/* aaa-dev-speak: the offline badge */
+#hubsheet #hsWhy{width:max-content;margin:6px auto;padding:2px 10px;border:1px solid #f59e0b;border-radius:999px;color:#fcd34d;letter-spacing:.14em}#hubsheet #hsWhy:empty{display:none}
 @media (max-width:560px),(max-height:470px){.hlabel{font-size:11px;padding:2px 7px;letter-spacing:.06em}#hubAct{font-size:14px;min-height:44px}}
 @media (max-width:1100px){.card.lobby .ltop{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}   /* align-sweep-2 920x1000: the wider hub bar (chip, MENU) met the party card */
 @media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */

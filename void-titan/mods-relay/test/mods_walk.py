@@ -115,18 +115,13 @@ def main():
             shot(pg2, "07_fight_with_mod")
             pg2.close()
 
-            # no relay address: the builder says it is not switched on, built-ins still listed
+            # no relay address: no chat and no shared list, built-ins still listed
             pg3 = page(br, BASE, errors, "norelay")
             pg3.click("#bMods")
             pg3.wait_for_selector("#mods:not([hidden]) .mrow")
-            pg3.click("#mChatTop")
-            pg3.fill("#chatText", "anything")
-            pg3.keyboard.press("Enter")
-            pg3.wait_for_selector("#chatLog .ce")
-            need("not switched on yet" in pg3.inner_text("#chatLog .ce") and "not switched on yet" in pg3.inner_text("#modList"), "no relay: the chat and the shared list say the builder is not switched on")
-            shot(pg3, "08_not_switched_on")
+            need(not pg3.is_visible("#mChatTop") and pg3.query_selector("#mChat") is None and "SHARED BY PLAYERS" not in pg3.inner_text("#modList"), "no relay: no chat button and no shared list")
+            shot(pg3, "08_no_relay")
             # a built-in plays with no relay at all, and the fight draws the mod's own boss and stage
-            pg3.click("#chatClose")
             pg3.click("#modList .mrow:has-text('The Frozen Tyrant')")
             pg3.click("#mSolo")
             pg3.wait_for_selector("#select:not([hidden])")

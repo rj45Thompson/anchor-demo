@@ -32,7 +32,7 @@ export function frameRows(r) {
   });
   return names.filter(([, , alt]) => !alt).map(([n, w]) => ({n, w, alt: false, startup: 0, active: 0, recovery: F(realS(RANGED.dur[w], w)), total: F(realS(RANGED.dur[w], w)), dmg: RANGED.dmg[w], ranged: true}));
 }
-const fdText = (x) => x.ranged ? `fires at once, ${x.recovery} to recover` : `${x.startup} / ${x.active} / ${x.recovery}`;
+const fdText = (x) => x.ranged ? `fires at once, ${x.recovery} frames to recover` : `${x.startup} / ${x.active} / ${x.recovery}`;
 const btn = (slot, k, i) => { const L = LABELS[slot], P = L.pad; return k === 's' ? `${L.s[i]} · pad ${P.s[i]}` : `${L[k]} · pad ${P[k]} · touch ${TOUCH[k]}`; };
 
 // the pause menu's move list for one hero: every verb, its button on keyboard, pad and touch, its frames and damage
@@ -184,10 +184,10 @@ export function createLearn({app, slots, view, $, coarse}) {
     }).join('');
     const hist = tr.log.slice(-9).reverse().map((e) => `<li class="${tr.open[e.k] === e ? 'on' : ''}"><b>${ICON[e.k]}</b><i>f${e.f}</i><span>${e.len}f</span></li>`).join('');
     trainEl.hidden = false;
-    trainEl.innerHTML = `<div class="trh">TRAINING ROOM <small>the dummy never attacks; specials are always ready</small></div>`
+    trainEl.innerHTML = `<div class="trh">TRAINING ROOM <small>the dummy never attacks; specials are always ready; timings in frames</small></div>`
       + `<table><thead><tr><th>${esc(r.n)}</th><th>startup</th><th>active</th><th>recover</th><th>dmg</th><th></th></tr></thead><tbody>${fd}</tbody></table>`
       + `<div class="trs"><span>LAST HIT <b>${Math.round(tr.last)}</b></span><span>COMBO <b>${tr.f - tr.lastF <= 54 ? tr.combo : 0}</b> hits <b>${tr.f - tr.lastF <= 54 ? Math.round(tr.comboDmg) : 0}</b></span><span>DPS 5 s <b>${Math.round(sec())}</b></span></div>`
-      + `<div class="trl">INPUT HISTORY (newest first; f = frame pressed, held for n frames)</div><ul>${hist || '<li><b>press something</b></li>'}</ul>`;
+      + `<div class="trl">INPUT HISTORY (newest first)</div><ul>${hist || '<li><b>no inputs yet</b></li>'}</ul>`;
   }
   let trT = 0;
   function tick(dt, snap) {

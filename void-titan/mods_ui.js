@@ -36,7 +36,7 @@ export class ModRelay {
     return new ModRelay(m ? m.content.trim() : '');
   }
   async call(path, init) {
-    if (!this.base) return {ok: false, kind: 'no_relay', say: 'The mod builder is not switched on yet, so the MOD CHAT and shared mods are off. Built-in and saved mods still play.'};
+    if (!this.base) return {ok: false, kind: 'no_relay', say: 'Shared mods are not available right now. Built-in and saved mods still play.'};
     let res;
     try { res = await fetch(this.base + path, init); } catch (e) { return {ok: false, say: 'The mod relay could not be reached: ' + e.message + '.'}; }
     let body;
@@ -90,6 +90,9 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
   const $ = (s) => document.querySelector(s);
   const relay = ModRelay.fromPage(), shelf = new ModShelf();
   const card = $('#mods'), listEl = $('#modList'), sideEl = $('#modSide');
+  // aaa-dev-speak: with no relay address the page offers no chat, no sharing and no shared list
+  const online = !!relay.base; $('#mChatTop').hidden = !online;
+  if (!online) $('#bMods').textContent = 'COMMUNITY BUILDER: MODS';
   let shared = {state: 'idle', mods: [], say: '', shown: 0, total: 0};
   let linked = null;                 // a mod opened from a ?mod= link: {id, mod} or {id, say}
   let sel = null;                    // {src:'ex'|'mine'|'shared'|'link', id}
@@ -121,10 +124,11 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
     L.push('<h4>BUILT-IN</h4>', ...E.ex.map((e) => row(e, e.mod.name, e.mod.description || '')));
     L.push('<h4>YOURS</h4>');
     if (E.why) L.push(`<p class="merr">${esc(E.why)}</p>`);
-    if (!E.mine.length && !E.why) L.push('<p class="mnote">None yet. Make one in the MOD CHAT.</p>');
+    if (!E.mine.length && !E.why) L.push(`<p class="mnote">None yet.${online ? ' Make one in the MOD CHAT.' : ''}</p>`);
     L.push(...E.mine.map((e) => row(e, e.mod.name, e.sharedId ? 'shared as ' + e.sharedId : 'only in this browser')));
     for (const b of E.broken) L.push(`<p class="merr">A saved mod${b.name ? ' "' + esc(b.name) + '"' : ''} no longer passes the checks: ${esc(b.errors.slice(0, 2).join('; '))}</p>`);
-    L.push('<h4>SHARED BY PLAYERS</h4>');
+    if (online) L.push('<h4>SHARED BY PLAYERS</h4>');
+    if (!online) { listEl.innerHTML = L.join(''); return; }
     if (shared.state === 'loading') L.push('<p class="mnote">Loading the shared mods…</p>');
     else if (shared.state === 'error') L.push(`<p class="merr">${esc(shared.say)}</p>`);
     else if (shared.state === 'ok') {
@@ -137,7 +141,7 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
 
   function renderDetail() {
     const e = find(sel);
-    if (!e) { sideEl.innerHTML = '<p class="mnote">Pick a mod on the left, or make a new one in the MOD CHAT.</p><div class="row"><button class="go" id="mChat">MOD CHAT</button></div>'; return; }
+    if (!e) { sideEl.innerHTML = online ? '<p class="mnote">Pick a mod on the left, or make a new one in the MOD CHAT.</p><div class="row"><button class="go" id="mChat">MOD CHAT</button></div>' : '<p class="mnote">Pick a mod on the left.</p>'; return; }
     if (e.src === 'shared' && !e.mod) {
       if (e.bad) { sideEl.innerHTML = `<h3>${esc(e.meta.name)}</h3><p class="merr">This shared mod cannot be played here: ${esc(e.bad.slice(0, 3).join('; '))}</p>`; return; }
       sideEl.innerHTML = `<h3>${esc(e.meta.name)}</h3><p class="mnote">Loading…</p>`; loadShared(e.id); return;
@@ -146,7 +150,7 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
     sideEl.innerHTML = `<h3>${esc(m.name)}</h3>${m.author ? `<div class="mby">by ${esc(m.author)}</div>` : ''}<p>${esc(m.description || '')}</p>
       <ul class="msum">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
       <div class="row mbtns"><button class="go" id="mSolo">PLAY SOLO</button><button id="mRoom">PLAY IN A ROOM</button></div>
-      <div class="row mbtns"><button id="mShare">${e.sharedId ? 'COPY LINK' : 'SHARE'}</button><button id="mEdit">EDIT IN CHAT</button>${e.src === 'mine' ? '<button id="mDel">DELETE</button>' : ''}${e.src !== 'mine' ? '<button id="mKeep">SAVE TO YOURS</button>' : ''}</div>
+      <div class="row mbtns">${online || e.sharedId ? `<button id="mShare">${e.sharedId ? 'COPY LINK' : 'SHARE'}</button>` : ''}${online ? '<button id="mEdit">EDIT IN CHAT</button>' : ''}${e.src === 'mine' ? '<button id="mDel">DELETE</button>' : ''}${e.src !== 'mine' ? '<button id="mKeep">SAVE TO YOURS</button>' : ''}</div>
       <p class="mnote" id="mMsg"></p>`;
   }
   const say = (t, bad) => { const el = $('#mMsg'); if (el) { el.textContent = t; el.className = bad ? 'merr' : 'mnote'; } };

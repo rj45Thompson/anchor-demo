@@ -48,5 +48,5 @@ export function profileRows(p, bossName, coinsEarned = 0) {   // coinsEarned: th
  const names = p.beaten.map(id => {const n = bossName(id); if (!n) throw new Error('profile: unknown boss ' + id); return n});
  const nx = nextRing(p.level);
  return {level: p.level, title: titleFor(p.level), ring: ringFor(p.level), nextRing: nx, xp: p.xp, xpNeed: p.level >= LEVEL_CAP ? null : xpToNext(p.level), total: p.total,
-  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : 'none yet'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6'], ['Gold collected', coinsEarned]],
+  stats: [['Wins', p.wins], ['Fights', p.fights], ['Win rate', p.fights ? Math.round(p.wins / p.fights * 100) + '%' : '—'], ['Team moves', p.team], ['Bosses beaten', names.length + ' of 6'], ['Gold collected', coinsEarned]],
   beaten: names}}
