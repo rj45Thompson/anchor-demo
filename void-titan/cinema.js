@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {BOSSES,bossDef,REST,ARENA,ROSTER} from './sim.js';
 import {sfx} from './sfx.js';
 import {save} from './save.js';
-import {createFrameRig,CAMCFG} from './camera.js';   // UC-SBF27: the dynamic fight camera (pure framing maths)
+import {createFrameRig,CAMCFG,headShareFor,SHORT_H} from './camera.js';   // UC-SBF27: the dynamic fight camera (pure framing maths)
 
 const SEEN_BOSS='sbf-intro-seen',SEEN_TITLE='sbf-title-seen';
 // the title flight (UC-SBF16 step 1), a short story told in five beats with story.json titleIntro as its captions, then the logo (under the 20 s limit):
@@ -157,14 +157,14 @@ export function createCinema(c){
   const out=V?new Set(V.h.filter(v=>v[7]||v[9]).map(v=>v[0])):null;let vx=0,n=0;
   for(const h of S.h){if(V?out.has(h.id):h.down)continue;const y=h.y||0;fp(h.x,y-.1,0,.5);fp(h.x,y+1.9,0,.5);vx+=h.vx||0;n++}
   // UC-SBF27 1: the boss's readable body (its head: the eyes and lasers) is held but does not pull the centre; its live attack area pulls a little
-  if(!V&&b){const H=headW();headY=headY==null||!rig.live?H.y:headY+(H.y-headY)*(1-Math.exp(-rdt));fp(H.x,headY+1.5,H.z,0,{s:CAMCFG.headShare,soft:1});   // the head's breathing is eased out, so the frame does not breathe with it
+  if(!V&&b){const H=headW();headY=headY==null||!rig.live?H.y:headY+(H.y-headY)*(1-Math.exp(-rdt));const bb=innerHeight<=SHORT_H?document.getElementById('bossbar'):null;fp(H.x,headY+1.5,H.z,0,{s:headShareFor(bb?bb.getBoundingClientRect().bottom:0,innerHeight),soft:1});   // fight-head-under-bar   // the head's breathing is eased out, so the frame does not breathe with it
    const area=(x,w)=>{const r=Math.min(w/2,3);fp(x,0,0,.4);if(r>0){fp(x-r,0,0,0);fp(x+r,0,0,0)}};
    if(b.tele!=null)area(b.tele,1);if(b.beam)area(b.beam[1],(b.beam[2]||.5)*2);if((b.nova||0)>.05)area((b.side||1)*(ARENA+1)/2,ARENA+1);
    for(const z of S.z||[])if(z[6]==='boss')area(z[1],z[2]||1);
    for(const p of S.p||[])if(p[10]==='boss')area(p[1],1.5)}
   const tV=Math.tan(camera.fov*Math.PI/360),tX=tV*camera.aspect,pad=o.sidePad??5.2;
   // UC-SBF27 5: on a touch screen the side controls take the screen edges, so the side margin grows with the side padding
-  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?.16:CAMCFG.margin;   // portrait: the game asks to turn sideways; the side controls are not at the frame's sides there
+  const land=camera.aspect>=1,mX=coarse&&land?Math.max(CAMCFG.margin,.6*pad/(ARENA+pad)):CAMCFG.margin,mB=coarse?(innerHeight<=SHORT_H?CAMCFG.margin:.16):CAMCFG.margin;   // portrait: the game asks to turn sideways; the side controls are not at the frame's sides there
   const bounds=V?{x0:-V.bx,x1:V.bx,y0:V.bb,y1:V.bt}:{x0:-(ARENA+pad+3),x1:ARENA+pad+3,y0:-1.6,y1:Infinity};   // UC-SBF27 3: the blast zones; a boss fight: the walkway's span, never below the deck
   // UC-SBF27 1a: one fighter zooms in less
   const dMin=CAM.z*(n<=1?CAMCFG.dSoloFrac:CAMCFG.dMinFrac),dMax=V?CAMCFG.dFarVs:Math.min(CAMCFG.dFar,CAM.z*CAMCFG.dMaxFrac);   // versus has no boss behind the plane to lose in the fog

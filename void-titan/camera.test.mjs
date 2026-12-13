@@ -1,5 +1,10 @@
 // camera.js (UC-SBF27): the fit, the margins, the bounds clamp, the critically damped smoothing (no overshoot), the hard edge, the caps.
 import {fitFrame, fitAxis, spring, createFrameRig, CAMCFG} from './camera.js';
+// fight-head-under-bar: on a short screen the head's top lands under the boss bar; taller screens keep headShare
+{const {headShareFor}=await import('./camera.js'),top=(s,h)=>(1-s)/2*h;
+ if(!(top(headShareFor(42,400),400)>=46-1e-9))throw new Error('fight-head-under-bar: the head is not under the bar at 800x400');
+ if(headShareFor(42,640)!==CAMCFG.headShare)throw new Error('fight-head-under-bar: a tall screen changed');
+ if(headShareFor(0,400)!==CAMCFG.headShare)throw new Error('fight-head-under-bar: no bar must keep headShare')}
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL camera:',m)}};
 const tX=Math.tan(22.5*Math.PI/180)*2,tV=Math.tan(22.5*Math.PI/180);   // a 45 degree fov on a 2:1 screen (the 1280x640 desktop)
 const base={tX,tV,dMin:10,dMax:40};

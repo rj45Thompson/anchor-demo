@@ -36,6 +36,11 @@ export const CAMCFG = {
   leadRate: 1.2,        // ... and the lead eases in at this rate (1/s), so a melee's jostling does not make the frame hunt
 };
 
+// fight-head-under-bar: on a short screen (a phone on its side) the boss bar covers the top fifth of the frame, so the head's share of the
+// half-screen is cut to keep its top under the bar (barBottom, h in CSS px). Taller screens keep headShare.
+export const SHORT_H = 470;
+export const headShareFor = (barBottom, h, cfg = CAMCFG) => h <= SHORT_H && barBottom > 0 ? Math.min(cfg.headShare, 1 - 2 * (barBottom + 4) / h) : cfg.headShare;
+
 // the least d that fits every point on one axis, and the centre interval at a given d.
 // a, b: the usable half-frame shares on the low and high side (1 - 2*margin); t: the tangent on this axis.
 // A point may carry its own share p.s (the boss's head may sit nearer the edge than a hero: it is scenery the player reads, not a fighter).
