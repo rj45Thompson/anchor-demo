@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: shop-locked-read
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] shop-locked-read - With 100 gold, ten of the twelve shop cards are dimmed so far that their names and effects barely read (seen this tick: shop frames) - the shop is where a player decides what to save for - dim the price and the icon, keep name and effect at full contrast; card text at least 4.5:1 on an unaffordable card
