@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: levelup-gain-text
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] levelup-gain-text - The new card flash says L2 but not what you got: the HP number goes from 100 to 107 without a word (seen this tick, lvup_probe frames) - a level that visibly gives something is worth fighting for - a small "+HP +MANA" (or "TALENT READY") on the flashing card for its 2 s; frames at 1280x640 and 800x400 with nothing clipped
