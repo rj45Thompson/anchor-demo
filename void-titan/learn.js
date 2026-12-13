@@ -4,6 +4,7 @@
 import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
 import {lowHpLevel} from './heartbeat.js';
+import {PAD_HELP} from './pad.js';
 
 // tutorial-yields-danger: while a hero of yours is down or under LOW_HP the tutorial card is hidden and its clock stops, so no step passes unseen
 export const tutorDanger = (snap, mine) => lowHpLevel(snap, mine) > 0 || snap.h.some((h) => mine.includes(h.id) && h.down);
@@ -40,7 +41,8 @@ export function controlsHtml({touch = false, padIn = false, players = 1} = {}) {
       group(`<kbd>${TEAM_KEY}</kbd>`, 'team surge (full meter)'), group('<kbd>Esc</kbd> <kbd>P</kbd>', 'menu')].join(' ')
       + (players > 1 ? '<br><b>Player 2</b> ' + keys(1).join(' ') : '');
   const pad = [group(P.move, 'move'), group(kbd(P.jump), 'jump'), group(P.drop, 'drop'), group(kbd(P.a), 'light'), group(kbd(P.m), 'medium'), group(kbd(P.hv), 'heavy'),
-    group(P.s.map((k) => kbd(k)).join(''), 'specials'), group(kbd('Start'), 'menu')].join(' ');
+    group(P.s.map((k) => kbd(k)).join(''), 'specials'), group(`${kbd(PAD_HELP.itemMod)} + ${PAD_HELP.items.map(kbd).join('')}`, 'items'),   // pad-items-surge
+    group(kbd(PAD_HELP.surge), 'team surge (full meter)'), group(kbd('Start'), 'menu')].join(' ');
   // a phone has no room for a pad it does not have: the panel's BACK button must stay on an 800x400 screen
   return touch && !padIn ? first : first + '<br><b>Gamepad' + (padIn ? '' : ' (when plugged in)') + '</b> ' + pad;
 }
