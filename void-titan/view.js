@@ -194,9 +194,9 @@ export function createView(canvas){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s*.6,1);nebulae.push(sp);scene.add(sp)};const nebulae=[];
 
  /* stages: every boss fights in its own place (UC-SBF6 step 8); title and boss select use the void (step 8a) */
- const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0}},
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,low;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/.62,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
@@ -219,9 +219,9 @@ export function createView(canvas){
    [[-90,-150,60,9],[-60,-170,85,11],[-30,-185,50,8],[25,-180,70,10],[70,-160,95,12],[105,-140,55,9],[-120,-130,40,8]].forEach(a=>tw(...a));
    const wall=new THREE.Mesh(new THREE.BoxGeometry(320,22,6),flat(0x0a1128));wall.position.set(0,-4,-150);g.add(wall);return g},
   heaven(){const g=new THREE.Group();const halo=new THREE.Mesh(new THREE.TorusGeometry(40,1.6,12,96),flat(0xfff1b8,.85));halo.position.set(0,52,-190);g.add(halo);g.userData.spin=halo;
-   const glow=disc(60,radial([[0,'rgba(255,250,220,.9)'],[.5,'rgba(255,236,170,.35)'],[1,'rgba(255,236,170,0)']]));glow.position.set(0,52,-195);g.add(glow);
-   for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
-   const cloud=radial([[0,'rgba(255,255,255,.95)'],[.6,'rgba(255,255,255,.5)'],[1,'rgba(255,255,255,0)']]);
+   const glow=disc(60,radial([[0,'rgba(255,250,220,.25)'],[.5,'rgba(255,236,170,.1)'],[1,'rgba(255,236,170,0)']]));glow.position.set(0,52,-195);g.add(glow);
+   for(let i=-4;i<=4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,140,12,1,true),new THREE.MeshBasicMaterial({color:0xfff3c4,transparent:true,opacity:Math.abs(i)<2?.03:.12,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,forceSinglePass:true,side:THREE.DoubleSide}));p.position.set(i*34,40,-170-Math.abs(i)*6);g.add(p)}
+   const cloud=radial([[0,'rgba(196,182,224,.9)'],[.6,'rgba(186,170,216,.45)'],[1,'rgba(180,164,212,0)']]);
    for(let i=0;i<26;i++){const c=disc(14+Math.random()*16,cloud);c.position.set((Math.random()-.5)*360,-6-Math.random()*10,-90-Math.random()*110);c.scale.y=.38;g.add(c)}return g},
   throne(){const g=new THREE.Group();const throne=new THREE.Group();const m=flat(0x1b0f33);
    const seat=new THREE.Mesh(new THREE.BoxGeometry(40,10,20),m);seat.position.y=-6;const back=new THREE.Mesh(new THREE.BoxGeometry(40,80,8),m);back.position.set(0,30,-10);throne.add(seat,back);
@@ -241,13 +241,15 @@ export function createView(canvas){
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum',bloomCap:.15},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
-  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#fff3d6',abyss:'#f4e7c8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15},
+  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#cfc3e6',abyss:'#a893b8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92]},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#c58bff',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:1,deco:'throne',name:'Throne of the Void'},
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;markDirty();
-  const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);scene.fog.color.set(T.fog);
+  const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
+  // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
+  U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
   for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');for(const m of platTops)m.emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
   const trims=['#7c3aed','#c084fc','#38bdf8'];trimMats.forEach((m,i)=>m.color.copy(hdr(T.trim||trims[Math.min(i,2)],1.1)));
