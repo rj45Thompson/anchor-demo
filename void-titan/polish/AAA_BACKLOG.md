@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: aaa-dev-speak (started 2026-12-13 04:14)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] hub-party-panel-tall - At 390x844 online the party panel covers the left half of the hub, over the PARTY BOARD and part of the gate (seen this tick: online tall frame) - a panel should not hide the place you are walking in - fold it to one row with FIND MATCH and PLAY NOW on upright phones; an online 390x844 frame with every station label clear
