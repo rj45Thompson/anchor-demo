@@ -5,6 +5,7 @@
 // Game-side choices (where an effect plays, how big, which way it sprays, the event's own colour) are made by view.js
 // through fx.json "map" and are named there; nothing here invents a particle number.
 import * as THREE from 'three';
+import {tuneFx} from './fxtune.js';   // green-leaf-ovals
 import {LAYOUT, jsStore} from './fxkernel.js';   // the flat particle store (PERF_WASM_WEBGPU.md); kernel:null keeps the one-object-per-particle path below
 
 const VS = `
@@ -60,7 +61,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
  let K = null, count = 0, nextSlot = 0, kp = 0;const slotI = new Map(), freeSlots = [], layerIdx = new Map(), layerList = [];
  if (kernel && (MAXP > LAYOUT.MAXP || PER_BATCH > LAYOUT.PB)) throw new Error('fx: kernel layout is smaller than MAXP / PER_BATCH');
  const ready = Promise.all([fetch(new URL('./fx/fx.json', import.meta.url)).then(r => {if (!r.ok) throw new Error('fx.json ' + r.status);return r.json()}),
-  kernel === 'js' ? jsStore() : null]).then(([d, k]) => {K = k;doc = d;return d});
+  kernel === 'js' ? jsStore() : null]).then(([d, k]) => {K = k;doc = tuneFx(d);return d});
  function tex(file, nearest) {const k = file + (nearest ? '|n' : '');if (texCache.has(k)) return texCache.get(k);
   const t = loader.load(new URL('./fx/' + file, import.meta.url).href, undefined, undefined, e => {throw new Error('fx texture failed: ' + file)});
   t.colorSpace = THREE.SRGBColorSpace;if (nearest) {t.magFilter = THREE.NearestFilter;t.minFilter = THREE.NearestFilter}texCache.set(k, t);return t}

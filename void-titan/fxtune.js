@@ -1,0 +1,24 @@
+// green-leaf-ovals: the game's own changes to single layers of a pack effect (fx/fx.json map.tune, written in polish/tools/fx_map.json).
+// The pack numbers in effects stay as built; this applies the choices once, when the file is loaded.
+//   size: factor on the particle size   rate: factor on particles per second   smooth: smooth texture edges instead of hard pixels
+//   fade: alpha over the particle's life, [t, a] keys
+export function tuneFx(doc) {
+  for (const [id, layers] of Object.entries(doc.map.tune || {})) {
+    if (id === '_about') continue;
+    for (const [name, t] of Object.entries(layers)) {
+      const L = doc.effects[id] && doc.effects[id].layers.find(l => l.emitter === name);
+      if (!L) throw new Error('fx: tune names no layer ' + id + '/' + name);
+      for (const key of Object.keys(t)) {
+        if (key === 'size' || key === 'rate') {
+          if (!Array.isArray(L[key])) throw new Error('fx: tune ' + key + ' needs a [min, max] on ' + id + '/' + name);
+          L[key] = L[key].map(v => v * t[key]);
+        } else if (key === 'smooth') L.nearest = !t.smooth;
+        else if (key === 'fade') {
+          if (L.colorOverLife) throw new Error('fx: ' + id + '/' + name + ' already fades; tune would replace the pack curve');
+          L.colorOverLife = {alpha: t.fade};
+        } else throw new Error('fx: unknown tune key ' + key + ' on ' + id + '/' + name);
+      }
+    }
+  }
+  return doc;
+}

@@ -5,8 +5,11 @@
 //   node void-titan/fx.test.mjs --selftest   -> deletes one mapping per category from a copy and proves each is refused
 import {readFileSync} from 'fs';
 import {ROSTER, BOSS_ATTACKS} from './sim.js';
+import {tuneFx} from './fxtune.js';
+
 const here = new URL('.', import.meta.url);
 const DOC = JSON.parse(readFileSync(new URL('fx/fx.json', here), 'utf8'));
+const MAP = JSON.parse(readFileSync(new URL('polish/tools/fx_map.json', here), 'utf8'));
 const SIM = readFileSync(new URL('sim.js', here), 'utf8'), VIEW = readFileSync(new URL('view.js', here), 'utf8');
 
 // what the game emits, read from its source
@@ -55,11 +58,16 @@ export function check(doc) {
  for (const a of used.attacks) {const l = M.attacks[a];if (!l || !l.length) {bad.push(`boss attack '${a}' has no effects`); continue}l.forEach(x => has(x, `attack '${a}'`))}
  for (const [id, e] of Object.entries(E)) {if (!e.layers || !e.layers.length) bad.push(`effect '${id}' has no layers`);
   for (const L of e.layers) for (const f of ['life', 'speed', 'size', 'tex', 'blend']) if (L[f] == null) bad.push(`effect '${id}' layer '${L.emitter}' has no ${f}`)}
+ // green-leaf-ovals: every map.tune entry applies to a real layer, fx.json carries what fx_map.json says, and leaves stay leaf sized
+ try {const t = tuneFx(JSON.parse(JSON.stringify(doc))), leaf = t.effects['nature.big'].layers.find(L => L.emitter === 'LeafAtlas');
+  if (leaf.size[1] > .4 || leaf.nearest || !leaf.colorOverLife) bad.push(`nature.big leaves are not small, smooth and fading (size ${leaf.size}, nearest ${leaf.nearest})`)} catch (e) {bad.push(e.message)}
+ if (JSON.stringify(M.tune) !== JSON.stringify(MAP.tune)) bad.push('map.tune in fx.json differs from polish/tools/fx_map.json');
  return bad}
 
 if (process.argv.includes('--selftest')) {
  // each plant deletes ONE mapping from a copy; the check must refuse every one
  const plants = {
+  'tune names no layer': d => {d.map.tune['nature.big'] = {NoSuchLayer: {size: .5}}}, 'leaf tune dropped': d => delete d.map.tune['nature.big'],
   'hitAlso effect': d => {d.map.hitAlso['ice.hit'] = [['ice.nope', 1]]}, 'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
