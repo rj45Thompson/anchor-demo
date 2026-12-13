@@ -70,6 +70,12 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .pf.cpuc{opacity:.8}
 .pf.me{padding:5px 8px;font-size:14px;border-color:#ffffff55;background:linear-gradient(90deg,#07050cee,#07050cbb)}.pf.me .pt{width:38px;height:38px;font-size:22px}.pf.me .bar{height:10px}
 .pf.down{opacity:.5}
+ /* levelup-on-card: the card washes gold and its level badge pops for 2 s. No halo. --lvd places the animation by the clock (the cards are rebuilt every refresh) */
+ .pf.lvup{position:relative;border-color:#ffd24a}
+ .pf.lvup::after{content:'';position:absolute;inset:0;border-radius:inherit;background:#ffd24a;opacity:0;pointer-events:none;animation:lvwash 2s ease-out var(--lvd,0ms) both}
+ .pf.lvup .nm small{display:inline-block;padding:0 5px;border-radius:4px;background:#ffd24a;color:#1a1206;text-shadow:none;animation:lvpop 2s ease-out var(--lvd,0ms) both}
+ @keyframes lvwash{0%{opacity:.75}30%{opacity:.3}100%{opacity:0}}
+ @keyframes lvpop{0%{transform:scale(1.6)}20%,100%{transform:scale(1.15)}}
  /* aaa-low-hp-feedback: under 30 % your own card's rim pulses red and a red edge closes in from the screen border (a darkening vignette, not a glow) */
  .pf.low{border-color:#e0242c;background:#07050ccc;animation:lowrim .8s ease-in-out var(--lowd,0ms) infinite}
  /* lowhp-own-number: while low, your own HP figure is the biggest thing on your card and takes the warning colour */

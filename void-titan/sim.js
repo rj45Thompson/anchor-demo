@@ -947,7 +947,7 @@ function earn(S,h,g){coinEarn(S,h,g*(1+(h.mod?h.mod.gold:0))*(S.mod?S.mod.r.gold
 // coins: a boss phase break pays every hero RATE.phaseGold, as a fountain from the boss
 function phaseFountain(S){const H=head(S);for(const h of S.heroes){COINAT={x:Math.max(-9,Math.min(9,H.x)),y:7,k:'fountain'};earn(S,h,RATE.phaseGold);COINAT=null}}
 function gain(S,h,xp){if(h.lv>=LV_MAX||!(xp>0))return;h.xp+=xp;let up=0;while(h.lv<LV_MAX&&h.xp>=XPT[h.lv]){h.lv++;up=1}
- if(up){fx(S,'s','levelup');fx(S,'tx','LEVEL '+h.lv,h.x,h.y+3.4,0,'#fde047',20);fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
+ if(up){fx(S,'s','levelup');/* levelup-on-card: the number is shown on the party card, not in the fight lane */fx(S,'b',h.x,1.2,0,'#fde047',24,6,.5,'heal');if(h.cpu)autoTalent(h)}}
 function credit(S,h,amount,xr,gr){gain(S,h,amount*xr);earn(S,h,amount*gr)}
 function dealt(S,h,dmg){credit(S,h,dmg,RATE.xpDmg,RATE.goldDmg);if(h.mod&&h.mod.ls>0&&!h.down)h.hp=Math.min(h.maxHp,h.hp+dmg*h.mod.ls)}
 // UC-SBF24 2: the boss-death finale. Each hero's FINALE_GOLD_PER_HERO gold bursts from the boss in FINALE_WAVES waves (coins.js 'finale' kind: high, wide arcs),

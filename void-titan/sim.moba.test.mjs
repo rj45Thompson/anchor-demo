@@ -15,6 +15,11 @@ function stepN(S,n,inp=()=>({})){for(let i=0;i<n&&S.phase==='play';i++){const I=
 const press=(h,k)=>({pc:{...h.pc,[k]:(h.pc[k]||0)+1}});
 const win=S=>{S.boss.hp=1;S.boss.state='idle';const h=S.heroes[0];h.x=0;h.act=null;for(let i=0;i<400&&S.phase==='play';i++){S.heroes.forEach(o=>o.down&&(o.down=false,o.hp=o.maxHp));step(S,DT,{[h.id]:{a:1,pc:{}}});S.fx.length=0}};
 
+// levelup-on-card: a level is announced on the hero's party card (main.js), never as floating text in the fight lane
+{const S=arena(['Aegis']),h=S.heroes[0],seen=[];h.xp=XPT[1]-1;for(let i=0;i<40;i++){step(S,DT,{[h.id]:{a:1}});hold(S);seen.push(...S.fx.splice(0))}
+ ok(h.lv===2&&seen.some(e=>e[0]==='s'&&e[1]==='levelup'),'the level still has its sound');
+ ok(!seen.some(e=>e[0]==='tx'&&/^LEVEL /.test(e[1])),'a level up puts no LEVEL text in the fight lane')}
+
 // 1. XP from damage dealt: a level at the threshold, then more health and more damage
 {const S=arena(['Aegis']),h=S.heroes[0];ok(h.lv===1&&h.xp===0&&h.maxHp===100&&h.mm===100&&h.mana===100&&h.gold===0,'a new hero starts at level 1');
  h.xp=XPT[1]-1;stepN(S,40,()=>({a:1}));ok(h.xp>=XPT[1]&&h.lv===2,'damage gave XP and a level: xp '+h.xp+' lv '+h.lv);
