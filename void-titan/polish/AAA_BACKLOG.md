@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: go-button-glow, since 2026-12-13 11:18
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] go-button-glow - The main button of a menu (RESUME) wears a soft gold halo, and a wider one on hover (seen this tick: pause frames; theme.css button.go box-shadow) - RJ rule: no glow except while something burns or a super fires - a brighter face and rim instead of a halo; a pause frame with no light spilling past the button, title and gate sheet checked too
