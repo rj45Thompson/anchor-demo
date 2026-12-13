@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: levelup-on-card (tick of 2026-12-12 19:12)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] levelup-on-card - LEVEL 2 floats in the fight lane among a ladder of damage numbers (seen this tick, Vharaxis phase 2 frame) - a level gained is easy to miss there and adds to the pile - the hero's party card flashes and its L badge counts up instead of (or before) the world text; frames of a level up at 1280x640 and 800x400
