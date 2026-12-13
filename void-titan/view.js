@@ -238,21 +238,23 @@ export function createView(canvas){
    const big=/\.big$/.test(tag),onBoss=z<-1||y>6,K=M.scale;const sc=big?(onBoss?K.bossBig:K.heroBig):onBoss?K.boss:K.hero;fx.spawn(id,x,y,z,{scale:sc});if(/\.(hit|big)$/.test(id)&&!/^(hurt|heal|block|crit|revive)/.test(id))hitSpark(x,y,z,col,n,id);for(const [also,mul] of (M.hitAlso&&M.hitAlso[id])||[])fx.spawn(also,x,y,z,{scale:sc*mul});return}
   if(n<=0)return;const onBoss=z<-1||y>6;fx.spawn('spark',x,y,z,{tint:col,scale:(onBoss?M.scale.boss:M.scale.hero)*Math.min(1.4,.6+n/30),density:Math.min(1,n/12)})}
  // our own crisp hit sparks (spark-shapes): a sharp starburst (4 / 6 / 8 points for light / medium / heavy) with a white core and speed lines between the points,
- // flat colour (no glow), drawn over everything for ~0.1 s (5 frames at 50 fps) so the hit reads as a shape; the pack bursts stay for the soft part of the hit
- const sparkGeo=[4,6,8].map(N=>{const star=[],lines=[],tri=(o,ax,ay,bx,by,cx,cy)=>o.push(ax,ay,0,bx,by,0,cx,cy,0),P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
-  for(let i=0;i<2*N;i++){const a0=i/(2*N)*6.2832,a1=(i+1)/(2*N)*6.2832,r0=i%2?.3:1,r1=i%2?1:.3;tri(star,0,0,...P(a0,r0),...P(a1,r1))}
-  for(let i=0;i<N;i++){const a=(i+.5)/N*6.2832,tip=1.25+(i%3)*.32;tri(lines,...P(a-.05,1.12),...P(a+.05,1.12),...P(a,tip+.5))}
-  const mk=arr=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));return g};return {star:mk(star),lines:mk(lines)}});
- const sparkMat=c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,forceSinglePass:true});
+ // flat colour (no glow), drawn over everything for ~0.1 s (5 frames at 50 fps) so the hit reads as a shape; the pack bursts stay for the soft part of the hit.
+ // green-star-burst: the middle is see-through and the tips fade out, and the size is a share of the screen's height (never a fixed world size), so no hit hides the fight
+ const sparkGeo=[4,6,8].map(N=>{const star=[],lines=[],sa=[],la=[],P=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r],tri=(o,al,...v)=>{for(const [p,a] of v){o.push(p[0],p[1],0);al.push(1,1,1,a)}};
+  for(let i=0;i<2*N;i++){const a0=i/(2*N)*6.2832,a1=(i+1)/(2*N)*6.2832,r0=i%2?.3:1,r1=i%2?1:.3,o0=[P(a0,r0),r0<1?.9:.2],o1=[P(a1,r1),r1<1?.9:.2],i0=[P(a0,.2),0],i1=[P(a1,.2),0];tri(star,sa,i0,o0,o1);tri(star,sa,i0,o1,i1)}
+  for(let i=0;i<N;i++){const a=(i+.5)/N*6.2832,tip=1.3+(i%3)*.2;tri(lines,la,[P(a-.05,1.05),.85],[P(a+.05,1.05),.85],[P(a,tip),0])}
+  const mk=(arr,al)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.setAttribute('color',new THREE.Float32BufferAttribute(al,4));return g};return {star:mk(star,sa),lines:mk(lines,la)}});
+ const sparkMat=c=>new THREE.MeshBasicMaterial({color:c,vertexColors:true,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,forceSinglePass:true});
  const sparkPool=[];for(let i=0;i<10;i++){const g=new THREE.Group(),om=sparkMat(0xffffff),cm=sparkMat(0xffffff),st=new THREE.Mesh(sparkGeo[0].star,om),ln=new THREE.Mesh(sparkGeo[0].lines,om),co=new THREE.Mesh(sparkGeo[0].star,cm);
   st.renderOrder=ln.renderOrder=40;co.renderOrder=41;co.scale.setScalar(.42);g.add(st,ln,co);g.visible=false;g.frustumCulled=false;scene.add(g);sparkPool.push({g,st,ln,co,om,cm,age:9,life:.1,r:1,rot:0})}
- const SPARK_R=[.9,1.3,1.8],sparkSeen=[];
+ const SPARK_SHARE=[.15,.2,.26],sparkSeen=[];   // the whole spark, speed lines included, at its widest: light / medium / heavy, as a share of the screen's height
  function hitSpark(x,y,z,col,n,tag){const now=performance.now();for(let i=sparkSeen.length-1;i>=0;i--){const q=sparkSeen[i];if(now-q.t>40)sparkSeen.splice(i,1);else if(Math.hypot(q.x-x,q.y-y)<1.2)return}   // the white impact burst and the element burst of one hit make one spark
   sparkSeen.push({t:now,x,y});const w=n>=22?2:n>=12?1:0,onBoss=z<-1||y>6,sp=sparkPool.find(q=>q.age>=q.life);if(!sp)return;
-  sp.age=0;sp.life=.1;sp.r=SPARK_R[w]*(/^ice\./.test(tag)?1.3:1)*(onBoss?1.8:1);sp.rot=Math.random()*6.28;sp.om.color.set(col||'#ffffff');sp.cm.color.set('#ffffff');
-  sp.st.geometry=sparkGeo[w].star;sp.co.geometry=sparkGeo[w].star;sp.ln.geometry=sparkGeo[w].lines;sp.g.position.set(x,y,Math.max(z,-.4)+.5);sp.g.visible=true}
+  sp.age=0;sp.life=.1;sp.r=Math.min(.29,SPARK_SHARE[w]*(/^ice\./.test(tag)?1.1:1)*(onBoss?1.15:1));sp.rot=Math.random()*6.28;sp.om.color.set(col||'#ffffff');sp.cm.color.set('#ffffff');
+  sp.st.geometry=sparkGeo[w].star;sp.co.geometry=sparkGeo[w].star;sp.ln.geometry=sparkGeo[w].lines;sp.g.position.set(x,y,Math.max(z,-.4)+.5);sp.g.scale.setScalar(0);sp.g.visible=true}
+ const sparkWorld=(share,p)=>share*2*p.distanceTo(camera.position)*Math.tan(camera.fov*Math.PI/360)/camera.zoom/(2*1.7*1.15);   // green-star-burst: world size of a spark that covers that share of the screen (1.7 = longest speed line, 1.15 = the peak of the pop)
  function updSparks(dt){for(const sp of sparkPool){if(!sp.g.visible)continue;sp.age+=dt;const u=sp.age/sp.life;if(u>=1){sp.g.visible=false;sp.age=9;continue}
-  const k=u<.3?.55+.45*u/.3:u<.7?1+.15*(u-.3)/.4:1.15-.45*(u-.7)/.3;sp.g.quaternion.copy(camera.quaternion);sp.g.rotateZ(sp.rot);sp.g.scale.setScalar(sp.r*k);sp.om.opacity=sp.cm.opacity=u>.7?1-(u-.7)/.3:1}}
+  const k=u<.3?.55+.45*u/.3:u<.7?1+.15*(u-.3)/.4:1.15-.45*(u-.7)/.3;sp.g.quaternion.copy(camera.quaternion);sp.g.rotateZ(sp.rot);sp.g.scale.setScalar(sparkWorld(sp.r,sp.g.position)*k);sp.om.opacity=sp.cm.opacity=u>.7?1-(u-.7)/.3:1}}
  function updParts(dt){let k=0;for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.05&&p.g<0){p.y=.05;p.vy*=-.3}}
   for(const p of parts){const f=p.l/p.L;_s.setScalar(p.size*(.4+f));_q.setFromEuler(_e.set(p.l*9,p.l*7,0));_m.compose(_v.set(p.x,p.y,p.z),_q,_s);pMesh.setMatrixAt(k,_m);_c.copy(p.c).multiplyScalar(2.2*f+.2);pMesh.setColorAt(k,_c);k++}
   pMesh.count=k;pMesh.instanceMatrix.needsUpdate=true;pMesh.instanceColor.needsUpdate=true;
@@ -1070,4 +1072,4 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {lens,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k}}}
+ return {lens,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
