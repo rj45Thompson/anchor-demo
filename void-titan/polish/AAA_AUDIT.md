@@ -311,6 +311,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Size: S. backlog: gold-one-readout (the fight HUD half).
 - Done when: no player-facing string says coins/wallet/purse; the victory card holds exactly one total and it equals
   `__sbf.wallet.get()`.
+- [x] SHIPPED 2026-12-13 (25d8889): GOLD on every screen, one total on the victory card (polish/tools/money_probe.py). The fight HUD half stays in gold-one-readout.
 
 **aaa-overflow-panels** - Profile, shop, results, tall boss select
 - Wrong: the profile is taller than 640 px: its top frame and BACK are cut (`desk_022`, `desk_041_profile_badcode`), and at
