@@ -6,6 +6,12 @@ export const BOSS_DROPS = {desk: 240, phone: 120};
 export const LEAK_SHARE = .4;
 export const VEIL = .25;
 export const leakRoom = (alive, cap) => alive < cap * LEAK_SHARE;
+/* blood-rosette: a spray's drops do not all start on one point (that stamps a hard flower shape). Each starts up to `spread`
+   off it and up to `head` seconds along its own flight, and is born short, reaching its full streak after `grow` seconds */
+export const BIRTH = {spread: .45, head: .06, grow: .16};
+export function birthAt(x, y, z, vx, vy, vz, rnd) { const h = rnd() * BIRTH.head, s = BIRTH.spread;
+  return [x + (rnd() - .5) * 2 * s + vx * h, y + (rnd() - .5) * 2 * s + vy * h, z + rnd() * s * .5 + vz * h]; }
+export const stretchAt = age => Math.max(0, Math.min(1, age / BIRTH.grow));
 /* (px,py,pz) the drop, (cx,cy,cz) the camera, guard = x, y (feet) of each hero; heroes stand at z = 0. The line from the camera
    through the drop is followed to the heroes' plane: a hit inside a hero's box means the drop covers that hero on screen. */
 export function veilAt(px, py, pz, cx, cy, cz, guard) {
