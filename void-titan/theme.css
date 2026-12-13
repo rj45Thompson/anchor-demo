@@ -98,6 +98,12 @@ body #bthumbs button.bt.sel{transform:translateY(-4px) scale(1.08)}
 body .arrow:active{border-image-source:url(ui/card.webp)!important;filter:brightness(.7)}
 body #shop .tal.got,body #shop .it.own{background:linear-gradient(180deg,#183024f0,#0a1a12f2)!important}
 body #shop .slot.empty{opacity:.7;border-image-source:url(ui/card.webp)!important}
+/* shop-locked-read: an item you cannot buy loses its frame and its icon's colour, never its words (the .card button:disabled fade above does not apply) */
+body #shop .it:disabled{opacity:1;filter:none}
+body #shop .it.dim{border-image:none!important;border-color:#342f42!important;background:linear-gradient(180deg,#17131df0,#0c0a11f2)!important}
+body #shop .it.dim .ic{filter:grayscale(1) opacity(.4)}
+body #shop .it.dim .pr:not(.no){color:#9a95b0}
+body #shop .it.dim .tg{background:#8d8799}
 body #hdots button{border-radius:50%!important;border:1px solid var(--gold)!important;border-image:none!important;background:#0008!important;box-shadow:none!important}
 body #hdots button.on{background:var(--gold)!important;box-shadow:0 0 10px var(--gold)!important}
 body .stat span{border:1px solid var(--bronze);background:#0b091088;border-radius:2px;color:var(--gold)}
