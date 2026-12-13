@@ -121,6 +121,8 @@ console.log(res.join('\n'));
 {const m=await import('./sim.lesson.test.mjs');fails+=m.fails}
 // coins (2026-12-10)
 {const m=await import('./sim.coins.test.mjs');fails+=m.fails}
+// clear-view: events carry the acting hero
+{const m=await import('./sim.whotag.test.mjs');fails+=m.fails}
 // inline-comment-gate (2026-12-10)
 {const m=await import('./lint.test.mjs');fails+=m.fails}
 {const m=await import('./camera.test.mjs');fails+=m.fails}   // UC-SBF27: the dynamic camera's framing maths
