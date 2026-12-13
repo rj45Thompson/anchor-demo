@@ -19,6 +19,7 @@ import {createRumble} from './rumble.js';   // h-sound: gamepad rumble
 import {createSoundtrack} from './soundtrack.js';   // h-sound: music intensity, jump/land efforts, rumble from the frame state
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
+import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
@@ -803,7 +804,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(!h.down&&o.rag){o.rag=null;o.blend=1;if(o.mixer)o.key=null}
   if(o.rag)o.rag.step(dt);
   const want=f>0?Math.PI/2-.45:-Math.PI/2+.45;if(na)o.yaw=want;else o.yaw+=(want-o.yaw)*(1-Math.exp(-dt*14));   // UC-FACING: a move starts facing its way at once (a shot turns the hero to the boss); eased, the swing trail and hand began on the old side
-  const bf=h.bf||{},stealth=bf.stealth>0||bf.blink>0,fl=h.hurtT>0&&Math.floor(clock*30)%2?.5:0,blink=h.inv>0&&!h.down&&Math.floor(clock*16)%2;
+  const bf=h.bf||{},look=heroLook(h,clock),fl=look.flash;
   let swing=!!(a&&(a.k==='atk'||a.k==='wave'))||!!(h.sup&&['cuts','flurry'].includes(h.sup.st));
   if(o.stick){const K=o.stick;o.ph+=dt*(2+Math.abs(o.vx)*1.75);
    // the stickman's springs: every joint angle chases its target with a little overshoot
@@ -815,13 +816,13 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    if(o.rag)pts=o.rag.p;else if(o.blend>0){o.blend=Math.max(0,o.blend-dt*2.5);const rp=o.lastRag;if(rp)for(const n of STICK_PTS)pts[n].lerp(rp[n],o.blend)}
    if(o.rag)o.lastRag=Object.fromEntries(STICK_PTS.map(n=>[n,o.rag.p[n].clone()]));
    drawStick(K,pts,f,P.wp);
-   K.mat.emissive.setRGB(fl,fl,fl);K.mat.transparent=stealth||blink;K.mat.opacity=stealth?.3:blink?.55:1;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);
+   K.mat.emissive.setRGB(fl,fl,fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);
    _bp.copy(r.w==='fists'&&a&&a.v===2?pts.k1:pts.e1);_tp.copy(r.w==='fists'&&a&&a.v===2?pts.f1:pts.n1);if(K.wpn){K.wpn.updateMatrixWorld();_tp.set(0,WLEN[r.w]||1,0);K.wpn.localToWorld(_tp)}}
   else{o.g.position.set(o.x,o.y+(floating?.3+Math.sin(o.t*3)*.15:0),z);o.g.rotation.y=o.yaw;
    if(o.ready){
     if(o.rag){poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
     else{animate(o,h,r,dt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3)}
-    for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=stealth||blink;m.opacity=stealth?.3:blink?.55:1}
+    for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
