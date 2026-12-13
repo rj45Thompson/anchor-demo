@@ -362,6 +362,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: a small spinning save glyph on menus only, after a fight or a purchase; never during a fight or on first load.
 - Size: S.
 - Done when: in a scripted fight #saveTick never shows while #hud is visible; 0 shows on a first-visit load.
+- [x] SHIPPED 2026-12-13 (5011847): a spinning ring in the lower left, menus only, after a fight or a purchase; polish/tools/savemark_probe.py.
 
 **aaa-pit-hall-panel** - Pit hall
 - Wrong: a generic modal: the hub's labels and your name tag show through it (`desk_018`, "Auditor" behind the panel), its height
