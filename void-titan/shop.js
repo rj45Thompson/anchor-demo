@@ -36,6 +36,8 @@ const CSS=`
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
 #shop .stats{display:flex;gap:10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
+/* shop-buyback-says-what: what the buyback price buys, under the stat line */
+#shop .bbline{font:600 11px/1.35 var(--disp);color:#cfc8ea;margin-bottom:6px}#shop .bbline i{font-style:normal;color:#fde047}
 #shop .xpb{height:6px;border-radius:4px;background:#2a1a5c;overflow:hidden;margin:4px 0 8px}#shop .xpb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
 #shop .tier{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:5px;margin-bottom:5px;align-items:stretch}
 #shop .tier>b{font:700 10px var(--disp);color:#a9a3d6;align-self:center;text-align:center}
@@ -100,10 +102,11 @@ export function createShop({app,slots,press,$,view}){
     <div class="gold">💰 ${gold}</div></div>
    <div class="cols">
     <div><div class="pan"><h3>${r.ic} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
-      <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span><span>Buyback <i>${h.bbc}g</i></span></div>
+      <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span></div>
+       <div class="bbline">Buyback <i>${h.bbc}g</i>: if you go down in a fight, pay it to get straight back up. Once per fight.</div>
       <div class="xpb"><i style="width:${pct}%"></i></div>
       ${h.lv>=SUPER_LV?'<div class="sub" style="margin:0 0 6px;color:#fde68a">Level 6+: your super sets off a 6 s surge (+30% damage).</div>':''}
-      <h3>TALENTS · pick one at 3, 6, 9</h3>${tiers}</div>
+      <h3>TALENTS · <span style="white-space:nowrap">pick one at 3, 6, 9</span></h3>${tiers}</div>
      <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
