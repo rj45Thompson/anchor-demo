@@ -3,11 +3,13 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: talent-locked-read + talent-locked-effect
+DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] talent-locked-read - In the between-fights shop the six locked talents are now the only faded cards: at 40 % their names and 'Unlocks at level 3' barely read beside the items (seen this tick: run_1280x640 after frame) - you cannot plan a build you cannot read - same rule as the items: dim the frame, keep the words; shop_read_probe.py also measures .tal and reports 4.5:1
-- [ ] talent-locked-effect - All six locked talents say only 'Unlocks at level 3/6/9', though the row beside them already says LV 3/6/9 (seen this tick: run_top 390x844) - six repeated lines and you cannot plan a build - a locked talent shows what it does, the level stays on the row label; a 390x844 and a 1280x640 frame with all six effects readable
+- [ ] shop-buyback-says-what - The shop's stat line reads 'HP 100  MANA 100  Buyback 210g' and nothing there says what Buyback is (seen this tick: every between-fights shop frame) - a price with no purpose is noise, and it is the one that gets you back into a fight - the label says what the gold buys when you go down; a 390x844 and a 1280x640 frame
+- [ ] shop-keeper-washout - The shopkeeper's chest and lamp bloom into one white patch that swallows the face (seen this tick: run_1280x640 and run_800x400) - the painted shop's centre is the blown-out part, and the rule is no glow - CHECK FIRST which light or bloom does it; a shop frame where the keeper's shape reads, share of near-white pixels in that box measured before/after
+- [ ] shop-talent-heading-wrap - 'TALENTS - pick one at 3, 6, 9' breaks with a lone '9' on its own line at 1280x640 (seen this tick) - an orphan digit looks unfinished - the heading stays on one line or breaks before 'pick'; a 1280x640 frame
+- [ ] shop-read-gate - shop_read_probe.py is not a check.py row, so the faded cards can come back unnoticed (this tick ran it by hand; it timed out on its first page load twice and passed on rerun) - a probe that is flaky or never run guards nothing - give the first load more time, add the row with a planted fault (the .tal:disabled rule removed); check.py goes red on the plant
 - [ ] shop-card-price-line - Cards in one row put their price on different lines: 'Stone Heart' leaves a gap under its name while 'Mana Draught ACTIVE' beside it wraps to two (seen this tick: run_1280x640 after frame) - a ragged grid looks unfinished and prices are hard to compare - the ACTIVE tag sits so no name wraps because of it, name and price tops level across each row; measured at 1280x640 and 800x400
 - [ ] shop-run-items-first - At 800x400 the between-fights shop opens on the talent panel, all six talents locked at level 1, and not one item is on screen (seen this tick: shop_fit_probe run_top_800x400) - a player with gold to spend sees nothing to buy - items first while no talent can be picked (talents first when one is ready); an 800x400 frame at level 1 with at least two item cards whole
 - [ ] shop-loadout-stays - Scrolling the items at 1280x640 takes your loadout away with it and leaves an empty left column (seen this tick: hub_end_1280x640) - you cannot see what you already hold while you choose - only the item panel scrolls, the loadout stays put; a scrolled frame with all four slots on screen
@@ -370,6 +372,7 @@ DOING: talent-locked-read + talent-locked-effect
 - [x] shop-back-covers-items - both shops: title and leave button stay, only the cards scroll between them; shop_fit_probe.py (new check.py row shopfit) was red on 10 of 10 shop screens before and passes 10 of 10 after - 0fe16ba
 - [x] shop-locked-read - an item you cannot buy keeps its words at full strength and loses its painted frame and icon colour; owned items are no longer faded either (the generic disabled-button fade was hitting them); polish/tools/shop_read_probe.py: worst text 2.5:1 before, 7.1:1 or better after, both shops at 1280x640 and 800x400 - 28777da
 - [x] shop-need-more - both shops: the cards at the two cheapest prices out of reach say 'need N more' under the price; shop_read_probe.py step 3 checks the number, which cards say it and 4.5:1 contrast at 1280x640 and 800x400 - 55a7b32
+- [x] talent-locked-read + talent-locked-effect - between-fights shop: locked talents say what they do (level stays on the row), no fade, no painted frame; in a panel under 340 px the two talents of a level stack; shop_read_probe.py step 4 (8.4:1 at 1280x640 and 800x400) - d105716
 
 ## TICK LOG
 - 2026-12-10 | loop created | list seeded with 27 ideas |
@@ -456,3 +459,4 @@ DOING: talent-locked-read + talent-locked-effect
 2026-12-13 05:09 | shop-back-covers-items | shipped (scratchpad clone: the polish worktree is not writable unattended, so no lock) | 0fe16ba | +4 ideas
 2026-12-13 05:47 | shop-locked-read | shipped (scratchpad clone: the polish worktree is not writable unattended, so no lock; menu_flow failed twice on #bPitGames 'element is not stable', then passed 2 of 2 with the change and 1 of 1 without) | 28777da | +3 ideas
 2026-12-13 06:32 | shop-need-more | shipped (scratchpad clone: the polish worktree is not writable unattended, so no lock) | 55a7b32 | +3 ideas
+2026-12-13 07:15 | talent-locked-read + talent-locked-effect | shipped (scratchpad clone: the polish worktree is not writable unattended, so no lock) | d105716 | +4 ideas; 42 node test files 0 red, check.py 9/9 PASS, menu_flow 139 steps PASS (solo, couch), before/after frames read; view-only, no server deploy; weekly usage 84 %
