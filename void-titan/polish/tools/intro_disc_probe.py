@@ -1,10 +1,11 @@
 """Does the intro's projector disc keep clear of the boss bar, the coin pill, the name card and the heroes? (intro-disc-vs-hud, intro-disc-hides-hero)
+And, from the moment it leaves to the moment it is gone, of the platforms too? (intro-disc-low)
 
     py void-titan/polish/tools/intro_disc_probe.py OUT
 
 A real boss intro is played (nothing posed). Every ~100 ms of it the disc's rim is projected to the screen and boxed, and compared with
-the boxes of the boss bar, the coin pill and the name card's two text lines while they show. Three screens x two bosses. A frame is
-saved at about 1.4, 2.2 and 2.8 s of the intro. Exit 1 on any overlap, or if the disc or the card was never seen (a probe that sees
+the boxes of the boss bar, the coin pill and the name card's two text lines while they show. Three screens x four bosses. A frame is
+saved at about 2.2, 3.7, 4.0 and 4.4 s. Exit 1 on any overlap, or if the disc or the card was never seen (a probe that sees
 nothing checks nothing), 3 on a page error. One headless browser.
 """
 import sys, io
@@ -15,15 +16,15 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
 
 SIZES = [(1280, 640, False), (920, 1000, False), (800, 400, True)]
-BOSSES = ["champion", "vharaxis"]
-SHOTS = [1.4, 2.2, 2.8]
+BOSSES = ["champion", "vharaxis", "sovereign", "knight"]
+SHOTS = [2.2, 3.7, 4.0, 4.4]
 
 START = """async([boss,hero])=>{const m=await import('./sim.js');const A=__sbf.app;
  const ch=m.ROSTER.findIndex(r=>r.n===hero);await __sbf.view.loadHero(ch);await __sbf.view.loadBoss(boss);
  __sbfProjector.rig.traverse(o=>{if(o.isMesh)o.onBeforeRender=(r,s,cam)=>{if(cam.isPerspectiveCamera)window.__cam=cam}});
- A.role='local';A.mode='solo';__sbf.startLocal([ch],3,boss);return 'ok'}"""
+ window.__boss=boss;A.role='local';A.mode='solo';__sbf.startLocal([ch],3,boss);return 'ok'}"""
 
-SAMPLE = """()=>{const p=__sbfProjector,S=__sbf.app.S,cam=window.__cam;const out={st:S&&S.b&&S.b.state==='intro'?S.b.st:null,t:p.t,disc:null,over:[],card:false};
+SAMPLE = """async()=>{const m=await import('./sim.js');const p=__sbfProjector,S=__sbf.app.S,cam=window.__cam;const out={st:S&&S.b&&S.b.state==='intro'?S.b.st:null,t:p.t,disc:null,over:[],card:false};
  const box=e=>{if(!e)return null;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')return null;const r=e.getBoundingClientRect();return r.width&&r.height?[r.left,r.top,r.right,r.bottom]:null};
  const text=e=>{if(!e||!e.textContent)return null;const g=document.createRange();g.selectNodeContents(e);const r=g.getBoundingClientRect();return r.width?[r.left,r.top,r.right,r.bottom]:null};
  if(cam&&p.running&&p.rig.visible){const disc=p.rig.children[0].children[0],v=p.rig.position.clone(),pts=[];
@@ -34,6 +35,8 @@ SAMPLE = """()=>{const p=__sbfProjector,S=__sbf.app.S,cam=window.__cam;const out
  const things={bossbar:box(document.getElementById('bossbar')),coins:box(document.getElementById('coinhud'))};
  // intro-disc-hides-hero: every hero from the feet to just over the head (the tag), as a screen box
  if(S)Object.values(S.heroes||{}).forEach((h,i)=>{const f=__sbf.view.mobScreen(h.x,h.y),u=__sbf.view.mobScreen(h.x,h.y+2.6),hw=(f[1]-u[1])*.22;if(hw>0)things['hero'+i]=[f[0]-hw,u[1],f[0]+hw,f[1]]});
+ // intro-disc-low: from the moment it leaves (3.3 s) the disc covers no platform either (the slab's face, from its top down 0.5)
+ if(S&&p.t>=3.3)(m.PLATS[window.__boss]||[]).forEach((q,i)=>{const a=__sbf.view.mobScreen(q[0],q[2]),b=__sbf.view.mobScreen(q[1],q[2]-.5);things['plat'+i]=[a[0],a[1],b[0],b[1]]});
  if(out.card){things.kick=text(c.querySelector('.cinKick'));things.name=text(c.querySelector('.cinName'))}
  if(out.disc){const d=out.disc;for(const [k,r] of Object.entries(things)){if(!r)continue;const w=Math.min(d[2],r[2])-Math.max(d[0],r[0]),h=Math.min(d[3],r[3])-Math.max(d[1],r[1]);if(w>2&&h>2)out.over.push([k,Math.round(w),Math.round(h)])}}
  out.heroes=Object.keys(things).filter(k=>k.startsWith('hero')).length;
