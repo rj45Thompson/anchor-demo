@@ -17,6 +17,7 @@ Checks (id: what, and how it fails):
   image     each boss's fight screenshot is neither near-black, blown out nor flat
   payload   void-titan stays under 45 MB, no single model over 3 MB
   align     tools/align_sweep.py finds no offscreen, overlapping, clipped, off-centre or covered element on 9 screens at 5 aspects (align-gate)
+  shopfit   tools/shop_fit_probe.py: the leave button of both shops covers no card at 5 screen shapes (shop-back-covers-items)
 Exit 0 only when every check passes.
 """
 import json, os, statistics, subprocess, sys, threading, time, http.server, socketserver, functools
@@ -104,6 +105,12 @@ def judge_align(code, text):
     return Result("align", ok, "0 findings at 5 aspects" if ok else f"exit {code}, {len(finds)} findings, {len(errs)} errors", {"findings": rows[:12], "errors": errs[:6]})
 
 
+def judge_shopfit(code, text):
+    # shop-back-covers-items: exit 0 and a PASS line for both shops at all 5 shapes; a crash, a FAIL or a short run is red
+    n = text.count(": PASS")
+    return Result("shopfit", code == 0 and n == 10 and ": FAIL" not in text, f"{n}/10 shop screens pass", {"fails": [l for l in text.splitlines() if ": FAIL" in l][:10]})
+
+
 def serve(root):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -164,6 +171,8 @@ def run(root, write_baseline=False):
             judge_frames(frames, base), judge_images(stats), judge_payload(*payload(root))]
     a = subprocess.run([sys.executable, str(HERE / "tools" / "align_sweep.py"), "--json"], cwd=root, capture_output=True, text=True, timeout=900)
     res.append(judge_align(a.returncode, a.stdout + a.stderr))
+    s = subprocess.run([sys.executable, str(HERE / "tools" / "shop_fit_probe.py"), str(outdir / "shop_fit")], cwd=root, capture_output=True, text=True, timeout=600)
+    res.append(judge_shopfit(s.returncode, s.stdout + s.stderr))
     card = {"stamp": stamp, "root": str(root), "ok": all(r.ok for r in res), "checks": [r.row() for r in res], "shots": str(outdir)}
     (outdir / "scorecard.json").write_text(json.dumps(card, indent=1))
     (OUT / "latest.json").write_text(json.dumps(card, indent=1))
@@ -207,6 +216,10 @@ def selftest():
     cases.append(("align refuses a setup error", not judge_align(1, "  ERROR 800x400 setup: end card\nFAIL").ok))
     cases.append(("align refuses a crash with no verdict", not judge_align(0, "Traceback ...").ok))
     cases.append(("align accepts clean", judge_align(0, "align_sweep: 0 findings, 0 errors, frames in x\nPASS").ok))
+    ten = "1280x640 hub: PASS\n" * 10
+    cases.append(("shopfit refuses a covered card", not judge_shopfit(1, ten + "800x400 run: FAIL button covers 1 cards").ok))
+    cases.append(("shopfit refuses a short run", not judge_shopfit(0, "1280x640 hub: PASS").ok))
+    cases.append(("shopfit accepts clean", judge_shopfit(0, ten).ok))
     bad = [n for n, ok in cases if not ok]
     for n, ok in cases:
         print(("ok   " if ok else "MISS ") + n)

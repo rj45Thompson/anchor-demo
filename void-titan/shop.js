@@ -24,13 +24,14 @@ const CSS=`
 #mbitems .ib .t{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp);color:#fff;text-shadow:0 0 4px #000}
 #mbitems .ib .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
 #mbitems .ib.ready{border-color:#fde047;box-shadow:0 0 12px #fde047}#mbitems .ib.on{transform:scale(.92)}
-#shop{z-index:7;background:linear-gradient(90deg,#05030f00 0,#05030f22 30%,#05030f99 100%);place-items:stretch}#shop .in{max-width:min(800px,58vw);margin-left:auto;width:100%;text-align:left;padding:10px 14px 76px;align-self:center;max-height:100dvh;overflow-y:auto;box-sizing:border-box}   /* UC-SLIPS: scrolls inside the screen, and its last row clears the BACK button */
+#shop{z-index:7;background:linear-gradient(90deg,#05030f00 0,#05030f22 30%,#05030f99 100%);place-items:stretch}#shop .in{max-width:min(800px,58vw);margin-left:auto;width:100%;text-align:left;padding:10px 14px;align-self:center;max-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}   /* UC-SLIPS: fits the screen; shop-back-covers-items: the cards scroll, the leave button has its own row under them */
+#shop .top,#shop .sub{flex:none}
 
 #shop h2{margin:0;font:700 clamp(18px,2.6vw,26px) var(--disp)}#shop .sub{color:var(--mut);font-size:12px;margin:2px 0 8px}
 #shop .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #shop .gold{font:700 clamp(18px,2.4vw,24px) var(--disp);color:#fde047;text-shadow:0 0 12px #f59e0b88;margin-left:auto}
 #shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:0 0 12px #fde04777}
-#shop .cols{display:grid;grid-template-columns:minmax(220px,270px) 1fr;gap:12px}
+#shop .cols{display:grid;grid-template-columns:minmax(220px,270px) 1fr;gap:12px;flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start}
 @media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
@@ -48,13 +49,13 @@ const CSS=`
 #shop .it .ic{grid-row:span 2;font-size:20px;line-height:1.1}#shop .it .pr{color:#fde047;font-weight:700}#shop .it .pr.no{color:#f87171}
 #shop .it small{grid-column:1/-1}#shop .it.own{border-color:#86efac;background:#12301f;cursor:default}#shop .it.dim{opacity:.45;cursor:default}
 #shop .it:hover:not(.own):not(.dim){border-color:#fde047}#shop .it .tg{font:700 8px var(--disp);color:#0b0620;background:#fde047;border-radius:4px;padding:0 4px;margin-left:4px}
-#shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px;position:sticky;bottom:6px;z-index:2}
+#shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px;flex:none}
 /* a narrow landscape screen keeps the scene on the left: the panel takes 64vw and stacks its two columns; a portrait phone gets the panel over the scene */
 @media (max-width:900px) and (min-width:641px){#shop .in{max-width:64vw}#shop .cols{grid-template-columns:1fr}}
 @media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
 @media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* STACK layout (tall or square window, aspect <= 5:4; shop3d.js frames the keeper in the band above): the panel is a scrolling card along the bottom */
-@media (max-aspect-ratio:5/4){#shop{background:linear-gradient(180deg,#05030f00 0,#05030f00 30%,#05030f88 100%)}#shop .in{align-self:end;margin:0 auto 6px;width:min(96vw,680px);max-width:none;max-height:62dvh;overflow:auto;box-sizing:border-box}#shop .cols{grid-template-columns:1fr}}`;
+@media (max-aspect-ratio:5/4){#shop{background:linear-gradient(180deg,#05030f00 0,#05030f00 30%,#05030f88 100%)}#shop .in{align-self:end;margin:0 auto 6px;width:min(96vw,680px);max-width:none;max-height:62dvh;box-sizing:border-box}#shop .cols{grid-template-columns:1fr}}`;
 
 export function createShop({app,slots,press,$,view}){
  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
