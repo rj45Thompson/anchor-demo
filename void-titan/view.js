@@ -182,7 +182,9 @@ export function createView(canvas){
    return g},
   citadel(){const g=new THREE.Group();const moon=disc(16,radial([[0,'#f8fafc'],[.55,'#cbd5e1'],[.62,'rgba(148,163,184,.4)'],[1,'rgba(148,163,184,0)']]));moon.position.set(60,70,-210);g.add(moon);
    const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
-    for(let k=0;k<3;k++){const win=new THREE.Mesh(new THREE.PlaneGeometry(w*.18,w*.3),flat(0xfcd34d));win.position.set(x+(k-1)*w*.28,h*.55-14+k*3,z+w/2+.1);g.add(win)}};
+    // knight-sky-slabs: pointed slit windows in one column, high on the dark part of the tower (a diagonal of bright squares read as loose slabs in the haze)
+    const a=w*.055,b=w*.2,sh=new THREE.Shape();sh.moveTo(-a,-b);sh.lineTo(a,-b);sh.lineTo(a,b*.55);sh.lineTo(0,b);sh.lineTo(-a,b*.55);const slit=new THREE.ShapeGeometry(sh);
+    for(let k=0;k<3;k++){const win=new THREE.Mesh(slit,flat(0xb98a46));win.position.set(x,h*.86-14-k*w*.62,z+w/2+.1);g.add(win)}};
    [[-90,-150,60,9],[-60,-170,85,11],[-30,-185,50,8],[25,-180,70,10],[70,-160,95,12],[105,-140,55,9],[-120,-130,40,8]].forEach(a=>tw(...a));
    const wall=new THREE.Mesh(new THREE.BoxGeometry(320,22,6),flat(0x0a1128));wall.position.set(0,-4,-150);g.add(wall);return g},
   heaven(){const g=new THREE.Group();const halo=new THREE.Mesh(new THREE.TorusGeometry(40,1.6,12,96),flat(0xfff1b8,.85));halo.position.set(0,52,-190);g.add(halo);g.userData.spin=halo;
