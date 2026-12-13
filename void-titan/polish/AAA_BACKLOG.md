@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: shop-stats-show-buys
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] shop-stats-show-buys - The between-fights shop stat line shows only HP and MANA, so buying damage, speed, healing or recharge items changes no number on screen (seen this tick: run_top frames) - a purchase you cannot see feels like gold thrown away - the line lists each bonus you own (damage, speed, recharge, taken) once it is not zero; a frame after buying Duelist's Gauntlets shows +8% damage
