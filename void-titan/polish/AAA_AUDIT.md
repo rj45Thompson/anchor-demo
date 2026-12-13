@@ -276,6 +276,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: a separation steer between hub avatars.
 - Size: S.
 - Done when: over 60 s in the hub the minimum distance between any two avatars stays >= 0.6 m (logged).
+- [x] SHIPPED 2026-12-13 (25964fd), CPU sparrers only: hubspace_probe.py 0.00 m -> 1.10 m hero-sparrer, 0.80 m between the sparrers. Player-to-player overlap online is not steered.
 
 **aaa-copy-voice** - Every menu
 - Wrong: the copy is jokes on every button: SOLO (BRAVE OR LONELY), QUICK PLAY: FIND ME SOME BLEEDING (wraps to two lines,
