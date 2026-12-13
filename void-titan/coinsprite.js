@@ -80,7 +80,8 @@ const hash = i => {let t = Math.imul(i ^ i >>> 16, 0x45d9f3b); t = Math.imul(t ^
 
 // R: the coin's physics radius; max: coins drawn at most; fly: seconds a picked-up coin takes to reach its hero
 export function coinSprites(THREE, {R, max, fly}) {
- const T = R * 1.3 / CR, VR = CR * T, LIFT = VR - R;   // texel size in world units; the sprite reads a bit bigger than the 3D coin did and sits on the floor
+ const T = R * 1.05 / CR, VR = CR * T, LIFT = VR - R;   // texel size in world units; about the size of the coin's physics, sitting on the floor
+ const BACK = .75;   // clear-view: coins are drawn this far behind their lane, so a pile never covers the hero standing in it (the pickup still uses their x, y)
  const coin = stripMesh(THREE, stripMaterial(THREE, coinStrip(), FRAMES, 'coinstrip'), CELL * T, max, 'coins');
  const star = stripMesh(THREE, stripMaterial(THREE, starStrip(), SFR, 'coinstars'), SCELL * T, max + POP_MAX, 'coinstars');
  const q = new THREE.Quaternion(), RT = new THREE.Vector3(), UP = new THREE.Vector3(), FW = new THREE.Vector3(), M = new THREE.Matrix4(), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), SC = new THREE.Vector3();
@@ -104,22 +105,23 @@ export function coinSprites(THREE, {R, max, fly}) {
   if (c.fa === undefined) c.fa = c.ph / 6.283 * FRAMES;
   c.fa += dt * (c.fly >= 0 ? FPS_FLY : c.rest ? FPS_REST : FPS_AIR + c.id % 4);
   const k = Math.floor(c.fa) % FRAMES, bob = c.rest && c.fly < 0 ? (Math.sin(now * 3 + c.ph) + 1) * .025 : 0;
-  P.set(c.dx, c.dy + LIFT + bob, c.z); SC.setScalar(c.sc); M.compose(P, q, SC);
+  const z = c.z - BACK;
+  P.set(c.dx, c.dy + LIFT + bob, z); SC.setScalar(c.sc); M.compose(P, q, SC);
   coin.m.setMatrixAt(n, M); coin.fr.setX(n, k);
   const g = (k === 0 || k === FRAMES / 2 ? .22 : 0) + (c.fly >= 0 ? .4 : 0);
   coin.m.instanceColor.setXYZ(n, TINT + g, TINT + g, TINT + g * .7);
   if (c.fly >= 0) {
-   if (!c.popd) {c.popd = true; if (!c.ding) pop(c.dx, c.dy + LIFT, c.z, 3, false)}
-   if (!c.arrd && c.fly + dt >= fly) {c.arrd = true; if (!c.ding) pop(c.dx, c.dy + LIFT, c.z, 1, true)}
+   if (!c.popd) {c.popd = true; if (!c.ding) pop(c.dx, c.dy + LIFT, z, 3, false)}
+   if (!c.arrd && c.fly + dt >= fly) {c.arrd = true; if (!c.ding) pop(c.dx, c.dy + LIFT, z, 1, true)}
    return}
   if (c.sc <= 0) return;
-  // twinkle: on its own beat, 3 cycles in 5, at a new spot on the upper rim each time, so the sparkle hops round the pile
+  // twinkle: on its own beat, 1 cycle in 4, at a new spot on the upper rim each time, so the sparkle hops round the pile
   const per = TW_PER + (c.id % 7) * .13, t = now + c.ph / 6.283 * per, cyc = Math.floor(t / per), u = (t - cyc * per) / TW_LIFE;
   if (u >= 1) return;
   const hs = hash(c.id * 131 + cyc);
-  if (hs % 5 > 2) return;
+  if (hs % 4 > 0) return;
   const ang = (.25 + (hs >>> 4) % 100 / 100 * .5) * Math.PI, rr = VR * (.6 + (hs >>> 12) % 40 / 100);
-  starAt(c.dx, c.dy + LIFT + bob, c.z, Math.cos(ang) * rr, Math.sin(ang) * rr, TW_SEQ[Math.floor(u * TW_SEQ.length)], 1.5);
+  starAt(c.dx, c.dy + LIFT + bob, z, Math.cos(ang) * rr, Math.sin(ang) * rr, TW_SEQ[Math.floor(u * TW_SEQ.length)], 1.5);
   stats.twinkles++}
 
  // after the coins: counts, uploads, and the pickup pops (they fly out in the screen's plane and shrink away)

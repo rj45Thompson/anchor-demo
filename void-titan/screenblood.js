@@ -128,6 +128,7 @@ void main(){vec4 b=texture2D(tBlood,vUv);float h=b.r;
  float old=1.-clamp(b.b/max(h,.001),0.,1.);
  float inner=smoothstep(.22,.6,h)*(1.-smoothstep(.03,.14,length(g)));
  float body=smoothstep(.004,.06,h)*(1.-.97*inner*smoothstep(.3,.9,old));
+ body*=max(smoothstep(.38,.48,abs(vUv.x-.5)),smoothstep(.40,.48,vUv.y-.5));   // clear-view (RJ: more blood, never over the fight): the lens shows on the frame only
  vec3 sc=texture2D(tDiffuse,vUv+n.xy*.045*body).rgb;                 // the lens refracts what is behind it
  vec3 tr=exp(-vec3(.55,6.,5.2)*min(h,1.6));                          // Beer-Lambert: blood eats green and blue, passes red
  vec3 col=sc*tr+vec3(.30,.006,.01)*(1.-tr.g)*(.55+.45*b.g);          // plus its own deep red where thick, brighter while wet

@@ -22,7 +22,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
 import {limbPlan, limbCuts, limbReset, limbLens} from './limbs.js';   // UC-SBF25: which limb at which health
 import {createBossBlood} from './bossblood.js';
-import {veilAt} from './bloodrule.js';
+import {BEHIND} from './bloodrule.js';
 import {levelOf} from './bosslevel.js';   // UC-SBF30: the boss's own blood (storm-light), boss only
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
@@ -141,7 +141,7 @@ class Splats {
 /* ---------- droplets and streaks: one instanced mesh, swap-remove, gravity, a splat where they land on the walkway ---------- */
 class Drops {
   constructor(scene, max, onLand, camera) {
-    this.max = max; this.n = 0; this.onLand = onLand; this.camera = camera; this.guard = [];   // guard: x, y of each hero, set every frame
+    this.max = max; this.n = 0; this.onLand = onLand; this.camera = camera;
     this.p = new Float32Array(max * 3); this.v = new Float32Array(max * 3); this.col = new Float32Array(max * 3);
     this.life = new Float32Array(max); this.size = new Float32Array(max); this.str = new Float32Array(max);
     this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshLambertMaterial({color: 0xffffff, emissive: 0x4a0508}), max);   // lit: a dark side and a lighter rim, so it reads as a round drop
@@ -174,10 +174,9 @@ class Drops {
       // world sizes for a 2.9 tall hero: a drop in flight is a thin streak along its velocity (half as wide as it was, at least 2.4x as long as wide),
       // never grown with distance, shrunk close to the camera, and shrunk again while it passes in front of a hero (you never lose a hero behind gore)
       const cd = Math.hypot(this.p[j] - this.camera.position.x, this.p[j + 1] - this.camera.position.y, this.p[j + 2] - this.camera.position.z), near = clamp(cd / 12, .15, 1);
-      const C = this.camera.position, veil = veilAt(this.p[j], this.p[j + 1], this.p[j + 2], C.x, C.y, C.z, this.guard);   // blood-flood: what the camera sees in front of a hero
-      const w = Math.min(s, .22) * f * near * .5 * veil, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .3 * near * veil);
+      const w = Math.min(s, .22) * f * near * .5, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .3 * near);
       _s.set(w, Math.max(w * 2.4, ln), w);
-      _m.compose(_c.set(this.p[j], this.p[j + 1], this.p[j + 2]), _q, _s); this.mesh.setMatrixAt(i, _m);
+      _m.compose(_c.set(this.p[j], this.p[j + 1], Math.min(this.p[j + 2], BEHIND)), _q, _s); this.mesh.setMatrixAt(i, _m);   // clear-view: drawn behind the fighters; the flight and the landing are unchanged
       ic[j] = this.col[j]; ic[j + 1] = this.col[j + 1]; ic[j + 2] = this.col[j + 2];
     }
     this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
@@ -741,8 +740,7 @@ export function createGore(ctx) {
       if (b.state !== 'dying' && b.state !== 'intro') { leakSrc.length = 0; for (const it of bossWounds.items.concat(bossSplats.items.slice(-6))) leakSrc.push(boss.pivot.localToWorld(it.p.clone()));
         bossBlood.leak(dt, levelOf(f), leakSrc); }
     }
-    drops.guard.length = 0; if (S && S.h) for (const h of S.h) drops.guard.push(h.x, h.y);
-    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt); bossBlood.update(dt, drops.guard);
+    drops.update(dt); deckSplats.update(dt); bossSplats.update(dt); bossWounds.update(dt); bossBlood.update(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.f(); } }
   }
   let dyingT = 0, sawDecalT = 0;const leakSrc = [];

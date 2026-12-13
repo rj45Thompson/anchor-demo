@@ -188,7 +188,7 @@ export function bossOpen(S,id){const d=BOSSES.find(b=>b.id===id);if(!d||S.done.i
 export function pickBoss(S,id){if(S.phase!=='select'||!bossOpen(S,id)||!S.heroes.length)return false;const def=defOf(S,id);
  S.boss=newBoss(def,S.heroes.length);S.bossId=id;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];S.elapsed=0;S.team=0;S.meter=0;S.surge=0;S.fullT=0;S.loseT=0;S.win=null;S.timeUp=false;S.phase='play';
  S.heroes.forEach((h,i)=>{Object.assign(h,{hp:h.maxHp,down:false,downT:0,revive:0,inv:2,hurtT:0,act:null,sup:null,cd:[0,0,0],bf:{},pull:0,link:0,held:0,fling:0,vx:0,vy:0,y:0,sawR:0,sawT:0,sawC:0,sawN:0,sawG:0,sawSum:0,x:(i-(S.heroes.length-1)/2)*2.6});fresh(S,h)});
- fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'));fx(S,'s','roar');return true}
+ fx(S,'w',def.n.toUpperCase(),S.mod&&S.mod.text.intro||(def.mega?'THE MEGA BOSS RISES':'rises from the void'),'stage');fx(S,'s','roar');return true}
 export function toSelect(S){coinsFlush(S);S.coins=[];if(S.complete){S.done=[];S.complete=false;S.heroes.forEach(h=>newRun(S,h))}S.phase='select';S.win=null;S.projs=[];S.zones=[];S.sums=[];S.mobs=[];S.timers=[];
  S.heroes.forEach(h=>Object.assign(h,{hp:h.maxHp,down:false,act:null,sup:null,bf:{},pull:0,held:0,fling:0}));S.heroes.forEach(h=>{fresh(S,h);if(h.cpu)cpuShop(S,h)})}
 export const restart=toSelect;
@@ -207,14 +207,16 @@ function kitOf(S,h){if(h._kc!==h.ch){h._kc=h.ch;const k=S.mod&&S.mod.heroes[h.ch
 // change a hero's pick (room server 'pick', a local CHANGE HERO): the roster index, its name in this fight, fresh cooldowns
 export function setHeroCh(S,h,ch){h.ch=ch;kitOf(S,h);h.name=h.dn;h.cd=[0,0,0];recalc(S,h)}
 export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0)return;const h=S.heroes[i];
- fx(S,'b',h.x,1.2,0,'#ffffff',20,6,.6);fx(S,'w',h.name+' left','');S.heroes.splice(i,1);
+ fx(S,'b',h.x,1.2,0,'#ffffff',20,6,.6);fx(S,'w',h.name+' left','','stage');S.heroes.splice(i,1);
  S.sums=S.sums.filter(s=>s.owner!==id);S.zones=S.zones.filter(z=>z.owner!==id)}
 
 /* ---------------- fx helpers ---------------- */
 // fx kinds: b burst, z zap, bm beam, tx text, w warning, s sound, k shake, f flash, r ring pulse
 // UC-SBF11: an optional last argument names the pack effect case (b: 'fire.hit', 'hurt', 'heal'...; z: an element; bm: a beam id).
 // It only picks the drawing in view.js (fx/fx.json map); an untagged burst draws the generic pack spark in its own colour.
-export function fx(S,...a){S.fx.push(a)}
+/* clear-view (RJ 12-13): 'tx' and 'w' events end with the acting hero's id (tx[7], w[4]; null = the boss's own doing), so each page can show its player's numbers and
+   callouts and leave the rest of the party's off the screen */
+export function fx(S,...a){if(a[0]==='tx'){while(a.length<7)a.push(null);a.push(CUR?CUR.id:null)}else if(a[0]==='w'){while(a.length<4)a.push(null);a.push(CUR?CUR.id:null)}S.fx.push(a)}
 // aaa-banner-lanes: a boss TELL (an attack starting, a grab, a phase change) says how to survive; its banner event carries 'tell' so the view gives it the main lane and lets no team callout cover it
 export function tell(S,big,small){fx(S,'w',big,small,'tell')}
 const r2=v=>Math.round(v*100)/100;
@@ -296,7 +298,7 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
 function bossDie(S){const b=S.boss;killBonus(S);finaleFountain(S);   // UC-SBF24 2
  b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);
- fx(S,'w',((b.n||(BOSSES.find(d=>d.id===S.bossId)||{}).n||'THE BOSS')+' SHATTERED').toUpperCase(),'');fx(S,'s','roar');fx(S,'s','slam')}
+ fx(S,'w',((b.n||(BOSSES.find(d=>d.id===S.bossId)||{}).n||'THE BOSS')+' SHATTERED').toUpperCase(),'','stage');fx(S,'s','roar');fx(S,'s','slam')}
 
 /* ---------------- projectiles fired by heroes fly into the boss ---------------- */
 function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(S);   // UC-SBF13: while a Grab holds someone, every shot flies at the hand
@@ -306,7 +308,7 @@ function shoot(S,h,dmg,o={}){if(S.vs)return vsShoot(S,h,dmg,o);const G=grabHand(
  S.projs.push({k:o.k||'orb',team:'hero',x:sx,y:sy,z:sz,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:L/sp,owner:h.id,dmg,col:o.col||ROSTER[h.ch].col,el:o.el,fe:o.el||ROSTER[h.ch].el,st:o.st,big:o.big,w:o.w,on:o.on,s:o.s||1})}
 
 /* ---------------- abilities ---------------- */
-const stag=(S,t=1.2)=>{const b=S.boss;if(['sweep','volley'].includes(b.state)&&b.st<1.0){b.state='stag';b.stagger=t;b.tele=null;b.beam=null;b.eye=0;fx(S,'w','STAGGERED!','its laser broke');return true}return false};
+const stag=(S,t=1.2)=>{const b=S.boss;if(['sweep','volley'].includes(b.state)&&b.st<1.0){b.state='stag';b.stagger=t;b.tele=null;b.beam=null;b.eye=0;fx(S,'w','STAGGERED!','its laser broke','stage');return true}return false};
 const AB={
  Storm:[(S,h)=>{h.act={k:'dash',t:0,dur:.32,hit:0};h.bf.blink=.4},
   (S,h)=>{h.act={k:'cast',t:0,dur:.55};stag(S,1.4);for(let k=0;k<3;k++)later(S,.12+k*.17,()=>{const H=head(S);fx(S,'z',H.x+(Math.random()-.5)*6,48,H.z+2,H.x,H.y,H.z,'#93c5fd',.22,2.4);hurtBoss(S,h,55,{el:'shock',st:['shock',5],big:1,x:H.x,y:H.y-2,col:'#93c5fd'});fx(S,'s','thunder');fx(S,'f',.06)})},
@@ -493,7 +495,7 @@ function meteor(S,tx,dmg){const side=Math.random()<.5?-1:1,fall=1.3,x0=tx+side*7
  bossZone(S,'meteor',tx,2.6,'#ff4d2e',{src:p});fx(S,'b',tx,.3,0,'#ff4d2e',6,4,.4)}
 function sigCleanup(S){const b=S.boss;dropZones(S);b.beam=null;b.tele=null;b.hole=0;b.wall=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>{h.pull=0;release(S,h)})}
 function breakWall(S){const b=S.boss,H=head(S);sigCleanup(S);b.state='stag';b.stagger=1.6;b.st=0;
- fx(S,'w','SHIELD BROKEN','hit it while it reels');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',H.x,H.y-4,H.z+5,b.col,50,12,.8,'boss.big')}
+ fx(S,'w','SHIELD BROKEN','hit it while it reels','stage');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',H.x,H.y-4,H.z+5,b.col,50,12,.8,'boss.big')}
 function reflect(S,p,h){const b=S.boss;fx(S,'b',p.x,p.y,p.z,b.col,8,5,.3);if(h&&!h.down){shotFrom(S,p.x,p.y,p.z,h,22,b.col);if(Math.random()<.4)fx(S,'tx','REFLECTED',p.x,p.y+1,p.z,b.col,15)}}
 const popHit=h=>h.act&&h.act.k==='atk'||h.sup&&['cuts','flurry'].includes(h.sup.st);
 // boss projectiles with a behaviour of their own (p.ai); p.k only picks how view.js draws them. Returns true when gone.
@@ -593,7 +595,7 @@ const SIG={
  devour:{sig:'vharaxis',n:'Devour',run(S,b,dt){const tele=1/b.spd,dur=3.2,L=lvl(b);
   if(b.st===0){const t=pick(targetable(S));b.tid=t?t.id:0;b.bx=t?t.x:0;b.brk=0;b.need=Math.round((200+70*S.heroes.length)*(1+.1*Math.max(0,L-4)));
    b.dz=bossZone(S,'devour',b.bx,1.8,'#ff4d2e');tell(S,'DEVOUR','it drains you to heal - deal '+b.need+' damage to break it');fx(S,'s','charge');b.leanT=.08}
-  if(b.brk>=b.need){fx(S,'w','DEVOUR BROKEN','it reels');fx(S,'s','slam');fx(S,'k',.8,.05);sigCleanup(S);b.state='stag';b.stagger=1.8;b.st=0;return false}
+  if(b.brk>=b.need){fx(S,'w','DEVOUR BROKEN','it reels','stage');fx(S,'s','slam');fx(S,'k',.8,.05);sigCleanup(S);b.state='stag';b.stagger=1.8;b.st=0;return false}
   const t=S.heroes.find(h=>h.id===b.tid&&!h.down)||pick(targetable(S));if(t){b.tid=t.id;const sp=b.st<tele?1.2:2.6+.4*Math.max(0,L-4);b.bx+=Math.max(-sp*dt,Math.min(sp*dt,t.x-b.bx))}
   setZone(b.dz,b.bx,1.8);
   if(b.st<tele){b.tele=b.bx;b.eye=b.st/tele}
@@ -649,7 +651,7 @@ ATTACKS.grab={w:2,n:'Grab',run(S,b,dt){const tele=1.25/b.spd,hold=2.6/b.spd,L=lv
  b.gt+=dt;
  if(b.gp===1){const t=S.heroes.find(h=>h.id===b.gid&&h.held);if(!t){b.gp=3;b.gt=0;return false}
   b.gh=Math.min(3.4,1.6+b.gt*6);t.x=b.gx;t.y=b.gh;t.vx=0;t.vy=0;t.inv=Math.max(t.inv,.3);t.ground=false;body(1,b.gt/hold);
-  if(b.gdmg>=b.gneed){release(S,t,1.2);t.vy=3;fx(S,'w','FREED: '+t.name,'the hand let go - it reels');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',b.gx,b.gh,0,'#ffffff',40,10,.7,'boss.big');
+  if(b.gdmg>=b.gneed){release(S,t,1.2);t.vy=3;fx(S,'w','FREED: '+t.name,'the hand let go - it reels','stage');fx(S,'s','slam');fx(S,'k',.8,.05);fx(S,'b',b.gx,b.gh,0,'#ffffff',40,10,.7,'boss.big');
    sigCleanup(S);b.state='stag';b.stagger=1.4;b.st=0;return false}
   if(b.gt>=hold){const dir=sideOf(t.x);release(S,t,0);t.inv=0;b.gp=2;b.gt=0;hitHero(S,t,24+3*L,dir);t.vx=dir*16;t.vy=9;t.fling=.5;
    fx(S,'s','slam');fx(S,'k',1,.06);fx(S,'tx','THROWN',t.x,t.y+3,0,'#fb7185',20)}
@@ -718,7 +720,7 @@ export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt
  if(S.phase!=='play'){coinsFlush(S);S.fx.length>400&&(S.fx.length=0);return}
  S.elapsed+=dt;surgeTick(S,dt);
  for(let i=S.timers.length-1;i>=0;i--){const t=S.timers[i];t.t-=t.a?adt:dt;if(t.t<=0){S.timers.splice(i,1);t.fn()}}
- if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out');fx(S,'s','defeat');return}
+ if(S.mod&&S.mod.r.timeLimit&&S.elapsed>S.mod.r.timeLimit&&S.boss.state!=='dying'){S.phase='end';S.win=false;S.timeUp=true;fx(S,'w','TIME UP',S.mod.r.timeLimit+' s ran out','stage');fx(S,'s','defeat');return}
  for(const h of S.heroes)updHero(S,h,dt,inputs[h.id]||{},wdt,adt);
  CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));if(S.vs){updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;vsTick(S,dt,wdt);return}   // team versus: no boss, minions or boss attacks
  updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
@@ -903,7 +905,7 @@ let danger=S.projs.some(p=>(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2.2
  return I}
 
 /* ---------------- snapshot for the network ---------------- */
-const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','cn','bbU','tal','items','icd','sawR','sawC'];
+const HF=['dn','cdm','id','ch','name','owner','cpu','x','y','vx','vy','face','hp','maxHp','down','downT','revive','inv','hurtT','ground','jumps','cd','link','held','lv','xp','mana','mm','gold','cn','bbU','tal','items','icd','sawR','sawC'];
 export function snapshot(S){const R=v=>typeof v==='number'?r2(v):v;
  return {t:r2(S.t),el:r2(S.elapsed),tm:S.team||0,mt:S.meter||0,sg:r2(S.surge||0),ph:S.phase,   // player-levels: tm = team moves this fight (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN)
  win:S.win,bid:S.bossId,done:S.done,complete:S.complete,

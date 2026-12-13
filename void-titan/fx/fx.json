@@ -35800,8 +35800,8 @@
    "zone": 2.5,
    "status": 4.5,
    "cap": "one particle is at most 2.5 x the scale it plays at, so a pack's large ground decal (Hovl Meteor hit cracks) cannot cover the walkway",
-   "screenCapAlpha": 0.16,
-   "screenCapAdd": 0.45,
+   "screenCapAlpha": 0.12,
+   "screenCapAdd": 0.22,
    "nearZ": 4.5,
    "screenCap": "final pass 2026-12-10 (the 'giant red shards'): no particle is drawn taller or wider than this fraction of the screen height (alpha-blended ones cover the fighters, so less; additive glows only brighten). fx.js shrinks a bigger one in the vertex shader, keeping its shape",
    "near": "nothing is drawn between the camera and the arena: a particle whose world z is past nearZ (the walkway front edge is z 3.5) is not drawn, the same line gore.js culls its blood at"

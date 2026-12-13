@@ -1,17 +1,11 @@
 // blood-flood: airborne blood never buries the fight
 import {readFileSync} from 'node:fs';
-import {BOSS_DROPS, LEAK_SHARE, VEIL, BIRTH, leakRoom, veilAt, birthAt, stretchAt} from './bloodrule.js';
+import {BOSS_DROPS, LEAK_SHARE, BEHIND, BIRTH, leakRoom, birthAt, stretchAt} from './bloodrule.js';
 let bad = 0;
 const ok = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } };
-const cam = [0, 6, 22], hero = [3, 0];   // one hero standing at x 3
-// a drop halfway to the camera, on the line to the hero's chest
-const on = (x, y, z) => [cam[0] + (x - cam[0]) * (cam[2] - z) / cam[2], cam[1] + (y - cam[1]) * (cam[2] - z) / cam[2], z];
-ok(veilAt(...on(3, 1.5, 4), ...cam, hero) === VEIL, 'a drop in front of a hero on screen is thinned');
-ok(veilAt(...on(8, 1.5, 4), ...cam, hero) === 1, 'a drop beside the hero is not');
-ok(veilAt(...on(3, 6, 4), ...cam, hero) === 1, 'a drop over the hero\'s head is not');
-ok(veilAt(3, 1.5, -2, ...cam, hero) === 1, 'a drop behind the hero is left to depth');
-ok(veilAt(...on(3, 1.5, 4), ...cam, []) === 1, 'no heroes, nothing thinned');
-ok(VEIL > 0 && VEIL <= .3, 'thinned, not removed');
+// clear-view: heroes stand at z 0 and are about .5 deep; a drop drawn at BEHIND or farther can never cover one, and both drop meshes must clamp to it
+ok(BEHIND <= -.5, 'drops are drawn behind the heroes');
+for (const f of ['gore.js', 'bossblood.js']) ok(/Math\.min\([^)]*BEHIND\)/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f + ' clamps its airborne drops behind the heroes');
 ok(BOSS_DROPS.desk <= 300 && BOSS_DROPS.phone <= 150, 'the list stays short');
 ok(leakRoom(0, BOSS_DROPS.desk) && !leakRoom(Math.ceil(BOSS_DROPS.desk * LEAK_SHARE), BOSS_DROPS.desk) && LEAK_SHARE <= .5, 'the leak leaves room for hits');
 // blood-rosette: one hit's drops must not all start on one point or all sit along their own flight from it
@@ -24,4 +18,4 @@ ok(Math.max(...off) < 1.2, 'but still at the wound');
 ok(stretchAt(0) === 0 && stretchAt(BIRTH.grow) === 1 && stretchAt(9) === 1 && BIRTH.grow > 0, 'a drop is born short and grows its streak');
 ok(/function spray\([\s\S]{0,400}birthAt\(/.test(readFileSync(new URL('./bossblood.js', import.meta.url), 'utf8')), 'the boss spray starts its drops with birthAt');
 if (bad) process.exit(1);
-console.log('PASS blood-flood: drops in front of heroes thinned, short list, leak leaves room for hits; blood-rosette: no flower');
+console.log('PASS blood-flood: drops drawn behind the heroes, short list, leak leaves room for hits; blood-rosette: no flower');

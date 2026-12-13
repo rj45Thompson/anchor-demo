@@ -22,6 +22,7 @@ import {createFx} from './fx.js';
 import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
+import {findStrikes,strikeTime,airU,AIR} from './strikes.js';   // one strike per move; the jump's airborne part
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
@@ -312,6 +313,10 @@ export function createView(canvas){
 
  /* floating text, warnings, sound */
  const dmgPool=[];let dmgSerial=0;
+ /* clear-view (RJ 12-13 "fix things covering that gameplay area"): a player's own numbers and words, what lands on their hero, and the two revive calls; the rest of the
+    party's stay off the screen. who = the hero that caused it (sim.js fx), null = the boss's own doing; nobody local (a spectator) = everything */
+ const TX_ALL=new Set(['BACK UP','TEAM REVIVE']),mine=who=>who==null||!mineNow.length||mineNow.includes(who);
+ function shownTx(a){if(mine(a[6])||TX_ALL.has(a[0]))return true;const me=lastS&&lastS.h.find(o=>mineNow.includes(o.id));return !!me&&Math.abs(me.x-a[1])<.05&&/^[+-]/.test(a[0])}
  function floatText(txt,x,y,z,col='#fff',size=18,cls=''){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
   e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
  // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
@@ -337,15 +342,19 @@ export function createView(canvas){
  // hero specials, menu notes) goes to the team lane (#warn2) under it: queued so each shows at least W2MIN s, a repeat merges into xN
  const W2MIN=.8,w2Q=[];let w2T=0,w2Age=9,w2Big='',w2N=1;
  function setBanner(el,big,small){el.innerHTML=big+(small?'<small>'+small+'</small>':'')}
+ // clear-view: the banners sit on the boss bar's name line, which already covers that spot, instead of across the middle of the fight; a tell's hint is shown the first two times only
+ const nameEl=document.getElementById('bossname'),hintSeen=new Map();
+ function onName(el){const r=nameEl.getBoundingClientRect();el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
  function warn(big,small,kind){
-  if(kind==='tell'){setBanner(warnEl,big,small);warnEl.style.opacity=1;warnT=2.2;return}
+  if(kind==='tell'){const n=(hintSeen.get(big)||0)+1;hintSeen.set(big,n);setBanner(warnEl,big,n>2?'':small);warnEl.style.opacity=1;warnT=2.2;onName(warnEl);return}
   if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
   const q=w2Q.find(o=>o.big===big);if(q){q.n++;q.small=small;return}
   w2Q.push({big,small,n:1});if(w2Q.length>2)w2Q.shift()}   // a callout that waited behind two newer ones is stale: drop it
  function updWarn(dt){if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
   if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
-  if(w2T>0)warn2El.style.top=Math.round(warnT>0?warnEl.getBoundingClientRect().bottom+6:parseFloat(getComputedStyle(warnEl).top))+'px'}   // under a live tell, else where the main lane sits
+  if(warnT>0)onName(warnEl);
+  if(w2T>0){const b=warnT>0?bossbarEl.getBoundingClientRect():null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
  const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS,coarse});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
@@ -547,14 +556,22 @@ export function createView(canvas){
  const heroFile=ch=>artOf(ch).file;
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
   const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
-  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot)stripRootMotion(g,art.bones.Hips);const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
+  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
    if(!art.clipFiles)return res(g);
    Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
- function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeName(hips),key=name+'.position',rest=g.scene.getObjectByName(name);
+ // an airborne clip keeps its hips and legs; spine, head and arms come from the idle stance. The library jump throws the arms out, which stretched Storm's vest into a cone
+function stanceArms(g,idleName){const idle=g.animations.find(c=>c.name===idleName),LEGS=/(Hips|UpLeg|Leg|Foot|ToeBase(_End)?)\./;
+  for(const c of g.animations)if(AIR[c.name]){if(!idle)throw new Error('hero model has no idle clip '+idleName+' to hold its arms in a jump');c.tracks=[...c.tracks.filter(t=>LEGS.test(t.name)),...idle.tracks.filter(t=>!LEGS.test(t.name))]}}
+// an attack clip keeps its lean and its arm swing but not the hips' turn: several library clips spin the body round, and mid-strike the camera saw only a back or a cape.
+// Each hips key's rotation about the up axis (the twist) is replaced by the first key's; the rest of the rotation (the swing) stays
+function faceForward(g,hips,names){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.quaternion',q=new THREE.Quaternion(),tw=new THREE.Quaternion(),tw0=new THREE.Quaternion();
+  for(const c of g.animations)if(names.includes(c.name))for(const t of c.tracks)if(t.name===key){const v=t.values;tw0.set(0,v[1],0,v[3]).normalize();for(let i=0;i<v.length;i+=4){q.fromArray(v,i);tw.set(0,q.y,0,q.w).normalize();q.multiply(tw.invert()).multiply(tw0).toArray(v,i)}}}
+function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeName(hips),key=name+'.position',rest=g.scene.getObjectByName(name);
   if(!rest)throw new Error('hero model has no hips node '+name);
   // ring-under-feet: the hips are held at the MODEL'S rest spot, not at each clip's first frame. Meshy's Combat_Stance starts ~0.8 m to one side, so a hero standing still was drawn off its own floor ring
-  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=rest.position.x;v[i+2]=rest.position.z}}}
+  // an airborne clip (strikes.js AIR) also lifts the hips by itself: held at rest height, so the sim alone decides how high the hero is and the clip only shapes the pose
+  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=rest.position.x;v[i+2]=rest.position.z;if(AIR[c.name])v[i+1]=rest.position.y}}}
  /* UC-SBF10: a hero whose clips come from Meshy's public clip library (void-titan/clips/, Mixamo-named skeleton in a T-pose) instead
     of its own GLB. Meshy's Animate step refuses rigs its auto-rigger made with a bone missing (2026-12-09), so the clip is
     retargeted here: each body bone gets the clip bone's WORLD rotation relative to the clip's rest, applied to the hero's rest
@@ -643,6 +660,11 @@ export function createView(canvas){
   {const act=o.acts[o.art.clips.idle],L=o.bones['UpperArm.L'],R=o.bones['UpperArm.R'];if(!act||!L||!R)throw new Error(r.n+' cannot be turned to the camera: no idle clip or upper arms');let sx=0,sz=0;const d=act.getClip().duration;act.play();
    for(let i=0;i<16;i++){act.time=d*i/16;o.mixer.update(0);o.g.updateMatrixWorld(true);const a=o.g.worldToLocal(L.getWorldPosition(new THREE.Vector3())),b=o.g.worldToLocal(R.getWorldPosition(new THREE.Vector3())),x=a.x-b.x,z=a.z-b.z,n=Math.hypot(x,z);sx-=z/n;sz+=x/n}
    o.mixer.stopAllAction();o.twist=Math.atan2(sx,sz)}
+  // strikes.js: where each attack clip's hits are, READ from the clip (hand speed against the hips, 61 moments)
+  o.strikes={};{const H=o.bones.Hips,hands=[o.bones['Fist.L'],o.bones['Fist.R']];
+   for(const name of new Set(['punch','slash','shoot','cast'].map(k=>o.art.clips[k]))){const act=o.acts[name];if(!act||!hands[0]||!hands[1])continue;const d=act.getClip().duration,speed=[0];let prev=null;act.play();
+    for(let i=0;i<=60;i++){act.time=d*i/60*.999;o.mixer.update(0);o.g.updateMatrixWorld(true);const h=H.getWorldPosition(new THREE.Vector3()),p=hands.map(b=>b.getWorldPosition(new THREE.Vector3()).sub(h));if(prev)speed.push(Math.max(p[0].distanceTo(prev[0]),p[1].distanceTo(prev[1])));prev=p}
+    o.mixer.stopAllAction();o.strikes[name]=findStrikes(speed,d)}}
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
@@ -718,7 +740,7 @@ export function createView(canvas){
   if(k.wpn){k.wpn.position.copy(P.n1);_a.subVectors(P.n1,P.e1).normalize();const ang=Math.atan2(_a.x,-_a.y)+f*(wpAng||0);k.wpn.quaternion.setFromUnitVectors(UP,_b.set(Math.sin(ang),-Math.cos(ang),0).normalize())}}
 
  /* swing trails: a ribbon between hand and weapon tip that fades as it ages (UC-SBF7 step 2) */
- const TRN=14;
+ const TRN=9;   // clear-view: short, faint ribbons; at 14 long they made see-through wedges across the other heroes
  function makeTrail(col){const geo=new THREE.BufferGeometry(),pos=new Float32Array(TRN*2*3),cl=new Float32Array(TRN*2*3),idx=[];
   for(let i=0;i<TRN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
@@ -776,7 +798,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function animate(o,h,r,dt){const [act,once,sp]=clipFor(h,r),a=h.act,name=o.art.clips[act];if(!name)throw new Error(r.n+' has no clip for '+act);
   const key=name+'|'+(once?o.n:0)+'|'+(h.jumps||0);
   if(key!==o.key){const next=o.acts[name];if(!next)throw new Error('hero model has no clip '+name);
-   const fade=once?.08:.1;next.reset();   // controls-feel: run/idle blend .18 -> .1 s so a run starts as you press
+   const fade=once?.045:.1;next.reset();   // controls-feel: run/idle blend .18 -> .1 s so a run starts as you press
    next.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);next.clampWhenFinished=true;
    next.timeScale=sp||Math.max(1,Math.min(5,next.getClip().duration/((a?a.dur:.3)*1.6)));
    next.setEffectiveWeight(1).fadeIn(fade).play();if(o.cur&&o.cur!==next)o.cur.fadeOut(fade);o.cur=next;o.key=key}
@@ -784,11 +806,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // UC-JUMP animation (prior art: velocity-driven jump states in Unreal's and Unity's locomotion graphs, and the pose-by-vertical-speed trick platformers use):
   // the jump clip is not played on a clock, it is POSED by the hero's vertical speed, so take-off, apex and fall always match the arc and the pose never freezes
   // at the clip's last frame mid-air. vy +12 -> clip start, 0 -> its middle, -15 -> its end.
-  if(act==='jump'&&!h.sup&&o.cur){const d=o.cur.getClip().duration,u=Math.max(0,Math.min(1,(JUMP_V-h.vy)/(JUMP_V+15)));o.cur.paused=false;o.cur.timeScale=0;o.cur.time=u*d*.98}
+  if(act==='jump'&&!h.sup&&o.cur){const d=o.cur.getClip().duration,u=airU(name,h.vy,JUMP_V,15);o.cur.paused=false;o.cur.timeScale=0;o.cur.time=u*d*.98}
   // UC-JUMP 5 (the jump's siblings): every other one-shot clip is posed by its action's progress the same way, so a swing, roll, shot, cast or flinch lands its
   // strike frame when the sim does and never finishes early and freezes (the action clock runs at ACTION_SPEED, the mixer at real time)
   {const prog=a&&a.dur>0&&(act==='slash'||act==='punch'||act==='roll'||act==='shoot'||act==='cast')?a.t/a.dur:act==='hit'?1-h.hurtT/.32:-1;
-   if(prog>=0&&o.cur){o.cur.paused=false;o.cur.timeScale=0;o.cur.time=Math.min(1,prog)*o.cur.getClip().duration*.98}}
+   const S=act!=='roll'&&act!=='hit'&&o.strikes[name];
+   if(prog>=0&&o.cur){o.cur.paused=false;o.cur.timeScale=0;o.cur.time=S&&S.length?strikeTime(S[(a.v||0)%S.length],a.t,a.dur,a.d?a.d.a0:a.dur*.35,a.d?a.d.a1:a.dur*.65):Math.min(1,prog)*o.cur.getClip().duration*.98}}
   o.mixer.update(dt)}
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
@@ -857,11 +880,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     else{animate(o,h,r,dt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3)}
     for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
-  updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
+  o.trail.m.material.opacity=mine?.6:.28;updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
   o.me.visible=!!mine&&!h.down&&!o.rag;if(o.me.visible){o.me.position.set(o.x,(h.ground?o.y:0)+.05,z);o.me.scale.setScalar(1+.06*Math.sin(clock*5));const ex=o.me.userData.ex;for(const k in ex){ex[k].visible=k===ringStyle;if(k===ringStyle)ex[k].rotation.z+=dt*(k==='void'?-.9:k==='gold'?.5:.35)}}   // on the floor it stands on; on the walkway below while in the air
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
-  const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.3+o.y,z);o.bubble.scale.setScalar(1+.04*Math.sin(clock*12));o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
+  const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.35+o.y,z);const bw=1+.04*Math.sin(clock*12);o.bubble.scale.set(.62*bw,1.02*bw,.62*bw);o.bubble.material.opacity=mine?.45:.18;/* clear-view: a close faint outline, fainter on the party */o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
   const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine)}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
@@ -904,14 +927,15 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
   for(const z of S.z){const [k,x,w,t,dur,col]=z;
-   if(k==='wall'){const m=pooled('wall'+col,()=>new THREE.Mesh(new THREE.BoxGeometry(1,4,2.4),new THREE.MeshBasicMaterial({color:hdr(col,1.6),transparent:true,opacity:.35,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending})));
-    m.position.set(x,2,0);m.scale.set(w*.6,1+.05*Math.sin(S.t*14),1);m.material.opacity=.35*Math.min(1,t);m.visible=true}
+   if(k==='wall'){const m=pooled('wall'+col,()=>new THREE.Mesh(new THREE.BoxGeometry(1,4,2.4),new THREE.MeshBasicMaterial({color:hdr(col,1.6),transparent:true,opacity:.14,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending})));
+    m.position.set(x,2,0);m.scale.set(w*.6,1+.05*Math.sin(S.t*14),1);m.material.opacity=.14*Math.min(1,t);m.visible=true}
    else{const m=pooled('zone'+k,()=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,3),new THREE.MeshBasicMaterial({color:hdr(col||'#86efac',1.4),transparent:true,opacity:.3,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending}));q.rotation.x=-Math.PI/2;return q});
     m.position.set(x,.06,0);m.scale.set(w,1,1);m.material.opacity=(.2+.12*Math.sin(S.t*6))*Math.min(1,t);m.visible=true}}
   for(const s of S.m){const [k,x,t,own]=s;const owner=S.h.find(h=>h.id===own),col=owner?ROSTER[owner.ch].col:'#fff';
    if(k==='turret'){const m=pooled('turret',()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,.5,8),new THREE.MeshStandardMaterial({color:0x444455,metalness:.8})));const b=new THREE.Mesh(new THREE.BoxGeometry(.14,.7,.14),new THREE.MeshBasicMaterial({color:hdr('#fb923c'),toneMapped:false}));b.position.y=.45;b.rotation.x=-.6;g.add(b);return g});m.position.set(x,.25,.5);m.visible=true}
-   if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:'#5f8a2b',roughness:.85});g.scale.setScalar(.5);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,4,8),mt);tr.position.y=2;g.add(tr);
-     const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4,0),mt);cr.position.y=4.6;g.add(cr);for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,2.2,6),mt);a.position.set(s*.9,3,0);a.rotation.z=s*.8;g.add(a)}return g});
+   if(k==='treant'){const m=pooled('treant',()=>{const g=new THREE.Group(),bark=new THREE.MeshStandardMaterial({color:'#4a3320',roughness:1,flatShading:true}),leaf=['#2f5d23','#3f7a2c','#57922f'].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9,flatShading:true}));g.scale.setScalar(.42);
+     const limb=(r0,r1,len,px,py,rz)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,len,6),bark);b.position.set(px,py,0);b.rotation.z=rz;g.add(b)};limb(.3,.7,3.4,0,1.7,0);limb(.12,.24,2,-.75,3.2,.75);limb(.12,.24,2,.75,3.4,-.75);limb(.1,.2,1.6,-.2,4,.25);
+     const bush=new THREE.DodecahedronGeometry(1,0);for(const [px,py,pz,r,c] of [[0,5,0,1.25,1],[-1.4,4.1,.2,.85,0],[1.45,4.35,-.1,.9,0],[-.7,5.6,.3,.75,2],[.8,5.5,.2,.8,2],[.1,4.2,.7,.8,1]]){const l=new THREE.Mesh(bush,leaf[c]);l.position.set(px,py,pz);l.scale.set(r,r*.78,r);l.rotation.set(px,py,pz);g.add(l)}return g});
     m.position.set(x,0,-1.2);m.rotation.z=Math.sin(S.t*5)*.12;m.visible=true}
    if(k==='clone'){const m=pooled('clone',()=>{const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:hdr('#f43f5e',1.2),toneMapped:false,transparent:true,opacity:.6});const b=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,1.6,6),mt);b.position.y=1.2;g.add(b);const hd=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mt);hd.position.y=2.25;g.add(hd);
      for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.1,6),mt);l.position.set(s*.2,.5,0);l.rotation.z=s*.3;g.add(l);const a=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,6),mt);a.position.set(s*.35,1.6,0);a.rotation.z=s*1.2;g.add(a)}return g});
@@ -985,9 +1009,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
-  else if(k==='tx')floatText(a[0],a[1],a[2],a[3],a[4],a[5]);
-  else if(k==='crit'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?30:38,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
-  else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
+  else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
+  else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?18:24,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
+  else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
   else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
@@ -1006,7 +1030,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function loadCrew(ids){return Promise.all(ids.map(ch=>showcaseHero(ch))).then(list=>{crew=list.map((h,k)=>{const holder=new THREE.Group();holder.add(h.group);holder.visible=false;scene.add(holder);return {ch:ids[k],h,holder}});
   return prewarm(crew.map(m=>m.holder),false)})}
  function dropCrew(){if(!crew)return;for(const m of crew){scene.remove(m.holder);if(m.h.dispose)m.h.dispose()}crew=null}
- const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
+ const cin=createCinema({camera,CAM,reduce,coarse,headW,atm,loadBoss,loadCrew,mine:id=>!mineNow.length||mineNow.includes(id)});globalThis.__sbfCinema=cin;globalThis.__sbfAtmos=atm;
  let clock=0,hook=null;   // hook: select3d.js draws its own frame in this scene while a select screen is up
  // UC-SBF24 1: while the boss dies (snapshot b.state 'dying', never in team versus) gore runs at FULL: the boost goes on for the whole sequence and off when the fight leaves 'play'
  // (results). It rides the snapshot, so every client of a room does it. At Options 0 the boost is inert (goremeter.getGore keeps 0): nothing to splat, no sound.
@@ -1055,7 +1079,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // aaa-super-whiteout: the Sunset Colosseum takes the same cap (.15) and its sun core is gold, not white, so the boss is never a silhouette on a white disc
   // seraph-washout: a stage whose sky already sits above the bloom threshold caps it (STAGES bloomCap); at .8 a super bloomed Heaven's Gate to 21-27 % white pixels
   // for its whole length (polish/tools/seraph_probe.py; cap .15 -> max 3.7 %, .3 -> 7.8 %)
-  const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.8:burning?.25:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
+  const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.4:burning?.15:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
@@ -1067,7 +1091,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   eyeGlow.scale.setScalar(.45*(b.state==='nova'?1+Math.min(2.6,b.st*1.4):1));eyeGlow2.scale.copy(eyeGlow.scale);
   // UC-SBF8: the Knight's Shield Wall shows as a shimmering hex barrier in front of the boss
   wallShell.visible=(b.wall||0)>0;if(wallShell.visible){wallShell.position.set(0,H.y-8,(b.z??BOSS_Z)+6);wallShell.material.opacity=.22+.1*Math.sin(clock*9);wallShell.rotation.y+=dt*.4}
-  frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.6+.12*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?.95:.5,b.fz&&b.fz.tstop>0?.95:.85,1);
+  frostShell.position.set(0,H.y-5,(b.z??BOSS_Z)+3);frostShell.material.opacity=frozen?.18+.05*Math.sin(clock*4):0;frostShell.material.color.setRGB(b.fz&&b.fz.tstop>0?.95:.5,b.fz&&b.fz.tstop>0?.95:.85,1);
   [[teleLine,tele2],[sweepBeam,sweep2],[novaBeam,nova2]].forEach(([one,two])=>{one.visible=false;two.visible=false});
   E.forEach((e,i)=>{const n=E.length;   // two eyes share the beam's width; the sim still decides where it lands
    if(b.tele!=null)(i?tele2:teleLine).setAB(e,_b.set(b.tele,0,0),.06,.5+.5*Math.sin(clock*40));
@@ -1086,7 +1110,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
-  renderer.toneMappingExposure=1.05+(flashT>0?.7:0);flashT-=dt;gatedRender()}
+  renderer.toneMappingExposure=1.05+(flashT>0?.18:0);flashT-=dt;gatedRender()}
 // UC-SBF25 5: the screen blood's three shaders link the first time the lens is used, and that was the first cut in a fight (~130 ms, measured
 // 2026-12-11). Behind the title they link once: an off-screen mist (no pixel lands), drawn this frame, cleared by the next title frame.
  let lensWarm=false;

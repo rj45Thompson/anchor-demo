@@ -29,7 +29,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp
 const store=(k,v)=>{const f=save.data.story.flags;if(v===undefined)return k in f?f[k]:null;f[k]=String(v);save.save('seen '+k)};   // the "seen" marks live in the save (save.js)
 
 export function createCinema(c){
- const {camera,CAM,reduce,coarse,headW,atm,loadBoss}=c;
+ const {camera,CAM,reduce,coarse,headW,atm,loadBoss,mine}=c;
  const P=new THREE.Vector3(),L=new THREE.Vector3(),P0=new THREE.Vector3(),L0=new THREE.Vector3(),T=new THREE.Vector3(),Q=new THREE.Vector3(),W=new THREE.Vector3();
  let hold=0,lastHold=-9,clock=0,punch=0,push=null,minor=null,lastS=null,ts=1,wasIntro=false,swell=0,story=null,baseZoom=1;
  fetch('story.json').then(r=>{if(!r.ok)throw new Error('story.json '+r.status);return r.json()}).then(j=>{story=j}).catch(e=>console.error('cinema: no story lines for the boss intros',e));
@@ -66,9 +66,10 @@ export function createCinema(c){
 
  /* ---------------- events from the fight ---------------- */
  function event(ev){atm.event(ev);const k=ev[0],a=ev[1];
-  if(k==='ab'&&ev[2]===2)push={id:a,t:0};
-  if(k==='ab')specialAngle(a,ev[2]);   // UC-SBF28 3: a special or a super gets its own framed angle
-  else if(k==='crit')critBeat(a,ev[2],ev[3]);   // UC-SBF28 2: the crit beat (the number is view.js's)
+  const own=(k==='ab'||k==='crit')&&mine(a);   // clear-view: only your own hero's moves take the camera (five heroes cut it every few seconds)
+  if(k==='ab'&&ev[2]===2&&own)push={id:a,t:0};
+  if(k==='ab'&&own)specialAngle(a,ev[2]);   // UC-SBF28 3: a special or a super gets its own framed angle
+  else if(k==='crit'&&own)critBeat(a,ev[2],ev[3]);   // UC-SBF28 2: the crit beat (the number is view.js's)
   else if(k==='w'&&/^phase|BROKEN|STAGGER|SHATTER/i.test(a+' '+(ev[2]||''))&&lastS&&lastS.ph==='play'&&lastS.b.state!=='intro'&&!intro&&!(push&&push.t<.6)&&!minor)minor={t:0};
   else if(k==='k'&&a>=.7)punch=Math.min(1.3,punch+a*.6*(reduce?.5:1));
   // hit-stop (AAA backlog hit-stop): the sim gives every impact its hold in seconds as the event's second number (fx(S,'k',amount,hold),

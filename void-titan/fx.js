@@ -24,9 +24,10 @@ void main(){
   float len=iSize.y*iStr.x+length(iVel)*iStr.y;float f=min(1.,lim/max(len,iSize.x));mv.xy+=d*(c.y*len*f)+n*(c.x*iSize.x*f);}
  else{sz*=min(1.,lim/max(sz.x,sz.y));mv.xy+=vec2(c.x*k-c.y*s,c.x*s+c.y*k)*sz;}
  gl_Position=projectionMatrix*mv;}`;
+const ADD_GAIN = .55;   // clear-view: glows stack; at full strength five heroes' effects washed the fight out to white
 const FS = `
-uniform sampler2D map; varying vec2 vUv; varying vec4 vCol;
-void main(){vec4 c=texture2D(map,vUv)*vCol;if(c.a<.004)discard;gl_FragColor=c;
+uniform sampler2D map; uniform float gain; varying vec2 vUv; varying vec4 vCol;
+void main(){vec4 c=texture2D(map,vUv)*vCol;if(c.a<.004)discard;gl_FragColor=vec4(c.rgb,c.a*gain);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -73,7 +74,7 @@ export function createFx(scene, camera, {coarse = false, kernel = 'js'} = {}) {
    for (const n in A) {g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, A[n], off));off += A[n]}}
   else for (const n in A) {at[n] = new THREE.InstancedBufferAttribute(new Float32Array(PER_BATCH * A[n]), A[n]);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n, at[n])}
   g.instanceCount = 0;
-  const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}, capK: {value: 1e6}, nearZ: {value: 1e6}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
+  const m = new THREE.ShaderMaterial({uniforms: {map: {value: tex(L.tex, L.nearest)}, capK: {value: 1e6}, nearZ: {value: 1e6}, gain: {value: L.blend === 'add' ? ADD_GAIN : 1}}, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false,
    blending: L.blend === 'add' ? THREE.AdditiveBlending : THREE.NormalBlending, forceSinglePass: true, side: THREE.DoubleSide});m.toneMapped = false;
   const mesh = new THREE.Mesh(g, m);mesh.name = key;mesh.frustumCulled = false;mesh.renderOrder = L.blend === 'add' ? 3 : 2;scene.add(mesh);   // the name: fx_kernel_bench.py matches batches by it
   B = {g, at, ib, idx, mesh, n: 0, add: L.blend === 'add'};batches.set(key, B);return L._B = B}

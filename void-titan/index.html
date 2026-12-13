@@ -53,6 +53,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .bar s{position:absolute;top:0;bottom:0;width:2px;background:#0008}
 #effects{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:18px;flex-wrap:wrap}
 #team{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:4px;font:700 10px var(--body);letter-spacing:.06em;color:#c4b5fd}
+/* clear-view (RJ 12-13): the plate is only the name and the HP bar; the TEAM meter and the status chips hang from its two bottom corners, so the middle under the bar, where the boss's face is, stays open */
+#bossbar{padding:2px 14px 5px}#bossbar #team,#bossbar #effects{position:absolute;top:100%;margin:2px 0 0;min-height:0;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}#bossbar #team{left:4px}#bossbar #effects{right:4px;flex-wrap:nowrap;justify-content:flex-end}
 #team .pips{display:flex;gap:3px}
 #team .pips i{width:16px;height:7px;border-radius:3px;background:#1a1033cc;border:1px solid #4b3a8a}
 #team .pips i.on{background:linear-gradient(180deg,#a5f3fc,#22d3ee);border-color:#67e8f9;box-shadow:0 0 6px #22d3ee99}
@@ -67,7 +69,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .pf .pt{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;background:#120d24;border:2px solid var(--c,#fff)}
 .pf .nm{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden}.pf .nm small{margin-left:4px;color:#ffe08a}.pf .hpn{font-variant-numeric:tabular-nums}
 .pf .bars{display:grid;gap:2px}.pf .bar{height:6px;margin-top:0}
-.pf.cpuc{opacity:.8}
+.pf.cpuc{opacity:.75;width:74%;padding:1px 5px;font-size:9.5px}.pf.cpuc .pt{width:17px;height:17px;font-size:10px;border-width:1px}.pf.cpuc .bars{gap:1px}.pf.cpuc .bar{height:3px}   /* clear-view: the party's cards are small; yours is the big one */
 .pf.me{padding:5px 8px;font-size:14px;border-color:#ffffff55;background:linear-gradient(90deg,#07050cee,#07050cbb)}.pf.me .pt{width:38px;height:38px;font-size:22px}.pf.me .bar{height:10px}
 .pf.down{opacity:.5}
  /* levelup-on-card: the card washes gold and its level badge pops for 2 s. No halo. --lvd places the animation by the clock (the cards are rebuilt every refresh) */
@@ -85,7 +87,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
  /* lowhp-rim-restarts: a plain colour, because a gradient cannot be eased between keyframes (it only flips) */
  @keyframes lowrim{0%,100%{background-color:#07050ccc}50%{background-color:#5a0c14ee}}
  #lowEdge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 66% at 50% 50%,#0000 50%,#d8141ecc 84%,#a80c14f5 100%)}
-@media (max-height:470px){#party{width:min(26vw,210px)}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}}
+@media (max-height:470px){#party{width:min(26vw,210px)}.pf.cpuc{width:62%;padding:0 4px;font-size:8px;gap:0 4px}.pf.cpuc .pt{width:13px;height:13px;font-size:8px}.pf.cpuc .bar{height:2px}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}.pf.cpuc .bar{height:2px}}
 /* the lobby hub: a see-through card, panels at the edges */
 .card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
 .card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
@@ -133,6 +135,11 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 #warn2{position:fixed;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(13px,2vw,22px) var(--disp);letter-spacing:.1em;color:#f8fafc;text-shadow:0 1px 2px #000,0 2px 4px #000;opacity:0;transition:opacity .2s;text-align:center;width:max-content;max-width:calc(100vw - 2*(min(24vw,250px) + 24px));box-sizing:border-box;padding:.1em 1.4em .2em;background:radial-gradient(ellipse at center,#000c 0,#0009 55%,#0000 100%);pointer-events:none}
 #warn2 small{display:block;font:600 clamp(10px,1.3vw,13px) var(--body);letter-spacing:.03em;color:#e2e8f0;text-shadow:0 1px 3px #000}
 #warn small{display:block;font:600 clamp(11px,1.5vw,15px) var(--body);letter-spacing:.04em;color:#fff0f3;text-shadow:0 0 4px #000,0 1px 3px #000}
+/* clear-view (RJ 12-13): one compact line on the boss bar's name row (view.js places it), so no banner lies across the fight */
+#warn,#warn2{font-size:clamp(13px,1.6vw,20px);letter-spacing:.08em;line-height:1.25;padding:1px 1.1em 2px;white-space:nowrap;max-width:calc(100vw - 16px);text-shadow:0 1px 3px #000;background:linear-gradient(90deg,#0000,#14040af5 1em,#14040af5 calc(100% - 1em),#0000)}
+#warn2{font-size:clamp(12px,1.35vw,17px)}
+#warn small,#warn2 small{display:inline;margin-left:.9em;font-size:clamp(9px,.95vw,12px)!important;letter-spacing:.02em;text-shadow:0 1px 2px #000}
+@media (max-height:470px){#warn,#warn2{font-size:13px}#warn small,#warn2 small{font-size:9px!important}}
 /* controls */
 .ctl{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));display:grid;gap:7px;pointer-events:auto}
 .ctl.L{left:max(8px,env(safe-area-inset-left))}.ctl.R{right:max(8px,env(safe-area-inset-right))}
