@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: blood-rosette
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] blood-rosette - The newest boss drops all start at one point, so a heavy hit stamps a hard red flower shape beside the boss's eye (seen this tick: flood_probe 1280x640 after frame, two of them) - it reads as a sticker, not a spray - jitter the start point and first length of each drop; the same burst with no flower shape
