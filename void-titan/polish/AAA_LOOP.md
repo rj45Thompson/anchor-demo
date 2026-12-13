@@ -48,6 +48,8 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
      Other packs or assets need his word. Meshy credits are pre-approved.
    - Genre mechanics only: never recreate a specific existing game (its names, characters, levels, art, music or look).
    - No glow except while something burns or a super fires.
+   - RJ 12-13 "don't put cpu players in unless the user asks ... lag makes controls feel sluggish": no computer fighter, ally or lobby bot
+     unless a player adds it. A change that costs frame time or delays the response to a press is a bug.
    - RJ 12-13 "fix things covering that gameplay area making it hard to see": nothing lies across the fight. Banners live on the boss bar's name
      line; numbers, callouts, camera cuts and slow motion are your own hero's only; screen blood stays on the frame; airborne blood and coins are
      drawn behind the fighters; shields and frost are faint outlines. A new effect or message must keep to this.

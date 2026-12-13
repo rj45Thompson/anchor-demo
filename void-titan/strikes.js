@@ -17,7 +17,7 @@ export function findStrikes(speed, dur) {
 // the clip time for a move `t` seconds old that lasts `dur` and hits from a0 to a1 (move seconds), around the strike at T (clip seconds)
 export function strikeTime(T, t, dur, a0, a1) {
   const u = (x, lo, hi) => Math.max(0, Math.min(1, (x - lo) / Math.max(1e-6, hi - lo)));
-  if (t < a0) {const k = u(t, 0, a0); return Math.max(0, T - WIND + WIND * k * k)}   // gathers, then snaps out
+  if (t < a0) {const k = u(t, 0, a0); return Math.max(0, T - WIND + WIND * (1 - (1 - k) * (1 - k)))}   // moves on the press, settles into the strike
   if (t < a1) return T + FOLLOW * u(t, a0, a1);
   return T + FOLLOW + (BACK * u(t, a1, dur));
 }

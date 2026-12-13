@@ -24,5 +24,5 @@ export const EXAMPLES = [
     heroes: [{hero: 'Thorn', abilities: [{slot: 0, from: 'Sketch.1'}]}]}},
   {id: 'ex-sprint', mod: {format: 'bossripper-mod', version: 1, name: 'Level Six Sprint', author: 'built-in',
     description: 'Start at level 6 with 1500 gold for the shop, then beat each boss inside two minutes.',
-    rules: {startLevel: 6, startGold: 1500, timeLimit: 120, cpuAllies: 3}}},
+    rules: {startLevel: 6, startGold: 1500, timeLimit: 120}}},
 ];

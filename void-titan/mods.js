@@ -212,7 +212,7 @@ export function summarizeMod(mod) {
    hero's kit by roster index, the minion stats and the platforms by boss id. Throws if the mod fails validateMod (callers show
    the reasons) or if heroes have already joined (their health and level were set without it). Returns S.mod. */
 export const RULE_DEFAULTS = {gravity: 1, heroDamage: 1, bossDamage: 1, bossHp: 1, bossSpeed: 1, heroHp: 1, heroSpeed: 1, cooldowns: 1, manaRegen: 1, gold: 1,
-  timeLimit: 0, startLevel: 1, startGold: 0, bossRush: false, cpuAllies: 2};
+  timeLimit: 0, startLevel: 1, startGold: 0, bossRush: false, cpuAllies: 0};
 export class ModRefused extends Error { constructor(errors) { super('the mod was refused: ' + errors.join('; ')); this.errors = errors; } }
 
 export function compileMod(mod, id = null) {

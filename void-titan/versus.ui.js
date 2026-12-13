@@ -23,7 +23,7 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
     if (!st.rows.length || st.rows.some(r => r.kind === 'remote')) {
       st.rows = [];
       const add = (kind, team) => st.rows.push({kind, team, ch: unusedHero()});
-      add('human', 0); add('cpu', 0); add('cpu', 1); add('cpu', 1);
+      add('human', 0);   // RJ 12-13: no computer players unless you add them (ADD CPU)
     }
     render();
   }

@@ -101,14 +101,10 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateSign('step in to find a match');
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
     if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; }   // UC-HUB 2: the mod of the day stands at the Workshop
-    // lobby-life: a pillar with today's fastest kills, and two CPU heroes sparring at the edge
+    // lobby-life: a pillar with today's fastest kills (the two sparring bots are gone: RJ 12-13, no computer players unless asked)
     const pp = hub ? hub.layout.pillar : {x: -9.2, z: -5.2, yaw: 0.54};   // UC-HUB 2: at the Notice Pillar in the hub
     const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(pp.x, 1.8, pp.z); if (hub) pil.rotation.y = pp.yaw; root.add(pil);
     board = hub ? signBoard(3.4, 2.1, pp.x + Math.sin(pp.yaw) * 0.5, 4.55, pp.z + Math.cos(pp.yaw) * 0.5) : signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = pp.yaw; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
-    for (const [c, side] of [[0, -1], [Math.min(1, ROSTER.length - 1), 1]]) {
-      const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side, off: {x: 0, z: 0}}; spar.push(o);
-      V.showcaseHero(c).then((hh) => { o.hero = hh; h.add(hh.group); }).catch((e) => console.error('lobby sparrer', e));
-    }
     // rocks drifting in the Void below
     for (let i = 0; i < 14; i++) {
       const r = new T.Mesh(new T.DodecahedronGeometry(0.6 + (i % 4) * 0.5), stone), a = i * 2.4, d = HUB_R + 4 + (i % 5) * 3;
@@ -312,24 +308,6 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     // the hub moves a little: embers bob, rocks drift, the gate's veil breathes
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
     if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateSign(qq ? 'Searching... ' + pt[3] + ' s' : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateSign('Searching... ' + pt[3] + ' s'); gateLbl.s = pt && pt[3]; }
-    sparT += dt; const alone = avs.size <= 3, A0 = hub ? 2.2 : 2.0, SR = hub ? 5.4 : 9.6;   // hub: out on the open plaza between the Armory (144 deg) and the Training Grounds (108 deg), not on the rim where they stood in the Armory's doorway   // UC-HUB 2: in the hub they spar beside the Training Grounds, clear of its door   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
-    // UC-LOBBY2 (RJ 12-11: the bots "just stand there"): a spar of 9 s. They run in, trade swings (each flinches at the other's), clash once,
-    // then back off and circle before going again. `moving` is whether the gap is changing, so they run only while closing or opening.
-    const CY = 9, ph = sparT % CY, cyc = Math.floor(sparT / CY), lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
-    const gap = ph < 2 ? lerp(4.4, 1.6, ph / 2) : ph < 6.2 ? 1.6 : ph < 8.2 ? lerp(1.6, 4.4, (ph - 6.2) / 2) : 4.4, moving = ph < 2 || (ph >= 6.2 && ph < 8.2);
-    const EV = [[2.3, 0, 'strike'], [2.7, 1, 'flinch'], [3.7, 1, 'strike'], [4.1, 0, 'flinch'], [5.2, 0, 'strike'], [5.2, 1, 'strike'], [5.6, 0, 'flinch'], [5.6, 1, 'flinch']];
-    const homes = [], seat = [];   // aaa-hub-npcs-clip 1-3: where the bout wants them, then where the heroes in the hub let them stand
-    spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const k = o.side < 0 ? 0 : 1, cx = Math.sin(A0) * SR, cz = Math.cos(A0) * SR;
-      const lunge = EV.some(([te, who, what]) => what === 'strike' && who === k && ph > te && ph < te + 0.25) ? 0.25 : 0;   // a step into each swing
-      const ox = -Math.cos(A0) * o.side * (gap / 2 - lunge), oz = Math.sin(A0) * o.side * (gap / 2 - lunge); homes.push({x: cx + ox, z: cz + oz}); seat.push(o);
-      if (o.cyc !== cyc) { o.cyc = cyc; o.fired = 0; }
-      EV.forEach(([te, who, what], n) => { if (who === k && ph >= te && !(o.fired & (1 << n))) { o.fired |= 1 << n; o.hero[what] && o.hero[what](); } });
-    });
-    if (seat.length === 2) {
-      const was = seat.map((o) => ({x: o.off.x, z: o.off.z})), at = giveWay(homes, seat.map((o) => o.off), alone ? [...avs.values()] : [], dt);
-      seat.forEach((o, k) => { const p = at[k], q = at[1 - k], shoved = Math.hypot(o.off.x - was[k].x, o.off.z - was[k].z) > 0.5 * dt;
-        o.holder.position.set(p.x, 0, p.z); o.hero.group.rotation.y = Math.atan2(q.x - p.x, q.z - p.z) + P.yawOff; o.hero.update(dt, t, moving || shoved); });
-    }
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)

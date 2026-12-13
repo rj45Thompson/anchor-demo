@@ -34,7 +34,8 @@ def main():
             pg.on("console", lambda m: errors.append("console " + m.text) if m.type == "error" else None)
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000); pg.wait_for_timeout(1500)
             HR.station(pg, "versus", PHONE); pg.wait_for_selector("#vsset:not([hidden])"); pg.wait_for_timeout(900)   # UC-HUB: the Versus Arena
-            rows = pg.evaluate("document.querySelectorAll('#vsset .vsrow').length"); assert rows == 4, f"default setup should have 4 fighters, has {rows}"
+            rows = pg.evaluate("document.querySelectorAll('#vsset .vsrow').length"); assert rows == 1, f"default setup is you alone (no computer players unless added), has {rows}"
+            for _ in range(3): pg.click("#vsAddC")
             shot(pg, "setup")
             pg.click("#vsAddC"); pg.click("#vsAddC"); pg.click("#vsAddC"); pg.click("#vsAddC")   # up to 8
             assert pg.evaluate("document.querySelectorAll('#vsset .vsrow').length") == 8 and pg.evaluate("document.querySelector('#vsAddC').disabled"), "eight fighters is the cap"
@@ -47,14 +48,14 @@ def main():
             shot(pg, "fight")
             # a ring-out: throw a foe past the right blast zone, shoot a frame while the burst is up
             pg.evaluate("""()=>{const S=__sbf.app.S;const h=S.heroes.find(h=>h.team===1&&!h.gone);h.x=S.vs.bx-.5;h.vx=30;h.fling=1;h.lastHit={id:S.heroes[0].id,t:S.vs.t}}""")
-            pg.wait_for_function("__sbf.app.S.heroes.some(h=>h.gone)", timeout=5000); pg.wait_for_timeout(120)
+            pg.wait_for_function("__sbf.app.S.heroes.some(h=>h.gone||h.falls>0||__sbf.app.S.vs.ko.length>0)", timeout=5000); pg.wait_for_timeout(120)   # the ring-out itself: "gone" lasts 1.2 s, shorter than a slow poll
             shot(pg, "ringout")
             # to the end: a CPU match to its winner, stepped through the page's own sim (no console error allowed)
             r = pg.evaluate("""()=>{const A=__sbf.app,S=A.S;let n=0;while(S.phase==='play'&&n<60*600){__sbf.stepN(1);n++}return {n,phase:S.phase,w:S.vs.winner}}""")
             assert r["phase"] == "end" and r["w"] in (0, 1), f"CPU match did not finish: {r}"
             pg.wait_for_selector("#vres:not([hidden])", timeout=10000); pg.wait_for_timeout(900)
             assert pg.inner_text("#vrT").endswith("TEAM WINS"), pg.inner_text("#vrT")
-            xp = pg.inner_text("#vrXp"); assert "XP" in xp and "coin" in xp, "results show XP and coins: " + xp
+            xp = pg.inner_text("#vrXp"); assert "XP" in xp and "gold" in xp, "results show XP and gold: " + xp
             shot(pg, "results")
             print(f"match: {r['n']/60:.0f} s sim, winner {r['w']}; results line: {xp}")
             # rematch and leave

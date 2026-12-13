@@ -75,7 +75,7 @@ export function createCinema(c){
   // hit-stop (AAA backlog hit-stop): the sim gives every impact its hold in seconds as the event's second number (fx(S,'k',amount,hold),
   // 0.03-0.12 s, written into sim.js long ago and never used). The VIEW holds; the sim and online play never pause.
   // Only heavy impacts (hold >= 0.06 s) and at most one hold per 0.6 s: every small hit held the view 7 % of the time in a 3-hero fight (measured), choppy in co-op.
-  if(k==='k'&&ev[2]>=.06&&clock-lastHold>.6){hold=Math.min(.12,ev[2]);lastHold=clock}
+  if(k==='k'&&ev[2]>=.06&&clock-lastHold>1.2){hold=Math.min(.05,ev[2]);lastHold=clock}   /* RJ 12-13: the freeze on a hit read as laggy controls */
   else if(k==='f')punch=Math.min(1.3,punch+.4*(reduce?.5:1))}
 
  /* ---------------- slow motion: the view's own clock ---------------- */

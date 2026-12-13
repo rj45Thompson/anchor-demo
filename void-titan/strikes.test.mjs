@@ -13,6 +13,7 @@ ok(findStrikes(sp.map(() => 0), dur).length === 0, 'a still clip has no strike')
 const at = t => strikeTime(S[0], t, .26, .07, .16);
 ok(Math.abs(at(0) - (S[0] - WIND)) < 1e-9, 'starts WIND before the strike');
 ok(Math.abs(at(.07) - S[0]) < 1e-9, 'the strike lands when the hit window opens');
+ok(at(.07 / 4) - at(0) > WIND * .35, 'the arm is already moving in the first quarter of the wind-up, so a press is seen at once');
 ok(Math.abs(at(.26) - (S[0] + FOLLOW + BACK)) < 1e-9, 'ends shortly after');
 ok(at(.26) - at(0) < .6, 'a move shows under .6 s of clip, never the whole clip');
 for (let t = 0, last = -1; t <= .26; t += .01) { ok(at(t) >= last - 1e-9, 'never runs backwards at ' + t.toFixed(2)); last = at(t); }

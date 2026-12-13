@@ -22,6 +22,7 @@ import {createFx} from './fx.js';
 import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
+import {createPerf} from './perf.js';   // lag: what a slow device sheds
 import {findStrikes,strikeTime,airU,AIR} from './strikes.js';   // one strike per move; the jump's airborne part
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
@@ -319,6 +320,8 @@ export function createView(canvas){
     party's stay off the screen. who = the hero that caused it (sim.js fx), null = the boss's own doing; nobody local (a spectator) = everything */
  const TX_ALL=new Set(['BACK UP','TEAM REVIVE']),mine=who=>who==null||!mineNow.length||mineNow.includes(who);
  function shownTx(a){if(mine(a[6])||TX_ALL.has(a[0]))return true;const me=lastS&&lastS.h.find(o=>mineNow.includes(o.id));return !!me&&Math.abs(me.x-a[1])<.05&&/^[+-]/.test(a[0])}
+ // lag (RJ 12-13): measuring an element makes the browser lay the page out again; the HUD barely moves, so each box is measured 5 times a second
+ const rects=new Map();function rectOf(el){const now=performance.now();let c=rects.get(el);if(!c||now-c.t>200){c={t:now,r:el.getBoundingClientRect()};rects.set(el,c)}return c.r}
  function floatText(txt,x,y,z,col='#fff',size=18,cls=''){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
   e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
  // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
@@ -335,7 +338,7 @@ export function createView(canvas){
     for(const T of tags){const th=T.offsetHeight||15;if(Math.abs(e._x-T._sx)<(T._w+e._w)/2&&Math.abs(e._y-T._sy)<(th+e._h)/2){e._y=T._sy-(th+e._h)/2;moved=true}}
     for(let j=0;j<i;j++){const o=live[j];if(Math.abs(e._x-o._x)<(e._w+o._w)/2&&Math.abs(e._y-o._y)<(e._h+o._h)/2){e._y=o._y-(e._h+o._h)/2;moved=true}}
     if(!moved)break}}
-  const pr=partyEl.getBoundingClientRect(),br=bossbarEl.getBoundingClientRect();   // aaa-numbers-lane: the lane is under the boss bar and right of the party cards, measured each frame
+  const pr=rectOf(partyEl),br=rectOf(bossbarEl);   // aaa-numbers-lane: the lane is under the boss bar and right of the party cards, measured each frame
   const laneTop=Math.max(100,br.height?br.bottom+4:0);
   for(const e of live){e._y=Math.max(e._h/2+laneTop,e._y);e._x=Math.max(e._w/2+4,Math.min(innerWidth-e._w/2-4,e._x));
    if(pr.width&&e._y-e._h/2<pr.bottom&&e._y+e._h/2>pr.top&&e._x-e._w*(e._cr=e.classList.contains('crit')?.75:.5)<pr.right+4)e._x=Math.min(innerWidth-e._w/2-4,pr.right+4+e._w*e._cr);e.style.left=e._x+'px';e.style.top=e._y+'px';e.style.opacity=Math.max(0,1-e._t/.9)}}   // UC-SBF27: the closer dynamic frame lifts hits near the top edge; a number (or a stack of them) stays on screen and below the boss bar (100 px)
@@ -346,7 +349,7 @@ export function createView(canvas){
  function setBanner(el,big,small){el.innerHTML=big+(small?'<small>'+small+'</small>':'')}
  // clear-view: the banners sit on the boss bar's name line, which already covers that spot, instead of across the middle of the fight; a tell's hint is shown the first two times only
  const nameEl=document.getElementById('bossname'),hintSeen=new Map();
- function onName(el){const r=nameEl.getBoundingClientRect();el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
+ function onName(el){const r=rectOf(nameEl);el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
  function warn(big,small,kind){
   if(kind==='tell'){const n=(hintSeen.get(big)||0)+1;hintSeen.set(big,n);setBanner(warnEl,big,n>2?'':small);warnEl.style.opacity=1;warnT=2.2;onName(warnEl);return}
   if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
@@ -356,7 +359,7 @@ export function createView(canvas){
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
   if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
   if(warnT>0)onName(warnEl);
-  if(w2T>0){const b=warnT>0?bossbarEl.getBoundingClientRect():null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
+  if(w2T>0){const b=warnT>0?rectOf(bossbarEl):null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
  const coins=createCoins(THREE,scene,camera,{sfx,plats:PLATS,coarse});globalThis.__sbfCoins=coins;   // one InstancedMesh, in the scene from the start so the warm-up compiles its shader
@@ -415,6 +418,11 @@ export function createView(canvas){
  const linking=new Set(),_tmpHide=[];
  const ready=x=>{const p=props.get(x).currentProgram;return !!p&&p.isReady()};
  function linked(o){const m=o.material;if(Array.isArray(m)){for(const x of m)if(!ready(x))return false;return true}return ready(m)}
+ // lag: perf.js watches the frame time in a fight; each step it takes sheds one layer of effects. None of them links a new shader, so shedding never stalls
+ const perf=createPerf();let shedAt=0,quality=0;
+ function shed(q){if(q<1)return;const now=performance.now();if(q===quality&&now-shedAt<2000)return;quality=q;shedAt=now;
+  renderer.setPixelRatio(q>1?.75:1);composer.setPixelRatio(q>1?.75:1);resize();
+  if(q>1)scene.traverse(o=>{if(o.isMesh&&o.castShadow)o.castShadow=false});}
  function gatedRender(){
   // D4 (OPTIMIZATION_TREE.md): with strength ~0 the bloom pass adds nothing (the fight runs it at 0 except supers, novas, holes and burns) but still draws 13 passes; after warm-up it sits out. ?nomerge=bloom keeps it on.
   bloom.enabled=!globalThis.__sbfWarm||!on('bloom')||bloom.strength>=.001;
@@ -827,7 +835,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  // coin pill moves under it, and a tag stepping clear of another goes down instead where up would put it back on the HUD
  const TAG_HUD=['party','tutor','bossbar','coinhud'];
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
-  const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&el.getBoundingClientRect();if(r&&r.width&&r.height)hud.push({id,r})}
+  const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&rectOf(el);if(r&&r.width&&r.height)hud.push({id,r})}
   const placed=[];for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
    for(let n=0;n<3;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else y=h.r.bottom+th/2+1}
@@ -1054,7 +1062,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
  globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+ function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
@@ -1110,7 +1118,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
-  cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
+  cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;if(quality)atm.off();else atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.18:0);flashT-=dt;gatedRender()}
 // UC-SBF25 5: the screen blood's three shaders link the first time the lens is used, and that was the first cut in a fight (~130 ms, measured
