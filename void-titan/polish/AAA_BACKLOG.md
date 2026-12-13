@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: green-star-burst (started 2026-12-12 18:55)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] green-star-burst - A flat pale-green many-pointed star covers about a quarter of the screen over the right of Vharaxis (seen this tick at 1280x640, under the DUO STRIKE banner) and reads as a paper cut-out laid on the fight - an effect that big hides the boss and the heroes under it - CHECK FIRST which effect draws it; soft edges, a size cap and see-through in the middle; the same moment with the boss readable through it
