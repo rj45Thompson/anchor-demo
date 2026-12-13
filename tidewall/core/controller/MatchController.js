@@ -5,7 +5,8 @@ import { CellMath } from '../rules/CellMath.js';
 import { PlacementRules, PlacementResult } from '../rules/PlacementRules.js';
 import { EnclosureRules } from '../rules/EnclosureRules.js';
 import { GameRules } from '../rules/GameRules.js';
-import { Phase } from '../match/Entities.js';
+import { Phase, ShipKind } from '../match/Entities.js';
+import { RejectReason } from '../match/Events.js';
 import { Command, CommandKind } from '../match/Commands.js';
 import { HudViewModel } from './HudViewModel.js';
 import { PlaybackQueue } from './PlaybackQueue.js';
@@ -156,6 +157,9 @@ export class MatchController {
   placeOf(slot) { return this._place[slot]; }
   /** BATTLE, the full rules: confirm flies the slot's kite at the cursor (ROTATE toggles it; a flight sets it back). */
   kiteAim(slot) { return this._kiteAim[slot]; }
+  /** The kite's aim is on and can act: a BATTLE with an unflown kite (what the screen shows). */
+  kiteArmed(slot) { return this._kiteAim[slot] && this.model.phase === Phase.Battle && this._hasKite(slot); }
+  _hasKite(s) { return this.model.kites.some((k) => !k.used && k.owner === s); }
 
   /** The team's answer on the fate screen (the menu sends it; any seat speaks for the team). */
   decide(fightAgain) { this._pending.push(Command.decide(0, ++this._seq[0], fightAgain, this._pending.length)); }
@@ -212,24 +216,35 @@ export class MatchController {
             this._pending.push(c);
             // a bot seat's cursor goes where the bot works, so its disc hangs over what it builds and fires at (in the RAID it is the
             // hero, set from the model after the step)
-            if (c.kind !== CommandKind.Ready && c.kind !== CommandKind.Leave && c.kind !== CommandKind.Rejoin && this.model.phase !== Phase.Raid) {
+            if (c.kind !== CommandKind.Ready && c.kind !== CommandKind.Leave && c.kind !== CommandKind.Rejoin && !this.model.onBeach) {
               this._qx[s] = c.at.x * 65536 + 32768; this._qy[s] = c.at.y * 65536 + 32768;
             }
           }
         if (!acted) this._botDriftHome(s);
         continue;
       }
+      this._gun(s);
       this._input(s, pads[s]);
     }
-    if (this.model.options.bombs && this.model.phase !== Phase.Raid) for (let s = 0; s < pads.length; s++) this._walkHero(s);
+    if (this.model.options.bombs) for (let s = 0; s < pads.length; s++) if (!(this.model.onBeach && this.model.player(s).heroAt !== null)) this._walkHero(s);
     const grid = this.model.grid;
     this.model.step(this._pending);
     this._pending = [];
     if (grid !== this.model.grid) this._cursorsToCastles();   // a new level: back onto the castles
-    if (this.model.phase === Phase.Raid) for (let s = 0; s < pads.length; s++) this._syncHero(s);
+    if (this.model.onBeach) for (let s = 0; s < pads.length; s++) this._syncHero(s);
     this._queue.accept(this.model.events);
     this._drain();
     this.hud.refresh(this.model);
+  }
+
+  /** REMIX_UC RX12 ("a cpu player on your team"): a human slot whose hero is on the beach in the BATTLE has its cannons fired by a
+   *  CPU gunner - a CastleBot's Fire commands for that slot, and nothing else of its - for as long as the shore fight lasts. */
+  _gun(s) {
+    const m = this.model, p = m.player(s);
+    if (!m.onBeach || m.phase !== Phase.Battle || p.heroAt === null || !p.connected) return;
+    this._gunners = this._gunners || [];
+    const gunner = this._gunners[s] || (this._gunners[s] = Object.assign(new CastleBot(s), { gunner: true }));
+    for (const c of gunner.think(m, this._pending.length)) if (c.kind === CommandKind.Fire) this._pending.push(c);
   }
 
   /** A bot with nothing to do drifts its cursor back over its own castle (at the stick's speed), so idle bots' discs do not stay
@@ -250,7 +265,8 @@ export class MatchController {
   _input(s, p) {
     const m = this.model;
     if (!m.player(s).connected) return;
-    if (m.phase === Phase.Raid) { this._raidInput(s, p); return; }   // BOMBER_UC.md: the RAID's one tool, its own controls
+    // BOMBER_UC.md: the RAID's one tool, its own controls - and, on the beach inside the BATTLE (REMIX_UC RX10), for a slot with a hero
+    if (m.onBeach && (m.phase === Phase.Raid || m.player(s).heroAt !== null)) { this._raidInput(s, p); return; }
     const g = m.grid;
     const px = this._qx[s], py = this._qy[s];
     if (p.hasPointer) { this._qx[s] = p.pointer.x * 65536 + 32768; this._qy[s] = p.pointer.y * 65536 + 32768; }
@@ -284,7 +300,11 @@ export class MatchController {
     // it turns the piece. The bomb rule set: B let go (tap) is the pad's B outside the RAID, so it does what B always did here
     if (p.rotate || (bombs && p.tap)) {
       if (m.phase === Phase.Cannons && m.options.full) this._place[s] = (this._place[s] + 1) % 3;
-      else if (m.phase === Phase.Battle && m.options.full) this._kiteAim[s] = !this._kiteAim[s];
+      else if (m.phase === Phase.Battle && m.options.full) {
+        // UC-W3 step 3: with no kite the rules are asked anyway, so the player is told why
+        if (!bombs || this._hasKite(s)) this._kiteAim[s] = !this._kiteAim[s];      // bombs off: as the C# host, for parity
+        else this._pending.push(Command.recruit(s, ++this._seq[s], this.cursor(s), this._pending.length));
+      }
       else this._turns[s] = (this._turns[s] + 1) & 3;
     }
     // READY in claim and cannons; SWAP in REPAIR and BATTLE trades the phase's tool for the sword and back (the C# host had one button
@@ -292,7 +312,7 @@ export class MatchController {
     // tool a beat (BOMBER_UC.md R3): nothing to swap, so no swap is sent
     const toolPhase = m.phase === Phase.Repair || m.phase === Phase.Battle;
     if (p.ready && !toolPhase) this._pending.push(Command.ready(s, ++this._seq[s], this._pending.length));
-    if (p.swap && toolPhase && !bombs) this._pending.push(Command.switchMode(s, ++this._seq[s], this._pending.length));
+    if (p.swap && toolPhase && (!bombs || m.phase === Phase.Battle)) this._pending.push(Command.switchMode(s, ++this._seq[s], this._pending.length));
     // the shop and the trap (the bomb rule set's REPAIR; the core refuses them in any other phase, with the reason)
     if (bombs && p.buy >= 0) this._pending.push(Command.buy(s, ++this._seq[s], p.buy, this._pending.length));
     if (bombs && p.trap) this._pending.push(Command.placeTrap(s, ++this._seq[s], this.cursor(s), this._pending.length));
@@ -312,7 +332,10 @@ export class MatchController {
         break;
       }
       case Phase.Battle:
-        if (this._kiteAim[s]) { this._pending.push(Command.recruit(s, ++this._seq[s], at, this._pending.length)); this._kiteAim[s] = false; }
+        if (this._kiteAim[s]) {
+          this._pending.push(Command.recruit(s, ++this._seq[s], at, this._pending.length));
+          if (!bombs) this._kiteAim[s] = false;       // UC-W3 step 4: under the bomb rules a miss keeps the aim
+        }
         else this._pending.push(Command.fire(s, ++this._seq[s], at, this._pending.length));
         break;
       case Phase.Repair:
@@ -388,6 +411,7 @@ export class MatchController {
     const m = this.model, pl = m.player(s), r = m.rules;
     if (pl.heroAt === null) return;
     const at = pl.heroCell;
+    if (p.swap && m.phase === Phase.Battle) this._pending.push(Command.switchMode(s, ++this._seq[s], this._pending.length));   // UC-W1 step 4
     // the way held
     const ax = Math.abs(p.stickX), ay = Math.abs(p.stickY);
     let hx = ax > STEP_PUSH ? Math.sign(p.stickX) : 0, hy = ay > STEP_PUSH ? Math.sign(p.stickY) : 0;
@@ -483,7 +507,7 @@ export class MatchController {
     const at = this.cursor(s);
     const gh = new Ghost();
     gh.phase = m.phase; gh.cursor = at; gh.shapeId = m.heldShapeId(s); gh.quarterTurns = this._turns[s];
-    gh.place = this._place[s]; gh.kite = this._kiteAim[s];
+    gh.place = this._place[s]; gh.kite = this.kiteArmed(s);
     switch (m.phase) {
       case Phase.Repair: {
         // the command's own check (MatchModel.wallVerdict): until 11-09 this was PlacementRules.check alone, which knew nothing of
@@ -513,6 +537,12 @@ export class MatchController {
       default:
         gh.cells = [at];
         gh.legal = true;
+        if (gh.kite) {          // UC-W3 step 4: the kite's cursor says whether this ship can be taken
+          gh.kind = 'recruit';
+          gh.legal = m.ships.some((sh) => sh.alive && !sh.allied && sh.covers(at.x, at.y) && sh.kind !== ShipKind.Gunboat && sh.kind !== ShipKind.Dreadnought && sh.kind !== ShipKind.Boss);
+          if (!gh.legal) gh.result = RejectReason.NotRecruitable;
+          gh.bad = [];
+        }
         break;
     }
     return gh;

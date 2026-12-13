@@ -46,6 +46,7 @@ const THREAT_SHIP = 10, THREAT_GRUNT = 4, BOMB_NEAR = 3, EVENT_NEAR = 10, EVENT_
 const RAID_NEAR = 6;
 // AUTHORED motion: spring stiffness (1/s) for the ground target and for the distance (slower: pan faster than zoom), the dead zone
 // (squares of target, fraction of distance) inside which the goal does not move, and the player's own camera
+const SOLO_R = 4;                                                // AUTHORED (UC-W2): squares round a lone hero kept in frame
 const PAN_OMEGA = 4.2, ZOOM_OMEGA = 2.6, DEAD_ZONE = 1.0, DEAD_ZOOM = 0.06;
 const USER_RETURN = 4, USER_EASE = 1.6, USER_ZOOM = [0.45, 2.6], WHEEL_STEP = 0.12;
 // AUTHORED (round 2): the menu camera. 13 degrees down with a 46-degree field puts the top of the picture 10 degrees above the
@@ -112,7 +113,7 @@ export class CameraDirector {
         heroPts.push({ x: at.x, z: at.z }, { x: at.x + lead.x, z: at.z + lead.z });
       }
       if (match.phase !== Phase.Repair) pts.push(...heroPts);
-      switch (match.phase) {
+      switch (match.onBeach ? Phase.Raid : match.phase) {      // REMIX_UC RX10: a shore fight inside the BATTLE is framed as the RAID is
         case Phase.Claim: {
           const hp = hero ? { x: hero.at.x, z: hero.at.z } : null;
           const free = [...units.castles.values()].filter((e) => !e.castle.ruined && !claimed.has(e.castle.id)).map((e) => ({ x: e.g.position.x, z: e.g.position.z }));
@@ -185,6 +186,14 @@ export class CameraDirector {
         }
         default: pts.push(...own);
       }
+    }
+    // WALK_UC.md UC-W2 step 1: the only human, on foot: the frame is the hero and what is near it, nothing else
+    const solo = humans.length === 1 && match.onBeach ? units.heroes[humans[0]] : null;
+    if (solo && solo.g.visible) {
+      const at = { x: solo.at.x, z: solo.at.z }, close = [];
+      for (const dx of [-SOLO_R, SOLO_R]) for (const dz of [-SOLO_R, SOLO_R]) close.push({ x: at.x + dx, z: at.z + dz });
+      for (const p of pts) if (Math.hypot(p.x - at.x, p.z - at.z) <= SOLO_R * 1.5) close.push(p);
+      return { points: close, dropped: pts.length, land: board.landBounds(), away };
     }
     // an event near a focus area holds the camera's attention for a moment (it only widens the frame)
     const all = [...area.values()].flat();

@@ -352,6 +352,15 @@ export class TrapRemoved extends MatchEvent {
 export class HeroEntered extends MatchEvent {
   constructor(t, slot, at) { super(t); this.slot = slot; this.at = at; }
 }
+/** REMIX_UC.md RX10: a raider is alive ashore in the BATTLE (bombs on): the heroes step out and the shore fight begins; the BATTLE's
+ *  clock and ships run on. */
+export class ShoreFightStarted extends MatchEvent {
+  constructor(t) { super(t); }
+}
+/** The beach is clear (no raider alive, nothing lit, nothing burning): the heroes go back inside and the guns are the players' again. */
+export class ShoreFightEnded extends MatchEvent {
+  constructor(t) { super(t); }
+}
 /** A power-up shows on `at` (its square's fire is out). */
 export class PowerUpRevealed extends MatchEvent {
   constructor(t, id, kind, at) { super(t); this.id = id; this.kind = kind; this.at = at; }

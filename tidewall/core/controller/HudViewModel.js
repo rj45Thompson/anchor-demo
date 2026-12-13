@@ -11,7 +11,7 @@ import { PlacementResult } from '../rules/PlacementRules.js';
 import { Phase, ShipKind } from '../match/Entities.js';
 import { MatchModel } from '../match/MatchModel.js';
 import {
-  PhaseChanged, LevelStarted, LastPieceGrace, FateAsked, FateChosen, CastleRuined, CastleRestored, FinalBonus, PlayerFell,
+  PhaseChanged, ShoreFightStarted, LevelStarted, LastPieceGrace, FateAsked, FateChosen, CastleRuined, CastleRestored, FinalBonus, PlayerFell,
   LifeLost, PlacementRejected, CommandRejected, WallsPlaced, RejectReason, ShipSpawned, SerpentRose, ShipRecruited,
 } from '../match/Events.js';
 
@@ -63,6 +63,9 @@ export class HudViewModel {
                   : e.phase === Phase.Raid ? 'RAIDERS ASHORE!' : 'GAME OVER';
       // the RAID's banner says what to do (BOMBER_UC.md step 1)
       this.subtitle = e.phase === Phase.Raid ? 'BOMB THEM BEFORE THEY BLOW YOUR WALLS' : '';
+    } else if (e instanceof ShoreFightStarted) {
+      // REMIX_UC RX10, RX12: raiders landed in the BATTLE - the heroes go to the beach, a CPU gunner takes their cannons
+      this.banner = e.byChoice ? 'ON FOOT' : 'RAIDERS ASHORE!'; this.subtitle = e.byChoice ? 'DROP BOMBS - THE CPU HAS YOUR GUNS' : 'BOMB THEM - THE CPU HAS YOUR GUNS'; this.bannerTick = e.tick; this.bannerTicks = 2 * T;
     } else if (e instanceof LevelStarted) {
       this.challenge = e.challenge; this.mapName = HudViewModel.pretty(e.map); this.bannerTick = e.tick;
       this.banner = e.challenge ? 'CHALLENGE ROUND' : 'LEVEL ' + e.level; this.subtitle = this.mapName;

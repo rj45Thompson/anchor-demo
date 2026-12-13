@@ -89,11 +89,6 @@ function showFatal(text) {
 function noWebGpu(why) {
   showFatal(GAME_TITLE + ' draws with WebGPU, which this browser does not offer' + (why ? ' (' + why + ')' : '') + '. '
     + 'Open it in Chrome or Edge, version 113 or later, on Windows, macOS or ChromeOS.');
-  // Naming the browser is not much help when the browser is already Chrome and a
-  // setting is the thing in the way. Say which setting, and where else to go.
-  import('../../webgpu-notice.js').then(async wgn => {
-    wgn.showWebGpuNotice(document.body, await wgn.probeWebGPU(), { what: GAME_TITLE });
-  }).catch(() => {});
 }
 
 class Game {
@@ -524,7 +519,9 @@ class Game {
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
       const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
-      if (this.pointerMode && c !== null) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
+      // WALK_UC.md UC-W2: the lone player on foot has a camera that follows the hero, so a resting mouse would lead it on: a click walks
+      const soloFoot = this.model.onBeach && this.model.player(this.mouseSlot).heroAt !== null && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
+      if (this.pointerMode && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
     }
     out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = fields.swap || p.swap;
     out.grab = fields.grab || p.grab; out.tap = fields.tap || p.tap;   // the right button in the bomb rule set (input.js)
@@ -661,7 +658,9 @@ class Game {
     this.touchpad.setBombs(bombs);
     const mp = playing ? this.model.player(this.mouseSlot) : null;
     const act = mp && {
-      phase: Object.keys(core.Phase).find((k) => core.Phase[k] === this.model.phase), sword: mp.sword, ready: mp.ready, bombs,
+      // the bar's RAID verbs show whenever the hero is on foot: the RAID, or the beach inside the BATTLE (REMIX_UC RX10)
+      phase: Object.keys(core.Phase).find((k) => core.Phase[k] === (this.model.onBeach && mp.heroAt !== null ? core.Phase.Raid : this.model.phase)), sword: mp.sword, ready: mp.ready, bombs,
+      battle: this.model.phase === core.Phase.Battle, onFoot: mp.heroAt !== null, kiteAim: this.controller.kiteArmed(this.mouseSlot),
       carrying: mp.carrying !== 0, bombsLeft: mp.bombs, score: mp.score, costs: bombs ? this.model.rules.itemCosts : null, items: mp.items,
       key: (a) => this.keyBindings.label(0, a), enterReady: this.input.enterReadies && this.keyBindings.enterFree,
       // the full rules: rotate picks what CANNONS places (cannon, mortar, kite) and aims the kite in BATTLE (MatchController.placeOf)

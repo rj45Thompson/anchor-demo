@@ -35,6 +35,7 @@ function box(c) {
  *  frame. */
 export class CastleBot {
   constructor(slot) {
+    this.gunner = false;   // REMIX_UC RX12: a CPU gunner for a human slot on the beach: the guns alone (the controller keeps its Fire commands)
     this.slot = slot;
     this.every = 8;
     this._seq = 0;
@@ -45,6 +46,7 @@ export class CastleBot {
     const p = m.player(this.slot);
     if (!p.connected || m.ended) return;
     if (m.phase === Phase.Raid) { yield* this._raid(m, p, arrival); return; }   // a grid walk is decided square by square, every tick
+    if (m.onBeach && !this.gunner) yield* this._raid(m, p, arrival);   // REMIX_UC RX12: a bot seat does both jobs: the beach now, the guns below
     if ((m.tick + this.slot * 2) % this.every !== 0) return;
     switch (m.phase) {
       case Phase.Decide:

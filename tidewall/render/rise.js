@@ -301,7 +301,7 @@ export class RiseView {
    *  or BRICK.settle s after its throw, and so does one at rest on water; past BRICK.cap the oldest heap's bricks go first. */
   stepDebris(dt) {
     this.phys.step(dt);
-    const g = this.grid, w = this.w, keep = [], raid = this.match.phase === Phase.Raid;
+    const g = this.grid, w = this.w, keep = [], raid = this.match.onBeach;
     for (const d of this.debris) {
       const b = d.body, t = b.translation(), q = b.rotation();
       d.p.set(t.x, t.y, t.z); d.q.set(q.x, q.y, q.z, q.w);

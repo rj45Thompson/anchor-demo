@@ -44,6 +44,9 @@ function stopsBlast(o) {
 function openGround(o) { return o === Occupant.Empty || o === Occupant.Graveyard; }
 /** What a raider bombs (a grunt's targets): a brick, a cannon, a castle. */
 function raiderTarget(o) { return o === Occupant.Wall || o === Occupant.Cannon || o === Occupant.Castle; }
+/** What a raider is after (REMIX_UC RX5: your walls are the maze it walks): the castle and the cannons. A wall is bombed only when no
+ *  open way reaches one. */
+function raiderPrize(o) { return o === Occupant.Cannon || o === Occupant.Castle; }
 
 export class BombWorld {
   constructor(match) {
@@ -110,34 +113,47 @@ export class BombWorld {
   /** The raid is over for new bombs: its clock is out, or no raider is left. */
   raidOver() {
     if (this.m.phaseTicksLeft === 0) return true;
+    if (this.m._sortie) return false;                          // UC-W1: out on foot by choice, bombs need no raider
     for (const g of this.m._grunts) if (g.alive) return false;
     return true;
   }
   /** The raid is done: over, and nothing lit or burning is left (a lit bomb always burns down: at most bombFuse ticks). */
   raidDone() { return this.raidOver() && this.bombs.length === 0 && this.fires.length === 0; }
 
-  /** RAID begins: each connected player with a home castle has its hero enter (step 2). */
-  raidStart() {
-    const m = this.m, taken = new Set(), w = m.grid.width;
-    for (const p of m._players) {
+  /** RAID begins: each connected player with a home castle has its hero enter (step 2). `only`: slot bits, null = everyone. */
+  raidStart(only = null) {
+    for (const p of this.m._players) {
       this._offBoard(p);
       p.stunLeft = 0; p.carrying = 0;
-      if (!p.connected) continue;
-      const home = m.castleById(p.claimedCastle);
-      if (home === null) continue;                                     // 2b: no home castle, no hero
-      const hc = home.cells[0];
-      const raiders = m._grunts.filter((g) => g.alive)
-        .sort((a, b) => (Math.abs(a.at.x - hc.x) + Math.abs(a.at.y - hc.y)) - (Math.abs(b.at.x - hc.x) + Math.abs(b.at.y - hc.y)) || a.id - b.id);
-      let at = null;
-      for (const r of raiders) { at = this._nearestFrom(r.at, hc, taken); if (at !== null) break; }
-      if (at === null) at = this._nearestOpen(hc, taken);             // 2a: no raider can be walked to
-      if (at === null) throw new Error('the board has no square for player ' + p.slot + "'s hero to enter the raid on");
-      taken.add(at.y * w + at.x);
-      p.heroAt = at; p.faceX = 0; p.faceY = 1;
-      m._events.push(new HeroEntered(m.tick, p.slot, at));
     }
+    for (const p of this.m._players) if (only === null || (only >> p.slot & 1)) this.enter(p.slot);
     this._hands();
   }
+
+  /** Every connected player with a home castle and no hero out gets one. */
+  enterMissing() { for (const p of this.m._players) if (p.heroAt === null) this.enter(p.slot); }
+
+  /** One player's hero steps out beside its home castle, toward the nearest raider when there is one (step 2). */
+  enter(slot) {
+    const m = this.m, w = m.grid.width, p = m._players[slot], taken = new Set();
+    if (!p.connected) return;
+    const home = m.castleById(p.claimedCastle);
+    if (home === null) return;                                         // 2b: no home castle, no hero
+    for (const o of m._players) if (o.heroAt !== null) taken.add(o.heroCell.y * w + o.heroCell.x);
+    const hc = home.cells[0];
+    const raiders = m._grunts.filter((g) => g.alive)
+      .sort((a, b) => (Math.abs(a.at.x - hc.x) + Math.abs(a.at.y - hc.y)) - (Math.abs(b.at.x - hc.x) + Math.abs(b.at.y - hc.y)) || a.id - b.id);
+    let at = null;
+    for (const r of raiders) { at = this._nearestFrom(r.at, hc, taken); if (at !== null) break; }
+    if (at === null) at = this._nearestOpen(hc, taken);               // 2a: no raider can be walked to
+    if (at === null) throw new Error('the board has no square for player ' + p.slot + "'s hero to enter the raid on");
+    p.heroAt = at; p.faceX = 0; p.faceY = 1; p.stunLeft = 0;
+    m._events.push(new HeroEntered(m.tick, p.slot, at));
+    this._hands();
+  }
+
+  /** One hero goes back inside: a bomb in hand is dropped from the game. */
+  leave(slot) { const p = this.m._players[slot]; this._offBoard(p); p.stunLeft = 0; p.carrying = 0; this._hands(); }
 
   /** RAID ends: the power-ups still lying there go with it, the heroes leave the board (step 14). */
   raidEnd() {
@@ -200,9 +216,10 @@ export class BombWorld {
     throw new Error('command kind ' + c.kind + ' is not a bomb command');
   }
 
-  /** The gate every verb on foot passes: the RAID, a hero on the board, not stunned. Returns a RejectReason, or -1. */
+  /** The gate every verb on foot passes: on the beach (the RAID, or a shore fight in the BATTLE, REMIX_UC RX10), a hero on the board, not
+   *  stunned. Returns a RejectReason, or -1. */
   _footGate(p) {
-    if (this.m.phase !== Phase.Raid) return RejectReason.WrongPhase;
+    if (!this.m.onBeach) return RejectReason.WrongPhase;
     if (p.heroAt === null) return RejectReason.NoHero;
     if (p.stunLeft > 0) return RejectReason.Stunned;
     return -1;
@@ -210,7 +227,7 @@ export class BombWorld {
 
   /** The way the player holds (steps 3-5): kept until the next walk; the hero follows it every tick it is not stunned. */
   _walk(c, p) {
-    if (this.m.phase !== Phase.Raid) return this._reject(c, RejectReason.WrongPhase);
+    if (!this.m.onBeach) return this._reject(c, RejectReason.WrongPhase);
     const w = c.way;
     if (w === null) return this._reject(c, RejectReason.BadWay);
     if (p.heroAt === null) return this._reject(c, RejectReason.NoHero);
@@ -607,14 +624,23 @@ export class BombWorld {
     const m = this.m, g = m.grid, r = this.rules;
     if (gr.bombLeft > 0) gr.bombLeft--;
     if (gr.fleeLeft > 0) { gr.fleeLeft--; this._flee(gr); return; }
+    const burning = this._burning(), free = (x, y) => this._raiderFree(x, y, gr, burning);
+    // REMIX_UC RX5: beside a castle or a cannon it bombs it; beside a wall only when no open way reaches a castle or a cannon
+    // (the walls shut every way); else it walks the way and the wall beside its path stands
+    let wall = false;
     for (let k = 0; k < 4; k++) {
       const x = gr.at.x + DX4[k], y = gr.at.y + DY4[k];
-      if (g.in(x, y) && raiderTarget(g.occupantAt(x, y))) { this._raiderBomb(gr); return; }
+      if (!g.in(x, y)) continue;
+      const o = g.occupantAt(x, y);
+      if (raiderPrize(o)) { this._raiderBomb(gr); return; }
+      if (o === Occupant.Wall) wall = true;
     }
+    let way = null;                                              // searched only when needed: beside a wall, or about to step
+    const wayNow = () => way ?? (way = PathRules.nextStep(g, gr.at, free, (x, y) => this._nextToPrize(x, y)));
+    if (wall && wayNow().result === PathResult.NoPath) { this._raiderBomb(gr); return; }
     if (--gr.moveLeft > 0) return;
     gr.moveLeft = r.gruntTicksPerCell;
-    const burning = this._burning(), free = (x, y) => this._raiderFree(x, y, gr, burning);
-    const path = PathRules.nextStep(g, gr.at, free, (x, y) => this._nextToTarget(x, y));
+    const path = wayNow().result === PathResult.Stepped ? way : PathRules.nextStep(g, gr.at, free, (x, y) => this._nextToTarget(x, y));   // no open way: the nearest wall
     let next = path.result === PathResult.Stepped ? path.next : null;
     const rng = this._wanderRng();
     if (next === null || rng.range(0, 100) < r.raiderWanderPercent) {
@@ -632,6 +658,12 @@ export class BombWorld {
     const m = this.m;
     if (this._wander === null || this._wander.tick !== m.tick) this._wander = { tick: m.tick, rng: m._random(Streams.key(m.seed, WANDER_STREAM, m.tick | 0)) };
     return this._wander.rng;
+  }
+
+  _nextToPrize(x, y) {
+    const g = this.m.grid;
+    for (let k = 0; k < 4; k++) { const nx = x + DX4[k], ny = y + DY4[k]; if (g.in(nx, ny) && raiderPrize(g.occupantAt(nx, ny))) return true; }
+    return false;
   }
 
   _nextToTarget(x, y) {

@@ -37,6 +37,7 @@ export const ACTIONS = Object.freeze([
   }),
   // the full rules: in CANNONS rotate switches what is placed (cannon, mortar, kite), in BATTLE it aims the kite instead of a cannon
   Object.freeze({ id: 'rotate', field: 'rotate', keys: (c) => c.key('rotate') + ' / right click',
+    on: (c) => c.phase === 'Battle' && !!c.kiteAim,
     label: (c) => (c.full && c.phase === 'Cannons' ? 'Switch' : c.full && c.phase === 'Battle' ? 'Kite aim' : 'Rotate'),
     visible: (c) => !RAID(c),
     enabled: (c) => !c.sword && (c.phase === 'Repair' || (c.full && (c.phase === 'Cannons' || c.phase === 'Battle'))) }),
@@ -44,9 +45,10 @@ export const ACTIONS = Object.freeze([
   Object.freeze({ id: 'pickup', field: 'pickUp', keys: (c) => c.key('grab') + ' / right click', label: (c) => (c.carrying ? 'Throw' : 'Pick up'), visible: RAID, enabled: RAID }),
   Object.freeze({ id: 'defuse', field: 'defuse', hold: true, keys: (c) => 'hold ' + c.key('grab') + ' / right', label: () => 'Defuse', visible: RAID, enabled: RAID }),
   Object.freeze({
-    id: 'swap', field: 'swap', keys: (c) => c.key('swap'), label: () => 'Swap tool', enabled: TOOL_PHASE, visible: (c) => !c.bombs,
-    on: (c) => c.sword && TOOL_PHASE(c),
-    tool: (c) => (!TOOL_PHASE(c) ? '' : c.sword ? 'SWORD' : c.phase === 'Battle' ? 'CANNON' : 'PIECES'),
+    id: 'swap', field: 'swap', keys: (c) => c.key('swap'), label: (c) => (!c.bombs ? 'Swap tool' : c.onFoot ? 'Man the guns' : 'Leave castle'),
+    enabled: (c) => (c.bombs ? c.battle : TOOL_PHASE(c)), visible: (c) => !c.bombs || c.battle,     // WALK_UC.md UC-W1 steps 1, 4
+    on: (c) => !c.bombs && c.sword && TOOL_PHASE(c),
+    tool: (c) => (c.bombs ? (c.onFoot ? 'on foot' : 'bombs') : !TOOL_PHASE(c) ? '' : c.sword ? 'SWORD' : c.phase === 'Battle' ? 'CANNON' : 'PIECES'),
   }),
   Object.freeze({ id: 'ready', field: 'ready', keys: (c) => c.key('ready') + (c.enterReady ? ' / Enter' : ''), label: () => 'Ready', visible: (c) => !RAID(c), enabled: (c) => c.phase === 'Cannons' && !c.ready }),
   // the shop (REPAIR): one button per item with its price from rules.itemCosts, dim when the player cannot pay; the trap is then put down
