@@ -97,6 +97,11 @@ export function sumMods(items,tal,role){const m={...Z};
 export const BONUS_STATS=[['dmg','DAMAGE','+','%'],['spd','SPEED','+','%'],['cdr','RECHARGE','+','%'],['heal','HEALING','+','%'],['arm','DAMAGE TAKEN','-','%'],
   ['ls','LIFE STEAL','','%'],['regen','MANA/S','+',''],['cost','MANA COST','-','%'],['gold','GOLD','+','%'],['sup','SURGE','+','%']];
 export const bonusList=m=>BONUS_STATS.filter(([k])=>m[k]>0).map(([k,n,sign,unit])=>[n,sign+(unit?Math.round(m[k]*100)+unit:Math.round(m[k]*10)/10)]);
+// shop-loadout-adds: what a list of items gives, as [name, value] for the Armory's line under the loadout slots: health and mana first (there
+// is no hero yet to show totals on), then the same bonuses as between fights, then what an item lets you do with a button.
+export function loadoutAdds(ids){const m=sumMods(ids,[-1,-1,-1],'DPS');
+  const flat=[['hp','HP'],['mana','MANA']].filter(([k])=>m[k]).map(([k,n])=>[n,(m[k]>0?'+':'')+m[k]]);
+  return [...flat,...bonusList(m),...ids.map(id=>ITEM_BY[id]).filter(i=>i.act||i.saw).map(i=>[i.act?'ACTIVE':'HOLD LIGHT',i.n])]}
 export const manaCostOf=(cd,mod)=>Math.max(1,Math.round(cd*RATE.mcost*(1-(mod?mod.cost:0))));
 export const buybackCostOf=(lv,mod)=>Math.round((RATE.buyback+RATE.buybackLv*lv)*(1-(mod?mod.bb:0)));
 export const talentsPending=(lv,tal)=>TAL_LV.map((l,t)=>lv>=l&&(!tal||tal[t]<0)?t:-1).filter(t=>t>=0);

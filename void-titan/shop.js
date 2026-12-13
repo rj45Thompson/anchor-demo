@@ -3,7 +3,7 @@
 // sim.js (locally) or a message the room server forwards (online). main.js only calls createShop() and shop.sync(snap).
 import {ROSTER,ITEMS,ITEM_BY,TAL_LV,SUPER_LV,MAX_ITEMS,RATE,XPT,LV_MAX,talentPair,talentsPending,shopAct} from './sim.js';
 import {sfx} from './sfx.js';
-import {sumMods,bonusList} from './moba.js';
+import {sumMods,bonusList,loadoutAdds} from './moba.js';
 import {createShop3d} from './shop3d.js';   // UC-SBF20: the weapon shop and its keeper behind the panel
 
 const CSS=`
@@ -38,6 +38,7 @@ const CSS=`
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
 #shop .stats{display:flex;gap:3px 10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
 /* shop-buyback-says-what: what the buyback price buys, under the stat line */
+#shop .loadds{margin:7px 0 0}#shop .loadds .none{color:#b9b3de;font-weight:600}
 #shop .bbline{font:600 11px/1.35 var(--disp);color:#cfc8ea;margin-bottom:6px}#shop .bbline i{font-style:normal;color:#fde047}
 #shop .xpb{height:6px;border-radius:4px;background:#2a1a5c;overflow:hidden;margin:4px 0 8px}#shop .xpb i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
 #shop .tier{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:5px;margin-bottom:5px;align-items:stretch}
@@ -122,7 +123,7 @@ export function createShop({app,slots,press,$,view}){
    return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'+gap(steps,L.price(it.id),coins)}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in"><div class="top"><div><h2>THE BACK-ROOM BAZAAR</h2><div class="sub">A loadout for your next boss fight, paid in gold. It goes on your hero when a solo or couch fight starts. Sell back for 70%.</div></div>
     <div class="gold" id="loCoins">🪙 ${coins}</div></div>
-   <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div>
+   <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div><div class="stats loadds">${list.length?'<span>IT ADDS</span>'+loadoutAdds(list).map(([n,v])=>`<span class="bonus">${n} <i>${esc(v)}</i></span>`).join(''):'<span class="none">Nothing yet: buy an item and what it adds shows here.</span>'}</div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · in a run they stay until it ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">BACK TO THE LOBBY</button></div></div>`}
  function browse(onClose,shopApi){if(!shopApi)throw new Error('shop.browse: the Armory needs the lobby shop');lobbyShop=shopApi;browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
