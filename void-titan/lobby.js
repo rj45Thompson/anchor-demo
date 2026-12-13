@@ -8,6 +8,7 @@
 import {ROSTER, MAX_HEROES} from './sim.js';
 import {byId as STATION} from './hubstations.js';
 import {HUB_R, SHARD_CAP} from './server/lobby.js';
+import {giveWay} from './hubspace.js';   // aaa-hub-npcs-clip 1-3
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {EXAMPLES} from './mod_examples.js';
 
@@ -105,7 +106,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(pp.x, 1.8, pp.z); if (hub) pil.rotation.y = pp.yaw; root.add(pil);
     board = hub ? signBoard(3.4, 2.1, pp.x + Math.sin(pp.yaw) * 0.5, 4.55, pp.z + Math.cos(pp.yaw) * 0.5) : signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = pp.yaw; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     for (const [c, side] of [[0, -1], [Math.min(1, ROSTER.length - 1), 1]]) {
-      const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side}; spar.push(o);
+      const h = new T.Group(); root.add(h); const o = {holder: h, hero: null, side, off: {x: 0, z: 0}}; spar.push(o);
       V.showcaseHero(c).then((hh) => { o.hero = hh; h.add(hh.group); }).catch((e) => console.error('lobby sparrer', e));
     }
     // rocks drifting in the Void below
@@ -317,12 +318,18 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const CY = 9, ph = sparT % CY, cyc = Math.floor(sparT / CY), lerp = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u));
     const gap = ph < 2 ? lerp(4.4, 1.6, ph / 2) : ph < 6.2 ? 1.6 : ph < 8.2 ? lerp(1.6, 4.4, (ph - 6.2) / 2) : 4.4, moving = ph < 2 || (ph >= 6.2 && ph < 8.2);
     const EV = [[2.3, 0, 'strike'], [2.7, 1, 'flinch'], [3.7, 1, 'strike'], [4.1, 0, 'flinch'], [5.2, 0, 'strike'], [5.2, 1, 'strike'], [5.6, 0, 'flinch'], [5.6, 1, 'flinch']];
+    const homes = [], seat = [];   // aaa-hub-npcs-clip 1-3: where the bout wants them, then where the heroes in the hub let them stand
     spar.forEach((o) => { o.holder.visible = alone && !!o.hero; if (!o.hero) return; const k = o.side < 0 ? 0 : 1, cx = Math.sin(A0) * SR, cz = Math.cos(A0) * SR;
       const lunge = EV.some(([te, who, what]) => what === 'strike' && who === k && ph > te && ph < te + 0.25) ? 0.25 : 0;   // a step into each swing
-      const ox = -Math.cos(A0) * o.side * (gap / 2 - lunge), oz = Math.sin(A0) * o.side * (gap / 2 - lunge); o.holder.position.set(cx + ox, 0, cz + oz); o.hero.group.rotation.y = Math.atan2(-ox, -oz) + P.yawOff;
+      const ox = -Math.cos(A0) * o.side * (gap / 2 - lunge), oz = Math.sin(A0) * o.side * (gap / 2 - lunge); homes.push({x: cx + ox, z: cz + oz}); seat.push(o);
       if (o.cyc !== cyc) { o.cyc = cyc; o.fired = 0; }
       EV.forEach(([te, who, what], n) => { if (who === k && ph >= te && !(o.fired & (1 << n))) { o.fired |= 1 << n; o.hero[what] && o.hero[what](); } });
-      o.hero.update(dt, t, moving); });
+    });
+    if (seat.length === 2) {
+      const was = seat.map((o) => ({x: o.off.x, z: o.off.z})), at = giveWay(homes, seat.map((o) => o.off), alone ? [...avs.values()] : [], dt);
+      seat.forEach((o, k) => { const p = at[k], q = at[1 - k], shoved = Math.hypot(o.off.x - was[k].x, o.off.z - was[k].z) > 0.5 * dt;
+        o.holder.position.set(p.x, 0, p.z); o.hero.group.rotation.y = Math.atan2(q.x - p.x, q.z - p.z) + P.yawOff; o.hero.update(dt, t, moving || shoved); });
+    }
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)
@@ -353,7 +360,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // hub-gate-cut: screen y (px) of the top of the gate arch, read by tools/hub_tour.py
   function gateTop() { if (!gate) return null; cam.updateMatrixWorld(); const p = gate.localToWorld(new T.Vector3(0, 3.3 + 3.1 + 0.28, 0)).project(cam); return (1 - p.y) / 2 * innerHeight; }
-  const api = {gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get spar() { return spar.filter((o) => o.holder.visible).map((o) => ({x: o.holder.position.x, z: o.holder.position.z})); }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }
