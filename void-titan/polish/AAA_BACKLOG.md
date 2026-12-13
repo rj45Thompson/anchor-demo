@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: talent-locked-read + talent-locked-effect
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] talent-locked-read - In the between-fights shop the six locked talents are now the only faded cards: at 40 % their names and 'Unlocks at level 3' barely read beside the items (seen this tick: run_1280x640 after frame) - you cannot plan a build you cannot read - same rule as the items: dim the frame, keep the words; shop_read_probe.py also measures .tal and reports 4.5:1
