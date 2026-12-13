@@ -305,7 +305,7 @@ export function createView(canvas){
  // a zap: a pack lightning beam (Hovl Laser beam 2 electro) with the event's colour, and the element's hit at its far end
  const bolts=[...Array(10)].map(()=>{const b=makeBeam('#ffffff',1,'laser.electro');b.userData={t:0};return b});let boltI=0;
  function zap(a,b,col,w=.09,jit=.7,tag){if(tag==='boss'&&bodyRig.cur)b=bodyRig.beamPoints(_eyes)[0].clone();   // UC-SBF13: a drain flows into the beam source
-  const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.12,w*2.2));bl.userData.t=.14;
+  const bl=bolts[boltI++%bolts.length];bl.use(tag==='boss'?'laser.red':'laser.electro');bl.setColor(col);bl.setAB(a,b,Math.max(.07,w*1.25));bl.userData.t=.14;/* clear-view: thinner, so a super's lightning does not web over the fighters */
   const el=tag&&tag!=='boss'?tag:elOfCol(col);fx.spawn((el||'shock')+'.hit',b.x,b.y,b.z,{scale:fx.doc?fx.doc.map.scale.hero:2})}
  const fxBeams=[...Array(10)].map(()=>{const b=makeBeam('#ffffff');b.userData={t:0};return b});let fbI=0;
  function ringMesh(col,r){const m=new THREE.Mesh(new THREE.RingGeometry(r*.82,r,40),new THREE.MeshBasicMaterial({color:hdr(col,2.5),transparent:true,opacity:.8,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.04;scene.add(m);return m}
