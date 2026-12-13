@@ -53,6 +53,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       tp.set(L.s.land.x + O[0], L.s.labelY, L.s.land.z + O[2]).project(cam);
       let on = tp.z < 1 && Math.abs(tp.x) < 1.05 && Math.abs(tp.y) < 1.05;
       if (on) {
+        if (L.s.id === 'gate') { const n = lobby.gateNote(); if (n !== (L.el.dataset.sub || '')) { L.el.dataset.sub = n; L.w = 0; } }   // aaa-hub-labels
         if (!L.w) { L.el.style.display = ''; L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }
         let x = (tp.x + 1) / 2 * W, y = (1 - tp.y) / 2 * H - L.h;
         x = Math.max(L.w / 2 + 4, Math.min(W - L.w / 2 - 4, x));
@@ -68,6 +69,9 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       }
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
     }
+    // aaa-hub-labels: your own name tag gives way to a station label it would sit on (you know who you are)
+    const tag = document.querySelector('.ltag.me');
+    if (tag) { const r = tag.getBoundingClientRect(); tag.style.visibility = placed.some((q) => q.lab && q.l < r.right + 4 && q.r > r.left - 4 && q.t < r.bottom + 4 && q.b > r.top - 4) ? 'hidden' : ''; }
   }
 
   /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */

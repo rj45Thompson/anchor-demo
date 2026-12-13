@@ -399,6 +399,7 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 .hlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:3px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 13px var(--disp);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 2px #000;transition:border-color .2s,box-shadow .2s}
 #hubFade{position:fixed;inset:0;background:#05030f;opacity:0;pointer-events:none;z-index:30}
 .hlabel{pointer-events:auto;cursor:pointer}
+.hlabel[data-sub]:not([data-sub=""])::after{content:attr(data-sub);display:block;font:600 10px var(--disp);letter-spacing:.04em;color:#e8dcc0;text-align:center}   /* aaa-hub-labels */.hlabel[data-sub]:not([data-sub=""]){text-align:center}
 .hlabel.on{border-color:#fff3c4;color:#fff3c4;box-shadow:0 0 14px #f0cd7a88}
 #lobby #hubChip{font:800 10px var(--disp);letter-spacing:.14em;padding:2px 7px;border-radius:3px;border:1px solid #6b5326;color:#cbbfa6}
 #lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}

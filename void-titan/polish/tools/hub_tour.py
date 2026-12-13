@@ -61,6 +61,9 @@ def tour(br, url, key, errors, rows, notes):
       for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i].b,c=r[j].b,h=Math.min(a.height,c.height),dx=Math.max(0,Math.max(a.left,c.left)-Math.min(a.right,c.right)),dy=Math.max(0,Math.max(a.top,c.top)-Math.min(a.bottom,c.bottom));
        if(Math.max(dx,dy)<h-1)out.push(r[i].n+' / '+r[j].n+' '+Math.round(Math.max(dx,dy))+'px');}return {n:r.length,out}}""")
     if near_pairs["out"]: raise mf.Fail(f"[{tag}] station labels closer than their height: {near_pairs['out']}")
+    # aaa-hub-labels: the gate and the shrine are named from the start, gate above shrine
+    pos = pg.evaluate("(()=>{const y=(id)=>{const e=document.querySelector('.hlabel[data-st='+id+']');return e&&e.style.display!=='none'?e.getBoundingClientRect().top:null};return [y('gate'),y('shrine')]})()")
+    if None in pos or not pos[0] < pos[1]: raise mf.Fail(f"[{tag}] BOSS GATE must be on screen above SETTINGS SHRINE: tops {pos}")
     rows.append(f"{tag} {near_pairs['n']} station labels on screen, none closer than a label's height")
     if key == "desk":
         fr = pg.evaluate("()=>new Promise(res=>{const t=[];let l=performance.now();function f(n){t.push(n-l);l=n;if(t.length<150)requestAnimationFrame(f);else{t.sort((a,b)=>a-b);res(t[t.length>>1])}}requestAnimationFrame(f)})")
@@ -82,6 +85,10 @@ def tour(br, url, key, errors, rows, notes):
         until(pg, f"__sbfHub.near==='{sid}'", f"[{tag}] standing at the {sid} door shows no prompt for it")
         pg.wait_for_timeout(700)
         pg.screenshot(path=str(OUT / f"{key}_s{i:02d}_{sid}_door.png"))
+        # aaa-hub-labels: your name tag never sits on a station label
+        hit = pg.evaluate("(()=>{const t=document.querySelector('.ltag.me');if(!t||t.style.display==='none'||getComputedStyle(t).visibility==='hidden')return null;const a=t.getBoundingClientRect();"
+                          "for(const e of document.querySelectorAll('.hlabel')){if(e.style.display==='none')continue;const b=e.getBoundingClientRect();if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)return e.textContent}return null})()")
+        if hit: raise mf.Fail(f"[{tag}] {sid}: the name tag sits on the {hit} label")
         if touch: pg.tap("#hubAct")
         else: pg.keyboard.press("KeyE")
         opened = "!document.querySelector('#hall').hidden" if card == "hall" else f"{CARDS}.includes('{card}')"   # the pit hall is a panel inside the hub card

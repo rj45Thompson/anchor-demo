@@ -16,7 +16,7 @@ const at = (deg, r) => { const a = deg * Math.PI / 180; return {x: Math.sin(a) *
 //   sheet  hub.js shows #hubsheet with this station's group of buttons (index.html .hsg[data-st=id])
 //   direct the action main.js registered for the id (hub.js `actions`)
 export const STATIONS = [
-  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE RIFT GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
+  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
   {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', deg: 144, reach: 3.0, open: 'direct', glb: true},
   {id: 'party', label: 'PARTY BOARD', verb: 'PARTY BOARD', deg: 216, reach: 3.0, open: 'sheet', kick: 'THE PARTY BOARD', text: 'Open a room for your friends, join theirs with its code, or play two on this device.'},
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach); the sheet offers the training room and the trainer
@@ -34,7 +34,7 @@ for (const s of STATIONS) {
   s.land = s.deg === null ? {x: 0, z: 0} : s.id === 'gate' ? at(180, HUB_R + 0.6) : at(s.deg, s.id === 'armory' ? LAND_R + 1.6 : LAND_R);
   s.door = s.deg === null ? {x: 0, z: 0} : at(s.deg, DOOR_R);
   s.yaw = s.deg === null ? 0 : (s.deg * Math.PI / 180) + Math.PI;   // the landmark's front (+z) faces the centre
-  s.labelY = {gate: 2.2, armory: 2.6, shrine: 4.0, versus: 2.4}[s.id] || 4.0;   // tuned from hub_tour shots: higher, the far ones run off the top of the screen
+  s.labelY = {gate: 3.4, armory: 2.6, shrine: 2.0, versus: 2.4}[s.id] || 4.0;   // tuned from hub_tour shots: higher, the far ones run off the top of the screen
 }
 export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 

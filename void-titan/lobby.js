@@ -6,6 +6,7 @@
 // inside the sky dome and far past the fog from the fight deck, so nothing of the fight shows.
 //   keys: WASD / arrows walk (or click the floor), E wave, F invite the nearest player, Y join an invite, Q search for a match, Esc leave
 import {ROSTER, MAX_HEROES} from './sim.js';
+import {byId as STATION} from './hubstations.js';
 import {HUB_R, SHARD_CAP} from './server/lobby.js';
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {EXAMPLES} from './mod_examples.js';
@@ -57,6 +58,10 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       tex.needsUpdate = true;
     }};
   }
+  // aaa-hub-labels: one sign per gate. In the hub the floating station label is it (hub.js prints gateNote under the name, online only);
+  // the 3D board is for the lobby without a hub
+  let gateText = '';
+  function gateSign(status) { gateText = status; gateLbl.set([STATION.gate.label, status]); gateLbl.mesh.visible = !hub; }
   function build() {
     if (built) return; built = true;
     const stone = new T.MeshStandardMaterial({color: 0x241d33, roughness: 0.85, metalness: 0.1});
@@ -92,7 +97,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     // portal-gate: a ring on the portal that turns while the party searches, and a sign saying what stepping in does
     const sring = new T.Mesh(new T.RingGeometry(2.3, 2.55, 64, 1, 0, Math.PI * 1.5), new T.MeshBasicMaterial({color: 0xf0cd7a, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}));
     sring.position.set(0, 3.3, 0.05); sring.visible = false; gate.add(sring); gate.userData.sring = sring;
-    gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateLbl.set(['RIFT GATE', 'step in to find a match']);
+    gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateSign('step in to find a match');
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
     if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; }   // UC-HUB 2: the mod of the day stands at the Workshop
     // lobby-life: a pillar with today's fastest kills, and two CPU heroes sparring at the edge
@@ -264,7 +269,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   /* ---------------- the frame ---------------- */
   const eye = new T.Vector3(), look = new T.Vector3(), tp = new T.Vector3();
   // UC-HUB 2: the hub's gate sign says what the gate does there; stepping in only searches when online and leading a party
-  const gateIdle = () => hub && !link ? ['RIFT GATE', 'bosses wait beyond'] : ['RIFT GATE', 'step in to find a match'];
+  const gateIdle = () => 'step in to find a match';
   function frame(dt) {
     dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
     const a = me();
@@ -305,7 +310,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     // the hub moves a little: embers bob, rocks drift, the gate's veil breathes
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
-    if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateLbl.set(qq ? ['RIFT GATE', 'Searching... ' + pt[3] + ' s'] : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateLbl.set(['RIFT GATE', 'Searching... ' + pt[3] + ' s']); gateLbl.s = pt && pt[3]; }
+    if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateSign(qq ? 'Searching... ' + pt[3] + ' s' : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateSign('Searching... ' + pt[3] + ' s'); gateLbl.s = pt && pt[3]; }
     sparT += dt; const alone = avs.size <= 3, A0 = hub ? 2.2 : 2.0, SR = hub ? 5.4 : 9.6;   // hub: out on the open plaza between the Armory (144 deg) and the Training Grounds (108 deg), not on the rim where they stood in the Armory's doorway   // UC-HUB 2: in the hub they spar beside the Training Grounds, clear of its door   // lobby-life: two CPU heroes trade a bout at the edge while the hub is quiet
     // UC-LOBBY2 (RJ 12-11: the bots "just stand there"): a spar of 9 s. They run in, trade swings (each flinches at the other's), clash once,
     // then back off and circle before going again. `moving` is whether the gap is changing, so they run only while closing or opening.
@@ -344,7 +349,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const walkTo = (x, z) => { target = {x, z}; };
   function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
-  const api = {enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

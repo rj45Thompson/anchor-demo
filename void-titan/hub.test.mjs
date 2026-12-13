@@ -23,4 +23,8 @@ ok(netMode('', false) === 'try', 'a real player dials the lobby');
 ok(netMode('?offline', false) === 'off', '?offline keeps a real player offline');
 // a planted fault must be caught: a station moved onto another's door
 {const f0 = fails, sv = byId.pit.door; byId.pit.door = {...byId.party.door}; const hits = STATIONS.filter((a) => STATIONS.some((b) => a !== b && Math.hypot(a.door.x - b.door.x, a.door.z - b.door.z) <= a.reach + b.reach)).length; byId.pit.door = sv; ok(hits > 0 && fails === f0, 'self-test: an overlap is seen');}
+// aaa-hub-labels: the gate has one name on its label, its sheet's kicker and its board (the board takes it from this table)
+{const src = (await import('node:fs')).readFileSync(new URL('./lobby.js', import.meta.url), 'utf8');
+ ok(byId.gate.kick === 'THE ' + byId.gate.label, 'the gate sheet kicker is the gate label');
+ ok(src.includes('STATION.gate.label') && !/RIFT GATE/.test(src), 'the gate board takes its name from the station table'); }
 if (!fails) console.log('PASS hub: ' + STATIONS.length + ' stations, doors, reach, spawns, the offline rule');
