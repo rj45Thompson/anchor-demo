@@ -218,7 +218,7 @@ class Walker:
         w0 = coins(); self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=plus]")
         self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=minus]")
         txt = pg.evaluate("document.querySelector('#bpPurse').textContent")
-        if f"PURSE {w0 - 20}" not in txt.replace("\u00a0", " ") or "ON THE TABLE 20" not in txt: raise Fail(f"[{self.name}] bets: purse line after staking 20 of {w0}: {txt!r}")
+        if f"GOLD {w0 - 20}" not in txt.replace("\u00a0", " ") or "ON THE TABLE 20" not in txt: raise Fail(f"[{self.name}] bets: purse line after staking 20 of {w0}: {txt!r}")
         self.click("#bpRows [data-t=clean] [data-a=max]")
         if pg.evaluate("document.querySelector('#bpRows [data-t=clean] .bv').textContent") != str(w0 - 20): raise Fail(f"[{self.name}] bets: MAX did not take the rest of the wallet")
         self.click("#bpRows [data-t=clean] [data-a=minus]"); self.click("#bpRows [data-t=finisher] [data-a=plus]")

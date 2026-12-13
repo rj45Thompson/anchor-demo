@@ -14,7 +14,7 @@ export function whyNot(list, id, coins) {
  if (!ITEM_BY[id]) return 'no such item';
  if (list.includes(id)) return 'already in your loadout';
  if (list.length >= MAX_ITEMS) return 'your loadout is full (' + MAX_ITEMS + ')';
- if (coins < priceOf(id)) return 'you need ' + (priceOf(id) - coins) + ' more coins';
+ if (coins < priceOf(id)) return 'you need ' + (priceOf(id) - coins) + ' more gold';
  return '';
 }
 export function buy(next, wallet, id) {

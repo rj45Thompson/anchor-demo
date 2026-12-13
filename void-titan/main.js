@@ -173,7 +173,7 @@ function renderProfile(){const el=$('#prBody'),esc=t=>String(t).replace(/[&<>]/g
  if(save.broken){el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(save.broken)}</p>`;return}
  try{r=profileRows(save.data.profile,id=>(BOSSES.find(b=>b.id===id)||{}).n,save.data.wallet.earned)}catch(e){console.error('profile unreadable',e);el.innerHTML=`<p class="err">Your saved profile could not be read: ${esc(e.message)}</p>`;return}
  const d=save.data,best=Object.entries(d.records.best).map(([id,s])=>`${esc((BOSSES.find(b=>b.id===id)||{n:id}).n)} ${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`),
-  extra=[['Coins',wallet.get()],['Heroes',d.unlocks.heroes?'all open':'some locked'],['Last hero',d.picks.hero===null?'none yet':esc(ROSTER[d.picks.hero].n)],['Saved',d.savedAt?new Date(d.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'not yet']];
+  extra=[['Gold',wallet.get()],['Heroes',d.unlocks.heroes?'all open':'some locked'],['Last hero',d.picks.hero===null?'none yet':esc(ROSTER[d.picks.hero].n)],['Saved',d.savedAt?new Date(d.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'not yet']];
  const nx=r.nextRing?`Next ring: ${r.nextRing.ring} at level ${r.nextRing.level}`:'Every ring style unlocked';
  el.innerHTML=`<div class="big">LEVEL ${r.level} &middot; ${esc(r.title.toUpperCase())}</div><div class="sub">Ring: ${r.ring} &middot; ${nx} &middot; ${r.total} XP earned in all</div>
  <div class="trk"><i style="width:${r.xpNeed?Math.min(100,r.xp/r.xpNeed*100):100}%"></i></div><div class="sub">${r.xpNeed?`${r.xp} / ${r.xpNeed} XP to level ${r.level+1}`:'Top level'}</div>
@@ -188,7 +188,7 @@ $('#bPrBack').onclick=()=>home();
  $('#bPrBackup').onclick=()=>{try{inp.value=save.exportCode();inp.readOnly=true;box.hidden=false;$('#bPrApply').hidden=true;$('#bPrCopy').hidden=false;inp.select();say('This code is your whole save. Keep it somewhere safe; RESTORE on any device loads it.')}catch(e){say(e.message,1)}};
  $('#bPrRestore').onclick=()=>{inp.value='';inp.readOnly=false;box.hidden=false;$('#bPrApply').hidden=false;$('#bPrCopy').hidden=true;inp.focus();say('Paste a save code, then press LOAD THIS SAVE.')};
  $('#bPrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(inp.value);say('Copied.')}catch(e){inp.select();say('Could not copy automatically ('+e.message+'). The code is selected: press Ctrl+C.',1)}};
- $('#bPrApply').onclick=()=>{try{const r=save.importCode(inp.value);say(`Loaded: level ${r.level}, ${r.coins} coins, ${r.beaten} boss${r.beaten===1?'':'es'} beaten.`);inp.value='';box.hidden=true;renderProfile();showLevel();buildGrid()}catch(e){say(e.message,1)}};
+ $('#bPrApply').onclick=()=>{try{const r=save.importCode(inp.value);say(`Loaded: level ${r.level}, ${r.coins} gold, ${r.beaten} boss${r.beaten===1?'':'es'} beaten.`);inp.value='';box.hidden=true;renderProfile();showLevel();buildGrid()}catch(e){say(e.message,1)}};
  addEventListener('keydown',e=>{if(e.target===inp&&e.key==='Backspace')e.stopPropagation()},true)}
 addEventListener('keydown',e=>{if(!$('#profile').hidden&&e.target.tagName!=='INPUT'&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 $('#bCrBack').onclick=()=>home();
@@ -216,7 +216,7 @@ function awardVs(s,R){const key='vs|'+s.vs.t+'|'+s.vs.w;if(app.xpKey===key)retur
  let xp=0,coins=0;for(const r of mine){const a=vsAward(r,s.vs.t);xp+=a.xp;coins+=a.coins}
  const r=addXp(p,xp,{win:mine.some(x=>x.won)});save.data.profile=r.profile;save.save('results');const total=bankCoins(coins);showLevel();
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,titleFor(r.profile.level));
- return app.xpLine=`+${xp} XP. ${coins} coin${coins>1?'s':''} earned (wallet total ${total}).${r.gained.length?' LEVEL UP: '+r.profile.level:''}`}
+ return app.xpLine=`+${xp} XP. +${coins} gold earned. You have ${total} gold.${r.gained.length?' LEVEL UP: '+r.profile.level:''}`}
 function startVsLocal(cfg){app.role='local';app.mode='versus';app.training=false;app.xpKey=null;app.S=newState();app.local=[];app.myIds=[];setMod(null);
  const hs=startVersus(app.S,{players:cfg.players.map(p=>({ch:p.ch,team:p.team,cpu:p.dev==null,owner:p.dev==null?'cpu':'local'+p.dev,name:p.name})),stocks:cfg.stocks,ff:cfg.ff,timeLimit:cfg.timeLimit,stage:cfg.stage});
  hs.forEach((h,i)=>{const p=cfg.players[i];if(p.dev!=null){app.local.push({slot:p.dev,heroId:h.id,ch:p.ch});app.myIds.push(h.id)}});
@@ -241,10 +241,10 @@ function loadProfile(){if(save.broken){status('Your saved level could not be rea
 // the title's save line: a returning player sees CONTINUE with level, title, coins and bosses beaten; a first visit sees NEW GAME
 function showLevel(){const p=loadProfile(),el=$('#tLevel'),cont=$('#bContinue');view.setRing(p?ringFor(p.level):'plain');if(!el)return;
  const ever=p?p.beaten.filter(id=>id!=='colossus').length:0,fresh=save.isFresh();
- el.innerHTML=!p?'':fresh?'NEW GAME':[`LEVEL ${p.level}`,titleFor(p.level).toUpperCase(),`${wallet.get()} COINS`,`${ever} OF 5 BOSSES`].map(t=>`<span style="white-space:nowrap">${t}</span>`).join(' · ');
+ el.innerHTML=!p?'':fresh?'NEW GAME':[`LEVEL ${p.level}`,titleFor(p.level).toUpperCase(),`${wallet.get()} GOLD`,`${ever} OF 5 BOSSES`].map(t=>`<span style="white-space:nowrap">${t}</span>`).join(' · ');
  if(cont)cont.hidden=!p||fresh;$('#bEnter').hidden=!!cont&&!cont.hidden}   // UC-HUB 1: one prompt, CONTINUE for a returning player, PLAY for a new one
 save.on('wallet',()=>showLevel());save.on('loaded',()=>showLevel());
-// XP once per fight end (showEnd runs every frame the end card is up): the key is the fight's boss, length and result
+// XP once per fight end (showEnd can run again on the same end card): the key is the fight's boss, length and result
 // xp-bar: the end card's bar fills from where you were; a level-up fills it to the top, sounds a sting, rolls to the next level and fills the rest
 async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
  const pct=(level,xp)=>level>=LEVEL_CAP?100:Math.min(100,xp/xpToNext(level)*100),set=(w,ms)=>{fill.style.transition=ms?`width ${ms}ms cubic-bezier(.2,.7,.2,1)`:'none';fill.style.width=w+'%';void fill.offsetWidth},
@@ -265,7 +265,7 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
- return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` ${coins} coin${coins>1?'s':''} picked up (wallet total ${total}).`:''}${up}`}
+ return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` +${coins} gold picked up.`:''}${up}`}
 // save.js: a small "Saved" tick after each save (one line, no dialog), and any failure stays on screen until a save works
 {const tick=$('#saveTick'),bar=$('#saveErr');let tm=0;
  save.on('saved',()=>{tick.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>tick.classList.remove('on'),1300);bar.hidden=true});
@@ -307,7 +307,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- $('#endXp').textContent=awardXp(s,def)||'';bets.heroBars(s);bets.settleFight(s);
+ const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);$('#endXp').textContent=xpLine&&!settled?`${xpLine} You have ${wallet.get()} gold.`:xpLine;   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
@@ -324,7 +324,8 @@ $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
 function syncScreens(s){if(!!s.vs!==!!app.vsPad){app.vsPad=s.vs?1:0;if(s.vs)view.setSidePad(coarse?9:8);else buildControls()}   // team versus frames the whole stage
  if(!$('#select').hidden)return;
- const want=s.ph==='select'?'#bosssel':s.ph==='end'?(s.vs?'#vres':'#end'):null;
+ if(s.ph==='play')app.xpKey=null;   /* aaa-money-one-name: each fight is paid once; a rematch with the same time is a new fight */
+  const want=s.ph==='select'?'#bosssel':s.ph==='end'?(s.vs?'#vres':'#end'):null;
  if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
  if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#vres'){vsui.showResults(s,app.role==='guest'?hostOf(s):'local');show('#vres')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room

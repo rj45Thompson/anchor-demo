@@ -24,5 +24,5 @@ ok(readProfile(null).level===1,'no saved profile -> a new one');threw=false;try{
  let t=false;try{profileRows({...newProfile(),beaten:['nope']},nm)}catch(e){t=true}ok(t,'an unknown boss id in a saved profile is an error')}
 // coins are not in the profile any more (the wallet in save.js holds them); the card shows the wallet's lifetime earnings it is given
 {const p=newProfile();ok(!('coins' in p),'a new profile carries no coins');ok(!('coins' in addXp(p,10,{win:false}).profile),'a fight XP award adds none');
- ok(profileRows(p,()=>'x',157).stats.some(r=>r[0]==='Coins collected'&&r[1]===157),'the profile card shows the wallet total it is given')}
+ ok(profileRows(p,()=>'x',157).stats.some(r=>r[0]==='Gold collected'&&r[1]===157),'the profile card shows the wallet total it is given')}
 if(!fails)console.log('PASS progress: curve, fight XP, level-ups with titles and rings, cap, broken saves refused');

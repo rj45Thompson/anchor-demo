@@ -22,7 +22,7 @@ export const STATIONS = [
   // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach); the sheet offers the training room and the trainer
   {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', deg: 108, reach: 3.0, open: 'sheet', kick: 'THE TRAINING GROUNDS', text: 'Spar with a dummy that never hits back, or pay the coach to train you up a level.', glb: true},
   // UC-SBF32 4: the gambling booth (hub3d.js: bets.glb with the bookie at its window); the sheet offers the bet on your next fight and the coin games
-  {id: 'pit', label: 'THE PIT', verb: 'BETS + COIN GAMES', deg: 252, reach: 3.0, open: 'sheet', kick: 'THE PIT', text: 'The bookie takes your bet on your next boss fight, and runs the coin games.', glb: true},
+  {id: 'pit', label: 'THE PIT', verb: 'BETS + GOLD GAMES', deg: 252, reach: 3.0, open: 'sheet', kick: 'THE PIT', text: 'The bookie takes your bet on your next boss fight, and runs the gold games.', glb: true},
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', deg: 72, reach: 3.0, open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', deg: 288, reach: 3.0, open: 'direct'},
   {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', deg: 36, reach: 3.0, open: 'direct'},

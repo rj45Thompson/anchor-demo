@@ -68,7 +68,7 @@ export const trainCost = level => {
 export function trainOffer(p) {
  if (p.level >= TRAIN_CAP) return {why: p.level >= LEVEL_CAP ? 'You are at the top level.' : `The trainer only takes you to level ${TRAIN_CAP}. Past that, fights make you.`};
  const cost = trainCost(p.level);
- return p.coins >= cost ? {cost, from: p.level, to: p.level + 1} : {cost, from: p.level, to: p.level + 1, why: `You need ${cost - p.coins} more coins.`};
+ return p.coins >= cost ? {cost, from: p.level, to: p.level + 1} : {cost, from: p.level, to: p.level + 1, why: `You need ${cost - p.coins} more gold.`};
 }
 export const trainTotalToCap = () => { let t = 0; for (let l = 1; l < TRAIN_CAP; l++) t += trainCost(l); return t; };
 

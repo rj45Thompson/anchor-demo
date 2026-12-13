@@ -21,12 +21,12 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
    return `${wagerRow}<div class="hlg"><div id="hlCard" class="pcard">${RANK(card)}</div></div><div class="hlb"><button data-a="hi" ${dis || !hi ? 'disabled' : ''}>HIGHER${hi ? ' x' + hi.mult : ''}</button><button data-a="lo" ${dis || !lo ? 'disabled' : ''}>LOWER${lo ? ' x' + lo.mult : ''}</button></div><p class="hln">A tie loses. Cards run A (low) to K (high).</p>`; }
   if (tab === 'slots') return `${wagerRow}<div class="hlg"><div class="reels">${[0, 1, 2].map(i => `<span class="reel" id="hlR${i}">${SYM.bell}</span>`).join('')}</div></div><div class="hlb"><button data-a="spin" class="go" ${dis}>SPIN</button></div><p class="hln">777 pays x${PAYTABLE.seven}. Three of a kind pays; two cherries return your wager; one returns half.</p>`;
   const o = trainOffer({...p, coins: purse()});
-  return `<div class="hlt"><b>LEVEL ${p.level}</b><small>${p.xp} XP into it</small></div><p class="hln">${o.why && !o.cost ? o.why : `Train to level ${o.to} for <b>${o.cost}</b> coins.${o.why ? ' ' + o.why : ''}`}</p><div class="hlb"><button data-a="train" class="go" ${o.why ? 'disabled' : ''}>${o.cost ? 'TRAIN · ' + o.cost : 'TRAINER CLOSED'}</button></div>`;
+  return `<div class="hlt"><b>LEVEL ${p.level}</b><small>${p.xp} XP into it</small></div><p class="hln">${o.why && !o.cost ? o.why : `Train to level ${o.to} for <b>${o.cost}</b> gold.${o.why ? ' ' + o.why : ''}`}</p><div class="hlb"><button data-a="train" class="go" ${o.why ? 'disabled' : ''}>${o.cost ? 'TRAIN · ' + o.cost : 'TRAINER CLOSED'}</button></div>`;
  }
  function paint(keepMsg) {
   const m = keepMsg ? $('#hlMsg') && $('#hlMsg').textContent : '', c = keepMsg ? $('#hlMsg') && $('#hlMsg').className : '';
   const tabs = mode === 'trainer' ? '' : `<div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>`;
-  inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'COIN GAMES'}</b><span id="hlPurse">PURSE <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
+  inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'GOLD GAMES'}</b><span id="hlPurse">GOLD <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
    ${tabs}<div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div><div class="hlback"><button data-a="close">BACK TO THE HUB</button></div>`;
  }
  function open(m = 'games') {
@@ -42,7 +42,7 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
   if (a === 'tab') { tab = el.dataset.k; card = null; p = loadProfile(); paint(); return; }
   if (a === 'wm' || a === 'wp') { wager = nudgeWager(wager, a === 'wp' ? 1 : -1, purse()); paint(true); sfx.play('ui_click'); return; }
   if (a === 'wmax') { wager = clampWager(WAGER.max, purse()) || WAGER.min; paint(true); sfx.play('ui_click'); return; }
-  const w = clampWager(wager, purse()); if (!w) { msg('Your purse is under the ' + WAGER.min + ' coin minimum.', 'bad'); return; }
+  const w = clampWager(wager, purse()); if (!w) { msg('You need at least ' + WAGER.min + ' gold to play.', 'bad'); return; }
   if (a === 'train') { const r = trainOnce({...p, coins: purse()}); wallet.spend(r.cost, 'trainer'); p = {...loadProfile(), level: r.level, xp: 0, total: r.profile.total}; saveProfile(p); showLevel(); paint(); msg(`LEVEL ${r.level} · ${r.title.toUpperCase()}${ringFor(r.level) !== ringFor(r.level - 1) ? ' · new ring style' : ''}`, 'win'); sfx.play('levelup'); return; }
   busy = true; pay(-w); paint(); let res, label;
   try {

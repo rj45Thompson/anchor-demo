@@ -39,7 +39,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  }
  function paint() {
   $('#bpRows').innerHTML = rows.map(rowHtml).join('');
-  $('#bpPurse').innerHTML = `PURSE <b>${purse - total()}</b> <span class="cn"></span> &middot; ON THE TABLE <b>${total()}</b>`;
+  $('#bpPurse').innerHTML = `GOLD <b>${purse - total()}</b> <span class="cn"></span> &middot; ON THE TABLE <b>${total()}</b>`;
   const n = rows.filter(r => r.stake > 0).length;
   $('#bpGo').textContent = n ? `PLACE ${n} BET${n > 1 ? 'S' : ''} · ${total()}` : 'PLACE BETS';
   $('#bpGo').disabled = !n;
@@ -93,7 +93,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   if (!closeFn) return;
   const b = e.target.closest('#bets .bpen button, #bpRows button, #bpGo, #bpCancel, #bpBack, #bpX'); if (!b) return;
   if (b.id === 'bpBack' || b.id === 'bpX') { sfx.play('ui_click'); closeSlip(); return; }
-  if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('drop'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' coins back in your purse.'); return; }
+  if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('drop'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' gold back.'); return; }
   if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; placeNext(next(), wallet, {rows, boss, stars, level}); onSaved('slip placed'); sfx.play('levelup'); roar(0.7, 1.4);
    const txt = slipChip(next(), id => (BOSSES.find(x => x.id === id) || {n: id}).n); closeSlip(); app.note && app.note('Slip placed: ' + txt + '. It rides your next fight against that boss.'); return; }
   const a = b.dataset.a;
@@ -133,7 +133,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
     if (take) {
      if (d.kind === 'pouch') { pouch += POUCH_COINS; sfx.play('levelup'); }
      else { const H = app.S && app.S.heroes.find(h => h.id === take.id); if (H) H.hp = Math.min(H.maxHp, H.hp + H.maxHp * HEAL_SHARE); sfx.play('levelup'); }
-     const t = document.createElement('div'); t.className = 'dropgot'; t.textContent = d.kind === 'pouch' ? '+' + POUCH_COINS + ' coins' : '+HEALTH'; t.style.transform = d.el.style.transform; $('#pitdrops').appendChild(t); setTimeout(() => t.remove(), 900);
+     const t = document.createElement('div'); t.className = 'dropgot'; t.textContent = d.kind === 'pouch' ? '+' + POUCH_COINS + ' gold' : '+HEALTH'; t.style.transform = d.el.style.transform; $('#pitdrops').appendChild(t); setTimeout(() => t.remove(), 900);
     }
     d.el.remove(); drops.splice(i, 1);
    }
@@ -215,7 +215,7 @@ function heroBars(s) {
   const box = $('#endBets'); box.hidden = false; for (const t of timers) clearTimeout(t); timers = [];
   box.innerHTML = o.rows.map((r, i) => `<div class="br" data-won="${r.won ? 1 : 0}" data-payout="${r.payout}" style="--d:${i}"><span class="bl">${esc(rowLabel(r))} <small>${r.stake} at x${r.mult}</small></span><span class="bres">&middot;&middot;&middot;</span></div>`).join('')
    + (o.pouch ? `<div class="br pz" data-payout="${o.pouch}"><span class="bl">CROWD POUCHES</span><span class="bres">+${o.pouch}</span></div>` : '')
-   + `<div class="br tot" data-final="${o.after}"><span class="bl">PURSE</span><span class="bres"><b id="bpFin">${o.before}</b></span></div>`;
+   + `<div class="br tot" data-final="${o.after}"><span class="bl">GOLD</span><span class="bres"><b id="bpFin">${o.before}</b></span></div>`;
   const rowsEl = [...box.querySelectorAll('.br:not(.tot):not(.pz)')]; let run = o.before; const fin = $('#bpFin');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   rowsEl.forEach((el, i) => {

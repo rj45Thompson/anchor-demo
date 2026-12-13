@@ -109,7 +109,7 @@ export const POUCH_COINS = 15, HEAL_SHARE = 0.3;
 
 // ---- the pit announcer: authored lines per moment, picked by a counter so a moment never repeats back to back ----
 export const CALLS = {
- open:   ['Place your bets, pit fans!', 'The pit is open. Coins on the table!', 'Step up, step up, the odds will not wait!'],
+ open:   ['Place your bets, pit fans!', 'The pit is open. Gold on the table!', 'Step up, step up, the odds will not wait!'],
  first:  ['FIRST BLOOD!', 'First blood to the pit!'],
  string: ['WHAT A STRING!', 'They are not letting go!', 'Nobody lands it like that!'],
  team:   ['TOGETHER! The crowd loves a team!', 'That is how you fight as two!'],
