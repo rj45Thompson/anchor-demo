@@ -174,7 +174,7 @@ class Drops {
       // world sizes for a 2.9 tall hero: a drop in flight is a thin streak along its velocity (half as wide as it was, at least 2.4x as long as wide),
       // never grown with distance, shrunk close to the camera, and shrunk again while it passes in front of a hero (you never lose a hero behind gore)
       const cd = Math.hypot(this.p[j] - this.camera.position.x, this.p[j + 1] - this.camera.position.y, this.p[j + 2] - this.camera.position.z), near = clamp(cd / 12, .15, 1);
-      const w = Math.min(s, .22) * f * near * .5, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .3 * near);
+      const w = Math.min(s, .22) * f * near * .32, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .2 * near);
       _s.set(w, Math.max(w * 2.4, ln), w);
       _m.compose(_c.set(this.p[j], this.p[j + 1], Math.min(this.p[j + 2], BEHIND)), _q, _s); this.mesh.setMatrixAt(i, _m);   // clear-view: drawn behind the fighters; the flight and the landing are unchanged
       ic[j] = this.col[j]; ic[j + 1] = this.col[j + 1]; ic[j + 2] = this.col[j + 2];
@@ -249,7 +249,7 @@ export function createGore(ctx) {
   const bossBlood = createBossBlood({scene, camera, coarse, reduce, atlas});
   bossSplats.mesh.material = bossBlood.decalMaterial(); bossWounds.mesh.material = bossBlood.decalMaterial();
   let landT = 0;
-  const drops = new Drops(scene, coarse ? 280 : 760, (x, z, size, r, g, b) => {
+  const drops = new Drops(scene, coarse ? 90 : 220, (x, z, size, r, g, b) => {
     if (getGore() <= 0 || Math.random() > lerp3(getGore(), 0, .07, .11)) return;
     const big = size > .1;
     deckSplats.add(_c.set(x, .02, z), UP, size * R(big ? 4 : 3, big ? 8 : 6), big ? (Math.random() * 4 | 0) : 7, 20, {shade: .85 + Math.random() * .15});
