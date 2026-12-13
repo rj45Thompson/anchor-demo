@@ -551,8 +551,10 @@ export function createView(canvas){
    if(!art.clipFiles)return res(g);
    Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
- function stripRootMotion(g,hips){const key=THREE.PropertyBinding.sanitizeNodeName(hips)+'.position';
-  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}}
+ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeName(hips),key=name+'.position',rest=g.scene.getObjectByName(name);
+  if(!rest)throw new Error('hero model has no hips node '+name);
+  // ring-under-feet: the hips are held at the MODEL'S rest spot, not at each clip's first frame. Meshy's Combat_Stance starts ~0.8 m to one side, so a hero standing still was drawn off its own floor ring
+  for(const c of g.animations)for(const t of c.tracks)if(t.name===key){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=rest.position.x;v[i+2]=rest.position.z}}}
  /* UC-SBF10: a hero whose clips come from Meshy's public clip library (void-titan/clips/, Mixamo-named skeleton in a T-pose) instead
     of its own GLB. Meshy's Animate step refuses rigs its auto-rigger made with a bone missing (2026-12-09), so the clip is
     retargeted here: each body bone gets the clip bone's WORLD rotation relative to the clip's rest, applied to the hero's rest
@@ -634,6 +636,8 @@ export function createView(canvas){
   // required (position, weapons); any other part that is absent is left out of the ragdoll, and the links through it with it.
   o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES){const b=m.getObjectByName(o.art.bones[n])||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(o.art.bones[n]));
    if(b)o.bones[n]=b;else if(RAG_REQUIRED.includes(n))throw new Error(r.n+' model has no '+n+' bone ('+o.art.bones[n]+')')}
+  // ring-under-feet: some models' rest hips are not over the model's own origin, so the model is moved until they are (the ring, shadow and hit spot are drawn at the origin)
+  {o.g.updateMatrixWorld(true);const hp=o.g.worldToLocal(o.bones.Hips.getWorldPosition(new THREE.Vector3()));m.position.x-=hp.x;m.position.z-=hp.z}
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
