@@ -155,12 +155,12 @@ export const ROSTER = [
    (used from phase 2), laser = laser colour.                                                        */
 const ALL=['sweep','volley','shock','starfall','brood'];
 export const BOSSES=[
- {id:'champion',n:'Cosmic Champion',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
- {id:'knight',n:'Celestial Knight',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
- {id:'seraph',n:'Gilded Seraph',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
- {id:'sovereign',n:'Void Sovereign',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
- {id:'vharaxis',n:'Vharaxis the World Eater',stars:4,h:38,hp:1,spd:1.12,atk:[...ALL,'devour','meteors','grab'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, grabs, both super moves.'},
- {id:'colossus',n:'Void Colossus',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
+ {id:'champion',n:'Cosmic Champion',wake:'THE CHAMPION AWAKENS',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
+ {id:'knight',n:'Celestial Knight',wake:'THE KNIGHT AWAKENS',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
+ {id:'seraph',n:'Gilded Seraph',wake:'THE SERAPH AWAKENS',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
+ {id:'sovereign',n:'Void Sovereign',wake:'THE SOVEREIGN AWAKENS',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
+ {id:'vharaxis',n:'Vharaxis the World Eater',wake:'VHARAXIS AWAKENS',stars:4,h:38,hp:1,spd:1.12,atk:[...ALL,'devour','meteors','grab'],sups:['nova','blackhole'],laser:'#ff4d2e',glow:1.6,tip:'Fast. Devours you to heal, calls Meteor Swarms, grabs, both super moves.'},
+ {id:'colossus',n:'Void Colossus',wake:'THE COLOSSUS AWAKENS',stars:5,h:40,hp:1.5,spd:1.2,atk:[...ALL,'collapse','horizon','grab'],sups:['nova','blackhole'],laser:'#ff2d75',mega:1,tip:'MEGA BOSS. Collapse, Event Horizon and a Grab. Beat the other five to face it.'}];
 export const bossDef=id=>BOSSES.find(b=>b.id===id)||BOSSES[5];
 // Platform-fighter stages (2026-12-10): soft platforms over the walkway, one layout per boss, [x0, x1, top y]. A hero jumps up through
 // them from below and lands when falling onto the top; Down drops through. One jump (apex 2.51 since UC-SBF26 4) reaches 2.2-2.4, the double jump (about 4.4)
@@ -282,7 +282,7 @@ function hurtBoss(S,h,d,o={}){const ck=critRoll(S,h,o);d*=ck;const critAt=(y)=>f
  if(o.big)fx(S,'k',.6,.07);
  if(h&&h.bf.ramp>0)heal(S,h,dmg*.3,true);
  const ph=b.hp/b.max<.3?3:b.hp/b.max<.6?2:1;
- if(ph>b.phase){b.phase=ph;phaseFountain(S);tell(S,ph===2?'THE COLOSSUS AWAKENS':'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
+ if(ph>b.phase){b.phase=ph;phaseFountain(S);tell(S,ph===2?bossDef(b.id).wake:'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
  if(b.hp<=0)bossDie(S);return dmg}
 // impact-sf: taking a hit holds the view a beat (fx 'k' hold 0.06). voices-mf: a hurt voice at most every 0.9 s per hero.
 function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;

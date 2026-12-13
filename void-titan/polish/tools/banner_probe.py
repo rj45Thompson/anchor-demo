@@ -22,7 +22,8 @@ from namecard_probe import serve, START   # same local server and fight start as
 # attack starts, grabs or changes phase
 TELLS = ["BROOD", "⚠ NOVA CANNON", "⚠ BLACK HOLE", "MACE SLAM", "CHAMPION'S RALLY", "LANCE CHARGE", "SHIELD WALL", "HALO RINGS",
          "JUDGEMENT FEATHERS", "GRAVITY WELL", "VOID CLONES", "DEVOUR", "METEOR SWARM", "COLLAPSE", "EVENT HORIZON", "GRAB",
-         "THE COLOSSUS AWAKENS", "IT IS ENRAGED"]
+         "IT IS ENRAGED",
+         "THE CHAMPION AWAKENS", "THE KNIGHT AWAKENS", "THE SERAPH AWAKENS", "THE SOVEREIGN AWAKENS", "VHARAXIS AWAKENS", "THE COLOSSUS AWAKENS"]
 # every change to a lane is logged in the page with its exact time (a 100 ms poll misreads a 0.8 s hold by up to a sample)
 WATCH = """()=>{window.__bl=[];const mk=id=>{const e=document.getElementById(id);if(!e)return;
   const rec=()=>{const big=(e.firstChild&&e.firstChild.nodeType===3?e.firstChild.textContent:'').replace(/ ×\\d+$/,'');   // a merged repeat (xN) is the same callout
