@@ -124,9 +124,14 @@ export function createView(canvas){
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
  // a slab turns see-through (down to .22) while a hero stands under it, so a hero is never lost behind scenery; it eases back when the hero walks out
- function fadePlats(S,dt){for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
-  p.a+=((under?.22:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
-  const f=Math.max(0,(p.a-.22)/.78);p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.lip.opacity=.5+.5*f;p.trim.opacity=f;p.lip.depthWrite=p.trim.depthWrite=p.a>.95}}
+ // knight-platform-face: a slab also turns see-through (to .35) while on screen it lies across the boss's head or chest, the part you watch for
+ // tells; its front lip stays solid then, so a hero on top still stands on something. Both boxes are compared in screen space (last frame's camera).
+ const fadeV=new THREE.Vector3(),screenBox=pts=>{const r=[9,9,-9,-9];for(const [x,y,z] of pts){fadeV.set(x,y,z).project(camera);r[0]=Math.min(r[0],fadeV.x);r[1]=Math.min(r[1],fadeV.y);r[2]=Math.max(r[2],fadeV.x);r[3]=Math.max(r[3],fadeV.y)}return r};
+ const bossCore=S=>{if(!S.b||S.vs||!boss.pivot.visible)return null;const H=headW();return screenBox([[H.x-4.5,H.y+2,H.z],[H.x+4.5,H.y+2,H.z],[H.x-4.5,H.y-10,H.z],[H.x+4.5,H.y-10,H.z]])};
+ function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
+  let over=false;if(core){const b=screenBox([[p.x0,p.y,1.1],[p.x1,p.y,1.1],[p.x0,p.y-.5,1.1],[p.x1,p.y-.5,1.1],[p.x0,p.y,-1.1],[p.x1,p.y,-1.1]]);over=b[0]<core[2]&&b[2]>core[0]&&b[1]<core[3]&&b[3]>core[1]}
+  p.a+=((under?.22:over?.35:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
+  const f=Math.max(0,(p.a-.22)/.78);p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.lip.opacity=over&&!under?1:.5+.5*f;p.trim.opacity=f;p.lip.depthWrite=p.trim.depthWrite=p.a>.95}}
  const arena0=scene.children.length,arenaGlow=glowMat('#38bdf8');   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
