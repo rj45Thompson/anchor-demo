@@ -626,6 +626,7 @@ export function createView(canvas){
       p.z=Math.max(-3.8,Math.min(3,p.z));p.x=Math.max(-ARENA-1,Math.min(ARENA+1,p.x))}}}}}
 
  /* model heroes */
+ const IDLE_CHEST=.7;   // hero-face-camera: a standing hero's chest, radians off the camera toward the side they face (view only; the sim's facing is untouched)
  const RAG_BONES=['Hips','Abdomen','Torso','Neck','Head','Shoulder.L','UpperArm.L','LowerArm.L','Fist.L','Shoulder.R','UpperArm.R','LowerArm.R','Fist.R','UpperLeg.L','LowerLeg.L','Foot.L','UpperLeg.R','LowerLeg.R','Foot.R'];
  const RAG_AIM=[['Hips','Abdomen'],['Abdomen','Torso'],['Torso','Neck'],['Neck','Head'],['Shoulder.L','UpperArm.L'],['UpperArm.L','LowerArm.L'],['LowerArm.L','Fist.L'],['Shoulder.R','UpperArm.R'],['UpperArm.R','LowerArm.R'],['LowerArm.R','Fist.R'],['UpperLeg.L','LowerLeg.L'],['LowerLeg.L','Foot.L'],['UpperLeg.R','LowerLeg.R'],['LowerLeg.R','Foot.R']];
  const RAG_LINKS=[...RAG_AIM,['Torso','Shoulder.L'],['Torso','Shoulder.R'],['Hips','UpperLeg.L'],['Hips','UpperLeg.R'],['Shoulder.L','Shoulder.R'],['UpperLeg.L','UpperLeg.R'],['Torso','UpperLeg.L'],['Torso','UpperLeg.R'],['Hips','Neck'],['Shoulder.L','Hips'],['Shoulder.R','Hips'],['Head','Torso']];
@@ -638,6 +639,10 @@ export function createView(canvas){
    if(b)o.bones[n]=b;else if(RAG_REQUIRED.includes(n))throw new Error(r.n+' model has no '+n+' bone ('+o.art.bones[n]+')')}
   // ring-under-feet: some models' rest hips are not over the model's own origin, so the model is moved until they are (the ring, shadow and hit spot are drawn at the origin)
   {o.g.updateMatrixWorld(true);const hp=o.g.worldToLocal(o.bones.Hips.getWorldPosition(new THREE.Vector3()));m.position.x-=hp.x;m.position.z-=hp.z}
+  // hero-face-camera: how far this model's idle clip turns the chest from the model's front, READ from the clip (its upper arms, 16 moments). Meshy's Combat_Stance twists it ~50 deg, so a hero facing left showed the camera their back
+  {const act=o.acts[o.art.clips.idle],L=o.bones['UpperArm.L'],R=o.bones['UpperArm.R'];if(!act||!L||!R)throw new Error(r.n+' cannot be turned to the camera: no idle clip or upper arms');let sx=0,sz=0;const d=act.getClip().duration;act.play();
+   for(let i=0;i<16;i++){act.time=d*i/16;o.mixer.update(0);o.g.updateMatrixWorld(true);const a=o.g.worldToLocal(L.getWorldPosition(new THREE.Vector3())),b=o.g.worldToLocal(R.getWorldPosition(new THREE.Vector3())),x=a.x-b.x,z=a.z-b.z,n=Math.hypot(x,z);sx-=z/n;sz+=x/n}
+   o.mixer.stopAllAction();o.twist=Math.atan2(sx,sz)}
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
@@ -830,7 +835,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   if(h.down&&!o.rag&&o.ready){o.rag=o.stick?stickRagdoll(o,h,z):modelRagdoll(o,h);o.blend=1}
   if(!h.down&&o.rag){o.rag=null;o.blend=1;if(o.mixer)o.key=null}
   if(o.rag)o.rag.step(dt);
-  const want=f>0?Math.PI/2-.45:-Math.PI/2+.45;if(na)o.yaw=want;else o.yaw+=(want-o.yaw)*(1-Math.exp(-dt*14));   // UC-FACING: a move starts facing its way at once (a shot turns the hero to the boss); eased, the swing trail and hand began on the old side
+  o.idleT=!o.stick&&o.ready&&!a&&!h.sup&&!h.down&&clipFor(h,r)[0]==='idle'?(o.idleT||0)+dt:0;   // hero-face-camera: standing (not a gap between two swings)
+  const want=o.idleT>.25?f*IDLE_CHEST-o.twist:f>0?Math.PI/2-.45:-Math.PI/2+.45;if(na)o.yaw=want;else o.yaw+=(want-o.yaw)*(1-Math.exp(-dt*14));   // UC-FACING: a move starts facing its way at once (a shot turns the hero to the boss); eased, the swing trail and hand began on the old side
   const bf=h.bf||{},look=heroLook(h,clock),fl=look.flash;
   let swing=!!(a&&(a.k==='atk'||a.k==='wave'))||!!(h.sup&&['cuts','flurry'].includes(h.sup.st));
   if(o.stick){const K=o.stick;o.ph+=dt*(2+Math.abs(o.vx)*1.75);
