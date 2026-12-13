@@ -111,8 +111,29 @@ export function createView(canvas){
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
  const platGlow=glowMat('#c084fc'),platTops=[],platSlabs=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
- function buildPlats(list){const g=new THREE.Group();g.visible=false;scene.add(g);
-  for(const [x0,x1,y] of list){const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
+ // knight-side-tables: the Starlit Citadel's platforms are stone ledges - blue-grey blocks, a pale coping on top, a corbel under it, and on the low
+ // side ones two piers standing on the walkway behind the fight line, so they read as part of the citadel and not as tables left on the set.
+ const stoneTex=(base,joint)=>{const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');c.fillStyle=joint;c.fillRect(0,0,256,128);
+  for(let r=0;r<4;r++)for(let i=-1;i<4;i++){const x=i*85+(r%2?42:0),k=((r*7+i*13+29)%9)-4;c.fillStyle=base;c.fillRect(x+2,r*32+2,81,28);c.fillStyle=k>0?`rgba(255,255,255,${k*.025})`:`rgba(0,0,20,${-k*.05})`;c.fillRect(x+2,r*32+2,81,28)}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t};
+ // a box whose texture keeps one block size on every face, whatever the box measures
+ const stoneUV=b=>{const p=b.attributes.position,n=b.attributes.normal,uv=b.attributes.uv;
+  for(let i=0;i<p.count;i++){const sx=Math.abs(n.getX(i))>.5,sy=Math.abs(n.getY(i))>.5;uv.setXY(i,(sx?p.getZ(i):p.getX(i))/2.1,(sy?p.getZ(i):p.getY(i))/1.05)}return b};
+ const stoneBox=(w,h,d,x,y,z)=>stoneUV(new THREE.BoxGeometry(w,h,d).translate(x,y,z));
+ function buildLedge(g,x0,x1,y){const w=x1-x0,cx=(x0+x1)/2,dz=2.2,T=.34,map=stoneTex('#67719c','#2b3054'),cap=stoneTex('#94a3cd','#525d88');
+  const rock=new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.14,metalness:.1,roughness:.85}),coping=new THREE.MeshStandardMaterial({map:cap,emissiveMap:cap,emissive:0xffffff,emissiveIntensity:.18,metalness:.1,roughness:.75});
+  for(const q of [rock,coping])q.transparent=true;
+  const parts=[stoneBox(w,T,dz,cx,y-.1-T/2,0),stoneBox(w*.82,.2,dz*.7,cx,y-.1-T-.1,-.2)];
+  // one round arch from the walkway to the ledge, open in the middle so the boss shows through it
+  if(y<3){const top=y-.1-T-.2,l=x0+.3,r=x1-.3,half=(r-l)/2-.5,ring=.3,spring=top-ring-half,R=half+ring/2,N=11;
+   for(const px of [l+.25,r-.25])parts.push(stoneBox(.5,top,.44,px,top/2,-.75),stoneBox(.66,.2,.62,px,.1,-.75),stoneBox(.62,.14,.56,px,spring,-.75));
+   // the arch stones, one box each, turned to the curve
+   for(let i=0;i<N;i++){const a=Math.PI*(i+.5)/N;parts.push(stoneUV(new THREE.BoxGeometry(Math.PI*R/N-.015,ring,.4).rotateZ(a-Math.PI/2).translate(cx+Math.cos(a)*R,spring+Math.sin(a)*R,-.75)))}}
+  const body=new THREE.Mesh(mergeGeometries(parts,false),rock),lid=new THREE.Mesh(stoneBox(w+.18,.14,dz+.12,cx,y-.05,0),coping);
+  for(const m of [body,lid]){m.castShadow=m.receiveShadow=true;g.add(m)}
+  platSlabs.push({g,x0,x1,y,mats:[rock],lip:coping,trim:null,stone:true,a:1})}
+ function buildPlats(list,id){const g=new THREE.Group();g.visible=false;scene.add(g);
+  for(const [x0,x1,y] of list){if(id==='knight'){buildLedge(g,x0,x1,y);continue}const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
    const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
@@ -121,7 +142,7 @@ export function createView(canvas){
    const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),lip);edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
    // both end lips and the under strip are one mesh (one draw per platform)
    const parts=[x0,x1].map(ex=>new THREE.BoxGeometry(.1,.1,dz).translate(ex,y+.02,0));parts.push(new THREE.BoxGeometry(w*.8,.05,.05).translate((x0+x1)/2,y-T-.03,dz/2-.15));g.add(new THREE.Mesh(mergeGeometries(parts,false),trim))}freezeStatic(g);return g}
- for(const id in PLATS)platSets[id]=buildPlats(PLATS[id]);
+ for(const id in PLATS)platSets[id]=buildPlats(PLATS[id],id);
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
  // a slab turns see-through (down to .22) while a hero stands under it, so a hero is never lost behind scenery; it eases back when the hero walks out
@@ -132,7 +153,9 @@ export function createView(canvas){
  function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
   let over=false;if(core){const b=screenBox([[p.x0,p.y,1.1],[p.x1,p.y,1.1],[p.x0,p.y-.5,1.1],[p.x1,p.y-.5,1.1],[p.x0,p.y,-1.1],[p.x1,p.y,-1.1]]);over=b[0]<core[2]&&b[2]>core[0]&&b[1]<core[3]&&b[3]>core[1]}
   p.a+=((under?.22:over?.35:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
-  const f=Math.max(0,(p.a-.22)/.78);p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.lip.opacity=over&&!under?1:.5+.5*f;p.trim.opacity=f;p.lip.depthWrite=p.trim.depthWrite=p.a>.95}}
+  const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=over&&!under?1:.5+.5*f;p.lip.depthWrite=p.a>.95;
+  // a stone ledge keeps its own colours; only the plain platforms take the stage's trim colour
+  if(p.stone)continue;p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.trim.opacity=f;p.trim.depthWrite=p.a>.95}}
  const arena0=scene.children.length,arenaGlow=glowMat('#38bdf8');   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
