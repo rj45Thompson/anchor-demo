@@ -183,7 +183,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .card p{color:var(--mut);margin:8px auto 14px;max-width:60ch;font-size:clamp(12px,1.7vw,15px);line-height:1.5}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
 .card button{font:700 clamp(13px,1.9vw,17px) var(--disp);letter-spacing:.05em;padding:12px 20px;border-radius:12px;border:2px solid #c4b5fd;background:#1b1140;color:#fff;cursor:pointer;min-height:48px}
-.card button.go{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 24px #7c3aed}
+.card button.go{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff}
 .card button:disabled{opacity:.4;cursor:default}
 .card input{font:700 18px var(--disp);letter-spacing:.3em;text-transform:uppercase;width:6.5em;padding:11px;border-radius:12px;border:2px solid #4b3a8a;background:#0f0a24;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
 .small{font-size:12px;color:var(--mut);margin-top:10px}
@@ -198,7 +198,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .card button.hc.locked img{filter:grayscale(1) brightness(.35)}.card button.hc.locked span{opacity:.5}
 #dtip.lockmsg{color:#fde68a;font-weight:700}.unlock{color:#fde68a;letter-spacing:.04em}
 #err{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99;background:#7f1d1d;color:#fff;padding:8px 14px;border-radius:8px;font:600 13px system-ui;max-width:90vw}
-.card button.hc.sel{border-color:var(--c);box-shadow:0 0 14px var(--c),inset 0 0 10px var(--c)}
+.card button.hc.sel{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c),inset 0 0 10px var(--c)}
 #detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}
 #detail div{background:#120b2acc;border:1px solid #3b2c7a;border-radius:10px;padding:8px;font-size:12px;color:var(--mut)}
 #detail div strong{display:block;color:#fff;font:700 13px var(--disp);margin-bottom:2px}
@@ -210,7 +210,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .card button.bc{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;min-height:0;border-radius:12px;border:2px solid #4b3a8a;background:#120b2acc;font:700 11px var(--disp);letter-spacing:.02em;overflow:hidden}
 .bc img{width:100%;height:clamp(70px,24vh,160px);object-fit:contain;filter:drop-shadow(0 0 10px var(--c))}
 .bc .st{color:#fde047;font-size:11px;letter-spacing:.1em}.bc .tp{font:500 9px var(--body);color:var(--mut);line-height:1.25}
-.card button.bc:hover:not(:disabled){border-color:var(--c);box-shadow:0 0 16px var(--c)}
+.card button.bc:hover:not(:disabled){border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .bc.done img{filter:grayscale(1) brightness(.5)}.bc.done::after{content:"DEFEATED";position:absolute;top:38%;left:-10%;right:-10%;transform:rotate(-14deg);background:#16a34aee;color:#fff;font:700 13px var(--disp);letter-spacing:.14em;padding:3px 0}
 .bc.lock img{filter:brightness(0) drop-shadow(0 0 8px #ff2d75)}.bc.lock::after{content:"🔒";position:absolute;top:30%;left:0;right:0;font-size:30px}
 .bc.mega{border-color:#ff2d75}
@@ -244,10 +244,10 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .s3 .s3foot>*{pointer-events:auto}
 #hdots,#bthumbs{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:92vw}
 #hdots button{width:11px;height:11px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--c)!important;background:#0006!important;opacity:.7;transition:transform .2s}
-#hdots button.on{background:var(--c)!important;transform:scale(1.5);opacity:1;box-shadow:0 0 10px var(--c)}#hdots button.lk{border-style:dashed!important}
+#hdots button.on{background:var(--c)!important;transform:scale(1.5);opacity:1}#hdots button.lk{border-style:dashed!important}
 #bthumbs button.bt{position:relative;width:clamp(48px,8vw,72px);min-height:0!important;padding:3px!important;border-radius:10px!important;border:2px solid #4b3a8a!important;background:#120b2acc!important;display:grid;justify-items:center;transition:transform .2s,border-color .2s}
 .bt img{width:100%;height:clamp(34px,6vw,52px);object-fit:contain}.bt i{font:700 9px var(--body);font-style:normal;color:#fde047}
-#bthumbs button.bt.sel{border-color:var(--c)!important;box-shadow:0 0 14px var(--c);transform:translateY(-4px) scale(1.08)}
+#bthumbs button.bt.sel{border-color:var(--c)!important;transform:translateY(-4px) scale(1.08)}
 .bt.done img{filter:grayscale(1) brightness(.5)}.bt.lock img{filter:brightness(0) drop-shadow(0 0 4px #ff2d75)}.bt.done i{color:#4ade80}
 #bstamp{position:absolute;left:28%;top:42%;transform:translate(-50%,-50%) rotate(-12deg);font:800 clamp(28px,6vw,64px) var(--disp);letter-spacing:.16em;color:#4ade80;border:5px solid #4ade80;border-radius:10px;padding:2px 22px;background:#052e1688;text-shadow:0 0 14px #16a34a;animation:stamp .35s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0}to{transform:translate(-50%,-50%) rotate(-12deg);opacity:1}}
@@ -293,7 +293,7 @@ html[data-nav] .mlist button.kf::before,html[data-nav] .mlist button:focus-visib
 .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.seg button{min-height:40px!important;padding:6px 12px!important;font-size:12px!important;border-radius:9px!important}
 #stTest{max-height:42vh;overflow:auto;text-align:left;margin:2px 0 8px;padding:6px 8px;border:1px solid #4b3a8a;border-radius:10px;background:#0b0620}#stTest h4{margin:8px 0 4px;font:700 11px var(--disp);letter-spacing:.08em;color:var(--mut)}#stTest .stnow{font:600 12px var(--body);color:#e9d5ff;min-height:16px}
 #stTest .stb{display:flex;flex-wrap:wrap;gap:4px}#stTest .stb button{all:unset;display:inline-block;cursor:pointer;font:600 11px var(--body);padding:3px 7px;border:1px solid #4b3a8a;border-radius:6px;background:#1a1033;color:#fff}#stTest .stb button:hover,#stTest .stb button.kf{background:#5b21b6;border-color:#e9d5ff}
-.seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff}
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
 #warn,#warn2{z-index:2}#hud{z-index:2}#pause{z-index:6}/* numbers-through-plate: #hud is its own stacking layer, so it needs the z-index itself or the damage numbers (.dmg, z 1) paint over its banners */body.incard .tag,body.incard .dmg,body.incard #warn,body.incard #warn2{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#end .mlist:has(#bBoss[hidden]):has(#bChange:not([hidden])) #bLeave{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
@@ -308,7 +308,7 @@ html[data-nav] .mlist button.kf::before,html[data-nav] .mlist button:focus-visib
 #modList h4{font:700 11px var(--body);letter-spacing:.25em;color:#a9a3d6;margin:12px 0 6px}#modList h4:first-child{margin-top:2px}
 .card button.mrow{display:grid;width:100%;text-align:left;gap:2px;margin:0 0 6px;padding:8px 12px;min-height:0;border-radius:10px;border:1px solid #4b3a8a;background:#140c2c}
 .card button.mrow b{font:700 14px var(--disp);letter-spacing:.02em}.card button.mrow small{font:500 11px var(--body);color:var(--mut);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card button.mrow.sel{border-color:#e9d5ff;box-shadow:0 0 14px #7c3aed;background:#231449}
+.card button.mrow.sel{border-color:#e9d5ff;box-shadow:inset 0 0 0 1px #e9d5ff;background:#231449}
 #modSide h3{font:700 clamp(17px,2.4vw,24px) var(--disp);margin:2px 0 4px}#modSide p{margin:6px 0;max-width:none;text-align:left}
 .mby{font:600 12px var(--body);color:#c4b5fd}.msum{margin:6px 0 10px;padding-left:18px;color:#e9e4ff;font-size:13px;line-height:1.45}
 .mbtns,#modSide .row{justify-content:flex-start;margin:8px 0}.card .mbtns button{padding:9px 14px;min-height:40px;font-size:14px}

@@ -31,7 +31,7 @@ const CSS=`
 #shop h2{margin:0;font:700 clamp(18px,2.6vw,26px) var(--disp)}#shop .sub{color:var(--mut);font-size:12px;margin:2px 0 8px}
 #shop .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #shop .gold{font:700 clamp(18px,2.4vw,24px) var(--disp);color:#fde047;text-shadow:0 0 12px #f59e0b88;margin-left:auto}
-#shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:0 0 12px #fde04777}
+#shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:inset 0 0 0 1px #fde047}
 #shop .cols{display:grid;grid-template-columns:minmax(220px,270px) 1fr;gap:12px;flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start}
 @media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
