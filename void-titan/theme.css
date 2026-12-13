@@ -69,7 +69,10 @@ body .card button.go{border-image-source:url(ui/btn_hover.webp);background:linea
 body .card button.go:hover:not(:disabled){filter:brightness(1.22);box-shadow:0 0 26px #f0cd7a88}
 body .card button.go:active:not(:disabled){border-image-source:url(ui/btn_pressed.webp);filter:none}
 body .card button:disabled{opacity:.45;filter:grayscale(.6)}
-body .card button:focus-visible,body .card button.kf,body .card input:focus-visible,body #pause:focus-visible{outline:3px solid var(--cyan);outline-offset:3px;box-shadow:0 0 20px #59e6ffaa}
+/* aaa-focus-ring: the ring shows only while keys or a pad steer (menus.js sets data-nav); a text box keeps its ring for typing; no glow */
+html:not([data-nav]) button:focus-visible,html:not([data-nav]) .card button.kf{outline:none}
+html[data-nav] body .card button:focus-visible,html[data-nav] body .card button.kf,html[data-nav] body #pause:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;filter:brightness(1.2)}
+body .card input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 body .mlist button{padding-left:calc(var(--bwid) - 8px);padding-right:6px}
 body .mlist button::before{display:none}
 body .row button{min-width:7.5em}

@@ -171,13 +171,16 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     return !!best;
   }
   let sfxRef = null; const sfxTick = () => sfxRef && sfxRef.play('ui_click');
+  // aaa-focus-ring: keys or a pad are steering, or the pointer is; the stylesheets draw a ring only for the first
+  const steering = (on) => { if (on) document.documentElement.dataset.nav = 'key'; else delete document.documentElement.dataset.nav; };
+  addEventListener('keydown', () => steering(true), true);
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
     const D = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.code];
     if (D && activeMenu()) { move(D[0], D[1]); e.preventDefault(); e.stopPropagation(); return; }
     if (e.code === 'Escape' && (!$('#settings').hidden || !$('#movelist').hidden)) { e.stopPropagation(); e.preventDefault(); togglePause(); }
   }, true);
-  addEventListener('pointerdown', () => mark(null), true);
+  addEventListener('pointerdown', () => { steering(false); mark(null); }, true);
   // gamepad: d-pad / stick moves, A presses, B goes back, Start opens or closes the match menu
   const pp = {}; let rep = 0;
   function tick(dt, sfx) {
@@ -189,6 +192,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), p = pp[g.index] || (pp[g.index] = {});
       if (B(9) && !p.s) togglePause();
       p.s = B(9);
+      if (g.buttons.some((b) => b.pressed) || g.axes.some((a) => Math.abs(a) > 0.6)) steering(true);
       if (activeMenu()) {
         const dx = g.axes[0] > 0.6 || B(15) ? 1 : g.axes[0] < -0.6 || B(14) ? -1 : 0, dy = g.axes[1] > 0.6 || B(13) ? 1 : g.axes[1] < -0.6 || B(12) ? -1 : 0, key = dx + ',' + dy;
         if ((dx || dy) && (key !== p.k || rep <= 0)) { move(dx, dy); rep = 0.24; }

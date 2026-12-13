@@ -23,7 +23,7 @@
 body .card .bprow button{min-width:30px;min-height:30px;height:30px;padding:0 8px;border-radius:7px;border:1px solid #6d5bd0;border-image:none!important;border-width:1px!important;background:#2a1a5ccc;color:#fff;font:800 13px var(--disp,sans-serif);cursor:pointer;box-shadow:none;transform:none;letter-spacing:0}
 body .card .bprow button:hover:not(:disabled){background:#3d2a85;box-shadow:none;transform:none}
 body .card .bprow button.mx{font-size:10px;letter-spacing:.06em;border-color:#f59e0b}
-body .card .bprow button.kf,body .card .bprow button:focus-visible{outline:2px solid #fde047;outline-offset:1px;box-shadow:none}
+html[data-nav] body .card .bprow button.kf,html[data-nav] body .card .bprow button:focus-visible{outline:2px solid #fde047;outline-offset:1px;box-shadow:none}
 .bprow[data-t="win"] .bq,.bprow[data-t="clean"] .bq,.bprow[data-t="finisher"] .bq{visibility:hidden}
 .bpact{grid-template-columns:2fr 1fr;margin-top:8px}.bpact button{text-align:center;padding-left:10px}.bpact button:disabled{opacity:.45;cursor:default}
 @media (max-width:640px){.bpgrid{grid-template-columns:1fr;gap:6px}.bpside{grid-template-columns:1fr 1fr;gap:6px}.bpt{display:none}
