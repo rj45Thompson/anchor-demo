@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: shop-need-more
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] shop-need-more - With 100 gold, 19 of the 21 item prices are red numbers and none says how far off it is (seen this tick: shop frames) - 'what am I saving for' needs the gap, not the price alone - the nearest unaffordable items show 'need 30 more' under the price, or the list marks the next one you can reach; frames at 100 gold in both shops
