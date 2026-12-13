@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: blood-flood
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] blood-flood - A CPU DUO STRIKE burst throws hundreds of pink-rimmed red drops that cover the heroes and most of the lower screen (seen this tick: oval_probe 1280x640 Vharaxis, corrode_3 and Thorn frames) - you cannot see your own fighter or the boss tell at the busiest moment; blood-read (HELPERS) is about the drop's shape, this is about how many and where - cap drops alive on screen and thin those in front of heroes; the same burst with every hero readable, the hit still looking bloody
