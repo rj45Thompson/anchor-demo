@@ -6,7 +6,7 @@ import { PlacementRules, PlacementResult } from '../rules/PlacementRules.js';
 import { EnclosureRules } from '../rules/EnclosureRules.js';
 import { GameRules } from '../rules/GameRules.js';
 import { Phase, ShipKind } from '../match/Entities.js';
-import { RejectReason } from '../match/Events.js';
+import { RejectReason, CannonPlaced } from '../match/Events.js';
 import { Command, CommandKind } from '../match/Commands.js';
 import { HudViewModel } from './HudViewModel.js';
 import { PlaybackQueue } from './PlaybackQueue.js';
@@ -126,6 +126,8 @@ export class MatchController {
     // UC-C1 (STEP_CONTROLS_UC.md): the square-by-square cursor of CLAIM, CANNONS and REPAIR; each axis's held way (-1, 0, 1) and
     // how many ticks it has been held. stepCursor false is the C#'s glide in every phase (its ported tests set it).
     this.stepCursor = true;
+    // UC-PL1: how many times each slot's cursor was put on a square for it; a host holding a resting pointer lets go of it then
+    this.offers = new Int32Array(n);
     this._sdx = new Int32Array(n); this._sdy = new Int32Array(n); this._stx = new Int32Array(n); this._sty = new Int32Array(n);
     this._bots = new Array(n).fill(null);
     this._pending = [];
@@ -227,14 +229,40 @@ export class MatchController {
       this._input(s, pads[s]);
     }
     if (this.model.options.bombs) for (let s = 0; s < pads.length; s++) if (!(this.model.onBeach && this.model.player(s).heroAt !== null)) this._walkHero(s);
-    const grid = this.model.grid;
+    const grid = this.model.grid, phase = this.model.phase, events = this.model.events.length;
     this.model.step(this._pending);
     this._pending = [];
     if (grid !== this.model.grid) this._cursorsToCastles();   // a new level: back onto the castles
+    this._offerCannonSquares(phase, events);
     if (this.model.onBeach) for (let s = 0; s < pads.length; s++) this._syncHero(s);
     this._queue.accept(this.model.events);
     this._drain();
     this.hud.refresh(this.model);
+  }
+
+  /** POLISH_UC.md UC-PL1 steps 1-2: as CANNONS begins, and after each cannon a person places, their cursor goes to the nearest
+   *  square where a cannon fits, so the first ghost they see is not a red refusal. */
+  _offerCannonSquares(phaseBefore, eventsBefore) {
+    const m = this.model;
+    if (!this.stepCursor || m.phase !== Phase.Cannons) return;
+    const placed = new Set();
+    if (phaseBefore === Phase.Cannons) for (let i = eventsBefore; i < m.events.length; i++) if (m.events[i] instanceof CannonPlaced) placed.add(m.events[i].slot);
+    let terr = null;
+    for (let s = 0; s < m.playerCount; s++) {
+      if (this._bots[s] !== null || (phaseBefore === Phase.Cannons && !placed.has(s))) continue;
+      if (this._place[s] !== PlaceKind.Cannon || m.player(s).cannonsToPlace <= 0) continue;
+      terr = terr || EnclosureRules.map(m.grid);
+      const at = this.cursor(s);
+      let best = null, far = Infinity, front = 0;
+      for (const k of m.grid.castles) if (k.id === m.player(s).claimedCastle) front = k.cells[0].y + 2;
+      for (let y = 0; y < m.grid.height; y++)
+        for (let x = 0; x < m.grid.width; x++) {
+          // the keep hides the ground behind it from the camera, so a square in front of the castle wins over any behind or beside it
+          const d = (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y) + (y < front ? 1000000 : 0);
+          if (d < far && m.cannonVerdict(s, new Cell(x, y), terr).result < 0) { best = new Cell(x, y); far = d; }
+        }
+      if (best !== null) { this._qx[s] = best.x * 65536 + 32768; this._qy[s] = best.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
+    }
   }
 
   /** REMIX_UC RX12 ("a cpu player on your team"): a human slot whose hero is on the beach in the BATTLE has its cannons fired by a

@@ -89,6 +89,11 @@ function showFatal(text) {
 function noWebGpu(why) {
   showFatal(GAME_TITLE + ' draws with WebGPU, which this browser does not offer' + (why ? ' (' + why + ')' : '') + '. '
     + 'Open it in Chrome or Edge, version 113 or later, on Windows, macOS or ChromeOS.');
+  // Naming the browser is not much help when the browser is already Chrome and a
+  // setting is the thing in the way. Say which setting, and where else to go.
+  import('../../webgpu-notice.js').then(async wgn => {
+    wgn.showWebGpuNotice(document.body, await wgn.probeWebGPU(), { what: GAME_TITLE });
+  }).catch(() => {});
 }
 
 class Game {
@@ -516,12 +521,15 @@ class Game {
         if (this.touchGhost && !this.touchOnGhost) p = { ...p, confirm: false };   // the tap moved the ghost; it places nothing
       }
     } else {
+      // UC-PL1 steps 1-3: the controller put the cursor on a square of its own, so a resting mouse lets go until it moves or clicks
+      const offers = this.controller.offers[this.mouseSlot];
+      if (offers !== this.offersSeen) { this.offersSeen = offers; this.pointerMode = false; }
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
       const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
       // WALK_UC.md UC-W2: the lone player on foot has a camera that follows the hero, so a resting mouse would lead it on: a click walks
       const soloFoot = this.model.onBeach && this.model.player(this.mouseSlot).heroAt !== null && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
-      if (this.pointerMode && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
+      if ((this.pointerMode || p.click) && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
     }
     out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = fields.swap || p.swap;
     out.grab = fields.grab || p.grab; out.tap = fields.tap || p.tap;   // the right button in the bomb rule set (input.js)

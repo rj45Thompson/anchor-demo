@@ -233,3 +233,10 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
   #ui .ipage { max-height: calc(52vh / var(--ts, 1)); font-size: 12px; }
   #ui .itab { min-height: 40px; font-size: 15px; min-width: 110px; }
 }
+
+/* POLISH_UC.md UC-PL2: on a small window the two corner buttons take one corner each, above the title and the seat cards;
+   on a touch device they carry no key hints */
+@media (max-width: 479px), (max-height: 500px) {
+  #ui .infoopen { left: auto; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); }
+}
+@media (pointer: coarse) { #ui .setopen { justify-content: center; } #ui .setopen .sk { display: none; } }
