@@ -7,9 +7,11 @@
 #tutor span{display:block;line-height:1.35}
 #tutor button{pointer-events:auto;position:absolute;right:8px;top:6px;font:700 10px var(--body,sans-serif);letter-spacing:.15em;padding:3px 8px;min-height:0;background:#0006;border:1px solid #fff4;color:#fffb;border-radius:6px;cursor:pointer}
 #tutor.ok{border-color:#4ade80}#tutor.ok b{color:#4ade80}
-body.incard #tutor,body.incard #mobhint,body.incard #train{display:none!important}
-#mobhint{position:fixed;left:0;top:0;z-index:4;pointer-events:none;white-space:nowrap;font:700 12px var(--disp,sans-serif);letter-spacing:.05em;color:#111;background:#ffd23f;padding:3px 9px;border-radius:9px;box-shadow:0 0 12px #ffd23f99}
-#mobhint::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#ffd23f}
+body.incard #tutor,body.incard #mobhint,body.incard #mobmark,body.incard #train{display:none!important}
+/* guard-hint-over-heroes: the words are in the left column (learn.js placeHint), the matching arrow is over the shield-bearer's head; no glow */
+#mobhint{position:fixed;left:8px;top:15%;z-index:4;box-sizing:border-box;pointer-events:none;font:700 12px var(--disp,sans-serif);letter-spacing:.05em;line-height:1.3;color:#111;background:#ffd23f;padding:4px 9px;border-radius:9px;box-shadow:0 3px 8px #0007}
+#mobhint::before{content:"\25BC\00A0"}
+#mobmark{position:fixed;left:0;top:0;z-index:1;pointer-events:none;width:0;height:0;border:9px solid transparent;border-bottom:0;border-top:13px solid #ffd23f;filter:drop-shadow(0 0 1px #111) drop-shadow(0 1px 1px #111)}
 #train{position:fixed;left:8px;top:84px;z-index:4;width:min(46vw,330px);pointer-events:none;padding:8px 10px;background:#0a0618dd;border:1px solid #59e6ff88;border-radius:10px;font:500 11px var(--body,sans-serif);color:#e8e4f4}
 #train .trh{font:700 12px var(--disp,sans-serif);letter-spacing:.14em;color:var(--cyan,#59e6ff)}#train .trh small{display:block;font:500 10px var(--body,sans-serif);letter-spacing:.02em;color:#b8b0ca}
 #train table{width:100%;border-collapse:collapse;margin:5px 0}#train th,#train td{padding:1px 4px;text-align:right;font-weight:500}#train th:first-child,#train td:first-child{text-align:left}#train thead th{color:#b8b0ca;font-size:9px;letter-spacing:.05em}
