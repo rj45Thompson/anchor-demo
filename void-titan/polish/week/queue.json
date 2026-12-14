@@ -4,8 +4,9 @@
    "id": "multiplayer-live",
    "title": "RJ: \"multiplayer might not work at all, I could not get into a game with anyone\". Test two real players on the live site: see each other, party, match, room code; make it obvious when nobody else is online",
    "check": "",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "why": "tested on the live site 12-14: two players see each other, party, match, QUICK PLAY share a fight; nothing broken, nobody else was online (see bot-honesty)"
   },
   {
    "id": "bot-honesty",
