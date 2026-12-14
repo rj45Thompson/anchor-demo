@@ -31,6 +31,90 @@
    "kind": "bug"
   },
   {
+   "id": "intro-card",
+   "title": "Boss intro: the name card prints over the TEAM pips and boss parts poke under the floor",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "banners",
+   "title": "Fight banners draw over each other and over the boss name: give them their own row",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "gold-upside-down",
+   "title": "\"+15 gold\" lands upside down (betsui.js:137 copies the rotation)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "boss-select-phone",
+   "title": "Phone boss select: thumbnails cover the card, LOCKED is cut off, buttons wrap",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "fight-eater",
+   "title": "Button reads FIGHT EATER: give each boss a short name (select3d.js:174)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "juke-error",
+   "title": "Juke Box shows a raw graphics-driver error over its menu",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "couch-tutorial",
+   "title": "Two players on a phone: the tutorial box covers player 1 buttons",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "two-golds",
+   "title": "The hero plate and the coin pill show different gold numbers",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "hero-third-ability",
+   "title": "Phone hero card still hides the third ability for some heroes",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "final-win-phone",
+   "title": "Phone final-win card: both buttons are below the screen",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "too-far-stack",
+   "title": "\"too far\" messages stack into a column: one at a time (sim.js:763)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "boss-count",
+   "title": "Five bosses in one place, \"0 of 6\" in the profile",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
    "id": "town-buildings",
    "title": "Shrunken town buildings look blurry or melted (the school most), and the same houses repeat",
    "check": "",
@@ -71,6 +155,98 @@
    "check": "",
    "state": "open",
    "kind": "sloppy"
+  },
+  {
+   "id": "keeper-sign",
+   "title": "Shopkeeper has a Spanish sign baked into the chest",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "bloom",
+   "title": "Shop and some heroes burn out white: lower the glow and spotlight",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "art-vs-text",
+   "title": "Celestial Knight bio says shield and spear, Aegis has no shield: fix the text to match the model",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "arena-props",
+   "title": "Fight platforms look like toy tables; training dummy is just the first boss",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "versus-ghost",
+   "title": "Versus respawn is a flat white ghost and there are flat blue discs",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "talent-names",
+   "title": "Shop talents are office memes (Cardio Day, Hustle Culture): use in-world names",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "shop-cut",
+   "title": "Shop lists are sliced mid-row; phone in-run shop shows no item at first",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "profile-back",
+   "title": "Phone profile: BACK floats over the stats",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "casino-style",
+   "title": "Casino buttons and coin look like a different app from the rest",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "confusing-words",
+   "title": "Settings unreachable from the town menu; \"Bring allies\" with no allies; Armory vs Back-Room Bazaar",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "town-lines",
+   "title": "Two hairlines across the plaza look like seams; labels float before buildings appear",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "arcade-odds",
+   "title": "Drag race title cut off; Shatterbelt lists keys on a phone; Duet Night start off screen; Star Fighter tab called BROKEN",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "fake-players",
+   "title": "Named strollers look like fake players in an offline town",
+   "check": "",
+   "state": "blocked",
+   "kind": "sloppy",
+   "why": "you asked for realistic fake users; a small mark saying they are scenery, or keep as is?"
   }
  ]
 }
