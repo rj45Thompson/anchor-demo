@@ -1,5 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
-import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,buyItem,talentsPending} from './sim.js';
+import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,TEAM_SURGE_S,buyItem,talentsPending} from './sim.js';
 import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
@@ -353,7 +353,9 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  const fx=[];for(const k in b.fz||{})if(b.fz[k]>0&&EFF[k])fx.push(`<span>${EFF[k]}</span>`);if(b.marks>0)fx.push(`<span>${EFF.mark} ×${b.marks}</span>`);if(b.corrode>0)fx.push(`<span>${EFF.corrode} ×${b.corrode}</span>`);
  $('#effects').innerHTML=fx.join('');
  // team meter (h-combat): pips fill on team moves; a full meter shows the TEAM SURGE button (tap or T); a running surge lights the pips gold
- {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);[...P.children].forEach((e,i)=>e.classList.toggle('on',sg>0||i<n));$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
+ {const T=$('#team'),n=s.mt||0,sg=s.sg||0;T.classList.toggle('full',n>=TEAM_FULL&&!sg);T.classList.toggle('surge',sg>0);const P=T.querySelector('.pips');if(!P.children.length)P.innerHTML='<i></i>'.repeat(TEAM_FULL);
+  // surge-time-left: while a surge runs the gold pips drain with the time left and the label counts the seconds
+  const left=sg/TEAM_SURGE_S*TEAM_FULL;[...P.children].forEach((e,i)=>{e.classList.toggle('on',sg>0?left>i:i<n);e.style.setProperty('--f',Math.round(100*Math.min(1,Math.max(0,left-i)))+'%')});T.querySelector('.tl').textContent=sg>0?`${Math.ceil(sg)}s`:'TEAM';$('#teamGo').hidden=!(n>=TEAM_FULL&&!sg)}
  // lowhp-rim-restarts: the cards are rebuilt on every HUD refresh, so the low-HP pulse takes its place from the clock or it never leaves frame one
  $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  // levelup-on-card: remember when each hero's level went up; the first sight of a hero, a lower level and a boss intro are a new start, not a level up
