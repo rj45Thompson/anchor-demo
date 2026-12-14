@@ -102,6 +102,6 @@ ok(heroFrac(1, 0) === 0 && heroFrac(1, 60) === 0.5 && heroFrac(2, 120) === 0 && 
  const h = xpSegments({lv: 1, xp: 60}, {lv: 3, xp: 390}); ok(h.length === 3 && h[0].a === 0.5 && h[0].b === 1 && h[0].up === 2 && h[1].a === 0 && h[1].b === 1 && h[1].up === 3 && h[2].a === 0 && h[2].b === 0.375 && h[2].up === null, 'two level-ups: ' + JSON.stringify(h));
  ok(xpSegments({lv: 10, xp: 3440}, {lv: 10, xp: 3600}).length === 1, 'the top level is one full segment'); throws(() => xpSegments({lv: 2, xp: 200}, {lv: 1, xp: 50}), 'a hero cannot lose XP'); }
 { ok(heroGain({lv: 1, xp: 0}, {lv: 1, xp: 61.6}) === 62 && heroGain({lv: 3, xp: 400}, {lv: 3, xp: 400}) === 0, 'end-hero-bar-blank: the XP of this fight only');
- ok(heroGainText(62, false) === '+62 XP' && heroGainText(0, false) === '+0 XP' && heroGainText(300, true) === '+300 XP · LEVEL UP', 'end-hero-bar-blank: the row text'); }
+ ok(heroGainText(62) === '+62 XP' && heroGainText(0) === '+0 XP', 'end-hero-bar-blank: the row text'); }
 console.log(fails ? `FAIL bets.test: ${fails}` : 'PASS bets.test: odds, settlement for all 5 bets, wallet = payout exactly, stake chips, favour rules, tracker on real fights');
 process.exit(fails ? 1 : 0);

@@ -251,7 +251,7 @@ save.on('wallet',()=>showLevel());save.on('loaded',()=>showLevel());
 async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tag=$('#endUp'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
  const pct=(level,xp)=>level>=LEVEL_CAP?100:Math.min(100,xp/xpToNext(level)*100),set=(w,ms)=>{fill.style.transition=ms?`width ${ms}ms cubic-bezier(.2,.7,.2,1)`:'none';fill.style.width=w+'%';void fill.offsetWidth},
   label=(level,xp)=>{lv.textContent='PLAYER LV '+level;num.textContent=level>=LEVEL_CAP?'MAX':`${xp} / ${xpToNext(level)} XP`;lv.classList.remove('up')};
- box.hidden=false;box.classList.remove('rolling');tag.hidden=true;label(p.level,p.xp);set(pct(p.level,p.xp),0);await wait(500);
+ box.hidden=false;box.classList.remove('rolling');tag.hidden=true;label(p.level,p.xp);set(pct(p.level,p.xp),0);$('#endGain').textContent=`+${r.xp} XP`;await wait(500);   /* end-two-xp: each XP number sits on the bar it fills */
  for(const g of r.gained){if(app.barTok!==tok)return;set(100,800);await wait(850);if(app.barTok!==tok)return;
   sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');tag.hidden=false;box.classList.add('rolling');set(0,0);await wait(450)}
  if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length){lv.classList.add('up');tag.hidden=false}set(pct(r.profile.level,r.profile.xp),900)}
@@ -259,7 +259,7 @@ async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$(
 function bankCoins(n){return n>0?wallet.add(n,'fight'):wallet.get()}
 function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
  const xp=fightXp({win:!!s.win,stars:def.stars||1,seconds:s.el||0,team:s.tm||0}),coins=s.h.filter(h=>app.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0),   // coins: the gold this player's own heroes picked up this fight
-  r=addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0});
+  r={...addXp(p,xp,{win:!!s.win,boss:s.bid,team:s.tm||0}),xp};
  save.data.profile=r.profile;
  if(s.win&&s.el>0){try{recordKill(fastestStore(save),def.n,s.el)}catch(e){console.error('fastest-kill board not saved',e);status('The fastest-kill board could not be saved: '+e.message)}
   const best=save.data.records.best;if(!best[s.bid]||s.el<best[s.bid])best[s.bid]=Math.round(s.el*10)/10}
@@ -267,7 +267,7 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
  const up=r.gained.length?[newTitle?'new title: '+titleFor(r.profile.level):'',r.gained.some(g=>g.ring)?'new ring style':'']:[];
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
- return app.xpLine=[`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}`,coins?`+${coins} gold picked up`:'',...up].filter(Boolean).join('\n')}
+ return app.xpLine=[s.tm?`${s.tm} team move${s.tm>1?'s':''}`:'',coins?`+${coins} gold picked up`:'',...up].filter(Boolean).join('\n')}
 // aaa-saved-toast: a small spinning mark after a fight or a purchase, on menus only (a save made while the HUD is up waits for the next menu);
 // bets, coin games, settings, names and picks save without it. A failure stays on screen until a save works.
 {const tick=$('#saveTick'),bar=$('#saveErr'),hud=$('#hud'),marked=new Set(['results','loadout','trainer']);let tm=0,owed=false;
@@ -312,7 +312,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),xpLine&&!settled?`${xpLine}\nYou have ${wallet.get()} gold`:xpLine);   // aaa-money-one-name: one total per card
+ const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),!settled&&!save.broken?[xpLine,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):xpLine);   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}

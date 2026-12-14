@@ -136,7 +136,7 @@ export function xpSegments(from, to) {
 
 // end-hero-bar-blank: what a hero's row on the result card says was earned in this fight; from and to are {lv, xp}
 export const heroGain = (from, to) => Math.round(to.xp - from.xp);
-export const heroGainText = (n, up) => `+${n} XP${up ? ' · LEVEL UP' : ''}`;
+export const heroGainText = n => `+${n} XP`;
 
 // ---- UC-SBF32 1: the slip for the NEXT fight, placed at the Pit in the lobby and kept in the save (save.data.next.slip) ----
 // The stake leaves the wallet when the slip is placed (as it always did); re-placing first returns the old slip's stake in full; cancelling a
