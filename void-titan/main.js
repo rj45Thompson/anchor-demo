@@ -430,7 +430,7 @@ if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceSta
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
- const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':null,el=b&&document.querySelector(b);
+ const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 // the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);

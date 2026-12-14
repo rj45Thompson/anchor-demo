@@ -3,9 +3,11 @@
   {
    "id": "back-on-results",
    "title": "Phone Back does nothing on the versus results card",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/back_on_results.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 12:51",
+   "done_at": "2026-12-14 12:51"
   },
   {
    "id": "name-labels",
