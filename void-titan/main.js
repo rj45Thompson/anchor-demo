@@ -19,6 +19,7 @@ import {createBets} from './betsui.js';   // pit-bets: the bet on your next figh
 import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, match HUD, results (rules: versus.js)
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
+import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
 import {createHub} from './hub.js';   // UC-HUB: the walk-around hub is the home screen; every menu is a station in it (polish/UC_HUB.md)
 import * as loadout from './loadout.js';   // UC-SBF32 5: the Armory's loadout for the next fight, bought with coins
 import {registerBackdrop} from './backdrops.js';   // UC-SBF32 4/6: the dioramas behind the bets card, the coin games and the trainer
@@ -44,9 +45,9 @@ function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])retur
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
-const padPrev=[{},{}],wpPrev=[false,false];
+const padPrev=[{},{}],padMem=[{},{}],wpPrev=[false,false];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
- const now={l:q.axes[0]<-.4||B(14),r:q.axes[0]>.4||B(15),u:B(0),d:q.axes[1]>.6||B(13),a:B(2),m:B(4),hv:B(6),s0:B(3),s1:B(1),s2:B(5)||B(7)};if(B(8)&&!wpPrev[i])gore.wipe();wpPrev[i]=B(8);   // Back / Select: the windshield wiper (full gore only)
+ const now=padActions(B,q.axes,padMem[i]);if(B(8)&&!wpPrev[i])gore.wipe();wpPrev[i]=B(8);   // bindings in pad.js (pad-items-surge). Back / Select: the windshield wiper (full gore only)
  for(const k in now)if(now[k]!==!!padPrev[i][k])press(s,k,now[k]);padPrev[i]=now}}
 $('#teamGo').addEventListener('click',()=>{press(0,'ts',true);press(0,'ts',false)});   // team meter: tap the button (the T key does the same)
 addEventListener('contextmenu',e=>e.preventDefault());

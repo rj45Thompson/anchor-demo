@@ -541,7 +541,7 @@ class Renderer {
       const seats = Renderer.seatsOf(view.hud.seatOfSlot, m);
       if (m.grid !== this.grid || seats.join(',') !== this.seatsKey) this.buildLevel(seats);   // a new match or level, or new seats
       // the steep top-down angle for building, and for the RAID's grid walk (BOMBER_UC.md step 1: the camera comes down to the land)
-      const building = m.phase === Phase.Repair || m.phase === Phase.Raid;
+      const building = m.phase === Phase.Repair || m.onBeach;
       this.fx.uTime.value = seconds;
       this.board.events(view.events);
       this.board.update(dt, seconds, this.rig.k);
@@ -594,7 +594,7 @@ class Renderer {
     if (m && this.hudMode === 'all' && (sc0 === Screen.Playing || (sc0 === Screen.Title && view.menu.inDemo)) && this.rig.m === 0) {
       const f = this.rig.free, marks = [];
       // the RAID (BOMBER_UC.md): the marks point to the raiders its close frame leaves out, not to the ships (they fight in BATTLE)
-      const raid = m.phase === Phase.Raid;
+      const raid = m.onBeach;
       for (const sh of raid ? [] : m.ships) {
         if (!sh.alive) continue;
         const p = project(new THREE.Vector3(sh.at.x + sh.size / 2, 0.4, sh.at.y + sh.size / 2));

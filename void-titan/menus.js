@@ -12,7 +12,7 @@
 //   win      Choose Next Boss (the boss carousel, where the shop panel lives), Change Hero, Main Menu.
 //   complete run summary + the unlocks, New Run or Main Menu (which is the title).
 import {toSelect, pickBoss, BOSSES, ROSTER} from './sim.js';
-import {moveListHtml} from './learn.js';
+import {moveListHtml, controlsHtml} from './learn.js';
 import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
 import {music, STAGES} from './music.js';
 import {createSoundTest} from './soundtest.js';
@@ -42,10 +42,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#stSound').innerHTML = [[true, 'On'], [false, 'Off']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.sound === v}">${l}</button>`).join('');
     $('#stCam').innerHTML = [['dynamic', 'Dynamic'], ['fixed', 'Fixed']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${app.settings.camera === v}">${l}</button>`).join('');   // UC-SBF27 1b
     const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
-    $('#stKeys').innerHTML = (matchMedia('(pointer:coarse)').matches
-      ? '<b>Touch</b> left stick: walk, push up to jump. Right: HIT and the three specials.'
-      : '<b>Keyboard</b> <kbd>A</kbd><kbd>D</kbd> move, <kbd>W</kbd> jump, <kbd>F</kbd> hit, <kbd>G</kbd><kbd>H</kbd><kbd>J</kbd> specials, <kbd>Esc</kbd> menu.')
-      + '<br><b>Gamepad' + (pad ? '' : ' (when plugged in)') + '</b> stick or pad: move, A jump, X hit, Y B RB specials, Start menu.';
+    $('#stKeys').innerHTML = controlsHtml({touch: matchMedia('(pointer:coarse)').matches, padIn: pad, players: app.local.length});
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#stSound button, #stCam button'); if (!b) return;

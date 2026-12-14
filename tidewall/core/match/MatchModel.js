@@ -33,7 +33,7 @@ import {
   RejectReason, ThingCause,
   PhaseChanged, CastleClaimed, RingBuilt, WallsPlaced, PlacementRejected, CommandRejected, CannonsGranted, CannonPlaced,
   PlayerReady, ShipSpawned, ShipMoved, ShotFired, ShotLanded, WallDamaged, WallBroken, CannonDamaged, CannonDestroyed,
-  ShipDamaged, ShipSunk, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost,
+  ShipDamaged, ShipSunk, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost, ShoreFightStarted, ShoreFightEnded,
   MetalPlaced, PlayerLeft, PlayerRejoined, GameEnded, LevelStarted, ThingChanged, CastleRuined, CastleRestored, CastleBitten, HouseRose,
   HouseSurrounded, GruntSurrounded, WallsTrimmed, LastPieceGrace, FateAsked, FateChosen, FinalBonus, PlayerFell,
   ModeSwitched, SwordSwung, TreasureSquares, TreasureTaken, MortarPlaced, KitePlaced, ShipRecruited, ShipPartHit, SerpentRose,
@@ -88,6 +88,8 @@ export class MatchModel {
     this._wonAtScore = false; this._lostAtScore = false;
     this._grace = false;           // REPAIR's last-piece grace is running
     this._holdNoSpawn = false;     // this BATTLE replays the round to clear the sea before the map changes: no new wave
+    this._sortie = 0; this._raided = false;   // WALK_UC.md UC-W1: the slots that left their castle (bits); raiders seen this beach fight
+    this._shore = false;           // REMIX_UC.md RX10: a shore fight is on inside the BATTLE (bombs on): the heroes are on the beach
     this._continuesUsed = 0;       // "Fight Again" taken: each one is MORE FIREPOWER
     this._castleHealth = [];
     this._housesSurrounded = 0;
@@ -181,6 +183,8 @@ export class MatchModel {
    *  (BOMBER_UC.md). Empty when GameOptions.bombs is off. */
   get powerUps() { return this._bw === null ? [] : this._bw.powerUps; }
   get fires() { return this._bw === null ? [] : this._bw.fires; }
+  /** The heroes are on the beach: the RAID, or the BATTLE with a shore fight on (REMIX_UC.md RX10). Always false with bombs off. */
+  get onBeach() { return this._bw !== null && (this.phase === Phase.Raid || this._shore); }
   /** The grounded bomb on a square, or null. */
   bombAt(x, y) { return this._bw === null ? null : this._bw.bombAt(x, y); }
   /** The RAID: a hero may step onto (x, y) now (BOMBER_UC.md step 6). A controller walks a pointer's path by it. False with bombs off. */
@@ -239,7 +243,7 @@ export class MatchModel {
         : a[1].slot !== b[1].slot ? a[1].slot - b[1].slot : a[0] - b[0]);
       for (const [, c] of order) if (this._apply(c)) accepted++;
 
-      if (this.phase === Phase.Battle) this._simulateBattle();
+      if (this.phase === Phase.Battle) { this._simulateBattle(); if (this._bw !== null) this._shoreFight(); }
       // REQ-REF-08: grunts keep at the walls while they are rebuilt. The bomb rule set: they wait for the RAID (BOMBER_UC.md R4)
       else if (this.phase === Phase.Repair) { if (this._bw === null) this._simulateGrunts(); }
       else if (this.phase === Phase.Raid) this._simulateRaid();
@@ -263,7 +267,8 @@ export class MatchModel {
     switch (this.phase) {
       case Phase.Claim: return this.phaseTicksLeft === 0 || this._allConnected(p => p.claimedCastle !== 0);
       case Phase.Cannons: return this.phaseTicksLeft === 0 || this._allConnected(p => p.ready || p.cannonsToPlace === 0);
-      case Phase.Battle: return (this.phaseTicksLeft === 0 || !this.enemiesAfloat()) && this._shots.length === 0;   // REQ-PHASE-08, REQ-REF-06
+      // REQ-PHASE-08, REQ-REF-06; RX11: with a shore fight on, raiders alive end it in the RAID, none alive wait for the last bomb
+      case Phase.Battle: return (this.phaseTicksLeft === 0 || !this.enemiesAfloat()) && this._shots.length === 0 && this._beachSettled();
       case Phase.Decide: return false;              // only a choice leaves it
       case Phase.Raid: return this._bw.raidDone();  // BOMBER_UC.md step 14: no raider (or no clock), nothing lit, nothing burning
       default: return this.phaseTicksLeft === 0;
@@ -281,11 +286,11 @@ export class MatchModel {
   }
 
   _enter(phase, ticks) {
-    if (this.phase === Phase.Raid && phase !== Phase.Raid) this._bw.raidEnd();   // BOMBER_UC.md step 14: the heroes leave the board
-    this.phase = phase; this.phaseTicksLeft = ticks;
+    if ((this.phase === Phase.Raid || this._shore) && phase !== Phase.Raid) { this._bw.raidEnd(); this._shore = false; }   // BOMBER_UC.md step 14: the heroes leave the board
+    this.phase = phase; this.phaseTicksLeft = ticks; this._sortie = 0;
     for (const p of this._players) { p.ready = false; p.sword = false; }     // REQ-HERO-02: every phase starts with the tool in hand
     this._events.push(new PhaseChanged(this.tick, phase, this.round, ticks));
-    if (phase === Phase.Raid) this._bw.raidStart();                          // step 2: the heroes enter
+    if (phase === Phase.Raid) { if (this._shore) { this._shore = false; this._bw.enterMissing(); } else this._bw.raidStart(); }   // step 2: the heroes enter (RX11: not again from a shore fight)
   }
 
   _advance() {
@@ -375,7 +380,7 @@ export class MatchModel {
     if (!this.options.full) MatchModel.plain(this.grid);
     this.mapName = spec.map;
     this._cannons.length = 0; this._ships.length = 0; this._grunts.length = 0; this._shots.length = 0; this._clearFullState();
-    if (this._bw !== null) this._bw.newLevel();              // a new board: nothing lit, no traps, every hero's power-ups gone
+    if (this._bw !== null) { this._bw.newLevel(); this._shore = false; }              // a new board: nothing lit, no traps, every hero's power-ups gone
     for (const p of this._players) { p.claimedCastle = 0; p.cannonsFresh = 0; p.cannonsCarried = 0; }
     if (this.options.full) for (const d of this._dealers) d.grow(true);
     this._events.push(new LevelStarted(this.tick, this.level, this.round, this.mapName, challenge));
@@ -449,8 +454,20 @@ export class MatchModel {
 
   /** Tool <-> sword. Only in REPAIR (build) and BATTLE (cannon): one or the other, not both at once. The bomb rule set has ONE tool a
    *  beat (BOMBER_UC.md R3: the bombs are the RAID's): there is nothing to swap to, in any phase. */
+  /** WALK_UC.md UC-W1 steps 2 and 4: in a BATTLE under the bomb rules the swap verb leaves the castle on foot, or goes back to the guns. */
+  _sortieToggle(c, p) {
+    if (this.phase !== Phase.Battle) return this._reject(c, RejectReason.WrongPhase);
+    if (p.heroAt === null) {
+      if (this.castleById(p.claimedCastle) === null) return this._reject(c, RejectReason.NoHero);     // 2a
+      this._sortie |= 1 << c.slot;
+      if (this._shore) this._bw.enter(c.slot);                                                         // else the next tick starts the beach
+    } else { this._sortie &= ~(1 << c.slot); this._bw.leave(c.slot); }
+    this._events.push(new ModeSwitched(this.tick, c.slot, (this._sortie >> c.slot & 1) !== 0));
+    return true;
+  }
+
   _switchMode(c, p) {
-    if (this._bw !== null) return this._reject(c, RejectReason.WrongPhase);
+    if (this._bw !== null) return this._sortieToggle(c, p);
     if (this.phase !== Phase.Repair && this.phase !== Phase.Battle) return this._reject(c, RejectReason.WrongPhase);
     p.sword = !p.sword;
     this._events.push(new ModeSwitched(this.tick, c.slot, p.sword));
@@ -1162,6 +1179,32 @@ export class MatchModel {
     removeDead(this._grunts);
   }
 
+  /** REMIX_UC.md RX10: the shore fight inside the BATTLE (bombs on). It starts the tick a raider is alive ashore (the heroes enter,
+   *  BOMBER_UC step 2), runs the RAID's tick beside the ships', and ends when no raider is alive and nothing is lit or burning (the
+   *  heroes leave). The BATTLE's clock, ships and guns are not touched. */
+  _shoreFight() {
+    const raiders = this._grunts.some((g) => g.alive);
+    if (!this._shore) {
+      if (!raiders && !this._sortie) return;
+      this._shore = true; this._raided = raiders;
+      const started = new ShoreFightStarted(this.tick); started.byChoice = !raiders;    // UC-W1 step 2: nobody landed, a player left
+      this._events.push(started);
+      this._bw.raidStart(raiders ? null : this._sortie);        // UC-W1 step 2: with no raider ashore only who left the castle goes out
+    } else if (raiders && !this._raided) { this._raided = true; this._bw.enterMissing(); }
+    this._simulateRaid();
+    if (!this._sortie && !this._grunts.some((g) => g.alive) && this._bw.bombs.length === 0 && this._bw.fires.length === 0) {
+      this._shore = false;
+      this._bw.raidEnd();
+      this._events.push(new ShoreFightEnded(this.tick));
+    }
+  }
+
+  /** RX11: the BATTLE may end unless a shore fight is on with no raider left alive and a bomb still lit or a fire still burning. */
+  _beachSettled() {
+    if (!this._shore || this._grunts.some((g) => g.alive)) return true;
+    return this._bw.bombs.length === 0 && this._bw.fires.length === 0;
+  }
+
   /** BOMBER_UC.md: one tick of the RAID - the heroes, the bombs, the fires and the power-ups, then the raiders (while its clock
    *  runs), then the traps they stepped on. */
   _simulateRaid() {
@@ -1744,7 +1787,7 @@ export class MatchModel {
     for (const c of this._treasure) { f.mix(c.x); f.mix(c.y); }
     for (const v of this._castleHealth) f.mix(v);
     for (const v of [this._housesSurrounded, this._nextSerpent, this._nextKite, this._serpentRises]) f.mix(v);
-    if (this._bw !== null) this._bw.hashInto(f);      // only with bombs on: the base hash is bit-identical to the C# model's
+    if (this._bw !== null) { this._bw.hashInto(f); f.mix(this._shore ? 1 : 0); if (this._sortie) f.mix(this._sortie); }      // only with bombs on: the base hash is bit-identical to the C# model's
     return f;
   }
 }

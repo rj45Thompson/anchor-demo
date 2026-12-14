@@ -418,6 +418,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: build the text from KEYS0 and the touch layout (one source), or show a controller diagram.
 - Size: S.
 - Done when: a test that every action in KEYS0 appears in the rendered help.
+- [x] SHIPPED 2026-12-13 6956906: the Settings help is built from the move list's labels (controls.test.mjs checks every KEYS0 action). The gamepad has no items or TEAM SURGE button: backlog pad-items-surge.
 
 **aaa-settings-depth** - Settings
 - Wrong: three rows: Gore, Sound on/off, Sound test (`desk_030`). The gore slider is the browser's own range input with

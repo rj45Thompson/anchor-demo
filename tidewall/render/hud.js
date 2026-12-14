@@ -323,7 +323,8 @@ export class Hud {
     const mid = x + 22, row = y + h * 0.68;
     // why the last command was refused, or that the player fell, takes the line: it is what they need to read now
     const status = p.fell ? 'NO CASTLE INSIDE YOUR WALLS' : fresh ? note.text : p.lastMessage;
-    const onFoot = bombs && m.phase === Phase.Raid;                      // BOMBER_UC.md: the hero is on foot in the RAID alone
+    // BOMBER_UC.md: the hero is on foot in the RAID, and on the beach inside the BATTLE when it has a hero (REMIX_UC RX10)
+    const beach = m.phase === Phase.Raid || (m.onBeach && pl.heroAt !== null), onFoot = bombs && beach;
     const hand = onFoot ? this.hand(pl, x + w - 12, row, fs) : 0;       // the bombs in hand, at the line's right end
     if (status) {                                                         // shrunk to fit the card, never cut
       let px = fs * 0.62; this.font(px); const room = w - (mid - x) - 12 - hand, tw = this.ctx.measureText(status).width;
@@ -342,11 +343,13 @@ export class Hud {
       else this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), mid, row, fs * 0.42, col);
     } else if (m.phase === Phase.Claim) {
       this.text(pl.claimedCastle !== 0 ? 'HOME CHOSEN' : 'PICK A CASTLE', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
-    } else if (m.phase === Phase.Battle) {
+    } else if (m.phase === Phase.Battle && !beach) {
       this.text(pl.sword ? (bombs ? 'BOMBS' : 'SWORD OUT') : 'CANNON', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
-    } else if (m.phase === Phase.Raid) {
-      // the RAID: the hero's power (FIRE arms, its speed), the bombs free shown at the line's end (hand)
-      const word = pl.heroAt === null ? 'NO HERO' : 'FIRE ' + pl.fire + (pl.ticksPerCell < m.rules.heroTicksPerCell ? '  SPEED +' + (m.rules.heroTicksPerCell - pl.ticksPerCell) : '');
+    } else if (beach) {
+      // the RAID: the hero's power (FIRE arms, its speed), the bombs free shown at the line's end (hand); on the beach in the BATTLE the
+      // CPU has the guns (REMIX_UC RX12)
+      const word = pl.heroAt === null ? 'NO HERO' : 'FIRE ' + pl.fire + (pl.ticksPerCell < m.rules.heroTicksPerCell ? '  SPEED +' + (m.rules.heroTicksPerCell - pl.ticksPerCell) : '')
+        + (m.phase === Phase.Battle ? '  CPU ON THE GUNS' : '');
       this.text(word, mid, row, fs * 0.66, 'rgba(255,255,255,0.85)', 'left', 800, false);
     }
     if (!p.connected) {

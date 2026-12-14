@@ -4,6 +4,7 @@
 import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
 import {lowHpLevel} from './heartbeat.js';
+import {PAD_HELP} from './pad.js';
 
 // tutorial-yields-danger: while a hero of yours is down or under LOW_HP the tutorial card is hidden and its clock stops, so no step passes unseen
 export const tutorDanger = (snap, mine) => lowHpLevel(snap, mine) > 0 || snap.h.some((h) => mine.includes(h.id) && h.down);
@@ -16,10 +17,35 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt
 
 // what each player presses; slot 0 is the keyboard's left hand, slot 1 the second couch player (main.js KEYS0 / KEYS1, pollPads, buildControls)
 export const LABELS = [
-  {move: 'A / D', jump: 'W', drop: 'S', a: 'F', m: 'R', hv: 'E', s: ['G', 'H', 'J'], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
+  {move: 'A / D', jump: 'W / Space', drop: 'S', a: 'F', m: 'R', hv: 'E', s: ['G', 'H', 'J'], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
   {move: '← / →', jump: '↑', drop: '↓', a: '/', m: '[', hv: ']', s: ['.', ';', "'"], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
 ];
 const TOUCH = {move: 'left stick', jump: 'push the stick up', drop: 'pull the stick down', a: 'LIGHT', m: 'MED', hv: 'HVY'};
+
+// ---------------------------------------------------------------- the Settings controls help (aaa-controls-help-stale)
+// built from LABELS and TOUCH, the same names the move list shows; controls.test.mjs holds it to main.js KEYS0. Each group stays on one line.
+const ITEM_KEYS = ['K', 'L', 'I', 'O'], TEAM_KEY = 'T';
+const kbd = (s) => s.split(' / ').map((k) => `<kbd>${esc(k)}</kbd>`).join(' ');
+const group = (keys, what) => `<span style="display:inline-block;white-space:nowrap;margin:0 4px">${keys} ${what}</span>`;
+export function controlsHtml({touch = false, padIn = false, players = 1} = {}) {
+  const L = LABELS[0], P = L.pad;
+  const keys = (n) => { const l = LABELS[n]; return [
+    group(kbd(l.move), 'move'), group(kbd(l.jump), 'jump'), group(kbd(l.drop), 'drop'),
+    group(kbd(l.a), 'light'), group(kbd(l.m), 'medium'), group(kbd(l.hv), 'heavy'),
+    group(l.s.map((k) => `<kbd>${esc(k)}</kbd>`).join(''), 'specials'),
+  ]; };
+  const first = touch
+    ? '<b>Touch</b> ' + [group(TOUCH.move, 'walks, up jumps, down drops'), group(`${TOUCH.a} ${TOUCH.m} ${TOUCH.hv}`, 'attack'), group('round buttons', 'are specials'),
+      group('tap', 'an item or TEAM SURGE to use it')].join(' ')
+    : '<b>Keyboard</b> ' + [...keys(0), group(ITEM_KEYS.map((k) => `<kbd>${k}</kbd>`).join(''), 'items'),
+      group(`<kbd>${TEAM_KEY}</kbd>`, 'team surge (full meter)'), group('<kbd>Esc</kbd> <kbd>P</kbd>', 'menu')].join(' ')
+      + (players > 1 ? '<br><b>Player 2</b> ' + keys(1).join(' ') : '');
+  const pad = [group(P.move, 'move'), group(kbd(P.jump), 'jump'), group(P.drop, 'drop'), group(kbd(P.a), 'light'), group(kbd(P.m), 'medium'), group(kbd(P.hv), 'heavy'),
+    group(P.s.map((k) => kbd(k)).join(''), 'specials'), group(`${kbd(PAD_HELP.itemMod)} + ${PAD_HELP.items.map(kbd).join('')}`, 'items'),   // pad-items-surge
+    group(kbd(PAD_HELP.surge), 'team surge (full meter)'), group(kbd('Start'), 'menu')].join(' ');
+  // a phone has no room for a pad it does not have: the panel's BACK button must stay on an 800x400 screen
+  return touch && !padIn ? first : first + '<br><b>Gamepad' + (padIn ? '' : ' (when plugged in)') + '</b> ' + pad;
+}
 
 // ---------------------------------------------------------------- frame data and the move list (pure)
 // startup = frames before the hit can land, active = frames it can hit, recovery = frames after it. Melee rows come from attackData
@@ -52,6 +78,9 @@ export function moveListHtml(ch, slot = 0) {
     + `<tr><th>MOVE</th><td colspan="3">${esc(L.move)} · pad stick · touch left stick</td></tr>`
     + `<tr><th>JUMP</th><td colspan="3">${esc(L.jump)}, and again in the air for the double jump</td></tr>`
     + `<tr><th>DROP</th><td colspan="3">${esc(L.drop)} drops you through a platform</td></tr>`
+    // movelist-items-surge: the pad names come from pad.js, the same ones the Settings help prints
+    + `<tr><th>ITEMS</th><td colspan="3">bought items: ${slot ? 'Num 4 to Num 7' : 'K L I O'} · pad hold ${PAD_HELP.itemMod} + ${PAD_HELP.items.join(' ')} · touch tap the item</td></tr>`
+    + `<tr><th>TEAM SURGE</th><td colspan="3">when the team meter is full: ${slot ? 'Num .' : 'T'} · pad ${PAD_HELP.surge} · touch tap TEAM SURGE</td></tr>`
     + `<tr><th>REVIVE</th><td colspan="3">stand next to a downed friend and hold still: the ring fills and they get back up</td></tr>`
     + `</tbody></table>`;
 }

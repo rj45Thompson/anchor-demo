@@ -575,7 +575,7 @@ export class Units {
 
   updateHeroes(view, dt, seconds) {
     const m = this.match, ctl = view.controllers[0], playing = !(m.ended || m.phase === Phase.Decide), bombs = m.options.bombs;
-    const raid = m.phase === Phase.Raid;   // BOMBER_UC.md: in the RAID the drawn hero IS the rules' hero, on the board while it has one
+    const raid = m.onBeach;   // BOMBER_UC.md: in the RAID (and the BATTLE's shore fight, REMIX_UC RX10) the drawn hero IS the rules' hero, on the board while it has one
     for (let s = 0; s < this.heroes.length; s++) {
       const e = this.heroes[s], p = m.player(s), show = playing && p.connected && !(raid && p.heroAt === null);
       e.g.visible = e.ring.visible = e.shadow.visible = show;
@@ -748,7 +748,7 @@ export class Units {
         }
         continue;
       }
-      if (m.phase !== Phase.Repair && m.phase !== Phase.Cannons) continue;
+      if (m.phase !== Phase.Repair && m.phase !== Phase.Cannons && !ctl.kiteArmed(s)) continue;
       if (m.phase === Phase.Repair && p.sword) continue;
       if (m.phase === Phase.Cannons && p.cannonsToPlace === 0) continue;
       const gh = ctl.ghostOf(s, terr);
