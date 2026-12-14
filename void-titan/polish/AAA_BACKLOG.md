@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: mob-under-ledge (started 2026-12-14 14:45)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] mob-under-ledge - A shield-bearer under a ledge is hidden behind the slab: only its guard pips, the hint arrow and its feet show (seen this tick: mobhint_probe 920x1000 frame, left ledge; 1280x640 with the tutorial, right ledge, where the arrow seems to mark the grunt on top) - you cannot break a guard you cannot see - ledges fade while a mob is under them, as they already do for heroes (view only); a frame with a guard under each ledge in full view
