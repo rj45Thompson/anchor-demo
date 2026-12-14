@@ -1,6 +1,6 @@
 // strikes: an attack plays the moment of one strike, not the whole clip; a jump plays the airborne part
 import {readFileSync} from 'node:fs';
-import {findStrikes, strikeTime, airU, AIR, WIND, FOLLOW, BACK} from './strikes.js';
+import {upright, findStrikes, strikeTime, airU, AIR, WIND, FOLLOW, BACK} from './strikes.js';
 let bad = 0;
 const ok = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } };
 // a 2.4 s clip sampled 60 times with three swings at .6, 1.0 and 1.3 s
@@ -17,6 +17,10 @@ ok(at(.07 / 4) - at(0) > WIND * .35, 'the arm is already moving in the first qua
 ok(Math.abs(at(.26) - (S[0] + FOLLOW + BACK)) < 1e-9, 'ends shortly after');
 ok(at(.26) - at(0) < .6, 'a move shows under .6 s of clip, never the whole clip');
 for (let t = 0, last = -1; t <= .26; t += .01) { ok(at(t) >= last - 1e-9, 'never runs backwards at ' + t.toFixed(2)); last = at(t); }
+// a strike with the body on the floor is passed over when another is struck standing
+{ const hips = Array.from({length: 61}, (_, i) => (i * dur / 60 > .85 && i * dur / 60 < 1.15 ? .4 : 1));
+  const U = upright(S, hips, dur); ok(U.length === 2 && !U.includes(S[1]), 'the floor strike is dropped: ' + U);
+  ok(upright(S, hips.map(() => .1), dur).length === 3, 'a clip that is never upright keeps its strikes'); }
 // the jump: in the air only the airborne part
 const [off, tuck, reach] = AIR.Regular_Jump;
 ok(airU('Regular_Jump', 12, 12, 15) === off && airU('Regular_Jump', 0, 12, 15) === tuck && airU('Regular_Jump', -30, 12, 15) === reach, 'leaving, apex, falling');

@@ -24,7 +24,7 @@ import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
 import {DETAIL,modelUrl} from './detail.js';   // Low / High graphics, picked on the title
 import {createPerf} from './perf.js';   // lag: what a slow device sheds
-import {findStrikes,strikeTime,airU,AIR} from './strikes.js';   // one strike per move; the jump's airborne part
+import {findStrikes,strikeTime,airU,AIR,upright} from './strikes.js';   // one strike per move; the jump's airborne part
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
@@ -675,9 +675,9 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
    o.mixer.stopAllAction();o.twist=Math.atan2(sx,sz)}
   // strikes.js: where each attack clip's hits are, READ from the clip (hand speed against the hips, 61 moments)
   o.strikes={};{const H=o.bones.Hips,hands=[o.bones['Fist.L'],o.bones['Fist.R']];
-   for(const name of new Set(['punch','slash','shoot','cast'].map(k=>o.art.clips[k]))){const act=o.acts[name];if(!act||!hands[0]||!hands[1])continue;const d=act.getClip().duration,speed=[0];let prev=null;act.play();
-    for(let i=0;i<=60;i++){act.time=d*i/60*.999;o.mixer.update(0);o.g.updateMatrixWorld(true);const h=H.getWorldPosition(new THREE.Vector3()),p=hands.map(b=>b.getWorldPosition(new THREE.Vector3()).sub(h));if(prev)speed.push(Math.max(p[0].distanceTo(prev[0]),p[1].distanceTo(prev[1])));prev=p}
-    o.mixer.stopAllAction();o.strikes[name]=findStrikes(speed,d)}}
+   for(const name of new Set(['punch','slash','shoot','cast'].map(k=>o.art.clips[k]))){const act=o.acts[name];if(!act||!hands[0]||!hands[1])continue;const d=act.getClip().duration,speed=[0],hy=[];let prev=null;act.play();
+    for(let i=0;i<=60;i++){act.time=d*i/60*.999;o.mixer.update(0);o.g.updateMatrixWorld(true);const h=H.getWorldPosition(new THREE.Vector3());hy.push(h.y-o.g.getWorldPosition(new THREE.Vector3()).y);const p=hands.map(b=>b.getWorldPosition(new THREE.Vector3()).sub(h));if(prev)speed.push(Math.max(p[0].distanceTo(prev[0]),p[1].distanceTo(prev[1])));prev=p}
+    o.mixer.stopAllAction();o.strikes[name]=upright(findStrikes(speed,d),hy,d)}}
   const wmat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).lerp(new THREE.Color('#dfe6f0'),.45),metalness:.75,roughness:.3});
   const fr=o.bones['Fist.R'],fl=o.bones['Fist.L'];let tipHolder=fr;
   if(o.art.ownWeapon){/* UC-SBF10 alternate 3a: the model holds its own weapon */}
