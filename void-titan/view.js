@@ -33,7 +33,7 @@ import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat 
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
-import {LEDGES,buildSkinnedLedge} from './ledges.js';
+import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -157,7 +157,7 @@ export function createView(canvas){
  // tells; its front lip stays solid then, so a hero on top still stands on something. Both boxes are compared in screen space (last frame's camera).
  const fadeV=new THREE.Vector3(),screenBox=pts=>{const r=[9,9,-9,-9];for(const [x,y,z] of pts){fadeV.set(x,y,z).project(camera);r[0]=Math.min(r[0],fadeV.x);r[1]=Math.min(r[1],fadeV.y);r[2]=Math.max(r[2],fadeV.x);r[3]=Math.max(r[3],fadeV.y)}return r};
  const bossCore=S=>{if(!S.b||S.vs||!boss.pivot.visible)return null;const H=headW();return screenBox([[H.x-4.5,H.y+2,H.z],[H.x+4.5,H.y+2,H.z],[H.x-4.5,H.y-10,H.z],[H.x+4.5,H.y-10,H.z]])};
- function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;let under=false;for(const h of S.h||[])if(h.x>p.x0-.7&&h.x<p.x1+.7&&h.y<p.y-.2){under=true;break}
+ function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;const under=underLedge(p,S);
   let over=false;if(core){const b=screenBox([[p.x0,p.y,1.1],[p.x1,p.y,1.1],[p.x0,p.y-.5,1.1],[p.x1,p.y-.5,1.1],[p.x0,p.y,-1.1],[p.x1,p.y,-1.1]]);over=b[0]<core[2]&&b[2]>core[0]&&b[1]<core[3]&&b[3]>core[1]}
   p.a+=((under?.22:over?.35:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
   const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=over&&!under?1:.5+.5*f;p.lip.depthWrite=p.a>.95;
