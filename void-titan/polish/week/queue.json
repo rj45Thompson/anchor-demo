@@ -376,6 +376,14 @@
    "check": "",
    "state": "open",
    "kind": "quality"
+  },
+  {
+   "id": "emulator-cabinet",
+   "title": "Parked (RJ 12-14): an arcade cabinet that runs emulated games. Commercial ROMs cannot be hosted; homebrew/freely licensed games, or the player picking their own file, would work",
+   "check": "",
+   "state": "blocked",
+   "kind": "quality",
+   "why": "which games did you mean, and are homebrew ones enough?"
   }
  ]
 }
