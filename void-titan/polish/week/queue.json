@@ -304,9 +304,11 @@
   {
    "id": "confusing-words",
    "title": "Settings unreachable from the town menu; \"Bring allies\" with no allies; Armory vs Back-Room Bazaar",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/confusing_words.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:15",
+   "done_at": "2026-12-14 17:15"
   },
   {
    "id": "town-lines",

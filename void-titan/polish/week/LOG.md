@@ -13,3 +13,4 @@
 - 2026-12-14 gpu-suggest: the title reads the graphics card and first second and suggests LOW or HIGH. Check: checks/gpu_suggest.py, detail.test.
 - 2026-12-14 town-spacing: shops 5.8 m apart (was 4.6), street half width 36, 4 walkers. Needs the room server redeployed at publish. Check: checks/town_spacing.mjs.
 - 2026-12-14 talent-names: 19 office-joke talents and lines renamed for this world. Check: checks/talent_names.mjs.
+- 2026-12-14 confusing-words: Settings in the town menu; defeat and victory lines match solo play; the Armory is called the Armory. Check: checks/confusing_words.mjs.

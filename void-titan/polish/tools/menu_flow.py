@@ -291,7 +291,7 @@ def walk_solo(br, url, errors):
     if pg.evaluate("document.querySelector('#hubsheet [data-st=gate] #bQuick').disabled") is not True: raise Fail("[solo] offline: QUICK PLAY is not greyed in the Boss Gate sheet")
     # UC-HUB 5, UC-SBF32 3: the pause sheet: Esc, RESUME, then QUIT TO TITLE and one press back in. Settings open only at the Shrine.
     pg.keyboard.press("Escape"); w.expect("Esc opens the hub's pause sheet", {}, cards=["hubpause"]); w.shot("hubpause")
-    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
+    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit", "hpSettings"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
     w.click("#hpResume"); w.expect("resume", {"role": "lobby"}, cards=["lobby"])
     pg.keyboard.press("Escape"); w.expect("pause sheet again", {}, cards=["hubpause"]); w.click("#hpQuit"); w.expect("quit to title", {"role": "menu"}, cards=["title"])
     w.enter_hub()

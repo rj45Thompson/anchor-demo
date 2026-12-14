@@ -312,7 +312,7 @@ function equipLoadout(){const n=nextOf(save.data);if(!n.loadout.length||app.role
 app.beginFight=(id,go)=>{if(app.training){go();return}equipLoadout();bets.arm(id,go)};app.pitReset=()=>bets.reset();app.landScreen=landScreen;
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
- $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
+ $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete${app.role==='local'?'':' in this room'}.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
@@ -435,3 +435,5 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
  const g=createBackGuard({isOpen:open,hist:history,close:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
  addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
+// the town menu reaches the settings too, not only the shrine at the end of the street
+$('#hpSettings').onclick=()=>{show('#settings');menus.openSettings()};
