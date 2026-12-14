@@ -931,7 +931,19 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const projGeo={orb:new THREE.SphereGeometry(.16,10,8),bolt:new THREE.SphereGeometry(.32,12,10),lance:new THREE.ConeGeometry(.12,.9,6),fire:new THREE.SphereGeometry(.26,12,10),arrow:new THREE.BoxGeometry(.04,.7,.04),
   bullet:new THREE.SphereGeometry(.09,6,6),note:new THREE.OctahedronGeometry(.2,0),flask:new THREE.SphereGeometry(.18,10,8),rocket:new THREE.CylinderGeometry(.09,.09,.6,8),comet:new THREE.IcosahedronGeometry(.28,0),
   star:new THREE.OctahedronGeometry(.18,0),wave:new THREE.TorusGeometry(.9,.09,6,24,Math.PI),shock:new THREE.BoxGeometry(.35,1.1,2.2),shard:new THREE.OctahedronGeometry(.55,0)};
- function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
+ // clone-heads: skull, jaw, two crown horns and two plain (not glowing) eyes, in the projectile's own .28 units
+function voidHead(){const g=new THREE.Group(),lit=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.25,flatShading:true,emissive:c,emissiveIntensity:.12});
+ const skin=lit('#4b2587'),bone=lit('#c7b3e6'),eye=new THREE.MeshBasicMaterial({color:'#ff4fc4'}),hole=new THREE.MeshBasicMaterial({color:'#0d0218'});
+ const part=(geo,mat,x,y,z,rz=0)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);q.rotation.z=rz;g.add(q);return q};
+ part(new THREE.IcosahedronGeometry(.25,1),skin,0,.02,0).scale.set(1,.95,.85);
+ part(new THREE.ConeGeometry(.17,.24,5),skin,0,-.23,.02,Math.PI);
+ for(const s of [-1,1]){part(new THREE.ConeGeometry(.07,.38,5),bone,s*.21,.27,0,-s*.6);part(new THREE.ConeGeometry(.045,.22,5),bone,s*.29,.05,0,-s*1.35);
+  part(new THREE.SphereGeometry(.07,8,6),hole,s*.1,.03,.19,s*.45).scale.set(1.35,.7,1);part(new THREE.SphereGeometry(.045,8,6),eye,s*.095,.02,.232,s*.45).scale.set(1.5,.42,1);
+  part(new THREE.BoxGeometry(.17,.045,.06),skin,s*.1,.09,.215,s*.45);part(new THREE.ConeGeometry(.018,.08,4),bone,s*.045,-.155,.2,Math.PI)}
+ part(new THREE.BoxGeometry(.15,.045,.03),hole,0,-.13,.195);
+ part(new THREE.ConeGeometry(.05,.24,5),bone,0,.33,0);
+ return g}
+function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P.n<P.list.length)return P.list[P.n++];const m=make();scene.add(m);P.list.push(m);P.n++;return m}
  const shardMat=new THREE.MeshStandardMaterial({color:0x6d28d9,emissive:0x7c3aed,emissiveIntensity:3,metalness:.3,roughness:.2});
  function drawProjs(S,dt,client){
   for(const k in pools)pools[k].n=0;
@@ -944,6 +956,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
    fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
+   // clone-heads: a Void Clone is a shaded horned head that stays upright and faces the player (it was a flat pale hexagon)
+   if(p[11]==='clone'){const h=pooled('voidhead',voidHead);h.position.set(x,y,z);h.scale.setScalar(sc||1);h.rotation.set(0,.3*Math.sin(S.t*1.7+x),.08*Math.sin(S.t*2.3+x));h.visible=true;continue}
    const m=pooled('p_'+k+col,()=>new THREE.Mesh(projGeo[k]||projGeo.orb,new THREE.MeshBasicMaterial({color:hdr(col,k==='bolt'?4:3),toneMapped:false})));
    m.position.set(x,y,z);m.scale.setScalar(sc||1);m.visible=true;
    if(k==='wave')m.rotation.set(0,0,vx>0?-Math.PI/2:Math.PI/2);else m.quaternion.setFromUnitVectors(UP,_a.set(vx,vy,vz).normalize())}
