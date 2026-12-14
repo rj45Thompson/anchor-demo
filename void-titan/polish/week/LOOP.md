@@ -1,6 +1,7 @@
 # The week loop (RJ 12-14: "keep it burning all week with a well designed loop")
 
-One tick = one item, from a clean tree. Every tick:
+One tick = one item, from a clean tree. RJ 12-14: "no basic AI ... fix every single thing that is sloppy or buggy first": bugs before sloppiness before anything new; no new features until the queue is empty. Skip an item whose files a running helper holds. The loop ends 2026-12-21: then delete its timer.
+Every tick:
 1. `git fetch`; merge origin/main (another loop also pushes there). `python driver.py next`.
 2. No check yet? Write one in `checks/` that measures the complaint (a number or a fact, not "looks fine"). `python driver.py red ID` must fail.
 3. Fix it, smallest change that solves it. Look at a screenshot at 844x390 and 1280x640: judge it as a stranger who dislikes AI games would.
