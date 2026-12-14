@@ -248,13 +248,13 @@ function showLevel(){const p=loadProfile(),el=$('#tLevel'),cont=$('#bContinue');
 save.on('wallet',()=>showLevel());save.on('loaded',()=>showLevel());
 // XP once per fight end (showEnd can run again on the same end card): the key is the fight's boss, length and result
 // xp-bar: the end card's bar fills from where you were; a level-up fills it to the top, sounds a sting, rolls to the next level and fills the rest
-async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
+async function animateXpBar(p,r){const box=$('#endBar'),fill=$('#endFill'),lv=$('#endLv'),num=$('#endNum'),tag=$('#endUp'),tok=app.barTok=(app.barTok||0)+1,wait=ms=>new Promise(res=>setTimeout(res,ms));
  const pct=(level,xp)=>level>=LEVEL_CAP?100:Math.min(100,xp/xpToNext(level)*100),set=(w,ms)=>{fill.style.transition=ms?`width ${ms}ms cubic-bezier(.2,.7,.2,1)`:'none';fill.style.width=w+'%';void fill.offsetWidth},
-  label=(level,xp)=>{lv.textContent='LEVEL '+level;num.textContent=level>=LEVEL_CAP?'MAX':`${xp} / ${xpToNext(level)} XP`;lv.classList.remove('up')};
- box.hidden=false;box.classList.remove('rolling');label(p.level,p.xp);set(pct(p.level,p.xp),0);await wait(500);
+  label=(level,xp)=>{lv.textContent='PLAYER LV '+level;num.textContent=level>=LEVEL_CAP?'MAX':`${xp} / ${xpToNext(level)} XP`;lv.classList.remove('up')};
+ box.hidden=false;box.classList.remove('rolling');tag.hidden=true;label(p.level,p.xp);set(pct(p.level,p.xp),0);await wait(500);
  for(const g of r.gained){if(app.barTok!==tok)return;set(100,800);await wait(850);if(app.barTok!==tok)return;
-  sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');box.classList.add('rolling');set(0,0);await wait(450)}
- if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length)lv.classList.add('up');set(pct(r.profile.level,r.profile.xp),900)}
+  sfx.play('ui_unlock');label(g.level,0);lv.classList.add('up');tag.hidden=false;box.classList.add('rolling');set(0,0);await wait(450)}
+ if(app.barTok!==tok)return;label(r.profile.level,r.profile.xp);if(r.gained.length){lv.classList.add('up');tag.hidden=false}set(pct(r.profile.level,r.profile.xp),900)}
 // THE ONE WRITE of the persistent coin wallet (RJ 12-10: all persistent-currency writes behind one function): save.js's wallet. Returns the new total.
 function bankCoins(n){return n>0?wallet.add(n,'fight'):wallet.get()}
 function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===key)return app.xpLine;app.xpKey=key;const p=loadProfile();if(!p){$('#endBar').hidden=true;return app.xpLine=''}
@@ -265,7 +265,7 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
   const best=save.data.records.best;if(!best[s.bid]||s.el<best[s.bid])best[s.bid]=Math.round(s.el*10)/10}
  save.save('results');const total=bankCoins(coins);showLevel();animateXpBar(p,r);
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
- const up=r.gained.length?[`LEVEL UP: ${r.profile.level}`,newTitle?'new title: '+titleFor(r.profile.level):'',r.gained.some(g=>g.ring)?'new ring style':'']:[];
+ const up=r.gained.length?[newTitle?'new title: '+titleFor(r.profile.level):'',r.gained.some(g=>g.ring)?'new ring style':'']:[];
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
  return app.xpLine=[`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}`,coins?`+${coins} gold picked up`:'',...up].filter(Boolean).join('\n')}
 // aaa-saved-toast: a small spinning mark after a fight or a purchase, on menus only (a save made while the HUD is up waits for the next menu);
