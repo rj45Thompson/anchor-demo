@@ -177,9 +177,11 @@
   {
    "id": "pc-test",
    "title": "RJ: a dedicated PC test: model triangles, texture sizes, animation clips and frame time at 1920x1080 on ULTRA, failing when they drop",
-   "check": "",
-   "state": "open",
-   "kind": "quality"
+   "check": "py -3 polish/pc_test.py",
+   "state": "done",
+   "kind": "quality",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:54"
   },
   {
    "id": "town-spacing",

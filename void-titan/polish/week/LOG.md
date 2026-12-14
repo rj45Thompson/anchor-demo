@@ -9,3 +9,4 @@
 - 2026-12-14 intro-card, banners, two-golds: fixed, red then green. boss-select-phone: already fixed by the shorter card.
 - 2026-12-14 starfighter-intro: card fits a sideways phone and lists touch controls (repo starfighter, local commit). Check: checks/starfighter_intro.py.
 - 2026-12-14 final-win-phone: reproduced on a real run end (buttons at 407 on a 390 screen), fixed. Check: probe.py final-win-phone.
+- 2026-12-14 pc-test: 1920x1080 fight measures 67k triangles, 1024 px textures, 9 hero clips, 16.7 ms a frame; floor saved; --plant goes red.
