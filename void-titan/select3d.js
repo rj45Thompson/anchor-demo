@@ -322,7 +322,7 @@ export function createSelect3d({ view, sfx, usable }) {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') { step(-1); e.preventDefault(); }
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') { step(1); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'Space') { if (!(e.target.tagName === 'BUTTON')) { confirm(); e.preventDefault(); } }
-    else if (e.code === 'Escape') back();
+    else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); back(); }   // this press only leaves the screen (it also opened the pause sheet)
   }, true);
   let wheelT = 0;
   function wire(el) {

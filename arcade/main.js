@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {createBackGuard} from '../void-titan/backkey.js';
 import {CABINETS, CAB_SIZE, BOUNDS, START, SPEED, clampToRoom, frontSpot, cabinetInReach, inputDir, step} from './room.js';
 
 const $ = (id) => document.getElementById(id);
@@ -387,7 +388,11 @@ function openGame(c) {
   $('game').appendChild(f);
   $('game').hidden = false;
   $('prompt').hidden = true;
+  back.sync();
 }
+// a phone's Back button closes the game, not the arcade
+const back = createBackGuard({isOpen: () => !!openCab, close: () => closeGame(), hist: history});
+addEventListener('popstate', () => back.pop());
 function closeGame() {
   if (!openCab) return;
   $('game').querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it

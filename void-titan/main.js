@@ -10,6 +10,7 @@ import {createSelect3d} from './select3d.js';
 import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the fight HUD and the windshield wiper
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
+import {createBackGuard} from './backkey.js';
 import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
 import {createLobby,recordKill} from './lobby.js';
 import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
@@ -93,7 +94,8 @@ function showHero(i){selIdx=i;s3.heroes.go(i)}
 let heroNext=-1;
 function rollHero(){return heroNext=openingHero(save.data.picks.hero,usable)}   // aaa-default-hero: the carousel opens on the hero you picked last (save.picks.hero), a new save on the flagship
 function warmHero(){view.loaded.then(()=>(globalThis.requestIdleCallback||setTimeout)(()=>s3.heroes.warm(heroNext>=0&&usable(heroNext)?heroNext:rollHero()),{timeout:1500}))}
-function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
+function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;$('#bFight').textContent=title==='CHANGE HERO'?'CHOOSE':'FIGHT';   // the mirror picks a hero, it starts no fight
+ show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
 warmHero();   // select-model-pop: the first card of the page too
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;save.data.picks.hero=selIdx;save.save('hero pick');cb&&cb(selIdx)};
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
@@ -417,3 +419,12 @@ window.__sbf={bets,hall,betWallet,save,wallet,learn,app,view,slots,press,ROSTER,
 if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSceneDev(view)).catch(e=>console.error("scene dev",e));
 // back out of the arcade room (arcade/ BACK): straight into the town at its door, no title press
 if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceState(null,'',location.pathname);hub.enter({at:'arcade'})}
+// going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
+// pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
+addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
+ const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden&&hub.inside==='armory'?'#shop [data-close]':null,el=b&&document.querySelector(b);
+ if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
+// the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
+{const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
+ const g=createBackGuard({isOpen:open,hist:history,close:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
+ addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
