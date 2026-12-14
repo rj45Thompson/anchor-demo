@@ -65,7 +65,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (local) app.paused = true;
     $('#pmKick').textContent = app.training ? 'TRAINING ROOM' : local ? 'PAUSED' : 'MENU';
     $('#pmNote').textContent = local ? '' : 'The fight keeps going for everyone while this is open.';
-    $('#pmLeave').textContent = 'LEAVE TO LOBBY';
+    $('#pmLeave').textContent = 'LEAVE TO TOWN';
     showCard('#pausemenu'); app.menuOpen = true; return true;
   }
   function closePause() {
@@ -108,7 +108,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bAgain').textContent = label.toUpperCase();
     $('#bBoss').hidden = kind !== 'loss';
     $('#bChange').hidden = kind === 'complete';
-    $('#bLeave').textContent = 'BACK TO LOBBY';   // UC-HUB 4, UC-SBF32 2: the main button, you stand at the Boss Gate
+    $('#bLeave').textContent = 'BACK TO TOWN';   // UC-HUB 4, UC-SBF32 2: the main button, you stand at the Boss Gate
     $('#end').style.setProperty('--c', kind === 'loss' ? '#ff4d5e' : kind === 'complete' ? '#fde047' : '#4ade80');
     const done = (s.done || []).filter((id) => id !== 'colossus');
     $('#endStats').innerHTML = kind === 'complete'

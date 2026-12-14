@@ -20,7 +20,7 @@ export const LABELS = [
   {move: 'A / D', jump: 'W / Space', drop: 'S', a: 'F', m: 'R', hv: 'E', s: ['G', 'H', 'J'], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
   {move: '← / →', jump: '↑', drop: '↓', a: '/', m: '[', hv: ']', s: ['.', ';', "'"], pad: {move: 'stick', jump: 'A', drop: 'stick down', a: 'X', m: 'LB', hv: 'LT', s: ['Y', 'B', 'RB']}},
 ];
-const TOUCH = {move: 'left stick', jump: 'push the stick up', drop: 'pull the stick down', a: 'LIGHT', m: 'MED', hv: 'HVY'};
+const TOUCH = {move: 'the left stick', jump: 'push the stick up', drop: 'pull the stick down', a: 'LIGHT', m: 'MED', hv: 'HVY'};
 
 // ---------------------------------------------------------------- the Settings controls help (aaa-controls-help-stale)
 // built from LABELS and TOUCH, the same names the move list shows; controls.test.mjs holds it to main.js KEYS0. Each group stays on one line.
@@ -88,8 +88,8 @@ export function moveListHtml(ch, slot = 0) {
 // ---------------------------------------------------------------- the tutorial (pure state machine; the glue below feeds it)
 export const TUT_STEPS = [
   {id: 'move', head: 'MOVE', sub: (c) => `Walk with ${c('move')}`, test: (c) => !!(c.held.l || c.held.r)},
-  {id: 'jump', head: 'JUMP', sub: (c) => `Jump with ${c('jump')}. Again in the air: a double jump`, test: (c, b) => c.pc.u > b.pc.u},
-  {id: 'drop', head: 'DROP', sub: (c) => `Drop through a platform with ${c('drop')}`, test: (c, b) => c.pc.d > b.pc.d},
+  {id: 'jump', head: 'JUMP', sub: (c) => `Jump: ${c('jump')}. Again in the air: a double jump`, test: (c, b) => c.pc.u > b.pc.u},
+  {id: 'drop', head: 'DROP', sub: (c) => `Drop through a platform: ${c('drop')}`, test: (c, b) => c.pc.d > b.pc.d},
   {id: 'hit', head: 'HIT THE BOSS', sub: (c) => `${c('a')} light, ${c('m')} medium, ${c('hv')} heavy. Chain light, medium, heavy for a combo`, test: (c, b) => c.pc.a + c.pc.m + c.pc.hv > b.pc.a + b.pc.m + b.pc.hv},
   {id: 'special', head: 'USE A SPECIAL', sub: (c) => `${c('s0')}, ${c('s1')} or ${c('s2')}: your three special moves`, test: (c, b) => c.pc.s0 + c.pc.s1 + c.pc.s2 > b.pc.s0 + b.pc.s1 + b.pc.s2},
   {id: 'revive', head: 'REVIVE A FRIEND', sub: () => 'When a friend is down, stand next to them: the ring fills and they get back up', test: (c, b, t) => c.revives > b.revives || t > 9},

@@ -9,6 +9,7 @@ const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.
 
 check(CABINETS.map((c) => c.id).join(' ') === 'starfighter shatterbelt tidewall breakout dragrace jukebox duetnight', 'a cabinet for every game in the Games section');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
+check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'starfighter,jukebox,duetnight', 'Star Fighter, Juke Box Legend and Duet Night say they are pre-alpha');
 check(CABINETS.filter((c) => !c.keepEsc).map((c) => c.id).join() === 'dragrace', 'Escape is left to every game but the drag race');
 for (const c of CABINETS) {
   const s = frontSpot(c);

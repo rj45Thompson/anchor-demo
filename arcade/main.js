@@ -259,7 +259,10 @@ function buildCabinet(c) {
   const tex = canvasTex(256, 192, (g) => SCREENS[c.id](g, 0));
   const scr = mesh(new THREE.PlaneGeometry(iw - 0.08, 1.1), basic({map: tex, fog: false}), 0, 1.86, 0.02, group);
   scr.rotation.x = -0.29;
-  screens.push({tex, draw: SCREENS[c.id]});
+  // an early build says so on its own screen, over the attract picture
+  const draw = c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
+  draw(tex.userData.g, 0);
+  screens.push({tex, draw});
   const mq = canvasTex(512, 128, (g, w, h) => {
     g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
     g.fillStyle = '#120d2a'; g.fillRect(8, 8, w - 16, h - 16);
@@ -370,12 +373,15 @@ if (matchMedia('(pointer: coarse)').matches) touchMode();
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchMode(); });
 
 // ---------- the game overlay ----------
+let splashT = 0;
 function openGame(c) {
   if (openCab) return;
   openCab = c;
   renderer.setAnimationLoop(null);
   held.clear(); endStick(); target = null; dragging = null; marker.visible = false;
   $('gname').textContent = c.title;
+  // said at once, before the game has loaded; it fades by itself and never blocks a tap
+  $('stage').hidden = !c.preAlpha; $('splash').hidden = !c.preAlpha; clearTimeout(splashT); if (c.preAlpha) splashT = setTimeout(() => { $('splash').hidden = true; }, 3500);
   const f = document.createElement('iframe');
   f.title = c.title;
   f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
@@ -397,6 +403,7 @@ function closeGame() {
   if (!openCab) return;
   $('game').querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it
   $('game').hidden = true;
+  $('splash').hidden = true; clearTimeout(splashT);
   openCab = null; near = null;
   window.focus();
   clock.getDelta();
@@ -439,7 +446,7 @@ function frame() {
   if (c !== near) {
     near = c;
     $('prompt').hidden = !c;
-    if (c) $('pname').textContent = c.title;
+    if (c) $('pname').textContent = c.title + (c.preAlpha ? ' · PRE-ALPHA' : '');
   }
   screenWait -= dt;
   if (screenWait <= 0) {
