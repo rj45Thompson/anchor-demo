@@ -6,6 +6,9 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
+- [ ] end-xp-run-on - The win card's reward line reads "+202 XP. LEVEL UP: 2 You have 100 gold." (seen this tick: victory 1280x640 frame) - two facts run together like a log line - split XP, level up and gold into their own short items; a victory frame where each reads alone
+- [ ] end-hud-off - Behind the result card the fight HUD still shows: the party card with DOWN, the boss bar with its name and the coin pill (seen this tick: defeat and victory frames, 1280x640 and 800x400) - a finished fight should leave only its result - hide #hud while #end is up; frames with nothing but the card over the dimmed stage
+- [ ] end-kick-boss - The line over VICTORY / DEFEATED says BOSSRIPPERPRO (seen this tick, all four end frames) - the card never names who you fought in its headline area - put the boss's name there; end frames on two bosses (CHECK FIRST whether the game name there is on purpose)
 - [ ] mana-line-faint - The mana message over the boss ('45 mana') is thin pale grey on the bright armour and nearly invisible (seen this tick: pad_probe fight frames, both sizes) - the one line that says why your button did nothing cannot be read - dark outline or pill, or show it on the button instead; before/after crops at 800x400 and 1280x640
 - [ ] coin-edge-bars - Coins lying on the walkway seen edge-on are thin flat yellow bars (seen this tick: Champion 1280x640 fight frame, x 505 y 520) - they read as stray UI ticks, not money - keep a minimum turn toward the camera (view only); a frame where every lying coin shows a round face
 - [ ] surge-banner-on-boss-name - The TEAM SURGE! banner is drawn over the boss bar and cuts the boss name into two stray letters (seen this tick: gamepad probe frame, 1280x640, a C and an N left of COSMIC CHAMPION) - text on text looks broken - the banner starts below the boss bar; 0 px overlap between #warn and #bossbar at 1280x640 and 800x400
@@ -328,6 +331,7 @@ DOING: (none)
 ## PARKED
 
 ## DONE
+- [x] aaa-defeat-tone - a lost fight has an ash-red panel and title and one tip picked from what happened (team meter unused, boss under a quarter, fought alone, no team moves, else revive); defeat_probe.py PASS at 1280x640 and 800x400, frames read; check.py 9/9 - c23846c
 - [x] touch-items-over-special - on touch the item row is centred in the gap between the stick and the right controls (it was centred on the screen), slots shrink to fit (36 px at least) before wrapping; touch_items_probe.py: slots over specials at all 5 phone sizes before (G could not be tapped at 4 of them), 0 overlaps after, desktop row unchanged; 800x400 and 667x375 frames read - 8e5e6aa
 - [x] surge-time-left - While TEAM SURGE runs the gold pips drain right to left and the label counts 5s to 1s, then TEAM returns; the strip keeps its width (desktop 1280x640 and phone 844x390 looked at) - a94e9cf
 - [x] movelist-items-surge - rest of pad-items-surge: the pause menu's move list has ITEMS and TEAM SURGE rows with the keyboard, pad and touch button (controls.test.mjs holds both players) - 6fd8816
@@ -547,3 +551,4 @@ DOING: (none)
 - 2026-12-13 18:28 | surge-time-left | shipped (scratchpad clone: the scheduled run is in default permission mode, polish worktree not touched, no .aaa.lock; weekly usage 90 %) | a94e9cf | +3 ideas (intro-name-twice, black-blob-vharaxis, upper-platform-slab)
 - 2026-12-13 18:45 | surge-time-left | nothing shipped by this tick: a tick running at the same time shipped it first (a94e9cf), own copy dropped; no second item because another job's headless check was running (one browser at a time) (scratchpad clone, no .aaa.lock; weekly usage 90 %) | - | +3 ideas (touch-items-over-special, mana-line-faint, coin-edge-bars)
 - 2026-12-13 19:04 | touch-items-over-special | shipped (scratchpad clone: the scheduled run cannot write the polish worktree, DOING line pushed in place of .aaa.lock; weekly usage 90 %) | 8e5e6aa | +3 ideas (item-ready-glow, team-row-hangs-out, walkway-lip-bar); 51 node test files 0 red, check.py 9/9 PASS, menu_flow 139 steps PASS (solo, couch), probe FAIL before and PASS after; view-only, no server deploy; couch play on a touch screen not probed
+- 2026-12-13 20:06 | aaa-defeat-tone | shipped from a fresh clone (the shell refused the polish worktree, so no lock) | c23846c | +3 ideas (end-xp-run-on, end-hud-off, end-kick-boss)

@@ -382,6 +382,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: an ash/red palette and a low sting; one tip from what happened ("the boss had 90 % left: try the Frost freeze").
 - Size: S.
 - Done when: the defeat title colour differs from victory's; a tip line is present; frame pair.
+- [x] SHIPPED 2026-12-13 (c23846c): ash-red panel and title on a loss, one tip picked from the fight (defeat.js, defeat.test.mjs, polish/tools/defeat_probe.py). The low sting already played.
 
 **aaa-results-structure** - Victory / defeat cards
 - Wrong: results are sentences with brackets ("+340 XP (11 team moves). 28 coins picked up (wallet total 493). LEVEL UP: 3"), two
