@@ -319,6 +319,55 @@
    "state": "done",
    "kind": "sloppy",
    "why": "merged into bot-honesty (RJ 12-14 could not play with anyone)"
+  },
+  {
+   "id": "models-arcade",
+   "title": "Arcade room: Meshy models for cabinets and props, with phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-breakout",
+   "title": "Resume Breakout: Meshy models for ships and enemies, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-shatterbelt",
+   "title": "Shatterbelt: Meshy models for ship and rocks, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-tidewall",
+   "title": "Tidewall: Meshy models for boats, cannons and castles that fit its voxel look, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-drag",
+   "title": "Drag race: better car and strip models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-jukebox",
+   "title": "Juke Box Legend: Meshy band and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-duet",
+   "title": "Duet Night: Meshy singer and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
   }
  ]
 }
