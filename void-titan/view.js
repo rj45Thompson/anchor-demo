@@ -248,7 +248,7 @@ export function createView(canvas){
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum',bloomCap:.15},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
   seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#cfc3e6',abyss:'#a893b8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92],deckRough:.8},
-  sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#3a1c70',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:.25,deco:'throne',name:'Throne of the Void',bloomCap:.15,back:['#0d0320',.92]}   /* sov-sky-pale: a dark sky behind the last boss */,
+  sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#3a1c70',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:.25,deco:'throne',name:'Throne of the Void',grid:.35,bloomCap:.15,back:['#0d0320',.92]}   /* sov-sky-pale: a dark sky behind the last boss */,
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
@@ -257,7 +257,8 @@ export function createView(canvas){
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
   U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
-  for(const q of mists)q.m.material.color.set(T.mist);deck.material[2].emissive.set(T.trim||'#ffffff');deck.material[2].roughness=T.deckRough??DECK_ROUGH;for(const m of platTops)m.emissive.set(T.trim||'#ffffff');abyss.material.color.set(T.abyss);
+  for(const q of mists)q.m.material.color.set(T.mist);const gridK=T.grid??1;   /* sov-grid-loud: how strongly the walkway and platform grid shine in the stage colour */
+  deck.material[2].emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);deck.material[2].color.setScalar(gridK);deck.material[2].roughness=T.deckRough??DECK_ROUGH;for(const m of platTops){m.emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);m.color.setScalar(gridK)}abyss.material.color.set(T.abyss);
   const trims=['#7c3aed','#c084fc','#38bdf8'];trimMats.forEach((m,i)=>m.color.copy(hdr(T.trim||trims[Math.min(i,2)],1.1)));
   stars.material.opacity=T.stars;stars.visible=T.stars>0;nebulae.forEach(n=>{n.material.opacity=T.neb;n.visible=T.neb>0});
   for(const k in decos){decos[k].visible=false;decos[k].matrixWorldAutoUpdate=false}if(T.deco){decos[T.deco]=decos[T.deco]||(()=>{const g=BUILD[T.deco]();mergeStatic(g,null,'deco');freezeStatic(g);scene.add(g);return g})();decos[T.deco].visible=true;decos[T.deco].matrixWorldAutoUpdate=true}}   // a hidden stage set is skipped by the per-frame matrix walk
