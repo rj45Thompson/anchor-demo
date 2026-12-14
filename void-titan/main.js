@@ -184,14 +184,13 @@ function renderProfile(){const el=$('#prBody'),esc=t=>String(t).replace(/[&<>]/g
  const nx=r.nextRing?`Next ring: ${r.nextRing.ring} at level ${r.nextRing.level}`:'Every ring style unlocked';
  el.innerHTML=`<div class="big">LEVEL ${r.level} &middot; ${esc(r.title.toUpperCase())}</div><div class="sub">Ring: ${r.ring} &middot; ${nx} &middot; ${r.total} XP earned in all</div>
  <div class="trk"><i style="width:${r.xpNeed?Math.min(100,r.xp/r.xpNeed*100):100}%"></i></div><div class="sub">${r.xpNeed?`${r.xp} / ${r.xpNeed} XP to level ${r.level+1}`:'Top level'}</div>
- <div class="grid">${r.stats.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
- <div class="grid g4">${extra.map(([k,v])=>`<div><b>${v}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
+ <div class="grid">${[...r.stats.map(([k,v])=>[k,esc(v)]),...extra].map(([k,v])=>`<div><b>${v}</b><span>${esc(k.toUpperCase())}</span></div>`).join('')}</div>
  <div class="bb">${r.beaten.length?r.beaten.map(n=>`<span>${esc(n)}</span>`).join(''):'<span>No boss beaten yet</span>'}</div>
  <div class="sub">${best.length?'Best kills: '+best.join(' · '):'No best kill times yet'}</div>`}
 $('#bProfile').onclick=()=>{renderProfile();show('#profile')};
 $('#bPrBack').onclick=()=>home();
 // back up / restore: a save code (save.js exportCode / importCode); a bad code is a clear message and changes nothing
-{const box=$('#prCodeBox'),inp=$('#prCode'),msg=$('#prMsg'),say=(t,bad)=>{msg.textContent=t;msg.className=bad?'err':''};
+{const box=$('#prCodeBox'),inp=$('#prCode'),msg=$('#prMsg'),say=(t,bad)=>{msg.textContent=t;msg.className=bad?'err':'';msg.scrollIntoView({block:'nearest'})};   // aaa-profile-grid: on a short screen the panel scrolls the code box into view, above the buttons
  $('#bPrBackup').onclick=()=>{try{inp.value=save.exportCode();inp.readOnly=true;box.hidden=false;$('#bPrApply').hidden=true;$('#bPrCopy').hidden=false;inp.select();say('This code is your whole save. Keep it somewhere safe; RESTORE on any device loads it.')}catch(e){say(e.message,1)}};
  $('#bPrRestore').onclick=()=>{inp.value='';inp.readOnly=false;box.hidden=false;$('#bPrApply').hidden=false;$('#bPrCopy').hidden=true;inp.focus();say('Paste a save code, then press LOAD THIS SAVE.')};
  $('#bPrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(inp.value);say('Copied.')}catch(e){inp.select();say('Could not copy automatically ('+e.message+'). The code is selected: press Ctrl+C.',1)}};
