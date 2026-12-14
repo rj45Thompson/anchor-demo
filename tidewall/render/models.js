@@ -19,7 +19,7 @@ import * as THREE from 'three/webgpu';
 import { texture, uniform, vec3, vec4, dot, max, min, smoothstep, mix, oneMinus, pow, normalView, positionViewDirection, positionLocal, normalLocal } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { voxelizeScene, voxelCastle } from './voxel.js';
+import { voxelizeScene, voxelCastle, voxelCannon } from './voxel.js';
 import { C } from './look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -47,6 +47,7 @@ export class Models {
       for (const name of CLIPS[key] ?? []) if (!clips.has(name)) throw new ModelLoadError('the ' + key + ' model has no clip "' + name + '" (it has: ' + [...clips.keys()].join(', ') + ')');
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       if (key === 'castle') gltf.scene = voxelCastle(C.wallSide, C.wallTop);      // UC-V1 step 3: built of the walls' stones
+      else if (key === 'cannon') gltf.scene = voxelCannon();                            // UC-PL4: a gun that reads as a gun from above
       else voxelizeScene(gltf.scene, VOXELS[key]);
       const box = new THREE.Box3().setFromObject(gltf.scene);
       out[key] = { scene: gltf.scene, clips, box, size: box.getSize(new THREE.Vector3()) };

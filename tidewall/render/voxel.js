@@ -102,3 +102,29 @@ export function voxelCastle(side, top) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   return new THREE.Group().add(mesh);
 }
+
+/** The cannon (POLISH_UC.md UC-PL4): a ship's gun in blocks - long iron barrel with two brass bands and a dark mouth, on a wooden
+ *  carriage with four wheels. The voxelized model read from above as a black lump with no barrel. Muzzle toward -x, about
+ *  1.9 across, centred on x and z (render/units.js turns it to aim). */
+export function voxelCannon() {
+  const iron = new THREE.Color(0x6b7585), brass = new THREE.Color(0xffc53d), wood = new THREE.Color(0xb06a32),
+    rim = new THREE.Color(0x3a2616), mouth = new THREE.Color(0x0b0807);
+  const parts = [], put = (sx, sy, sz, col, x, y, z) => parts.push(stone(sx, sy, sz, col, x, y, z));
+  for (const z of [-0.44, 0.44]) {
+    put(1.2, 0.3, 0.16, wood, 0.22, 0.42, z * 0.82);                              // the carriage's two cheeks, stepped
+    put(0.62, 0.22, 0.16, wood, 0.44, 0.68, z * 0.82);
+    for (const x of [-0.22, 0.66]) { put(0.46, 0.46, 0.16, rim, x, 0.23, z * 1.18); put(0.16, 0.16, 0.06, brass, x, 0.23, z * 1.4); }
+  }
+  put(0.5, 0.16, 0.6, wood, 0.55, 0.34, 0);                                       // the bed
+  put(1.25, 0.46, 0.46, iron, 0.02, 0.74, 0);                                     // breech and barrel
+  put(0.55, 0.38, 0.38, iron, -0.66, 0.74, 0);
+  for (const x of [-0.3, 0.42]) put(0.13, 0.52, 0.52, brass, x, 0.74, 0);
+  put(0.16, 0.5, 0.5, brass, -0.9, 0.74, 0);                                      // the muzzle ring
+  put(0.02, 0.24, 0.24, mouth, -0.99, 0.74, 0);
+  put(0.18, 0.24, 0.24, brass, 0.73, 0.74, 0);                                    // the cascabel
+  const g = mergeGeometries(parts, false);
+  if (!g) throw new Error('voxel.js: the cannon stones would not merge');
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15 }));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return new THREE.Group().add(mesh);
+}

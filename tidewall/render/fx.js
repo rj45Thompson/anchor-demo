@@ -19,6 +19,9 @@ export const Shape = Object.freeze({ Soft: 0, Ring: 1, Spark: 2 });
 
 /** One pool. kind: 'smoke' (soft sprites, normal blending), 'glow' (sprites added to the frame and to the bloom's glow target),
  *  'flat' (soft discs and rings lying on the water, normal blending), 'debris' (small lit boxes that tumble and fall). */
+// POLISH_UC.md UC-PL7: shots, splashes and blasts read from the gun view's height (they were a thin line and a small puff)
+const HIT = 1.5;
+
 export class ParticlePool {
   constructor(parent, uTime, kind, name) {
     if (!['smoke', 'glow', 'flat', 'debris'].includes(kind)) throw new Error('fx.js: no particle kind ' + kind);
@@ -148,6 +151,7 @@ export class Effects {
   /** A gun going off at `at`, its muzzle pointing along `dir` (unit, horizontal): a white-hot flash, sparks in the shooter's colour
    *  and a cloud of smoke pushed out of the barrel. k scales it (a ship's gun is smaller). */
   muzzle(at, dir, colour, k = 1) {
+    k *= HIT;
     const { glow, smoke } = this.fx;
     glow.emit({ at, life: 0.13, size: [0.7 * k, 1.5 * k], color: FLASH, fadeIn: 0 });
     glow.emit({ at, life: 0.22, size: [0.5 * k, 1.0 * k], color: colour.clone().multiplyScalar(3), fadeIn: 0 });
@@ -165,12 +169,13 @@ export class Effects {
 
   /** A puff of a flying shot's trail at `at`: thin smoke and a fading ember of the shot's colour. */
   trail(at, colour) {
-    this.fx.smoke.emit({ at, vel: [0, 0.15, 0], drag: 1, life: 0.7, size: [0.12, 0.42], color: SMOKE, alpha: 0.32, spin: this.rnd() - 0.5, fadeIn: 0.1 });
-    this.fx.glow.emit({ at, life: 0.28, size: [0.2, 0.05], color: colour.clone().multiplyScalar(2.2), fadeIn: 0 });
+    this.fx.smoke.emit({ at, vel: [0, 0.15, 0], drag: 1, life: 0.7, size: [0.22, 0.75], color: SMOKE, alpha: 0.5, spin: this.rnd() - 0.5, fadeIn: 0.1 });
+    this.fx.glow.emit({ at, life: 0.28, size: [0.55, 0.1], color: colour.clone().multiplyScalar(3), fadeIn: 0 });
   }
 
   /** A shot or a wreck hitting the sea: two rings running out on the water, a column of spray, droplets that fall back, foam left. */
   splash(at, k = 1) {
+    k *= HIT;
     const { flat, smoke } = this.fx, now = this.fx.uTime.value, sea = { x: at.x, y: 0.04, z: at.z };
     flat.emit({ at: sea, life: 0.9, size: [0.3 * k, 1.9 * k], color: WHITE, alpha: 0.9, shape: Shape.Ring, fadeIn: 0 });
     flat.emit({ at: sea, born: now + 0.18, life: 1.0, size: [0.2 * k, 1.3 * k], color: WHITE, alpha: 0.7, shape: Shape.Ring, fadeIn: 0 });
@@ -188,7 +193,9 @@ export class Effects {
   /** Something blown apart at `at`: a flash, a fireball, sparks, rising soot and chunks of `debris` colour that tumble and fall.
    *  k scales it. */
   explosion(at, debris, k = 1) {
-    const { glow, smoke } = this.fx;
+    const { glow, smoke, flat } = this.fx;
+    k *= HIT;
+    flat.emit({ at, life: 0.45, size: [0.4 * k, 3.2 * k], color: FLASH, alpha: 0.8, shape: Shape.Ring, fadeIn: 0 });   // the shockwave
     glow.emit({ at, life: 0.16, size: [1.0 * k, 2.2 * k], color: FLASH, fadeIn: 0 });
     for (let i = 0; i < 8; i++) {
       const s = this.spread(1.6 * k, 1.2 * k);
@@ -202,7 +209,7 @@ export class Effects {
       const s = this.spread(0.9 * k, 1.1);
       smoke.emit({ at, vel: s, drag: 1.4, life: 1.6 + this.rnd(), size: [0.4 * k, 1.5 * k], color: SOOT, alpha: 0.6, spin: this.rnd() - 0.5, fadeIn: 0.12 });
     }
-    this.chunks(at, debris, 8, k);
+    this.chunks(at, debris, 22, k);
   }
 
   /** n chunks of `colour` thrown up from `at`, tumbling, falling under gravity. */
