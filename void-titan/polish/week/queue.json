@@ -1,0 +1,12 @@
+{"items": [
+ {"id": "stroller-pose", "title": "Town strollers walk and stand crouched in a fighting pose: give them a relaxed stand and walk", "check": "", "state": "open"},
+ {"id": "name-labels", "title": "Shop name labels and stroller name tags overlap each other and the player on a phone", "check": "", "state": "open"},
+ {"id": "town-buildings", "title": "Shrunken town buildings look blurry or melted (the school most), and the same houses repeat", "check": "", "state": "open"},
+ {"id": "hero-emoji", "title": "Hero and ability icons are emoji: draw one plain icon set in code", "check": "", "state": "open"},
+ {"id": "ui-frames", "title": "Every button wears a heavy ornate frame: calm the UI down to one clean style", "check": "", "state": "open"},
+ {"id": "boss-intro", "title": "Boss intro lines and tips read as AI prose: short and plain", "check": "", "state": "open"},
+ {"id": "arcade-walk", "title": "Arcade hero stands in a fighting crouch", "check": "", "state": "open"},
+ {"id": "tidewall-phone", "title": "Tidewall on a phone: title says PRESS ANY BUTTON and Controls covers the player card", "check": "", "state": "open"},
+ {"id": "starfighter-intro", "title": "Star Fighter intro is cut off and speaks only of keys on a phone (repo D:/code/starfighter)", "check": "", "state": "open"},
+ {"id": "back-on-results", "title": "Phone Back does nothing on the versus results card", "check": "", "state": "open"}
+]}
