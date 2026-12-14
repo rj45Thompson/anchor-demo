@@ -2149,7 +2149,8 @@ function tickDrag(dt) {
   // the slip, once, at the line
   // filmed, it waits for the finish camera to see the car through the line and past it (about a second, UC-35.4)
   if (crossed) finishMoment(r);                                         // UC-44.4 the line
-  if (run.done && !r.slipShown && !r.over && (!DRAGCAM.film || r.shot === 'roll') && !(r.fin && r.fin.hold > 0)) { r.slipShown = true; if (run.foul) showFail(r, 'Red light: gone before the green'); else showDragSlip(r); }   // UC-22.5
+  r.doneFor = run.done ? (r.doneFor || 0) + dt : 0;
+  if (run.done && !r.slipShown && !r.over && (!DRAGCAM.film || r.shot === 'roll' || r.doneFor > 4) && !(r.fin && r.fin.hold > 0)) { r.slipShown = true; if (run.foul) showFail(r, 'Red light: gone before the green'); else showDragSlip(r); }   // UC-22.5
   laySkids(trackView.skids, v, Y, r.wheelWidths, dt, { smoke: false, markAlpha: DRAG_MARK_ALPHA });   // UC-44.4 the strip's smoke is its own (below)
   // UC-44.4 tyre smoke from each driven tyre the sim says is spinning (drag_fx.js emitSmoke), as hard as it slides, thrown back along the car
   if (stepped > 0) {
@@ -2633,7 +2634,7 @@ function showDragSlip(r) {
     'Dragy users uploaded that list no mods' + (dg ? ' (<a href="' + esc(dg.board) + '" target="_blank" rel="noopener">their leaderboard</a>)' : '') + '. 0-100 from a standstill, as Dragy times it; 60 ft, 1/8 and 1/4 from 1 ft of roll-out, as a strip times them (Dragy does not say which its 1/4 uses).</p>' +
     fitHTML(r) +
     sellHTML(r, s);
-  $('dslip').hidden = false;
+  $('dslip').hidden = false; $('dslip').scrollTop = 0;   // each slip opens at its verdict
   tapOn($('drerun'), dragRerun); if ($('dlot')) $('dlot').onclick = () => backToShowroom();
   if ($('dtryclutch')) { tapOn($('dtryclutch'), () => { if (!DRAGBOX.clutch) toggleDragBox(); }); $('dnotyet').onclick = () => { DRIVER.offer = 'off'; saveDriver(); $('dnovice').remove(); }; }
   $('dslip').querySelectorAll('button[data-dragto]').forEach((b) => { b.onclick = () => startDrag({ name: b.dataset.dragto, sim: true, drivable: true }).catch((e) => reportError(e)); });   // UC-23.3

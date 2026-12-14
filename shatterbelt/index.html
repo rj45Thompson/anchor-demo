@@ -161,6 +161,12 @@ footer{max-width:1180px;margin:40px auto 0;padding:18px 16px 40px;border-top:1px
   #stage{aspect-ratio:auto;height:100svh;min-height:0;max-height:none;width:calc(100% + 32px);margin:0 -16px;border-radius:0;border-left:0;border-right:0}
 }
 </style>
+<style>
+/* inside an arcade cabinet: no site header or "All projects", and on a sideways phone the game bar stays on screen */
+.embedded .sitebar,.embedded header.intro{display:none}
+@media (orientation:landscape) and (max-height:500px){.embedded #stage{height:calc(100svh - 68px)}.embedded .gamebar{margin:0;padding:6px 8px;justify-content:center}.embedded #soundNote{display:none}}
+</style>
+<script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
 </head>
 <body>
 <nav class="sitebar" aria-label="Shatterbelt"><!--home-link--><a href="../" title="All projects: back to the front page">&larr; All projects</a><span class="sep"></span><!--/home-link--><a class="brand" href="./">Shatterbelt</a><span class="sep"></span><a href="#play">Play</a><a href="#controls">Controls</a><a href="#question">The question</a><a href="#built">How it is built</a><a href="#checked">How it is checked</a><a href="#credits">Credits</a></nav>

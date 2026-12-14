@@ -840,8 +840,9 @@ async function loadFromFile(file) {
   return parseSong(JSON.parse(await file.text()));
 }
 
-els.start.addEventListener("click", () => begin(false));
-els.demo.addEventListener("click", () => begin(true));
+const toStage = () => setTimeout(() => (document.querySelector("canvas") || els.stop).scrollIntoView({ block: "start", behavior: "smooth" }), 250);
+els.start.addEventListener("click", () => { begin(false); toStage(); });
+els.demo.addEventListener("click", () => { begin(true); toStage(); });
 els.stop.addEventListener("click", stop);
 els.restart.addEventListener("click", restart);
 els.again.addEventListener("click", () => { restart(); begin(app.demo); });

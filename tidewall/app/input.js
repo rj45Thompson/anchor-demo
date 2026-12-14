@@ -194,6 +194,8 @@ export class InputHub {
       const p = this.pointer;
       this.anyKey = true;
       if (e.pointerType === 'touch') {
+        // the first finger down means no other is down: forget any whose lift was lost (a settings row redrawn under a swipe)
+        if (e.isPrimary) { this.fingers.clear(); this.fingerAt.clear(); this.twoFinger = false; }
         this.fingers.add(e.pointerId); this.fingerAt.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this.fingers.size === 1) { p.x = e.clientX; p.y = e.clientY; p.moved = true; p.click = true; p.touch = true; this.fingerInPlay = this.playing; this.fingerTravel = 0; }
         else { this.twoFinger = true; this.twoTravel = 0; }
