@@ -63,24 +63,24 @@ export const ITEM_BY=Object.assign(Object.create(null),Object.fromEntries(ITEMS.
 /* ---------------- talents: pick one of two at levels 3, 6 and 9 ---------------- */
 // levels 3 and 6: one pair per role (8 pairs). Level 9: one pair for everybody. 9 pairs, 18 talents.
 export const TALENTS={
- TANK:[[{id:'skull',n:'Thick Skull',d:'+40 health. Thinking was never the plan.',mod:{hp:40}},
-        {id:'aura',n:'Passive-Aggressive Aura',d:'Take 10% less damage. Nobody knows why.',mod:{arm:.10}}],
-       [{id:'bond',n:'Trauma Bonding',d:'+30 health, take 6% less damage.',mod:{hp:30,arm:.06}},
-        {id:'beer',n:'Hold My Beer',d:'+18% damage, +15 health.',mod:{dmg:.18,hp:15}}]],
- HEAL:[[{id:'bedside',n:'Bedside Manner',d:'Your healing is 25% stronger.',mod:{heal:.25}},
-        {id:'samples',n:'Free Samples',d:'Abilities cost 25% less mana.',mod:{cost:.25}}],
-       [{id:'opinion',n:'Second Opinion',d:'Your healing is 35% stronger.',mod:{heal:.35}},
-        {id:'malprac',n:'Malpractice Insurance',d:'+50 health, +1.5 mana per second.',mod:{hp:50,regen:1.5}}]],
- SUP:[[{id:'hottake',n:'Hot Take',d:'+15% damage. Mostly wrong, always loud.',mod:{dmg:.15}},
-       {id:'email',n:'This Could Have Been an Email',d:'Abilities recharge 15% faster.',mod:{cdr:.15}}],
-      [{id:'synergy',n:'Synergy',d:'+30 mana, +3 mana per second. Leverage it.',mod:{mana:30,regen:3}},
-       {id:'buyout',n:'Leveraged Buyout',d:'+20% gold, abilities recharge 10% faster.',mod:{gold:.20,cdr:.10}}]],
- DPS:[[{id:'main',n:'Main Character Energy',d:'+15% damage. The camera loves you.',mod:{dmg:.15}},
-       {id:'cardio',n:'Cardio Day',d:'+12% move speed, abilities recharge 8% faster.',mod:{spd:.12,cdr:.08}}],
-      [{id:'crunch',n:'Crunch Time',d:'Your super surge hits 25% harder (+55% total).',mod:{sup:.25}},
-       {id:'hustle',n:'Hustle Culture',d:'+8% damage, +2 mana per second.',mod:{dmg:.08,regen:2}}]],
- ALL:[[{id:'promo',n:'Promoted to Regional Manager',d:'+10% damage, +30 health. No raise.',mod:{dmg:.10,hp:30}},
-       {id:'chute',n:'Golden Parachute',d:'Buyback costs half and revives you at full health. +15% gold.',mod:{bb:.5,bbf:1,gold:.15}}]]};
+ TANK:[[{id:'skull',n:'Stone Skin',d:'+40 health.',mod:{hp:40}},
+        {id:'aura',n:'Iron Aura',d:'Take 10% less damage.',mod:{arm:.10}}],
+       [{id:'bond',n:'Shield Oath',d:'+30 health, take 6% less damage.',mod:{hp:30,arm:.06}},
+        {id:'beer',n:'Reckless Charge',d:'+18% damage, +15 health.',mod:{dmg:.18,hp:15}}]],
+ HEAL:[[{id:'bedside',n:'Gentle Hands',d:'Your healing is 25% stronger.',mod:{heal:.25}},
+        {id:'samples',n:'Open Well',d:'Abilities cost 25% less mana.',mod:{cost:.25}}],
+       [{id:'opinion',n:'Bright Blessing',d:'Your healing is 35% stronger.',mod:{heal:.35}},
+        {id:'malprac',n:'Deep Reserves',d:'+50 health, +1.5 mana per second.',mod:{hp:50,regen:1.5}}]],
+ SUP:[[{id:'hottake',n:'War Cry',d:'+15% damage.',mod:{dmg:.15}},
+       {id:'email',n:'Quick Words',d:'Abilities recharge 15% faster.',mod:{cdr:.15}}],
+      [{id:'synergy',n:'Well Spring',d:'+30 mana, +3 mana per second.',mod:{mana:30,regen:3}},
+       {id:'buyout',n:'Treasure Sense',d:'+20% gold, abilities recharge 10% faster.',mod:{gold:.20,cdr:.10}}]],
+ DPS:[[{id:'main',n:'Sharpened Edge',d:'+15% damage.',mod:{dmg:.15}},
+       {id:'cardio',n:'Wind Step',d:'+12% move speed, abilities recharge 8% faster.',mod:{spd:.12,cdr:.08}}],
+      [{id:'crunch',n:'Surge Master',d:'Your super surge hits 25% harder (+55% total).',mod:{sup:.25}},
+       {id:'hustle',n:'Battle Rhythm',d:'+8% damage, +2 mana per second.',mod:{dmg:.08,regen:2}}]],
+ ALL:[[{id:'promo',n:'Veteran of the Walkway',d:'+10% damage, +30 health.',mod:{dmg:.10,hp:30}},
+       {id:'chute',n:'Golden Feather',d:'Buyback costs half and revives you at full health. +15% gold.',mod:{bb:.5,bbf:1,gold:.15}}]]};
 // tier 0..2 -> the pair [a,b] a hero of this role chooses from
 export const talentPair=(role,tier)=>tier>=2?TALENTS.ALL[0]:(TALENTS[role]||TALENTS.DPS)[tier];
 export const talentList=()=>{const o=[];for(const r in TALENTS)TALENTS[r].forEach((p,t)=>p.forEach((x,c)=>o.push({role:r,tier:t,c,...x})));return o};

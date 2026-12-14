@@ -12,3 +12,4 @@
 - 2026-12-14 pc-test: 1920x1080 fight measures 67k triangles, 1024 px textures, 9 hero clips, 16.7 ms a frame; floor saved; --plant goes red.
 - 2026-12-14 gpu-suggest: the title reads the graphics card and first second and suggests LOW or HIGH. Check: checks/gpu_suggest.py, detail.test.
 - 2026-12-14 town-spacing: shops 5.8 m apart (was 4.6), street half width 36, 4 walkers. Needs the room server redeployed at publish. Check: checks/town_spacing.mjs.
+- 2026-12-14 talent-names: 19 office-joke talents and lines renamed for this world. Check: checks/talent_names.mjs.

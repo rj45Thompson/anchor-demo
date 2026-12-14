@@ -274,9 +274,11 @@
   {
    "id": "talent-names",
    "title": "Shop talents are office memes (Cardio Day, Hustle Culture): use in-world names",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/talent_names.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:14",
+   "done_at": "2026-12-14 17:14"
   },
   {
    "id": "shop-cut",
