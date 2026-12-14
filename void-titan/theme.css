@@ -155,5 +155,5 @@ body #credits .in{max-width:min(94vw,860px);margin:0 auto;padding:calc(var(--pf)
 /* end-buttons-label-centre: result and pause choices read from the middle of their frames */
 body #end .mlist button,body #pausemenu .mlist button{text-align:center;padding-left:10px!important;padding-right:10px!important}
 /* end-card-phone-cut: on a short screen the whole result card, frame included, stays on it */
-@media (max-height:700px){body #end .mpanel{padding-top:8px!important;padding-bottom:8px!important}body #end .mpanel h1::after{height:6px;margin:2px auto 0}}
+@media (max-height:700px){body #end .mpanel{padding-top:8px!important;padding-bottom:8px!important}body #end .mpanel h1::after{height:1px;margin:4px auto 2px;width:min(60%,220px);background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold) 70%,transparent)}/* end-divider-squashed: a thin plain rule where the ornament would be a sliver */}
 @media (max-height:430px){body #end .mpanel{padding-top:6px!important;padding-bottom:6px!important}body #end .mpanel .kick{margin:0}body #end .mlist{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}body #end .mlist button{font-size:11px!important;letter-spacing:0!important;padding-left:2px!important;padding-right:2px!important;white-space:nowrap}}
