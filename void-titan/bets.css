@@ -104,3 +104,19 @@ body .card .betspanel .bpx{border:1px solid #6d5bd0;border-image:none!important;
 /* the rows scroll, the action row never does: nothing can slide under BACK or PLACE BETS */
 @media (max-aspect-ratio:5/4){#bets .betspanel{display:flex;flex-direction:column;overflow:hidden}#bets .betspanel .bpgrid{flex:1 1 auto;min-height:0;overflow-y:auto}#bets .betspanel .bpact{flex:0 0 auto;border-top:1px solid #3b2a66;padding-top:8px}}
 @media (max-aspect-ratio:5/4) and (max-width:560px){#bets .betspanel{max-height:94dvh}#bets .betspanel .kick,#bets .betspanel .bpside .bpt,#bets .betspanel #bpYour{display:none}#bets .betspanel #bpCall{margin:0 0 4px;font-size:13px}#bets .betspanel .bprow{padding:3px 6px;margin-bottom:3px}}
+
+/* the casino floor (RJ 12-13 "redo the gambling UI"): a wide felt table, neon house name, big game tabs, chip-like wager */
+body #hall[data-mode=games]{left:50%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(96vw,720px);box-shadow:0 0 0 4000px #05020ccc,0 0 40px #ff3d8155}
+#hall[data-mode=games] .hlh>b{font-size:26px;color:#fff;text-shadow:0 0 8px #ff3d81,0 0 22px #ff3d81}
+#hall[data-mode=games] #hlPurse{padding:3px 12px;border-radius:20px;border:1px solid #f0cd7a;background:#1c1206}
+body .card #hall[data-mode=games] .hltabs button{height:44px;font-size:14px}
+#hall[data-mode=games] .hlbody{min-height:216px;padding:14px 10px;border-radius:18px;border:6px solid #6b4a1f;background:radial-gradient(ellipse at 50% 35%,#178253,#0a3f2a 75%);box-shadow:inset 0 0 30px #0009}
+#hall[data-mode=games] :is(.hlw,.hln){color:#d9f5e6}
+body .card #hall[data-mode=games] .hlw button{width:38px;height:38px;border-radius:50%;border:4px dashed #fff8!important;background:#a81e4b;padding:0}
+body .card #hall[data-mode=games] .hlw button.mx{background:#1d4ed8;font-size:10px}
+#hall[data-mode=games] .coin{width:92px;height:92px;font-size:38px}
+#hall[data-mode=games] .pcard{width:78px;height:110px;font-size:42px}
+#hall[data-mode=games] .reel{width:80px;height:94px;font-size:44px;background:linear-gradient(#cfc6e8,#fff 35%,#fff 65%,#cfc6e8);color:#7f1d1d}
+body .card #hall[data-mode=games] .hlb button{height:46px;min-width:130px;font-size:15px}
+.cpays{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:6px;font:600 12px var(--body,sans-serif);color:#c4b5fd}.cpays b{color:#fde68a;margin-left:4px}
+@media (max-height:470px){#hall[data-mode=games] .hlh>b{font-size:18px}body .card #hall[data-mode=games] .hltabs button{height:30px;font-size:11px}#hall[data-mode=games] .hlbody{min-height:118px;padding:4px;border-width:3px}#hall[data-mode=games] .coin{width:48px;height:48px;font-size:20px}#hall[data-mode=games] .pcard{width:42px;height:56px;font-size:22px}#hall[data-mode=games] .reel{width:48px;height:50px;font-size:24px}body .card #hall[data-mode=games] .hlb button{height:32px;font-size:12px}body .card #hall[data-mode=games] .hlw button{width:28px;height:28px;border-width:2px!important}.cpays{display:none}}

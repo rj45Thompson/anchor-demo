@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drag race</title>
+<style>html,body{margin:0;height:100%;background:#0a0a0a;color:#a3abb0;font:14px system-ui,sans-serif}a{color:#ff9b74}</style>
+<script>
+// the drag race alone: House of Cars' strip with ?drag=only (houseofcars/drag_only.js). ?car=<key> and the rest pass through
+(function () {
+  var q = new URLSearchParams(location.search);
+  q.set('drag', 'only');
+  location.replace('../houseofcars/index.html?' + q.toString());
+})();
+</script>
+</head>
+<body><noscript>The drag race needs JavaScript.</noscript></body>
+</html>

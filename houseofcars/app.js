@@ -30,6 +30,7 @@ import { loadHoles, withHoles } from './ground_holes.js';
 import * as AI from './ai_driver.js';
 import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
+import { dragOnly, pickCar } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
@@ -90,6 +91,7 @@ for (const f of ['showroom.json', 'track.json', 'timetrial_rules.json', 'camera.
   'scores.json', 'sale_specs.json', 'reviews.json', 'recalls.json', 'colours.json', 'photos.json', 'dragy.json']) fetchJson(f);
 const fetchBin = (f) => fetch('data/' + f).then((r) => { if (!r.ok) throw new Error('data/' + f + ': ' + r.status); return r.arrayBuffer(); });
 const canvas = $('view');
+const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
 const loader = new GLTFLoader();
 const glbCache = new Map();
 const prog = new Map();                          // UC-4.2b: the loading bar shows real bytes, per file, as they arrive
@@ -157,7 +159,7 @@ const loadGlb = (url) => {
 const meshUrl = (assetPath) => 'data/meshes/' + assetPath.split('/').pop().split('.').pop() + '.glb';   // "/Game/X/SM_A.SM_A" or "/Game/X/SM_A"
 // UC-44.1 the lot's own cars' parts (the 'car' slides of slides.js, their parts in showroom.json): their bytes are asked for the moment
 // the two files that name them are in, so they come down the line while the renderer starts; buildCar unpacks them (loadGlb)
-const lotOwnUrls = (show) => [...new Set(SLIDES.filter((d) => d.kind === 'car').map((d) => {
+const lotOwnUrls = (show) => ONLY.on ? [] : [...new Set(SLIDES.filter((d) => d.kind === 'car').map((d) => {
   const e = show.cars.find((c) => c.name === d.car); if (!e) throw new Error('slides.js names a car showroom.json lacks: ' + d.car); return e;
 }).flatMap((e) => (e.drivable ? e.parts.map((p) => meshUrl(p.mesh)) : [meshUrl(e.mesh)])))];
 const lotOwnBytes = Promise.all([fetchJson('showroom.json'), fetchJson('glb_bytes.json')]).then(([S, G]) => { GLB_BYTES = G.bytes; return Promise.all(lotOwnUrls(S).map((u) => glbBytes(u))); });
@@ -622,8 +624,8 @@ await fontsReady;                                         // the panels below ar
 // before has arrived and been unpacked; their bytes were asked for at the top: lotOwnBytes); the cars for sale only once these are in
 const lotOwn = lotOwnBytes.then(() => Promise.all(lotOwnUrls(SHOW).map(loadGlb)));
 lotOwn.then(() => { modelQ.lotOwnIn = true; pumpDownloads(); });   // a part that fails fails the lot itself: buildCar awaits the same promise
-loadStage('build');                                       // UC-48: the bytes are in or coming; the stands and the cars are built
-for (let i = 0; i < LOT.length; i++) {
+loadStage(ONLY.on ? 'open' : 'build');                                       // UC-48: the bytes are in or coming; the stands and the cars are built
+for (let i = 0; i < (ONLY.on ? 0 : LOT.length); i++) {
   const def = LOT[i];
   const a = (i / LOT.length) * Math.PI * 2;
   const stand = new THREE.Group();
@@ -679,7 +681,7 @@ for (let i = 0; i < LOT.length; i++) {
   show.slides.push({ def, car, stand, turn, angle: a, spot, photo, tints, signH: onPed ? 0 : 3.5 });   // signH: a sign slide's sign, framed (UC-44.3)
 }
 // GFX 11-08 (lot_focus.js): the tops' reflection draws only the slides near the one in view; on once the lot is warmed
-const lotFocus = makeLotFocus(THREE, { renderer, light: key, reflector: tops.reflector, planeY: tops.target.position.y, scene: show.scene, stands: show.slides.map((s) => s.stand) });
+const lotFocus = ONLY.on ? { update() {} } : makeLotFocus(THREE, { renderer, light: key, reflector: tops.reflector, planeY: tops.target.position.y, scene: show.scene, stands: show.slides.map((s) => s.stand) });
 window.HOC.lotFocus = lotFocus;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -831,6 +833,7 @@ function renderCard() {
   card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
 }
 function select(i) {
+  if (ONLY.on) return;                                   // no lot, no slides
   show.index = (i + show.slides.length) % show.slides.length;
   const s = show.slides[show.index];
   const h = s.def.kind === 'listing' ? '#car=' + s.def.listing.key : s.def.kind === 'unlisted' ? '#car=' + s.def.unlisted.key : KIOSK ? '#kiosk' : '';
@@ -891,6 +894,7 @@ window.HOC.carScreen = () => {                           // the current car's ce
 
 const padMenu = { prev: {} };
 function padShow() {                                    // edges only: one press, one slide
+  if (ONLY.on) return;
   const p = readPadRaw(); if (!p) return;
   const on = { left: p.buttons[14]?.pressed || p.axes[0] < -0.5, right: p.buttons[15]?.pressed || p.axes[0] > 0.5, a: p.buttons[0]?.pressed };
   if (on.left && !padMenu.prev.left) select(show.index - 1);
@@ -1032,6 +1036,7 @@ function lightSlides(whole) {
 }
 const showTarget = new THREE.Vector3();
 function tickShow(dt) {
+  if (ONLY.on) return;
   show.angle += (show.targetAngle - show.angle) * Math.min(1, dt * 2.6);
   intro = Math.min(1, intro + dt / 3.2);
   const aspect = innerWidth / innerHeight;
@@ -1280,6 +1285,7 @@ async function startRace(entry) {
 // the visitor is on the lot (not leaving it for a race or the strip, which may still be loading): the sales chat's moment
 let onLot = true;
 function backToShowroom() {
+  if (ONLY.on) return;                                  // nowhere to go back to
   leaveOnline();                                                       // UC-42: off the strip, out of the lobby
   mode = 'show'; onLot = true;
   window.dispatchEvent(new CustomEvent('hoc:lot-open'));              // the sales chat belongs to the lot: it greets the first time, shows its tab after
@@ -1342,6 +1348,7 @@ addEventListener('keydown', (e) => {
     keys.add(e.code); return;
   }
   if (mode === 'show') {
+    if (ONLY.on) return;
     if (e.key === 'k' || e.key === 'K') { startWalk(); return; }
     if (e.key === 'ArrowLeft') select(show.index - 1);
     if (e.key === 'ArrowRight') select(show.index + 1);
@@ -1545,7 +1552,7 @@ function buildDragStrip(scene) {
   const post = (x, z, h) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, h, 10), mat(0x9aa0a6, 0.4)); p.position.set(x, h / 2, z); p.castShadow = true; g.add(p); };
   post(Q, -W / 2 - 1, 7); post(Q, W / 2 + 1, 7);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.6, W + 2.4), [mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5), mat(0x222, 0.5),
-    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard('HOUSE OF CARS', 1024, 96, '#0a0a0a', '#fefefe') })]);
+    new THREE.MeshBasicNodeMaterial({ map: dragBoard('FINISH · 1/4 MILE', 1024, 96, '#0a0a0a', PAL.accent) }), new THREE.MeshBasicNodeMaterial({ map: dragBoard(ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS', 1024, 96, '#0a0a0a', '#fefefe') })]);
   bar.position.set(Q, 6.6, 0); g.add(bar);
   for (const [x, label] of [[Drag.MARKS.sixty, '60 FT'], [Drag.MARKS.eighth, '1/8 MILE'], [Q - 0.5, '1/4 MILE']]) {
     post(x, W / 2 + 2.2, 2.6);
@@ -1558,7 +1565,7 @@ function buildDragStrip(scene) {
   { const c = wc.getContext('2d'), im = c.createImageData(1024, 128);
     for (let i = 0; i < 1024 * 128; i++) { const n = 150 + Math.random() * 26; im.data.set([n, n - 2, n - 6, 255], 4 * i); }
     c.putImageData(im, 0, 0); c.fillStyle = PAL.accent; c.fillRect(0, 0, 1024, 22);
-    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Open Sans", sans-serif'; c.textBaseline = 'middle'; c.fillText('HOUSE OF CARS', 40, 78); c.fillText('HOUSE OF CARS', 552, 78); }
+    c.fillStyle = 'rgba(20,20,20,.82)'; c.font = '800 54px "Open Sans", sans-serif'; c.textBaseline = 'middle'; const word = ONLY.on ? 'DRAG STRIP' : 'HOUSE OF CARS'; c.fillText(word, 40, 78); c.fillText(word, 552, 78); }
   const wt = new THREE.CanvasTexture(wc); wt.colorSpace = THREE.SRGBColorSpace; wt.wrapS = THREE.RepeatWrapping; wt.anisotropy = 8; wt.repeat.set((END + behind) / 24, 1);
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(END + behind, STRIP.wall_top_m, STRIP.wall_thick_m), new THREE.MeshStandardNodeMaterial({ map: wt, roughness: 0.9, metalness: 0 }));
@@ -2339,12 +2346,12 @@ function sellHTML(r, s) {
   const isBest = !s.foul && !r.selfDrive && s.quarter_s !== null && writeDragBest(key, s.quarter_s);   // UC-45.2: an AUTO run is not the visitor's best
   const cars = LOT_CARS.filter((c) => SIMS.has(c.key) && modelOf(c.key));
   const board = cars.map((c) => ({ c, t: readDragBest(c.key) })).sort((a, b) => (a.t === null) - (b.t === null) || (a.t || 0) - (b.t || 0));
-  const listing = L ? '<div class="sellbox"><div><p class="kick">This car is for sale</p><b>' + esc(V(L.price) !== null ? money(V(L.price), V(L.currency)) : 'Price not listed') + '</b>' +
+  const listing = L && !ONLY.on ? '<div class="sellbox"><div><p class="kick">This car is for sale</p><b>' + esc(V(L.price) !== null ? money(V(L.price), V(L.currency)) : 'Price not listed') + '</b>' +
     (V(L.km) !== null ? ' · ' + esc(V(L.km).toLocaleString('en-CA')) + ' km' : '') + (V(L.store) ? ' · ' + esc(V(L.store)) : '') + '</div>' +
     '<div class="acts"><a class="act go" href="' + esc(L.url) + '" target="_blank" rel="noopener">See it at House of Cars</a><a class="act" href="details.html#car=' + esc(key) + '">Full details</a></div></div>' : '';
   const rows = board.map((x, i) => '<li class="' + (x.c.key === key ? 'me' : '') + '"><span class="n">' + (x.t === null ? '-' : i + 1) + '</span><span class="nm">' + esc(x.c.title) + '</span>' +
     '<b>' + (x.t === null ? 'not run yet' : x.t.toFixed(3) + ' s') + '</b>' + (x.c.key === key ? '' : '<button class="act" data-dragto="' + esc(x.c.key) + '">Race it</button>') + '</li>').join('');
-  return (isBest ? '<p class="newbest">Your best in this car</p>' : '') + listing + '<p class="kick">Your quarter mile, every car on the lot</p><ol class="board">' + rows + '</ol>';
+  return (isBest ? '<p class="newbest">Your best in this car</p>' : '') + listing + '<p class="kick">Your quarter mile, every car' + (ONLY.on ? '' : ' on the lot') + '</p><ol class="board">' + rows + '</ol>';
 }
 // UC-23.2 how near the sim car is to the real one: fitted to its owners' Dragy runs (tools/drag_fit.mjs), or why it is not
 function fitHTML(r) {
@@ -2415,7 +2422,7 @@ const LOBBY_AUTO_KEY = 'hoc.lobby.auto', LOBBY_TOLD_KEY = 'hoc.lobby.told';
 const LOBBY_DELAY_MS = 1200;                                           // AUTHORED: after the strip's first frames, so the lobby's CDN fetch never competes with them
 const lobbyGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };   // storage blocked: nothing kept, so the defaults (in, told again)
 const lobbySet = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* a private window keeps none */ } };
-const lobbyOn = () => lobbyGet(LOBBY_AUTO_KEY) !== 'off' && (!navigator.webdriver || !!LOBBY_ROOM);
+const lobbyOn = () => !ONLY.on && lobbyGet(LOBBY_AUTO_KEY) !== 'off' && (!navigator.webdriver || !!LOBBY_ROOM);
 async function autoLobby() {
   const r = race;
   if (!(mode === 'drag' && r && r.kind === 'drag') || r.online || !lobbyOn() || !RIVAL_CARS.includes(r.entry.name)) return;
@@ -2611,7 +2618,7 @@ function showDragSlip(r) {
   const grades = s.shifts.map((x) => '<span class="g-' + x.grade.toLowerCase() + '">' + x.from + '→' + (x.from + 1) + ' ' + x.grade.toLowerCase() + '</span>').join('');
   r.over = 'slip'; document.body.classList.add('dragover');            // UC-22.5 the slip alone, RACE AGAIN on top of it
   const novice = noviceRun(r, s);                                      // UC-56.2 / 56.4
-  $('dslip').innerHTML = '<div class="slipgo"><button class="act go" id="drerun">RACE AGAIN<small>R</small></button><button class="act" id="dlot">Lot<small>Esc</small></button></div>' +
+  $('dslip').innerHTML = '<div class="slipgo"><button class="act go" id="drerun">RACE AGAIN<small>R</small></button>' + (ONLY.on ? '' : '<button class="act" id="dlot">Lot<small>Esc</small></button>') + '</div>' +
     verdictHTML(r, s) + novice + '<p class="kick">Time slip</p><h3>' + esc(r.title) + (r.selfDrive ? ' <span class="autotag">AUTO</span>' : '') + '</h3>' + rivalBlock(r, s) +
     (s.foul ? '<p class="foul">RED LIGHT: left ' + fmt(-s.reaction_s) + ' s before the green</p>' : '') +
     '<table><tr><th></th><td>You</td><td>Sim, best shifts</td><td>Dragy owners</td></tr>' +
@@ -2627,7 +2634,7 @@ function showDragSlip(r) {
     fitHTML(r) +
     sellHTML(r, s);
   $('dslip').hidden = false;
-  tapOn($('drerun'), dragRerun); $('dlot').onclick = () => backToShowroom();
+  tapOn($('drerun'), dragRerun); if ($('dlot')) $('dlot').onclick = () => backToShowroom();
   if ($('dtryclutch')) { tapOn($('dtryclutch'), () => { if (!DRAGBOX.clutch) toggleDragBox(); }); $('dnotyet').onclick = () => { DRIVER.offer = 'off'; saveDriver(); $('dnovice').remove(); }; }
   $('dslip').querySelectorAll('button[data-dragto]').forEach((b) => { b.onclick = () => startDrag({ name: b.dataset.dragto, sim: true, drivable: true }).catch((e) => reportError(e)); });   // UC-23.3
   quarterBoard(r, s);
@@ -2775,7 +2782,7 @@ function openCarLink(hash) {
   if (k >= 0) select(k);
   else { select(show.slides.findIndex((x) => x.def.kind === 'sale')); $('card').insertAdjacentHTML('afterbegin', '<p class="gone">That car is no longer on this lot\'s list (read ' + esc(readDay) + ').</p>'); }
 }
-openCarLink(START_HASH);
+if (!ONLY.on) openCarLink(START_HASH);
 window.addEventListener('hashchange', () => { if (mode === 'show') openCarLink(decodeURIComponent(location.hash)); });
 // UC-11.5 kiosk (#kiosk): an unattended tour of the cars for sale, one every 9 s; a touch or key pauses it for 45 s
 if (KIOSK) {
@@ -2787,11 +2794,13 @@ if (KIOSK) {
   setInterval(() => { if (mode === 'show' && performance.now() > hold) { at = (at + 1) % sale.length; select(sale[at]); } }, 9000);
   document.body.classList.add('kiosk');
 }
+if (!ONLY.on) {
 await warmLot();                                         // UC-30: behind the loading screen
 loadStage('open');                                       // UC-48: 100 % is the lot ready
 lotFocus.active = true;                                  // GFX 11-08: the warm-up drew every piece in every pass; from here the reflection follows the view
 mark('lot warmed');
 loadingDone().then(() => { mark('lot open'); modelQ.open = true; pumpModels(); if (BACKEND !== 'WebGPU') gpuNotice().catch((e) => reportError(e)); if (onLot) window.dispatchEvent(new CustomEvent('hoc:lot-open')); });   // the sales chat (sales_chat.js) greets once the lot is open (a race or the strip opened by a link: when the visitor reaches the lot)   // UC-20.3: closes now, or when a player says; UC-31 then the notice, once the lot is in view
+}
 // UC-7.2a: the page lowers its own resolution when frames run steadily slow AND fewer pixels make them quicker (perf.js
 // ResolutionGovernor: a step that buys no time is undone), raises it again when they are quick, and says which it chose
 const governor = new ResolutionGovernor([0.75, 0.85, 1, 1.25, 1.5, 2].filter((x) => x <= Math.min(devicePixelRatio, 2) + 1e-6));
@@ -2806,3 +2815,5 @@ renderer.setAnimationLoop(() => {
   if (photoReq) takePicture();
   adapt(dt);
 });
+// ?drag=only: straight onto the strip (after the loop starts: the strip's warm-up counts frames)
+if (ONLY.on) startDrag({ name: pickCar(ONLY.car, (k) => SIMS.has(k) && !!modelOf(k)), sim: true, drivable: true }).catch((e) => reportError(e));

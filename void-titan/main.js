@@ -118,7 +118,9 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
  armory(){show('#shop');shop.browse(()=>show('#lobby'),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
  mirror(){heroMirror()},
  notice(){$('#bProfile').click()},
- workshop(){$('#bMods').click()},
+ workshop(){$('#bMods').click()},   // the Game Development School: its mods and the mod chat
+ pit(){hall.open('games');if($('#hall').hidden)hub.leftStation()},   // the casino: one store for every way to gamble
+ arcade(){location.href='../arcade/'},
  shrine(){show('#settings');menus.openSettings()}},
  chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
  onNear(id){if(id==='training'||id==='mirror'||id==='gate'||id==='party')warmHero()},   // the hero ring's next model loads while the player stands at a door that opens it
@@ -282,13 +284,13 @@ const betWallet=createWallet({save,wallet});betWallet.grantStarter();   // one w
 const saveProfile=p=>{save.data.profile=p;save.save('trainer')};
 const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES,next:()=>nextOf(save.data),onSaved:why=>save.save(why)});
 app.note=m=>lobby.note(m);
-const hall=createHall({$,sfx,loadProfile,saveProfile,wallet:betWallet,showLevel});
+// the casino's BOSS BET: the floor closes for the bet slip and opens again when the slip does (no walk-out in between)
+let slipUp=false;
+const hall=createHall({$,sfx,loadProfile,saveProfile,wallet:betWallet,showLevel,onBets(){slipUp=true;hall.close();bets.openSlip({onClose:()=>{hub.showInside('#lobby');hall.open('games');if($('#hall').hidden)hub.leftStation()}})}});
 // UC-SBF32 4: the Pit's booth: the bet on your next fight (the bets card, the betting booth behind it) or the coin games (the game hall behind them).
 // UC-SBF32 6: the Training Grounds: the training room or the trainer (the yard behind it). A panel inside the hub card closes with the walk-out.
-$('#bPitBet').onclick=()=>bets.openSlip({onClose:()=>show('#lobby')});
-$('#bPitGames').onclick=()=>{hub.showInside('#lobby');hall.open('games');if($('#hall').hidden)hub.leftStation()};
 $('#bTrainer').onclick=()=>{hub.showInside('#lobby');hall.open('trainer');if($('#hall').hidden)hub.leftStation()};
-{let up=false;new MutationObserver(()=>{const now=!$('#hall').hidden;if(up&&!now&&(hub.inside==='pit'||hub.inside==='training'))hub.leftStation();up=now}).observe($('#hall'),{attributes:true,attributeFilter:['hidden']})}   // only a real close (an attribute write with no change also fires)
+{let up=false;new MutationObserver(()=>{const now=!$('#hall').hidden;if(up&&!now&&!slipUp&&(hub.inside==='pit'||hub.inside==='training'))hub.leftStation();if(!now)slipUp=false;up=now}).observe($('#hall'),{attributes:true,attributeFilter:['hidden']})}   // only a real close (an attribute write with no change also fires)
 registerBackdrop('bets',()=>{const s=mountBets(view,$('#bets'),bets.boss);return {dispose:()=>s.hide()}});
 // the coin games and the trainer are panels inside the hub card, so the hub is still attached under them: its ring is hidden while their diorama
 // draws (its lights would add to the diorama's, a light set no material was compiled for, and every program would relink on the spot)

@@ -6,41 +6,37 @@
 // Coordinates are the lobby's own (lobby.js root, the ring's centre at 0,0; +z is towards the camera). A station at angle `a` (degrees)
 // stands at (sin a, cos a) * r: 180 is the far side (the Rift Gate), 90 is east, 270 is west. HUB_R (12.5) is the walkable radius
 // the lobby server also clamps to, so landmarks stand on platforms just past it and the reach circle sits inside it.
-import {HUB_R} from './server/lobby.js';
+import {STREET} from './server/lobby.js';
 
-export const LAND_R = HUB_R + 2.2;   // where a rim landmark stands
-export const DOOR_R = HUB_R - 0.9;   // where the player stands to use it
-const at = (deg, r) => { const a = deg * Math.PI / 180; return {x: Math.sin(a) * r, z: Math.cos(a) * r}; };
-
-// id, the label, what the prompt says, the angle (null = the centre seal), the reach radius, and how the action opens:
-//   sheet  hub.js shows #hubsheet with this station's group of buttons (index.html .hsg[data-st=id])
-//   direct the action main.js registered for the id (hub.js `actions`)
+export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 4.6;   // one row of shop fronts facing the camera, a door in front of each
+// id, the label, what the prompt says, and how the action opens (sheet: hub.js shows #hubsheet; direct: main.js's action for the id).
+// The order is the street from left to right; the Boss Gate stands in the middle.
 export const STATIONS = [
-  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', deg: 180, reach: 3.2, open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
-  {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', deg: 144, reach: 3.0, open: 'direct', glb: true},
-  {id: 'party', label: 'PARTY BOARD', verb: 'PARTY BOARD', deg: 216, reach: 3.0, open: 'sheet', kick: 'THE PARTY BOARD', text: 'Open a room for your friends, join theirs with its code, or play two on this device.'},
-  // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach); the sheet offers the training room and the trainer
-  {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', deg: 108, reach: 3.0, open: 'sheet', kick: 'THE TRAINING GROUNDS', text: 'Spar with a dummy that never hits back, or pay the coach to train you up a level.', glb: true},
-  // UC-SBF32 4: the gambling booth (hub3d.js: bets.glb with the bookie at its window); the sheet offers the bet on your next fight and the coin games
-  {id: 'pit', label: 'THE PIT', verb: 'BETS + GOLD GAMES', deg: 252, reach: 3.0, open: 'sheet', kick: 'THE PIT', text: 'The bookie takes your bet on your next boss fight, and runs the gold games.', glb: true},
-  {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', deg: 72, reach: 3.0, open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
-  {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', deg: 288, reach: 3.0, open: 'direct'},
-  {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', deg: 36, reach: 3.0, open: 'direct'},
-  {id: 'workshop', label: 'WORKSHOP', verb: 'MODS + MOD CHAT', deg: 324, reach: 3.0, open: 'direct'},
-  {id: 'versus', label: 'VERSUS ARENA', verb: 'TEAM VERSUS', deg: 0, reach: 3.0, open: 'sheet', kick: 'THE VERSUS ARENA', text: 'Team against team, heroes on both sides. It opens with the versus update.'},
-  {id: 'shrine', label: 'SETTINGS SHRINE', verb: 'SETTINGS', deg: null, reach: 1.7, open: 'direct'},
+  {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', open: 'direct'},
+  {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', open: 'direct'},
+  {id: 'workshop', label: 'GAME DEV SCHOOL', verb: 'LEARN + BUILD MODS', open: 'direct', glb: true},
+  {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
+  // the one gambling store (RJ 12-13): coin games and the boss bet; the id stays 'pit' (the bookie, the tools)
+  {id: 'pit', label: 'CASINO', verb: 'ENTER THE CASINO', open: 'direct', glb: true},
+  {id: 'gate', label: 'BOSS GATE', verb: 'FIGHT', open: 'sheet', kick: 'THE BOSS GATE', text: 'Pick a boss and fight. Go alone, or two players on this device; no CPU heroes come along.'},
+  {id: 'armory', label: 'ARMORY', verb: 'ENTER THE ARMORY', open: 'direct', glb: true},
+  {id: 'arcade', label: 'ARCADE', verb: 'ENTER THE ARCADE', open: 'direct'},
+  // UC-SBF32 6: the training yard (hub3d.js: trainer.glb and its coach)
+  {id: 'training', label: 'TRAINING GROUNDS', verb: 'TRAIN', open: 'sheet', kick: 'THE TRAINING GROUNDS', text: 'Spar with a dummy that never hits back, or pay the coach to train you up a level.', glb: true},
+  {id: 'party', label: 'PARTY BOARD', verb: 'PARTY BOARD', open: 'sheet', kick: 'THE PARTY BOARD', text: 'Open a room for your friends, join theirs with its code, or play two on this device.'},
+  {id: 'versus', label: 'VERSUS ARENA', verb: 'TEAM VERSUS', open: 'sheet', kick: 'THE VERSUS ARENA', text: 'Team against team, heroes on both sides.'},
+  {id: 'shrine', label: 'SETTINGS SHRINE', verb: 'SETTINGS', open: 'direct'},
 ];
-for (const s of STATIONS) {
-  s.land = s.deg === null ? {x: 0, z: 0} : s.id === 'gate' ? at(180, HUB_R + 0.6) : at(s.deg, s.id === 'armory' ? LAND_R + 1.6 : LAND_R);
-  s.door = s.deg === null ? {x: 0, z: 0} : at(s.deg, DOOR_R);
-  s.yaw = s.deg === null ? 0 : (s.deg * Math.PI / 180) + Math.PI;   // the landmark's front (+z) faces the centre
-  s.labelY = {gate: 3.4, armory: 2.6, shrine: 2.0, versus: 2.4}[s.id] || 4.0;   // tuned from hub_tour shots: higher, the far ones run off the top of the screen
-}
+STATIONS.forEach((s, i) => {
+  const x = (i - STATIONS.findIndex(o => o.id === 'gate')) * GAP;
+  s.reach = 2.2; s.land = {x, z: LAND_Z}; s.door = {x, z: DOOR_Z}; s.yaw = 0;
+  s.labelY = {armory: 2.9, pit: 4.0, training: 4.0, workshop: 3.8, gate: 5.3, theatre: 5.4, arcade: 5.4}[s.id] || 4.4;   // a building's name sits over its roof
+});
 export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
 // UC-HUB 1 and 4: where the hero stands on entering. start: the south side, facing the gate, so the whole ring is in view.
 // gate: just inside the Rift Gate after a fight, facing the plaza.
-export const SPAWN = {start: {x: 0, z: 6.5, f: Math.PI}, gate: {x: 0, z: -(DOOR_R - 2.4), f: 0}};   // gate: inside its reach (3.2), outside the online search zone (z < -9.5, lobby.js)
+export const SPAWN = {start: {x: 0, z: 4, f: Math.PI}, gate: {x: 0, z: -3.4, f: 0}};   // start: facing the row; gate: in its reach, outside the search zone
 // UC-HUB 3: the station whose reach circle the player stands in (the nearest door), or null
 export function stationAt(x, z) {
   let best = null, bd = Infinity;
@@ -50,7 +46,7 @@ export function stationAt(x, z) {
 // lobby.js hub layout: the fastest-kills pillar stands at the Notice Pillar, the mod-of-the-day sign at the Workshop
 export function hubLayout() {
   const n = byId.notice, w = byId.workshop;
-  return {pillar: {x: n.land.x, z: n.land.z, yaw: n.yaw}, mod: {x: w.land.x + Math.cos(w.yaw) * 2.2, z: w.land.z - Math.sin(w.yaw) * 2.2, yaw: w.yaw}};
+  return {pillar: {x: n.land.x - 3.2, z: n.land.z + 2, yaw: 0.25}, mod: {x: w.land.x + Math.cos(w.yaw) * 2.2, z: w.land.z - Math.sin(w.yaw) * 2.2, yaw: w.yaw}};
 }
 
 // UC-HUB 1a-test: under automation the hub never dials the production lobby. It tries only for a real player, or when the page names a
@@ -82,46 +78,16 @@ export function buildStations(T, root) {
   const plat = (r) => { const p = cyl(r, r - 0.6, 1.2, stone, 24); p.position.y = -0.6; return p; };
   for (const s of STATIONS) {
     const g = new T.Group(); g.position.set(s.land.x, 0, s.land.z); g.rotation.y = s.yaw; root.add(g); groups[s.id] = g;
-    const pr = s.id === 'shrine' ? 0.9 : s.id === 'armory' ? 3.8 : s.id === 'gate' ? 3.4 : 2.4, ph = s.id === 'gate' ? 7 : 4.4;
+    const pr = s.id === 'shrine' ? 0.9 : 2.1, ph = s.id === 'gate' ? 7 : 4.4;
     const pk = new T.Mesh(new T.CylinderGeometry(pr, pr, ph, 12), pickMat); pk.position.y = s.id === 'shrine' ? 2.6 + ph / 2 - 2.2 : ph / 2; pk.userData.station = s.id; pk.renderOrder = -1; g.add(pk); picks.push(pk);
     if (s.id === 'gate') continue;   // lobby.js already draws the Rift Gate
-    if (s.id !== 'shrine') g.add(plat(s.id === 'armory' ? 4.4 : 2.7));
-    if (s.glb) continue;   // hub3d.js puts the real models here (the armory and keeper, the booth and bookie, the yard and coach), nearest first
-    if (s.id === 'party') {
-      for (const x of [-1.7, 1.7]) { const p = box(0.22, 3.2, 0.22, wood); p.position.set(x, 1.6, 0); g.add(p); }
-      const b = box(3.8, 2.2, 0.14, wood); b.position.set(0, 2.3, 0); g.add(b);
-      const cols = ['#59e6ff', '#f0cd7a', '#a78bfa', '#59e6ff', '#f0cd7a'];
-      cols.forEach((c, i) => { const n = new T.Mesh(new T.PlaneGeometry(0.62, 0.46), glow(c, 0.9)); n.position.set(-1.35 + i * 0.68, 2.3 + (i % 2 ? 0.45 : -0.35), 0.08); n.rotation.z = (i - 2) * 0.06; g.add(n); pulse.push([n, i]); });
-    } else if (s.id === 'mirror') {
-      const fr = new T.Mesh(new T.TorusGeometry(1.0, 0.1, 8, 40), brass); fr.scale.set(1, 1.5, 1); fr.position.y = 2.1; g.add(fr);
-      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c2 = cv.getContext('2d'), rg = c2.createLinearGradient(0, 0, 128, 128);
-      rg.addColorStop(0, '#d9e8ff'); rg.addColorStop(0.5, '#6b5bd6'); rg.addColorStop(1, '#1a1033'); c2.fillStyle = rg; c2.fillRect(0, 0, 128, 128);
-      const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
-      const gl = new T.Mesh(new T.CircleGeometry(0.98, 40), new T.MeshBasicMaterial({map: tx, transparent: true, opacity: 0.85, side: T.DoubleSide})); gl.scale.set(1, 1.5, 1); gl.position.set(0, 2.1, 0.02); g.add(gl); pulse.push([gl, 3]);
-      const base = box(1.1, 0.5, 0.5, stone); base.position.y = 0.25; g.add(base);
-    } else if (s.id === 'notice') {
-      // lobby.js stands the fastest-kills pillar and its board here (hubLayout); a gold ring at its foot marks the station
-      const rr = new T.Mesh(new T.RingGeometry(1.0, 1.12, 40), glow('#f0cd7a', 1.2)); rr.rotation.x = -Math.PI / 2; rr.position.y = 0.02; g.add(rr);
-    } else if (s.id === 'theatre') {
-      const st = box(3.6, 0.5, 2.0, wood); st.position.set(0, 0.25, -0.3); g.add(st);
-      const scr = new T.Mesh(new T.PlaneGeometry(2.9, 1.6), new T.MeshBasicMaterial({map: signTex(T, ['NOW SHOWING', 'THE VOID RISES'], 512, 280, '#59e6ff')})); scr.position.set(0, 2.0, -1.15); g.add(scr);
-      const red = new T.MeshStandardMaterial({color: 0x7a1020, roughness: 0.9, side: T.DoubleSide});
-      for (const x of [-1.75, 1.75]) { const c = new T.Mesh(new T.PlaneGeometry(0.7, 2.8), red); c.position.set(x, 1.9, -0.9); g.add(c); }
-      const top = box(4.0, 0.35, 0.35, brass); top.position.set(0, 3.35, -0.9); g.add(top);
-    } else if (s.id === 'workshop') {
-      const bench = box(2.6, 0.9, 1.0, wood); bench.position.set(0, 0.45, -0.3); g.add(bench);
-      const anvil = box(0.7, 0.35, 0.35, new T.MeshStandardMaterial({color: 0x3c3c48, metalness: 0.7, roughness: 0.4})); anvil.position.set(-0.6, 1.08, -0.3); g.add(anvil);
-      for (const [x, y, r, sp] of [[0.7, 1.9, 0.55, 0.6], [1.35, 1.4, 0.32, -1.0]]) { const gr = new T.Mesh(new T.TorusGeometry(r, r * 0.28, 6, 10), brass); gr.position.set(x, y, -0.5); g.add(gr); spin.push([gr, sp]); }
-    } else if (s.id === 'versus') {
-      // a ring portal set in the floor, half red and half cyan (the two teams), with a team post on each side. It lies flat because this
-      // station is the one nearest the camera: anything standing here would hide the hero (hub_tour shot of the first, standing one)
-      for (const [c, a0] of [['#ff4d5e', 0], ['#59e6ff', Math.PI]]) { const r = new T.Mesh(new T.TorusGeometry(1.6, 0.1, 8, 32, Math.PI), glow(c, 1.6)); r.rotation.x = -Math.PI / 2; r.rotation.z = a0 + Math.PI / 2; r.position.y = 0.08; g.add(r); pulse.push([r, a0 ? 5 : 7]); }
-      const veil = new T.Mesh(new T.CircleGeometry(1.5, 32), new T.MeshBasicMaterial({color: 0x3a1450, transparent: true, opacity: 0.75})); veil.rotation.x = -Math.PI / 2; veil.position.y = 0.06; g.add(veil); pulse.push([veil, 2]);
-      for (const [x, c] of [[-2.1, '#ff4d5e'], [2.1, '#59e6ff']]) { const b = box(0.3, 1.6, 0.3, stone); b.position.set(x, 0.8, 0); g.add(b); const e = new T.Mesh(new T.OctahedronGeometry(0.22), glow(c, 2.2)); e.position.set(x, 1.85, 0); g.add(e); }
+    g.add(plat(2.25));
+    // every shop front is a building model (hub3d.js DIO); here only the small things that are not one
+    if (s.id === 'notice') {
+      const rr = new T.Mesh(new T.RingGeometry(1.0, 1.12, 40), glow('#f0cd7a', 1.2)); rr.rotation.x = -Math.PI / 2; rr.position.set(0, 0.03, 2.2); g.add(rr);
     } else if (s.id === 'shrine') {
-      const seal = new T.Mesh(new T.RingGeometry(1.1, 1.3, 48), glow('#59e6ff', 1.3)); seal.rotation.x = -Math.PI / 2; seal.position.y = 0.025; g.add(seal);
-      const core = new T.Mesh(new T.OctahedronGeometry(0.32), glow('#a78bfa', 2.4)); core.position.y = 3.2; g.add(core); bob.push(core);
-      const ring = new T.Mesh(new T.TorusGeometry(0.62, 0.05, 6, 36), glow('#59e6ff', 1.8)); ring.position.y = 3.2; g.add(ring); spin.push([ring, 0.9]); bob.push(ring);
+      const core = new T.Mesh(new T.OctahedronGeometry(0.32), glow('#a78bfa', 2.4)); core.position.set(0, 3.2, 2.0); g.add(core); bob.push(core);
+      const ring = new T.Mesh(new T.TorusGeometry(0.62, 0.05, 6, 36), glow('#59e6ff', 1.8)); ring.position.set(0, 3.2, 2.0); g.add(ring); spin.push([ring, 0.9]); bob.push(ring);
     }
   }
   function tick(dt, t) {

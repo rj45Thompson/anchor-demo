@@ -21,6 +21,7 @@ const V = (f) => (f && f.kind !== 'ABSENT' ? f.value : null);
 class LoadingScreen {
   constructor() {
     this.el = $('loading');
+    this.bare = document.documentElement.classList.contains('dragonly');   // ?drag=only: the bar alone, no listing photo, no game
     this.done = null;                                  // the pending loadingDone() promise's resolve, while "ready" waits
     this.data = Promise.all(['photos.json', 'listings.json'].map((f) => fetch('data/' + f).then((r) => {
       if (!r.ok) throw new Error('data/' + f + ': HTTP ' + r.status); return r.json(); })));
@@ -43,6 +44,7 @@ class LoadingScreen {
     addEventListener('keydown', key, true); addEventListener('keyup', key, true);
     addEventListener('resize', () => this.fitCaption());
     this.stillness();
+    if (this.bare) $('lt').textContent = 'Loading the drag strip…';
     const linked = location.hash.match(/car=([a-z0-9_]+)/);
     this.photo(linked && linked[1]);
     this.play();                                       // UC-24.1: running at once, no button to press
@@ -50,6 +52,7 @@ class LoadingScreen {
   /** a car's first listing photo (the one its listing leads with), the large copy where tools/photos.py proved one; a key with no
    *  photos (a template car, the unlisted S7) shows one of the cars for sale instead, named as such */
   async photo(key) {
+    if (this.bare) return;
     let P, L;
     try { [P, L] = await this.data; } catch (e) { $('lcap').textContent = 'Photo not loaded: ' + e.message; return; }
     const keys = Object.keys(P.cars);
@@ -107,6 +110,7 @@ class LoadingScreen {
     this.el.classList.remove('playing'); $('lplay').hidden = false;
   }
   play() {
+    if (this.bare) return;
     if (!this.game) this.game = new RingShooter($('lgame'), this);
     this.el.classList.add('playing'); $('lplay').hidden = true; $('lhs').hidden = true;
     this.game.start(); this.fitCaption();

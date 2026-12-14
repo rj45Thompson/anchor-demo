@@ -1,6 +1,6 @@
 // The lobby hub's server rules (server/lobby.js): shard cap, walking bounds, party invites by standing close, leaving, the match queue's
 // grouping (parties never split, full groups go at once, part groups after the wait), PLAY NOW, and the Durable Object's message path.
-import {createLobby,SHARD_CAP,PARTY_MAX,HUB_R,QUEUE_WAIT,INVITE_TTL,cleanName,matchCode} from './lobby.js';
+import {createLobby,SHARD_CAP,PARTY_MAX,STREET,QUEUE_WAIT,INVITE_TTL,cleanName,matchCode} from './lobby.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL lobby:',m)}};
 const seq=()=>{let i=0;return()=>((i++*0.6180339)%1)};
 const near=(L,ids,x=0,z=0)=>ids.forEach((id,k)=>L.move(id,{x:x+k*.5,z,f:0,m:0}));
@@ -12,8 +12,8 @@ const msgs=(L,to,t)=>L.drain().filter(o=>(o.to===to||o.to==='*')&&(!t||o.m.t===t
  L.leave(3);ok(L.join(null,{name:'late'})!=null,'a seat frees when someone leaves')}
 // walking: positions clamp to the hub, junk is ignored, names are cleaned
 {const L=createLobby({rnd:seq()});const a=L.join(null,{name:'<b>Zed</b>',ch:999});
- L.move(a,{x:100,z:0,f:1,m:1});const p=L.players.get(a);ok(Math.abs(Math.hypot(p.x,p.z)-HUB_R)<1e-9,'walking off the hub stops at its edge');ok(p.m===1,'moving flag kept');
- L.move(a,{x:NaN,z:1});ok(Math.abs(p.x-HUB_R)<1e-9,'a NaN position is ignored');
+ L.move(a,{x:100,z:0,f:1,m:1});const p=L.players.get(a);ok(p.x===STREET.x&&p.z===0,'walking off the street stops at its edge');ok(p.m===1,'moving flag kept');
+ L.move(a,{x:NaN,z:1});ok(p.x===STREET.x,'a NaN position is ignored');
  ok(p.name==='bZedb','name stripped of markup: '+p.name);ok(p.ch===21,'hero clamped to the roster');ok(cleanName('   ')==='Hunter','empty name gets a default');L.rename(a,'Nova Q');ok(p.name==='Nova Q','rename');
  ok(/^M[A-Z2-9]{4}$/.test(matchCode()),'match room codes fit the room server pattern')}
 // party invite needs closeness, accept joins, leaving shrinks the party and hands the lead on

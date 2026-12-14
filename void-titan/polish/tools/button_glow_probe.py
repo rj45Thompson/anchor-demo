@@ -81,7 +81,7 @@ def main():
                 row("title", "#bEnter", "title")
                 pg.mouse.move(2, h - 2); pg.keyboard.press("KeyE")
                 pg.wait_for_function("window.__sbfHub&&!__sbfHub.anim&&__sbf.lobby.me&&!document.querySelector('#lobby').hidden", timeout=30000)
-                pg.evaluate("(async()=>{const m=await import('./hubstations.js');const s=m.byId['gate'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9,s.yaw+Math.PI)})()")
+                pg.evaluate("(async()=>{const m=await import('./hubstations.js');const s=m.byId['gate'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)})()")
                 pg.wait_for_function("__sbfHub.near==='gate'", timeout=8000); pg.keyboard.press("KeyE")
                 pg.wait_for_selector("#bSolo", state="visible", timeout=8000)
                 row("boss gate", "#bSolo", "gate")

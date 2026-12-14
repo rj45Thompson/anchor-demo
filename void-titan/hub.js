@@ -83,7 +83,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
-      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
     }
@@ -138,7 +138,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function onShow(id) {
     if (id !== '#lobby' || !inside || !lobby.open) return;
     const s = byId[inside]; inside = null;
-    if (s.id === 'shrine') lobby.place(0, 1.4, 0); else lobby.place(s.door.x, s.door.z, s.yaw);
+    lobby.place(s.door.x, s.door.z, s.yaw);
     lobby.setFocus(s.door.x, s.door.z, 1); fadeEl.style.opacity = 1; anim = {kind: 'out', s, t: 0, t0: performance.now(), armed: false};
   }
   function stepAnim(dt) {

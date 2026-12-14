@@ -5,8 +5,10 @@
 //   lobby -> player : {t:'lwelcome',id,shard} {t:'full'} {t:'state',p,pt} {t:'emote',id} {t:'invite',from,name}
 //                     {t:'note',msg} {t:'match',room,names}
 // Every method takes the time in seconds (now) from the caller, so a test can step time without waiting.
+import { cleanChat, mayChat } from '../chatrule.js';
 export const SHARD_CAP = 16;     // players in one lobby shard; the next one arrives in the next shard
 export const PARTY_MAX = 5;      // = sim.js MAX_HEROES: a party is one fight's worth of heroes
+export const STREET = {x: 30, z0: -5.4, z1: 6.5};   // the hub is a shop street (RJ 12-13): walkable half width and depth
 export const HUB_R = 12.5;       // the walkway ring's walkable radius (lobby.js draws the hub to this)
 export const INVITE_R = 4;       // how close you stand to someone to invite them (a little slack over the client's 3.5)
 export const INVITE_TTL = 20;    // an invite nobody answers lapses
@@ -35,8 +37,8 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
 
   function join(id0, { name, ch } = {}, now = 0) {
     if (players.size >= cap) return null;
-    const id = id0 ?? nextId++, a = rnd() * Math.PI * 2, r = 3 + rnd() * 3;
-    players.set(id, { id, name: cleanName(name), ch: clampCh(ch), x: Math.sin(a) * r, z: Math.cos(a) * r, f: a + Math.PI, m: 0, party: 0, inMatch: false, joined: now });
+    const id = id0 ?? nextId++, sx = (rnd() * 2 - 1) * 4, sz = 1 + rnd() * 4;
+    players.set(id, { id, name: cleanName(name), ch: clampCh(ch), x: sx, z: sz, f: Math.PI, m: 0, party: 0, inMatch: false, joined: now });
     newParty(id); dirty = true; return id;
   }
   function leave(id) {
@@ -47,11 +49,19 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
   }
   function move(id, { x, z, f, m } = {}) {
     const p = players.get(id); if (!p || ![x, z].every(Number.isFinite)) return;
-    const d = Math.hypot(x, z), k = d > HUB_R ? HUB_R / d : 1;
-    p.x = x * k; p.z = z * k; p.f = Number.isFinite(f) ? f : p.f; p.m = m ? 1 : 0; dirty = true;
+    p.x = Math.max(-STREET.x, Math.min(STREET.x, x)); p.z = Math.max(STREET.z0, Math.min(STREET.z1, z)); p.f = Number.isFinite(f) ? f : p.f; p.m = m ? 1 : 0; dirty = true;
   }
   function hero(id, ch) { const p = players.get(id); if (p) { p.ch = clampCh(ch); dirty = true; } }
   function rename(id, name) { const p = players.get(id); if (p) { p.name = cleanName(name); dirty = true; } }
+  // lobby chat: the rules are chatrule.js; a line goes to everyone in this shard
+  const said = new Map();
+  function chat(id, text, now = 0) {
+    const p = players.get(id); if (!p) return 'no-player';
+    const line = cleanChat(text); if (!line) return 'empty';
+    let t = said.get(id); if (!t) said.set(id, t = []);
+    if (!mayChat(t, now)) { note(id, 'Slow down a moment.'); return 'too-fast'; }
+    send('*', { t: 'chat', id, name: p.name, text: line }); return 'ok';
+  }
   function emote(id) { if (players.has(id)) send('*', { t: 'emote', id }); }
 
   function invite(from, to, now = 0) {
@@ -114,6 +124,6 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
       pt: [...parties.values()].map((pt) => [pt.id, pt.leader, pt.members, pt.queued == null ? null : Math.floor(t - pt.queued)]) };
   }
   const drain = () => out.splice(0, out.length);
-  return { join, leave, move, hero, rename, emote, invite, accept, leaveParty, queue, unqueue, now, tick, state, drain, players, parties,
+  return { join, leave, move, hero, rename, emote, chat, invite, accept, leaveParty, queue, unqueue, now, tick, state, drain, players, parties,
     get size() { return players.size; }, get dirty() { return dirty; } };
 }

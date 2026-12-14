@@ -19,8 +19,8 @@
     "MODEL": "claude-opus-5-5",
     // the caps (rules.decide), per player (a salted hash of the IP for the day) and for the whole site, per UTC day
     "MAKE_PER_VISITOR_PER_MINUTE": "3",
-    "MAKE_PER_VISITOR_PER_DAY": "20",
-    "MAKE_SITE_PER_DAY": "300",
+    "MAKE_PER_VISITOR_PER_DAY": "5",
+    "MAKE_SITE_PER_DAY": "50",
     "SHARE_PER_VISITOR_PER_MINUTE": "3",
     "SHARE_PER_VISITOR_PER_DAY": "20",
     "SHARE_SITE_PER_DAY": "500"

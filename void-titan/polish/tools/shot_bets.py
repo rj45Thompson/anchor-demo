@@ -48,7 +48,7 @@ def main():
                 try:
                     # 1. the Pit: the booth and the bookie in the hub, then its sheet
                     HR.enter(pg, touch)
-                    pg.evaluate("(async()=>{const m=await import('./hubstations.js');const s=m.byId.pit;__sbf.lobby.place(s.door.x*.82,s.door.z*.82,s.yaw+Math.PI)})()")
+                    pg.evaluate("(async()=>{const m=await import('./hubstations.js');const s=m.byId.pit;__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)})()")
                     pg.wait_for_function("__sbfHub.models&&__sbfHub.models.pit==='ready'", timeout=30000); pg.wait_for_timeout(1500)
                     pg.screenshot(path=str(OUT / f"{name}_0_booth_in_hub.png"))
                     HR.station(pg, "pit", touch); pg.wait_for_selector("#hubsheet:not([hidden]) #bPitBet"); pg.screenshot(path=str(OUT / f"{name}_1_pit_sheet.png"))

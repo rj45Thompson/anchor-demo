@@ -102,7 +102,7 @@ def solo(br, url, errors, flashes):
         S(name, lambda: c(trigger), [], want)
         if wait: pg.wait_for_timeout(wait)
     def door(sid):   # stand at a station's door, its prompt up, nothing playing (no transition is recorded for this)
-        w.hub_idle(); pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
+        w.hub_idle(); pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}})()")
         pg.wait_for_function(f"__sbfHub.near==='{sid}'", timeout=4000)
     def settle(): w.hub_idle()
     HUB = {"role": "lobby"}
@@ -113,20 +113,23 @@ def solo(br, url, errors, flashes):
         to_boss(); fight("boss select>fight", "#bsFight", {"phase": "play", "hud": True}, wait=600)
     S("title>hub (one press)", E, ["lobby"], HUB); settle()
     # every station and back to the hub
-    for sid, card, back in (("gate", ["hubsheet"], "#hsBack"), ("armory", ["shop"], "#shop [data-close]"), ("party", ["hubsheet"], "#hsBack"), ("training", ["hubsheet"], "#hsBack"), ("pit", ["hubsheet"], "#hsBack"),
+    for sid, card, back in (("gate", ["hubsheet"], "#hsBack"), ("armory", ["shop"], "#shop [data-close]"), ("party", ["hubsheet"], "#hsBack"), ("training", ["hubsheet"], "#hsBack"), ("pit", ["lobby"], "#hall [data-a=close]"),
                             ("theatre", ["hubsheet"], "#hsBack"), ("notice", ["profile"], "#bPrBack"), ("mirror", ["select"], "#bBack"),
                             ("workshop", ["mods"], "#mBack"), ("versus", ["vsset"], "#vsBack"), ("shrine", ["settings"], "#stBack")):
         door(sid); S(f"hub>{sid}", E, card); pg.wait_for_timeout(400 if sid in ("armory", "training", "mirror", "workshop") else 150)
         S(f"{sid}>hub (back)", lambda: c(back), ["lobby"], HUB); settle()
-    # UC-SBF32 1/4: the Pit's sheet: the bet on the next fight (a card over the betting booth), then the coin games (a panel inside the hub card)
-    door("pit"); S("hub>pit", E, ["hubsheet"]); S("pit>bet card", lambda: c("#bPitBet"), ["bets"]); pg.wait_for_timeout(500)
-    S("bet card>hub (back)", lambda: c("#bpBack"), ["lobby"], HUB); settle()
-    door("pit"); S("hub>pit", E, ["hubsheet"]); S("pit>bet card", lambda: c("#bPitBet"), ["bets"]); pg.wait_for_timeout(500)
-    c("#bpRows [data-t=win] [data-a=plus]"); pg.wait_for_timeout(100); S("bet card>hub (placed)", lambda: c("#bpGo"), ["lobby"], HUB); settle()
-    for sid, btn in (("pit", "#bPitGames"), ("training", "#bTrainer")):   # UC-SBF32 4/6: a panel inside the hub card: the sheet goes, the hub card stays
-        door(sid); S(f"hub>{sid}", E, ["hubsheet"]); S(f"{sid}>{btn}", lambda: c(btn), ["lobby"], HUB)
-        pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); pg.wait_for_timeout(300)
-        c("#hall [data-a=close]"); w.back_at(sid, f"the {btn} panel closes back to the door")
+    # the casino (id pit): its floor, the bet slip over it and back, then the trainer's panel
+    def casino():
+        door("pit"); S("hub>casino", E, ["lobby"], HUB); pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); pg.wait_for_timeout(300)
+    def leave_casino():
+        pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); pg.wait_for_timeout(300); c("#hall [data-a=close]"); w.back_at("pit", "leaving the casino, back to the door")
+    casino(); S("casino>bet card", lambda: c("#hall [data-a=bets]"), ["bets"]); pg.wait_for_timeout(500)
+    S("bet card>casino (back)", lambda: c("#bpBack"), ["lobby"], HUB); leave_casino()
+    casino(); S("casino>bet card", lambda: c("#hall [data-a=bets]"), ["bets"]); pg.wait_for_timeout(500)
+    c("#bpRows [data-t=win] [data-a=plus]"); pg.wait_for_timeout(100); S("bet card>casino (placed)", lambda: c("#bpGo"), ["lobby"], HUB); leave_casino()
+    door("training"); S("hub>training", E, ["hubsheet"]); S("training>#bTrainer", lambda: c("#bTrainer"), ["lobby"], HUB)
+    pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); pg.wait_for_timeout(300)
+    c("#hall [data-a=close]"); w.back_at("training", "the trainer panel closes back to the door")
     door("notice"); S("hub>profile", E, ["profile"]); S("profile>hub (Esc)", esc, ["lobby"], HUB); settle()
     door("theatre"); S("hub>theatre", E, ["hubsheet"]); S("theatre>credits", lambda: c("#bCredits"), ["credits"]); pg.wait_for_timeout(400); S("credits>hub (Esc)", esc, ["lobby"], HUB); settle()
     S("hub>pause sheet", esc, ["hubpause"])

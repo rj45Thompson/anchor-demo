@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 SIZES = [(1280, 640, False), (920, 1000, False), (1000, 1000, False), (800, 400, True), (390, 844, True)]
-HUB = """async()=>{const m=await import('./hubstations.js');const s=m.byId.armory;__sbf.lobby.place(s.door.x*.9,s.door.z*.9,s.yaw+Math.PI)}"""
+HUB = """async()=>{const m=await import('./hubstations.js');const s=m.byId.armory;__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}"""
 RUN = """async()=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n==='Storm');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([ch],2);
   await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss('knight');m.pickBoss(A.S,'knight');await new Promise(r=>setTimeout(r,2500));
   const h=A.S.heroes[0];h.gold=100;h.items=[];A.S.boss.hp=1;for(let i=0;i<30;i++)__sbf.stepN(1);m.toSelect(A.S);await new Promise(r=>setTimeout(r,600))}"""

@@ -44,6 +44,7 @@ export class Lobby{
   else if(m.t==='hero')L.hero(id,m.ch);
   else if(m.t==='name')L.rename(id,m.name);
   else if(m.t==='emote')L.emote(id);
+  else if(m.t==='chat')L.chat(id,m.text,t);
   else if(m.t==='invite')L.invite(id,m.to|0,t);
   else if(m.t==='accept')L.accept(id,m.from|0,t);
   else if(m.t==='leaveParty')L.leaveParty(id);

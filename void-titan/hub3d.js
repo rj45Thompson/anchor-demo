@@ -16,7 +16,20 @@ import {loadGlbOnce} from './diorama3d.js';
 export const DIO = {
   pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
   training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'combat_stance-v6'], ['greet', 'sword_shout-v6']]},
+  // the Game Development School (RJ 12-13): a schoolhouse with the brass robot as its teacher
+  workshop: {scene: 'town/school.glb', keeper: 'shop/keeper.glb', w: 5.0, h: 3.6, k: {x: 2.0, z: 1.9, h: 1.9, yaw: -0.3}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']], back: [-31]},
+  // the town street (RJ 12-13 "that lobby looks like shit, a good model from Meshy"): CC0 buildings from the Meshy community, one per shop.
+  // w/h: the box the model is fitted into; dz: moved back or forward in its station; back: x of the copies in the row of houses behind
+  notice: {scene: 'town/tavern.glb', w: 4.4, h: 4.6, back: [22]},
+  mirror: {scene: 'town/potion.glb', w: 4.4, h: 4.6, back: [-9]},
+  theatre: {scene: 'town/townhouse.glb', w: 4.4, h: 5.0, back: [-23, 9]},
+  gate: {scene: 'town/gate.glb', w: 5.6, h: 5.2, dz: -1.2},
+  arcade: {scene: 'town/gamer.glb', w: 4.4, h: 5.0, back: [-16]},
+  party: {scene: 'town/inn.glb', w: 4.6, h: 4.8, back: [2, 30]},
+  versus: {scene: 'town/townhouse.glb', w: 4.6, h: 4.8, back: [15]},
+  shrine: {scene: 'town/potion.glb', w: 4.4, h: 4.8, back: [-38, 38]},
 };
+export const BACK_Z = -7.5;   // the second row of houses, this far behind the shop fronts
 
 // the armory's size in the hub and the keeper's place in it; shop3d.js P.keeper is measured on an 11 m wide armory, so it is scaled by W / 11
 export const P = {w: 7.4, keeper: {x: 0.1, y: 0.45, z: 0.1, h: 4.6}, shopW: 11};
@@ -31,11 +44,13 @@ export function createHub3d({view, groups, onReady = () => {}}) {
 
   // UC-SBF32 4/6: a diorama and its character in a station's group: the model scaled to D.w wide and stood on the platform, the character D.k.h tall
   async function loadDio(id, g) {
-    const D = DIO[id], [a, kf] = await Promise.all([loadGlbOnce(V, D.scene), loadGlbOnce(V, D.keeper)]);
+    const D = DIO[id], [a, kf] = await Promise.all([loadGlbOnce(V, D.scene), D.keeper ? loadGlbOnce(V, D.keeper) : null]);
     const m = a.scene.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
     m.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } });
-    m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = D.w / (b.max.x - b.min.x); m.scale.setScalar(s); m.updateMatrixWorld(true);
-    const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2); g.add(m);
+    m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = Math.min(D.w / (b.max.x - b.min.x), D.h ? D.h / (b.max.y - b.min.y) : Infinity); m.scale.setScalar(s); m.updateMatrixWorld(true);
+    const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2 + (D.dz || 0)); g.add(m);
+    for (const x of D.back || []) { const c = m.clone(true); c.position.x += x; c.position.z += g.position.z + BACK_Z; c.rotation.y = (x % 3) * 0.06; g.parent.add(c); }
+    if (!D.keeper) return;
     const k = SkeletonUtils.clone(kf.scene); k.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
     k.updateMatrixWorld(true); const kb = new T.Box3().setFromObject(k), ks = D.k.h / (kb.max.y - kb.min.y);
     k.scale.setScalar(ks); const hold = new T.Group(); hold.position.set(D.k.x, 0, D.k.z); hold.rotation.y = D.k.yaw; hold.add(k);

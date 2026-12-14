@@ -6,9 +6,10 @@ import {WAGER, clampWager, nudgeWager, coinFlip, hiloDeal, hiloOdds, hiloPlay, R
 import {ringFor} from './progress.js';
 import {showBackdrop, hideBackdrop} from './backdrops.js';
 
-export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel, rng = Math.random}) {   // every coin goes through `wallet` (wallet.js)
+export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel, rng = Math.random, onBets = null}) {   // every coin goes through `wallet` (wallet.js)
  const root = $('#hall'), inner = $('#hallIn'); let tab = 'flip', wager = 10, card = null, busy = false, p = null, mode = 'games';
  const TABS = [['flip', 'COIN FLIP'], ['hilo', 'HI-LO'], ['slots', 'SLOTS']];
+ const ODDS = `<div class="cpays">${Object.entries(PAYTABLE).map(([k, m]) => `<span>${SYM[k].repeat(3)}<b>x${m}</b></span>`).join('')}</div>`;
  const purse = () => wallet.get();
  const msg = (t, cls = '') => { const e = $('#hlMsg'); e.textContent = t; e.className = cls; };
  function pay(delta) { if (delta < 0) wallet.spend(-delta, 'pit hall wager'); else wallet.add(delta, 'pit hall payout'); }   // the one place the hall changes the wallet
@@ -25,9 +26,9 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
  }
  function paint(keepMsg) {
   const m = keepMsg ? $('#hlMsg') && $('#hlMsg').textContent : '', c = keepMsg ? $('#hlMsg') && $('#hlMsg').className : '';
-  const tabs = mode === 'trainer' ? '' : `<div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>`;
-  inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'GOLD GAMES'}</b><span id="hlPurse">GOLD <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
-   ${tabs}<div class="hlbody">${body()}</div><div id="hlMsg" class="${c}">${m || ''}</div><div class="hlback"><button data-a="close">BACK TO THE HUB</button></div>`;
+  const tabs = mode === 'trainer' ? '' : `<div class="hltabs">${TABS.map(([k, n]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}${onBets ? '<button data-a="bets" class="go">BOSS BET</button>' : ''}</div>`;
+  inner.innerHTML = `<div class="hlh"><b>${mode === 'trainer' ? 'THE TRAINER' : 'THE CASINO'}</b><span id="hlPurse">GOLD <b>${purse()}</b></span><button data-a="close" aria-label="close">&times;</button></div>
+   ${tabs}<div class="hlbody">${body()}</div>${mode === 'games' && tab === 'slots' ? ODDS : ''}<div id="hlMsg" class="${c}">${m || ''}</div><div class="hlback"><button data-a="close">BACK TO THE HUB</button></div>`;
  }
  function open(m = 'games') {
   if (m !== 'games' && m !== 'trainer') throw new Error('hall: open games or trainer, got ' + m);
@@ -39,6 +40,7 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
  async function act(a, el) {
   if (busy) return;
   if (a === 'close') { close(); return; }
+  if (a === 'bets') { onBets(); return; }
   if (a === 'tab') { tab = el.dataset.k; card = null; p = loadProfile(); paint(); return; }
   if (a === 'wm' || a === 'wp') { wager = nudgeWager(wager, a === 'wp' ? 1 : -1, purse()); paint(true); sfx.play('ui_click'); return; }
   if (a === 'wmax') { wager = clampWager(WAGER.max, purse()) || WAGER.min; paint(true); sfx.play('ui_click'); return; }

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SIZES = [(1280, 640, False), (800, 400, True)]
 BAD = [r"Everything else works", r"not switched on", r"\bBUTTON\b", r"BUTTON:", r"press something", r"f = frame", r"none yet(?! today)",
        r"some locked", r"\d to recover", r"SHARED BY PLAYERS", r"MOD CHAT", r"\nSaved\n"]
-STATION = """async (sid)=>{const m=await import('./hubstations.js');const s=m.byId[sid];__sbf.lobby.place(s.door.x*.9,s.door.z*.9,s.yaw+Math.PI)}"""
+STATION = """async (sid)=>{const m=await import('./hubstations.js');const s=m.byId[sid];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}"""
 TEXT = "(sel)=>[...document.querySelectorAll(sel)].filter(e=>e.checkVisibility()).map(e=>e.innerText).join('\\n')"
 
 

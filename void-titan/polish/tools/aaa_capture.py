@@ -73,7 +73,7 @@ class Cap:
 
     def to_door(self, sid):
         self.hub()
-        self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
+        self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}})()")
         self.until(f"__sbfHub.near==='{sid}'", f"prompt at {sid}", 5)
 
     def enter(self, sid, walkin_shot=False):

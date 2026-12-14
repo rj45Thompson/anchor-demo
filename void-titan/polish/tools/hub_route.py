@@ -21,7 +21,7 @@ def idle(pg):
 
 def station(pg, sid, touch=False):
     enter(pg, touch)
-    pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
+    pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}})()")
     pg.wait_for_function(f"__sbfHub.near==='{sid}'", timeout=5000)
     if touch: pg.tap("#hubAct")
     else: pg.keyboard.press("KeyE")

@@ -36,7 +36,7 @@ if ONLINE and not (LOBBY and LOBBY.startswith("ws://127.0.0.1")):   # UC-HUB 1a-
 # UC-HUB: the station each old title button now lives at; a sheet station shows #hubsheet, a direct one opens its screen
 STATION_OF = {"#bVersus": "versus", "#bSolo": "gate", "#bQuick": "gate", "#bCreate": "party", "#bJoin": "party", "#bCouch": "party", "#bIntro": "theatre", "#bCredits": "theatre",
               "#bTrain": "training", "#bProfile": "notice", "#bMods": "workshop"}
-SHEETS = {"gate", "party", "theatre", "pit", "training"}   # UC-SBF32 4/6: the Pit and the Training Grounds open sheets
+SHEETS = {"gate", "party", "theatre", "training"}   # the Training Grounds open a sheet; the Casino (id pit) opens straight onto its floor
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 
 STATE_JS = """()=>{const A=__sbf.app,S=A.S,sn=A.snap;
@@ -143,7 +143,7 @@ class Walker:
     def station(self, sid, card):
         """UC-HUB 3: stand at a station's door, check its prompt, press E; the walk-in must land on `card` in under 600 ms"""
         self.enter_hub()
-        self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x*.9,s.door.z*.9+(s.id==='shrine'?1.2:0),s.yaw+Math.PI)}})()")
+        self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}})()")
         end = time.time() + 4
         while self.pg.evaluate("__sbfHub.near") != sid:
             if time.time() > end: raise Fail(f"[{self.name}] standing at the {sid} door shows no prompt for it (near={self.pg.evaluate('__sbfHub.near')})")
@@ -208,12 +208,20 @@ class Walker:
             if "bets" in self.st()["cards"]: raise Fail(f"[{self.name}] a bets card popped up before the fight (UC-SBF32 1: betting is at the Pit)")
             self.pg.wait_for_timeout(50)
 
+    def casino_slip(self):
+        """the Casino's door opens the floor; BOSS BET opens the slip over it"""
+        self.station("pit", "lobby"); self.pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000); self.click("#hall [data-a=bets]")
+
+    def casino_leave(self, what):
+        """the slip closed: back on the casino floor, and leaving it walks out of the door"""
+        self.pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=8000); self.pg.wait_for_timeout(300); self.click("#hall [data-a=close]"); self.back_at("pit", what)
+
     def bet_at_pit(self, probe=False):
         """UC-SBF32 1: at the Pit, BET ON YOUR NEXT FIGHT: stake 20 on WIN, check the purse arithmetic and the wallet cap, PLACE. The stake leaves the
         wallet at once, the slip is saved, and the hero walks back out of the Pit's door. probe: a backdrop registered for 'bets' is mounted and disposed."""
         pg = self.pg; coins = lambda: pg.evaluate("__sbf.wallet.get()")
         if probe: pg.evaluate("import('./backdrops.js').then(m=>m.registerBackdrop('bets',c=>{c.innerHTML='<i id=\"bgprobe\"></i>';window.__bgUp=true;return {dispose(){window.__bgUp=false}}}))"); pg.wait_for_timeout(300)
-        self.station("pit", "hubsheet"); self.click("#bPitBet"); self.expect("the bets card opens at the Pit", {}, cards=["bets"]); pg.wait_for_timeout(450)
+        self.casino_slip(); self.expect("the bets card opens at the Casino", {}, cards=["bets"]); pg.wait_for_timeout(450)
         if probe and not pg.evaluate("window.__bgUp===true&&!!document.querySelector('#betsBg #bgprobe')"): raise Fail(f"[{self.name}] bets: the registered backdrop was not mounted into #betsBg")
         w0 = coins(); self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=plus]")
         self.click("#bpRows [data-t=win] [data-a=plus]"); self.click("#bpRows [data-t=win] [data-a=minus]")
@@ -226,7 +234,7 @@ class Walker:
         if on > w0: raise Fail(f"[{self.name}] bets: {on} on the table with {w0} in the purse")
         for t in ("clean", "finisher"):
             while pg.evaluate(f"+document.querySelector('#bpRows [data-t={t}] .bv').textContent") > 0: self.click(f"#bpRows [data-t={t}] [data-a=minus]")
-        boss = pg.evaluate("__sbf.bets.boss"); self.click("#bpGo", "place the bet"); self.back_at("pit", "placing the slip walks back out of the Pit")
+        boss = pg.evaluate("__sbf.bets.boss"); self.click("#bpGo", "place the bet"); self.casino_leave("placing the slip, then leaving the casino")
         if coins() != w0 - 20: raise Fail(f"[{self.name}] bets: the stake did not leave the wallet ({w0} -> {coins()})")
         sl = pg.evaluate("JSON.parse(localStorage.getItem('brp-save')).next.slip")
         if not sl or sl["boss"] != boss or [b["stake"] for b in sl["bets"]] != [20]: raise Fail(f"[{self.name}] bets: the stored slip is {sl}")
@@ -260,7 +268,7 @@ def walk_solo(br, url, errors):
     if not s["kf"]: raise Fail("[solo] title: arrow key did not draw a visible focus")
     w.enter_hub(); w.shot("hub")
     # UC-HUB 2-3: every station opens its screen and BACK returns to the same door
-    for sid, card, back in (("gate", "hubsheet", "#hsBack"), ("armory", "shop", "#shop [data-close]"), ("party", "hubsheet", "#hsBack"), ("training", "hubsheet", "#hsBack"), ("pit", "hubsheet", "#hsBack"),
+    for sid, card, back in (("gate", "hubsheet", "#hsBack"), ("armory", "shop", "#shop [data-close]"), ("party", "hubsheet", "#hsBack"), ("training", "hubsheet", "#hsBack"), ("pit", "lobby", "#hall [data-a=close]"),
                             ("theatre", "hubsheet", "#hsBack"), ("notice", "profile", "#bPrBack"), ("mirror", "select", "#bBack"),
                             ("workshop", "mods", "#mBack"), ("versus", "vsset", "#vsBack"), ("shrine", "settings", "#stBack")):
         w.station(sid, card); pg.wait_for_timeout(500); w.shot("station_" + sid); w.click(back); w.back_at(sid, f"back from the {sid}")
@@ -268,9 +276,10 @@ def walk_solo(br, url, errors):
         w.station(sid, card); pg.wait_for_timeout(300); pg.keyboard.press("Escape"); w.back_at(sid, f"Esc out of the {sid}")
     # UC-SBF32 4/6: the Pit's sheet opens the COIN GAMES and the Training Grounds' sheet opens THE TRAINER, each a panel inside the hub card; closing it
     # (button or Esc, hallui.js takes Esc first while it is open) walks back out of that station's door
-    for sid, btn, mode in (("pit", "#bPitGames", "games"), ("training", "#bTrainer", "trainer")):
+    for sid, btn, mode in (("pit", None, "games"), ("training", "#bTrainer", "trainer")):
         for how in ("button", "Escape"):
-            w.station(sid, "hubsheet"); w.click(btn)
+            if btn: w.station(sid, "hubsheet"); w.click(btn)
+            else: w.station(sid, "lobby")
             pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000)
             if w.st()["cards"] != ["lobby"] or pg.evaluate("__sbf.hall.mode") != mode: raise Fail(f"[solo] {sid}: cards {w.st()['cards']}, hall mode {pg.evaluate('__sbf.hall.mode')}")
             has_trainer = "TRAIN" in pg.inner_text("#hall")
@@ -379,9 +388,9 @@ def walk_solo(br, url, errors):
     w.shot("bosssel_beaten")
     w.click("#bsLeave"); w.at_gate("leave the next boss select back to the hub")
     # UC-SBF32 1: a slip placed at the Pit and cancelled returns the whole stake; the next one rides the next fight against its boss
-    c0 = pg.evaluate("__sbf.wallet.get()"); w.bet_at_pit(); w.station("pit", "hubsheet"); w.click("#bPitBet"); w.expect("the card again", {}, cards=["bets"])
+    c0 = pg.evaluate("__sbf.wallet.get()"); w.bet_at_pit(); w.casino_slip(); w.expect("the card again", {}, cards=["bets"])
     if pg.evaluate("document.querySelector('#bpCancel').hidden"): raise Fail("[solo] bets: no CANCEL MY SLIP with a slip on")
-    w.click("#bpCancel"); w.back_at("pit", "cancelling walks back out")
+    w.click("#bpCancel"); w.casino_leave("cancelling, then leaving the casino")
     if pg.evaluate("__sbf.wallet.get()") != c0 or pg.evaluate("__sbf.save.data.next.slip") is not None: raise Fail(f"[solo] bets: cancel did not return the stake ({c0} -> {pg.evaluate('__sbf.wallet.get()')})")
     boss = w.bet_at_pit(probe=True)
     w.station("gate", "hubsheet")

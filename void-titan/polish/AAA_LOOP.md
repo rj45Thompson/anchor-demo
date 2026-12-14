@@ -50,6 +50,9 @@ Goal: every tick ships one verified improvement to the live game and leaves the 
    - No glow except while something burns or a super fires.
    - RJ 12-13 "don't put cpu players in unless the user asks ... lag makes controls feel sluggish": no computer fighter, ally or lobby bot
      unless a player adds it. A change that costs frame time or delays the response to a press is a bug.
+   - RJ 12-13 (later) "make bots in lobby not stupid looking. Make them more realistic fake users": the town street has named strollers
+     (crowd.js). They are scenery only: not in the player count, not invitable, never write in the chat. Fights still get no computer player.
+   - RJ 12-13 "that lobby looks like shit, a good model from Meshy": the lobby is a town street, one row facing the camera, every shop a building.
    - RJ 12-13 "fix things covering that gameplay area making it hard to see": nothing lies across the fight. Banners live on the boss bar's name
      line; numbers, callouts, camera cuts and slow motion are your own hero's only; screen blood stays on the frame; airborne blood and coins are
      drawn behind the fighters; shields and frost are faint outlines. A new effect or message must keep to this.
