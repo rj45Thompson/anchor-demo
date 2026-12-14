@@ -253,9 +253,11 @@
   {
    "id": "art-vs-text",
    "title": "Celestial Knight bio says shield and spear, Aegis has no shield: fix the text to match the model",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/art_vs_text.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:44",
+   "done_at": "2026-12-14 17:45"
   },
   {
    "id": "arena-props",

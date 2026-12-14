@@ -24,7 +24,7 @@
     },
     "Aegis": {
       "tagline": "Sun knight who stands in front of everything",
-      "backstory": "He carries the biggest shield. He stands in front.",
+      "backstory": "He is the biggest and slowest. He stands in front.",
       "teamHook": "Taunt drags every laser onto him at half damage, which lets the healers and the glass cannons breathe."
     },
     "Lumen": {
@@ -134,7 +134,7 @@
     },
     "knight": {
       "title": "The Shield of the Citadel",
-      "backstory": "A shield and a spear. He sends your shots back.",
+      "backstory": "A knight in heavy armour. He sends your shots back.",
       "intro": [
         "Halt. The citadel is closed to you.",
         "My shield returns what you throw. Throw carefully.",
