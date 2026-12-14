@@ -13,7 +13,7 @@ import menu_flow as mf
 from playwright.sync_api import sync_playwright
 
 CARD_JS = """()=>{const shown=e=>e&&!e.hidden&&e.getClientRects().length>0,txt=s=>{const e=document.querySelector(s);return shown(e)?e.innerText.trim():''};
-  return {heroes:[...document.querySelectorAll('#endHeroes .hb .hl')].map(e=>e.innerText.trim()),bar:txt('#endBar'),chips:txt('#endXp'),
+  return {heroes:[...document.querySelectorAll('#endHeroes .hb .hl')].map(e=>e.innerText.trim()),gains:[...document.querySelectorAll('#endHeroes .hb .hu')].map(e=>e.innerText.trim()),bar:txt('#endBar'),chips:txt('#endXp'),
   banner:txt('#warn'),wide:[...document.querySelectorAll('#endBar,#endHeroes .hb')].filter(e=>e.scrollWidth>e.clientWidth+1).length}}"""
 
 
@@ -28,7 +28,13 @@ def main():
         pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=60000)
         w = mf.Walker(pg, "endlevels", errors)
         pg.wait_for_timeout(800); w.expect("title shows", {}, cards=["title"])
-        w.start_solo_fight(); w.kill_boss()
+        w.start_solo_fight()
+        # end-hero-bar-blank: play the fight for a while before the boss is finished, so the hero has earned XP
+        pg.wait_for_timeout(5000)
+        for i in range(60):
+            for k in ("f", "r", "g", "h", "j"):
+                pg.keyboard.press(k); pg.wait_for_timeout(60)
+        w.kill_boss()
         w.expect("victory card", {"phase": "end", "win": True}, timeout=12, cards=["end"])
         pg.wait_for_timeout(600)
         early = pg.evaluate(CARD_JS)
@@ -41,13 +47,14 @@ def main():
     srv.shutdown()
     bad = list(errors)
     if not c["heroes"] or any(not h.upper().startswith("HERO") for h in c["heroes"]): bad.append(f"a hero row does not say HERO {c['heroes']}")
+    if not c["gains"] or any(not g.startswith("+") or g.startswith("+0 ") for g in c["gains"]): bad.append(f"a played fight's hero row does not say what was earned {c['gains']}")
     if "PLAYER" not in c["bar"].upper(): bad.append("the account bar does not say PLAYER")
     if "LEVEL UP" not in c["bar"].upper(): bad.append("the account bar does not show the level up")
     if "LEVEL" in c["chips"].upper(): bad.append("a reward chip names the level again")
     for when in (early, c):
         if "LEVEL" in when["banner"].upper(): bad.append(f"the banner names the level again: {when['banner']!r}"); break
     if c["wide"]: bad.append(f"{c['wide']} row(s) overflow")
-    print("card", {k: c[k] for k in ("heroes", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
+    print("card", {k: c[k] for k in ("heroes", "gains", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
     print("FAIL end_levels_probe: " + "; ".join(bad) if bad else "PASS end_levels_probe")
     return 1 if bad else 0
 

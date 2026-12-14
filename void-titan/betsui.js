@@ -7,7 +7,7 @@
 // the same snapshots the HUD reads, so bets never touch the sim. The crowd's favour, calls and throws are LOCAL-fight only (a throw that heals would write
 // into the sim; online the sim is the server's), so in a room only the bet chip shows.
 import {BET_ORDER, PIT_STAKES, STAKE_STEP, multiplier, defaultParam, paramList, stakeCap, nudgeStake, makeSlip, slipTotal, settle, createTracker, createFavour,
-  callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments, placeNext, cancelNext, takeNext, rowsFor, slipChip} from './bets.js';
+  callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments, heroGain, heroGainText,placeNext, cancelNext, takeNext, rowsFor, slipChip} from './bets.js';
 import {showBackdrop, hideBackdrop} from './backdrops.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -189,12 +189,13 @@ function heroBars(s) {
   box.innerHTML = mine.map(h => { const r = ROSTER[h.ch]; return `<div class="hb" data-id="${h.id}" style="--c:${r.col}"><i class="hi">${r.ic}</i><span class="hn">${esc(h.dn || r.n)}</span><b class="hl">HERO L${startHeroes[h.id] ? startHeroes[h.id].lv : h.lv}</b><div class="hk"><u></u></div><em class="hu"></em></div>`; }).join('');
   mine.forEach((h, i) => {
    const from = startHeroes[h.id] || {lv: h.lv, xp: h.xp}, segs = xpSegments(from, {lv: h.lv, xp: h.xp}), el = box.querySelector(`.hb[data-id="${h.id}"]`), fill = el.querySelector('u'), lab = el.querySelector('.hl'), up = el.querySelector('.hu');
+   const n = heroGain(from, h); up.textContent = heroGainText(n, false); el.classList.toggle('none', !n);   // end-hero-bar-blank
    let at = reduced ? 0 : 300 + i * 650; fill.style.transform = `scaleX(${segs[0].a})`;
    for (const sg of segs) {
     const chunks = reduced ? 1 : Math.max(1, Math.round((sg.b - sg.a) * 10)), dur = reduced ? 0 : 520;
     for (let c = 1; c <= chunks; c++) barTimers.push(setTimeout(() => { fill.style.transform = `scaleX(${sg.a + (sg.b - sg.a) * c / chunks})`; if (c < chunks || !sg.up) sfx.play('ui_click'); }, at + dur * c / chunks));
     at += dur + 40;
-    if (sg.up) { const lv = sg.up; barTimers.push(setTimeout(() => { lab.textContent = 'HERO L' + lv; up.textContent = 'LEVEL UP'; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); sfx.play('levelup'); fill.style.transform = 'scaleX(0)'; }, at)); at += reduced ? 0 : 420; }
+    if (sg.up) { const lv = sg.up; barTimers.push(setTimeout(() => { lab.textContent = 'HERO L' + lv; up.textContent = heroGainText(n, true); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); sfx.play('levelup'); fill.style.transform = 'scaleX(0)'; }, at)); at += reduced ? 0 : 420; }
    }
    barTimers.push(setTimeout(() => el.classList.add('done'), at));
    el.dataset.final = JSON.stringify({lv: h.lv, frac: segs[segs.length - 1].b, ups: segs.filter(g => g.up).map(g => g.up)});
