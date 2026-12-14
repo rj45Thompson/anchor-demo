@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: end-two-xp + end-level-up-two-styles + end-bars-crooked
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] end-two-xp - The win card shows two XP numbers, a chip '+223 XP' and the hero row's '+133 XP' (seen this tick: end_levels_probe frames at 1280x640 and 800x400), and nothing says the chip is the player's - two different amounts with one name read as a mistake - put the account's gain on the PLAYER bar and drop its chip; a card where each XP number sits on the bar it fills
