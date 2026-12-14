@@ -165,7 +165,7 @@ export class Overlay {
     if (!panel && !s.attract && s.screen === S.Setup) parts.push(this.seats(s), this.howto(s));
     // the title's foot: one line (UC-T1 step 2), then a sound error and the host's lines; the keys and the credits are in the panel
     if (!panel && !s.attract && s.screen === S.Title && !s.inDemo) parts.push('<div class="keys foot"><div class="brief">'
-      + esc(s.touchFirst ? 'Tap to start. CONTROLS & CREDITS (top left) explains every control.'
+      + esc(s.touchFirst ? 'Tap to start. CONTROLS & CREDITS explains every control.'
         : 'Keyboard, mouse' + (s.phonesAllowed ? ', gamepads and phones' : ' and gamepads') + '. H or X: controls and credits.') + '</div>'
       + (s.soundError ? '<div class="note sounderr">' + esc(s.soundError) + '</div>' : '')
       + s.hostLines.map((l) => '<div class="hostline' + (l.bad ? ' bad' : '') + '" data-host-line="' + esc(l.id) + '">' + esc(l.text) + '</div>').join('') + '</div>');
