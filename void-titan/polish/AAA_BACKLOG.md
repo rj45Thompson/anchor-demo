@@ -621,3 +621,5 @@ DOING: (none)
 2026-12-14 04:40 | clone-heads | shipped (scratchpad clone, no .aaa.lock: writes outside the project are refused unattended; weekly usage 94 % at start) | a44e98e | +5 ideas; 54 node test files 0 red, check.py 8/9 then its shopfit row 10/10 on rerun, menu_flow PASS on the second run; sov-yellow-rod not reproduced
 2026-12-14 04:59 | coins-edge-on | shipped (scratchpad clone, no .aaa.lock: writes outside the project are refused unattended; weekly usage 94 % at start) | 0e3a601 | +3 ideas (champion-ledge-table, loot-under-stick, champion-skyline-blocks); 59 node test files 0 red, check.py PASS (align 0 findings at 5 aspects), menu_flow 139 steps PASS (solo, couch); view-only, no server deploy; sov-yellow-rod parked
 2026-12-14 05:12 | none | not started: weekly usage 95 % at start (token rule), resets 13:00 (scratchpad clone, no .aaa.lock) | - | +0 ideas
+2026-12-14 08:42 | none | not started: weekly usage 95 % at start (token rule), resets 13:00 (scratchpad clone, no .aaa.lock) | - | +0 ideas
+- 2026-12-14 09:12 | none | not started: weekly usage 96 % at start (token rule), resets 13:00 (scratchpad clone, no .aaa.lock) | - | +0 ideas

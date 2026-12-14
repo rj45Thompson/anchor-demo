@@ -32,7 +32,17 @@
   #top{top:0;left:0;right:0;padding:14px 18px;display:flex;justify-content:space-between;
     align-items:flex-start;gap:16px;
     background:linear-gradient(180deg,rgba(7,11,16,.92),rgba(7,11,16,0))}
-  #title{font-weight:700;letter-spacing:.5px;font-size:15px}
+  #title{font-weight:700;letter-spacing:.5px;font-size:15px;margin-left:122px}   /* clear of the Sound button */
+  #stats{margin-right:128px}                                                     /* clear of "All projects" */
+  .embedded #stats{margin-right:0}
+  .embedded a[href="../"]{display:none !important}   /* in a cabinet or an embed, CLOSE is the way out */
+  @media (max-width:700px){                                                      /* portrait: stack, under the buttons */
+    #top{flex-direction:column;align-items:flex-start;gap:2px}
+    #title{margin:38px 0 0;font-size:13px} #title small{display:none}
+    #stats{margin-right:0;text-align:left} #lifewrap{justify-content:flex-start} #shieldbar{margin-left:0}
+    #banner{top:128px !important}
+  }
+  @media (pointer:coarse){ #power{left:auto !important;right:14px} }           /* SHIELD owns the bottom left */
   #title small{display:block;font-weight:400;font-size:11px;color:#8fa3b5;letter-spacing:.3px}
   #stats{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:#8fa3b5}
   #stats b{color:var(--accent);font-size:16px}
@@ -56,11 +66,17 @@
 
   #bottom{bottom:0;left:0;right:0;padding:12px 18px 14px;text-align:center;font-size:11px;
     color:#7d8fa1;background:linear-gradient(0deg,rgba(7,11,16,.92),rgba(7,11,16,0))}
+  /* a short screen keeps the ship in the bottom third: the job readout goes up top, not over the player */
+  @media (max-height:500px){
+    #readout{bottom:auto;top:78px;font-size:11px;padding:6px 12px;max-width:min(560px,66vw);width:max-content}
+    #banner{top:128px !important}
+  }
   kbd{background:#16202c;border:1px solid #2a3a4a;border-bottom-width:2px;border-radius:4px;
     padding:1px 6px;font:inherit;font-size:10px;color:#b9cbdb}
 
-  .screen{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  .screen{position:absolute;inset:0;display:flex;overflow:auto;text-align:center;
     background:rgba(4,7,11,.86);backdrop-filter:blur(8px);z-index:5}
+  .screen > .card{margin:auto}          /* centred when it fits, scrollable from the top when it does not */
   .screen.hide{display:none}
   .card{max-width:min(560px,90vw);padding:30px 34px}
   .card h1{margin:0 0 6px;font-size:26px;letter-spacing:.4px}
@@ -75,6 +91,14 @@
   .muted{font-size:11px;color:#6d8093;margin-top:14px}
   a{color:var(--accent)}
   .card .lead{font-size:16px;color:#eaf3fb;font-weight:600;margin:0 0 8px;line-height:1.45}
+  @media (max-height:460px){
+    .card{max-width:min(640px,76vw);padding:12px 10px}
+    .card h1{font-size:20px;margin-bottom:2px}
+    .card .lead{font-size:13px;margin-bottom:2px}
+    .card p{font-size:11px;line-height:1.4;margin-top:5px}
+    .btn{margin-top:8px;padding:10px 30px}
+    .muted{margin-top:6px;font-size:10px}
+  }
 
   /* THE KNOBS (RJ 2026-09-07: the left pane is "larger than required on a droid, a fair bit").
      Measured before touching it: min-width:190px on a 375px phone = 50.7% of the screen width,
@@ -82,6 +106,10 @@
      Stacking the name over the value spends the vertical room the panel already had and buys
      back more than half the width, without dropping the name - an icon-only knob is narrow and
      unreadable, which is a different complaint. */
+  #lookPanel{position:fixed;left:14px;bottom:86px;z-index:40;display:flex;flex-direction:column;gap:4px;
+    align-items:flex-start}
+  /* a phone held sideways is too short for nine knobs in one column: they ran off the top, over Sound */
+  @media (max-height:620px){ #lookPanel{display:grid;grid-template-columns:auto auto;align-items:end} }
   .knob{background:#12202c;border:1px solid #2f6d99;color:#cfe3f2;border-radius:7px;
     padding:4px 8px;font:inherit;cursor:pointer;text-align:left;min-width:86px;
     display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;
@@ -117,7 +145,7 @@
   <!-- The gear is the LAST child on purpose: the panel is anchored at its bottom and grows
        upward, so collapsing the stack leaves the gear exactly where it was. A toggle that moves
        when you press it is a toggle you press twice. -->
-  <div id="lookPanel" style="position:fixed;left:14px;bottom:86px;z-index:40;display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+  <div id="lookPanel">
     <button id="worldBtn"   class="knob"></button>
     <button id="limbBtn"    class="knob"></button>
     <button id="shineBtn"   class="knob"></button>
@@ -153,8 +181,7 @@
       <p class="muted">WASD to move &middot; left mouse to shoot &middot; right mouse to bomb the ground
          &middot; Shift for shields &middot; mouse wheel for flame &middot; C for camera &middot; F for fullscreen</p>
       <button class="btn" id="go">START</button>
-      <div class="muted">Would rather just read it? The PDF is one click away when the round ends,
-         or any time from the résumé tab.</div>
+      <div class="muted">Would rather just read it? <a href="./RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">Open the PDF résumé</a>.</div>
     </div>
   </div>
 
@@ -223,6 +250,7 @@ const TONES = [0x4fc3f7, 0x7c4dff, 0x5ee6a8, 0xffb74d];
 
 // ---------------------------------------------------------------- three setup
 const canvas = document.getElementById('c');
+if(window.self !== window.top) document.documentElement.classList.add('embedded');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
 // A phone is a touch screen with a 3x display: cap the pixel ratio lower there, or a 375-wide
 // screen renders 1125 columns of a full 3D scene and the frame rate is what suffers.
@@ -257,7 +285,11 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x1b2c47, 0.005);
 
 const W = 26, H = 30;                       // world units
-const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+/* far 1000, not 200: the planet's centre is ~175 units from the lens and its surface runs well past that, so a
+   far plane of 200 sliced it off - and on a narrow window (where the camera pulls back) removed all of it. near
+   goes 0.1 -> 0.5 with it, which keeps the same depth precision. */
+const CAM_NEAR = 0.5, CAM_FAR = 1000;
+const camera = new THREE.PerspectiveCamera(55, 1, CAM_NEAR, CAM_FAR);
 camera.position.set(0, -20, 26);
 camera.lookAt(0, 2, 0);
 
@@ -325,7 +357,9 @@ if(!COARSE && typeof THREE.EffectComposer === 'function' && THREE.RenderPass &&
     // Falls back to a plain RenderPass if the vendored addon is missing. resize() sizes it correctly.
     if(typeof THREE.SSAOPass === 'function'){
       const ssao = new THREE.SSAOPass(scene, camera, innerWidth, innerHeight);
-      ssao.kernelRadius = 5; ssao.minDistance = 0.003; ssao.maxDistance = 0.02;
+      // SSAO distances are fractions of (far - near); written for the old 200 range, scaled to the new one
+      const aoScale = 199.9 / (CAM_FAR - CAM_NEAR);
+      ssao.kernelRadius = 5; ssao.minDistance = 0.003 * aoScale; ssao.maxDistance = 0.02 * aoScale;
       composer.addPass(ssao);
     } else {
       composer.addPass(new THREE.RenderPass(scene, camera));
@@ -763,9 +797,11 @@ window.AUDIO = AUDIO;
   const panel = document.getElementById('lookPanel'), kb = document.getElementById('knobsBtn');
   if(panel && kb){
     let shut;
+    // a phone either way up starts shut: sideways it is 800+ wide, so width alone left it open over the game
+    const small = innerWidth < 560 || innerHeight < 500;
     try { const v = localStorage.getItem('bx_knobs');
-          shut = (v === null) ? innerWidth < 560 : (v === 'shut'); }
-    catch(e){ shut = innerWidth < 560; }
+          shut = (v === null) ? small : (v === 'shut'); }
+    catch(e){ shut = small; }
     const applyShut = () => {
       panel.classList.toggle('shut', shut);
       kb.innerHTML = (shut ? '&#9881;&#65039; Look' : '&#10005; Close');
@@ -1349,7 +1385,7 @@ function giveMesh(m){
 }
 
 function buildBoard(){
-  lines.forEach(l=>l.letters.forEach(L=>{ if(L.mesh) giveMesh(L.mesh); }));
+  lines.forEach(l=>{ givePage(l); l.letters.forEach(L=>{ releaseTrail(L); if(L.mesh) giveMesh(L.mesh); }); });
   lines = []; crawl = 0; brokenCount = 0; linesRead = new Set(); totalGlyphs = 0;
 
   CV.forEach((row, i)=>{
@@ -1457,6 +1493,19 @@ const CAM = {
 };
 let camFollowX = 0;    // damped, never assigned directly from ship.x
 
+/* How far from the lens the text has to be for the widest line to fit across the screen. Width is NOT
+   foreshortened by the tilt (the board rotates about x), and the row is bowed toward the camera by cylZ, so
+   both have to be counted - leaving them out cut the ends off the long lines. The 0.75 floor keeps a portrait
+   screen from backing off until the letters are unreadable. */
+function fitDepth(){
+  const asp = (isFinite(camera.aspect) && camera.aspect > 0) ? camera.aspect : (innerWidth / innerHeight || 1.6);
+  return (textHalfW + 1.0) / Math.tan((camera.fov * Math.PI / 180) / 2) / Math.max(0.75, asp);
+}
+function rig0Z(){        // at rig 0 the text band is about 8 further from the lens than the camera's z
+  const z = fitDepth() - 8 + cylZ(textHalfW);
+  return isFinite(z) ? Math.max(CAM_MODES[0].pos[2], z) : CAM_MODES[0].pos[2];
+}
+
 function applyCam(dt){
   // Default dt: applyCam is called from three places, one a resize path with no frame delta.
   // Argless, dt is undefined and camFollowX becomes NaN, which puts the camera at NaN and
@@ -1471,21 +1520,18 @@ function applyCam(dt){
   const dx = Math.sin(ph) * CAM.DRIFT_X;
   const dy = Math.sin(ph * 0.6 + 1.1) * CAM.DRIFT_Y;
 
-  // Readability clamp, kept: however the rig is posed, never sit closer than the distance that
-  // fits the widest line of the CV. A resume you cannot read is not a game.
-  const asp  = (isFinite(camera.aspect) && camera.aspect > 0) ? camera.aspect
-             : (innerWidth / innerHeight || 1.6);
-  const need = (textHalfW + 2.5) / Math.tan((camera.fov * Math.PI / 180) / 2) / asp;
-  // On a raked plane the widest line is foreshortened, so the face-on clamp over-corrects and
-  // shoves the camera miles back. Scale it by the cosine of the tilt, which is how much of that
-  // width actually still faces the lens.
-  const need2 = need * Math.cos(CAM.tilt);
+  // Readability clamp: never sit closer than the distance that fits the widest line of the CV.
   const rig = CAM_MODES[camMode];
+  const need0 = rig0Z();
   if(camMode === 0){                                  // rig 0 keeps its solved framing: only z pulls back
-    const dist = isFinite(need2) ? Math.max(rig.pos[2], need2) : rig.pos[2];
-    _camTarget.set(rig.pos[0] + dx + camFollowX * 0.6, rig.pos[1] + dy, dist);
+    _camTarget.set(rig.pos[0] + dx + camFollowX * 0.6, rig.pos[1] + dy, need0);
   } else {                                             // the others pull back along their own line, keeping the angle
-    const s = (isFinite(need2) && rig.pos[2] > 0) ? Math.max(1, need2 / rig.pos[2]) : 1;
+    const L0 = CAM_MODES[0];
+    const dist0 = Math.hypot(L0.pos[1] - L0.look[1], need0 - L0.look[2]);
+    const own = Math.hypot(rig.pos[0] - rig.look[0], rig.pos[1] - rig.look[1], rig.pos[2] - rig.look[2]);
+    // the old z ratio, CAPPED: CHASE sits low (z=12), so the ratio alone threw it 8x back on a narrow window
+    const byZ = Math.min(2.2, fitDepth() * Math.cos(CAM.tilt) / rig.pos[2]);
+    const s = Math.max(1, byZ || 1, dist0 / own);
     _camTarget.set(rig.pos[0] * s + dx + camFollowX * 0.6, rig.pos[1] * s + dy, rig.pos[2] * s);
   }
   _lookTarget.set(rig.look[0] + camFollowX * 0.35, rig.look[1], rig.look[2]);
@@ -1504,9 +1550,7 @@ const _baseCam = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
 function baseCamera(){
   _baseCam.aspect = camera.aspect; _baseCam.fov = camera.fov; _baseCam.updateProjectionMatrix();
   const rig = CAM_MODES[0];
-  const asp = (isFinite(camera.aspect) && camera.aspect > 0) ? camera.aspect : (innerWidth / innerHeight || 1.6);
-  const need2 = (textHalfW + 2.5) / Math.tan((camera.fov * Math.PI / 180) / 2) / asp * Math.cos(CAM.tilt);
-  _baseCam.position.set(rig.pos[0], rig.pos[1], isFinite(need2) ? Math.max(rig.pos[2], need2) : rig.pos[2]);
+  _baseCam.position.set(rig.pos[0], rig.pos[1], rig0Z());
   _baseCam.lookAt(rig.look[0], rig.look[1], rig.look[2]);
   _baseCam.updateMatrixWorld();
   return _baseCam;
@@ -1596,10 +1640,9 @@ function fullGraphics(){
    already gone, so this is precisely "what you did not read". Runs once per line, latched on
    line.sunk, because a line sits below the floor for many frames. */
 function sinkLines(){
-  // Trigger at the PLAYER, not at the bottom of the board. A letter that has slipped past your
-  // ship has already beaten you; making it fall another three units first only delayed the
-  // feedback and made the cause unclear.
-  const line0 = ship.position.y - 2.4;
+  // Trigger at the BOTTOM of the view, not at the ship: the ship can fly three quarters of the way up the
+  // screen, and keyed to it every line underneath vanished the moment you climbed.
+  const line0 = VIEW_BOT - 1;
   for(const line of lines){
     if(line.sunk) continue;
     if((line.y - crawl) > line0) continue;
@@ -1756,7 +1799,7 @@ function runHull(dt){
       if(L.broken || L.dissolve > 0 || L.arrive < 1) continue;
       if(Math.hypot(L.x - ox, ly - oy) > HULL_R) continue;
       L.dissolve = 0.01; brokenCount++; bumpReveal();
-      spark(new THREE.Vector3(L.x, ly, 0), 0x8fe8ff, 8);
+      spark(new THREE.Vector3(L.x, ly, cylZ(L.x)), 0x8fe8ff, 8);
       document.getElementById("score").textContent = brokenCount;
     }
   }
@@ -1822,7 +1865,7 @@ function runTurrets(dt){
       if(L.turret.cool > 0 || bolts.length >= TURRET_MAX) return;
       L.turret.cool = TURRET_COOL;
       const m = boltMesh();
-      m.position.set(L.x, ly, 0);
+      m.position.set(L.x, ly, cylZ(L.x));
       // aimed at where the ship is NOW, so strafing genuinely dodges it
       const dx = ship.position.x - L.x, dy = ship.position.y - ly;
       const d = Math.hypot(dx, dy) || 1;
@@ -1837,10 +1880,11 @@ function runTurrets(dt){
     m.position.y += B.vy * dt;
     if(B.vz !== undefined){                                    // a flak shell, climbing
       m.position.z += B.vz * dt;
-      m.scale.setScalar(2.1 * (0.5 + 0.5 * Math.min(1, 1 - m.position.z / GROUND_Z)));  // heavy-sprite base, was a 1.04 mesh
-      if(m.position.z > 2.5){ freeGlow(m); bolts.splice(i, 1); continue; }
-      if(m.position.z < -1.3) continue;                        // not yet in the air
-    }
+      const up = m.position.z - cylZ(m.position.x);            // height against the (curved) play plane
+      m.scale.setScalar(2.1 * (0.5 + 0.5 * Math.min(1, 1 - up / GROUND_Z)));  // heavy-sprite base, was a 1.04 mesh
+      if(up > 2.5){ freeGlow(m); bolts.splice(i, 1); continue; }
+      if(up < -1.3) continue;                                  // not yet in the air
+    } else m.position.z = cylZ(m.position.x);
     const near = Math.hypot(m.position.x - ship.position.x, m.position.y - ship.position.y);
 
     if(shieldHeld && shieldEnergy > 0 && near < 2.6){
@@ -1929,6 +1973,9 @@ function runRisers(dt){
     const ty = ship.position.y + RAID_FORM_Y;
     R.m.position.x = R.from.x + (R.fx - R.from.x) * e;
     R.m.position.y = R.from.y + (ty - R.from.y) * e;
+    // up INTO the play plane: hits are tested on x/y, so a diver left at its muzzle's depth was drawn well
+    // away from where it could actually be shot
+    R.m.position.z = R.from.z + (cylZ(R.m.position.x) - R.from.z) * e;
     R.m.rotation.x += R.spin.x * dt; R.m.rotation.y += R.spin.y * dt;
     if(k >= 1){
       risers.splice(i, 1);
@@ -2020,6 +2067,8 @@ function runAttackers(dt){
         A.wait = RAID_HOLD + Math.random() * RAID_STAGGER * 2;
       }
     }
+
+    m.position.z = cylZ(m.position.x);
 
     // The shield burns a diver it touches - the one way to end one without a bullet. Touching
     // one without the shield costs nothing: only its shots do.
@@ -2171,8 +2220,8 @@ function burnCone(scale){
       L.dissolve = 0.01;
       brokenCount++; bumpReveal();
       maybeDrop(L.x, ly, line.kind);
-      if(line.meta && line.meta.co && !linesRead.has(line.i)){
-        linesRead.add(line.i);
+      if(line.meta && line.meta.co && !linesRead.has(roleKey(line))){
+        linesRead.add(roleKey(line));
         show(line.meta.co, line.meta.date, line.meta.detail);
       }
     });
@@ -2217,7 +2266,7 @@ function gradeScene(){
 // ALL gameplay (bullet / turret / hull collision, which is flat-x) stays aligned - but is pushed back
 // in depth by cylZ(x) and yawed by x/CYL_R, so the edges bow toward the viewer and every glyph turns
 // to face the camera instead of showing its flat side. The ship rides the same surface (its z = cylZ).
-const CYL_R = 40;                          // cylinder radius: larger = gentler bow
+const CYL_R = 90;                          // cylinder radius: larger = gentler bow (40 pushed the long lines' ends off screen)
 function cylZ(x){ return (x*x) / (2*CYL_R); }
 
 function syncMeshes(){
@@ -2575,7 +2624,7 @@ function flyLetter(L, M, y){
   M.visible = true;
   const k = Math.min(1, L.flyT / ARRIVE_SEC);
   const e = k * k * (3 - 2 * k);   // smoothstep: time enough near the press to be seen leaving it, soft landing
-  _slot.set(L.x, y, 0);
+  _slot.set(L.x, y, cylZ(L.x));
   const u = 1 - e;
   L.prev.copy(L.flyT <= frameDt + 1e-6 ? L.from : M.position);   // first frame: no stale pool position
   _p.set(0, 0, 0).addScaledVector(L.from, u * u).addScaledVector(L.via, 2 * u * e).addScaledVector(_slot, e * e);
@@ -2589,7 +2638,7 @@ function flyLetter(L, M, y){
   updateTrail(L, M);
   if(k >= 1){
     L.arrive = 1; L.flash = 1;
-    spark(board.localToWorld(_slot.clone()), L.turret ? 0xff8a7a : 0x9fd8ff, 6);
+    spark(_slot.clone(), L.turret ? 0xff8a7a : 0x9fd8ff, 6);
     releaseTrail(L);
     return false;
   }
@@ -3145,10 +3194,10 @@ function cvChar(){
 function fireFlak(u){
   const m = boltMesh(true);
   m.position.copy(unitBoardPos(u, 4));
-  const dx = ship.position.x - m.position.x, dy = ship.position.y - m.position.y, dz = 0 - m.position.z;
+  const dx = ship.position.x - m.position.x, dy = ship.position.y - m.position.y, dz = cylZ(ship.position.x) - m.position.z;
   bolts.push({ m, vx: dx / FLAK_RISE_SEC, vy: dy / FLAK_RISE_SEC, vz: dz / FLAK_RISE_SEC, heavy: true });
   u.pulse = 1;
-  spark(board.localToWorld(m.position.clone()), 0xffb14d, 6);
+  spark(m.position.clone(), 0xffb14d, 6);
 }
 
 /* THE TARGETING GHOST - RJ: "have a ghost for where the bomb is targeting, and have it seek
@@ -3258,7 +3307,7 @@ function blast(dir, radius, big){
   const R = planet.userData.R;
   freshMatrices();
   _w.copy(dir).multiplyScalar(R); planet.localToWorld(_w);
-  spark(_w.clone(), 0xffd7a8, big ? 40 : 16);
+  spark(board.worldToLocal(_w.clone()), 0xffd7a8, big ? 40 : 16);
   const flash = sprite(0xfff1d0, 1); onSurface(flash, dir, 1.5); planet.add(flash);
   fx.push({ kind:"flash", m: flash, tt: 0, life: big ? 0.28 : 0.18, size: radius * (big ? 2.2 : 1.6) });
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color:0xffc27a, transparent:true,
@@ -3294,7 +3343,7 @@ function explode(dir, radius, big){
   for(let i = attackers.length - 1; i >= 0; i--){
     const p = attackers[i].m.position;
     if(Math.hypot(p.x - at.x, p.y - at.y) < radius * 0.6){
-      spark(board.localToWorld(p.clone()), 0xffc24a, 14);
+      spark(p.clone(), 0xffc24a, 14);
       board.remove(attackers[i].m); attackers.splice(i, 1); brokenCount++; bumpReveal();
     }
   }
@@ -3357,7 +3406,7 @@ function runFX(dt){
 const BOSS_AT       = 30;      // seconds into a round before the first boss
 const BOSS_AGAIN    = 80;      // seconds after one dies before the next
 const BOSS_Y        = 8.5;     // where it stands in the crawl, in front of the rows
-const BOSS_Z        = 2.5;
+const BOSS_Z        = 0.5;       // just proud of the rows: further out, shots visibly missed what they hit
 const BOSS_ASSEMBLE = 2.6;     // seconds of letters flying in before it fights
 const BOSS_FORM_SEC = 1.3;     // the fold, either way
 const BOSS_HUMAN_SEC = 11, BOSS_ROBOT_SEC = 6;
@@ -3453,7 +3502,7 @@ function runBoss(dt){
   const B = boss, age = t - B.born;
   // where it stands: drifts, and leans into the drift
   B.x += ((Math.sin(t * 0.35) * 7) - B.x) * Math.min(1, dt * 1.2);
-  B.g.position.set(B.x, BOSS_Y + Math.sin(t * 1.3) * 0.4, BOSS_Z);
+  B.g.position.set(B.x, BOSS_Y + Math.sin(t * 1.3) * 0.4, cylZ(B.x) + BOSS_Z);
   B.g.rotation.z = -Math.sin(t * 0.35) * 0.05;
   // the fold between forms, and its timing
   if(age > BOSS_ASSEMBLE){
@@ -3482,7 +3531,7 @@ function runBoss(dt){
       if(k >= 1){
         L.on = true; board.remove(L.m);
         B.bones[L.bone].add(L.m); L.m.position.copy(L.local); L.m.rotation.set(0, 0, 0);
-        spark(B.bones[L.bone].localToWorld(L.local.clone()), 0xff9a7a, 5);
+        spark(board.worldToLocal(B.bones[L.bone].localToWorld(L.local.clone())), 0xff9a7a, 5);
       }
     } else seated++;
   }
@@ -3498,7 +3547,7 @@ function runBoss(dt){
       const m = boltMesh(true); m.position.copy(p);
       const dx = ship.position.x - p.x, dy = ship.position.y - p.y, d = Math.hypot(dx, dy) || 1;
       bolts.push({ m, vx: dx / d * BOSS_SHOT_SPEED, vy: dy / d * BOSS_SHOT_SPEED, heavy: true });
-      spark(_w.clone(), 0xffb14d, 6);
+      spark(p.clone(), 0xffb14d, 6);
     }
   }
   if(B.form >= 0.5 && B.coreCool <= 0 && bolts.length + 5 < TURRET_MAX){
@@ -3510,7 +3559,7 @@ function runBoss(dt){
       const m = boltMesh(true); m.position.copy(p);
       bolts.push({ m, vx: Math.cos(ang) * BOSS_SHOT_SPEED, vy: Math.sin(ang) * BOSS_SHOT_SPEED, heavy: true });
     }
-    spark(_w.clone(), 0xffb14d, 16); shake = Math.max(shake, 0.35);
+    spark(p.clone(), 0xffb14d, 16); shake = Math.max(shake, 0.35);
   }
 }
 // A bullet against the boss: knocks one letter off. Returns true if it connected.
@@ -3527,10 +3576,10 @@ function hitBossAt(px, py){
     // torso letters take two: the first hit only flashes it. Measured before this: a bot put
     // two shots into the pelvis - the ROOT bone - and the whole rig fell away with it, boss
     // dead in four seconds.
-    if(TORSO.has(L.bone) && !L.hurt){ L.hurt = true; spark(_w.clone(), 0xffd7a8, 5); return true; }
+    if(TORSO.has(L.bone) && !L.hurt){ L.hurt = true; spark(p.clone(), 0xffd7a8, 5); return true; }
     // off it comes
     b.remove(L.m); B.letters.splice(i, 1);
-    spark(_w.clone(), 0xff9a7a, 12); brokenCount++; bumpReveal();
+    spark(p.clone(), 0xff9a7a, 12); brokenCount++; bumpReveal();
     document.getElementById("score").textContent = brokenCount;
     // a LIMB with nothing left on it falls away, with everything hanging off it; the torso holds
     if(!TORSO.has(L.bone) && !B.letters.some(x => x.bone === L.bone)){
@@ -3546,8 +3595,8 @@ function hitBossAt(px, py){
 function killBoss(){
   if(!boss) return;
   const B = boss;
-  for(const L of B.letters){ _w.copy(L.local); B.bones[L.bone].localToWorld(_w); spark(_w.clone(), 0xffd7a8, 8); brokenCount += 1; }
-  _w.set(0, 0, 0); B.g.localToWorld(_w); spark(_w.clone(), 0xfff1d0, 80);
+  for(const L of B.letters){ _w.copy(L.local); B.bones[L.bone].localToWorld(_w); spark(board.worldToLocal(_w.clone()), 0xffd7a8, 8); brokenCount += 1; }
+  _w.set(0, 0, 0); B.g.localToWorld(_w); spark(board.worldToLocal(_w.clone()), 0xfff1d0, 80);
   board.remove(B.g);
   boss = null; bossNext = t + BOSS_AGAIN; shake = Math.max(shake, 1.0);
   document.getElementById("score").textContent = brokenCount;
@@ -3760,6 +3809,8 @@ function glowSprite(colorHex){
 }
 function freeGlow(s){ if(s.parent) s.parent.remove(s); s.visible = false; _glowPool.push(s); }
 
+// pos is BOARD-local. It used to go straight into the scene, so on the tilted board every impact burst was
+// drawn away from the thing that was hit.
 function spark(pos, colorHex, n){
   // R13 (RJ: "make all effects cooler"): a bright white central POP, then the coloured shower. The
   // flash is what makes an impact read as an impact - it blooms for a frame or two and is gone. Its
@@ -3769,14 +3820,14 @@ function spark(pos, colorHex, n){
   flash.userData.v = new THREE.Vector3(0, 0, 0);
   flash.userData.life = 1;
   flash.userData.size = 1.1 + n * 0.035;
-  scene.add(flash); bits.push(flash);
+  board.add(flash); bits.push(flash);
   for(let i=0;i<n;i++){
     const s = glowSprite(colorHex);
     s.position.copy(pos);
     s.userData.v = new THREE.Vector3((Math.random()-.5)*.75,(Math.random()-.5)*.75,(Math.random()-.5)*.5);  // snappier spread than R11's .5/.4
     s.userData.life = 1;
     s.userData.size = 0.5 + Math.random()*0.6;
-    scene.add(s); bits.push(s);
+    board.add(s); bits.push(s);
   }
 }
 
@@ -3784,7 +3835,10 @@ function spark(pos, colorHex, n){
 let state='menu', score=0, lives=LIVES_MAX, t=0, shake=0;
 const keys = {};
 const readout = document.getElementById('readout');
+const shieldBtn = document.getElementById('shieldBtn');
 let readTimer = 0;
+
+const roleKey = line => line.meta.co + '|' + line.meta.date;
 
 function show(co, date, detail){
   readout.innerHTML = `<span class="co">${co}</span> &nbsp;·&nbsp; ${date} &nbsp; - &nbsp; ${detail}`;
@@ -3792,6 +3846,7 @@ function show(co, date, detail){
 }
 
 function reset(){
+  releaseInput(); hideOverlays();
   buildBoard();
   bullets.forEach(b=>freeGlow(b)); bullets=[];   // board, not scene: that is their parent
   bits.forEach(b=>freeGlow(b)); bits=[];
@@ -3864,8 +3919,15 @@ function killShip(){
   setTimeout(()=>endGame(false), 1400);
 }
 
+function hideOverlays(){
+  const h = document.getElementById('bigHint'); if(h) h.classList.remove('on');
+  const b = document.getElementById('banner'); if(b) b.style.opacity = '0';
+  bigHintT = 0;
+}
+
 function endGame(win){
   state = 'over';
+  hideOverlays(); releaseInput();
   document.getElementById('end').classList.remove('hide');
   document.getElementById('endTitle').innerHTML = win
     ? 'RÉSUMÉ <span>CLEARED</span>'
@@ -3891,14 +3953,15 @@ function tick(now){
   frameDt = dt;
   if(window.__bx && window.__bx._hold){ const h = window.__bx._hold; window.__bx.pose(h.az, h.el, h.dist); }
   requestAnimationFrame(tick);
+  if(COARSE) shieldBtn.hidden = state !== 'play';
 
   if(state==='play'){
     // ship
     let dir = 0, vdir = 0;
-    if(keys['ArrowLeft'] ||keys['a']||keys['A']) dir  -= 1;
-    if(keys['ArrowRight']||keys['d']||keys['D']) dir  += 1;
-    if(keys['ArrowUp']   ||keys['w']||keys['W']) vdir += 1;
-    if(keys['ArrowDown'] ||keys['s']||keys['S']) vdir -= 1;
+    if(keys['ArrowLeft'] ||keys['a']) dir  -= 1;
+    if(keys['ArrowRight']||keys['d']) dir  += 1;
+    if(keys['ArrowUp']   ||keys['w']) vdir += 1;
+    if(keys['ArrowDown'] ||keys['s']) vdir -= 1;
     const reach = textHalfW + 1.0;
     // Touch: the finger's movement since last frame moves the ship directly, scaled so a drag
     // across 60% of the screen width covers the whole reach. Relative, not absolute, so the
@@ -3987,6 +4050,7 @@ function tick(now){
     for(let i=drops.length-1;i>=0;i--){
       const d=drops[i];
       d.position.y -= 7.5*dt; d.rotation.y += dt*2.4; d.rotation.x += dt*1.7;
+      d.position.z = cylZ(d.position.x);
       if(Math.abs(d.position.x-ship.position.x)<1.5 &&
          Math.abs(d.position.y-ship.position.y)<1.5){
         givePower(d.userData.key); spark(d.position, POWERS[d.userData.key].col, 20);
@@ -4035,23 +4099,6 @@ function tick(now){
       burnCone(1.0);
     }
 
-    // Passing letters no longer cost a life - see runAttackers(). This block is kept ONLY to
-    // burn a line that sweeps through the ship, so the CV still visibly parts around you.
-    lines.forEach(line=>{
-      if(line.hitShip) return;
-      const ly = line.y - crawl;
-      if(ly > ship.position.y + 1.1 || ly < ship.position.y - 1.6) return;
-      for(const L of line.letters){
-        if(L.broken || L.dissolve>0 || L.arrive < 1) continue;
-        if(Math.abs(L.x - ship.position.x) < 1.25){
-          line.hitShip = true;
-          spark(new THREE.Vector3(ship.position.x, ship.position.y+0.6, 0), 0x66ccff, 12);
-          line.letters.forEach(x=>{ if(!x.broken && x.dissolve===0 && x.arrive >= 1) x.dissolve=0.01; });
-          break;
-        }
-      }
-    });
-
     syncMeshes();
 
     // advance any letter mid-dissolve, and retire it once burnt through
@@ -4089,6 +4136,7 @@ function tick(now){
         if(best && bd<22) bl.position.x += THREE.MathUtils.clamp(
           (best.x-bl.position.x), -1, 1) * bl.userData.homing * dt * 3.2;
       }
+      bl.position.z = cylZ(bl.position.x);       // a seeker drifts sideways, so keep it on the curve
       const prevY = bl.position.y;
       bl.position.y += 34*dt;
       const loY = Math.min(prevY, bl.position.y), hiY = Math.max(prevY, bl.position.y);
@@ -4116,15 +4164,15 @@ function tick(now){
         const ly = hitLine.y - crawl;
         // bite where the shot actually MET material, not where it entered the letter's box
         const dead = biteLetter(hit, ly, bl.position.x, hitY, bl.userData.bite || BITE.R.base);
-        spark(new THREE.Vector3(bl.position.x, hitY, 0), TONES[hitLine.tone] || 0x9fd8ff, BITE.SPARKS);
+        spark(new THREE.Vector3(bl.position.x, hitY, cylZ(bl.position.x)), TONES[hitLine.tone] || 0x9fd8ff, BITE.SPARKS);
         if(dead){
           hit.dissolve = 0.01;                   // finished: the shader spins what is left of it away
           brokenCount++;
           bumpReveal();
           maybeDrop(hit.x, ly, hitLine.kind);
           document.getElementById('score').textContent = brokenCount;
-          if(hitLine.meta && hitLine.meta.co && !linesRead.has(hitLine.i)){
-            linesRead.add(hitLine.i);
+          if(hitLine.meta && hitLine.meta.co && !linesRead.has(roleKey(hitLine))){
+            linesRead.add(roleKey(hitLine));
             show(hitLine.meta.co, hitLine.meta.date, hitLine.meta.detail);
           }
         }
@@ -4187,16 +4235,34 @@ addEventListener('keydown', e=>{
      since I keep asking for letters and they're absolute AI slop." Three that differ in kind, not
      in degree; the choice is kept in localStorage so it survives a reload and so saying which one
      won does not depend on remembering an index. */
-  if(e.key === 'l' || e.key === 'L'){ cycleLetterStyle(); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;                 // browser shortcuts are not game input
+  // letters are stored lower case: Shift is the shield, and "a" down then "A" up left the ship drifting
+  const k = keyName(e);
+  if(k === 'l'){ if(!e.repeat) cycleLetterStyle(); return; }
   if(state==='intro'){ skipIntro(); return; }   // any key skips the cutscene
-  if(e.key==='f'||e.key==='F'){ goFullscreen(); return; }
-  keys[e.key]=true;
-  if(e.key===' '){ e.preventDefault(); fire(); }
-  if(e.key==='Shift') shieldHeld = true;
-  if(e.key==='b'||e.key==='B') dropBomb();
-  if(e.key==='c'||e.key==='C') nextCamera();
+  if(k === 'f'){ if(!e.repeat) goFullscreen(); return; }
+  keys[k]=true;
+  if(k === ' ' && state === 'play'){                             // held = the same cadence as the mouse
+    e.preventDefault();
+    if(!e.repeat){ shootHeld = true; fire(); fireCool = (power && POWERS[power].cd) || FIRE_CD_BASE; }
+  }
+  if(k === 'Shift') shieldHeld = true;
+  if(k === 'b' && !e.repeat) dropBomb();
+  if(k === 'c' && !e.repeat) nextCamera();
 });
-addEventListener('keyup', e=>{ keys[e.key]=false; if(e.key==='Shift') shieldHeld = false; });
+addEventListener('keyup', e=>{
+  const k = keyName(e); keys[k]=false;
+  if(k === 'Shift') shieldHeld = false;
+  if(k === ' ') shootHeld = false;
+});
+function keyName(e){ return e.key.length === 1 ? e.key.toLowerCase() : e.key; }
+// a key or button released while the page is not focused never sends its "up"
+function releaseInput(){
+  for(const k in keys) keys[k] = false;
+  shootHeld = false; shieldHeld = false;
+  touch.on = false; touch.id = null; touch.dx = touch.dy = 0; touch.aiming = false; touch.aimId = null;
+}
+addEventListener('blur', releaseInput);
 // LEFT = shoot, RIGHT = shield, WHEEL = flame burst. Shooting is what you do constantly, so it
 // belongs on the primary button. Right-click still needs the context menu suppressed or the
 // browser eats the input.
@@ -4204,6 +4270,7 @@ addEventListener("contextmenu", e=>{ if(state==="play") e.preventDefault(); });
 addEventListener("mousedown", e=>{
   if(state==='intro'){ skipIntro(); return; }   // a click skips the cutscene
   if(state!=="play") return;
+  if(e.target.closest && e.target.closest('button, a')) return;    // a press on a button is not a shot
   if(e.button===0){ shootHeld = true; fire(); }
   if(e.button===2){ e.preventDefault(); dropBomb(); }        // RIGHT = bomb the ground
   if(e.button===1){ e.preventDefault(); shieldHeld = true; }  // MIDDLE (or Shift) = shield
@@ -4226,8 +4293,8 @@ addEventListener("wheel", e=>{
 const touch = { on:false, id:null, x:0, y:0, dx:0, dy:0, lastTap:0, tapX:0, tapY:0, moved:0,
                 aiming:false, aimId:null, aimX:0, aimY:0 };
 function touchPoint(e, id){
-  for(const p of e.touches) if(p.identifier===id) return p;
-  return e.touches[0] || null;
+  for(const p of e.targetTouches) if(p.identifier===id) return p;
+  return null;
 }
 canvas.addEventListener("touchstart", e=>{
   if(state!=="play") return;
@@ -4238,7 +4305,7 @@ canvas.addEventListener("touchstart", e=>{
     touch.dx = touch.dy = 0; touch.moved = 0; touch.tapX = p.clientX; touch.tapY = p.clientY;
     shootHeld = true; fire();
   }
-  if(e.touches.length >= 2 && !touch.aiming){
+  if(touch.on && e.targetTouches.length >= 2 && !touch.aiming){
     // the second finger is the bomb sight: where it lands is the centre, and dragging steers
     const p2 = e.changedTouches[0];
     touch.aiming = true; touch.aimId = p2.identifier; touch.aimX = p2.clientX; touch.aimY = p2.clientY;
@@ -4250,7 +4317,7 @@ canvas.addEventListener("touchmove", e=>{
   e.preventDefault();
   if(touch.aiming){
     // steer the sight, and do NOT let the aiming finger fly the ship as well
-    for(const q of e.touches) if(q.identifier === touch.aimId){
+    for(const q of e.targetTouches) if(q.identifier === touch.aimId){
       const sc = GHOST_REACH / (Math.min(innerWidth, innerHeight) * 0.28);
       ghostAim.x = THREE.MathUtils.clamp((q.clientX - touch.aimX) * sc, -GHOST_REACH, GHOST_REACH);
       ghostAim.y = THREE.MathUtils.clamp(-(q.clientY - touch.aimY) * sc, -GHOST_REACH, GHOST_REACH);
@@ -4264,11 +4331,11 @@ canvas.addEventListener("touchmove", e=>{
 function touchEnd(e){
   if(e.cancelable) e.preventDefault();
   // the aiming finger lifting is the trigger: the bomb goes where the sight sits
-  if(touch.aiming && !Array.prototype.some.call(e.touches, q => q.identifier === touch.aimId)){
+  if(touch.aiming && !Array.prototype.some.call(e.targetTouches, q => q.identifier === touch.aimId)){
     dropBomb();
     touch.aiming = false; touch.aimId = null; ghostAim.x = 0; ghostAim.y = 0;
   }
-  if(e.touches.length === 0){
+  if(e.targetTouches.length === 0){
     if(touch.on && touch.moved < 12){                  // a tap, not a drag
       const now = performance.now();
       if(now - touch.lastTap < 320) flameBurst = Math.min(1.4, flameBurst + 0.6);
@@ -4277,7 +4344,7 @@ function touchEnd(e){
     touch.on = false; touch.id = null; touch.dx = touch.dy = 0; shootHeld = false;
   } else if(touch.on){
     // the steering finger lifted but another stays: hand steering to the one that remains
-    const p = e.touches[0]; touch.id = p.identifier; touch.x = p.clientX; touch.y = p.clientY;
+    const p = e.targetTouches[0]; touch.id = p.identifier; touch.x = p.clientX; touch.y = p.clientY;
   }
 }
 canvas.addEventListener("touchend", touchEnd, {passive:false});
@@ -4293,7 +4360,7 @@ if(COARSE){
   // the shield lost its finger to the bomb sight, so on touch it gets a thumb button
   const sb = document.getElementById('shieldBtn');
   if(sb){
-    sb.hidden = false;
+    sb.hidden = false;           // shown to be measured just below; tick() hides it outside a round
     // Revealing this drove it 13px INTO the Look chip: the knobs sit at bottom:86 and this button
     // spans 54..97 (measured 2026-09-07 at 375x812, the case RJ hit). Lift the panel clear using
     // the button's REAL height and offset rather than a constant, which drifts the moment its
@@ -4313,6 +4380,7 @@ if(COARSE){
 
 function resize(){
   const w = innerWidth, h = innerHeight;
+  if(!w || !h) return;                    // a hidden iframe reports 0 x 0; keep the last good framing
   renderer.setSize(w,h,false);
   if(composer) composer.setSize(w,h);
   // re-fit after any size change. Without this, entering fullscreen changed the aspect but left
