@@ -39,6 +39,8 @@ const HOME_WALLS = 7, REPAIR_NEAR = 4;
 // SHIPS_FRAMED: afloat ships framed in BATTLE (nearest to the player's castles); SPREAD_ARC: radians of directions past which only
 // the nearest one is
 const SHIPS_FRAMED = 3, SPREAD_ARC = THREE.MathUtils.degToRad(150);
+// AUTHORED (POLISH_UC.md UC-PL3): one person at the guns sees their own battle closely - two ships, and only two that lie the same way
+const SOLO_SHIPS = 2, SOLO_ARC = THREE.MathUtils.degToRad(80);
 const THREAT_SHIP = 10, THREAT_GRUNT = 4, BOMB_NEAR = 3, EVENT_NEAR = 10, EVENT_SECONDS = 1.8;   // AUTHORED: squares and seconds
 // AUTHORED (BOMBER_UC.md step 1): the RAID frames the hero and the raiders and power-ups within RAID_NEAR squares of it, and the lit
 // bombs near it: a close, hero-centred view as Bomberman's (11-13 frames: framing the nearest raider wherever it was pulled the camera out
@@ -135,12 +137,13 @@ export class CameraDirector {
           const dist = (p) => Math.min(...from.map((q) => Math.hypot(p.x - q.x, p.z - q.z)));
           const afloat = match.ships.filter((sh) => sh.alive && g.in(sh.at.x, sh.at.y)).map((sh) => ({ x: sh.at.x + sh.size / 2, z: sh.at.y + sh.size / 2 }));
           if (from.length && afloat.length) {
-            let pick = afloat.sort((a, b) => dist(a) - dist(b)).slice(0, SHIPS_FRAMED);
+            const solo = humans.length === 1;      // UC-PL3 step 1
+            let pick = afloat.sort((a, b) => dist(a) - dist(b)).slice(0, solo ? SOLO_SHIPS : SHIPS_FRAMED);
             const cx = from.reduce((a, q) => a + q.x, 0) / from.length, cz = from.reduce((a, q) => a + q.z, 0) / from.length;
             const ang = pick.map((p) => Math.atan2(p.z - cz, p.x - cx)).sort((a, b) => a - b);
             let gap = ang.length > 1 ? ang[0] + 2 * Math.PI - ang[ang.length - 1] : 2 * Math.PI;
             for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
-            if (2 * Math.PI - gap > SPREAD_ARC) pick = pick.slice(0, 1);
+            if (2 * Math.PI - gap > (solo ? SOLO_ARC : SPREAD_ARC)) pick = pick.slice(0, 1);
             pts.push(...pick);
           }
           for (const sh of match.ships) { const p = { x: sh.at.x + sh.size / 2, z: sh.at.y + sh.size / 2 }; if (sh.alive && near(p, own, THREAT_SHIP)) pts.push(p); }

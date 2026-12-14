@@ -282,7 +282,11 @@ export class Hud {
     if (banner && hud.banner && since >= 0 && since < hud.bannerTicks) {
       const k = since / hud.bannerTicks, a = Math.min(1, k * 8, (1 - k) * 5), pop = 1 + 0.25 * Math.max(0, 1 - k * 10);
       this.ctx.globalAlpha = a;
-      const by = H * 0.36, bs = Math.max(26, u * 5.4) * pop;
+      // POLISH_UC.md UC-PL5: a ribbon in the top third, so the castle stays in sight under it
+      const by = H * 0.22, bs = Math.max(22, u * 3.8) * pop;
+      this.ctx.font = '900 ' + bs + 'px sans-serif';
+      const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
+      this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, HUD_PANEL_CSS, UI.gold);
       this.text(hud.banner, W / 2, by, bs, '#fff', 'center', 900);
       if (hud.subtitle) this.text(hud.subtitle, W / 2, by + bs * 0.95, bs * 0.42, UI.gold);
       this.ctx.globalAlpha = 1;
@@ -446,12 +450,15 @@ export class Hud {
   logo(y, size, seconds) {
     const W = this.cssW;
     this.text(this.title.toUpperCase(), W / 2, y, size, '#ffffff', 'center', 900);
-    // a wave line under the name, in the four players' colours
-    const c = this.ctx, w = size * 5.2, x0 = W / 2 - w / 2;
+    // UC-PL6: four owners' battlements under the name, built of blocks like the walls (it was four drawn squiggles)
+    const c = this.ctx, w = size * 5.2, x0 = W / 2 - w / 2, q = size * 0.11, yy = y + size * 0.66;
     for (let i = 0; i < 4; i++) {
-      c.beginPath();
-      for (let k = 0; k <= 40; k++) { const t = k / 40, xx = x0 + i * w / 4 + t * w / 4, yy = y + size * 0.72 + Math.sin(t * Math.PI * 2 + seconds * 3 + i) * size * 0.06; k ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }
-      c.lineWidth = size * 0.1; c.lineCap = 'round'; c.strokeStyle = PLAYER_CSS[i]; c.stroke();
+      const bw = w / 4;
+      for (let k = 0; k < 9; k++) {
+        const xx = x0 + i * bw + (bw - q * 9) / 2 + k * q, up = k % 2 === 0 ? q * 0.8 : 0;
+        c.fillStyle = PLAYER_CSS[i]; c.fillRect(xx, yy - up, q + 0.5, q + up);
+        c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(xx, yy - up, q + 0.5, q * 0.25);
+      }
     }
   }
 

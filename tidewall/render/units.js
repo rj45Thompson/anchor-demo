@@ -83,7 +83,7 @@ export function lookOf(s) {
 const WAKE = new THREE.Color(1, 1, 1).lerp(new THREE.Color(0xff3a1f), 0.3);
 const SINK_PITCH = 1.25, SINK_ROLL = 0.5, SINK_DEPTH = 1.6;       // AUTHORED: radians the bow dips and the hull rolls, squares it goes down
 const SINK_FOAM_EVERY = 0.14;                                    // AUTHORED: seconds between foam rings round a sinking ship
-const CASTLE_MARGIN = 0.8, CANNON_WIDTH = 0.78;                 // castle: footprint + margin; cannon: width per square of its size
+const CASTLE_MARGIN = 0.8, CANNON_WIDTH = 0.92;                 // castle: footprint + margin; cannon: width per square of its size
 const SLASH_SPEED = 2.2;                                         // AUTHORED: the 1.5 s slash clip played in about 0.7 s, a quick swing
 const RUN_FROM = 2.5;                                            // squares per second above which a hero runs instead of walking
 const STALE_TICKS = GameRules.TicksPerSecond;                    // AUTHORED: an event older than a second when it is shown starts no effect
@@ -144,7 +144,7 @@ export class Units {
     this.group = new THREE.Group(); this.group.name = 'units'; scene.add(this.group);
     this.geo = {
       flag: flagGeometry(), hammer: hammerGeometry(), torch: torchGeometry(),
-      ball: new THREE.IcosahedronGeometry(0.13, 1), ring: new THREE.RingGeometry(0.42, 0.5, 32).rotateX(-Math.PI / 2),
+      ball: new THREE.IcosahedronGeometry(0.24, 1), ring: new THREE.RingGeometry(0.42, 0.5, 32).rotateX(-Math.PI / 2),
       disc: new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2), pip: new THREE.SphereGeometry(0.06, 8, 6),
       puff: new THREE.IcosahedronGeometry(0.2, 0), blade: new THREE.BoxGeometry(0.035, 0.46, 0.08).translate(0, 0.23, 0),
       cube: new THREE.BoxGeometry(1, 1, 1), reticle: reticleGeometry(), trim: new THREE.TorusGeometry(0.62, 0.05, 6, 24).rotateX(Math.PI / 2),

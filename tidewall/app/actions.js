@@ -22,7 +22,7 @@ const BOMBS = (c) => c.bombs;
 // BOMBER_UC.md R3: the bombs are the RAID's, one tool a beat - its buttons show in the RAID alone, and no Swap tool shows with bombs on
 const RAID = (c) => c.bombs && c.phase === 'Raid';
 // BOMBER_UC R18: the shop row and Set trap are hidden in the RAID (a Bomberman beat shows bombs, fire and speed, not a shop)
-const SHOP_SHOWN = (c) => c.bombs && c.phase !== 'Raid';
+const SHOP_SHOWN = (c) => c.bombs && c.phase === 'Repair';   // POLISH_UC.md UC-PL5: only when it can be used
 const SHOP = [['metal', 'Metal', 'piece, 6 hits'], ['trap', 'Trap', 'spikes'], ['bombPack', 'Bombs', '+1 at once'], ['bigBomb', 'Big bomb', 'next one']];
 
 import { zoomOf } from './overlay.js';
