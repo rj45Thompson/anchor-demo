@@ -68,9 +68,11 @@
   {
    "id": "gold-upside-down",
    "title": "\"+15 gold\" lands upside down (betsui.js:137 copies the rotation)",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py gold-upside-down",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:31",
+   "done_at": "2026-12-14 14:38"
   },
   {
    "id": "boss-select-phone",
@@ -82,23 +84,29 @@
   {
    "id": "fight-eater",
    "title": "Button reads FIGHT EATER: give each boss a short name (select3d.js:174)",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py fight-eater",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:33",
+   "done_at": "2026-12-14 14:40"
   },
   {
    "id": "juke-error",
    "title": "Juke Box shows a raw graphics-driver error over its menu",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py juke-error",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:32",
+   "done_at": "2026-12-14 14:38"
   },
   {
    "id": "couch-tutorial",
    "title": "Two players on a phone: the tutorial box covers player 1 buttons",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py couch-tutorial",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:34",
+   "done_at": "2026-12-14 14:43"
   },
   {
    "id": "two-golds",
@@ -110,30 +118,36 @@
   {
    "id": "hero-third-ability",
    "title": "Phone hero card still hides the third ability for some heroes",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py hero-third-ability",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:33",
+   "done_at": "2026-12-14 14:41"
   },
   {
    "id": "final-win-phone",
    "title": "Phone final-win card: both buttons are below the screen",
-   "check": "",
+   "check": "py -3 polish/week/checks/probe.py final-win-phone",
    "state": "open",
    "kind": "bug"
   },
   {
    "id": "too-far-stack",
    "title": "\"too far\" messages stack into a column: one at a time (sim.js:763)",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py too-far-stack",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:31",
+   "done_at": "2026-12-14 14:38"
   },
   {
    "id": "boss-count",
    "title": "Five bosses in one place, \"0 of 6\" in the profile",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py boss-count",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:32",
+   "done_at": "2026-12-14 14:39"
   },
   {
    "id": "pc-ultra",

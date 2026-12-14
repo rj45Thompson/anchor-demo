@@ -171,7 +171,7 @@ export function createSelect3d({ view, sfx, usable }) {
     $('#bsel').style.setProperty('--c', d.laser);
     $('#bstamp').hidden = !beaten; $('#bchain').hidden = !lockd;
     $('#bsFight').disabled = beaten || lockd;
-    $('#bsFight').textContent = beaten ? 'DEFEATED' : lockd ? '🔒 BEAT THE FIVE FIRST' : 'FIGHT ' + d.n.split(' ').slice(-1)[0].toUpperCase();
+    $('#bsFight').textContent = beaten ? 'DEFEATED' : lockd ? '🔒 BEAT THE FIVE FIRST' : 'FIGHT ' + (d.n.includes(' the ') ? d.n.split(' ')[0] : d.n.split(' ').slice(-1)[0]).toUpperCase();   // "Vharaxis the World Eater" is VHARAXIS
     [...$('#bthumbs').children].forEach((b, i) => b.classList.toggle('sel', i === bSel));
   }
   function bossGo(i, quiet) {
