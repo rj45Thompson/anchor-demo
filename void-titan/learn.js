@@ -115,8 +115,7 @@ export const LESSON_STEPS = 2, LESSON_MAX = 20;
 export const lessonOn = (role, tut, t) => role === 'local' && !!tut && tut.index < LESSON_STEPS && t < LESSON_MAX;
 
 export const MOB_HINT = 'Break the guard with light hits';
-// mobhint-probe-flake: minions drop in from the sky, past the corner the words sit in. The hint waits for a guarded shield-bearer
-// that stands on the walkway (snapshot mb row: [id, kind, x, y, face, hp, guard, ...]); "any" says one with its guard up still exists.
+// mobhint-probe-flake: wait until the bearer has landed (mb row: id,kind,x,y,face,hp,guard)
 export const hintBearer = (mb) => { const up = (mb || []).filter((x) => x[1] === 'shield' && x[6] > 0); return {any: up.length > 0, at: up.find((x) => x[3] <= 0) || null}; };
 
 // ---------------------------------------------------------------- the glue: DOM, storage, the training room
