@@ -6,6 +6,7 @@ Plays one solo fight to a win on a fresh profile (so the account levels up). FAI
 PLAYER and LEVEL UP, and neither a reward chip nor the banner over the card names the level again.
 """
 import sys
+import re
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,8 +14,8 @@ import menu_flow as mf
 from playwright.sync_api import sync_playwright
 
 CARD_JS = """()=>{const shown=e=>e&&!e.hidden&&e.getClientRects().length>0,txt=s=>{const e=document.querySelector(s);return shown(e)?e.innerText.trim():''};
-  return {heroes:[...document.querySelectorAll('#endHeroes .hb .hl')].map(e=>e.innerText.trim()),gains:[...document.querySelectorAll('#endHeroes .hb .hu')].map(e=>e.innerText.trim()),bar:txt('#endBar'),chips:txt('#endXp'),
-  banner:txt('#warn'),gain:txt('#endGain'),pills:[...document.querySelectorAll('#end .lvpill')].filter(shown).length,tracks:[...document.querySelectorAll('#endBar .trk,#endHeroes .hb .hk')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}),wide:[...document.querySelectorAll('#endBar,#endHeroes .hb')].filter(e=>e.scrollWidth>e.clientWidth+1).length}}"""
+  return {nums:[...document.querySelectorAll('#endHeroes .hb')].map(e=>{const n=e.querySelector('.hx');return [shown(n)?n.innerText.trim():'',JSON.parse(e.dataset.final||'{}').frac]}),heroes:[...document.querySelectorAll('#endHeroes .hb .hl')].map(e=>e.innerText.trim()),gains:[...document.querySelectorAll('#endHeroes .hb .hu')].map(e=>e.innerText.trim()),bar:txt('#endBar'),chips:txt('#endXp'),
+  banner:txt('#warn'),gain:txt('#endGain'),pills:[...document.querySelectorAll('#end .lvpill')].filter(shown).length,lv:[...document.querySelectorAll('#endHeroes .hb')].map(e=>{const g=e.querySelector('.hg'),n=e.querySelector('.hn');return [shown(e.querySelector('.lvpill')),shown(g)?g.innerText.trim():'',n.scrollWidth<=n.clientWidth+1]}),tracks:[...document.querySelectorAll('#endBar .trk,#endHeroes .hb .hk')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}),wide:[...document.querySelectorAll('#endBar,#endHeroes .hb')].filter(e=>e.scrollWidth>e.clientWidth+1).length}}"""
 
 
 def main():
@@ -46,8 +47,15 @@ def main():
         br.close()
     srv.shutdown()
     bad = list(errors)
-    if not c["heroes"] or any(not h.upper().startswith("HERO") for h in c["heroes"]): bad.append(f"a hero row does not say HERO {c['heroes']}")
+    if not c["heroes"] or any(not re.fullmatch(r"HERO LV \d+", h.upper()) for h in c["heroes"]): bad.append(f"a hero row does not say HERO {c['heroes']}")
     if not c["gains"] or any(not g.startswith("+") or g.startswith("+0 ") for g in c["gains"]): bad.append(f"a played fight's hero row does not say what was earned {c['gains']}")
+    for text, frac in c["nums"]:   # end-hero-xp-numbers: the row says x / y XP, and it matches where the bar ended
+        m = re.fullmatch(r"(\d+) / (\d+) XP", text)
+        if not m or abs(int(m[1]) / int(m[2]) - frac) > 0.02: bad.append(f"a hero row does not say the progress its bar shows: {text!r} vs {frac}")
+    if not any(up for up, _, _ in c["lv"]): bad.append("no hero levelled up, so the level's gain was not checked")
+    for up, words, whole in c["lv"]:   # end-hero-level-gain
+        if up != bool(re.fullmatch(r"(\+\d+ (HP|MANA) ?)+", words)): bad.append(f"LEVEL UP and its gain words disagree: {up} {words!r}")
+        if not whole: bad.append("a hero's name is cut off")
     if "PLAYER" not in c["bar"].upper(): bad.append("the account bar does not say PLAYER")
     if "LEVEL UP" not in c["bar"].upper(): bad.append("the account bar does not show the level up")
     if "LEVEL" in c["chips"].upper(): bad.append("a reward chip names the level again")
@@ -58,7 +66,7 @@ def main():
     if len(c["tracks"]) < 2 or any(abs(t[0] - c["tracks"][0][0]) > 1 or abs(t[1] - c["tracks"][0][1]) > 1 for t in c["tracks"]): bad.append(f"the bars do not line up {c['tracks']}")   # end-bars-crooked
     if c["tracks"] and min(t[1] - t[0] for t in c["tracks"]) < 200: bad.append(f"a bar is too short to read {c['tracks']}")
     if c["wide"]: bad.append(f"{c['wide']} row(s) overflow")
-    print("card", {k: c[k] for k in ("heroes", "gains", "gain", "pills", "tracks", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
+    print("card", {k: c[k] for k in ("lv", "heroes", "nums", "gains", "gain", "pills", "tracks", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
     print("FAIL end_levels_probe: " + "; ".join(bad) if bad else "PASS end_levels_probe")
     return 1 if bad else 0
 
