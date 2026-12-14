@@ -54,16 +54,20 @@
   {
    "id": "intro-card",
    "title": "Boss intro: the name card prints over the TEAM pips and boss parts poke under the floor",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py intro-card",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:45",
+   "done_at": "2026-12-14 14:50"
   },
   {
    "id": "banners",
    "title": "Fight banners draw over each other and over the boss name: give them their own row",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py banners",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:45",
+   "done_at": "2026-12-14 14:51"
   },
   {
    "id": "gold-upside-down",
@@ -77,9 +81,10 @@
   {
    "id": "boss-select-phone",
    "title": "Phone boss select: thumbnails cover the card, LOCKED is cut off, buttons wrap",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py boss-select-phone",
+   "state": "done",
+   "kind": "bug",
+   "why": "already fixed by the shorter card (hero-card change); check passes"
   },
   {
    "id": "fight-eater",
@@ -111,9 +116,11 @@
   {
    "id": "two-golds",
    "title": "The hero plate and the coin pill show different gold numbers",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/probe.py two-golds",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:46",
+   "done_at": "2026-12-14 14:49"
   },
   {
    "id": "hero-third-ability",

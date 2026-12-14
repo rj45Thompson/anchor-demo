@@ -93,7 +93,7 @@ export function createCoins(THREE, scene, camera, {sfx, plats, coarse = false}) 
   // counters follow the snapshot (the sim's own number); the +N floats above the hero and fades
   for (const h of snap ? snap.h : []) {
    if (!mine.includes(h.id)) continue;
-   const p = pill(h); if (p && p.v !== (h.cn || 0)) {p.v = h.cn || 0; p.n.textContent = p.v}}
+   const p = pill(h); if (p && p.v !== Math.floor(h.gold || 0)) {p.v = Math.floor(h.gold || 0); p.n.textContent = p.v}}   // the same gold the hero plate shows: one number
   for (const [id, e] of plus) {
    if (e.t <= 0) continue; e.t -= dt; e.y += dt * 1.1;
    const h = snap && snap.h.find(o => o.id === id);

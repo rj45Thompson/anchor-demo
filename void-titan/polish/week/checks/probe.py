@@ -54,4 +54,29 @@ with sync_playwright() as p:
         pg.wait_for_timeout(6000)
         n = pg.evaluate("(()=>{const t=[...document.querySelectorAll('[id^=tu]')].find(e=>e.querySelector('#tuSkip'));if(!t||t.hidden||getComputedStyle(t).display==='none')return 0;const a=t.getBoundingClientRect();return [...document.querySelectorAll('#controls button,#controls .sp')].filter(e=>e.offsetParent).filter(e=>{const r=e.getBoundingClientRect();return r.left<a.right&&r.right>a.left&&r.top<a.bottom&&r.bottom>a.top}).length})()")
         two = pg.evaluate("document.querySelectorAll('#controls .ctl').length"); b.close(); done(two >= 2 and n == 0, f'two players: {two} control sets, tutorial covers {n} buttons')
+    def fight():
+        bosses(); pg.evaluate("document.querySelector('#bsFight').click()")
+    def rect(sel): return pg.evaluate("s=>{const e=document.querySelector(s);if(!e||e.hidden)return null;const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<.1)return null;const r=e.getBoundingClientRect();return r.width?[r.left,r.top,r.right,r.bottom]:null}", sel)
+    def hit(a, z): return bool(a and z and a[0] < z[2] - 2 and a[2] > z[0] + 2 and a[1] < z[3] - 2 and a[3] > z[1] + 2)
+    if WHAT == 'intro-card':
+        fight(); n = 0; seen = 0
+        for _ in range(16):
+            pg.wait_for_timeout(250); k = rect('.cinKick'); nm = rect('.cinName')
+            if k or nm: seen += 1
+            n += hit(k, rect('#team')) + hit(nm, rect('#team'))
+        b.close(); done(seen > 0 and n == 0, f'boss name card shown {seen} samples, over the TEAM pips {n} times')
+    if WHAT == 'banners':
+        fight(); pg.wait_for_timeout(9000); n = 0; seen = 0
+        for i in range(40):
+            if i % 4 == 0: pg.keyboard.press('KeyJ'); pg.keyboard.press('KeyG')
+            if i % 5 == 0: pg.evaluate("(()=>{const S=__sbf.app.S;S.fx.push(['w','TEAM TEST '+Math.random().toFixed(2),'a second banner','co'],['w','EYE BEAM','jump it','tell']);S.heroes.forEach(h=>h.hp=h.maxHp)})()")
+            pg.wait_for_timeout(250); w = rect('#warn'); w2 = rect('#warn2'); nm = rect('#bossname'); seen += bool(w or w2)
+            n += hit(w, w2) + hit(w, nm) + hit(w2, nm)
+        b.close(); done(seen > 3 and n == 0, f'banners seen in {seen} samples, drawn over each other or the boss name {n} times')
+    if WHAT == 'two-golds':
+        fight(); pg.wait_for_timeout(8000); pg.evaluate("(()=>{const h=__sbf.app.S.heroes[0];h.gold=137})()"); pg.wait_for_timeout(1200)
+        pill = pg.evaluate("[...document.querySelectorAll('#coinhud .cpill b')].map(e=>e.textContent)"); plate = pg.evaluate("[...document.querySelectorAll('#party .g')].map(e=>e.textContent)")
+        b.close(); done(len(pill) == 1 and plate and pill[0] + 'g' == plate[0], f'coin pill {pill}, hero plate {plate}')
+    if WHAT == 'boss-select-phone':
+        bosses(); pg.wait_for_timeout(1500); a = rect('#bthumbs'); z = rect('#bsel'); b.close(); done(a and z and not hit(a, z), f'thumbnails {a and [round(v) for v in a]} over the card {z and [round(v) for v in z]}')
     done(False, 'no check named ' + WHAT)

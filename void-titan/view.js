@@ -366,6 +366,7 @@ export function createView(canvas){
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
   if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
   if(warnT>0)onName(warnEl);
+  nameEl.style.visibility=warnT>0||w2T>0?'hidden':'';   // a banner on the name line must not print over the name
   if(w2T>0){const b=warnT>0?rectOf(bossbarEl):null;if(b&&b.height)warn2El.style.top=Math.round(b.bottom+2)+'px';else onName(warn2El)}}   // under the boss bar while a tell has the name line
  // sound: sampled effects from sfx.js (UC-SBF11); the fx 's' events name a BANK entry
  const audio={muted:false};sfx.useMuteFlag(audio);
