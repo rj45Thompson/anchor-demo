@@ -19,6 +19,7 @@ import {createRumble} from './rumble.js';   // h-sound: gamepad rumble
 import {createSoundtrack} from './soundtrack.js';   // h-sound: music intensity, jump/land efforts, rumble from the frame state
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
+import {STAGE_RIM,heroRim,patchRim} from './herorim.js';   // dark-hero-on-dark-floor
 import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
@@ -251,7 +252,7 @@ export function createView(canvas){
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
- function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;markDirty();
+ function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
   U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);
@@ -663,7 +664,7 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
  const RAG_LINKS=[...RAG_AIM,['Torso','Shoulder.L'],['Torso','Shoulder.R'],['Hips','UpperLeg.L'],['Hips','UpperLeg.R'],['Shoulder.L','Shoulder.R'],['UpperLeg.L','UpperLeg.R'],['Torso','UpperLeg.L'],['Torso','UpperLeg.R'],['Hips','Neck'],['Shoulder.L','Hips'],['Shoulder.R','Hips'],['Head','Torso']];
  function dressHero(o,src,r){const m=SkeletonUtils.clone(src.scene);m.scale.setScalar(src.k);skinTone(m,r);const mats=[];
   m.traverse(n=>{if(n.isMesh){n.material=n.material.clone();mats.push(n.material);n.frustumCulled=false;n.castShadow=true}});
-  o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;{const hh=meshHeight(m);for(const x of mats)prepareWound(x,hh)}o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
+  o.body=new THREE.Group();o.g.add(o.body);o.body.add(m);o.g.updateMatrixWorld(true);o.model=m;o.mats=mats;{const hh=meshHeight(m);for(const x of mats){prepareWound(x,hh);patchRim(x,o.rim||{value:0})}}o.mixer=new THREE.AnimationMixer(m);o.acts={};for(const c of src.animations)o.acts[c.name]=o.mixer.clipAction(c);
   // a skeleton may lack a body part (Meshy's dwarf has no head bone: the head hangs off the neck). The hips and both hands are
   // required (position, weapons); any other part that is absent is left out of the ragdoll, and the links through it with it.
   o.art=artOf(o.ch);o.bones={};for(const n of RAG_BONES){const b=m.getObjectByName(o.art.bones[n])||m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(o.art.bones[n]));
@@ -794,7 +795,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
-  else loadHero(h.ch).then(src=>{if(heroes.get(h.id)===o)dressHero(o,src,r)});
+  else loadHero(h.ch).then(src=>{if(heroes.get(h.id)===o){o.rim=STAGE_RIM;dressHero(o,src,r)}});
   return o}
  // A super's hero light comes from a fixed pool made at start: three.js keys every material's shader on the light count, so a light
  // made per hero rebuilt every shader in the scene when a fight started or a friend dropped in (7 -> 10 point lights, 2 s, measured).
