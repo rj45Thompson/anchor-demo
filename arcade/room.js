@@ -3,8 +3,9 @@
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
 export const CABINETS = [
-  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, x: -2.3, z: -3, color: 0x14b8c4},
-  {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', x: 2.3, z: -3, color: 0xff5a1f},
+  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, x: -3, z: -3, color: 0x14b8c4},
+  {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', x: 0, z: -3, color: 0x8b5cf6},
+  {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', x: 3, z: -3, color: 0xff5a1f},
 ];
 // the walk area stops in front of the cabinets, so there is nothing to collide with
 export const BOUNDS = {minX: -5.6, maxX: 5.6, minZ: -1.9, maxZ: 3.2};

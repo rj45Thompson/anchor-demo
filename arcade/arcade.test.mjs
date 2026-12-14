@@ -7,7 +7,8 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.title + ' ' + c.url).join(', ') === 'TIDEWALL ../tidewall/, DRAG RACE ../dragrace/', 'two cabinets, TIDEWALL and DRAG RACE, with their links');
+check(CABINETS.map((c) => c.title + ' ' + c.url).join(', ') === 'TIDEWALL ../tidewall/, RÉSUMÉ BREAKOUT ../games/resume-arkanoid.html, DRAG RACE ../dragrace/', 'three cabinets with their links');
+check(existsSync(new URL('../games/resume-arkanoid.html', import.meta.url)), 'the breakout page the cabinet opens exists');
 check(existsSync(new URL('../tidewall/index.html', import.meta.url)), 'the tidewall page the cabinet opens exists');
 for (const c of CABINETS) {
   const s = frontSpot(c);
@@ -17,8 +18,8 @@ for (const c of CABINETS) {
   check(cabinetInReach(s.x, s.z + 1.6) === null, c.title + ': out of reach 1.6 m back');
   check(BOUNDS.minZ - (c.z + CAB_SIZE.d / 2) >= 0.3, c.title + ': the player cannot walk into the cabinet');
 }
-const [a, b] = CABINETS.map(frontSpot);
-check(Math.hypot(a.x - b.x, a.z - b.z) > 2 * REACH, 'no spot reaches both cabinets');
+const spots = CABINETS.map(frontSpot);
+check(spots.every((a, i) => spots.every((b, j) => i === j || Math.hypot(a.x - b.x, a.z - b.z) > 2 * REACH)), 'no spot reaches two cabinets');
 check(cabinetInReach(START.x, START.z) === null && inside(START), 'no prompt where the player starts');
 for (const [x, z] of [[99, 0], [-99, 0], [0, 99], [0, -99]]) check(inside(clampToRoom(x, z)), `walk bounds hold the point ${x},${z}`);
 check(near(clampToRoom(99, 0).x, 5.6) && near(clampToRoom(0, -99).z, -1.9), 'walk bounds are the room walls and the cabinet fronts');

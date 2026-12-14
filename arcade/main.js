@@ -123,6 +123,15 @@ const SCREENS = {
     g.fillStyle = '#ffd166'; g.beginPath(); g.arc(sx + 30 + k * 90, sy - Math.sin(k * Math.PI) * 55 + k * 30, 4, 0, 7); g.fill();
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  breakout(g, t) {
+    g.fillStyle = '#0c0a1e'; g.fillRect(0, 0, 256, 192);
+    const cols = ['#ff6f91', '#ffb000', '#ffd166', '#39e75f', '#2fd3c6'], gone = Math.floor(t * 3) % 30;
+    for (let i = 0; i < 40; i++) if ((i * 7) % 40 >= gone) { g.fillStyle = cols[Math.floor(i / 8)]; g.fillRect(12 + (i % 8) * 29.5, 34 + Math.floor(i / 8) * 15, 26, 11); }
+    const tri = (v) => Math.abs((v % 2) - 1), bx = 20 + tri(t * 0.9) * 216, by = 112 + tri(t * 1.7) * 44;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill();
+    g.fillStyle = '#59e6ff'; g.fillRect(Math.max(8, Math.min(196, bx - 26)), 164, 52, 8);
+    label(g, 'PRESS PLAY', 128, 20, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);
@@ -154,7 +163,7 @@ function buildCabinet(c) {
   group.userData.cab = c;
   scene.add(group);
   const W = CAB_SIZE.w, D = CAB_SIZE.d, half = D / 2;
-  const body = lambert(c.id === 'tidewall' ? 0x1d4a68 : 0x3a2030);
+  const body = lambert(c.id === 'tidewall' ? 0x1d4a68 : c.id === 'breakout' ? 0x2a1d5e : 0x3a2030);
   const trim = lambert(c.color), dark = lambert(0x0d0a18), steel = lambert(0xc9c6da);
   // side panels: our own profile, drawn in (depth, height) and extruded across the width
   const prof = new THREE.Shape();
@@ -184,6 +193,11 @@ function buildCabinet(c) {
     button(0.12, 0.05, 0xffd166); button(0.33, -0.03, 0x2fd3c6); button(0.54, 0.05, 0xff6f91);
     // battlements on the roof
     for (let i = 0; i < 5; i++) box(0.22, 0.24, 0.3, trim, -0.68 + i * 0.34, 3.12, half - 0.32, group);
+  } else if (c.id === 'breakout') {
+    knob(-0.4, 0x59e6ff, 0.2);
+    button(0.2, 0.02, 0xff6f91); button(0.45, 0.02, 0x39e75f);
+    // a row of bricks on the roof
+    for (let i = 0; i < 4; i++) box(0.36, 0.17, 0.3, i % 2 ? trim : lambert(0xffd166), -0.6 + i * 0.4, 3.09, half - 0.32, group);
   } else {
     knob(0.45, 0xffd166, 0.28);
     const wheel = mesh(new THREE.TorusGeometry(0.2, 0.038, 8, 24), dark, -0.2, 0.24, 0.02, deck);
