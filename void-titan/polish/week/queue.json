@@ -1,6 +1,20 @@
 {
  "items": [
   {
+   "id": "multiplayer-live",
+   "title": "RJ: \"multiplayer might not work at all, I could not get into a game with anyone\". Test two real players on the live site: see each other, party, match, room code; make it obvious when nobody else is online",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "bot-honesty",
+   "title": "RJ: the strollers look like players but nobody can be played with: mark them as scenery and show how many real players are online",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
    "id": "back-on-results",
    "title": "Phone Back does nothing on the versus results card",
    "check": "py -3 polish/week/checks/back_on_results.py",
@@ -113,6 +127,34 @@
    "check": "",
    "state": "open",
    "kind": "bug"
+  },
+  {
+   "id": "pc-ultra",
+   "title": "RJ: PC players say models, animation and textures are low quality. An ULTRA setting for PC with the best models and textures we have (and better animation), separate from the phone download limit, without dropping frame rate",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "gpu-suggest",
+   "title": "RJ: on PC start, measure the graphics card for a moment and suggest the quality setting; the player can change it",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "pc-test",
+   "title": "RJ: a dedicated PC test: model triangles, texture sizes, animation clips and frame time at 1920x1080 on ULTRA, failing when they drop",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "town-spacing",
+   "title": "RJ: the town looks crowded: space the buildings out more (and fewer strollers)",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
   },
   {
    "id": "town-buildings",
@@ -244,9 +286,9 @@
    "id": "fake-players",
    "title": "Named strollers look like fake players in an offline town",
    "check": "",
-   "state": "blocked",
+   "state": "done",
    "kind": "sloppy",
-   "why": "you asked for realistic fake users; a small mark saying they are scenery, or keep as is?"
+   "why": "merged into bot-honesty (RJ 12-14 could not play with anyone)"
   }
  ]
 }
