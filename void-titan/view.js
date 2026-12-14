@@ -22,6 +22,7 @@ import {createFx} from './fx.js';
 import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
+import {DETAIL,modelUrl} from './detail.js';   // Low / High graphics, picked on the title
 import {createPerf} from './perf.js';   // lag: what a slow device sheds
 import {findStrikes,strikeTime,airU,AIR} from './strikes.js';   // one strike per move; the jump's airborne part
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
@@ -47,7 +48,7 @@ export function createView(canvas){
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  // three.js checks every new shader with getProgramInfoLog, which waits for the compile on the main thread (1.9-2.5 s freezes at each screen change, measured). Players skip it; the test tools load with ?shadercheck so a broken shader still fails them.
  renderer.debug.checkShaderErrors=/[?&]shadercheck/.test(location.search);
- renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,DETAIL==='low'?1:coarse?1.5:2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x05030f);scene.fog=new THREE.Fog(0x070414,46,120);
  const camera=new THREE.PerspectiveCamera(52,1,.1,400);const CAM={y:6.2,z:17,ly:6.4,lz:-6};
  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
@@ -57,7 +58,7 @@ export function createView(canvas){
   fragmentShader:'uniform sampler2D tDiffuse;uniform float uDrain;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));vec2 d=vUv-.5;float dr=uDrain*smoothstep(.08,.55,length(d));x=mix(vec3(l),x,1.1*(1.-dr));x*=1.-.3*dr;x=(x-.5)*1.06+.5;x*=1.-dot(d,d)*.55;gl_FragColor=vec4(clamp(x,0.,1.),c.a);}'});
  composer.addPass(grade);if(!coarse)composer.addPass(new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()));
  const lens=createScreenBlood({renderer,composer,coarse,reduce,getMode:getBlood});globalThis.__sbfLens=lens;   // screenblood.js: its pass sits after the grade, off while the lens is clean
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.enabled=DETAIL!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
  let sidePad=5.2,drain=0;const clamp01=x=>Math.max(0,Math.min(1,x));
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
@@ -389,7 +390,7 @@ export function createView(canvas){
  function pumpBoss(){if(bossBusy||fetchHold||!bossQ.length)return;bossBusy=true;bossQ.shift()().then(()=>{bossBusy=false;pumpBoss()})}
  function holdFetch(p){fetchHold++;const go=()=>{fetchHold--;pumpBoss()};Promise.resolve(p).then(go,go);return p}
  function loadBoss(id,urgent=false){const M0=models[id];if(M0){if(urgent&&M0.job){const i=bossQ.indexOf(M0.job);if(i>0){bossQ.splice(i,1);bossQ.unshift(M0.job)}}return M0.p}const def=bossDef(id),H=def.h,M=models[id]={};
-  M.p=new Promise((res,rej)=>{const job=()=>new Promise(done=>loader.load('bosses/'+id+'.glb',gl=>{done();const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
+  M.p=new Promise((res,rej)=>{const job=()=>new Promise(done=>loader.load(modelUrl('bosses/'+id+'.glb'),gl=>{done();const m=gl.scene,box=new THREE.Box3().setFromObject(m),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3()),s=H/sz.y,mats=[];
    m.scale.setScalar(s);m.position.set(-c.x*s,-box.min.y*s-H*.47,-c.z*s);m.traverse(o=>{if(o.isMesh){o.material.emissiveIntensity=1.4;voidClip(o.material);prepareWound(o.material,40);prepareBossDamage(o);mats.push(o.material);o.frustumCulled=false}});
    bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,e=>{done();rej(e)}));M.job=job;if(urgent)bossQ.unshift(job);else bossQ.push(job);pumpBoss()});return M.p}
  function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id,true);return}
@@ -563,7 +564,7 @@ export function createView(canvas){
  // a hero with clipFiles plays library clips retargeted onto it (retargetClip below), each named by its action key
  for(const a of Object.values(HERO_ART))if(a.clipFiles)a.clips=Object.fromEntries(Object.keys(a.clipFiles).map(k=>[k,k]));
  const artOf=ch=>HERO_ART[ROSTER[ch].n]||{file:'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb',bones:QUAT_BONES,clips:QUAT_CLIPS};
- const heroFile=ch=>artOf(ch).file;
+ const heroFile=ch=>modelUrl(artOf(ch).file);
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
   const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
   loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
@@ -827,6 +828,11 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
  const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
+ // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
+ for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
+   Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
+     idle:retargetClip(g.scene,st,'idle'),strike:retargetClip(g.scene,sl,'strike'),hit:retargetClip(g.scene,hi,'hit')}})).catch(e=>console.error('minion clips failed',e))},
+   undefined,e=>console.error('minion model failed to load: '+k,e));
  function drawMobs(list,dt,hs){if(!dt&&!(list&&list.length)){mobs.clear();return}mobs.draw(list,dt,hs)}
  let asClient=false;
  // tags-clutter: tags sorted left to right; a tag whose box meets an earlier one steps up by one line until clear (a CPU tag steps, a local player's never does)
@@ -1118,7 +1124,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // camera follows the team a little and shakes on impacts
   let mx=0;if(S.h.length)mx=S.h.reduce((s,h)=>s+h.x,0)/S.h.length*.25;
   shake*=Math.pow(.004,dt);const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
-  cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;if(quality)atm.off();else atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
+  cin.frame(S,dt,rdt,{mx,sx,sy,client,sidePad});proj.frame(S,rdt);heroLight.position.x=mx;if(quality||DETAIL==='low')atm.off();else atm.update(S,rdt,cin.state);   // UC-SBF27 5: the director frames inside the side padding the HUD reserves
   {const me=S.h.find(h=>myIds.includes(h.id)),o=me&&heroes.get(me.id);let hp=null;if(o){lensP.set(o.x,(o.y||0)+1.3,0).project(camera);hp=[(lensP.x+1)/2,(lensP.y+1)/2]}lens.frame(rdt,hp)}   // the lens dries; your hero's window first
   renderer.toneMappingExposure=1.05+(flashT>0?.18:0);flashT-=dt;gatedRender()}
 // UC-SBF25 5: the screen blood's three shaders link the first time the lens is used, and that was the first cut in a fight (~130 ms, measured

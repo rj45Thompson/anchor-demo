@@ -228,7 +228,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     if ($('#title').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || SKIP_KEY.test(e.code) || e.target.tagName === 'INPUT') return;
     if (!document.body.classList.contains('cin-fly')) { e.preventDefault(); titlePress(); }
   });
-  $('#title').addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') titlePress(); });
+  $('#title').addEventListener('pointerdown', (e) => { if (e.target.closest('#gfx')) return; if (e.button === 0 || e.pointerType !== 'mouse') titlePress(); });   // picking Low / High is not a press to play
   $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
   // a fight starts (main.js startLocal / becomeGuest): the hub's link closes; the spot is kept for the way back
   function suspend() { if (lobby && lobby.open) lobby.leave(); setNet('off'); }

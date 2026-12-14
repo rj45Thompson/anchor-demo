@@ -397,6 +397,7 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 #vres .in{max-width:min(96vw,520px)!important}#vrT{font-size:clamp(24px,6.5vh,44px)!important;white-space:nowrap}#vrRows{display:grid;gap:2px;margin:8px 0;text-align:left;max-height:40vh;overflow:auto}.vrh,.vrr{display:grid;grid-template-columns:30px 1fr 44px 52px 70px;gap:6px;align-items:center;font:700 12px var(--disp);padding:2px 4px}.vrh{font-size:9px;letter-spacing:.12em;opacity:.7}.vrr{border-left:4px solid var(--c);background:#ffffff0d;border-radius:6px}.vrr.won{background:#ffffff1c}.vrr b{text-align:right}
 @media (max-height:470px){#vres .mpanel,#vres .in{padding:6px 12px!important}#vrRows{max-height:30vh}.vrh,.vrr{font-size:10px;padding:1px 4px}#vres h1{font-size:22px}}
 /* UC-HUB (polish/UC_HUB.md): the title press, the station labels and prompt, the station sheets, the offline chip. Own block. */
+#gfx{display:flex;gap:8px;justify-content:center;align-items:center;margin:.5em auto 0;font:700 11px var(--disp);letter-spacing:.2em;color:#c4b5fd}#gfx button{min-height:34px;padding:4px 16px;font-size:12px;opacity:.6}#gfx button[aria-pressed="true"]{opacity:1;outline:2px solid #ffd86b}
 #title .tgo{font-size:clamp(18px,2.6vw,24px);padding:14px 44px;min-width:min(70vw,280px)}
 .tpress{margin:10px auto 0!important;font:700 clamp(12px,1.8vh,15px) var(--disp)!important;letter-spacing:.3em;color:#e9d5ff!important;animation:tpress 1.6s ease-in-out infinite}
 .tpress .tc{display:none}body:not(.desk) .tpress{display:none}   /* UC-SLIPS: the PLAY button already says it */
@@ -460,6 +461,8 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
   <p class="tlevel" id="tLevel"></p>
   <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
   <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
+<div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
+<script type="module">import {DETAIL,chooseDetail} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}</script>
   <p class="tpress" id="tPress"><span class="dk">PRESS ANY KEY</span><span class="tc">TAP TO PLAY</span></p>
   <div id="status"></div>
   <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>

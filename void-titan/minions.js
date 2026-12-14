@@ -9,6 +9,7 @@
    'mh' event. 3b: live ragdolls capped (4 on a phone, 8 on a desktop), stepped at 60 Hz with a substep cap. 3c: no blood here. */
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {makeSkin} from './minionskin.js';
 import {posePoints, Ragdoll, Shield, J, NP, BODIES, DIMS, pelvisFrame, chestFrame} from './ragdoll.js';
 
 // the two kinds (UC-SBF31 1): an original look, ancient bronze over a void body with a lit visor; no other game's characters
@@ -97,16 +98,33 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
  const pipMat = new THREE.MeshBasicMaterial({color: 0xfef3c7}), pipGeo = new THREE.SphereGeometry(.15, 12, 10);
  const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _o = new THREE.Vector3(), Fp = {f: [0, 0, 0], u: [0, 0, 0], s: [0, 0, 0]}, Fc = {f: [0, 0, 0], u: [0, 0, 0], s: [0, 0, 0]};
  let clock = 0;
- function make(id, k) {const G = geos[k], K = KINDS[k];
+ // the skinned bodies, once view.js has loaded them; a minion made before that keeps the shape-built body for its short life
+ const skins = {};
+ const setSkin = (k, template) => {skins[k] = template};
+ // draw the skin from the minion's state: clips while it is on its feet, its bones along the points while it tumbles
+ function skinDraw(o, row, dt) {const S = o.skin, y = row ? row[3] : 0, stun = row ? row[9] : 0, hurt = row ? row[8] : 0;
+  if (o.state !== 'anim') S.aim(o.pts);
+  else {S.root.position.set(o.x, y, o.z); S.root.rotation.set(0, o.face > 0 ? Math.PI / 2 : -Math.PI / 2, 0); const v = Math.abs(o.vx || 0);
+   if (stun > 0 || o.flash > 0) S.play('hit', 1.3, true, dt);
+   else if (row && (row[7] > 0 || o.strikeT > 0)) S.play('strike', 1.6, true, dt);
+   else if (v > 2.2) S.play('run', Math.min(1.6, v / 4), false, dt);
+   else if (v > .6) S.play('walk', Math.max(.7, v / 1.6), false, dt);
+   else S.play('idle', 1, false, dt)}
+  S.glow(o.flash > 0 ? .25 : hurt > 0 ? .12 : 0);
+  // the shield rides the skin's own left forearm, its face to the front
+  if (o.sh && !o.shieldBody && o.state === 'anim') {S.root.updateMatrixWorld(true); const b = S.root.getObjectByName('mixamorigLeftHand') || S.root.getObjectByName('mixamorig:LeftHand');
+   if (b) {b.getWorldPosition(_o); _x.set(o.face, 0, .35).normalize(); _y.set(0, 1, 0); _z.crossVectors(_x, _y).normalize(); _x.crossVectors(_y, _z); o.sh.matrix.makeBasis(_x, _y, _z).setPosition(_o.x + o.face * .12, _o.y, _o.z + .12); o.sh.matrixWorldNeedsUpdate = true}}}
+ function make(id, k) {const G = geos[k], K = KINDS[k], skin = skins[k] ? makeSkin(skins[k], 2.35 * G.scale) : null;
   const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .5, metalness: .35}), gmat = new THREE.MeshBasicMaterial({color: K.glow});
   const g = new THREE.Group(), parts = {};
-  for (const [name] of BODIES) {const m = new THREE.Mesh(G.body[name], mat); m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; g.add(m); parts[name] = [m];
-   if (G.glow[name]) {const q = new THREE.Mesh(G.glow[name], gmat); q.matrixAutoUpdate = false; q.frustumCulled = false; g.add(q); parts[name].push(q)}}
+  for (const [name] of BODIES) {const m = new THREE.Mesh(G.body[name], mat); m.castShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; if (!skin) g.add(m); parts[name] = [m];
+   if (G.glow[name]) {const q = new THREE.Mesh(G.glow[name], gmat); q.matrixAutoUpdate = false; q.frustumCulled = false; if (!skin) g.add(q); parts[name].push(q)}}
+  if (skin) g.add(skin.root);
   let sh = null; if (G.shield) {sh = new THREE.Mesh(G.shield, mat); sh.castShadow = true; sh.matrixAutoUpdate = false; sh.frustumCulled = false; g.add(sh)}
   scene.add(g);
   const pips = K.shield ? [0, 1, 2].map(() => {const p = new THREE.Mesh(pipGeo, pipMat); p.visible = false; scene.add(p); return p}) : [];
   const ang = {}, av = {};
-  return {id, k, g, parts, mat, gmat, sh, pips, ang, av, x: null, z: Z + ((id % 3) - 1) * .16, t: 0, ph: 0, state: 'anim', wind: 0, strikeT: 0, flash: 0,
+  return {skin, id, k, g, parts, mat, gmat, sh, pips, ang, av, x: null, z: Z + ((id % 3) - 1) * .16, t: 0, ph: 0, state: 'anim', wind: 0, strikeT: 0, flash: 0,
    hr: {lean: {x: 0, v: 0}, tilt: {x: 0, v: 0}, tw: {x: 0, v: 0}, arm: {x: 0, v: 0}}, pts: null, prev: null, face: 1, rag: null, shieldBody: null, scale: G.scale}}
  const spring = (o, k, d, dt) => {let t = Math.min(dt, .1); while (t > 0) {const h = Math.min(t, 1 / 120); t -= h; o.v += (-k * o.x - 2 * Math.sqrt(k) * d * o.v) * h; o.x += o.v * h} if (!(Math.abs(o.x) < 2)) {o.x = Math.max(-2, Math.min(2, o.x || 0)); o.v = 0}};
 
@@ -199,6 +217,7 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
    place(o, o.pts); o.flash = Math.max(0, o.flash - dt);
    o.mat.emissive.setRGB(o.flash > 0 ? .22 : hurt > 0 ? .12 : 0, o.flash > 0 ? .16 : hurt > 0 ? .08 : 0, o.flash > 0 ? .16 : hurt > 0 ? .08 : 0);
    o.mat.color.setScalar(.55 + .45 * hp);
+   if (o.skin) skinDraw(o, row, dt);
    o.pips.forEach((p, i) => {p.visible = i < guard; p.position.set(o.x + (i - 1) * .3, o.pts[J.hed * 3 + 1] + .55, 1.35)})}
   // a minion that left the snapshot with no kill event reaching us (a guest's trimmed fx): it still dies, thrown away from the nearest hero
   for (const [id, o] of objs) if (!seen.has(id)) {if (!dt || !o.pts) {objs.delete(id); scene.remove(o.g); o.pips.forEach(p => scene.remove(p)); continue}
@@ -213,8 +232,9 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
    place(o, r.p);
    if (o.shieldBody) {const S = o.shieldBody.pose(); _x.fromArray(S.n); _y.fromArray(S.a); _z.crossVectors(_x, _y).normalize(); _y.crossVectors(_z, _x); o.sh.matrix.makeBasis(_x, _y, _z).setPosition(S.c[0], S.c[1], S.c[2]); o.sh.matrixWorldNeedsUpdate = true}
    o.mat.emissive.setScalar(0); o.mat.color.setScalar(.5);
-   if (o.fading) {o.fadeT = (o.fadeT || 0) + dt; const a = Math.max(0, 1 - o.fadeT / o.fading); o.mat.transparent = true; o.gmat.transparent = true; o.mat.opacity = a; o.gmat.opacity = a; o.mat.depthWrite = a > .5;
-    if (a <= 0) {scene.remove(o.g); o.mat.dispose(); o.gmat.dispose(); dead.splice(i, 1); deadIds.delete(o.id)}}}}
+   if (o.skin) skinDraw(o, null, dt);
+   if (o.fading) {o.fadeT = (o.fadeT || 0) + dt; const a = Math.max(0, 1 - o.fadeT / o.fading); o.mat.transparent = true; o.gmat.transparent = true; o.mat.opacity = a; o.gmat.opacity = a; o.mat.depthWrite = a > .5; if (o.skin) o.skin.fade(a);
+    if (a <= 0) {scene.remove(o.g); o.mat.dispose(); o.gmat.dispose(); if (o.skin) o.skin.dispose(); dead.splice(i, 1); deadIds.delete(o.id)}}}}
 
  function clear() {for (const o of objs.values()) {scene.remove(o.g); o.pips.forEach(p => scene.remove(p))} for (const o of dead) scene.remove(o.g); objs.clear(); dead.length = 0; deadIds.clear()}
  // for the tools (polish/tools/shot_ragdoll.py) and the frame-time probe
@@ -222,4 +242,4 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
   // where the newest dead body lies, and its dropped shield (for framing a strip)
   last() {const d = dead[dead.length - 1]; if (!d) return null; const r = d.rag.p, S = d.shieldBody && d.shieldBody.pose(); return {pel: [r[J.pel * 3], r[J.pel * 3 + 1]], shield: S ? [S.c[0], S.c[1], S.n[1]] : null, asleep: d.rag.asleep}},
   energy() {return dead.map(d => d.rag.energy())}, asleep() {return dead.map(d => d.rag.asleep)}};
- return {draw, event, clear, debug}}
+ return {draw, event, clear, debug, setSkin}}
