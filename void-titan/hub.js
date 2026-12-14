@@ -69,9 +69,13 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       }
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
     }
-    // aaa-hub-labels: your own name tag gives way to a station label it would sit on (you know who you are)
-    const tag = document.querySelector('.ltag.me');
-    if (tag) { const r = tag.getBoundingClientRect(); tag.style.visibility = placed.some((q) => q.lab && q.l < r.right + 4 && q.r > r.left - 4 && q.t < r.bottom + 4 && q.b > r.top - 4) ? 'hidden' : ''; }
+    // aaa-hub-labels: a name tag gives way to whatever it would sit on: shop labels first, then your own name, then other players, then bots
+    const hits = (r) => placed.some((q) => q.l < r.right + 2 && q.r > r.left - 2 && q.t < r.bottom + 2 && q.b > r.top - 2);
+    const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
+    for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((p, q) => rank(p) - rank(q))) {
+      const r = tag.getBoundingClientRect(), hide = hits(r); tag.style.visibility = hide ? 'hidden' : '';
+      if (!hide) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
+    }
   }
 
   /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */
