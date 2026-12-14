@@ -115,6 +115,8 @@ export const LESSON_STEPS = 2, LESSON_MAX = 20;
 export const lessonOn = (role, tut, t) => role === 'local' && !!tut && tut.index < LESSON_STEPS && t < LESSON_MAX;
 
 export const MOB_HINT = 'Break the guard with light hits';
+// mobhint-probe-flake: wait until the bearer has landed (mb row: id,kind,x,y,face,hp,guard)
+export const hintBearer = (mb) => { const up = (mb || []).filter((x) => x[1] === 'shield' && x[6] > 0); return {any: up.length > 0, at: up.find((x) => x[3] <= 0) || null}; };
 
 // ---------------------------------------------------------------- the glue: DOM, storage, the training room
 export function createLearn({app, slots, view, $, coarse}) {
@@ -162,13 +164,13 @@ export function createLearn({app, slots, view, $, coarse}) {
     if (app.role === 'local' && app.S) app.S.lesson = lessonOn(app.role, cur.tut, cur.lessonT);
     // first shield-bearer of the profile: a one-line hint over it while its guard is up
     if (!store().mob) {
-      const m = (snap.mb || []).find((x) => x[1] === 'shield' && x[6] > 0);
+      const {any, at: m} = hintBearer(snap.mb);
       if (m && !app.menuOpen) {
         mobKey = m[0]; mobT += dt; mobEl.hidden = false; markEl.hidden = false; placeHint();
         const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
         markEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
         if (mobT > 6) { mark('mob'); hideHint(); }
-      } else if (mobKey != null) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
+      } else if (mobKey != null && !any) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
       else hideHint();
     } else hideHint();
   }

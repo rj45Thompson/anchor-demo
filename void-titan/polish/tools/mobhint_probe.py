@@ -62,7 +62,7 @@ def main():
             pg.wait_for_function("__sbf.app.S.phase==='play'&&__sbf.app.S.boss.state!=='intro'", timeout=25000)
             pg.evaluate("import('./sim.js').then(m=>{const S=__sbf.app.S;S.boss.state='idle';S.boss.next=999;m.forceAttack(S,'brood')})")
             pg.wait_for_function("(__sbf.app.S.mobs||[]).some(m=>m.k==='shield')", timeout=8000)
-            pg.wait_for_function("(()=>{const e=document.querySelector('#mobhint');return e&&!e.hidden})()", timeout=4000)
+            pg.wait_for_function("(()=>{const e=document.querySelector('#mobhint');return e&&!e.hidden})()", timeout=6000)
             worst = {}; shown = 0; tops = []
             for i in range(10):   # 3 s of the hint, as played
                 pg.wait_for_timeout(300)
@@ -75,6 +75,10 @@ def main():
                         pg.screenshot(path=str(SHOTS / f"hit_{w}x{h}{'' if tut else '_tutorial'}.png"))
                         print("  sample", i, hh, "hint", m["hint"])
                 if i == 3 and SHOTS: pg.screenshot(path=str(SHOTS / f"mobhint_{w}x{h}{'' if tut else '_tutorial'}.png"))
+            # mobhint-probe-flake: a shield-bearer still dropping in (where the flake caught it) is never taught over
+            pg.evaluate("window.__air=setInterval(()=>__sbf.app.S.mobs.forEach(m=>{if(m.k==='shield'){m.x=-6.2;m.y=6.3;m.vy=0}}),4)"); pg.wait_for_timeout(500)
+            if pg.evaluate("['#mobhint','#mobmark'].some(s=>!document.querySelector(s).hidden)"): worst["shown while the bearer is in the air"] = 1
+            pg.evaluate("clearInterval(window.__air);__sbf.app.S.mobs.forEach(m=>{m.y=0;m.vy=0})"); pg.wait_for_timeout(100)
             # step 3: the guard breaks -> words and arrow both go
             pg.evaluate("__sbf.app.S.mobs.forEach(m=>{m.guard=0})"); pg.wait_for_timeout(600)
             left = pg.evaluate("['#mobhint','#mobmark'].filter(s=>!document.querySelector(s).hidden)")

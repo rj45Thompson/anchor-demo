@@ -1,6 +1,6 @@
 // learn.js: frame data read from the sim, the move list for every hero, the tutorial order, the stored once-per-profile flag.
 import {ROSTER,newState,addHero,step,pickBoss,attackData,RANGED,ACTION_SPEED} from './sim.js';
-import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT,tutorDanger,lessonOn,LESSON_MAX} from './learn.js';
+import {frameRows,moveListHtml,createTutorial,TUT_STEPS,readLearn,LABELS,MOB_HINT,hintBearer,tutorDanger,lessonOn,LESSON_MAX} from './learn.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL learn:',m)}};
 const DT=1/60;
 // UC-SBF26 3d measured: the frames the move list shows for Storm's LIGHT and HEAVY are the steps the sim really takes (within one frame: the act clock adds 1/60 steps, which can land a hair under the end)
@@ -46,6 +46,11 @@ for(const r of ROSTER){const rows=frameRows(r);
 ok(JSON.stringify(readLearn(null))==='{}'&&readLearn('{"tut":1}').tut===1,'readLearn: fresh vs returning');
 {let threw=false;try{readLearn('{nope')}catch(e){threw=true}ok(threw,'readLearn refuses a broken value')}
 ok(/guard/i.test(MOB_HINT)&&/light/i.test(MOB_HINT),'the shield hint names the rule');
+// mobhint-probe-flake: no hint while the bearer is still dropping in; it points at one that has landed
+{const row=(id,k,y,guard)=>[id,k,-6,y,1,1,guard];
+ const air=hintBearer([row(1,'shield',6.36,3),row(2,'grunt',0,0)]);ok(air.any&&air.at===null,'a falling shield-bearer gets no hint yet');
+ ok(hintBearer([row(1,'shield',6.36,3),row(3,'shield',0,3)]).at[0]===3,'the landed shield-bearer is the one pointed at');
+ ok(!hintBearer([row(1,'shield',0,0)]).any&&!hintBearer(undefined).any,'a broken guard or no minions: nothing to teach')}
 // aaa-tutorial-first-fight: the lesson holds the fight on MOVE and JUMP only, only in a local fight, and never longer than LESSON_MAX
 {const at=i=>({index:i});
  ok(lessonOn('local',at(0),0)&&lessonOn('local',at(1),19),'MOVE and JUMP hold the fight');
