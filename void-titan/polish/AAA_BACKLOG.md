@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: end-hero-xp-numbers
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] end-hero-xp-numbers - The hero row on the win card has no progress numbers: after a level up its bar is a thin sliver beside the PLAYER row's '103 / 166 XP' (seen this tick: end_levels_probe after frames) - a near-empty bar with no number reads as progress lost - the hero row shows 'x / y XP' as the player row does; end frames at 1280x640 and 800x400
