@@ -8,7 +8,7 @@
 export const FRAMES = 12, CELL = 16, CR = 7;   // spin frames in the strip, texels per frame cell, coin half-size in texels
 const SFR = 4, SCELL = 12;   // twinkle sizes (dot, small plus, star, big star) and their cell
 const PAL = {o: '#3b1d00', d: '#a65800', e: '#cf7d06', m: '#eda61c', l: '#ffd447', h: '#fff2a8', w: '#ffffff'};
-const FPS_AIR = 13, FPS_REST = 9, FPS_FLY = 22;   // flip-book frames a second: tumbling, lying on the floor, flying to its hero
+const FPS_AIR = 13, FPS_FLY = 22;   // flip-book frames a second: tumbling, flying to its hero (lying on the floor: restFrame)
 const TW_PER = 1.05, TW_LIFE = .34, TW_SEQ = [0, 1, 2, 3, 2, 1, 0];   // a coin's twinkle: every ~1-1.9 s, 0.34 s long, dot > star > dot
 const POP_LIFE = .3, POP_MAX = 160, TINT = 1.32;   // TINT lifts the palette back through the ACES tone curve so the gold reads as gold
 
@@ -78,6 +78,13 @@ function stripMesh(THREE, mat, size, max, name) {
 
 const hash = i => {let t = Math.imul(i ^ i >>> 16, 0x45d9f3b); t = Math.imul(t ^ t >>> 16, 0x45d9f3b); return (t ^ t >>> 16) >>> 0};
 
+// coins-edge-on: a coin lying on the floor shows a whole face (front or back by id) and flips over once every REST_EVERY seconds, each coin on
+// its own beat. Spinning without pause, a row of them was half edges and slivers at any moment and read as broken lettering.
+export const REST_EVERY = 2.8, REST_SPIN_FPS = 16;
+export function restFrame(now, id) {
+ const base = id & 1 ? FRAMES / 2 : 0, t = ((now + id * .618 * REST_EVERY) % REST_EVERY + REST_EVERY) % REST_EVERY, n = Math.floor(t * REST_SPIN_FPS);
+ return n < FRAMES ? {k: (base + n) % FRAMES, held: false} : {k: base, held: true}}
+
 // R: the coin's physics radius; max: coins drawn at most; fly: seconds a picked-up coin takes to reach its hero
 export function coinSprites(THREE, {R, max, fly}) {
  const T = R * 1.05 / CR, VR = CR * T, LIFT = VR - R;   // texel size in world units; about the size of the coin's physics, sitting on the floor
@@ -103,12 +110,13 @@ export function coinSprites(THREE, {R, max, fly}) {
  // coin c (drawn at c.dx, c.dy, c.z, scale c.sc) into slot n
  function put(n, c, dt, now) {
   if (c.fa === undefined) c.fa = c.ph / 6.283 * FRAMES;
-  c.fa += dt * (c.fly >= 0 ? FPS_FLY : c.rest ? FPS_REST : FPS_AIR + c.id % 4);
-  const k = Math.floor(c.fa) % FRAMES, bob = c.rest && c.fly < 0 ? (Math.sin(now * 3 + c.ph) + 1) * .025 : 0;
+  c.fa += dt * (c.fly >= 0 ? FPS_FLY : FPS_AIR + c.id % 4);
+  const lying = c.rest && c.fly < 0 ? restFrame(now, c.id) : null;
+  const k = lying ? lying.k : Math.floor(c.fa) % FRAMES, bob = c.rest && c.fly < 0 ? (Math.sin(now * 3 + c.ph) + 1) * .025 : 0;
   const z = c.z - BACK;
   P.set(c.dx, c.dy + LIFT + bob, z); SC.setScalar(c.sc); M.compose(P, q, SC);
   coin.m.setMatrixAt(n, M); coin.fr.setX(n, k);
-  const g = (k === 0 || k === FRAMES / 2 ? .22 : 0) + (c.fly >= 0 ? .4 : 0);
+  const g = ((k === 0 || k === FRAMES / 2) && !(lying && lying.held) ? .22 : 0) + (c.fly >= 0 ? .4 : 0);
   coin.m.instanceColor.setXYZ(n, TINT + g, TINT + g, TINT + g * .7);
   if (c.fly >= 0) {
    if (!c.popd) {c.popd = true; if (!c.ding) pop(c.dx, c.dy + LIFT, z, 3, false)}
