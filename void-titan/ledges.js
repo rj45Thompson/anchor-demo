@@ -1,6 +1,10 @@
 // side-ledges-same: every stage draws its platforms in its own material and shape (look only; sim.js PLATS still says where they are).
 // The Celestial Knight's stone bridges are built in view.js (knight-side-tables); the other five are here. A mod's own stage keeps the plain slab.
 // body/cap = [stone colour, joint colour] of the slab and of the walking surface; shape = what hangs or stands under it.
+// mob-under-ledge: a ledge goes see-through while anyone stands under it, hero or minion. p = {x0,x1,y}; S = the view's snapshot
+// (S.h heroes, S.mb minions as [id,kind,x,y,...]).
+export function underLedge(p,S){const under=(x,y)=>x>p.x0-.7&&x<p.x1+.7&&y<p.y-.2;
+ return (S.h||[]).some(h=>under(h.x,h.y))||(S.mb||[]).some(m=>under(m[2],m[3]))}
 export const LEDGES={
  champion:{shape:'columns',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
  seraph:{shape:'pendants',tex:'marble',body:['#e9e6f2','#a9a3c4'],cap:['#f0c25a','#a9761f'],rough:.45,metal:.35},
