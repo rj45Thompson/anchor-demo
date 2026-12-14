@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: touch-items-over-special (claimed 2026-12-13 18:45)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] touch-items-over-special - At 800x400 the four item slots are drawn across the first special button: slot 4 covers G, so the special is half hidden under the items (seen this tick: pad_probe 800x400 fight frame, four active items set by the probe) - a thumb reaching for a special spends an item - CHECK FIRST with four items bought in the shop; move the slot row left or above the specials on short screens; item and special boxes overlap 0 px at 800x400 and 844x390
