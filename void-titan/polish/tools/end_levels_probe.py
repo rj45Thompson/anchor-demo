@@ -47,7 +47,7 @@ def main():
         br.close()
     srv.shutdown()
     bad = list(errors)
-    if not c["heroes"] or any(not h.upper().startswith("HERO") for h in c["heroes"]): bad.append(f"a hero row does not say HERO {c['heroes']}")
+    if not c["heroes"] or any(not re.fullmatch(r"HERO LV \d+", h.upper()) for h in c["heroes"]): bad.append(f"a hero row does not say HERO {c['heroes']}")
     if not c["gains"] or any(not g.startswith("+") or g.startswith("+0 ") for g in c["gains"]): bad.append(f"a played fight's hero row does not say what was earned {c['gains']}")
     for text, frac in c["nums"]:   # end-hero-xp-numbers: the row says x / y XP, and it matches where the bar ended
         m = re.fullmatch(r"(\d+) / (\d+) XP", text)
