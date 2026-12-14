@@ -88,7 +88,7 @@ def main():
                 pg.wait_for_timeout(2500)
                 def apply(over):
                     pg.evaluate("""([id,o])=>{const s=__sbf.view.showcase,T=s.STAGES[id];if(!T.__base)T.__base={...T};
-                        Object.assign(T,T.__base,o);s.setStage(id==='void'?'knight':'void');s.setStage(id)}""", [a.boss, over])
+                        for(const k in T)if(k!=='__base'&&!(k in T.__base))delete T[k];Object.assign(T,T.__base,o);s.setStage(id==='void'?'knight':'void');s.setStage(id)}""", [a.boss, over])
                     pg.wait_for_timeout(1200)
 
                 apply({"top": "#ff00ff", "hor": "#ff00ff", "low": "#ff00ff", "abyss": "#ff00ff", "back": ["#ff00ff", 1]})

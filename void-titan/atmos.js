@@ -13,16 +13,17 @@ import {ARENA} from './sim.js';
 
 // where each stage's light source really is (the sun, moon, halo, gem, planet and black-hole disk in view.js BUILD), its ray colour
 // (sRGB, as drawn), strength and the radius of its glow in screen heights
+// sov-sky-pale: the sovereign's gem rays (.9) and fog cards (.55) washed the Throne of the Void to a pale lilac daylight; both stay low there
 export const SOURCES={
  void:{pos:[0,45,-210],col:'#b9a7ff',I:0,R:.5},
  champion:{pos:[0,6,-200],col:'#ffb060',I:.95,R:.8},
  knight:{pos:[60,70,-210],col:'#a9c8ff',I:.8,R:.8},
  seraph:{pos:[0,52,-195],col:'#ffe9a8',I:.09,R:.95},
- sovereign:{pos:[0,50,-205],col:'#d08cff',I:.9,R:.7},
+ sovereign:{pos:[0,50,-205],col:'#d08cff',I:.2,R:.7},
  vharaxis:{pos:[70,10,-230],col:'#ff6a3a',I:.95,R:.85},
  colossus:{pos:[0,45,-210],col:'#ffc27a',I:.9,R:.7}};
 // fog distance (near, far), the strength of the depth-fade cards and the mist cards
-const FOG={void:[46,120,.2,.1],champion:[50,125,.55,.5],knight:[40,115,.5,.45],seraph:[62,150,.05,.08],sovereign:[42,110,.55,.55],vharaxis:[36,100,.6,.65],colossus:[44,115,.55,.5]};
+const FOG={void:[46,120,.2,.1],champion:[50,125,.55,.5],knight:[40,115,.5,.45],seraph:[62,150,.05,.08],sovereign:[42,110,.18,.2],vharaxis:[36,100,.6,.65],colossus:[44,115,.55,.5]};
 // key colour + strength, rim strengths (left, right), hemisphere strength, front fill, bounce (the hemisphere's ground colour)
 const RIG={
  void:{key:['#ffffff',2.2],rim:[260,220],hemi:1.1,fill:1.6,bounce:null},
