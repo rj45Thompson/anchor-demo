@@ -3,11 +3,12 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: end-two-levels + end-level-said-twice (claimed 2026-12-13 20:45)
+DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] end-two-levels - The win card shows 'Storm L1' with an empty purple bar straight above 'LEVEL 2  165 / 168 XP' (seen this tick: victory frames, 1280x640 and 800x400) - two level numbers with no names read as a contradiction - label them (HERO and PLAYER) or show one; a victory frame where each bar says what it counts
-- [ ] end-level-said-twice - 'LEVEL UP: 2' sits in a reward chip and 'LEVEL 2' is printed again on the bar two lines below (seen this tick: victory frames) - the level up is the good news and it reads as a label - the bar itself flashes LEVEL UP and the chip goes; a victory frame with the level named once
+- [ ] end-hero-bar-blank - The hero's XP bar on the win card is a long empty purple track with no number (seen this tick: victory frames, 1280x640 and 800x400) - an empty bar says the fight gave your hero nothing - CHECK FIRST after a real fight whether hero XP arrives (the probe ended this one by killing the boss); print the amount on the bar, or hide the row when nothing was earned; a win frame from a played fight where the row says what the hero got
+- [ ] end-bars-crooked - The hero bar and the account bar start and end at different places and are different widths (seen this tick: after frames) - they read as two unrelated widgets stacked - one set of columns for label, bar and number; a card frame where both tracks share left and right edges at 1280x640 and 800x400
+- [ ] end-bosses-widow - The result line wraps so that 'beaten.' or 'bosses beaten.' sits alone under it, and reads '0 min 10 s' (seen this tick: victory frames) - it looks like generated filler text - say '10 s' under a minute and keep the boss count on one line; end frames at both sizes with no lone last word
 - [ ] end-empty-stage - Behind both result cards is a dim empty walkway, no boss and no hero, so a win and a loss have the same backdrop (seen this tick: four end frames) - the payoff has nothing to look at - the winners stand on the walkway after a win, the boss looms after a loss (view only); two frames that differ with the card covered
 - [ ] end-kick-boss - The line over VICTORY / DEFEATED says BOSSRIPPERPRO (seen this tick, all four end frames) - the card never names who you fought in its headline area - put the boss's name there; end frames on two bosses (CHECK FIRST whether the game name there is on purpose)
 - [ ] mana-line-faint - The mana message over the boss ('45 mana') is thin pale grey on the bright armour and nearly invisible (seen this tick: pad_probe fight frames, both sizes) - the one line that says why your button did nothing cannot be read - dark outline or pill, or show it on the button instead; before/after crops at 800x400 and 1280x640
@@ -332,6 +333,8 @@ DOING: end-two-levels + end-level-said-twice (claimed 2026-12-13 20:45)
 ## PARKED
 
 ## DONE
+- [x] end-two-levels - The win card shows 'Storm L1' with an empty purple bar straight above 'LEVEL 2  165 / 168 XP' (seen this tick: victory frames, 1280x640 and 800x400) - debffc6
+- [x] end-level-said-twice - 'LEVEL UP: 2' sits in a reward chip and 'LEVEL 2' is printed again on the bar two lines below (seen this tick: victory frames) - debffc6
 - [x] end-xp-run-on - the result card shows XP, gold picked up, level up and gold total as separate chips (fight and versus results) - 6d53d29
 - [x] end-hud-off - behind a result card the fight HUD is hidden; the LEVEL UP and new-hero banners stay - 6d53d29
 - [x] aaa-defeat-tone - a lost fight has an ash-red panel and title and one tip picked from what happened (team meter unused, boss under a quarter, fought alone, no team moves, else revive); defeat_probe.py PASS at 1280x640 and 800x400, frames read; check.py 9/9 - c23846c
@@ -556,3 +559,4 @@ DOING: end-two-levels + end-level-said-twice (claimed 2026-12-13 20:45)
 - 2026-12-13 19:04 | touch-items-over-special | shipped (scratchpad clone: the scheduled run cannot write the polish worktree, DOING line pushed in place of .aaa.lock; weekly usage 90 %) | 8e5e6aa | +3 ideas (item-ready-glow, team-row-hangs-out, walkway-lip-bar); 51 node test files 0 red, check.py 9/9 PASS, menu_flow 139 steps PASS (solo, couch), probe FAIL before and PASS after; view-only, no server deploy; couch play on a touch screen not probed
 - 2026-12-13 20:06 | aaa-defeat-tone | shipped from a fresh clone (the shell refused the polish worktree, so no lock) | c23846c | +3 ideas (end-xp-run-on, end-hud-off, end-kick-boss)
 2026-12-13 20:30 | end-xp-run-on + end-hud-off | shipped (scratchpad clone: the scheduled run is in default permission mode, so no .aaa.lock) | 6d53d29 | +3 ideas; 51 node test files 0 red, check.py 9/9 PASS, menu_flow 139 steps PASS, versus_flow PASS, defeat_probe PASS desk and phone; online and lobby not run, server unchanged
+- 2026-12-13 21:02 | end-two-levels + end-level-said-twice | shipped (scratchpad clone: the scheduled run cannot write the polish worktree, DOING line pushed in place of .aaa.lock; weekly usage 91 %) | debffc6 | +3 ideas (end-hero-bar-blank, end-bars-crooked, end-bosses-widow); 54 node test files 0 red, check.py 10/10 PASS, menu_flow 139 steps PASS (solo, couch), end_levels_probe FAIL before and PASS after at desk and phone; versus card unchanged (it has no account bar, so its chip stays); online and lobby not run, sim and server unchanged
