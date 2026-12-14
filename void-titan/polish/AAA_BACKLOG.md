@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: guard-hint-over-heroes (tick of 2026-12-14 13:52)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] guard-hint-over-heroes - The yellow 'Break the guard with light hits' box sits over the middle of the fight, across the boss and the heroes (seen this tick: 800x400 frame) - a lesson must not hide the thing it teaches - anchor it above the shield-bearer's head or in the team banner lane; an 800x400 frame with the guard and the heroes whole
