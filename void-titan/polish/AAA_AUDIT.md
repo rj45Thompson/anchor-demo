@@ -328,6 +328,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
   the boss above the walkway.
 - Size: M. backlog: end-card-scale, end-buttons-phone, align-gate-more (they cover the gate; this lists the screens).
 - Done when: align_sweep covers profile, shop, versus results and the tall boss select at all 5 aspects and passes.
+- [~] PART SHIPPED 2026-12-14 (d05cc2c): the profile is inside the screen with no button on a stat. Shop, versus results and the tall boss select not checked by this tick.
 
 **aaa-bets-buttons-visible** - Bets card on phones
 - Wrong: at 800x400 the bets card shows no button at all: PLACE and NO BET are below the fold with no scroll hint (`phone_044_bets`);
@@ -443,6 +444,7 @@ Sizes: S = one tick, M = two to four ticks, L = a week of ticks or an art job.
 - Fix: a 3x2 grid of stats that matter; empty states with art; the save time as a small footer line.
 - Size: S.
 - Done when: every row of tiles holds the same count at 3 screens (measured); frame.
+- [x] SHIPPED 2026-12-14 (d05cc2c): nine stats in a 3x3 grid, one button row, one-line tiles on short screens; polish/tools/profile_probe.py (10 findings before, 0 after at 1280x640, 920x1000, 800x400). Empty-state art is open as backlog profile-boss-slots.
 
 **aaa-mods-screen** - Community Game Builder
 - Wrong: the right pane is 90 % empty, two MOD CHAT buttons on one screen, every mod description cut with an ellipsis
