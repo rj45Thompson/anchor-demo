@@ -14,6 +14,7 @@
 import {toSelect, pickBoss, BOSSES, ROSTER} from './sim.js';
 import {moveListHtml, controlsHtml} from './learn.js';
 import {sfx, BANK, classOf, CLASSES} from './sfx.js';   // h-sound: the sound test lists the BANK
+import {defeatTip} from './defeat.js';
 import {music, STAGES} from './music.js';
 import {createSoundTest} from './soundtest.js';
 import {goreFromRecord, DEFAULT_GORE} from './gorelevel.js';
@@ -99,6 +100,9 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   /* ---------------- after the fight ---------------- */
   function endScreen(s, kind, info) {
     app.endKind = kind;
+    $('#end').dataset.kind = kind;                                     // aaa-defeat-tone
+    $('#endTip').hidden = kind !== 'loss';
+    $('#endTip').textContent = kind === 'loss' ? defeatTip(s) : '';
     const ui = (story && story.ui) || {}, boss = info.boss;
     const label = {win: ui.chooseNextBoss || 'CHOOSE NEXT BOSS', loss: 'RETRY THIS BOSS', complete: ui.newRun || 'NEW RUN'}[kind];
     $('#bAgain').textContent = label.toUpperCase();
