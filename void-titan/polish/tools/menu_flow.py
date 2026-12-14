@@ -340,10 +340,10 @@ def walk_solo(br, url, errors):
     pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to settings", {}, cards=["settings"])
     w.click("#pmMoves"); w.expect("move list again", {}, cards=["movelist"]); w.click("#mlBack"); w.expect("move list back button", {}, cards=["settings"])
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
-    # UC-SBF32 3: the pause menu is RESUME, SETTINGS, LEAVE TO LOBBY and nothing else (no restart, no hero change)
+    # UC-SBF32 3: the pause menu is RESUME, SETTINGS, LEAVE TO TOWN and nothing else (no restart, no hero change)
     pm = pg.evaluate("[...document.querySelectorAll('#pausemenu button')].filter(b=>!b.hidden&&b.offsetParent!==null).map(b=>b.id)")
-    if pm != ["pmResume", "pmSet", "pmLeave"] or pg.evaluate("document.querySelector('#pmLeave').textContent") != "LEAVE TO LOBBY":
-        raise Fail(f"[solo] the pause menu is not RESUME, SETTINGS, LEAVE TO LOBBY: {pm} / {pg.evaluate('document.querySelector(`#pmLeave`).textContent')}")
+    if pm != ["pmResume", "pmSet", "pmLeave"] or pg.evaluate("document.querySelector('#pmLeave').textContent") != "LEAVE TO TOWN":
+        raise Fail(f"[solo] the pause menu is not RESUME, SETTINGS, LEAVE TO TOWN: {pm} / {pg.evaluate('document.querySelector(`#pmLeave`).textContent')}")
     w.click("#pmResume"); w.expect("resume button", {"paused": False}, cards=[])
     # pad Start opens the menu and B closes it (a fake pad would need a browser flag; the key path above covers the same toggle)
     pg.wait_for_timeout(400)
@@ -358,8 +358,8 @@ def walk_solo(br, url, errors):
     s = w.expect("defeat screen", {"phase": "end", "win": False, "title": "DEFEATED"}, timeout=12, cards=["end"]); w.shot("defeat")
     for b in ("bAgain", "bBoss", "bChange", "bLeave"):
         if b not in [x.rstrip("!") for x in s["btns"]]: raise Fail(f"[solo] defeat screen has no {b} button: {s['btns']}")
-    # UC-SBF32 2: the main button is BACK TO LOBBY (first, the accent, focused); retry and the rest are secondary
-    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO LOBBY is not the main button: {s['btns']} focus {s['focus']}")
+    # UC-SBF32 2: the main button is BACK TO TOWN (first, the accent, focused); retry and the rest are secondary
+    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO TOWN is not the main button: {s['btns']} focus {s['focus']}")
     if s["pauseBtn"]: raise Fail("[solo] the menu button is still on the defeat screen")
     w.clean("defeat screen")
     boss = s["boss"]
@@ -374,7 +374,7 @@ def walk_solo(br, url, errors):
     w.click("#bBack"); w.expect("back from change hero returns to the defeat screen", {"phase": "end"}, cards=["end"])
     w.click("#bChange"); w.other_hero()
     w.expect("hero changed, defeat screen again", {"phase": "end"}, cards=["end"])
-    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO LOBBY": raise Fail("[solo] the end card's main button is not BACK TO LOBBY")
+    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO TOWN": raise Fail("[solo] the end card's main button is not BACK TO TOWN")
     w.click("#bLeave"); w.at_gate("back to the hub from defeat"); w.no_errors("loss paths")
     # a new fight after a loss starts clean
     w.start_solo_fight(); s = w.st()
