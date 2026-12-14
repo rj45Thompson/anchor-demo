@@ -3,6 +3,7 @@
 //
 // Setup rows: {kind:'human'|'cpu'|'remote', ch, team, id?}.  human = a player on THIS device (the first on WASD, the second on the arrow keys / pad 2;
 // touch has one), cpu = a computer fighter, remote = a person already in the online room (the host only picks their team).
+import {putReward} from './reward.js';
 import {ROSTER, BOSSES, MAX_VS} from './sim.js';
 import {TEAMS, vsStages, pctColor, MIN_PLAYERS, vsResults} from './versus.js';
 
@@ -150,7 +151,7 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
     $('#vrT').textContent = w >= 0 ? TEAMS[w].n + ' TEAM WINS' : 'DRAW'; $('#vrT').style.color = col; $('#vres').style.setProperty('--c', col);
     $('#vrS').textContent = (V.bt2 ? 'Time ran out: most stocks wins. ' : 'Last team standing. ') + Math.floor(V.t / 60) + ' min ' + Math.floor(V.t % 60) + ' s.';
     $('#vrRows').innerHTML = '<div class="vrh"><span></span><span>FIGHTER</span><span>KOs</span><span>FALLS</span><span>DAMAGE</span></div>' + R.map(r => `<div class="vrr${r.won ? ' won' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${ROSTER[r.ch].ic}</i><span>${r.cpu ? 'CPU ' : ''}${esc(r.name)}</span><b>${r.kos}</b><b>${r.falls}</b><b>${r.dealt}%</b></div>`).join('');
-    $('#vrXp').textContent = awardFor(s, R) || '';
+    putReward($('#vrXp'), awardFor(s, R));
     $('#vrAgain').hidden = !(host === 'local' || host === true); $('#vrSetup').hidden = host !== 'local'; $('#vrWait').hidden = host !== false;
   }
   const say = m => {st.msg = m; render()};

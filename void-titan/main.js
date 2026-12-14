@@ -1,4 +1,5 @@
 // Stickman Boss Fight - menus, hero select, input, HUD, and the frame loop for every mode.
+import {putReward} from './reward.js';
 import {ROSTER,MAX_HEROES,BOSSES,newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,cpuInput,setHeroCh,TEAM_FULL,TEAM_SURGE_S,buyItem,talentsPending} from './sim.js';
 import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
@@ -217,7 +218,7 @@ function awardVs(s,R){const key='vs|'+s.vs.t+'|'+s.vs.w;if(app.xpKey===key)retur
  let xp=0,coins=0;for(const r of mine){const a=vsAward(r,s.vs.t);xp+=a.xp;coins+=a.coins}
  const r=addXp(p,xp,{win:mine.some(x=>x.won)});save.data.profile=r.profile;save.save('results');const total=bankCoins(coins);showLevel();
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,titleFor(r.profile.level));
- return app.xpLine=`+${xp} XP. +${coins} gold earned. You have ${total} gold.${r.gained.length?' LEVEL UP: '+r.profile.level:''}`}
+ return app.xpLine=[`+${xp} XP`,`+${coins} gold earned`,r.gained.length?'LEVEL UP: '+r.profile.level:'',`You have ${total} gold`].filter(Boolean).join('\n')}
 function startVsLocal(cfg){app.role='local';app.mode='versus';app.training=false;app.xpKey=null;app.S=newState();app.local=[];app.myIds=[];setMod(null);
  const hs=startVersus(app.S,{players:cfg.players.map(p=>({ch:p.ch,team:p.team,cpu:p.dev==null,owner:p.dev==null?'cpu':'local'+p.dev,name:p.name})),stocks:cfg.stocks,ff:cfg.ff,timeLimit:cfg.timeLimit,stage:cfg.stage});
  hs.forEach((h,i)=>{const p=cfg.players[i];if(p.dev!=null){app.local.push({slot:p.dev,heroId:h.id,ch:p.ch});app.myIds.push(h.id)}});
@@ -264,9 +265,9 @@ function awardXp(s,def){const key=s.bid+'|'+s.el+'|'+(s.win?1:0);if(app.xpKey===
   const best=save.data.records.best;if(!best[s.bid]||s.el<best[s.bid])best[s.bid]=Math.round(s.el*10)/10}
  save.save('results');const total=bankCoins(coins);showLevel();animateXpBar(p,r);
  const newTitle=titleFor(r.profile.level)!==titleFor(p.level);   // titles change every few levels: name it only when it is new
- const up=r.gained.length?` LEVEL UP: ${r.profile.level}${newTitle?' · new title: '+titleFor(r.profile.level):''}${r.gained.some(g=>g.ring)?' · new ring style':''}`:'';
+ const up=r.gained.length?[`LEVEL UP: ${r.profile.level}`,newTitle?'new title: '+titleFor(r.profile.level):'',r.gained.some(g=>g.ring)?'new ring style':'']:[];
  if(r.gained.length)view.warn('LEVEL '+r.profile.level,newTitle?titleFor(r.profile.level):'level up');
- return app.xpLine=`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}.${coins?` +${coins} gold picked up.`:''}${up}`}
+ return app.xpLine=[`+${xp} XP${s.tm?` (${s.tm} team move${s.tm>1?'s':''})`:''}`,coins?`+${coins} gold picked up`:'',...up].filter(Boolean).join('\n')}
 // aaa-saved-toast: a small spinning mark after a fight or a purchase, on menus only (a save made while the HUD is up waits for the next menu);
 // bets, coin games, settings, names and picks save without it. A failure stays on screen until a save works.
 {const tick=$('#saveTick'),bar=$('#saveErr'),hud=$('#hud'),marked=new Set(['results','loadout','trainer']);let tm=0,owed=false;
@@ -311,7 +312,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
- const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);$('#endXp').textContent=xpLine&&!settled?`${xpLine} You have ${wallet.get()} gold.`:xpLine;   // aaa-money-one-name: one total per card
+ const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),xpLine&&!settled?`${xpLine}\nYou have ${wallet.get()} gold`:xpLine);   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
  if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
