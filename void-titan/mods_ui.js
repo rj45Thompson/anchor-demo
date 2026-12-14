@@ -32,6 +32,7 @@ export class ModRelay {
   static fromPage() {
     const q = new URLSearchParams(location.search).get('relay');
     if (q && LOCAL_HOSTS.includes(location.hostname) && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(q)) return new ModRelay(q);
+    if (navigator.webdriver) return new ModRelay('');   // automation never calls the live relay (the lobby's netMode rule)
     const m = document.querySelector('meta[name="mods-relay"]');
     return new ModRelay(m ? m.content.trim() : '');
   }
