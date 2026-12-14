@@ -8,7 +8,7 @@
 import { cleanChat, mayChat } from '../chatrule.js';
 export const SHARD_CAP = 16;     // players in one lobby shard; the next one arrives in the next shard
 export const PARTY_MAX = 5;      // = sim.js MAX_HEROES: a party is one fight's worth of heroes
-export const STREET = {x: 30, z0: -5.4, z1: 6.5};   // the hub is a shop street (RJ 12-13): walkable half width and depth
+export const STREET = {x: 36, z0: -5.4, z1: 6.5};   // the hub is a shop street (RJ 12-13): walkable half width and depth
 export const HUB_R = 12.5;       // the walkway ring's walkable radius (lobby.js draws the hub to this)
 export const INVITE_R = 4;       // how close you stand to someone to invite them (a little slack over the client's 3.5)
 export const INVITE_TTL = 20;    // an invite nobody answers lapses

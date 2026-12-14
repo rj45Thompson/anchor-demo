@@ -188,9 +188,11 @@
   {
    "id": "town-spacing",
    "title": "RJ: the town looks crowded: space the buildings out more (and fewer strollers)",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/town_spacing.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 16:44",
+   "done_at": "2026-12-14 16:45"
   },
   {
    "id": "town-buildings",

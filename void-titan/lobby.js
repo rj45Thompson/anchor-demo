@@ -136,7 +136,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   let crowd = null;
   function strollers(dt) {
     if (!hub) return;
-    if (!crowd) crowd = makeCrowd({n: 6, doors: SHOPS.map((x) => x.door), street: STREET, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    if (!crowd) crowd = makeCrowd({n: 4, doors: SHOPS.map((x) => x.door), street: STREET, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;

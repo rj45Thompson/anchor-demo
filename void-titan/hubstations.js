@@ -8,7 +8,7 @@
 // the lobby server also clamps to, so landmarks stand on platforms just past it and the reach circle sits inside it.
 import {STREET} from './server/lobby.js';
 
-export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 4.6;   // one row of shop fronts facing the camera, a door in front of each
+export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 5.8;   // one row of shop fronts facing the camera, a door in front of each
 // id, the label, what the prompt says, and how the action opens (sheet: hub.js shows #hubsheet; direct: main.js's action for the id).
 // The order is the street from left to right; the Boss Gate stands in the middle.
 export const STATIONS = [
