@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: end-card-halo
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] end-card-halo - The result card sits in a soft green halo and the line over VICTORY has a cyan glow (seen this tick: 1280x640 win frame) - RJ rule: no glow except while something burns or a super fires - a plain dark drop shadow and a crisp kicker; before/after end frames at both sizes
