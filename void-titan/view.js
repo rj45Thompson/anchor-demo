@@ -32,6 +32,7 @@ import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat 
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
+import {LEDGES,buildSkinnedLedge} from './ledges.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -138,7 +139,7 @@ export function createView(canvas){
   for(const m of [body,lid]){m.castShadow=m.receiveShadow=true;g.add(m)}
   platSlabs.push({g,x0,x1,y,mats:[rock],lip:coping,trim:null,stone:true,a:1})}
  function buildPlats(list,id){const g=new THREE.Group();g.visible=false;scene.add(g);
-  for(const [x0,x1,y] of list){if(id==='knight'){buildLedge(g,x0,x1,y);continue}const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
+  for(const [x0,x1,y] of list){if(id==='knight'){buildLedge(g,x0,x1,y);continue}if(LEDGES[id]){platSlabs.push(buildSkinnedLedge(THREE,mergeGeometries,g,LEDGES[id],x0,x1,y));continue}const w=x1-x0,dz=2.2,t=deckTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/W,dz/(D_FRONT-D_BACK));
    const top=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.15,metalness:.6,roughness:.45});platTops.push(top);
    const side=deck.material[0].clone(),face=platFace.clone(),T=.5;for(const q of [side,face,top])q.transparent=true;const m=new THREE.Mesh(new THREE.BoxGeometry(w,T,dz),[side,side,top,side,face,side]);mergeFaces(m.geometry,m.material);m.position.set((x0+x1)/2,y-T/2,0);m.castShadow=m.receiveShadow=true;g.add(m);
    // a bright lip along the front and both ends so the standing surface reads at a glance against a busy boss (first look: too dark and thin)
