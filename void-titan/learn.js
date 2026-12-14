@@ -122,7 +122,7 @@ export function createLearn({app, slots, view, $, coarse}) {
   const mark = (k) => { save.data.learn = {...save.data.learn, [k]: 1}; save.save('tutorial'); };
   const mk = (tag, id, html) => { const e = document.createElement(tag); e.id = id; e.hidden = true; e.innerHTML = html || ''; document.body.appendChild(e); return e; };
   const tutor = mk('div', 'tutor', '<small id="tuN"></small><b id="tuH"></b><span id="tuS"></span><button id="tuSkip" type="button">SKIP</button>');
-  const mobEl = mk('div', 'mobhint', MOB_HINT);
+  const mobEl = mk('div', 'mobhint', MOB_HINT), markEl = mk('div', 'mobmark', '');
   const trainEl = mk('div', 'train', '');
   const label = (slot) => (k) => {
     const L = LABELS[slot];
@@ -133,13 +133,16 @@ export function createLearn({app, slots, view, $, coarse}) {
   // --- tutorial and shield hint: one fight at a time, shown once per profile
   // aaa-center-stack: the tutorial's lane is the left column under the party cards (same left edge and width), so it never sits on the boss bar, a banner or the boss
   const placeTutor = () => { const p = $('#party').getBoundingClientRect(); tutor.style.left = p.left + 'px'; tutor.style.width = p.width + 'px'; tutor.style.top = (p.bottom + 6) + 'px'; };
+  // guard-hint-over-heroes: the words sit in that same left column (under the tutorial card while it is up), never over the fight; only the small arrow goes to the shield-bearer
+  const placeHint = () => { const p = $('#party').getBoundingClientRect(), under = tutor.hidden ? p : tutor.getBoundingClientRect(); mobEl.style.left = p.left + 'px'; mobEl.style.width = p.width + 'px'; mobEl.style.top = (under.bottom + 6) + 'px'; };
+  const hideHint = () => { mobEl.hidden = true; markEl.hidden = true; };
   let cur = null, prevDown = {}, mobT = 0, mobKey = null;
   const endFight = () => { if (cur && cur.started && cur.tut) mark('tut'); cur = null; prevDown = {}; };   // leaving or finishing a fight with the prompts up counts as having seen them
   tutor.querySelector('#tuSkip').addEventListener('click', () => { mark('tut'); if (cur) cur.tut = null; tutor.hidden = true; });
   function teach(dt, snap) {
     const key = app.S || app.link, play = !!snap && snap.ph === 'play' && (app.role === 'local' || app.role === 'guest') && !app.training;
     if (cur && cur.key !== key) endFight();
-    if (!play) { if (cur && cur.started) endFight(); tutor.hidden = true; mobEl.hidden = true; return; }
+    if (!play) { if (cur && cur.started) endFight(); tutor.hidden = true; hideHint(); return; }
     if (!cur) cur = {key, tut: store().tut ? null : createTutorial(), started: false, revives: 0, lessonT: 0};
     for (const h of snap.h) { if (prevDown[h.id] && !h.down) cur.revives++; prevDown[h.id] = !!h.down; }
     // the dark intro film runs first; prompts start once the boss is up
@@ -161,13 +164,13 @@ export function createLearn({app, slots, view, $, coarse}) {
     if (!store().mob) {
       const m = (snap.mb || []).find((x) => x[1] === 'shield' && x[6] > 0);
       if (m && !app.menuOpen) {
-        mobKey = m[0]; mobT += dt; mobEl.hidden = false;
+        mobKey = m[0]; mobT += dt; mobEl.hidden = false; markEl.hidden = false; placeHint();
         const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
-        mobEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
-        if (mobT > 6) { mark('mob'); mobEl.hidden = true; }
-      } else if (mobKey != null) { mark('mob'); mobKey = null; mobEl.hidden = true; }   // the guard broke or the shield-bearer fell: it has been shown
-      else mobEl.hidden = true;
-    } else mobEl.hidden = true;
+        markEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        if (mobT > 6) { mark('mob'); hideHint(); }
+      } else if (mobKey != null) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
+      else hideHint();
+    } else hideHint();
   }
 
   // --- training room: a passive dummy, an input display, frame data for the hero being played
