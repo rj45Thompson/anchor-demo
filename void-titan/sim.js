@@ -208,6 +208,7 @@ function kitOf(S,h){if(h._kc!==h.ch){h._kc=h.ch;const k=S.mod&&S.mod.heroes[h.ch
 export function setHeroCh(S,h,ch){h.ch=ch;kitOf(S,h);h.name=h.dn;h.cd=[0,0,0];recalc(S,h)}
 export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0)return;const h=S.heroes[i];
  fx(S,'b',h.x,1.2,0,'#ffffff',20,6,.6);fx(S,'w',h.name+' left','','stage');S.heroes.splice(i,1);
+ if(S.phase==='play'&&S.boss&&S.heroes.length){const b=S.boss,f=b.hp/b.max;b.max=Math.max(b.per,b.max-b.per);b.hp=Math.min(b.max,Math.max(b.hp>0?1:0,Math.round(b.max*f)))}
  S.sums=S.sums.filter(s=>s.owner!==id);S.zones=S.zones.filter(z=>z.owner!==id)}
 
 /* ---------------- fx helpers ---------------- */

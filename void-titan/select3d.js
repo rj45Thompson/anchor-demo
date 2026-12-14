@@ -317,12 +317,18 @@ export function createSelect3d({ view, sfx, usable }) {
   const step = (d) => mode === 'hero' ? heroGo(hSel + d) : bossGo(bSel + d);
   const confirm = () => { const b = mode === 'hero' ? $('#bFight') : $('#bsFight'); if (b && !b.disabled) b.click(); else if (b) b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 240 }); };
   const back = () => { const b = mode === 'hero' ? $('#bBack') : $('#bsLeave'); if (b) b.click(); };
+  let leaveAsked = -1e9;
   addEventListener('keydown', (e) => {
     if (!mode || e.target.tagName === 'INPUT') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') { step(-1); e.preventDefault(); }
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') { step(1); e.preventDefault(); }
     else if (e.code === 'Enter' || e.code === 'Space') { if (!(e.target.tagName === 'BUTTON')) { confirm(); e.preventDefault(); } }
-    else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); back(); }   // this press only leaves the screen (it also opened the pause sheet)
+    else if (e.code === 'Escape') {
+      if (document.body.classList.contains('inshop')) return;   // the shop is over this screen: its own close takes the press
+      e.preventDefault(); e.stopImmediatePropagation();
+      // 4: in a shared room one stray press must not drop you out of it: the first press asks
+      if (mode !== 'hero' && document.body.dataset.room && performance.now() - leaveAsked > 3000) { leaveAsked = performance.now(); const b = $('#bsRoomT'); if (b) b.textContent = 'Press again to leave the room'; return; }
+      back(); }   // this press only leaves the screen (it also opened the pause sheet)
   }, true);
   let wheelT = 0;
   function wire(el) {

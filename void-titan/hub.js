@@ -232,7 +232,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
   // a fight starts (main.js startLocal / becomeGuest): the hub's link closes; the spot is kept for the way back
   function suspend() { if (lobby && lobby.open) lobby.leave(); setNet('off'); }
-  function toTitle() { if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; show('#title'); }
+  function toTitle() { if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; $('#status').textContent = ''; show('#title'); }
 
   /* ---------------- UC-HUB 3b: the gamepad (main.js frame calls tick every frame) ---------------- */
   const pp = {};

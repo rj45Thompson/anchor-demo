@@ -462,6 +462,9 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 /* a phone on its side: the story keeps to three lines so the signature moves show, and the three abilities fit the hero card */
 @media (max-height:500px){#bsel.side{max-height:calc(100dvh - 128px)}#bstory{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #bsel.side :is(img,hr,.rule){display:none}#hside #detail div{padding:2px 6px!important;line-height:1.2}#hside #detail{gap:3px}#hside #dtag{margin:0 0 2px;font-size:11px}}
+#bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
+#bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
+body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -566,6 +569,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 <div class="card s3" id="bosssel" hidden>
   <div class="s3hit"></div>
   <h2 class="s3title" id="bsTitle">CHOOSE YOUR BOSS</h2>
+  <div id="bsRoom" hidden><span id="bsRoomT"></span><button id="bsInvite">COPY INVITE</button></div>
   <div id="bstamp" hidden>DEFEATED</div><div id="bchain" hidden>&#9939; LOCKED &#9939;</div>
   <aside class="side panel" id="bsel">
     <div id="bname"></div><div id="bstars"></div><div id="btitle"></div>

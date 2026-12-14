@@ -108,7 +108,7 @@ const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
 // the card between two screens while something is awaited (a room, a match, the lobby): never the title or a half-built screen
 function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcard')}
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
+function toMenu(msg){shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';history.replaceState(null,'',location.pathname);
  home(msg,app.mode==='versus'?'versus':app.mode==='training'?'training':'gate')}   // a versus match comes back out of the Versus Arena; the training room out of the Training Grounds (it came back at the far Boss Gate)   // UC-HUB 4: every way out of a fight (and a matched fight, 4a) lands at the Boss Gate
 // UC-HUB 3: closing a screen opened in the hub goes back to the same spot; from anywhere else the hub opens (at the gate after a fight)
@@ -208,11 +208,11 @@ $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode
 $('#bCouch2').onclick=()=>$('#bCouch').onclick();
 $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK',c2=>{app.role='local';app.mode='couch';startLocal([c1,c2],0)},ROSTER.findIndex((_,i)=>i!==c1&&usable(i))));
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
-$('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
+$('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');$('#hsWhy').textContent='Type the 4-letter room code';$('#code').focus();return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('FINDING A FIGHT…');app.mode='quick';
  try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){home(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
-function changeHero(){pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
+function changeHero(){app.pickPhase=app.role==='guest'?app.snap&&app.snap.ph:app.S&&app.S.phase;pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
  buildControls();landScreen();menus.afterHeroPick()},app.local[0]&&app.local[0].ch)}
 const menus=createMenus({app,view,slots,press,show,toMenu,changeHero,usable,afterStandalone:()=>hub.settingsClosed()});   // owns #pausemenu, #settings, #end's buttons and the focus navigation
@@ -332,11 +332,19 @@ $('#bsFight').onclick=()=>s3.bosses.fight();
 $('#bsHero').onclick=()=>{app.pickFrom=null;changeHero()};
 $('#bsLeave').onclick=()=>toMenu('');
 // which card shows follows the fight's phase, for every role
-function syncScreens(s){if(!!s.vs!==!!app.vsPad){app.vsPad=s.vs?1:0;if(s.vs)view.setSidePad(coarse?9:8);else buildControls()}   // team versus frames the whole stage
+// the room strip on the boss select: the code to tell a friend, who is here
+function roomStrip(s){const on=app.mode==='room'&&!!(app.link&&app.link.room);$('#bsRoom').hidden=!on;if(!on){delete document.body.dataset.room;return}document.body.dataset.room=app.link.room;
+ const t=$('#bsRoomT'),want='ROOM '+app.link.room+' · '+s.h.length+'/'+MAX_HEROES+' here';if(t.dataset.v!==want){t.dataset.v=want;t.textContent=want}}
+$('#bsInvite').onclick=()=>$('#invite').click();
+function syncScreens(s){roomStrip(s);
+ // 6: a room-mate started the fight while this player was still choosing a hero between bosses: the fight wins
+ if(!$('#select').hidden&&s.ph==='play'&&app.pickPhase==='select'){app.pickPhase=null;selCb=null;$('#select').hidden=true;app.screen=undefined}if(!!s.vs!==!!app.vsPad){app.vsPad=s.vs?1:0;if(s.vs)view.setSidePad(coarse?9:8);else buildControls()}   // team versus frames the whole stage
  if(!$('#select').hidden)return;
  if(s.ph==='play')app.xpKey=null;   /* aaa-money-one-name: each fight is paid once; a rematch with the same time is a new fight */
   const want=s.ph==='select'?'#bosssel':s.ph==='end'?(s.vs?'#vres':'#end'):null;
- if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[])))return;app.screen=want;
+ const host=want==='#vres'&&app.role==='guest'?!!hostOf(s):null;
+ if(want===app.screen&&!(want==='#bosssel'&&app.gridKey!==JSON.stringify(s.done||[]))&&!(want==='#vres'&&app.vresHost!==host))return;app.screen=want;app.vresHost=host;
+ if(want==='#end'||want==='#vres')menus.closePause();
  if(want==='#bosssel'){buildBossGrid(s);show('#bosssel')}else if(want==='#vres'){vsui.showResults(s,app.role==='guest'?hostOf(s):'local');show('#vres')}else if(want==='#end')showEnd(s);else show(null)}
 // invite links: ?room=CODE opens straight into the hero picker for that room
 const qRoom=new URLSearchParams(location.search).get('room');
@@ -422,7 +430,7 @@ if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceSta
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
- const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden&&hub.inside==='armory'?'#shop [data-close]':null,el=b&&document.querySelector(b);
+ const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 // the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);

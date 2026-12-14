@@ -11,7 +11,7 @@ export const code4=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(l
 
 export function join(roomId,{ch,create=false,mod=null},{onSnap,onBye,onWelcome,onVsErr}){   // mod: {mod,id} to run in a room this player creates (BossRipperPro mods)
  return new Promise((res,rej)=>{let done=false,ws;
-  const fail=e=>{if(!done){done=true;try{ws.close()}catch(_){};rej(e)}};
+  let dead=false;const fail=e=>{if(!done){done=true;dead=true;try{ws.close()}catch(_){};rej(e)}};
   try{ws=new WebSocket(SERVER+'/room/'+roomId)}catch(e){fail(new Error('Could not reach the game server'));return}
   const link={room:roomId,ws,
    input(m){if(ws.readyState===1)ws.send(JSON.stringify(m))},
@@ -28,7 +28,7 @@ export function join(roomId,{ch,create=false,mod=null},{onSnap,onBye,onWelcome,o
    else if(m.t==='full')fail(new Error('full'));else if(m.t==='noroom')fail(new Error('no-room'));
    else if(m.t==='vserr'){if(onVsErr)onVsErr(m.m)}
    else if(m.t==='snap')onSnap(m)};
-  ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed)onBye('Connection to the game server was lost')};
+  ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed&&!dead)onBye('Connection to the game server was lost')};
   setTimeout(()=>fail(new Error('The game server did not answer')),10000)})}
 
 /* quick play: the first public room with space (a public room opens itself when someone arrives) */
@@ -41,13 +41,13 @@ export async function quickPlay(me,handlers,status){
 const LOBBY_SHARDS=8;
 function lobbyShard(shard,hello,{onMsg,onBye}){
  return new Promise((res,rej)=>{let done=false,ws;
-  const fail=e=>{if(!done){done=true;try{ws.close()}catch(_){};rej(e)}};
+  let dead=false;const fail=e=>{if(!done){done=true;dead=true;try{ws.close()}catch(_){};rej(e)}};
   try{ws=new WebSocket(SERVER+'/lobby/'+shard)}catch(e){fail(new Error('Could not reach the game server'));return}
   const link={shard,ws,send(m){if(ws.readyState===1)ws.send(JSON.stringify(m))},close(){done=true;link.closed=true;try{ws.close()}catch(_){}}};
   ws.onopen=()=>ws.send(JSON.stringify({t:'hello',...hello}));
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
    if(m.t==='lwelcome'){link.id=m.id;if(!done){done=true;res(link)}}else if(m.t==='full')fail(new Error('full'));else onMsg(m)};
-  ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed)onBye('Connection to the lobby was lost')};
+  ws.onclose=()=>{if(!done)fail(new Error('Could not reach the game server'));else if(!link.closed&&!dead)onBye('Connection to the lobby was lost')};
   setTimeout(()=>fail(new Error('The lobby did not answer')),10000)})}
 export async function enterLobby(hello,handlers,status){
  for(let i=1;i<=LOBBY_SHARDS;i++){status('Entering the lobby… ('+i+')');

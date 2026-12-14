@@ -159,7 +159,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (name) { const b = document.createElement('b'); b.textContent = name + ': '; li.appendChild(b); }
     li.appendChild(document.createTextNode(text)); chatLog.appendChild(li); while (chatLog.children.length > 40) chatLog.firstChild.remove(); chatLog.scrollTop = chatLog.scrollHeight;
   }
-  $('#lChatForm').onsubmit = (e) => { e.preventDefault(); const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; } if (!link) { chatLine('', 'Chat needs the online lobby; this hub is offline.', 'sys'); return; } send({t: 'chat', text: v}); chatIn.value = ''; };
+  $('#lChatForm').onsubmit = (e) => { e.preventDefault(); const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; } if (!link) { chatLine('', 'Chat needs the online lobby; this hub is offline.', 'sys'); return; } send({t: 'chat', text: v}); chatIn.value = ''; chatIn.blur(); };   // and walking works again at once
   chatIn.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') chatIn.blur(); };
   chatIn.onfocus = () => { for (const k in held) held[k] = false; $('#lChat').classList.add('open'); };
   $('#lChatHead').onclick = () => $('#lChat').classList.toggle('open');
@@ -180,7 +180,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       parties = m.pt; ui();
     } else if (m.t === 'chat') { chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
     } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
-    else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); }
+    else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); if (!$('#hubsheet').hidden) $('#hsBack').click(); }   // or it lapses unseen behind a sheet
     else if (m.t === 'note') note(m.msg);
     else if (m.t === 'match') { const room = m.room; note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
   }
@@ -225,7 +225,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
     $('#lShard').textContent = 'HUB'; ui(); hub.onLost(why);
   }
-  function leave() { open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
+  function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);
 
   /* ---------------- the screen ---------------- */
@@ -236,7 +236,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     for (const b of avs.values()) { if (b === a || b.party === a.party) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < bd) { bd = d; best = b; } }
     return best;
   }
-  function note(msg) { $('#lNote').textContent = msg; noteT = 4; }
+  function note(msg) { $('#lNote').textContent = msg; noteT = /could not|no fight|is full|lost|offline/i.test(msg) ? 9 : 4; }   // bad news stays long enough to read
   function ui() {
     const pt = myParty(), lead = pt && pt[1] === myId, q = pt && pt[3] != null;
     $('#lCount').textContent = avs.size + '/' + SHARD_CAP + ' here';
@@ -330,7 +330,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       if (on) {
         b.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
         const lead = parties.some((p) => p[1] === b.id && p[2].length > 1);
-        const html = (lead ? '★ ' : '') + esc(b.name) + (b === near ? '<b>F: INVITE</b>' : '') + (b.waveT > 0 ? '<i>👋</i>' : '');
+        const html = (lead ? '★ ' : '') + esc(b.name) + (b === near ? '<b>' + (document.body.classList.contains('desk') ? 'F: INVITE' : 'NEARBY') + '</b>' : '') + (b.waveT > 0 ? '<i>👋</i>' : '');
         if (b.tag._h !== html) { b.tag.innerHTML = html; b.tag._h = html; }
         b.tag.classList.toggle('me', b === a); b.tag.classList.toggle('party', !!mine && b !== a);
       }
