@@ -476,6 +476,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 @media (max-height:470px){body #cinema .cinCard,body #cinema.fly .cinCard{top:106px!important}}
 /* a sideways phone, the end of a whole run: the card stays on the screen, scrolls inside itself and keeps its buttons in view */
 @media (max-height:500px){#end .mpanel{max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain}#end .mlist{position:sticky;bottom:-10px;background:#15101ff2;padding:6px 0;margin-top:4px}}
+#gfxHint{text-align:center;font:600 11px var(--body,sans-serif);color:#a89bd6;margin-top:4px;min-height:14px}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -503,7 +504,9 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
   <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
 <div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
-<script type="module">import {DETAIL,chooseDetail} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}</script>
+<div id="gfxHint" aria-live="polite"></div>
+<script type="module">import {DETAIL,chooseDetail,suggestDetail,cardName} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}
+{const coarse=matchMedia('(pointer:coarse)').matches,renderer=cardName(),t=[];let last=performance.now();const f=now=>{t.push(now-last);last=now;if(t.length<60)return requestAnimationFrame(f);t.sort((a,b)=>a-b);const s=suggestDetail({coarse,renderer,frameMs:t[30]});document.querySelector('#gfxHint').textContent='Suggested for this '+(coarse?'phone':'computer')+': '+s.toUpperCase()+(s===DETAIL?' (selected)':'')};requestAnimationFrame(f)}</script>
   <p class="tpress" id="tPress"><span class="dk">PRESS ANY KEY</span><span class="tc">TAP TO PLAY</span></p>
   <div id="status"></div>
   <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>

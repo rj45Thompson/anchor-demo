@@ -8,3 +8,10 @@ const store = () => { try { const s = globalThis.localStorage; return s && typeo
 export const DETAIL = pickDetail(store() && store().getItem(KEY), !!(globalThis.matchMedia && matchMedia('(pointer:coarse)').matches));
 export const modelUrl = path => detailUrl(DETAIL, path);
 export function chooseDetail(d) { if (store()) store().setItem(KEY, d); if (d !== DETAIL) location.reload(); }
+// which setting suits this device (RJ 12-14: test the graphics card when the PC version starts and suggest one): a phone, a computer drawing
+// without a graphics card, a very old built-in one or a slow first second -> low; anything else -> high
+export function suggestDetail({coarse, renderer = '', frameMs = 0}) {
+  if (coarse || /swiftshader|llvmpipe|software|basic render|HD Graphics [2-5]\d{2,3}\b|GMA/i.test(renderer)) return 'low';
+  return frameMs > 28 ? 'low' : 'high';
+}
+export function cardName() { try { const g = document.createElement('canvas').getContext('webgl'); if (!g) return 'software'; const e = g.getExtension('WEBGL_debug_renderer_info'); const n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); const l = g.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); return n; } catch (_) { return ''; } }

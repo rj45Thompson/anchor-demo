@@ -170,9 +170,11 @@
   {
    "id": "gpu-suggest",
    "title": "RJ: on PC start, measure the graphics card for a moment and suggest the quality setting; the player can change it",
-   "check": "",
-   "state": "open",
-   "kind": "quality"
+   "check": "py -3 polish/week/checks/gpu_suggest.py",
+   "state": "done",
+   "kind": "quality",
+   "red_at": "2026-12-14 16:15",
+   "done_at": "2026-12-14 16:16"
   },
   {
    "id": "pc-test",
