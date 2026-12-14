@@ -40,7 +40,7 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
 const slots=[{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}},{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}}];
 const PRESS=['u','d','a','m','hv','s0','s1','s2','i0','i1','i2','i3','ts'];
-function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
+function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]){S.n=(S.n||0)+1;if(PRESS.includes(k))S.pc[k]++}S.held[k]=down}
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
@@ -411,9 +411,9 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
  const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
+ view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;

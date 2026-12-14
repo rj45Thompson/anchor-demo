@@ -130,6 +130,7 @@ console.log(res.join('\n'));
 {const m=await import('./sim.facemiss.test.mjs');fails+=m.fails}   // UC-FACING-MISS: a swing facing away from the boss misses
 // minions (2026-12-10)
 {const m=await import('./sim.mobs.test.mjs');fails+=m.fails}
+{const m=await import('./feel.test.mjs');fails+=m.fails}   // h-feel2: floor marks match the attacks, flail sizing
 // counter-hit: a heavy into a wind-up (2026-12-10)
 {const m=await import('./sim.counter.test.mjs');fails+=m.fails}
 // teamwork: DUO STRIKE, JUGGLE, TEAM REVIVE, mid-fight joiners (2026-12-10)

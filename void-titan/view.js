@@ -26,6 +26,7 @@ import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss i
 import {DETAIL,modelUrl} from './detail.js';   // Low / High graphics, picked on the title
 import {createPerf} from './perf.js';   // lag: what a slow device sheds
 import {findStrikes,strikeTime,airU,AIR,upright} from './strikes.js';   // one strike per move; the jump's airborne part
+import {floorTells,dodgeCue,VIEW_TELLS,ORDERS,contactWeight,HOLD,flailFor,flailWeight} from './feel.js';   // h-feel2: warnings, contact hold, flail
 import {createProjector} from './projector.js';   // UC-SBF21: the projector disc etches the grid in at the fight start
 import {setFinale,finaleRule} from './goremeter.js';   // UC-SBF24: the finale's gore boost
 import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-SBF17/18: cartoon blood and destructible heroes
@@ -357,7 +358,7 @@ export function createView(canvas){
  const nameEl=document.getElementById('bossname'),hintSeen=new Map();
  function onName(el){const r=rectOf(nameEl);el.style.top=r.height?Math.max(2,Math.round(r.top+r.height/2-el.offsetHeight/2))+'px':''}
  function warn(big,small,kind){
-  if(kind==='tell'){const n=(hintSeen.get(big)||0)+1;hintSeen.set(big,n);setBanner(warnEl,big,n>2?'':small);warnEl.style.opacity=1;warnT=2.2;onName(warnEl);return}
+  if(kind==='tell'){const n=(hintSeen.get(big)||0)+1;hintSeen.set(big,n);const order=innerHeight<500&&ORDERS[big];warnEl.style.minWidth=order?'250px':'';   /* h-feel2: a phone reads the order, every time, not a 9 px sentence; wide enough to hide the name under it */setBanner(warnEl,big,order?'<b style="color:#ffd166;font-size:14px">'+order+'</b>':n>2?'':small);warnEl.style.opacity=1;warnT=2.2;onName(warnEl);return}
   if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
   const q=w2Q.find(o=>o.big===big);if(q){q.n++;q.small=small;return}
   w2Q.push({big,small,n:1});if(w2Q.length>2)w2Q.shift()}   // a callout that waited behind two newer ones is stale: drop it
@@ -870,13 +871,20 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // new action / new hit: counters the animation keys and the hit jolt read
   const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
   if((h.hurtT||0)>o.lastHurt+1e-4){o.n++;o.jolt.v+=9}o.lastHurt=h.hurtT||0;
+  // h-feel2 flail: every hit limps the body for a moment; any press, a swing, a jump or a special ends it that frame
+  if(o.hp!=null&&h.hp<o.hp&&!h.down){const f=flailFor(o.fl&&o.fl.f,(o.hp-h.hp)/h.maxHp,o.t,!!o.stick);if(f)o.fl={f,on:true,rd:null,press:presses[h.id],jumps:h.jumps,dir:Math.sign(h.vx)||-(h.face||1)}}o.hp=h.hp;
+  if(o.fl&&o.fl.on&&(h.down||h.sup||na||h.jumps>o.fl.jumps||presses[h.id]!==o.fl.press))o.fl.on=false;
+  // h-feel2 hit-stop: your swing that connected holds its struck pose for a few frames; the hero still travels and takes presses
+  const struck=mine&&contact>=0&&a&&a.k==='atk'&&!(h.hurtT>0)?contact:-1;
+  if(struck>=0){o.stop=HOLD[struck];o.held={...a}}else if(o.stop>0){o.stop-=realDt;if(na||!a||h.jumps>o.heldJumps)o.stop=0}
+  o.heldJumps=h.jumps;const hs=o.stop>0?{...h,act:o.held}:h,pdt=o.stop>0?0:dt;
   // springs: lean into speed and acceleration, a backward jolt when hit, a squash on landing
   const lean=spring(o.lean,Math.max(-.25,Math.min(.35,Math.abs(o.vx)*.03+Math.sign(o.vx)*f*Math.max(-.15,Math.min(.15,acc*.004)))),90,dt,.6,.6);
   const jolt=spring(o.jolt,0,160,dt,.45,.7);
   if(h.ground&&!o.wasGround){o.squash.v-=5;dust(o.x,z,8)}o.wasGround=h.ground;const sq=spring(o.squash,0,260,dt,.5,.25);
   if(h.ground&&Math.abs(h.vx)>1&&!h.down){o.dustT-=dt;if(o.dustT<=0){o.dustT=.22;dust(o.x-f*.2,z,2)}}
   // falling down starts a ragdoll; getting up blends back out of it
-  if(h.down&&!o.rag&&o.ready){o.rag=o.stick?stickRagdoll(o,h,z):modelRagdoll(o,h);o.blend=1}
+  if(h.down&&!o.rag&&o.ready){unlimp(o);o.rag=o.stick?stickRagdoll(o,h,z):modelRagdoll(o,h);o.blend=1}
   if(!h.down&&o.rag){o.rag=null;o.blend=1;if(o.mixer)o.key=null}
   if(o.rag)o.rag.step(dt);
   o.idleT=!o.stick&&o.ready&&!a&&!h.sup&&!h.down&&clipFor(h,r)[0]==='idle'?(o.idleT||0)+dt:0;   // hero-face-camera: standing (not a gap between two swings)
@@ -885,20 +893,23 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   let swing=!!(a&&(a.k==='atk'||a.k==='wave'))||!!(h.sup&&['cuts','flurry'].includes(h.sup.st));
   if(o.stick){const K=o.stick;o.ph+=dt*(2+Math.abs(o.vx)*1.75);
    // the stickman's springs: every joint angle chases its target with a little overshoot
-   const T=stickPose(h,o);if(!o.ang){o.ang={...T};for(const n in T)o.av[n]=0}
-   const stiff=a||h.sup||h.hurtT>0?620:240;for(const n in T){if(n==='roll'||n==='float'){o.ang[n]=T[n];continue}const s={x:o.ang[n],v:o.av[n]};spring(s,T[n],stiff,dt,.62);o.ang[n]=s.x;o.av[n]=s.v}
+   const T=stickPose(hs,o);if(!o.ang){o.ang={...T};for(const n in T)o.av[n]=0}
+   const stiff=a||h.sup||h.hurtT>0?620:240;for(const n in T){if(n==='roll'||n==='float'){o.ang[n]=T[n];continue}const s={x:o.ang[n],v:o.av[n]};spring(s,T[n],stiff,pdt,.62);o.ang[n]=s.x;o.av[n]=s.v}
    const P=Object.assign({},o.ang);P.lean+=lean*.6-jolt;
    const y=o.y+(floating?.3+Math.sin(o.t*3)*.15:0);let pts=stickPoints(P,o.x,y,z,f,0);
    for(const n of STICK_PTS)pts[n].y+=(pts[n].y-o.y)*sq*.4;
    if(o.rag)pts=o.rag.p;else if(o.blend>0){o.blend=Math.max(0,o.blend-dt*2.5);const rp=o.lastRag;if(rp)for(const n of STICK_PTS)pts[n].lerp(rp[n],o.blend)}
    if(o.rag)o.lastRag=Object.fromEntries(STICK_PTS.map(n=>[n,o.rag.p[n].clone()]));
+   if(struck>=0)contactStar([pts.n1,pts.n2,pts.f1,pts.f2],f,struck);
+   if(o.fl&&o.fl.on&&!o.rag)pts=limp(o,pts,LIMP.stick,dt)||pts;
    drawStick(K,pts,f,P.wp);
    K.mat.emissive.setRGB(fl,fl,fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);
    _bp.copy(r.w==='fists'&&a&&a.v===2?pts.k1:pts.e1);_tp.copy(r.w==='fists'&&a&&a.v===2?pts.f1:pts.n1);if(K.wpn){K.wpn.updateMatrixWorld();_tp.set(0,WLEN[r.w]||1,0);K.wpn.localToWorld(_tp)}}
   else{o.g.position.set(o.x,o.y+(floating?.3+Math.sin(o.t*3)*.15:0),z);o.g.rotation.y=o.yaw;
    if(o.ready){
-    if(o.rag){poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
-    else{animate(o,h,r,dt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3)}
+    if(o.rag){unlimp(o);poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
+    else{unlimp(o);animate(o,hs,r,pdt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3);if(o.fl&&o.fl.on)limpModel(o,dt);
+     if(struck>=0)contactStar(['Fist.L','Fist.R','Foot.L','Foot.R'].map(n=>o.bones[n]&&o.bones[n].getWorldPosition(new THREE.Vector3())),f,struck)}
     for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   o.trail.m.material.opacity=mine?.6:.28;updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
@@ -911,6 +922,44 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
+ /* h-feel2: floor marks for slams and the eye beam (painted on the walkway, no glow), the order under your own hero while you stand in harm,
+    a small star where your swing lands, and the flail a hit puts on any hero */
+ const floorQuad=(col,op,w=1,d=1,map=null)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:col,map,transparent:true,opacity:op,depthWrite:false,toneMapped:false,forceSinglePass:true,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;return m};
+ const chev=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.strokeStyle='#fff';g.lineWidth=13;g.beginPath();g.moveTo(16,6);g.lineTo(44,32);g.lineTo(16,58);g.stroke();const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.repeat.x=10;return t})();
+ const mark={base:floorQuad('#24000a',.5),fill:floorQuad('#ff2030',.72),edgeL:floorQuad('#ffe2a0',.95),edgeR:floorQuad('#ffe2a0',.95),arrows:floorQuad('#ffe2a0',.9,ARENA*2,1.1,chev)};
+ for(const k in mark){mark[k].visible=false;mark[k].renderOrder=1;scene.add(mark[k])}
+ const put=(m,x,y,z,w,d=1)=>{m.visible=true;m.position.set(x,y,z);m.scale.set(w,d,1)};
+ const cueEl=document.body.appendChild(document.createElement('div'));cueEl.style.cssText='position:fixed;left:0;top:0;z-index:2;pointer-events:none;display:none;font:800 16px var(--disp);letter-spacing:.08em;color:#1c0900;background:#ffd166;border:2px solid #1c0900;border-radius:5px;padding:0 9px';
+ let bossWas='',sweepDir=0;
+ function drawTells(S,myIds){for(const k in mark)mark[k].visible=false;const b=S.b,on=S.ph==='play'&&!S.vs,state=on?b.state:'';
+  if(state!==bossWas){bossWas=state;if(state!=='sweep')sweepDir=0;const t=VIEW_TELLS[state];if(t)warn(t[0],t[1],'tell')}
+  for(const t of on?floorTells(b):[]){
+   if(t.kind==='sweep'){sweepDir=t.dir;const w=ARENA*2,u=Math.max(.02,Math.min(1,t.u));put(mark.base,0,.05,1,w,1.3);put(mark.fill,-t.dir*(ARENA-u*ARENA),.06,1,w*u,1.3);put(mark.arrows,0,.07,1,t.dir)}
+   else{const w=t.half*2,u=t.kind==='slam'?Math.max(.05,Math.min(1,t.u)):1;put(mark.base,t.x,.05,0,w,2.4);put(mark.fill,t.x,.06,0,w*u,2.4);put(mark.edgeL,t.x-t.half,.07,0,.14,2.4);put(mark.edgeR,t.x+t.half,.07,0,.14,2.4)}}
+  const me=on&&S.h.find(h=>h.id===myIds[0]),cue=me?dodgeCue(S,me,sweepDir):'',o=cue&&heroes.get(me.id);
+  cueEl.style.display=o?'block':'none';
+  if(o){const p=_v.set(o.x,o.y-.45,0).project(camera);cueEl.textContent=cue;cueEl.style.transform=`translate(${(p.x+1)/2*innerWidth}px,${(1-p.y)/2*innerHeight}px) translate(-50%,0)`}}
+ const star=(r,col)=>{const s=new THREE.Shape();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=i%2?r*.34:r*(i%4?.66:1);s[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:col,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));m.renderOrder=20;return m};
+ const cStar=new THREE.Group();cStar.add(star(1,'#ffb020'),star(.6,'#ffffff'));cStar.visible=false;scene.add(cStar);let cStarT=0,cStarS=1,contact=-1,realDt=0,presses={};
+ function contactStar(pts,f,w){let best=null;for(const p of pts)if(p&&(!best||p.x*f>best.x*f))best=p;if(!best)return;cStar.position.copy(best);cStar.position.z+=.5;cStarS=[.24,.34,.48][w];cStarT=.12;cStar.rotation.z=Math.random()*3}
+ function updContactStar(dt){cStarT-=dt;cStar.visible=cStarT>0;if(cStar.visible)cStar.scale.setScalar(cStarS*(1.35-cStarT*2.9))}
+ // the flail: the ragdoll starts from the pose the hero is in, rides with the hips the sim moves, and is mixed back into the animation
+ const LIMP={model:{hip:'Hips',links:RAG_LINKS,head:'Head',chest:'Torso',hands:['Fist.L','Fist.R'],feet:['Foot.L','Foot.R']},stick:{hip:'hip',links:STICK_LINKS,head:'hd',chest:'ch',hands:['n1','n2'],feet:['f1','f2']}};
+ function limp(o,tgt,S,dt){const F=o.fl,f=F.f,w=flailWeight(f,o.t-f.at),hip=tgt[S.hip];if(!w){F.on=false;return null}
+  if(!F.rd){const links=S.links.filter(l=>tgt[l[0]]&&tgt[l[1]]),rd=F.rd=new Ragdoll(tgt,links),s=F.dir,k=f.kick,r=()=>Math.random()-.5,extra={[S.chest]:[s*k*.6,0,0],[S.head]:[s*k*1.2,k*.4,r()*k]};
+   for(const n of S.hands)extra[n]=[s*k*.5+r()*k,k*(.5+Math.random()*.6),r()*k];for(const n of S.feet)extra[n]=[s*k*.4,k*.45,r()*k*.5];
+   rd.kick([0,0,0],1/120,extra);F.hip=hip.clone()}
+  const rd=F.rd;_d.subVectors(hip,F.hip);F.hip.copy(hip);for(const n of rd.n){rd.p[n].add(_d);rd.q[n].add(_d)}   // travels with the hero
+  if(dt>0){rd.step(dt);if(rd.p[S.hip]){rd.p[S.hip].lerp(hip,f.pin);rd.q[S.hip].copy(rd.p[S.hip])}}
+  const out={};for(const n in tgt)out[n]=tgt[n].clone().lerp(rd.p[n],w);return out}
+ function unlimp(o){if(!o.saved)return;for(const [b,q,p] of o.saved){b.quaternion.copy(q);if(p)b.position.copy(p)}o.saved=null}
+ function limpModel(o,dt){const tgt={};for(const n of RAG_BONES)if(o.bones[n])tgt[n]=o.bones[n].getWorldPosition(new THREE.Vector3());
+  const out=limp(o,tgt,LIMP.model,dt);if(!out)return;
+  const aim=RAG_AIM.filter(([b,c])=>tgt[b]&&tgt[c]),was=aim.map(([b])=>o.bones[b].getWorldQuaternion(new THREE.Quaternion())),hips=o.bones.Hips;
+  o.saved=aim.map(([b])=>[o.bones[b],o.bones[b].quaternion.clone(),b==='Hips'?hips.position.clone():null]);
+  hips.position.copy(hips.parent.worldToLocal(out.Hips.clone()));hips.updateMatrixWorld(true);
+  aim.forEach(([b,c],i)=>{const B=o.bones[b];_q2.setFromUnitVectors(_a.subVectors(tgt[c],tgt[b]).normalize(),_b.subVectors(out[c],out[b]).normalize()).multiply(was[i]);
+   B.parent.getWorldQuaternion(_q3);B.quaternion.copy(_q3.invert().multiply(_q2));B.updateMatrixWorld(true)})}
  // dust: small grey puffs at the feet (running, landing)
  function dust(x,z,n){puff(x,.1,z,n)}
 
@@ -1031,7 +1080,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
  // blood, shower and death effects do not land in one frame. A queue longer than 6 is drained at once so a crowded fight never lags behind.
  const goreQ=[];let goreFr=0;function goreEv(ev){if(ev[0]==='tx')goreQ.push([goreFr,ev]);else gore.play(ev)}
  function goreDrain(){goreFr++;let n=goreQ.length>6?goreQ.length:1;while(n-->0&&goreQ.length&&goreQ[0][0]<goreFr)gore.play(goreQ.shift()[1])}   // an event is taken the frame AFTER it arrived
- function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}if(ev[0]==='mh'){mobs.event(ev);return}goreEv(ev);cin.event(ev);bossAnim.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
+ function play(ev){if(ev[0]==='cs'||ev[0]==='cp'||ev[0]==='cf'){coins.event(ev);return}if(ev[0]==='mh'){mobs.event(ev);return}if(ev[0]==='k')contact=Math.max(contact,contactWeight(ev[1],ev[2]));goreEv(ev);cin.event(ev);bossAnim.event(ev);proj.event(ev);snd.event(ev);const [k,...a]=ev;
   if(k==='saw'){const [id,st,x,y]=a,h=lastS&&lastS.h.find(o=>o.id===id),now=performance.now();
    if(now-sawSparkT>70){sawSparkT=now;fx.spawn('spark',x,y,-.4,{tint:h?ROSTER[h.ch].col:'#ffd27a'})}
    if(mineNow.includes(id)){lensMist(x,y,-.6,.3+.18*st,.18+.12*st);const p=[0,.05,.1,.22,.4][st]||0;if(Math.random()<p)lensAt(x,y+3,-.6,.55+.15*st,.3+.12*st,st>=4?2:1,{grace:false,avoid:true})}   // aimed above the cut: the spray flies up at the lens
@@ -1087,12 +1136,13 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
  globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
- function render(S,dt,{myIds=[],client=false}={}){const rdt=dt;asClient=client;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+ function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  contact=-1;updContactStar(rdt);
   vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
   placeTags()   // tags-clutter: after every hero has its screen spot, no two name tags overlap
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
@@ -1101,6 +1151,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   drawMobs(S.mb,dt,S.h);
   // boss
   const b=S.b;if(client&&S.ph==='play')b.st+=rdt;
+  drawTells(S,myIds);
   const br=Math.sin(clock*1.3);
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
   if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
@@ -1171,6 +1222,6 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   draw:()=>gatedRender(),   // select3d/shop3d draw through the shader gate too
   bloom,STAGES,CAM,heroLight,hemi,key,
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
-   [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
+   [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;for(const k in mark)mark[k].visible=false;cStar.visible=false;cueEl.style.display='none';bossWas='';cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {lens,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
+ return {lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */

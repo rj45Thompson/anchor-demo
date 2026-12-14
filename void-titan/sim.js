@@ -744,9 +744,9 @@ function updHero(S,h,dt,I,wdt=dt,adt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Mat
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,adt);return}   // UC-SBF26 2: a super runs on the action clock
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];
- // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.15 s and fires the first step it can, instead of being lost
+ // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.35 s (was 0.15: 75 % of a heavy threw presses away) and fires the first step it can, instead of being lost
  const pw=eH?2:eM?1:eA&&!saw?0:-1;   // with the chainsaw, light is the saw's trigger (held), never a jab
-if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
+if(pw>=0)h.buf={w:pw,t:.35};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
  if(saw)sawStep(S,h,dt,!!I.a&&!h.act&&h.hurtT<=0);
  if(h.act){const a=h.act;a.t+=isLight(a)?dt:adt;   // UC-SBF26 2+3: the light keeps real time, every other act runs on the action clock
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));

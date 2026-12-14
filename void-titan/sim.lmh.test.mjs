@@ -1,4 +1,4 @@
-// lmh-attacks + controls-feel (RJ 12-10): light / medium / heavy frame data, the 0.15 s input buffer, and target combos (light -> heavy cancel).
+// lmh-attacks + controls-feel (RJ 12-10): light / medium / heavy frame data, the 0.35 s input buffer, and target combos (light -> heavy cancel).
 import {ROSTER,newState,addHero,step,pickBoss,attackData} from './sim.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL lmh:',m)}};
 const DT=1/60;
@@ -19,7 +19,8 @@ for(const [k,w] of [['a',0],['m',1],['hv',2]]){const {S,h}=quiet();tap(S,h,k);ok
 {const {S,h}=quiet();h.x=10;idle(S,h,2);tap(S,h,'a');const dur=h.act.dur;while(h.act&&h.act.t<dur-.08)idle(S,h);ok(h.act&&h.act.w===0&&!h.act.con,'light whiffs');tap(S,h,'hv');let n=0;
  while(!(h.act&&h.act.w===2)&&n<20){idle(S,h);n++}ok(h.act&&h.act.w===2&&n<=6,'a heavy pressed late in a whiffed light fires as soon as it ends (buffer), after '+n+' steps')}
 // a press older than the buffer window is dropped
-{const {S,h}=quiet();tap(S,h,'hv');tap(S,h,'a');const end=h.act.dur;idle(S,h,Math.round((end+.25)/DT));ok(!h.act||h.act.w!==0,'a light pressed 0.15 s+ before the heavy ends is dropped')}
+{const {S,h}=quiet();tap(S,h,'hv');tap(S,h,'a');const end=h.act.dur;idle(S,h,Math.round((end+.25)/DT));ok(!h.act||h.act.w!==0,'a light pressed 0.35 s+ before the heavy ends is dropped')}
+{const {S,h}=quiet();h.x=10;tap(S,h,'hv');idle(S,h,Math.round((h.act.dur/.8-.3)/DT));tap(S,h,'a');idle(S,h,Math.round(.35/DT));ok(h.act&&h.act.w===0,'a light pressed 0.3 s before a whiffed heavy ends is kept')}
 // target combo: once the light connects, a heavy press cancels straight into the heavy before the light's recovery ends
 {const {S,h}=quiet();tap(S,h,'a');const d=h.act.d;let i=0;while(h.act&&!h.act.con&&i++<60)idle(S,h);ok(h.act&&h.act.con,'light connects');
  const t=h.act.t;tap(S,h,'hv');ok(h.act&&h.act.w===2&&t<d.dur,'a connected light cancels into heavy (t '+t.toFixed(2)+' of '+d.dur.toFixed(2)+')')}
@@ -30,4 +31,4 @@ for(const [k,w] of [['a',0],['m',1],['hv',2]]){const {S,h}=quiet();tap(S,h,k);ok
  const has=k=>S.fx.some(e=>e[0]===k);ok(S.fx.some(e=>e[0]==='tx'&&String(e[1]).startsWith('-')),'a hurt hero shows a damage number (fx tx "-d")');ok(S.fx.some(e=>e[0]==='k'&&e[2]>=.06),'a hurt hero holds the view (fx k with a hold)');ok(has('vo'),'a hurt hero is voiced (fx vo)')}
 // sfx-more: a target-combo cancel is heard (fx s 'combo')
 {const {S,h}=quiet();tap(S,h,'a');let i=0;while(h.act&&!h.act.con&&i++<60)idle(S,h);step(S,DT,{[h.id]:{pc:{...h.pc,hv:(h.pc.hv||0)+1}}});ok(S.fx.some(e=>e[0]==='s'&&e[1]==='combo'),'a target-combo cancel plays the combo sound');S.fx.length=0}
-if(!fails)console.log('PASS lmh: frame data order for every melee hero, buttons, 0.15 s buffer, target combo light->heavy, no downward cancel');
+if(!fails)console.log('PASS lmh: frame data order for every melee hero, buttons, 0.35 s buffer, target combo light->heavy, no downward cancel');
