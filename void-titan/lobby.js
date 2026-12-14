@@ -141,7 +141,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     for (const b of crowd.list) {
       let o = b.o;
       if (!o) {
-        const holder = new T.Group(); root.add(holder); const tag = document.createElement('div'); tag.className = 'ltag'; tag.textContent = b.name; $('#lTags').appendChild(tag);
+        const holder = new T.Group(); root.add(holder); const tag = document.createElement('div'); tag.className = 'ltag npc'; tag.textContent = b.name + ' '; const mk = document.createElement('small'); mk.textContent = 'BOT'; tag.appendChild(mk); $('#lTags').appendChild(tag);
         o = b.o = {holder, tag, hero: null, f: b.f};
         V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
@@ -244,7 +244,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   function note(msg) { $('#lNote').textContent = msg; noteT = /could not|no fight|is full|lost|offline/i.test(msg) ? 9 : 4; }   // bad news stays long enough to read
   function ui() {
     const pt = myParty(), lead = pt && pt[1] === myId, q = pt && pt[3] != null;
-    $('#lCount').textContent = avs.size + '/' + SHARD_CAP + ' here';
+    $('#lCount').textContent = avs.size <= 1 ? 'only you here' : avs.size + '/' + SHARD_CAP + ' players';   // the walkers marked BOT are not counted
     $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = ROSTER[a.heroCh] || ROSTER[0];
       return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic} ${r.n}</small></li>`; }).join('') : '';
     $('#lPartyN').textContent = pt ? pt[2].length + '/' + MAX_HEROES : '';

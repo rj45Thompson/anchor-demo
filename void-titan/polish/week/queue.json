@@ -11,9 +11,11 @@
   {
    "id": "bot-honesty",
    "title": "RJ: the strollers look like players but nobody can be played with: mark them as scenery and show how many real players are online",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/bot_honesty.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 13:21",
+   "done_at": "2026-12-14 13:21"
   },
   {
    "id": "back-on-results",
