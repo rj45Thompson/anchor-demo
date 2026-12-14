@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: end-two-levels + end-level-said-twice (claimed 2026-12-13 20:45)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] end-two-levels - The win card shows 'Storm L1' with an empty purple bar straight above 'LEVEL 2  165 / 168 XP' (seen this tick: victory frames, 1280x640 and 800x400) - two level numbers with no names read as a contradiction - label them (HERO and PLAYER) or show one; a victory frame where each bar says what it counts
