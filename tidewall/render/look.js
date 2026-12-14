@@ -4,6 +4,7 @@
 // castle-builder - chunky rounded stone walls with lighter tops and the owner's cloth and pennants, bright tiled grass; only fire,
 // sparks and the players' markers glow, never a wall.
 import * as THREE from 'three/webgpu';
+import { stone } from './voxel.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mrt, diffuseColor } from 'three/tsl';
@@ -183,18 +184,17 @@ export const WALL_CAP_H = 0.13;
 /** A stone's vertex shade: lighter facing up, darker facing down, and darker toward the ground (AUTHORED strengths). */
 const stoneShade = (top) => (n, p) => (1 + 0.14 * Math.max(0, n.y) - 0.22 * Math.max(0, -n.y)) * (0.8 + 0.2 * Math.min(1, p.y / top));
 export function wallStoneGeometry(w, h) {
-  const body = h - WALL_CAP_H, course = body / 2, gap = 0.03, r = 0.055, bw = w - 0.01;
-  const shades = [1.0, 0.92, 0.97, 0.88].map((k) => C.wallSide.clone().multiplyScalar(k));
-  const half = (bw - gap) / 2, o = (half + gap) / 2;
-  // (RoundedBoxGeometry's segments: 1 here = three rows of faces per side, 108 triangles a stone; 2 was 300, and a 4-player board
-  // holds ~400 blocks drawn twice a frame, shadow and colour: perf_battle measured 53 fps at 1080p with it)
-  const stone = (sx, sy, sz, c, x, y, z) => paintSmooth(new RoundedBoxGeometry(sx, sy, sz, 1, r).translate(x, y, z), c, stoneShade(h));
-  return mergeSmooth([
-    paintSmooth(new RoundedBoxGeometry(w - 0.09, body + WALL_CAP_H * 0.5, w - 0.09, 1, 0.02).translate(0, (body + WALL_CAP_H * 0.5) / 2, 0), C.mortar),
-    stone(half, course - gap, bw, shades[0], -o, course / 2, 0), stone(half, course - gap, bw, shades[1], o, course / 2, 0),
-    stone(bw, course - gap, half, shades[2], 0, course * 1.5, -o), stone(bw, course - gap, half, shades[3], 0, course * 1.5, o),
-  ], 'wall stone');
+  const body = h - WALL_CAP_H, rows = 3, row = body / rows, gap = 0.025, bw = w - 0.02;
+  const shades = [1.0, 0.9, 1.07, 0.95].map((k) => C.wallSide.clone().multiplyScalar(k));
+  const parts = [stone(w - 0.1, body + WALL_CAP_H * 0.5, w - 0.1, C.mortar, 0, (body + WALL_CAP_H * 0.5) / 2, 0)];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) {                 // three courses of stones, the bond turning each course
+    const o = (i - 0.5) * bw / 2, len = bw / 2 - gap, y = row * (j + 0.5), c = shades[(i + j * 2 + (j >> 1)) & 3];
+    parts.push(j & 1 ? stone(bw, row - gap, len, c, 0, y, o) : stone(len, row - gap, bw, c, o, y, 0));
+  }
+  return mergeSmooth(parts, 'wall stone');
 }
+/** A block still in the air (VOXEL_UC.md step 1): one plain square cube. */
+export function plainBlockGeometry(w, h) { return stone(w, h, w, new THREE.Color(1, 1, 1), 0, h / 2, 0); }
 /** The coping on a wall block (UC-L1, "chunky rounded stone blocks with a lighter top"): four chunky cap stones, two by two (a big
  *  one, two middling, a small one: COPING_SPLIT), each
  *  well rounded over its edges and lit full on its top and much darker over its rim (capShade), so every stone shows its own bevel
@@ -249,17 +249,11 @@ export function wallShadowGeometry() { return new THREE.PlaneGeometry(WALL_SHADO
  *  merlon and to the keep's blocks. 108 triangles: the wall's own stones' RoundedBoxGeometry at 1 segment. */
 export const RISE_BLOCK_W = 0.9;
 export function riseBlockGeometry(h) {
-  const geo = new RoundedBoxGeometry(RISE_BLOCK_W, h, RISE_BLOCK_W, 1, 0.06).translate(0, h / 2, 0);
-  const pos = geo.attributes.position, nrm = geo.attributes.normal, a = new Float32Array(pos.count * 3), shade = stoneShade(h);
-  const N = new THREE.Vector3(), P = new THREE.Vector3(), c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    N.fromBufferAttribute(nrm, i); P.fromBufferAttribute(pos, i);
-    c.copy(C.wallSide).lerp(C.wallTop, THREE.MathUtils.smoothstep(N.y, 0.45, 0.9)).multiplyScalar(shade(N, P));
-    a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  if (geo.attributes.uv) geo.deleteAttribute('uv');
-  return geo;
+  const parts = [], u = RISE_BLOCK_W / 2, v = h / 2;                            // eight voxel stones (UC-V1 step 2)
+  const shades = [1.0, 0.9, 1.07, 0.95];
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++)
+    parts.push(stone(u - 0.02, v - 0.015, u - 0.02, (j ? C.wallTop : C.wallSide).clone().multiplyScalar(shades[(i + k * 2 + j) & 3]), (i - 0.5) * u, v * (j + 0.5), (k - 0.5) * u));
+  return mergeSmooth(parts, 'rise block');
 }
 /** The owner's cloth round a rise block (UC-L8, as wallTrimGeometry is round a wall block): four bars RISE_CLOTH_H tall at the block's
  *  middle height, standing a little proud of it and out to the square's edge (TRIM_SPAN), so a course's bands meet from block to

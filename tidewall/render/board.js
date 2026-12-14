@@ -11,7 +11,7 @@ import { texture, uniform, vertexColor, positionWorld, positionLocal, vec2, vec3
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CoastField, LATTICE_SUB, COAST_RANGE } from './coast.js';
 import { Terrain, Occupant, EnclosureRules, PieceMap, WallOutline, WallsPlaced, RingBuilt, ShotLanded } from '../core/index.js';
-import { C, SKY, NEUTRAL_WALL, mats, glowing, wallStoneGeometry, wallCapGeometry, wallSteelGeometry, wallSteelCapGeometry, STEEL, tuftGeometry, TUFT_H, makeNoiseTexture, NOISE_SLOPE, makeNoise, InstancedBatch, PropSet, pitGeometry, rubbleGeometry, graveGeometry,
+import { C, SKY, NEUTRAL_WALL, mats, glowing, wallStoneGeometry, plainBlockGeometry, wallCapGeometry, wallSteelGeometry, wallSteelCapGeometry, STEEL, tuftGeometry, TUFT_H, makeNoiseTexture, NOISE_SLOPE, makeNoise, InstancedBatch, PropSet, pitGeometry, rubbleGeometry, graveGeometry,
          wallTrimGeometry, wallShadowGeometry, pennantPoleGeometry, pennantFlagGeometry, PENNANT_FLAG } from './look.js';
 
 export const MARGIN = 12;              // AUTHORED: squares of sea drawn round the board, so the island never sits on a hard edge
@@ -231,6 +231,8 @@ export class BoardLook {
   }
 }
 
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+
 export class Board {
   /** @param {THREE.Scene} scene  @param grid the model's GridModel  @param colours each player slot's colour (its seat's)
    *  @param propParts Map occupant -> the model parts a square holding it is drawn with (trees and rocks: models.js)
@@ -365,6 +367,7 @@ export class Board {
     // UC-L1, both kinds of block: the owner's cloth band and the soft shadow under the block; the pennants on the runs' corners
     // (the round 1-4 glowing outline bars round each piece are gone: RJ 11-09, "not going with the laser look anymore")
     this.trims = new InstancedBatch(this.group, wallTrimGeometry(WALL_W, WALL_H), this.look.wallTrim, n, { colors: true, castShadow: false, receiveShadow: true, name: 'wall cloth' });
+    this.plain = new InstancedBatch(this.group, plainBlockGeometry(WALL_W, WALL_H), this.look.wallStone, n, { colors: true, castShadow: false, name: 'falling blocks' });   // VOXEL_UC.md step 1
     this.shadows = new InstancedBatch(this.group, wallShadowGeometry(), this.look.wallShadow, n, { name: 'wall shadows', renderOrder: 1 });
     this.poles = new InstancedBatch(this.group, pennantPoleGeometry(), mats.vc, n, { castShadow: false, name: 'pennant poles' });   // a pole's shadow is a hair: not drawn
     this.flags = new InstancedBatch(this.group, pennantFlagGeometry(), this.look.pennantFlag, n, { colors: true, castShadow: false, name: 'pennant flags' });
@@ -467,7 +470,7 @@ export class Board {
   drawWalls() {
     const g = this.grid, w = this.w, h = this.h, m = new THREE.Matrix4(), c = new THREE.Color(), sq = new THREE.Matrix4();
     const top = new Float32Array(w * h);
-    let k = 0, ks = 0, kb = 0;
+    let k = 0, ks = 0, kb = 0, kp = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (g.occupantAt(x, y) !== Occupant.Wall) continue;
       const ow = g.ownerAt(x, y), hp = g.healthAt(x, y), gy = this.groundAt(x, y), own = ow < 4 ? this.colourOf(ow) : NEUTRAL_WALL;
@@ -483,6 +486,13 @@ export class Board {
       const v = this.noise(x * 5.3 + 1.7, y * 4.9 - 3.1), turn = Math.floor(this.noise(x * 2.9 - 7, y * 3.3 + 5) * 4) % 4;
       // ...and a height a hair up or down (WALL_JITTER), so a run's copings are not one flat plane
       m.makeRotationY(turn * Math.PI / 2).premultiply(sq.makeScale(1, sy, 1)).setPosition(x + 0.5, gy - 0.04 + (v - 0.5) * WALL_JITTER + fall, y + 0.5);
+      if (fall > 0) {                                                  // UC-V1 step 1: in the air it is one plain square
+        this.plain.set(kp++, m, c.copy(own));
+        this.shadows.set(kb, sq.makeScale(1 - 0.45 * fall / WALL_DROP.height, 1, 1 - 0.45 * fall / WALL_DROP.height).setPosition(x + 0.5, gy + 0.012, y + 0.5));
+        this.trims.set(kb++, ZERO_M, c);
+        top[y * w + x] = gy - 0.04 + fall + WALL_H * sy;
+        continue;
+      }
       if (metal) {                                                     // a metal block: grey steel, worn a little by each blast it has taken
         const wear = 0.8 + 0.2 * (hp - this.rules.wallHealth) / (this.rules.metalWallHealth - this.rules.wallHealth);
         c.setScalar(wear * (0.96 + v * 0.08)); this.steel.set(ks, m, c);
@@ -501,7 +511,7 @@ export class Board {
       kb++;
       top[y * w + x] = gy - 0.04 + (v - 0.5) * WALL_JITTER + fall + WALL_H * sy;
     }
-    this.walls.commit(k); this.caps.commit(k); this.steel.commit(ks); this.steelCaps.commit(ks); this.trims.commit(kb); this.shadows.commit(kb);
+    this.plain.commit(kp); this.walls.commit(k); this.caps.commit(k); this.steel.commit(ks); this.steelCaps.commit(ks); this.trims.commit(kb); this.shadows.commit(kb);
     this.wallTop = top;
     this.drawPennants(top);
   }
