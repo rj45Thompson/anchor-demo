@@ -1,5 +1,5 @@
 // pit-bets: the maths of the five bets, the wallet moving by exactly the payout, the crowd's favour rules, and the tracker on real sim fights.
-import {BET_ORDER, PIT_STAKES, TIMES, COMBOS, STAKE_STEP, multiplier, stakeCap, nudgeStake, makeSlip, slipTotal, settle, holds, createTracker, createFavour, FAVOUR, callLine, CALLS, threatOf, COMBO_GAP, heroFrac, xpSegments, heroGain, heroGainText} from './bets.js';
+import {BET_ORDER, PIT_STAKES, TIMES, COMBOS, STAKE_STEP, multiplier, stakeCap, nudgeStake, makeSlip, slipTotal, settle, holds, createTracker, createFavour, FAVOUR, callLine, CALLS, threatOf, COMBO_GAP, heroFrac, xpSegments, heroGain, heroGainText, heroProgressText} from './bets.js';
 import {newProfile} from './progress.js';
 import {Save, SAVE_KEY} from './save.js';
 import {BOSSES, newState, addHero, step, snapshot, cpuInput, pickBoss} from './sim.js';
@@ -103,5 +103,6 @@ ok(heroFrac(1, 0) === 0 && heroFrac(1, 60) === 0.5 && heroFrac(2, 120) === 0 && 
  ok(xpSegments({lv: 10, xp: 3440}, {lv: 10, xp: 3600}).length === 1, 'the top level is one full segment'); throws(() => xpSegments({lv: 2, xp: 200}, {lv: 1, xp: 50}), 'a hero cannot lose XP'); }
 { ok(heroGain({lv: 1, xp: 0}, {lv: 1, xp: 61.6}) === 62 && heroGain({lv: 3, xp: 400}, {lv: 3, xp: 400}) === 0, 'end-hero-bar-blank: the XP of this fight only');
  ok(heroGainText(62) === '+62 XP' && heroGainText(0) === '+0 XP', 'end-hero-bar-blank: the row text'); }
+ok(heroProgressText(1, 0) === '0 / 120 XP' && heroProgressText(2, 133) === '13 / 180 XP' && heroProgressText(1, 119.6) === '119 / 120 XP' && heroProgressText(10, 3600) === 'MAX', 'end-hero-xp-numbers: progress inside the level, never full early, MAX at the top');
 console.log(fails ? `FAIL bets.test: ${fails}` : 'PASS bets.test: odds, settlement for all 5 bets, wallet = payout exactly, stake chips, favour rules, tracker on real fights');
 process.exit(fails ? 1 : 0);
