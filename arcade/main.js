@@ -62,25 +62,26 @@ const carpet = canvasTex(256, 256, (g) => {
   }
 });
 carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping;
-carpet.repeat.set(5, 3);
-const floor = mesh(new THREE.PlaneGeometry(15, 9), lambert(0xffffff), 0, 0, 0.4);
+carpet.repeat.set(7, 3);
+const ROOM_W = BOUNDS.maxX * 2 + 4;   // the walls stand off the walk area
+const floor = mesh(new THREE.PlaneGeometry(ROOM_W, 9), lambert(0xffffff), 0, 0, 0.4);
 floor.material.map = carpet;
 floor.rotation.x = -Math.PI / 2;
 const WALL_Z = -3.75;
-box(15, 6, 0.2, lambert(0x2a1d55), 0, 3, WALL_Z - 0.1);
+box(ROOM_W, 6, 0.2, lambert(0x2a1d55), 0, 3, WALL_Z - 0.1);
 for (const s of [-1, 1]) {
-  box(0.2, 1.1, 9, lambert(0x32235f), s * 7.5, 0.55, 0.4);
-  box(0.08, 0.06, 9, basic({color: s < 0 ? 0x2fd3c6 : 0xff6f91}), s * 7.36, 1.13, 0.4);
+  box(0.2, 1.1, 9, lambert(0x32235f), s * ROOM_W / 2, 0.55, 0.4);
+  box(0.08, 0.06, 9, basic({color: s < 0 ? 0x2fd3c6 : 0xff6f91}), s * (ROOM_W / 2 - 0.14), 1.13, 0.4);
 }
-box(15, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 0.2, WALL_Z + 0.03);
-box(15, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 4.55, WALL_Z + 0.03);
+box(ROOM_W, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 0.2, WALL_Z + 0.03);
+box(ROOM_W, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 4.55, WALL_Z + 0.03);
 const sign = canvasTex(512, 128, (g, w, h) => {
   g.shadowColor = '#ff6f91'; g.shadowBlur = 22;
   label(g, 'ARCADE', w / 2, h / 2, 88, '#ffd9e2');
 });
-mesh(new THREE.PlaneGeometry(3.2, 0.8), basic({map: sign, transparent: true}), 0, 3.35, WALL_Z + 0.04);
+mesh(new THREE.PlaneGeometry(3.2, 0.8), basic({map: sign, transparent: true}), 0, 3.95, WALL_Z + 0.04);
 // wall posters and stools: plain shapes
-for (const [x, col] of [[-5.3, '#2fd3c6'], [5.3, '#ffd166']]) {
+for (const [x, col] of [[-(ROOM_W / 2 - 1), '#2fd3c6'], [ROOM_W / 2 - 1, '#ffd166']]) {
   const t = canvasTex(128, 192, (g) => {
     g.fillStyle = '#120d2a'; g.fillRect(0, 0, 128, 192);
     g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(6, 6, 116, 180);
@@ -132,6 +133,45 @@ const SCREENS = {
     g.fillStyle = '#59e6ff'; g.fillRect(Math.max(8, Math.min(196, bx - 26)), 164, 52, 8);
     label(g, 'PRESS PLAY', 128, 20, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  starfighter(g, t) {
+    g.fillStyle = '#05081c'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#cfe3ff';
+    for (let i = 0; i < 50; i++) { const y = (i * 53 + t * (30 + i % 5 * 22)) % 192; g.fillRect((i * 97) % 256, y, 2, 2 + i % 5); }
+    const x = 128 + Math.sin(t * 1.2) * 60;
+    g.fillStyle = '#3b82f6'; g.beginPath(); g.moveTo(x, 108); g.lineTo(x + 30, 156); g.lineTo(x, 144); g.lineTo(x - 30, 156); g.fill();
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 3; i++) g.fillRect(x - 2, 96 - ((t * 220 + i * 40) % 100), 4, 14);
+    g.fillStyle = '#ff5a7a'; g.beginPath(); g.arc(128 - Math.sin(t * 0.9) * 80, 54, 12, 0, 7); g.fill();
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  shatterbelt(g, t) {
+    g.fillStyle = '#120a04'; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 9; i++) {
+      const x = (i * 71 + t * (14 + i * 3)) % 300 - 20, y = 24 + (i * 47) % 140, r = 9 + (i % 4) * 5;
+      g.fillStyle = i % 2 ? '#8a6a48' : '#b08a5a'; g.beginPath();
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + t * (i % 2 ? 1 : -1), rr = r * (0.75 + ((k * 3 + i) % 4) / 10); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      g.fill();
+    }
+    g.strokeStyle = '#59e6ff'; g.lineWidth = 3; const a = t * 1.7;
+    g.beginPath(); g.arc(128, 96, 11, 0, 7); g.moveTo(128, 96); g.lineTo(128 + Math.cos(a) * 90, 96 + Math.sin(a) * 90); g.stroke();
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  jukebox(g, t) {
+    g.fillStyle = '#14041a'; g.fillRect(0, 0, 256, 192);
+    const lanes = ['#22c55e', '#ef4444', '#facc15', '#3b82f6', '#f97316'];
+    for (let i = 0; i < 5; i++) {
+      g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.beginPath(); g.moveTo(108 + i * 10, 20); g.lineTo(28 + i * 50, 160); g.stroke();
+      const k = (t * 0.7 + i * 0.37) % 1;
+      g.fillStyle = lanes[i]; g.beginPath(); g.ellipse(108 + i * 10 + (-80 + i * 40) * k, 20 + 140 * k, 4 + 12 * k, 2 + 6 * k, 0, 0, 7); g.fill();
+      g.strokeStyle = lanes[i]; g.lineWidth = 3; g.beginPath(); g.ellipse(28 + i * 50, 160, 16, 8, 0, 0, 7); g.stroke();
+    }
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  duetnight(g, t) {
+    g.fillStyle = '#04180f'; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 24; i++) { const h = 12 + Math.abs(Math.sin(t * 4 + i * 0.7)) * (30 + (i % 5) * 12); g.fillStyle = i % 2 ? '#22c55e' : '#59e6ff'; g.fillRect(8 + i * 10, 130 - h / 2, 6, h); }
+    for (const [x, c] of [[80, '#ff6f91'], [176, '#ffd166']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 44 + Math.sin(t * 3 + x) * 4, 16, 0, 7); g.fill(); g.fillRect(x - 4, 58, 8, 24); }
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);
@@ -163,7 +203,7 @@ function buildCabinet(c) {
   group.userData.cab = c;
   scene.add(group);
   const W = CAB_SIZE.w, D = CAB_SIZE.d, half = D / 2;
-  const body = lambert(c.id === 'tidewall' ? 0x1d4a68 : c.id === 'breakout' ? 0x2a1d5e : 0x3a2030);
+  const body = lambert(c.body);
   const trim = lambert(c.color), dark = lambert(0x0d0a18), steel = lambert(0xc9c6da);
   // side panels: our own profile, drawn in (depth, height) and extruded across the width
   const prof = new THREE.Shape();
@@ -198,6 +238,12 @@ function buildCabinet(c) {
     button(0.2, 0.02, 0xff6f91); button(0.45, 0.02, 0x39e75f);
     // a row of bricks on the roof
     for (let i = 0; i < 4; i++) box(0.36, 0.17, 0.3, i % 2 ? trim : lambert(0xffd166), -0.6 + i * 0.4, 3.09, half - 0.32, group);
+  } else if (c.id !== 'dragrace') {
+    knob(-0.4, c.color, 0.2);
+    button(0.15, 0.02, 0xffd166); button(0.36, -0.03, 0xff6f91); button(0.57, 0.02, 0x39e75f);
+    // a lit crest with three bulbs on the roof
+    box(W - 0.3, 0.16, 0.26, trim, 0, 3.08, half - 0.34, group);
+    for (const x of [-0.45, 0, 0.45]) mesh(new THREE.SphereGeometry(0.08, 10, 8), basic({color: 0xfff2c4}), x, 3.22, half - 0.34, group);
   } else {
     knob(0.45, 0xffd166, 0.28);
     const wheel = mesh(new THREE.TorusGeometry(0.2, 0.038, 8, 24), dark, -0.2, 0.24, 0.02, deck);
@@ -331,12 +377,12 @@ function openGame(c) {
   $('gname').textContent = c.title;
   const f = document.createElement('iframe');
   f.title = c.title;
-  f.allow = 'fullscreen; gamepad; autoplay; clipboard-write';
+  f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
   f.src = c.url;
-  // same site, so Escape pressed inside the game reaches us too
   f.addEventListener('load', () => {
-    f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && !c.keepEsc) closeGame(); }, true);
-    f.contentWindow.focus();
+    // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
+    if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) closeGame(); }, true);
+    f.focus();
   });
   $('game').appendChild(f);
   $('game').hidden = false;
@@ -395,8 +441,8 @@ function frame() {
     screenWait = 1 / 15;
     for (const s of screens) { s.draw(s.tex.userData.g, t); s.tex.needsUpdate = true; }
   }
-  // follow the player, but not all the way: both cabinets stay in the picture
-  const follow = camera.aspect < 1 ? 0.8 : 0.4, ease = Math.min(1, dt * 4);
+  // follow the player along the row, a little short of all the way so the neighbours stay in the picture
+  const follow = camera.aspect < 1 ? 0.92 : 0.75, ease = Math.min(1, dt * 4);
   camX += (player.position.x * follow - camX) * ease;
   camZ += ((player.position.z - START.z) * 0.3 - camZ) * ease;
   camera.position.set(camX, 1.4 + 3.1 * camDist, -1.4 + camZ + 8.4 * camDist);

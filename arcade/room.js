@@ -2,13 +2,20 @@
 // Floor units are metres; x runs left to right, z toward the camera. main.js draws it, arcade.test.mjs checks it.
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
+// every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"), left to right; House of Cars appears as its
+// drag race only (RJ 12-13). keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
+export const GAP = 2.6;
 export const CABINETS = [
-  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, x: -3, z: -3, color: 0x14b8c4},
-  {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', x: 0, z: -3, color: 0x8b5cf6},
-  {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', x: 3, z: -3, color: 0xff5a1f},
-];
+  {id: 'starfighter', title: 'STAR FIGHTER', url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
+  {id: 'shatterbelt', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
+  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
+  {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
+  {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
+  {id: 'jukebox', title: 'JUKE BOX LEGEND', url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
+  {id: 'duetnight', title: 'DUET NIGHT', url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
+].map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
 // the walk area stops in front of the cabinets, so there is nothing to collide with
-export const BOUNDS = {minX: -5.6, maxX: 5.6, minZ: -1.9, maxZ: 3.2};
+export const BOUNDS = {minX: -8.6, maxX: 8.6, minZ: -1.9, maxZ: 3.2};
 export const START = {x: 0, z: 1.4};
 export const REACH = 1.2;
 export const SPEED = 3.6;
