@@ -19,8 +19,8 @@ const CSS=`
 #mbbar button{font:700 11px var(--disp);border-radius:9px;border:2px solid #c4b5fd;background:#1b1140;color:#fff;padding:6px 9px;cursor:pointer;text-align:left;max-width:190px;min-height:44px}
 #mbbar button small{display:block;font:500 9px var(--body);color:#c9c3ee;margin-top:1px;letter-spacing:0;line-height:1.2}
 #mbbar button:hover{border-color:#fde047}#mbbar .bb{border-color:#f87171;box-shadow:0 0 18px #f8717155}#mbbar .bb button{border-color:#f87171;background:#3b1020}
-#mbitems{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;z-index:3;pointer-events:none}
-#mbitems .ib{position:relative;width:46px;height:46px;border-radius:12px;border:2px solid #fde04788;background:#140c2bcc;display:grid;place-items:center;font-size:20px;overflow:hidden;pointer-events:auto;touch-action:none}
+#mbitems{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;gap:6px;z-index:3;pointer-events:none}
+#mbitems .ib{position:relative;width:var(--ib,46px);height:var(--ib,46px);border-radius:12px;border:2px solid #fde04788;background:#140c2bcc;display:grid;place-items:center;font-size:20px;overflow:hidden;pointer-events:auto;touch-action:none}
 #mbitems .ib .cd{position:absolute;inset:0;background:conic-gradient(#000c var(--a,0deg),transparent 0)}
 #mbitems .ib .t{position:absolute;inset:0;display:grid;place-items:center;font:700 14px var(--disp);color:#fff;text-shadow:0 0 4px #000}
 #mbitems .ib .k{position:absolute;bottom:0;left:0;right:0;text-align:center;font:700 8px var(--body);color:#fffa}
@@ -164,6 +164,14 @@ export function createShop({app,slots,press,$,view}){
  const up=e=>{const b=e.target.closest('.ib');if(!b)return;press(+b.dataset.slot,b.dataset.k,false);b.classList.remove('on')};
  ibar.addEventListener('pointerup',up);ibar.addEventListener('pointercancel',up);ibar.addEventListener('lostpointercapture',up);
 
+ /* touch-items-over-special: on a touch screen the right controls are far wider than the stick, so the row is centred in the gap
+    between the two blocks, not on the screen's middle; the slots shrink to fit it (36 px at least) and only then wrap */
+ function placeItems(){const st=ibar.style;
+  if(!ibar.childElementCount||document.body.classList.contains('desk')){st.left=st.maxWidth='';st.removeProperty('--ib');return}
+  const W=innerWidth,top=ibar.getBoundingClientRect().top;let l=0,r=W;
+  document.querySelectorAll('.ctl .sp,.ctl .btn,.ctl .stick').forEach(e=>{const b=e.getBoundingClientRect();if(!b.width||b.bottom<=top)return;
+   if(b.left+b.width/2<W/2)l=Math.max(l,b.right);else r=Math.min(r,b.left)});
+  const n=ibar.childElementCount,room=r-l-12;st.setProperty('--ib',Math.max(36,Math.min(46,Math.floor((room-(n-1)*6)/n)))+'px');st.left=(l+r)/2+'px';st.maxWidth=room+'px'}
  /* ---- called every frame by main.js with the newest snapshot ---- */
  function sync(s,dt){snap=s;if(isOpen&&s.ph!=='select')setOpen(false);open.hidden=s.ph!=='select';if(s.ph==='select'){const n=mine().reduce((a,x)=>a+talentsPending(x.h.lv,x.h.tal).length,0);const g=Math.floor(mine().reduce((a,x)=>a+x.h.gold,0));const label='SHOP & TALENTS · '+g+'g'+(n?' · '+n+' TALENT'+(n>1?'S':'')+' WAITING':'');if(open.textContent!==label)open.textContent=label}
   t10-=dt||.016;if(t10>0&&!isOpen)return;t10=.1;
@@ -173,6 +181,6 @@ export function createShop({app,slots,press,$,view}){
   if(kb!==keyBar){keyBar=kb;bar.innerHTML=renderBar()}
   const ki=JSON.stringify([s.ph,m.map(x=>[x.slot,x.h.items])]);if(ki!==keyItems){keyItems=ki;ibar.innerHTML=renderItems()}
   ibar.querySelectorAll('.ib').forEach(b=>{const x=m.find(q=>q.slot===+b.dataset.slot);if(!x)return;const k=+b.dataset.k[1],it=ITEM_BY[x.h.items[k]],c=x.h.icd[k]||0;
-   b.style.setProperty('--a',(it?c/it.act.cd*360:0)+'deg');b.querySelector('.t').textContent=c>0?Math.ceil(c):'';b.classList.toggle('ready',c<=0&&!x.h.down)})}
+   b.style.setProperty('--a',(it?c/it.act.cd*360:0)+'deg');b.querySelector('.t').textContent=c>0?Math.ceil(c):'';b.classList.toggle('ready',c<=0&&!x.h.down)});placeItems()}
  const api={sync,browse,warm:()=>scene3d?scene3d.preload():Promise.resolve(),open:()=>setOpen(true),close:()=>setOpen(false),get isOpen(){return isOpen},get browsing(){return !!browsing}};
  window.__sbfShop=api;return api}
