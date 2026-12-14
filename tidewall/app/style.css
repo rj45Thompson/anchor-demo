@@ -233,3 +233,6 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
   #ui .ipage { max-height: calc(52vh / var(--ts, 1)); font-size: 12px; }
   #ui .itab { min-height: 40px; font-size: 15px; min-width: 110px; }
 }
+/* a touch screen: no key letters on the buttons; a short one puts the two buttons side by side, clear of the seat cards */
+@media (pointer: coarse) { #ui .setopen .sk { display: none; } }
+@media (pointer: coarse) and (max-height: 559px) { #ui .infoopen { top: max(8px, env(safe-area-inset-top)); left: 140px; } }

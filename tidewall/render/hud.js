@@ -20,6 +20,7 @@ const MIN_LAYOUT_W = 360, MIN_LAYOUT_H = 320;   // a 360 px wide phone, the narr
 
 /** The text size the HUD can give on a w x h (CSS px) screen when `want` (1, 1.25, 1.5) is asked for: never under 1, never laying
  *  the HUD out for a screen under MIN_LAYOUT_W x MIN_LAYOUT_H. */
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // a phone is tapped: it has no buttons to press
 export function textScaleFor(want, w, h) { return Math.max(1, Math.min(want, w / MIN_LAYOUT_W, h / MIN_LAYOUT_H)); }
 
 // AUTHORED: px of room round a panel sprite for its drop shadow (offset 1, 3)
@@ -459,7 +460,7 @@ export class Hud {
     this.dim(behind ? 0.35 : 0.2);
     this.logo(H * 0.34, Math.max(48, u * 11), seconds);
     if (menu.inDemo) this.text('DEMO', W / 2, H * 0.52, Math.max(18, u * 3), '#ffe08a');
-    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS ANY BUTTON', W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
+    if (Math.sin(seconds * 4) > -0.4) this.text(TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON', W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
     const sub = Math.max(13, u * 1.9), press = Math.max(18, u * 3.2);
     this.text('Defend your castle with up to three friends', W / 2, H * 0.7, sub, 'rgba(255,255,255,0.85)', 'center', 700);
     // where the title's words stand (CSS px, text centred on its y): the page keeps its foot below them (TITLE_UC.md UC-T1 R1)
@@ -576,7 +577,7 @@ export class Hud {
     this.dim(0.65);
     this.text(menu.lastWon ? 'VICTORY!' : 'GAME OVER', W / 2, H * 0.34, Math.max(44, u * 10), menu.lastWon ? '#ffe08a' : '#ff8a7a', 'center', 900);
     this.text('TEAM SCORE  ' + menu.pendingScore, W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
-    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS A BUTTON', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
+    if (Math.sin(seconds * 4) > -0.4) this.text(TOUCH ? 'TAP TO CONTINUE' : 'PRESS A BUTTON', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
   }
 
   drawInitials(menu, seconds) {

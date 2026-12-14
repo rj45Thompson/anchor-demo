@@ -38,9 +38,11 @@
   {
    "id": "tidewall-phone",
    "title": "Tidewall on a phone: title says PRESS ANY BUTTON and Controls covers the player card",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/tidewall_phone.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 (title said PRESS ANY BUTTON on a touch phone)",
+   "done_at": "2026-12-14 14:24"
   },
   {
    "id": "starfighter-intro",
