@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: payload-headroom (started 2026-12-14 17:20)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] payload-headroom - The game download is 44,999,966 bytes against check.py's 45,000,000 limit (seen this tick: the payload row went red at 45,000,141 from a few comment lines) - the next change of any size fails the gate, and every extra megabyte is a longer first load - free at least 0.5 MB a player downloads (re-encode the biggest textures, models or sounds with no visible or audible change, or drop files nothing loads); never raise the limit to pass; check.py payload row and before/after frames
