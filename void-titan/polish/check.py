@@ -158,7 +158,7 @@ def measure_browser(root, outdir):
 def payload(root):
     total, big = 0, ("", 0)
     for f in (root / "void-titan").rglob("*"):
-        if f.is_file() and "polish" not in f.parts and ".wrangler" not in f.parts:
+        if f.is_file() and "polish" not in f.parts and ".wrangler" not in f.parts and "low" not in f.parts:   # one player downloads one set: low/ replaces the full models, each smaller (detail.test.mjs)
             s = f.stat().st_size; total += s
             if f.suffix == ".glb" and s > big[1]: big = (f.name, s)
     return total, big
