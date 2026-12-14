@@ -9,7 +9,7 @@ export const SERVER=LOCAL&&/^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(LOCAL
 const PUBLIC_SLOTS=8;
 export const code4=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
 
-export function join(roomId,{ch,create=false,mod=null},{onSnap,onBye,onWelcome,onVsErr}){   // mod: {mod,id} to run in a room this player creates (BossRipperPro mods)
+export function join(roomId,{ch,create=false,mod=null,name=''},{onSnap,onBye,onWelcome,onVsErr}){   // mod: {mod,id} to run in a room this player creates (BossRipperPro mods)
  return new Promise((res,rej)=>{let done=false,ws;
   let dead=false;const fail=e=>{if(!done){done=true;dead=true;try{ws.close()}catch(_){};rej(e)}};
   try{ws=new WebSocket(SERVER+'/room/'+roomId)}catch(e){fail(new Error('Could not reach the game server'));return}
@@ -20,7 +20,7 @@ export function join(roomId,{ch,create=false,mod=null},{onSnap,onBye,onWelcome,o
    boss(id){if(ws.readyState===1)ws.send(JSON.stringify({t:'boss',id}))},
    vs(cfg){if(ws.readyState===1)ws.send(JSON.stringify({t:'vs',...cfg}))},   // TEAM VERSUS (the room host): {cpus,teams,stocks,ff,tl,stage}; the room answers with snapshots that carry s.vs, or {t:'vserr'}
    close(){done=true;link.closed=true;try{ws.close()}catch(_){}}};
-  ws.onopen=()=>ws.send(JSON.stringify(mod?{t:'hello',ch,create,mod:mod.mod,modId:mod.id}:{t:'hello',ch,create}));
+  ws.onopen=()=>ws.send(JSON.stringify(mod?{t:'hello',ch,create,name,mod:mod.mod,modId:mod.id}:{t:'hello',ch,create,name}));
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
    // a room server from before mods answers a mod with a plain welcome: refused here rather than played as the normal game under the mod's name
    if(m.t==='welcome'){if(mod&&create&&!m.mod){fail(new Error('this game server does not run mods yet, so the mod cannot be played online. Play it SOLO for now.'));return}try{onWelcome(m)}catch(e){fail(e);return}if(!done){done=true;res(link)}}

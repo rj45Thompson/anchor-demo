@@ -170,6 +170,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const box = $('#hsChips'), c = chips(), html = s.id === 'gate' ? chipHtml('') + (c.note && (c.bet || c.loadout) ? `<em>${escH(c.note)}</em>` : '') : s.id === 'pit' ? chipHtml('', false) : '';
     box.innerHTML = html; box.hidden = !html;
     for (const g of document.querySelectorAll('#hubsheet .hsg')) g.hidden = g.dataset.st !== s.id;
+    if (s.id === 'gate' && lobby.partyN > 1) $('#hsText').textContent = 'You are in a party. To fight together, walk into the gate. SOLO leaves your party behind.';
     setNet(net, why); show('#hubsheet');
   }
   const back = () => { show('#lobby'); };

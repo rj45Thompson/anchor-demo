@@ -46,7 +46,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
   const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
   let built = false, open = false, gateQ = false, gateIn = false, board = null, spar = [], sparT = 0, gateLbl = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, gate = null, rocks = [], lights = [];
-  let pendId = null, carry = null, dialing = null, dialTok = 0;   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
+  let pendId = null, carry = null, dialing = null, dialTok = 0, ticket = null;   // ticket: our party's way back after a matched fight   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
 
   /* ---------------- the hub ---------------- */
@@ -153,6 +153,11 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   }
 
   /* ---------------- chat ---------------- */
+  // Settings > Town chat (RJ 12-14, the post went public and his boys play): off hides the box and shows nobody's lines
+  let chatOn = true; try { chatOn = localStorage.getItem('brp-chat') !== '0'; } catch (_) {}
+  function paintChat() { $('#lobby').classList.toggle('nochat', !chatOn); document.querySelectorAll('#stChat button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === chatOn))); }
+  document.querySelectorAll('#stChat button').forEach((b) => { b.onclick = () => { chatOn = b.dataset.v === '1'; try { localStorage.setItem('brp-chat', chatOn ? '1' : '0'); } catch (_) {} if (!chatOn) $('#lChatLog').textContent = ''; paintChat(); }; });
+  paintChat();
   const chatLog = $('#lChatLog'), chatIn = $('#lChatIn');
   function chatLine(name, text, cls = '') {
     const li = document.createElement('li'); if (cls) li.className = cls;
@@ -178,11 +183,11 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       if (pendId != null) seen.add(LOCAL_ID);   // UC-HUB 1a: the local hero stays until its server twin shows
       for (const id of [...avs.keys()]) if (!seen.has(id)) drop(id);
       parties = m.pt; ui();
-    } else if (m.t === 'chat') { chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
+    } else if (m.t === 'chat') { if (!chatOn) return; chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
     } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
     else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); if (!$('#hubsheet').hidden) $('#hsBack').click(); }   // or it lapses unseen behind a sheet
     else if (m.t === 'note') note(m.msg);
-    else if (m.t === 'match') { const room = m.room; note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
+    else if (m.t === 'match') { const room = m.room; ticket = m.ticket || null; note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
   }
   async function enter(c, name) {
     build(); if (board) board.refresh(); ch = c; myId = null; avs.forEach((_, id) => drop(id)); parties = []; invite = null;
@@ -208,7 +213,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (link) return link; if (dialing) return dialing;
     const nm = $('#lName').value || save.data.name, a = me();
     const tok = ++dialTok;
-    dialing = net.enterLobby({name: nm, ch}, {onMsg, onBye: lost}, status).then((l) => {
+    dialing = net.enterLobby({name: nm, ch, party: ticket}, {onMsg, onBye: lost}, status).then((l) => {
       if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
       dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
       if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
@@ -257,7 +262,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     decline() { invite = null; ui(); },
     find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
     now() { send({t: 'now'}); },
-    leaveParty() { send({t: 'leaveParty'}); },
+    leaveParty() { ticket = null; send({t: 'leaveParty'}); },
     hero() { onHero(ch); },
     exit() { leave(); onExit(''); },
   };
@@ -270,7 +275,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (!open || $('#lobby').hidden || e.target.tagName === 'INPUT') return false;
     if (MOVE[e.code]) { held[MOVE[e.code]] = down; if (down) target = null; e.preventDefault(); return true; }
     if (!down || e.repeat) return true;
-    if (e.code === 'Enter' && link) { e.preventDefault(); chatIn.focus(); return true; }
+    if (e.code === 'Enter' && link && chatOn) { e.preventDefault(); chatIn.focus(); return true; }
     if (hub && e.code === 'Escape') { e.preventDefault(); hub.onEsc(); return true; }   // UC-HUB 5: Esc opens the hub's pause sheet
     if (hub && e.code === 'KeyE' && hub.onAct()) { e.preventDefault(); return true; }   // UC-HUB 3: E uses the station in reach (else it waves)
     const k = {KeyE: 'emote', KeyF: 'invite', KeyY: 'accept', KeyQ: 'find', Escape: 'exit'}[e.code]; if (k) { e.preventDefault(); act[k](); }
@@ -372,7 +377,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // hub-gate-cut: screen y (px) of the top of the gate arch, read by tools/hub_tour.py
   function gateTop() { if (!gate) return null; cam.updateMatrixWorld(); const p = gate.localToWorld(new T.Vector3(0, 3.3 + 3.1 + 0.28, 0)).project(cam); return (1 - p.y) / 2 * innerHeight; }
-  const api = {gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get spar() { return spar.filter((o) => o.holder.visible).map((o) => ({x: o.holder.position.x, z: o.holder.position.z})); }, get parties() { return parties; }, act};
+  const api = {get partyN() { const p = myParty(); return p ? p[2].length : 0; }, gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get spar() { return spar.filter((o) => o.holder.visible).map((o) => ({x: o.holder.position.x, z: o.holder.position.z})); }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

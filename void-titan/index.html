@@ -465,6 +465,7 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
 #bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
 body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
+#lobby.nochat #lChat{display:none}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -609,6 +610,7 @@ body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
   <div class="setrow"><span>Camera</span><div class="seg" id="stCam"></div></div>
+  <div class="setrow"><span>Town chat</span><div class="seg" id="stChat"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>
