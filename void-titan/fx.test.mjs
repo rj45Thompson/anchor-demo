@@ -61,13 +61,17 @@ export function check(doc) {
  // green-leaf-ovals: every map.tune entry applies to a real layer, fx.json carries what fx_map.json says, and leaves stay leaf sized
  try {const t = tuneFx(JSON.parse(JSON.stringify(doc))), leaf = t.effects['nature.big'].layers.find(L => L.emitter === 'LeafAtlas');
   if (leaf.size[1] > .4 || leaf.nearest || !leaf.colorOverLife) bad.push(`nature.big leaves are not small, smooth and fading (size ${leaf.size}, nearest ${leaf.nearest})`)} catch (e) {bad.push(e.message)}
+ // aegis-discs-cover-party: the block shield is drawn from the see-through copy, smooth, and the copy is there
+ try {const b = tuneFx(JSON.parse(JSON.stringify(doc))).effects.block.layers.find(L => L.emitter === 'Shield');
+  if (b.tex !== 'T_VFX_Shield_01_Mask_hollow.webp' || b.nearest) bad.push(`block shield is not the smooth see-through sprite (${b.tex}, nearest ${b.nearest})`);
+  else if (!readFileSync(new URL('fx/' + b.tex, here)).length) bad.push(`texture ${b.tex} is empty`)} catch (e) {bad.push(e.message)}
  if (JSON.stringify(M.tune) !== JSON.stringify(MAP.tune)) bad.push('map.tune in fx.json differs from polish/tools/fx_map.json');
  return bad}
 
 if (process.argv.includes('--selftest')) {
  // each plant deletes ONE mapping from a copy; the check must refuse every one
  const plants = {
-  'tune names no layer': d => {d.map.tune['nature.big'] = {NoSuchLayer: {size: .5}}}, 'leaf tune dropped': d => delete d.map.tune['nature.big'],
+  'tune names no layer': d => {d.map.tune['nature.big'] = {NoSuchLayer: {size: .5}}}, 'leaf tune dropped': d => delete d.map.tune['nature.big'], 'see-through shield dropped': d => delete d.map.tune.block,
   'hitAlso effect': d => {d.map.hitAlso['ice.hit'] = [['ice.nope', 1]]}, 'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
