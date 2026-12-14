@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: hero-white-ghost
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] hero-white-ghost - At 800x400 your own hero turned into one solid white shape with no face, armour or colour (seen this tick: mobhint_probe 800x400 frame, Storm beside a shield-bearer) - for that moment you read as a hole in the picture, not your hero - CHECK FIRST which flash does it (hurt flash or invulnerability) and for how long; tint it and keep the shading, or make it a rim; a frame at the same moment where the hero's shape and colours still read
