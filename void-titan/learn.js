@@ -78,6 +78,9 @@ export function moveListHtml(ch, slot = 0) {
     + `<tr><th>MOVE</th><td colspan="3">${esc(L.move)} · pad stick · touch left stick</td></tr>`
     + `<tr><th>JUMP</th><td colspan="3">${esc(L.jump)}, and again in the air for the double jump</td></tr>`
     + `<tr><th>DROP</th><td colspan="3">${esc(L.drop)} drops you through a platform</td></tr>`
+    // movelist-items-surge: the pad names come from pad.js, the same ones the Settings help prints
+    + `<tr><th>ITEMS</th><td colspan="3">bought items: ${slot ? 'Num 4 to Num 7' : 'K L I O'} · pad hold ${PAD_HELP.itemMod} + ${PAD_HELP.items.join(' ')} · touch tap the item</td></tr>`
+    + `<tr><th>TEAM SURGE</th><td colspan="3">when the team meter is full: ${slot ? 'Num .' : 'T'} · pad ${PAD_HELP.surge} · touch tap TEAM SURGE</td></tr>`
     + `<tr><th>REVIVE</th><td colspan="3">stand next to a downed friend and hold still: the ring fills and they get back up</td></tr>`
     + `</tbody></table>`;
 }

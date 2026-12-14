@@ -23,5 +23,13 @@ const touch = controlsHtml({touch: true});
 for (const name of ['LIGHT', 'MED', 'HVY', 'specials', 'item', 'TEAM SURGE', 'jump', 'drop']) check(touch.includes(name), `touch help names ${name}`);
 check(!/\bHIT\b|\bhit\b/.test(touch + controlsHtml()), 'no "hit" button is named (there are light, medium and heavy)');
 check(controlsHtml({players: 2}).includes('Player 2') && !controlsHtml().includes('Player 2'), 'player 2 keys show only with two players');
+// movelist-items-surge: the pause menu's move list names the item and TEAM SURGE buttons for keyboard, pad and touch
+{
+  const {moveListHtml} = await import('./learn.js');
+  for (const [slot, words] of [[0, ['K L I O', 'pad hold RT + X Y B A', 'T · pad D-pad up']], [1, ['Num 4 to Num 7', 'Num . · pad D-pad up']]]) {
+    const html = moveListHtml(0, slot);
+    for (const w of words) { const ok = html.includes(w); console.log(`${ok ? 'PASS' : 'FAIL'} move list (player ${slot + 1}) says "${w}"`); if (!ok) fails++; }
+  }
+}
 console.log(fails ? `${fails} FAIL` : 'ALL PASS');
 process.exit(fails ? 1 : 0);
