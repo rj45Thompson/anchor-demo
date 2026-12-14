@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: end-card-phone-cut + end-buttons-label-centre
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] end-card-phone-cut - At 800x400 the result card is taller than the screen: its top and bottom frame pieces are off the edges and CHANGE HERO sits on the rim (seen this tick: 800x400 win frame) - a card cut by the screen looks unfinished - the whole frame inside the screen at 800x400, win and loss (add the panel's box to the align sweep)
