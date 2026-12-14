@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 CARD_JS = """()=>{const shown=e=>e&&!e.hidden&&e.getClientRects().length>0,txt=s=>{const e=document.querySelector(s);return shown(e)?e.innerText.trim():''};
   return {nums:[...document.querySelectorAll('#endHeroes .hb')].map(e=>{const n=e.querySelector('.hx');return [shown(n)?n.innerText.trim():'',JSON.parse(e.dataset.final||'{}').frac]}),heroes:[...document.querySelectorAll('#endHeroes .hb .hl')].map(e=>e.innerText.trim()),gains:[...document.querySelectorAll('#endHeroes .hb .hu')].map(e=>e.innerText.trim()),bar:txt('#endBar'),chips:txt('#endXp'),
-  banner:txt('#warn'),gain:txt('#endGain'),pills:[...document.querySelectorAll('#end .lvpill')].filter(shown).length,lv:[...document.querySelectorAll('#endHeroes .hb')].map(e=>{const g=e.querySelector('.hg'),n=e.querySelector('.hn');return [shown(e.querySelector('.lvpill')),shown(g)?g.innerText.trim():'',n.scrollWidth<=n.clientWidth+1]}),tracks:[...document.querySelectorAll('#endBar .trk,#endHeroes .hb .hk')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}),wide:[...document.querySelectorAll('#endBar,#endHeroes .hb')].filter(e=>e.scrollWidth>e.clientWidth+1).length}}"""
+  banner:txt('#warn'),gain:txt('#endGain'),pills:[...document.querySelectorAll('#end .lvpill')].filter(shown).length,lv:[...document.querySelectorAll('#endHeroes .hb')].map(e=>{const g=e.querySelector('.hg'),n=e.querySelector('.hn');return [shown(e.querySelector('.lvpill')),shown(g)?g.innerText.trim():'',n.scrollWidth<=n.clientWidth+1]}),tracks:[...document.querySelectorAll('#endBar .trk,#endHeroes .hb .hk')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]}),px:[...document.querySelectorAll('#endHeroes .hx,#endHeroes .hg,#endNum')].filter(shown).map(e=>parseFloat(getComputedStyle(e).fontSize)),wide:[...document.querySelectorAll('#endBar,#endHeroes .hb')].filter(e=>e.scrollWidth>e.clientWidth+1).length}}"""
 
 
 def main():
@@ -65,8 +65,9 @@ def main():
     if not c["gain"].startswith("+"): bad.append(f"the PLAYER bar does not say what was earned {c['gain']!r}")
     if len(c["tracks"]) < 2 or any(abs(t[0] - c["tracks"][0][0]) > 1 or abs(t[1] - c["tracks"][0][1]) > 1 for t in c["tracks"]): bad.append(f"the bars do not line up {c['tracks']}")   # end-bars-crooked
     if c["tracks"] and min(t[1] - t[0] for t in c["tracks"]) < 200: bad.append(f"a bar is too short to read {c['tracks']}")
+    if not c["px"] or min(c["px"]) < 12: bad.append(f"progress or level-gain text is under 12 px {c['px']}")   # end-xp-progress-faint, end-gain-line-tiny
     if c["wide"]: bad.append(f"{c['wide']} row(s) overflow")
-    print("card", {k: c[k] for k in ("lv", "heroes", "nums", "gains", "gain", "pills", "tracks", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
+    print("card", {k: c[k] for k in ("lv", "heroes", "nums", "gains", "gain", "pills", "tracks", "px", "bar", "chips", "banner")}, "| early banner", repr(early["banner"]))
     print("FAIL end_levels_probe: " + "; ".join(bad) if bad else "PASS end_levels_probe")
     return 1 if bad else 0
 

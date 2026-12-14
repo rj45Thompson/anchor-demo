@@ -81,8 +81,8 @@ body .card #hall .hltabs button[aria-pressed=true]{background:#f59e0b;color:#2b1
 .hb .hi{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#120d24;border:2px solid var(--c)}
 .hb .hl{color:#ffe08a;min-width:4.6em;white-space:nowrap}.hb .hk{height:9px;border-radius:5px;background:#1b1230;border:1px solid #4b3a8a;overflow:hidden}.hb .hk u{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--c),#fde047);text-decoration:none}
 .hb .hu{font-style:normal;min-width:5.2em;color:#fde047;text-align:right}
-.hb .hg{grid-column:1/-1;grid-row:3;text-align:right;line-height:1.1;white-space:nowrap;font-size:.85em;color:#86efac}   /* end-hero-level-gain */
-.hb .hx{white-space:nowrap;font-size:.85em;opacity:.7;letter-spacing:0}.hb.none .hx{display:none}   /* end-hero-xp-numbers: as #endNum */
+.hb .hg{grid-column:1/-1;grid-row:3;text-align:left;line-height:1.1;white-space:nowrap;font-size:max(12px,1em);font-weight:800;color:#86efac}   /* end-hero-level-gain; end-gain-line-tiny: under the hero name, not the far end */
+.hb .hx{white-space:nowrap;font-size:max(12px,1em);color:#ddd2f7;letter-spacing:0}.hb.none .hx{display:none}   /* end-hero-xp-numbers: as #endNum */
 .hb.none .hk{visibility:hidden}   /* end-hero-bar-blank: nothing earned, no empty track */
 .hb.flash{animation:lvflash .9s ease both}@keyframes lvflash{0%{background:#fde04755;border-color:#fde047;box-shadow:0 0 18px #fde047}100%{background:transparent;border-color:transparent;box-shadow:none}}
 @media (max-height:470px){#endBets{max-height:20vh}#endBets .br{font-size:10px}#endHeroes{gap:2px;margin:0 0 .3em}.hb .hi{width:16px;height:16px;font-size:9px}}
