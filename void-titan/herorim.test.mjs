@@ -1,9 +1,10 @@
 // dark-hero-on-dark-floor: the rim is on for the black-floor stages only, and its patch keeps the wound patch before it.
 import {heroRim,patchRim,HERO_RIM_COLOR} from './herorim.js';
 let bad=0;const ok=(c,n)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)bad++};
-for(const id of ['knight','sovereign','colossus'])ok(heroRim(id)===1,'rim on: '+id);
+for(const id of ['knight','colossus'])ok(heroRim(id)===1,'rim on: '+id);
+ok(heroRim('sovereign')>=2,'stronger rim against the dark Sovereign');   // sov-ally-lost-in-boss
 for(const id of ['void','champion','seraph','vharaxis'])ok(heroRim(id)===0,'rim off: '+id);
-ok(Math.max(...HERO_RIM_COLOR)<.6,'rim stays far below the bloom threshold');
+ok(Math.max(...HERO_RIM_COLOR)*Math.max(heroRim('knight'),heroRim('sovereign'),heroRim('colossus'))<.6,'rim stays far below the bloom threshold');
 const m={onBeforeCompile(sh){sh.fragmentShader=sh.fragmentShader.replace('//a','//gore')},customProgramCacheKey:()=>'gore'};
 const k={value:0};patchRim(m,k);
 const sh={uniforms:{},fragmentShader:'//a\n#include <emissivemap_fragment>\n'};m.onBeforeCompile(sh);

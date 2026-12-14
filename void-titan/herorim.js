@@ -1,6 +1,7 @@
 // dark-hero-on-dark-floor: on a stage with a black floor a dark-coated hero was a black shape on black. A thin pale edge, lit from
 // behind, on those stages only. It is lighting on the hero's own surface (no halo, no bloom: it stays far below the bloom threshold).
-export const HERO_RIM={knight:1,sovereign:1,colossus:1};   // stages with a black walkway; every other stage keeps its heroes as they were
+export const HERO_RIM={knight:1,sovereign:2.5,colossus:1};   // stages with a black walkway; every other stage keeps its heroes as they were
+// sov-ally-lost-in-boss: on the Sovereign heroes also stand against its dark body, so the edge there is stronger
 export const HERO_RIM_COLOR=[.11,.14,.23];                 // added light at the very edge, linear
 // one value shared by every fight hero's materials; view.js sets it when the stage changes
 export const STAGE_RIM={value:0};
