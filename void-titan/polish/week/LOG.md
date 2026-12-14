@@ -7,3 +7,4 @@
 - 2026-12-14 gold-upside-down, too-far-stack, juke-error, boss-count, fight-eater, hero-third-ability, couch-tutorial: fixed, each check red then green (checks/probe.py).
 - 2026-12-14 final-win-phone: not reproduced with a simulated card; needs the real end of a run.
 - 2026-12-14 intro-card, banners, two-golds: fixed, red then green. boss-select-phone: already fixed by the shorter card.
+- 2026-12-14 starfighter-intro: card fits a sideways phone and lists touch controls (repo starfighter, local commit). Check: checks/starfighter_intro.py.

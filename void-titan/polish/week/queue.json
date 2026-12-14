@@ -47,9 +47,11 @@
   {
    "id": "starfighter-intro",
    "title": "Star Fighter intro is cut off and speaks only of keys on a phone (repo D:/code/starfighter)",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "py -3 polish/week/checks/starfighter_intro.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:51",
+   "done_at": "2026-12-14 14:52"
   },
   {
    "id": "intro-card",
