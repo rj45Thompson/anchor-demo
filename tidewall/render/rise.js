@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { Occupant, Terrain, Phase } from '../core/index.js';
 import { BrickWorld, BRICK } from './bricks.js';
 import { WALL_DROP } from './board.js';
-import { C, NEUTRAL_WALL, CHUNK, InstancedBatch, riseBlockGeometry, riseClothGeometry, RISE_BLOCK_W } from './look.js';
+import { C, NEUTRAL_WALL, CHUNK, InstancedBatch, riseBlockGeometry, plainBlockGeometry, riseClothGeometry, RISE_BLOCK_W } from './look.js';
 import { RISE, RiseError, ringOf, runsOf, cutRun, keepRing, unravelSteps, squareHash, pieceTint, KEEP_KINDS, thunkRate } from './riseplan.js';
 
 // AUTHORED (UC-L8 step 4): each piece's paint is riseplan.js pieceTint (its Tetris kind's colour); a block is tinted OWNER_TINT
@@ -93,7 +93,7 @@ export class RiseView {
     const block = riseBlockGeometry(RISE.course), band = riseClothGeometry(RISE.course);
     this.stone = new InstancedBatch(this.group, block, b.look.wallStone, cap, { colors: true, castShadow: true, receiveShadow: true, name: 'rise stone' });
     this.cloth = new InstancedBatch(this.group, band, b.look.wallTrim, cap, { colors: true, receiveShadow: true, name: 'rise cloth' });
-    this.stoneMoving = new InstancedBatch(this.group, block, b.look.wallStone, cap, { colors: true, receiveShadow: true, name: 'rise stone moving' });
+    this.stoneMoving = new InstancedBatch(this.group, plainBlockGeometry(RISE_BLOCK_W, RISE.course), b.look.wallStone, cap, { colors: true, receiveShadow: true, name: 'rise stone moving' });
     this.clothMoving = new InstancedBatch(this.group, band, b.look.wallTrim, cap, { colors: true, receiveShadow: true, name: 'rise cloth moving' });
     this.prime = PRIME_FRAMES;
     for (const [bt, room] of this.rooms()) { bt.set(room - 1, ZERO, WHITE); bt.commit(room); this.lay(bt, 0); }   // made at its room
@@ -351,7 +351,7 @@ export class RiseView {
     this.lift.fill(0);
     const glow = (pc) => { const t = now - pc.at; return t >= 0 && t < RISE.flash ? FLASH_PEAK * (1 - t / RISE.flash) : 0; };
     const put = (kind, tint, owner, moving, hot = 0) => {
-      c.copy(tint).lerp(owner, OWNER_TINT);
+      c.copy(moving ? tint : STONE).lerp(owner, OWNER_TINT);   // VOXEL_UC.md step 2: landed, it is the castle's stone
       if (hot > 0) c.lerp(HOT, hot);
       if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, m, owner); this.kindsMoving.push(kind); nm++; }
       else { this.stone.set(n, m, c); this.cloth.set(n, m, owner); this.kinds.push(kind); n++; }
