@@ -3,7 +3,7 @@
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
 export const CABINETS = [
-  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', x: -2.3, z: -3, color: 0x14b8c4},
+  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, x: -2.3, z: -3, color: 0x14b8c4},
   {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', x: 2.3, z: -3, color: 0xff5a1f},
 ];
 // the walk area stops in front of the cabinets, so there is nothing to collide with

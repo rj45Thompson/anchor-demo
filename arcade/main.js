@@ -224,7 +224,12 @@ marker.rotation.x = -Math.PI / 2;
 marker.visible = false;
 let mixer = null, actions = null, current = null;
 const PLAYER_H = 1.75;
-new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../void-titan/low/heroes/storm.meshy.glb', (g) => {
+// the hero you were wearing in town (?hero=Name, void-titan main.js); Storm when there is none or its file is missing
+const wanted = (new URLSearchParams(location.search).get('hero') || '').toLowerCase(), HERO = /^[a-z]{2,16}$/.test(wanted) ? wanted : 'storm';
+function loadHero(name) { new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../void-titan/low/heroes/' + name + '.meshy.glb', (g) => {
+  // some heroes carry no walk of their own (the game lends them clips): those stand in as Storm here
+  const has = (n) => g.animations.some((c) => c.name === n), still = has('Combat_Stance') ? 'Combat_Stance' : 'Idle';
+  if (name !== 'storm' && !(has(still) && has('Walking') && has('Running'))) { loadHero('storm'); return; }
   // hold the hips over the model's own spot, so the clips walk in place and room.js alone moves the player
   const hipsName = THREE.PropertyBinding.sanitizeNodeName('mixamorig:Hips'), hips = g.scene.getObjectByName(hipsName);
   if (!hips) throw new Error('player model has no hips node');
@@ -237,14 +242,15 @@ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../void-titan/low/heroe
   player.add(g.scene);
   mixer = new THREE.AnimationMixer(g.scene);
   actions = {};
-  for (const name of ['Combat_Stance', 'Walking', 'Running']) {
-    const clip = g.animations.find((c) => c.name === name);
-    if (!clip) throw new Error('player model has no clip ' + name);
-    actions[name] = mixer.clipAction(clip);
+  for (const [as, from] of [['Combat_Stance', still], ['Walking', 'Walking'], ['Running', 'Running']]) {
+    const clip = g.animations.find((c) => c.name === from);
+    if (!clip) throw new Error('player model has no clip ' + from);
+    actions[as] = mixer.clipAction(clip);
   }
   play('Combat_Stance');
   $('status').hidden = true;
-}, undefined, (e) => { console.error(e); $('status').textContent = 'The player model failed to load'; });
+}, undefined, name === 'storm' ? (e) => { console.error(e); $('status').textContent = 'The player model failed to load'; } : () => loadHero('storm')); }
+loadHero(HERO);
 function play(name) {
   if (!actions || current === name) return;
   actions[name].reset().fadeIn(0.18).play();
@@ -259,7 +265,7 @@ let target = null, near = null, openCab = null;
 function walkTo(p) { target = clampToRoom(p.x, p.z); }
 
 addEventListener('keydown', (e) => {
-  if (openCab) { if (e.code === 'Escape') closeGame(); return; }
+  if (openCab) { if (e.code === 'Escape' && !openCab.keepEsc) closeGame(); return; }   // Tidewall pauses with Escape: only CLOSE leaves it
   if (/^(Key[WASD]|Arrow)/.test(e.code)) { held.add(e.code); e.preventDefault(); }
   if (e.code === 'KeyE' && !e.repeat && near) openGame(near);
 });
@@ -315,7 +321,7 @@ function openGame(c) {
   f.src = c.url;
   // same site, so Escape pressed inside the game reaches us too
   f.addEventListener('load', () => {
-    f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) closeGame(); }, true);
+    f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && !c.keepEsc) closeGame(); }, true);
     f.contentWindow.focus();
   });
   $('game').appendChild(f);

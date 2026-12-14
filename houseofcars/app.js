@@ -2650,7 +2650,7 @@ const PRIZE = {
 };
 function prizeTease(r) {                                               // UC-46.1 while staged: the time to beat for the coffee
   const el = $('dprize'); el.hidden = true; r.prizeOpen = false;
-  if (!r.entry.sim || r.online) return;
+  if (!r.entry.sim || r.online || ONLY.on) return;   // inside another game (dragrace/): no coffee offer
   SCORES.board('drag.' + r.entry.name).then(({ rows, claims }) => {
     if (race !== r || !claims) return;
     r.prizeOpen = true;
@@ -2676,7 +2676,7 @@ function quarterBoard(r, s) {
   SCORES.board(id).then(({ rows, claims }) => {
     if (!live()) return;
     show(rows);
-    const prize = claims && !!r.tape;                                    // UC-46.1: the server takes claims and this run has a tape to check
+    const prize = claims && !!r.tape && !ONLY.on;                                    // UC-46.1: the server takes claims and this run has a tape to check
     $('dbprize').hidden = !prize;
     if (r.selfDrive) { msg('AUTO: no leaderboard score' + (prize ? ' and no coffee' : '') + ' in automatic mode. That would be cheating!'); return; }   // UC-45.2
     if (s.foul || s.quarter_s === null) { msg(s.foul ? 'A red light does not go on the board.' : ''); return; }

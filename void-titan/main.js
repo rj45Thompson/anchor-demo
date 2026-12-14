@@ -120,7 +120,7 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
  notice(){$('#bProfile').click()},
  workshop(){$('#bMods').click()},   // the Game Development School: its mods and the mod chat
  pit(){hall.open('games');if($('#hall').hidden)hub.leftStation()},   // the casino: one store for every way to gamble
- arcade(){location.href='../arcade/'},
+ arcade(){const c=lobby.me?lobby.me.heroCh:save.data.picks.lobbyHero,r=ROSTER[c];location.href='../arcade/'+(r&&!r.stick?'?hero='+encodeURIComponent(r.n):'')},
  shrine(){show('#settings');menus.openSettings()}},
  chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
  onNear(id){if(id==='training'||id==='mirror'||id==='gate'||id==='party')warmHero()},   // the hero ring's next model loads while the player stands at a door that opens it
@@ -166,6 +166,7 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
  L.push('<h3>Heroes</h3><ul>'+c.heroes.map(h=>'<li><b>'+esc(h.hero)+'</b>: '+(h.via?'"'+esc(h.model)+'" '+who(h.author)+' <i>('+esc(h.licence)+', '+esc(h.via)+')</i>':'<i>'+esc(h.model)+'</i>')+'</li>').join('')+'</ul>');
  L.push('<h3>Bosses</h3><ul>'+c.bosses.map(b=>'<li><b>'+esc(b.boss)+'</b> '+who(b.author)+' <i>('+esc(b.licence)+', '+esc(b.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+' '+esc(c.dioramas)+'</p>');
+ if(c.town)L.push('<h3>Town buildings</h3><ul>'+c.town.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
  L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul>');
  L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
@@ -414,3 +415,5 @@ window.__sbf={bets,hall,betWallet,save,wallet,learn,app,view,slots,press,ROSTER,
 
 /* UC-SBF23 dev flag: ?scene=hall|bets|trainer shows one shop-family backdrop alone (scenes_dev.js) */
 if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSceneDev(view)).catch(e=>console.error("scene dev",e));
+// back out of the arcade room (arcade/ BACK): straight into the town at its door, no title press
+if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceState(null,'',location.pathname);hub.enter({at:'arcade'})}
