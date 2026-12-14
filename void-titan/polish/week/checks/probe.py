@@ -42,8 +42,13 @@ with sync_playwright() as p:
             worst = max(worst, pg.evaluate("(()=>{const s=document.querySelector('#hside'),d=[...document.querySelectorAll('#detail>div')].pop(),a=d.getBoundingClientRect(),z=s.getBoundingClientRect();return Math.round(a.bottom-z.bottom)})()")); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(600)
         b.close(); done(worst <= 1, f'the third ability sticks out of the hero card by {worst} px')
     if WHAT == 'final-win-phone':
-        town(); pg.evaluate("(()=>{for(const c of document.querySelectorAll('.card'))c.hidden=c.id!=='end';document.querySelector('#endT').textContent='VICTORY';document.querySelector('#endS').innerHTML='Run complete. '.repeat(8)+'<br>'+['Champion','Knight','Seraph','Sovereign','Vharaxis','Colossus'].map(n=>'<span class=\"chip\">'+n+' 1:23</span><br>').join('')})()"); pg.wait_for_timeout(600)
-        r = pg.evaluate("Math.round(document.querySelector('#bLeave').getBoundingClientRect().bottom)"); b.close(); done(r <= 390, f'BACK TO TOWN ends at {r} px on a 390 px screen')
+        # the real end of a run: five bosses already beaten, then the big one falls
+        bosses(); pg.evaluate("document.querySelector('#bsFight').click()"); pg.wait_for_timeout(5000)
+        ids = pg.evaluate("(async()=>{const m=await import('./sim.js');const S=__sbf.app.S;const others=m.BOSSES.filter(x=>!x.mega).map(x=>x.id);S.done=[...others];m.toSelect(S);m.pickBoss(S,m.BOSSES.find(x=>x.mega).id);return others})()")
+        pg.wait_for_timeout(9000); pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()"); pg.wait_for_timeout(16000)
+        r = pg.evaluate("(()=>{const e=document.querySelector('#end');if(e.hidden)return null;return [...e.querySelectorAll('button')].filter(x=>x.offsetParent).map(x=>[x.id,Math.round(x.getBoundingClientRect().bottom)])})()")
+        pg.screenshot(path=str(pathlib.Path(__import__('tempfile').gettempdir()) / 'final_win.png'))
+        b.close(); done(bool(r) and all(y <= 390 for _, y in r), f'end card buttons (bottom edge, screen 390): {r}')
     if WHAT == 'couch-tutorial':
         station('gate'); pg.evaluate("[...document.querySelectorAll('#hubsheet .hsg:not([hidden]) button')].find(x=>/two players/i.test(x.textContent)).click()")
         for _ in range(4):

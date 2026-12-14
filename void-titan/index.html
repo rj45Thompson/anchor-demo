@@ -472,6 +472,8 @@ body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
 body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:none!important}
 /* a sideways phone: the boss name card sits below the boss bar and its TEAM pips */
 @media (max-height:470px){body #cinema .cinCard,body #cinema.fly .cinCard{top:106px!important}}
+/* a sideways phone, the end of a whole run: the card stays on the screen, scrolls inside itself and keeps its buttons in view */
+@media (max-height:500px){#end .mpanel{max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain}#end .mlist{position:sticky;bottom:-10px;background:#15101ff2;padding:6px 0;margin-top:4px}}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>

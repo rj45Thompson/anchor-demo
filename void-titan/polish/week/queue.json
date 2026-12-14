@@ -137,8 +137,10 @@
    "id": "final-win-phone",
    "title": "Phone final-win card: both buttons are below the screen",
    "check": "py -3 polish/week/checks/probe.py final-win-phone",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 15:22",
+   "done_at": "2026-12-14 15:23"
   },
   {
    "id": "too-far-stack",
