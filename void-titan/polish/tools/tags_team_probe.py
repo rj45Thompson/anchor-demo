@@ -32,13 +32,22 @@ def main():
             pg.evaluate("()=>{const A=__sbf.app;A.S.heroes.forEach(x=>{x.hp=Math.max(1,x.maxHp*.7)})}")
             pg.wait_for_timeout(600)
             pg.evaluate("()=>{const A=__sbf.app;A.S.heroes.forEach(x=>{x.hp=x.maxHp});window.__jt=setInterval(()=>{const h=A.S.heroes[0];h.y=11;h.x=-2;h.vx=0;h.vy=0},16)}")
-            n=0;bad=0
-            for i in range(40):
-                pg.wait_for_timeout(100)
-                r=pg.evaluate("()=>{const t=document.getElementById('team').getBoundingClientRect();let o=0,v=0;document.querySelectorAll('.tag').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;v++;if(r.right>t.left&&r.left<t.right&&r.bottom>t.top&&r.top<t.bottom)o++});return [o,v,t.width,t.height]}")
-                n+=1;bad+=1 if r[0] else 0
-                if i==0: print('team rect',r)
-            print('FRAMES',n,'overlap',bad); errors.extend(['tag on TEAM row'] if bad else [])
+            # tags-hud-probe-all-ids: every HUD block with a rect, found from the page (not a list), against a hero swept over the arena
+            HUDQ = """()=>[...document.querySelectorAll('body *')].filter(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return (c.position==='fixed'||c.position==='absolute')&&r.width>0&&r.height>0&&c.visibility!=='hidden'&&c.display!=='none'&&+c.opacity>0&&r.width*r.height<innerWidth*innerHeight*.5&&e.tagName!=='CANVAS'&&!e.classList.contains('tag')&&!e.closest('.tag')&&(e.id||/ctl|btn|stick/.test(e.className))&&(e.id==='team'||!e.closest('#bossbar,#party'))}).map(e=>{const r=e.getBoundingClientRect();return {id:e.id||e.className,l:r.left,t:r.top,r:r.right,b:r.bottom}})"""
+            CTLQ = """()=>[...document.querySelectorAll('.ctl .btn,.ctl .stick,.ctl .cd,.ctl .wts,.ctl .sp')].filter(e=>e.getBoundingClientRect().width>0&&!e.matches('.hide')).map(e=>{const r=e.getBoundingClientRect();return {id:'ctl:'+(e.className||e.tagName).toString().slice(0,18),l:r.left,t:r.top,r:r.right,b:r.bottom}})"""
+            hud = pg.evaluate(HUDQ)
+            hud = [x for x in hud if not x['id'].startswith('ctl')] + pg.evaluate(CTLQ); print('hud blocks', [x['id'] for x in hud])
+            hud += [{'id': i} for i in ()]
+            n = 0; hits = {}
+            for hx in (-9, -6, -3, 0, 3, 6, 9):
+                for hy in (0, 4, 8, 11, 14):
+                    pg.evaluate("([x,y])=>{window.__jt&&clearInterval(window.__jt);const A=__sbf.app;window.__jt=setInterval(()=>{const h=A.S.heroes[0];h.y=y;h.x=x;h.vx=0;h.vy=0},16)}", [hx, hy])
+                    pg.wait_for_timeout(180)
+                    r = pg.evaluate("(hud)=>{const o=[];document.querySelectorAll('.tag').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;for(const b of hud)if(r.right>b.l&&r.left<b.r&&r.bottom>b.t&&r.top<b.b)o.push(b.id+' tag '+[r.left,r.top,r.right,r.bottom].map(Math.round)+' vs '+[b.l,b.t,b.r,b.b].map(Math.round))});return o}", hud)
+                    n += 1
+                    for k in r: hits.setdefault(k[:12], []).append((hx, hy, k))
+            print('FRAMES', n, 'overlaps by block', {k: v for k, v in hits.items()})
+            errors.extend(['tag on %s' % k for k in hits])
         finally:
             br.close()
     print("errors:", errors[:3]); sys.exit(1 if errors else 0)
