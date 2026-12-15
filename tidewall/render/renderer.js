@@ -32,7 +32,7 @@ import { CameraRig, CameraDirector } from './camera.js';
 import { Hud } from './hud.js';
 import { Fx } from './fx.js';
 import { Sky } from './sky.js';
-import { Mood, moodForLevel } from './mood.js';
+import { Mood, MOODS, moodForLevel } from './mood.js';
 import { Weather } from './weather.js';
 import { PLAYER_CSS, PLAYER_HEX, PLAYER_COLOURS, PLAYER_TEXT_CSS } from './look.js';
 import { Models, tintArmour, outlineFigure, topPoint, shade } from './models.js';
@@ -568,6 +568,11 @@ class Renderer {
         else if (e instanceof BombExploded) this.rig.shake = Math.max(this.rig.shake, e.big ? 0.5 : 0.3);
       }
       const drift = !!view.menu && DRIFT_SCREENS.has(view.menu.screen) && !(view.menu.screen === Screen.Title && view.menu.inDemo);
+      // UC-PL14 step 4 (P24): the title and the join screen are lit by the menu mood; at START it eases to the level's light in a second
+      const level = moodForLevel(this.match.level), want = drift && level.name === 'noon' ? 1 : 0, k0 = this.menuK ?? 0;
+      this.menuK = k0 + Math.sign(want - k0) * Math.min(Math.abs(want - k0), dt);
+      if (this.menuK > 0) { this.mood.blend(level, MOODS.menu, this.menuK); this.mood.applyTo(this.sun, this.hemi, this.renderer); this.menuLive = true; }
+      else if (this.menuLive) { this.mood.set(level); this.mood.applyTo(this.sun, this.hemi, this.renderer); this.menuLive = false; }
       const camIn = view.camera || null;
       this.rig.free = this.freeRect(view, camIn ? camIn.cover : []);
       if (camIn && camIn.input) this.rig.userInput(camIn.input, this.cssH);

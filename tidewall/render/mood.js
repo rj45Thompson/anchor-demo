@@ -31,12 +31,24 @@ export class Mood {
     this.cool.value.set(...mood.cool); this.warm.value.set(...mood.warm);
     this.cloudShade.value = mood.cloudShade;
     this.saturation.value = mood.saturation;
-    this.current = mood;
+    this.current = mood; this.live = null;
+  }
+
+  /** UC-PL14 step 4 (P24): the light between two moods, t = 0 is `a`, 1 is `b` (the menu light easing into a level's). Every uniform
+   *  and the lights' numbers follow; `current` stays `a` (the level's mood). */
+  blend(a, b, t) {
+    const col = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), t), num = (x, y) => x + (y - x) * t;
+    this.haze.value.copy(col(a.haze, b.haze)); this.zenith.value.copy(col(a.zenith, b.zenith)); this.glare.value.copy(col(a.glare, b.glare));
+    this.seaHorizon.value.copy(col(a.seaHorizon, b.seaHorizon)); this.seaZenith.value.copy(col(a.seaZenith, b.seaZenith));
+    this.cool.value.set(...a.cool.map((v, i) => num(v, b.cool[i]))); this.warm.value.set(...a.warm.map((v, i) => num(v, b.warm[i])));
+    this.cloudShade.value = num(a.cloudShade, b.cloudShade); this.saturation.value = num(a.saturation, b.saturation);
+    this.live = { sun: col(a.sun, b.sun), sunI: num(a.sunI, b.sunI), sky: col(a.sky, b.sky), ground: col(a.ground, b.ground), skyI: num(a.skyI, b.skyI), exposure: num(a.exposure, b.exposure) };
+    this.current = a;
   }
 
   /** The lights and the tone map follow the mood (the renderer's sun, its hemisphere fill and the WebGPU renderer's exposure). */
   applyTo(sun, hemi, gpu) {
-    const m = this.current;
+    const m = this.live || this.current;
     sun.color.set(m.sun); sun.intensity = m.sunI;
     hemi.color.set(m.sky); hemi.groundColor.set(m.ground); hemi.intensity = m.skyI;
     gpu.toneMappingExposure = m.exposure;
