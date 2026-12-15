@@ -12,24 +12,29 @@
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
   addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
 
-  var ac = null, muted = false, played = 0, button = document.querySelector('.sound');
+  // a recorded tile click (sources in sfx/SOURCES.md), pitched by what the move earned
+  var ac = null, muted = false, played = 0, tile = null, button = document.querySelector('.sound');
   function wake() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!ac && Ctx) ac = new Ctx();
+    if (!ac && Ctx) {
+      ac = new Ctx();
+      fetch('sfx/tile.mp3').then(function (r) {
+        if (!r.ok) throw new Error('tile.mp3: HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (a) { return ac.decodeAudioData(a); }).then(function (b) { tile = b; });
+    }
     if (ac && ac.state !== 'running') ac.resume();
   }
   addEventListener('pointerdown', wake, true);
   addEventListener('keydown', wake, true);
   function blip(freq, len) {
-    if (muted || !ac || ac.state !== 'running') return;
-    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    o.connect(g).connect(ac.destination);
-    o.start(t);
-    o.stop(t + len);
+    if (muted || !ac || ac.state !== 'running' || !tile) return;
+    var s = ac.createBufferSource(), g = ac.createGain();
+    s.buffer = tile;
+    s.playbackRate.value = Math.min(2, freq / 300);
+    g.gain.value = len > 0.1 ? 0.9 : 0.45;
+    s.connect(g).connect(ac.destination);
+    s.start();
     played++;
   }
   button.addEventListener('click', function () { muted = !muted; button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
