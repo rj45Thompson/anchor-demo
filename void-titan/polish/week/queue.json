@@ -499,11 +499,13 @@
   },
   {
    "id": "br-storm-prop",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/storm_prop.py",
    "title": "Storm is \"fists wrapped in lightning\" but stands holding a long gun-like prop: take the prop out of his hands on select and in idle",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png",
+   "red_at": "2026-12-15 17:23",
+   "done_at": "2026-12-15 17:27"
   },
   {
    "id": "br-slots-emoji",
