@@ -42,7 +42,17 @@ function paintWoodPanel(g, x, y, w, h, r, rim, fill) {
     for (let k = 1; k < 3; k++) g.fillRect(x + b, y + b + (h - 2 * b) * k / 3, w - 2 * b, 1.5);
   }
   g.fillStyle = 'rgba(255,240,210,0.16)'; g.fillRect(x + b, y + b, w - 2 * b, Math.max(2, (h - 2 * b) * 0.12));   // lit along the top
+  g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x + b, y + h - b - Math.max(2, (h - 2 * b) * 0.14), w - 2 * b, Math.max(2, (h - 2 * b) * 0.14));   // UC-PL18: shaded along the foot, the same bevel as the touch gems
   g.restore();
+  // UC-PL18 (rubric 9, "the plainest part"): a fine gold line just inside the stone rim and a gold stud in each corner of a larger panel
+  g.beginPath(); g.roundRect(x + b + 1, y + b + 1, w - 2 * b - 2, h - 2 * b - 2, Math.max(2, ir - 1)); g.lineWidth = 1.2; g.strokeStyle = 'rgba(226,189,85,0.75)'; g.stroke();
+  if (w > 80 && h > 36 && r >= 8) {
+    const o = Math.max(b + 5, r * 0.55);
+    for (const [sx, sy] of [[x + o, y + o], [x + w - o, y + o], [x + o, y + h - o], [x + w - o, y + h - o]]) {
+      g.beginPath(); g.arc(sx, sy, 2.4, 0, Math.PI * 2); g.fillStyle = '#e2bd55'; g.fill();
+      g.beginPath(); g.arc(sx - 0.6, sy - 0.7, 1, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fill();
+    }
+  }
   g.lineWidth = 1.5; g.strokeStyle = 'rgba(20,10,4,0.55)'; g.stroke();
 }
 
@@ -452,7 +462,10 @@ export class Hud {
 
   logo(y, size, seconds) {
     const W = this.cssW;
-    this.text(this.title.toUpperCase(), W / 2, y, size, '#ffffff', 'center', 900);
+    // UC-PL18: the name is lit gold, cream at the top to amber at the foot, as the gems and rims are (it was plain white)
+    const gold = this.ctx.createLinearGradient(0, y - size * 0.5, 0, y + size * 0.5);
+    gold.addColorStop(0, '#fffbe8'); gold.addColorStop(0.45, '#ffe58a'); gold.addColorStop(1, '#e0a21e');
+    this.text(this.title.toUpperCase(), W / 2, y, size, gold, 'center', 900);
     // UC-PL6: four owners' battlements under the name, built of blocks like the walls (it was four drawn squiggles)
     const c = this.ctx, w = size * 5.2, x0 = W / 2 - w / 2, q = size * 0.11, yy = y + size * 0.66;
     for (let i = 0; i < 4; i++) {
