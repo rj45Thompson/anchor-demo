@@ -5,7 +5,7 @@
 import {CABINETS, CAB_SIZE} from '../arcade/room.js';
 
 export const BOSS_ID = 'bossripper', CAB_SCALE = 0.95, BOSS_SCALE = 1.4, CAB_Z = -2.6, REACH = 1.2;
-const GAP = 1.9, BOSS_GAP = 2.7;   // about a dozen machines fit a wide screen; a narrow one walks along the row
+const GAP = 1.82, BOSS_GAP = 2.7;   // about a dozen machines fit a wide screen; a narrow one walks along the row
 
 export function streetCabinets(list = CABINETS) {
   const boss = list.find((c) => c.id === BOSS_ID);
