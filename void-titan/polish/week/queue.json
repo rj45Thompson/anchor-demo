@@ -491,6 +491,13 @@
    "done_at": "2026-12-15 16:45"
   },
   {
+   "id": "drag-recorded-audio",
+   "title": "Drag Race: replace the synthesized radio music (houseofcars/radio.js) and synth blips (houseofcars/audio.js blip, grind) with recordings already in the repo (CC music in jukebox/songs/music/ with credits.json, sounds in void-titan/sfx/ with SOURCES.md), add credits; an RPM-driven engine tone may stay. No downloads.",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
    "id": "br-storm-prop",
    "state": "open",
    "kind": "bug",
