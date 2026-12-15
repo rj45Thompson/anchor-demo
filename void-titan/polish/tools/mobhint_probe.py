@@ -36,6 +36,9 @@ MEASURE = """() => {
   if (mr) for (const b of pips) pipPx += area(mr, b);
   if (mr && !pips.length) hit.push({name: 'no-pips-to-measure', px: 1});
   for (const b of [...bodies, ...hud]) { const px = area(r, b); if (px > 0) hit.push({name: b.name, px, box: [b.x0, b.y0, b.x1, b.y1].map(Math.round)}); if (mr && b.name[0] !== '#') arrowPx += area(mr, b); }
+  // hint-orphan-word: a wrapped hint never leaves one short word alone on its last line (last line >= 40 % of the longest line)
+  { const rg = document.createRange(); rg.selectNodeContents(el); const rows = {}; for (const q of rg.getClientRects()) { if (q.width < 1) continue; const k = Math.round(q.top / 4); rows[k] = (rows[k] || 0) + q.width; } const ws = Object.keys(rows).map(Number).sort((a, b) => a - b).map((k) => rows[k]);
+    if (ws.length > 1 && ws[ws.length - 1] < .4 * Math.max(...ws)) hit.push({name: 'orphan-word', px: 1, lines: ws.map(Math.round)}); }
   if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) hit.push({name: 'offscreen', px: 1});
   if (pipPx > 0) hit.push({name: 'arrow-on-pips', px: pipPx});
   // the arrow points at a guarded shield-bearer: its tip is within 40 px of that bearer's highest pip (the bearer may be walking between frames)
