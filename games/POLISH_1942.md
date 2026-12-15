@@ -19,11 +19,11 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 - [x] Two back buttons drawn on top of PAUSE.
 
 ## Open, in order
-1. [ ] Meshy player plane -> assets/1942/player.webp (add the name to window.ART)
-2. [ ] Meshy fighter, ace, bomber
-3. [ ] Meshy gun turret (ground), and the boss "The Deadline"
-3b. [ ] Round world (RJ 12-15: "we can keep the round world"): the islands curve over a planet horizon
-3c. [ ] Theatrical camera where it does not get in the way of play (RJ 12-15): drop from orbit on START, pull back and tilt while
+1. [ ] Meshy cast: sheet is generated (meshy.ai Image history, 2026-12-15 4:42 PM, 9 credits, all six characters on green). WAITS FOR RJ to OK the download. Then key out the green, cut to assets/1942/<name>.webp, add names to window.ART
+2. [ ] (same sheet as 1)
+3. [ ] (same sheet as 1)
+3b. [x] Round world (RJ 12-15: "we can keep the round world"): the islands curve over a planet horizon
+3c. [x] Theatrical camera where it does not get in the way of play (RJ 12-15): drop from orbit on START, pull back and tilt while
         the boss rises, orbit the boss as it dies. Locked top-down whenever the player can be hit
 4. [ ] Boss: separate wing turrets that blow off; a splash and sinking wreck at the end
 5. [ ] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris

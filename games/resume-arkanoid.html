@@ -139,18 +139,22 @@ const H = 32; let W = 24;                       // the playfield, world units; W
 const cam = new THREE.OrthographicCamera(-12, 12, 16, -16, 0.1, 100); cam.position.z = 50;
 
 /* ---- the planet: one shader. Ocean, reefs, islands with lit relief, cloud shadows. No textures. */
-const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 } };
+const groundU = { uT: { value: 0 }, uScroll: { value: 0 }, uAspect: { value: 1 }, uDark: { value: 0 }, uOrbit: { value: 0 } };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: groundU, depthWrite: false,
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.999,1.); }',
-  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark;
+  fragmentShader: `precision highp float; varying vec2 vUv; uniform float uT,uScroll,uAspect,uDark,uOrbit;
   float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*ns(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
   float land(vec2 p){ return fbm(p*.55 + 1.7*vec2(fbm(p*.3),fbm(p*.3+7.))); }
   void main(){
-    vec2 p=vec2((vUv.x-.5)*uAspect, vUv.y)*5.; p.y+=uScroll;
+    vec2 sc=vec2((vUv.x-.5)*uAspect, vUv.y-.5);
+    float R=mix(3., .36*min(1.,uAspect), uOrbit), r=length(sc);
+    float z=sqrt(max(R*R-r*r,0.))/R;
+    vec2 wp=sc/mix(1., .35+.65*z, uOrbit)*mix(1., .42/R, uOrbit);
+    vec2 p=(wp+vec2(0,.5))*5.; p.y+=uScroll;
     float h=land(p), sea=.56; vec3 c;
     if(h<sea){
       float d=smoothstep(sea-.2,sea,h);
@@ -174,6 +178,14 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
     c=mix(c,vec3(.93,.95,.98),.55*smoothstep(.6,.82,fbm(q)));
     c*=1.-uDark*.62; c=mix(c,c*vec3(1.25,.6,.55),uDark);
     c*=1.-.35*pow(length(vUv-.5)*1.25,2.);
+    if(uOrbit>.001){
+      vec3 N=vec3(sc/R,z); float lit=.12+1.1*max(dot(N,normalize(vec3(-.6,.5,.65))),0.);
+      c*=mix(1.,lit,uOrbit);
+      c=mix(c,vec3(.35,.65,1.),pow(1.-z,2.5)*.8*uOrbit);
+      vec3 sp=vec3(.006,.01,.025)+pow(h21(floor(sc*520.)),260.)*1.4;
+      sp+=vec3(.2,.5,1.)*exp(-max(r-R,0.)*26./R*.4)*.7;
+      c=mix(c,sp,smoothstep(R-.003,R+.003,r));
+    }
     gl_FragColor=vec4(c,1.);
   }` }));
 ground.frustumCulled = false; ground.renderOrder = -10; scene.add(ground);
@@ -275,7 +287,7 @@ function reset(){
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
   ['start', 'end', 'pause', 'about'].forEach(i => $(i).classList.add('hide'));
-  startWave(0); hud(); setMusic('combat');
+  intro = INTRO; startWave(0); hud(); setMusic('combat');
 }
 
 /* ---- enemies. One wave per job on the resume; the shape of the squadron changes each time. */
@@ -511,7 +523,19 @@ function step(dt){
     else if(!foes.length && !spawnQ.length) startBoss();
   }
 }
-let prev = performance.now();
+let prev = performance.now(), intro = 0;
+const INTRO = 3.6, view = { x: 0, y: 0, z: 1, r: 0 };
+const ease = k => k * k * (3 - 2 * k);
+/* theatrical only while nothing can hit the player: the drop from orbit, the boss rising, the boss dying */
+function director(dt){
+  let x = 0, y = 0, z = 1, r = 0;
+  if(intro > 0){ const k = ease(intro / INTRO); z = 1 + k * .15; r = k * -.5; }
+  else if(boss && boss.dying){ z = 1.32; x = boss.m.position.x * .5; y = boss.m.position.y * .4; r = Math.sin(boss.dying * .7) * .14; }
+  else if(boss && boss.t < 6.2 && state === 'play'){ const k = Math.sin(Math.min(1, boss.t / 6.2) * Math.PI); z = 1 + k * .28; y = k * 4; r = k * -.07; }
+  const a = 1 - Math.pow(.04, dt);
+  view.x += (x - view.x) * a; view.y += (y - view.y) * a; view.z += (z - view.z) * a; view.r += (r - view.r) * a;
+  groundU.uOrbit.value = state === 'menu' ? 1 : ease(intro / INTRO);
+}
 function tick(now){
   requestAnimationFrame(tick);
   const raw = Math.min(.04, (now - prev) / 1000); prev = now;
@@ -519,7 +543,11 @@ function tick(now){
     const dt = raw * slow;
     scroll += dt * (boss ? .5 : .24);
     groundU.uT.value += dt; groundU.uScroll.value = scroll;
-    if(state === 'play') step(dt);
+    if(state === 'play'){
+      if(intro > 0){ intro = Math.max(0, intro - raw); const k = ease(intro / INTRO);
+        ship.m.position.y = -11 - k * 14; ship.s.position.set(1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
+      else step(dt);
+    }
     for(let i = fx.length - 1; i >= 0; i--){
       const f = fx[i]; f.life -= dt; f.m.position.x += f.vx * dt; f.m.position.y += (f.vy - 2.5) * dt;
       f.vx *= 1 - 2.5 * dt; f.vy *= 1 - 2.5 * dt; f.m.material.opacity = Math.max(0, f.life / f.max);
@@ -527,7 +555,9 @@ function tick(now){
     }
   }
   shake *= Math.pow(.02, raw);
-  cam.position.x = (Math.random() - .5) * shake; cam.position.y = (Math.random() - .5) * shake;
+  director(raw);
+  cam.position.x = view.x + (Math.random() - .5) * shake; cam.position.y = view.y + (Math.random() - .5) * shake;
+  cam.rotation.z = view.r; cam.zoom = view.z; cam.updateProjectionMatrix();
   renderer.render(scene, cam);
 }
 function resize(){
@@ -547,7 +577,7 @@ soundLabels(); requestAnimationFrame(tick);
 window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   god(){ setInterval(() => { lives = 5; }, 100); },
-  toBoss(){ clearAll(); wave = ROLES.length - 1; startBoss(); },
+  toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
   finish(){ if(boss){ boss.hp = 0; boss.dying = .001; slow = .45; } },
 };
