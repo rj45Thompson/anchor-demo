@@ -33,3 +33,11 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Done: UI pass: glass menu panel, charm legend, keycaps, fighter badges on HUD cards, "you" pulse ring, safe-area phone pad.
 - Arcade: already a cabinet in the arcade room (opens in the arcade overlay like Tidewall).
 - Still open: WebGPU path only seen on one GPU; phone layout not tested on a device.
+
+## Loop 3 (12-15)
+- Done: round clock + sudden death (after 2:00 stones spiral in and crush), with tests.
+- Done: explosions have a white-hot core, orange body, red rim and a floor flash.
+- Fixed: Mega flame could never drop (roll excluded it), with a test.
+- Fixed: border walls were drawn one tile outside the grid, leaving a ring of floor that looked walkable.
+- Arcade: moved out of the prototype wing to the front.
+- Next: CPUs should flee falling stones; Meshy kitsune/neko/usagi/bomb/crate/lantern; bordered plates on banner, HUD and touch buttons; online waiting/reconnect states; phone check; site card + thumbnail.

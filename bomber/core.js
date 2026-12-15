@@ -1,6 +1,11 @@
 // Bomber rules, no DOM and no clock: one fixed step (DT) moves everything. The host runs it; clients only draw snapshots.
 // Level 1 only: 15 x 13 tiles, stone pillars on every odd/odd tile, crates elsewhere, four corners to start from.
 export const W = 15, H = 13, DT = 1 / 30;
+export const ROUND = 120, STONE_EVERY = 0.35;   // sudden death: after ROUND seconds, stones fall in a spiral from the outside in
+export const SPIRAL = (() => { const out = []; for (let k = 1; k <= 4; k++) { const x0 = k, y0 = k, x1 = W - 1 - k, y1 = H - 1 - k;
+  for (let x = x0; x <= x1; x++) out.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) out.push([x1, y]);
+  for (let x = x1 - 1; x >= x0; x--) out.push([x, y1]); for (let y = y1 - 1; y > y0; y--) out.push([x0, y]); }
+  return out.filter(([x, y]) => x % 2 || y % 2); })();
 export const FUSE = 2.4, FLAME = 0.55, R = 0.36;
 export const ITEMS = ['bomb', 'fire', 'speed', 'kick', 'shield', 'megafire'];
 const SPAWNS = [[1, 1], [W - 2, H - 2], [W - 2, 1], [1, H - 2]];
@@ -53,9 +58,9 @@ function explode(g, b, queue) {
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     for (let i = 1; i <= b.range; i++) {
       const x = Math.round(b.x) + dx * i, y = Math.round(b.y) + dy * i;
-      if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1) break;
+      if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1 || g.grid[y][x] === 3) break;
       cells.push([x, y]);
-      if (g.grid[y][x] === 2) { g.grid[y][x] = 0; g.events.push({ e: 'crate', x, y }); if (g.nextRnd() < 0.34) g.items.push({ x, y, type: ITEMS[Math.floor(g.nextRnd() * 5)], born: g.t }); break; }
+      if (g.grid[y][x] === 2) { g.grid[y][x] = 0; g.events.push({ e: 'crate', x, y }); if (g.nextRnd() < 0.34) g.items.push({ x, y, type: g.nextRnd() < 0.06 ? 'megafire' : ITEMS[Math.floor(g.nextRnd() * 5)], born: g.t }); break; }
       const hit = g.bombs.find((q) => Math.round(q.x) === x && Math.round(q.y) === y); if (hit) { queue.push(hit); }
       const it = g.items.findIndex((q) => q.x === x && q.y === y && g.t - q.born > 0.1); if (it >= 0) { g.items.splice(it, 1); break; }
     }
@@ -123,6 +128,13 @@ export function step(g, input) {
     }
     if (p.hurtCool > 0) p.hurtCool -= DT;
   }
+  // sudden death
+  while (g.t > ROUND && (g.stones || 0) < SPIRAL.length && (g.stones || 0) <= (g.t - ROUND) / STONE_EVERY) {
+    const [x, y] = SPIRAL[g.stones || 0]; g.stones = (g.stones || 0) + 1; g.grid[y][x] = 3;
+    g.bombs = g.bombs.filter((b) => Math.round(b.x) !== x || Math.round(b.y) !== y); g.items = g.items.filter((i) => i.x !== x || i.y !== y);
+    for (const p of g.players) if (p.alive && Math.abs(p.x - x) < 0.5 + R - 0.06 && Math.abs(p.y - y) < 0.5 + R - 0.06) { p.alive = false; p.dead = g.t; g.events.push({ e: 'die', id: p.id, x: p.x, y: p.y }); }
+    g.events.push({ e: 'stone', x, y });
+  }
   // fire does not burn an item for a moment after it appears, then it does (handled in explode)
   const alive = g.players.filter((p) => p.alive);
   const started = g.players.filter((p) => p.dead || p.alive).length;
@@ -148,7 +160,7 @@ export function dangerMap(g, horizon = 1.2) {
   for (const b of sim) {
     const x0 = Math.round(b.x), y0 = Math.round(b.y); d[y0][x0] = Math.max(d[y0][x0], b.t < horizon + 1 ? 90 : 1);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i <= b.range; i++) {
-      const x = x0 + dx * i, y = y0 + dy * i; if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1) break;
+      const x = x0 + dx * i, y = y0 + dy * i; if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1 || g.grid[y][x] === 3) break;
       d[y][x] = Math.max(d[y][x], b.t < horizon + 1 ? 90 : 1); if (g.grid[y][x] === 2) break;
     }
   }
