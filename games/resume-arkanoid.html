@@ -181,6 +181,8 @@
       <p class="muted">WASD to move &middot; left mouse to shoot &middot; right mouse to bomb the ground
          &middot; Shift for shields &middot; mouse wheel for flame &middot; C for camera &middot; F for fullscreen</p>
       <button class="btn" id="go">START</button>
+      <div class="muted">Your ship is rendered from a CC0 Meshy model:
+        <a href="https://www.meshy.ai/posts/small-spaceship-01a22425-ad40-7137-b87c-591f6eeb4a6d" target="_blank" rel="noopener">Small spaceship</a> by ogaitsorrab.</div>
       <div class="muted">Would rather just read it? <a href="./RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">Open the PDF résumé</a>.</div>
     </div>
   </div>
@@ -3744,6 +3746,8 @@ function buildShip(){
       emissiveIntensity:0.85, roughness:0.18, metalness:0.2}));
   cock.position.set(0, 0.55, 0.22); g.add(cock);
 
+  g.userData.toys = [fus, nose, wL, wR, ...g.children.filter(m => m.geometry === podGeo), core, cock];
+
   // two plumes, one per pod, alpha falling off along their length
   const plumeMat = ()=> new THREE.ShaderMaterial({
     uniforms:{ uTime:{value:0}, uThrust:{value:0} },
@@ -4391,6 +4395,32 @@ function resize(){
 }
 addEventListener('resize', resize);
 
+/* CC0 Meshy community models as top-down renders: phones fetch the small set, everything else the
+   sharp one, and only after START. Until a picture arrives (or if it never does) the built shapes stay.
+   Pictures only: every hit test reads positions and its own numbers, never these meshes. */
+const MODEL_DIR = './assets/models-cc0/' + (COARSE ? 'phone' : 'pc') + '/';
+// `size(image)` is world units per picture pixel; `turn` swings a right-facing render round.
+function dressModel(host, name, size, turn, y){
+  new THREE.TextureLoader().load(MODEL_DIR + name + '.webp', tex => {
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const k = size(tex.image), geo = new THREE.PlaneGeometry(tex.image.width * k, tex.image.height * k);
+    const hull = new THREE.Group();
+    // two darker copies underneath give the flat render some thickness from the low cameras
+    [[-0.3, 0x39424f], [-0.15, 0x6b7686], [0, 0xffffff]].forEach(([z, tone]) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map:tex, color:tone, transparent:true,
+        alphaTest:0.3, toneMapped:false, side:THREE.DoubleSide }));
+      m.position.z = z; hull.add(m);
+    });
+    hull.rotation.z = turn; hull.position.y = y; host.add(hull);
+    host.userData.hull = hull;
+    host.userData.toys.forEach(m => m.visible = false);
+  });
+}
+function dressModels(){
+  dressModel(ship, 'cinder', img => 4.3 / img.height, Math.PI / 2, 0.15);   // as wide as the old wings
+  ship.userData.plumes.forEach(pl => pl.position.x = Math.sign(pl.position.x) * 0.45);  // under its engines
+}
+
 ship = buildShip();
 buildBoard();
 buildPress();
@@ -4399,6 +4429,7 @@ buildArmy();
 resize();
 
 document.getElementById('go').onclick = ()=>{
+  if(!ship.userData.hull) dressModels();
   document.getElementById('start').classList.add('hide');
   // START is a real click, so the audio policy is satisfied here and nowhere earlier
   if(window.AUDIO && !AUDIO.muted()){ AUDIO.init(); AUDIO.startMusic(); }   // only when the visitor has opted in
