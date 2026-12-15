@@ -1,6 +1,27 @@
 {
  "items": [
   {
+   "id": "party-after-leave",
+   "title": "Check before publishing: online test saw the party still two after both players left (likely the rejoin ticket)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "hub-tour-stale",
+   "title": "polish hub_tour.py out of date with the wider shop row (shrine label, standing spots, Casino and Arcade)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "low-pixel-ratio",
+   "title": "view.js sets pixel ratio 1.5 on touch devices even on the Low setting",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
    "id": "multiplayer-live",
    "title": "RJ: \"multiplayer might not work at all, I could not get into a game with anyone\". Test two real players on the live site: see each other, party, match, room code; make it obvious when nobody else is online",
    "check": "",
