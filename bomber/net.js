@@ -1,0 +1,32 @@
+// Online play, no server: Trystero (0.26) finds the other browsers over public relays and connects them by WebRTC (the same thing House
+// of Cars uses). The host's browser runs the game; guests send their keys and draw what the host sends. Import it only when someone
+// opens the Online menu, so the game never waits on the CDN.
+const TRYSTERO = 'https://cdn.jsdelivr.net/npm/trystero@0.26.0/+esm';
+const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => ABC[b % ABC.length]).join('');
+
+export async function openRoom(code, host, h) {
+  const { joinRoom, selfId } = await import(TRYSTERO);
+  const room = joinRoom({ appId: 'anchor-demo-bakudan-bash' }, 'bb-' + code, { onJoinError: (d) => h.onError?.(d) });
+  const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
+  const send = (a, data, target) => a.send(data, target ? { target } : undefined).catch(() => {});
+  const slots = new Map();   // peerId -> slot (host only)
+  let mySlot = host ? 0 : -1;
+  const hi = act('hi', host ? null : (d) => { if (d.full) h.onFull?.(); else { mySlot = d.slot; h.onWelcome?.(d.slot); } });
+  const inp = act('inp', host ? (d, id) => { const s = slots.get(id); if (s != null) h.onInput?.(s, d); } : null);
+  const snap = act('snap', host ? null : (d) => h.onSnap?.(d));
+  if (host) {
+    room.onPeerJoin = (id) => {
+      const used = new Set(slots.values()); let s = 1; while (used.has(s) && s < 4) s++;
+      if (s >= 4) { send(hi, { full: true }, id); return; }
+      slots.set(id, s); send(hi, { slot: s }, id); h.onRoster?.(slots.size + 1);
+    };
+    room.onPeerLeave = (id) => { const s = slots.get(id); slots.delete(id); if (s != null) h.onLeave?.(s); h.onRoster?.(slots.size + 1); };
+  } else room.onPeerLeave = () => h.onHostGone?.();
+  return {
+    selfId, get slot() { return mySlot; }, peers: () => slots.size,
+    sendInput: (d) => { if (!host) send(inp, d); },
+    sendSnap: (d) => { if (host && slots.size) send(snap, d); },
+    leave: () => room.leave(),
+  };
+}

@@ -21,7 +21,8 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         try:
-            pg = br.new_page(viewport={"width": 1280, "height": 640})
+            small = __import__("os").environ.get("SHOT_W") == "800"   # SHOT_W=800: the 800x400 touch size (team-pips-low-contrast)
+            pg = br.new_context(viewport={"width": 800, "height": 400}, has_touch=True).new_page() if small else br.new_page(viewport={"width": 1280, "height": 640})
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
             r = pg.evaluate("""async(id)=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],0);
@@ -34,7 +35,7 @@ def main():
                 pg.evaluate("([m,g])=>{const S=__sbf.app.S;S.boss.state='idle';S.boss.next=999;S.meter=m;S.surge=g}", [mt, sg])
                 pg.wait_for_timeout(500)
                 out = Path(f"{prefix}_{name}.png"); out.parent.mkdir(parents=True, exist_ok=True)
-                pg.screenshot(path=str(out), clip={"x": 340, "y": 0, "width": 600, "height": 110}); print(out)
+                pg.screenshot(path=str(out), clip=({"x": 200, "y": 30, "width": 300, "height": 50} if small else {"x": 340, "y": 0, "width": 600, "height": 110})); print(out)
         finally:
             br.close(); srv.shutdown()
     if errors:

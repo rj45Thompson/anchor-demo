@@ -1,0 +1,29 @@
+# Bakudan Bash (爆弾バッシュ) - polish list
+
+An original bomb-placing arena game: own name, animal fighters, omamori charms, art and music. Level 1 only. Lives at `bomber/`, has a cabinet in the arcade (`arcade/room.js`).
+Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test.mjs` (cabinet), and play it: `python -m http.server` in the repo root, open `/bomber/`.
+
+## Done
+- [x] Rules in `core.js`: 15x13 arena, pillars, crates, fuse and chain bombs, six charms (bomb, fire, speed, kick, shield, mega flame), win detection. Tested in node.
+- [x] Bots that flee blast lanes, fetch charms, bomb crates and rivals (found and fixed: they could not path out of their own blast).
+- [x] Renderer: shadows, bloom, flames, sparks, petals, camera shake, synthesized sound and music, HUD, touch pad, gamepads.
+- [x] Modes: Solo (1 + 3 CPU), Couch (2 + 2 CPU), Online (host a 4-letter room, up to 3 guests, host-authoritative).
+- [x] Online verified with two real browsers: guest joined, host saw the guest move and bomb, guest saw the same state. (Fixed: Trystero 0.26 API.)
+- [x] Arcade cabinet with an attract screen; arcade test updated.
+- [x] Meshy model 1 of 7: tanuki (`models/tanuki.glb`, 190 KB after gltf-transform).
+
+## Loop 1 review (screenshots of a staged scene + two-browser online test)
+- [x] Found: a round win was scored twice (HUD showed 2 stars). Fixed with a once-per-round flag; checked wins = [1,0,0,0].
+- [x] Found: fighters and charms too small to read at the camera distance. Fighters 1.25 -> 1.75, charms 1.3 -> 1.9, smaller name label.
+- [x] Found: online play failed to start (Trystero 0.26 API differs). Rewrote `net.js`; two browsers now connect and play.
+
+## Open
+- [ ] Meshy models 2-7: kitsune, neko, usagi, bomb, crate, stone lantern. Pipeline (RJ's Chrome, signed in; the Meshy MCP has no key): Image tool (Nano Banana, 1 image, 3 credits) -> Image to 3D (35) -> Texture (10) -> download GLB -> `npx @gltf-transform/cli@4 optimize in.glb out.glb --simplify true --simplify-ratio 0.012 --simplify-error 0.02 --texture-compress webp --texture-size 512 --compress meshopt` -> add the key to `models/manifest.json`.
+- [ ] Charm models (6) - the procedural omamori read well; only replace if the Meshy ones are clearly better.
+- [ ] Site: card on `index.html` and a thumbnail in `thumbs/`.
+- [ ] Look at the real tanuki next to the stand-ins up close (facing, colour, ring, label); explosion reads as a flat orange band, give it depth (cross-shaped arms with rounded ends, brighter core).
+- [ ] Sudden death (closing walls) so a stalemate between careful players ends.
+- [ ] Round timer in the HUD.
+- [ ] Phone layout check (touch pad over the board, HUD wrap).
+- [ ] Online: show "waiting for host" state, reconnect message, ping.
+- [ ] Review pass after each polish loop: play 3 rounds solo, 1 couch, 1 online; read the console.

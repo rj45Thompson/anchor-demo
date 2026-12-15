@@ -2201,6 +2201,22 @@ function runAttackers(dt){
 
 /* Attackers are legitimate targets: a bullet that hits one kills it and scores. Called from the
    bullet loop so shooting a diving letter feels the same as shooting a stationary one. */
+/* Tanks are on the ground layer: a bullet that reaches one chips it, three hits kill it (so you can fight the
+   ground without a bomb, like 1942). Bullets pass over letters first, so a tank hides under text. */
+function hitTankAt(px, py){
+  if(!planet) return false;
+  for(const u of army){
+    if(!u.alive || u.kind !== "tank") continue;
+    const p = unitBoardPos(u, 2);
+    if(Math.hypot(p.x - px, p.y - py) < 2.6){
+      u.hp = (u.hp == null ? 3 : u.hp) - 1; u.pulse = 1;
+      spark(new THREE.Vector3(p.x, p.y, p.z + 1), 0xffb14d, 6);
+      if(u.hp <= 0) killUnit(u, 0);
+      return true;
+    }
+  }
+  return false;
+}
 function hitAttackerAt(px, py, radius){
   for(let i = attackers.length - 1; i >= 0; i--){
     const m = attackers[i].m;
@@ -4381,6 +4397,8 @@ function tick(now){
       } else if(hitAttackerAt(bl.position.x, bl.position.y, 1.1)){
         freeGlow(bl); bullets.splice(i,1);
       } else if(hitBossAt(bl.position.x, bl.position.y)){
+        freeGlow(bl); bullets.splice(i,1);
+      } else if(hitTankAt(bl.position.x, bl.position.y)){
         freeGlow(bl); bullets.splice(i,1);
       } else if(bl.position.y > viewEnterY + 3){
         freeGlow(bl); bullets.splice(i,1);   // was scene.remove - a no-op that leaked every miss

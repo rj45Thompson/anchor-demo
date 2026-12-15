@@ -856,12 +856,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  // cpu-tags-on-bossbar (also cpu-tag-on-card, tags-over-party): a tag is never drawn on the HUD. The blocks are measured each frame: a tag that
  // would land on the party cards or the tutorial card under them moves right, one on the boss bar block (team row and effects included) or the
  // coin pill moves under it, and a tag stepping clear of another goes down instead where up would put it back on the HUD
- const TAG_HUD=['party','tutor','bossbar','coinhud'];
+ const TAG_HUD=['party','tutor','bossbar','team','coinhud','gore'];/* tags-hud-probe-all-ids: gore meter strip added (a tag lay on it at 390x844); it is tall, so a tag steps LEFT of it, never below *//* tags-vs-team-row: the TEAM pips row hangs under the boss bar outside its rect */
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
   const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&rectOf(el);if(r&&r.width&&r.height)hud.push({id,r})}
   const placed=[];for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
-   for(let n=0;n<3;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else y=h.r.bottom+th/2+1}
+   for(let n=0;n<3;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else if(h.id==='gore')x=h.r.left-w/2-2;else y=h.r.bottom+th/2+1}
    let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;if(step<0&&on(x,hit.y-gap))step=1;y=hit.y+step*gap}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
    placed.push({x,y,w,th});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
  // TEAM VERSUS (versus.js): hero ids that are out of play right now are hidden (the hero keeps its model for the respawn); a glowing pad under each respawning hero

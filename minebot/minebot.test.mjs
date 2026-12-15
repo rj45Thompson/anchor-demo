@@ -1,0 +1,24 @@
+// The mining game's rules (game.js), no DOM: node minebot/minebot.test.mjs
+import {createWorld, step, STARTER, parseWords, WAVES, WAVE_LEN, FIRST_WAVE} from './game.js';
+let bad = 0; const check = (ok, msg) => { if (!ok) { bad++; console.log('FAIL', msg); } };
+const run = (rules, secs, seed = 1) => { const w = createWorld(seed); for (let t = 0; t < secs / 0.05 && !w.over; t++) step(w, rules); return w; };
+
+const a = run(STARTER, 40), b = run(STARTER, 40);
+check(a.money === b.money && a.drone.x === b.drone.x, 'the same seed and rules give the same run');
+check(run(STARTER, 11).earned > 0, 'the starter rules earn money before the first pirates come');
+check(run([], 60).earned === 0, 'an empty rule list earns nothing');
+check(parseWords('').length === 0 && parseWords('blah blah').length === 0, 'words that mean nothing give no rules');
+
+const words = parseWords('Mine ore. When my cargo is full, sell it. Run home when I am hurt, shoot pirates that are near, and build turrets when I can afford them.');
+const show = words.map((r) => r.c + ':' + r.a).join(' ');
+check(show === 'cargo_full:SELL hull_low:FLEE enemy_near:SHOOT can_build:BUILD always:MINE', 'plain words become rules, specific first: ' + show);
+check(parseWords('repair when I am damaged').map((r) => r.c + r.a).join() === 'hull_lowREPAIR', 'repair when damaged');
+
+const GOOD = parseWords('build turrets when I can afford them. flee when hurt. repair when the base is hurt. repair when hurt. shoot pirates when near. sell when full. mine.');
+const end = (r) => run(r, FIRST_WAVE + WAVE_LEN * WAVES + 60);
+const naive = end(STARTER), smart = end(GOOD);
+check(naive.over === 'lost', 'the starter rules lose to the pirates (the game needs reprogramming): ' + naive.over + ' wave ' + naive.wave);
+check(smart.earned > naive.earned, 'a defended, repairing AI earns more: ' + Math.round(smart.earned) + ' vs ' + Math.round(naive.earned));
+check(smart.over !== 'lost', 'a sensible AI holds the base: ' + smart.over + ' wave ' + smart.wave + ' base ' + Math.round(smart.base.hull));
+console.log(bad ? bad + ' failed' : 'ok', '| starter: wave', naive.wave, naive.over, '$' + Math.round(naive.earned), '| smart: wave', smart.wave, smart.over, '$' + Math.round(smart.earned), 'base', Math.round(smart.base.hull), 'turrets', smart.turrets.length, 'deaths', smart.deaths);
+process.exit(bad ? 1 : 0);

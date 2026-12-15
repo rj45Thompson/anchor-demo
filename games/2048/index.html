@@ -25,6 +25,8 @@
   .credit a{color:#776e65}
   body.touch .arrows{display:grid}
   body.touch .howto{display:none}
+  .touchhow{display:none}
+  body.touch .touchhow{display:block}
   body.tall .container{width:500px;height:800px}
   body.tall .game-container{left:0}
   body.tall .panel{top:520px;width:500px;height:280px}
@@ -40,6 +42,7 @@
     <div class="scores-container"><div class="score-container">0</div> <div class="best-container">0</div></div>
     <a class="restart-button">New Game</a> <button type="button" class="sound">Sound on</button> <button type="button" id="full" title="Full screen" aria-label="Full screen">&#9974; Full</button>
     <p class="howto">Arrow keys, WASD or swipe the board. Tiles with the same number <strong>merge</strong>. Reach <strong>2048</strong>. R starts again.</p>
+    <p class="touchhow">Swipe the board, or tap the arrows. Same numbers <strong>merge</strong>. Reach <strong>2048</strong>.</p>
     <div class="arrows">
       <i></i><button type="button" data-dir="0" aria-label="up">&#9650;</button><i></i>
       <button type="button" data-dir="3" aria-label="left">&#9664;</button><button type="button" data-dir="2" aria-label="down">&#9660;</button><button type="button" data-dir="1" aria-label="right">&#9654;</button>

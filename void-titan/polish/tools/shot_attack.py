@@ -26,7 +26,7 @@ def main():
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"])
         try:
-            pg = br.new_page(viewport={"width": 1280, "height": 640})
+            pg = br.new_page(viewport={"width": int(__import__("os").environ.get("SHOT_W","1280")), "height": int(__import__("os").environ.get("SHOT_H","640"))}, has_touch=__import__("os").environ.get("SHOT_W","1280")!="1280")
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
             started = pg.evaluate("""async([id,atk])=>{const m=await import('./sim.js');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([0],+(new URLSearchParams(location.search).get('cpus')??2));

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bakudan Bash</title>
+<meta name="description" content="Bakudan Bash: a Bomberman-style arena for one to four players. Crate-smashing, power-up omamori, chain-reaction bombs, and online or couch multiplayer.">
+<meta property="og:title" content="Bakudan Bash">
+<meta property="og:description" content="Blow up crates, grab omamori charms, outlast three rivals. Solo, couch or online.">
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="booting">
+<canvas id="view"></canvas>
+<div id="hud"></div>
+<div id="banner"></div>
+<div id="menu"></div>
+<div id="touch" hidden><div id="pad"><i data-k="u"></i><i data-k="l"></i><i data-k="r"></i><i data-k="d"></i></div><button id="bombBtn" data-k="b">爆</button></div>
+<div id="boot">LOADING</div>
+<script>function bootFail(){var e=document.getElementById('boot');if(e&&document.body.classList.contains('booting'))e.textContent='Bakudan Bash did not load: a file it needs could not be fetched. Check your connection and reload.';}</script>
+<script type="module" src="main.js" onerror="bootFail()"></script>
+</body>
+</html>

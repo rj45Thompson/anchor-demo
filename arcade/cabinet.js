@@ -259,6 +259,29 @@ export const SCREENS = {
     label(g, 'OMF 2097', 128, 32, 36, '#c084fc');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  bomber(g, t) {
+    g.fillStyle = '#2b1840'; g.fillRect(0, 0, 256, 192);
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { g.fillStyle = (x + y) % 2 ? '#b9c98a' : '#a9bb7a'; g.fillRect(24 + x * 30, 30 + y * 26, 30, 26); }
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) if (x % 2 && y % 2) { g.fillStyle = '#6a6a78'; g.fillRect(28 + x * 30, 36 + y * 26, 22, 16); g.fillStyle = '#ffd88a'; g.fillRect(34 + x * 30, 30 + y * 26, 10, 8); }
+    else if ((x * 3 + y * 5) % 4 === 0) { g.fillStyle = '#c4893f'; g.fillRect(27 + x * 30, 33 + y * 26, 24, 20); g.fillStyle = '#d8483c'; g.fillRect(36 + x * 30, 39 + y * 26, 6, 8); }
+    const k = (t * 1.3) % 1, bx = 24 + 30 * 2.5, by = 30 + 26 * 1.5, big = 1 + Math.floor(t * 1.3) % 2;
+    if (k < 0.7) { g.fillStyle = '#14141c'; g.beginPath(); g.arc(bx, by + 4, 11 + Math.sin(t * 20) * 1.5, 0, 7); g.fill(); g.fillStyle = '#ffc040'; g.beginPath(); g.arc(bx + 6, by - 9, 3 + Math.sin(t * 30), 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(bx - 6, by, 4, 5); g.fillRect(bx + 2, by, 4, 5); }
+    else { g.fillStyle = '#ffa040'; for (let i = -big - 1; i <= big + 1; i++) { g.fillRect(bx - 12 + i * 30, by - 8, 26, 22); g.fillRect(bx - 13, by - 8 + i * 26, 26, 22); } g.fillStyle = '#fff4c0'; g.fillRect(bx - 8, by - 4, 16, 14); }
+    g.fillStyle = '#ff5a7a'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('BAKUDAN BASH', 128, 20);
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  minebot(g, t) {
+    g.fillStyle = '#05050f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffffff66'; for (let i = 0; i < 24; i++) g.fillRect((i * 61) % 256, (i * 37) % 192, 1.5, 1.5);
+    g.fillStyle = '#7a6a4c'; g.beginPath(); g.arc(70, 120, 34, 0, 7); g.fill(); g.fillStyle = '#ffd166'; for (const [x, y] of [[58, 112], [82, 128], [66, 134]]) g.fillRect(x, y, 5, 5);
+    const dx = 120 + Math.sin(t * 1.4) * 14, dy = 92 + Math.cos(t * 1.1) * 8;
+    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(dx, dy, 9, 0, 7); g.fill();
+    const px = 205 - ((t * 20) % 40), py = 70;
+    g.fillStyle = '#ff4d5e'; g.beginPath(); g.moveTo(px, py - 9); g.lineTo(px + 9, py + 7); g.lineTo(px - 9, py + 7); g.fill();
+    if (Math.floor(t * 3) % 2) { g.strokeStyle = '#ffd166'; g.lineWidth = 2; g.beginPath(); g.moveTo(dx, dy); g.lineTo(px, py); g.stroke(); }
+    g.fillStyle = '#ffd166'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText('PROGRAM AN AI', 128, 24); g.fillText('TO MINE AN ASTEROID', 128, 42);
+    label(g, 'PRESS PLAY', 128, 178, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);

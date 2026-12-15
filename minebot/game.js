@@ -1,0 +1,154 @@
+// THAT TIME I HAD TO PROGRAM AN AI TO MINE AN ASTEROID - the rules, no DOM: a seeded world, the rule list that drives the drone,
+// and the plain-words parser that turns "run home when hurt" into rules. index.html draws it; minebot.test.mjs checks it.
+// The AI is an ordered rule list: the FIRST rule whose condition is true and whose action can be done now is what the drone does.
+export const W = 640, H = 400, BASE = {x: 320, y: 200, r: 24};
+export const WAVES = 10, WAVE_LEN = 22, FIRST_WAVE = 12;
+
+export const CONDITIONS = {
+  always: 'always',
+  enemy_near: 'a pirate is near',
+  enemy_close: 'a pirate is right on top of me',
+  hull_low: 'my hull is low',
+  base_hurt: 'the base is hurt',
+  cargo_full: 'my cargo is full',
+  cargo_some: 'I am carrying ore',
+  at_base: 'I am at the base',
+  can_build: 'I can afford a turret',
+};
+export const ACTIONS = {MINE: 'mine the nearest ore', SELL: 'sell my ore at the base', SHOOT: 'shoot the nearest pirate', FLEE: 'run to the base', REPAIR: 'repair at the base', BUILD: 'build a turret', IDLE: 'do nothing'};
+export const STARTER = [{c: 'cargo_full', a: 'SELL'}, {c: 'always', a: 'MINE'}];
+
+const T = {drone: {hull: 100, cap: 10, speed: 95, range: 105, dps: 30}, mine: 4, sellRate: 12, orePrice: 10, repairRate: 18, repairCost: 0.4, turret: 60, turrets: 4, turretRange: 120, turretDps: 20};
+
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export function createWorld(seed = 1) {
+  const w = {seed, rand: rng(seed), t: 0, money: 0, earned: 0, wave: 0, ore: [], pirates: [], turrets: [], events: [], over: null, nextWave: FIRST_WAVE, sold: 0, kills: 0, deaths: 0,
+    base: {hull: 100}, drone: {x: BASE.x + 30, y: BASE.y, hull: T.drone.hull, cargo: 0, act: 'IDLE', rule: -1, fire: null}};
+  while (w.ore.length < 12) spawnOre(w);
+  return w;
+}
+function spawnOre(w) {
+  const a = w.rand() * 6.283, d = 70 + w.rand() * 125;
+  w.ore.push({x: BASE.x + Math.cos(a) * d * 1.4, y: BASE.y + Math.sin(a) * d * 0.9, amt: 20 + Math.floor(w.rand() * 25)});
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const nearest = (from, list) => list.reduce((b, o) => (!b || dist(from, o) < dist(from, b) ? o : b), null);
+const say = (w, msg) => w.events.push({t: w.t, msg});
+
+export function holds(w, c) {
+  const d = w.drone, p = nearest(d, w.pirates);
+  switch (c) {
+    case 'always': return true;
+    case 'enemy_near': return !!p && dist(d, p) < 130;
+    case 'enemy_close': return !!p && dist(d, p) < 55;
+    case 'hull_low': return d.hull < T.drone.hull * 0.4;
+    case 'base_hurt': return w.base.hull < 60;
+    case 'cargo_full': return d.cargo >= T.drone.cap;
+    case 'cargo_some': return d.cargo > 0;
+    case 'at_base': return dist(d, BASE) < BASE.r + 6;
+    case 'can_build': return w.money >= T.turret && w.turrets.length < T.turrets;
+    default: return false;
+  }
+}
+// can this action be done right now? (an action that cannot is skipped, so a rule never leaves the drone standing about)
+export function doable(w, a) {
+  const d = w.drone;
+  switch (a) {
+    case 'MINE': return d.cargo < T.drone.cap && w.ore.length > 0;
+    case 'SELL': return d.cargo > 0;
+    case 'SHOOT': return w.pirates.length > 0;
+    case 'REPAIR': return d.hull < T.drone.hull || w.base.hull < 100;
+    case 'BUILD': return w.money >= T.turret && w.turrets.length < T.turrets;
+    case 'FLEE': return dist(d, BASE) > BASE.r;
+    default: return true;
+  }
+}
+export function decide(w, rules) {
+  for (let i = 0; i < rules.length; i++) if (CONDITIONS[rules[i].c] && ACTIONS[rules[i].a] && holds(w, rules[i].c) && doable(w, rules[i].a)) return i;
+  return -1;
+}
+const go = (d, to, dt, speed = T.drone.speed) => { const k = dist(d, to); if (k < 1) return true; const s = Math.min(k, speed * dt); d.x += (to.x - d.x) / k * s; d.y += (to.y - d.y) / k * s; return k - s < 1; };
+
+export function step(w, rules, dt = 0.05) {
+  if (w.over) return w;
+  w.t += dt; w.events.length = 0;
+  const d = w.drone; d.fire = null;
+  if (w.t >= w.nextWave && w.wave < WAVES) {
+    w.wave++; w.nextWave += WAVE_LEN;
+    const n = 1 + Math.ceil(w.wave * 0.8);
+    for (let i = 0; i < n; i++) {
+      const side = Math.floor(w.rand() * 4), u = w.rand();
+      const pos = [{x: u * W, y: -10}, {x: W + 10, y: u * H}, {x: u * W, y: H + 10}, {x: -10, y: u * H}][side];
+      w.pirates.push({...pos, hp: 30 + w.wave * 6, max: 30 + w.wave * 6});
+    }
+    say(w, 'Wave ' + w.wave + ': ' + n + ' pirate' + (n > 1 ? 's' : '') + ' arrive, with a flag and bad intentions.');
+  }
+  // the drone follows its first doable rule
+  const i = decide(w, rules); d.rule = i; d.act = i < 0 ? 'IDLE' : rules[i].a;
+  const home = dist(d, BASE) < BASE.r + 6;
+  if (d.act === 'MINE') {
+    const o = nearest(d, w.ore);
+    if (o && go(d, o, dt)) { const m = Math.min(T.mine * dt, o.amt, T.drone.cap - d.cargo); o.amt -= m; d.cargo += m; if (o.amt <= 0.01) w.ore.splice(w.ore.indexOf(o), 1); }
+  } else if (d.act === 'SELL') {
+    if (go(d, BASE, dt) || home) { const m = Math.min(d.cargo, T.sellRate * dt); d.cargo -= m; w.money += m * T.orePrice; w.earned += m * T.orePrice; w.sold += m; }
+  } else if (d.act === 'FLEE') go(d, BASE, dt, T.drone.speed * 1.25);
+  else if (d.act === 'REPAIR') {
+    if (go(d, BASE, dt) || home) {
+      const dh = Math.min(T.repairRate * dt, T.drone.hull - d.hull); const cost = dh * T.repairCost;
+      if (dh > 0 && w.money >= cost) { d.hull += dh; w.money -= cost; } else if (w.base.hull < 100) { w.base.hull = Math.min(100, w.base.hull + T.repairRate * dt * 0.5); }
+    }
+  } else if (d.act === 'BUILD') {
+    if (go(d, BASE, dt) || home) {
+      const a = w.turrets.length * 1.57 + 0.8; w.money -= T.turret;
+      w.turrets.push({x: BASE.x + Math.cos(a) * 46, y: BASE.y + Math.sin(a) * 46}); say(w, 'Turret #' + w.turrets.length + ' online. It has opinions about pirates.');
+    }
+  } else if (d.act === 'SHOOT') {
+    const p = nearest(d, w.pirates);
+    if (p) { if (dist(d, p) > T.drone.range * 0.9) go(d, p, dt); else { p.hp -= T.drone.dps * dt; d.fire = {x: p.x, y: p.y}; } }
+  }
+  // the turrets shoot whoever is in range
+  for (const tu of w.turrets) { const p = nearest(tu, w.pirates); if (p && dist(tu, p) < T.turretRange) { p.hp -= T.turretDps * dt; tu.fire = {x: p.x, y: p.y}; } else tu.fire = null; }
+  // the pirates go for the drone if it is closer than the base, else the base
+  for (const p of w.pirates) {
+    const sp = 38 + w.wave * 2.5, target = dist(p, d) < dist(p, BASE) - 10 ? d : BASE;
+    if (dist(p, target) > (target === BASE ? BASE.r : 9)) go(p, target, dt, sp);
+    else if (target === d) d.hull -= 9 * dt; else w.base.hull -= 2.5 * dt;
+  }
+  for (let k = w.pirates.length - 1; k >= 0; k--) if (w.pirates[k].hp <= 0) { w.pirates.splice(k, 1); w.kills++; w.money += 6; w.earned += 6; }
+  if (d.hull <= 0) {
+    w.deaths++; const fee = Math.min(w.money, 40); w.money -= fee; d.hull = T.drone.hull; d.cargo = 0; d.x = BASE.x + 30; d.y = BASE.y;
+    say(w, 'Drone destroyed. Cargo lost, $' + Math.round(fee) + ' fee. HR has been notified.');
+  }
+  if (w.ore.length < 8 && w.rand() < dt * 0.6) spawnOre(w);
+  if (w.base.hull <= 0) { w.over = 'lost'; say(w, 'The base is gone. The pirates are renaming it.'); }
+  else if (w.wave >= WAVES && !w.pirates.length) { w.over = 'won'; say(w, 'Contract complete. Pirates file a complaint.'); }
+  return w;
+}
+
+/* ------------------------------------------------------------------------------------------ plain words -> rules
+   Stand-in for the LLM coach (it is the same job: sentences in, a rule list out, to be read and edited by the player). */
+const ACT = [[/\b(sell|deliver|haul|unload|drop ?off|cash ?in)\b/, 'SELL'], [/\b(repair|fix|heal|patch)\b/, 'REPAIR'], [/\b(build|turret|tower|buy|defen[cs]e)\b/, 'BUILD'],
+  [/\b(flee|run|retreat|hide|escape|bail|head home|go home|return)\b/, 'FLEE'], [/\b(shoot|fight|attack|kill|fire|blast|destroy|zap)\b/, 'SHOOT'], [/\b(mine|dig|collect|gather|drill|grab)\b/, 'MINE']];
+const COND = [[/\b(on top|touching|very close|right next|adjacent|point.?blank)\b/, 'enemy_close'], [/\b(low (on )?(health|hull)|hurt|damaged|below half|dying|wounded|almost dead)\b/, 'hull_low'],
+  [/\bbase\b.*\b(hurt|damaged|attack|under|low)\b|\bwhen the base\b/, 'base_hurt'], [/\b(full|loaded|packed|is full)\b/, 'cargo_full'], [/\b(carrying|have ore|got ore|holding)\b/, 'cargo_some'],
+  [/\b(afford|rich|have money|enough money|cash|can buy)\b/, 'can_build'], [/\b(at (the )?base|at home|docked|home)\b/, 'at_base'], [/\b(pirate|enemy|enemies|attack|danger|threat|nearby|near|close|incoming|raid)\w*/, 'enemy_near']];
+export function parseWords(text) {
+  const out = [];
+  let carry = '';   // a clause with no action ("when my cargo is full,") lends its words to the next one ("sell it")
+  for (const raw of String(text || '').toLowerCase().split(/[.;!\n]+|,|\bthen\b|\band then\b|\bbut\b/)) {
+    const part = raw.trim(); if (!part) continue;
+    let act = null, at = 1e9;
+    for (const [re, a] of ACT) { const m = part.match(re); if (m && m.index < at) { at = m.index; act = a; } }
+    if (!act) { carry += part + ' '; continue; }
+    const s = carry + part; carry = '';
+    let cond = 'always';
+    for (const [re, c] of COND) if (re.test(s)) { cond = c; break; }
+    // "run when hurt" is a FLEE, "when hurt, repair" a REPAIR; a bare "defend" with a pirate near is a SHOOT
+    if (act === 'BUILD' && /defen[cs]e/.test(s) && !/(turret|tower|build|buy)/.test(s)) { act = 'SHOOT'; if (cond === 'always') cond = 'enemy_near'; }
+    if (!out.some((r) => r.c === cond && r.a === act)) out.push({c: cond, a: act});
+  }
+  // the specific rules go first, the catch-all ones last, otherwise "mine" would always win
+  return out.map((r, i) => ({r, i})).sort((x, y) => (x.r.c === 'always') - (y.r.c === 'always') || x.i - y.i).map((x) => x.r);
+}
+export const describe = (r) => (r.c === 'always' ? 'Always' : 'When ' + CONDITIONS[r.c]) + ', ' + ACTIONS[r.a];

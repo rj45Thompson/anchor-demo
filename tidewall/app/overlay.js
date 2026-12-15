@@ -232,7 +232,7 @@ export class Overlay {
     let body;
     if (page === 0) {
       const lines = [...this.keyHelp(), (s.phonesAllowed ? 'Gamepads and phones' : 'Gamepads') + ': stick or d-pad move, A place/fire, B rotate/back, Y ready, X held fast, START pause',
-        'Depth charge: on foot in BATTLE, throw a bomb into the sea beside a ship and it hits that ship for one, paid like a cannon hit',
+        'Depth charge: on foot in BATTLE, throw a bomb into the sea by a ship to hit it',
         // the how-to rows past the keys (both clusters are listed in full above): the mouse or touch, and phones where they can join
         ...howtoDevices(s.phonesAllowed ? 'both' : 'local', s.touchFirst).filter((k) => k !== 'keys').map((k) => HOWTO_LABEL[k] + ': ' + howtoRow(k, s))];
       body = lines.map((l) => '<div class="iline">' + esc(l) + '</div>').join('');
