@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: vharaxis-ledge-blend
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] vharaxis-ledge-blend - On Vharaxis the dark rock ledge across the boss's legs has the same colour and texture as the boss, so it reads as part of its body (seen this tick: Vharaxis frames at 1280x640) - you cannot plan a jump onto a ledge you cannot pick out - a lit top edge or a cooler stone on the ledge; a frame where its outline reads against the boss
