@@ -150,3 +150,10 @@ is served from.
   buttons, and in the MODS screen summary.
 - **Boss captions** come from `story.json` and are not changed by a mod. Only the rise line (`text.intro`) and the win and lose
   lines are.
+
+## The updates loop (RJ 2026-12-14: "Notify discord of updates on a loop")
+Every 30 minutes the relay's cron trigger reads the newest `void-titan/` commits on GitHub and posts the real changes to Discord
+#deployments (DEPLOY_WEBHOOK) as one "New in Community Game Builder" message with the play link. `loop:` bookkeeping, merges and
+commits under 5 minutes old (Pages may not have them yet) are left out; the first run only remembers where to start.
+Switched by the `UPDATES_POST` var in wrangler.jsonc ("on" / "off") and a deploy. Code: `mods-relay/src/updates.js`;
+tests: `node --test test/updates.test.mjs`; try it locally with `npx wrangler dev --test-scheduled` and `/__scheduled`.

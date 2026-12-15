@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night Quarter - a drag race story</title>
+<meta name="description" content="Climb a five-rival drag ladder: a text story told in slides, with real quarter-mile runs between them.">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#07080b;color:#ece8e1;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  button{font:inherit;color:inherit;cursor:pointer;border:1px solid #3a3f4b;background:#171a21;border-radius:999px;padding:9px 18px;min-height:44px}
+  button:hover,button:focus-visible{border-color:#f08a3c;background:#232730;outline:none}
+  button.go{background:#e5561f;border-color:#e5561f;font-weight:700}
+  [hidden]{display:none!important}
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;
+    background:radial-gradient(90% 55% at 50% 58%,#3a1f17 0%,#12131a 55%,#07080b 100%)}
+  #top{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 14px 0;font-size:13px;color:#a9a39a}
+  #top div{display:flex;gap:6px}
+  #top button,#top a{font-size:13px;min-height:36px;padding:5px 12px}
+  #top a{color:#ece8e1;text-decoration:none;border:1px solid #3a3f4b;border-radius:999px}
+  #art{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:0 12px}
+  #art img{max-width:min(880px,100%);max-height:100%;object-fit:contain;filter:drop-shadow(0 18px 24px #000a);animation:in .5s ease-out}
+  #art img.mine{transform:scaleX(-1)}
+  @keyframes in{from{opacity:0;translate:40px 0}to{opacity:1;translate:0 0}}
+  #box{margin:8px auto max(12px,env(safe-area-inset-bottom));width:min(880px,calc(100% - 20px));min-height:190px;
+    background:#0f1117ee;border:1px solid #353a46;border-top:3px solid #e5561f;border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+  #who{font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ff9b5e;font-size:14px}
+  #line{font-size:clamp(17px,2.4vw,21px);min-height:3em;flex:1}
+  #line.narr{color:#b9b3a8;font-style:italic}
+  #choices{display:flex;flex-direction:column;gap:6px}
+  #choices button{text-align:left;border-radius:10px}
+  #acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  h1{margin:0;font-size:clamp(34px,7vw,64px);letter-spacing:.04em;line-height:1}
+  h1 span{color:#e5561f}
+  #strip{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+  #after{position:fixed;z-index:5;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px}
+  #log{position:fixed;inset:0;z-index:6;background:#07080bf5;overflow:auto;padding:20px}
+  #log p{max-width:640px;margin:0 auto 10px}
+  #log b{color:#ff9b5e}
+  .credit{font-size:12px;color:#8d877e}.credit a{color:#c9a58f}
+  @media (max-height:520px){#box{min-height:0;padding:8px 14px}#line{min-height:0}h1{font-size:30px}#choices{flex-direction:row;flex-wrap:wrap}}
+  @media (prefers-reduced-motion:reduce){#art img{animation:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="top"><span id="chap"></span><div>
+    <button id="skip" hidden>Skip</button><button id="logb" hidden>Log</button><a href="../">All projects</a></div></div>
+  <div id="art"><img id="car" alt="" hidden></div>
+  <section id="box" aria-live="polite">
+    <div id="who"></div>
+    <div id="line"></div>
+    <div id="choices"></div>
+    <div id="acts"></div>
+  </section>
+</main>
+<div id="after" hidden><button id="back">Back to the story</button></div>
+<div id="log" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

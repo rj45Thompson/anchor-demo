@@ -436,7 +436,7 @@ class Game {
     if (s.run < HOLD_SMOOTH && now - s.drawn < HOLD_MAX * 1000) {
       const f = { t: now, done: null };                                        // this frame: when the GPU finishes what it submits
       s.frames.push(f);
-      queueMicrotask(() => this.renderer.renderer.backend.device.queue.onSubmittedWorkDone().then(() => { f.done = performance.now(); }));
+      queueMicrotask(() => this.renderer.gpuDone().then(() => { f.done = performance.now(); }));
       return;
     }
     this.preparing = false; this.settle = null; this.acc = 0;
@@ -783,7 +783,7 @@ class Game {
       // frame as the next one. SMOOTH_FRAMES in a row under SMOOTH_MS, or REVEAL_MAX s after the first frame, whichever is first.
       if (!revealing) {
         revealing = true;
-        this.renderer.renderer.backend.device.queue.onSubmittedWorkDone().then(() => { this.firstFrameAt = performance.now(); this.smoothRun = 0; },
+        this.renderer.gpuDone().then(() => { this.firstFrameAt = performance.now(); this.smoothRun = 0; },
           (e) => { this.stopped = true; console.error(e); showFatal('The graphics device failed before the first picture: ' + e); });
       } else if (document.body.classList.contains('booting') && this.firstFrameAt !== undefined) {
         this.smoothRun = dt * 1000 < SMOOTH_MS ? this.smoothRun + 1 : 0;
@@ -852,10 +852,20 @@ function checkPage(renderer) {
   window.__check = { device: d, models: row.map((r) => r.name) };
 }
 
+/** UC-PL11 step 2: the WebGL fallback is said, and can be dismissed. */
+function lowQualityNotice() {
+  const box = document.createElement('button');
+  box.id = 'webgl-note';
+  box.textContent = 'Low quality: this browser has no WebGPU, so ' + GAME_TITLE + ' is drawing with WebGL. Chrome or Edge looks and runs better. (tap to hide)';
+  box.style.cssText = 'position:fixed;left:8px;top:40%;z-index:50;max-width:180px;padding:6px 12px;border:2px solid #ffd24a;border-radius:8px;background:#2b1d10;color:#ffe9a8;font:600 12px sans-serif';
+  box.onclick = () => box.remove();
+  setTimeout(() => box.remove(), 15000);                       // UC-PL11 step 2: said, then out of the way
+  document.body.append(box);
+}
+
 async function boot() {
   const sw = readSwitches();
   const host = readHost(window);     // before the first await: a host sets itself before this module runs (UC-DH1 step 1)
-  if (!navigator.gpu) { noWebGpu('navigator.gpu is missing'); return; }
   const canvas = document.getElementById('view');
   let renderer;
   bootStage('graphics and models', 0.05);
@@ -873,6 +883,7 @@ async function boot() {
   window.addEventListener('resize', fit);
   fit();
   if (sw.check) { checkPage(renderer); return; }                  // CHECK_UC.md: the device check, no game
+  if (renderer.webgl) lowQualityNotice();                         // UC-PL11 step 2
   const game = new Game(renderer, canvas, sw, host);
   // UC-S2 1b: every sound file is fetched and decoded before the loop starts. A failure is logged and shown on the title footer; on a
   // development page it also stops the page (no other sound is put in its place either way)
