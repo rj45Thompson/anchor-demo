@@ -1,0 +1,62 @@
+// A game in a full-screen frame over whatever walked up to it: the arcade room (main.js) and the town street (void-titan/hubarcade.js).
+// CLOSE or a phone's Back button leaves it; Escape too, for a game that has no use of its own for that key.
+import {createBackGuard} from '../void-titan/backkey.js';
+
+const CSS = `
+#arcGame{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:60;color:#f4f1ff;font-family:system-ui,sans-serif;touch-action:none}
+#arcGame[hidden],#arcSplash[hidden],#arcStage[hidden]{display:none}
+#arcBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));background:#120d2a;font-weight:800;letter-spacing:.1em;font-size:13px}
+#arcClose{font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#1d1640;border:2px solid #8b7bd8;border-radius:10px;padding:5px 14px;min-height:32px;cursor:pointer}
+#arcStage{color:#1b1230;background:#ffd166;border-radius:6px;padding:2px 8px;font-size:11px;margin-left:6px}
+#arcSplash{position:absolute;left:50%;top:52px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
+#arcSplash small{display:block;font-weight:600;font-size:12px;letter-spacing:.02em}
+@keyframes arcSplash{0%,80%{opacity:1}100%{opacity:0}}
+#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}`;
+const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA PROTOTYPE</b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+
+export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) {
+  const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
+  const root = document.createElement('div'); root.id = 'arcGame'; root.hidden = true; root.innerHTML = HTML; document.body.appendChild(root);
+  const el = (id) => root.querySelector('#' + id);
+  let cab = null, splashT = 0;
+  // a phone's Back button closes the game, not the page under it
+  const back = createBackGuard({isOpen: () => !!cab, close: () => close(), hist: history});
+  addEventListener('popstate', () => back.pop());
+  function open(c) {
+    if (cab) return;
+    cab = c;
+    onOpen(c);
+    el('arcName').textContent = c.title;
+    // said at once, before the game has loaded; it fades by itself and never blocks a tap
+    el('arcStage').hidden = !c.preAlpha; el('arcSplash').hidden = !c.preAlpha; clearTimeout(splashT); if (c.preAlpha) splashT = setTimeout(() => { el('arcSplash').hidden = true; }, 3500);
+    const f = document.createElement('iframe');
+    f.title = c.title;
+    f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
+    f.src = new URL(c.url, import.meta.url).href;   // the list's addresses are from the arcade's own folder, whoever opens them
+    f.addEventListener('load', () => {
+      // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
+      if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) close(); }, true);
+      f.focus();
+    });
+    root.appendChild(f);
+    root.hidden = false;
+    back.sync();
+  }
+  function close() {
+    if (!cab) return;
+    root.querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it
+    root.hidden = true;
+    el('arcSplash').hidden = true; clearTimeout(splashT);
+    const c = cab; cab = null;
+    window.focus();
+    onClose(c);
+  }
+  el('arcClose').addEventListener('click', close);
+  // while a game is up, the keys are the game's: nothing under it hears them
+  addEventListener('keydown', (e) => {
+    if (!cab) return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape' && !cab.keepEsc) close();
+  }, true);
+  return {open, close, get cab() { return cab; }};
+}

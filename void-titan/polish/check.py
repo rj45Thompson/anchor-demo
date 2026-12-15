@@ -15,7 +15,8 @@ Checks (id: what, and how it fails):
   heroes    every hero's portrait renders (its model loads and draws)
   frames    median frame time per boss within 1.35x of the stored baseline (or <= 20 ms if none)
   image     each boss's fight screenshot is neither near-black, blown out nor flat
-  payload   void-titan stays under 45 MB, no single model over 3 MB
+  payload   what a phone downloads (the Low set: low/ in place of the full models, no hd/) stays under 45 MB, no model of either set over
+            3 MB; the PC (High) set is reported beside it
   align     tools/align_sweep.py finds no offscreen, overlapping, clipped, off-centre or covered element on 9 screens at 5 aspects (align-gate)
   shopfit   tools/shop_fit_probe.py: the leave button of both shops covers no card at 5 screen shapes (shop-back-covers-items)
 Exit 0 only when every check passes.
@@ -90,9 +91,9 @@ def judge_images(stats):
     return Result("image", not bad and bool(stats), f"{len(stats) - len(bad)}/{len(stats)} stages look sane", {"bad": bad, "stats": stats})
 
 
-def judge_payload(total, biggest):
+def judge_payload(total, biggest, pc=None):
     ok = total < 45e6 and biggest[1] < 3e6
-    return Result("payload", ok, f"{total / 1e6:.1f} MB, biggest {biggest[0]} {biggest[1] / 1e6:.2f} MB")
+    return Result("payload", ok, f"phone {total / 1e6:.1f} MB" + (f", PC {pc / 1e6:.1f} MB" if pc else "") + f", biggest {biggest[0]} {biggest[1] / 1e6:.2f} MB")
 
 
 # ---- measurement ----
@@ -156,12 +157,19 @@ def measure_browser(root, outdir):
 
 
 def payload(root):
-    total, big = 0, ("", 0)
-    for f in (root / "void-titan").rglob("*"):
-        if f.is_file() and "polish" not in f.parts and ".wrangler" not in f.parts and "low" not in f.parts:   # one player downloads one set: low/ replaces the full models, each smaller (detail.test.mjs)
-            s = f.stat().st_size; total += s
-            if f.suffix == ".glb" and s > big[1]: big = (f.name, s)
-    return total, big
+    # -> (phone bytes, (biggest model, its size), PC bytes). One player downloads one set: a phone takes low/<file> where it exists and never
+    # an hd/ file (townmodels.js); a PC on High takes the full files and hd/ (detail.js, detail.test.mjs)
+    game, phone, pc, big = root / "void-titan", 0, 0, ("", 0)
+    for f in game.rglob("*"):
+        if not f.is_file() or {"polish", ".wrangler", "low"} & set(f.relative_to(game).parts):
+            continue
+        rel, s = f.relative_to(game), f.stat().st_size
+        pc += s
+        if "hd" not in rel.parts:
+            light = game / "low" / rel
+            phone += light.stat().st_size if light.is_file() else s
+        if f.suffix == ".glb" and s > big[1]: big = (f.name, s)
+    return phone, big, pc
 
 
 def run(root, write_baseline=False):
@@ -217,6 +225,11 @@ def selftest():
     cases.append(("image refuses flat", "flat" in judge_images({"flat": st["flat"]}).detail["bad"]))
     cases.append(("image accepts a real-looking frame", judge_images({"ok": st["ok"]}).ok))
     cases.append(("payload refuses a 4 MB model", not judge_payload(10e6, ("x.glb", 4e6)).ok))
+    cases.append(("payload refuses a 46 MB phone set", not judge_payload(46e6, ("x.glb", 1e6), 40e6).ok))
+    g = Path(tempfile.mkdtemp()) / "void-titan"
+    for rel, n in [("heroes/a.glb", 900), ("low/heroes/a.glb", 100), ("town/b.glb", 50), ("town/hd/b.glb", 400)]:
+        (g / rel).parent.mkdir(parents=True, exist_ok=True); (g / rel).write_bytes(b"x" * n)
+    cases.append(("payload counts the phone set and the PC set apart", payload(g.parent)[0] == 150 and payload(g.parent)[2] == 1350))
     fnd = '{"screen": "title", "aspect": "1280x640", "kind": "offcentre", "el": "#tLevel", "by": -143}'
     cases.append(("align refuses a finding", not judge_align(1, fnd + "\nalign_sweep: 1 findings, 0 errors\nFAIL").ok))
     cases.append(("align refuses a setup error", not judge_align(1, "  ERROR 800x400 setup: end card\nFAIL").ok))
