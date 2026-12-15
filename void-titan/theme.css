@@ -148,3 +148,20 @@ body #end .mlist button,body #pausemenu .mlist button{text-align:center;padding-
 /* hero-emoji: the icon set (icons.js) - a line drawing in the colour of the text around it */
 .gi{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .gi .f{fill:currentColor}
+
+/* ui-one-button (UI_REVIEW Boss Ripper 8): the main-menu stations, the close X, the School rows and example chips, and the casino MAX chip use
+   the one plate: grey, 6px, brown line; gold line when picked. polish/week/checks/one_button.py holds it. */
+body #gamemenu .gmgrid button,body #gamemenu #gmClose,body .card button.mrow,body .card button.mex,body .card button.mx{border:1px solid var(--line);border-radius:var(--r);background:var(--plate)}
+body #gamemenu .gmgrid button:is(:hover,:focus-visible,.kf),body .card button.mrow:hover:not(:disabled),body .card button.mex:hover:not(:disabled){background:var(--plate-2);border-color:var(--gold)}
+body .card button.mrow.sel,body .card button.mrow.mcta,body .card button.mrow.mlive{border-color:var(--gold);box-shadow:none;background:var(--plate)}
+body .card button.mrow.mlive small{color:var(--gold)}
+body .card button.mex{border-style:solid;color:var(--fg)}
+body .card button.mx{min-width:3.2em;padding-left:6px;padding-right:6px}
+
+/* ui-touch-pad (UI_REVIEW Boss Ripper 11): the move stick is a visible ring (about 45% drawn) and each special carries its short name under it */
+body .stick{border:2px solid #c4b5fd99;opacity:.75;background:radial-gradient(circle,#4c2f9a33,#1c1140aa 72%)}
+body .stick.held{opacity:1}
+body .stick b{color:#fffc;font-size:10px}
+body .sp{overflow:visible}
+body .sp .nm{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:calc(100% + 18px);font:700 9px var(--body);font-style:normal;letter-spacing:0;color:#fffe;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+body .ctl.one.R,body .ctl.two{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 13px)}

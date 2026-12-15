@@ -139,6 +139,7 @@ export function createSelect3d({ view, sfx, usable }) {
       : r.ab.map(() => `<div class="lk"><strong>${ic('🔒')} ???</strong>Locked</div>`).join('');
     $('#dmore').scrollTop = 0; requestAnimationFrame(storyFade);   // card-phone-overflow: a new hero's text starts at its top
     $('#select').style.setProperty('--c', r.col);
+    $('#hcount').textContent = (hSel + 1) + ' / ' + ROSTER.length;   // ui-hero-count: a number a thumb can read; the 22 dots are for a mouse
     const dots = $('#hdots').children; for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === hSel);
   }
   function buildDots() {

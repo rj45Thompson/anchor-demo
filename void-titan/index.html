@@ -7,13 +7,13 @@
 <script src="../arcade/quiet.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Community Game Builder: a game its players build. A bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
+<meta name="description" content="Boss Ripper: a game its players build. A bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Community Game Builder">
+<meta property="og:title" content="Boss Ripper">
 <meta property="og:description" content="Up to 5 players online, 22 heroes, six bosses. Drop in any time.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
-<title>The Arcade</title>
+<title>Boss Ripper</title>
 <!-- Community Game Builder: the relay's address (mods-relay/, MODS.md): the SUGGEST box, ticket news and shared mods. Empty = the box says it is not available and points at the Discord; saved mods still play. -->
 <meta name="mods-relay" content="https://brp-mods-relay.tami-play.workers.dev">
 <!--
@@ -225,6 +225,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .s3 .arrow:hover{background:#3b2a7acc}.s3 .arrow:active{transform:translateY(-50%) scale(.92)}.s3 .arrow.L{left:max(8px,env(safe-area-inset-left))}.s3 .arrow.R{right:calc(min(36vw,390px) + 28px)}
 .s3 .s3foot{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;pointer-events:none}
 .s3 .s3foot>*{pointer-events:auto}
+#hcount{font:700 13px var(--disp);letter-spacing:.16em;color:#e9e4ff;text-shadow:0 1px 3px #000}@media (pointer:coarse){#hdots{display:none!important}}
 #hdots,#bthumbs{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:92vw}
 #hdots button{width:11px;height:11px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--c)!important;background:#0006!important;opacity:.7;transition:transform .2s}
 #hdots button.on{background:var(--c)!important;transform:scale(1.5);opacity:1}#hdots button.lk{border-style:dashed!important}
@@ -259,7 +260,9 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 @media (max-aspect-ratio:5/4) and (min-width:700px) and (min-height:760px){.s3 .side{width:min(94vw,680px);max-height:min(44dvh,460px);padding:12px 16px}#bsel.side{max-height:min(38dvh,400px)}#dstory,#bstory{font-size:13px;line-height:1.45;margin-bottom:6px}#hside #detail div{padding:6px 8px!important;font-size:12px!important}#hside #detail div strong{font-size:13px!important}#dtip{font-size:13px!important;margin:4px 0 6px!important}#dtag,#btitle{font-size:12px}#bsig span{font-size:12px;padding:3px 9px}}
 @media (max-aspect-ratio:5/4) and (max-width:520px){#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
-@media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])) #rot{display:grid;z-index:9}body:has(#end:not([hidden])) #rot{display:none}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
+@media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])):not(:has(.card.menu:not([hidden]):not(.ghost))) #rot{display:grid;z-index:9;background:#05030f}body:has(#end:not([hidden])) #rot{display:none}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
+/* ui-movelist: the header and BACK stay put; only the rows scroll, with a fade on the cut edge (UI_REVIEW Boss Ripper 2) */
+#movelist .in{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);box-sizing:border-box}#mlBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:18px}#movelist .mlist{flex:none;margin-top:6px}
 /* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
 .card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
 @keyframes cardin{from{opacity:0}to{opacity:1}}@keyframes cardout{to{opacity:0;transform:scale(1.03)}}
@@ -439,7 +442,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
 <body>
-<canvas id="view" aria-label="Community Game Builder arena"></canvas>
+<canvas id="view" aria-label="Boss Ripper arena"></canvas>
 <div class="hud" id="hud" hidden>
   <div id="lowEdge"></div>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
@@ -456,7 +459,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 
 <div class="card menu" id="title"><div class="in">
   <!--home-link--><a href="../" title="All projects: back to the front page" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;padding:7px 12px;border-radius:999px;border:1px solid #ffffff47;background:#12141ad6;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">&larr; All projects</a><!--/home-link-->
-  <h1>COMMUNITY<br>GAME BUILDER</h1>
+  <h1>BOSS<br>RIPPER</h1>
   <p class="tkick">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
@@ -473,7 +476,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 <!-- one-lobby: Boss Ripper's own menu, opened by its cabinet (hub.js). Each entry's data-st is a screen that used to be a town building -->
 <div class="card menu hubcard" id="gamemenu" hidden><div class="in mpanel panel">
   <button id="gmClose" type="button" aria-label="Close and go back to the arcade">&#10005;</button>
-  <div class="kick">BOSS RIPPER</div><h2>COMMUNITY GAME BUILDER</h2>
+  <div class="kick">MAIN MENU</div><h2>BOSS RIPPER</h2>
   <p id="gmLevel"></p><div class="hschips" id="gmChips" hidden></div><p id="gmMsg" role="status"></p>
   <button class="go" id="gmFight" data-st="gate">FIGHT</button>
   <div class="gmgrid">
@@ -533,7 +536,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
     <div id="dmore"><div id="dtip"></div><div id="dstory"></div></div>
   </aside>
   <button class="arrow L" id="hPrev" aria-label="Previous hero">&#8249;</button><button class="arrow R" id="hNext" aria-label="Next hero">&#8250;</button>
-  <div class="s3foot"><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
+  <div class="s3foot"><div id="hcount" aria-live="polite"></div><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
 </div>
 
 <div class="card s3" id="bosssel" hidden>
@@ -565,16 +568,16 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 </div></div>
 <div class="card menu" id="vres" hidden><div class="in mpanel panel"><div class="kick">TEAM VERSUS</div><h1 id="vrT">RED TEAM WINS</h1><p id="vrS"></p><div id="vrRows"></div><p id="vrXp"></p>
   <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">BACK TO MENU</button></div></div></div>
-<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endTip" hidden></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><span class="hw"><b id="endLv"></b><small id="endNum"></small></span><div class="trk"><i id="endFill"></i></div><span class="hr"><em id="endUp" class="lvpill" hidden>LEVEL UP</em><em id="endGain"></em></span></div><div id="endStats"></div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSS RIPPER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endTip" hidden></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><span class="hw"><b id="endLv"></b><small id="endNum"></small></span><div class="trk"><i id="endFill"></i></div><span class="hr"><em id="endUp" class="lvpill" hidden>LEVEL UP</em><em id="endGain"></em></span></div><div id="endStats"></div>
   <!-- UC-SBF32 2: the main button goes back to the lobby (at the Boss Gate); retry and next boss are secondary -->
   <div class="mlist"><button class="go" id="bLeave">BACK TO MENU</button><button id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button></div></div></div>
-<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>COMMUNITY GAME BUILDER</h2>
+<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSS RIPPER</h2>
   <!-- UC-SBF32 3: the fight's pause stays minimal; the move list is in settings -->
   <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE FIGHT</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
 <div class="card menu" id="movelist" hidden><div class="in mpanel panel"><div class="kick">MOVE LIST</div><div id="mlBody"></div>
   <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>
-<div class="card menu" id="loadcard" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h2 id="lcT">LOADING…</h2><p id="lcS"></p></div></div>
+<div class="card menu" id="loadcard" hidden><div class="in mpanel panel"><div class="kick">BOSS RIPPER</div><h2 id="lcT">LOADING…</h2><p id="lcS"></p></div></div>
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
