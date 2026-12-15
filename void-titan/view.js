@@ -857,8 +857,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  // would land on the party cards or the tutorial card under them moves right, one on the boss bar block (team row and effects included) or the
  // coin pill moves under it, and a tag stepping clear of another goes down instead where up would put it back on the HUD
  const TAG_HUD=['party','tutor','bossbar','team','coinhud','gore'];/* tags-hud-probe-all-ids: gore meter strip added (a tag lay on it at 390x844); it is tall, so a tag steps LEFT of it, never below *//* tags-vs-team-row: the TEAM pips row hangs under the boss bar outside its rect */
+ // stacked-tag-lands-on-boss-face: the face as a screen box: the head point +-R world units, R = .09 of the boss height
+  let faceNow=null;   // the face box placeTags used this frame (the probe compares tags with exactly this)
+  function bossFaceRect(){if(!bodyRig.cur||!curId)return null;const P=bodyRig.beamPoints([]);if(!P.length)return null;const d=bossDef(curId),R=(d&&d.h||0)*.05;if(!R)return null;let l=1e9,r=-1e9,tp=1e9,bt=-1e9;for(const q of P){const a=_v.copy(q).project(camera),e=_s.set(q.x+R,q.y+R,q.z).project(camera),x=(a.x+1)/2*innerWidth,y=(1-a.y)/2*innerHeight,rx=Math.abs(e.x-a.x)/2*innerWidth,ry=Math.abs(e.y-a.y)/2*innerHeight;l=Math.min(l,x-rx);r=Math.max(r,x+rx);tp=Math.min(tp,y-ry);bt=Math.max(bt,y+ry)}return {left:l,right:r,top:tp,bottom:bt,width:r-l,height:bt-tp}}   // the eyes are READ from the rig (bodyRig.beamPoints); the pad around them is .05 of the boss height each way
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
   const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&rectOf(el);if(r&&r.width&&r.height)hud.push({id,r})}
+  const fr=faceNow=bossFaceRect();if(fr)hud.push({id:'face',r:fr})   // stacked-tag-lands-on-boss-face: the boss's face is read for tells, so a tag steps under it
   const placed=[];for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
    for(let n=0;n<3;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else if(h.id==='gore')x=h.r.left-w/2-2;else y=h.r.bottom+th/2+1}
@@ -1159,7 +1163,6 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
   contact=-1;updContactStar(rdt);
   vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
-  placeTags()   // tags-clutter: after every hero has its screen spot, no two name tags overlap
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
   mineNow=myIds;coins.frame(S,rdt,myIds);saws.frame(S,dt,myIds);   // chainsaw upgrade
   snd.frame(S,myIds);   // h-sound: music bed, jump/land efforts, pad rumble
@@ -1202,6 +1205,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   novaZone.material.opacity=b.nova||0;novaZone.position.x=(b.side||1)*(ARENA+1)/2;
   hole.visible=(b.hole||0)>0;if(hole.visible){hole.rotation.z+=dt*6;hole.scale.setScalar(Math.max(.01,b.hole));}
   if(b.state==='intro'&&Math.random()<.4)shake=Math.max(shake,.25);
+  placeTags();   // tags-clutter: after every hero has its screen spot, no two name tags overlap; stacked-tag-lands-on-boss-face: and after the boss is posed, so the face box is this frame's
   drawProjs(S,dt,client);goreDrain();gore.frame(S,wdt);
   updParts(wdt);updSparks(dt);packFrame(S,wdt);bolts.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
   fxBeams.forEach(x=>{if(x.visible){x.userData.t-=wdt;if(x.userData.t<=0)x.visible=false}});
@@ -1240,4 +1244,4 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;for(const k in mark)mark[k].visible=false;cStar.visible=false;cueEl.style.display='none';bossWas='';cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
+ return {faceRect:()=>faceNow,lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
