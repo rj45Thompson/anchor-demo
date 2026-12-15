@@ -541,7 +541,7 @@ export class Hud {
       const sel = menu.holding ? held : i === menu.row, yy = top + i * rh, raw = menu.valueOfRow(i);
       const val = i === MenuModel.RowMap ? HudViewModel.pretty(raw) : raw;   // "GullrockIsle" -> "GULLROCK ISLE", as the match's top bar says it
       if (sel) this.woodPanel(cx - half, yy - rh * 0.5, half * 2, rh, rh * 0.4, { rim: UI.gold });
-      this.text(held ? 'STARTING...' : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
+      this.text(held ? 'STARTING...' : i === MenuModel.RowQuit ? menu.quitLabel : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
       if (val) this.text((sel ? '◀ ' : '') + val + (sel ? ' ▶' : ''), cx + lab, yy, rh * 0.5, sel ? UI.gold : 'rgba(255,210,74,0.8)', 'right');
       const y0 = yy - rh * 0.45, y1 = yy + rh * 0.45;
       if (sel && val) {                                       // the arrows, measured in the font they were drawn in
@@ -606,7 +606,7 @@ export class Hud {
         this.hit({ kind: 'letter', dir: 1 }, x, y + bs * 0.575, x + bs, y + bs * 1.45);
       }
     }
-    if (Math.sin(seconds * 4) > -0.4) this.text('CLICK OR PRESS A FOR THE NEXT LETTER', W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
+    if (Math.sin(seconds * 4) > -0.4) this.text('CLICK OR PRESS A FOR THE NEXT LETTER, START TO SAVE', W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
   }
 
   drawScores(menu) {

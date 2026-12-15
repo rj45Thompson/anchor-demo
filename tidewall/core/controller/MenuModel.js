@@ -45,7 +45,7 @@ export class MenuInput {
 
 export const Screen = Object.freeze({ Title: 0, Setup: 1, Playing: 2, Pause: 3, Decide: 4, Results: 5, Initials: 6, HighScores: 7 });
 
-export const MenuActionKind = Object.freeze({ StartGame: 0, StartDemo: 1, Restart: 2, QuitToTitle: 3, QuitApp: 4, Decide: 5, SaveHighScores: 6, SettingsChanged: 7, KeysChanged: 8 });
+export const MenuActionKind = Object.freeze({ StartGame: 0, StartDemo: 1, Restart: 2, QuitToTitle: 3, QuitApp: 4, Decide: 5, SaveHighScores: 6, SettingsChanged: 7, KeysChanged: 8, PlayAgain: 9 });
 
 function kindName(v) { for (const k of Object.keys(MenuActionKind)) if (MenuActionKind[k] === v) return k; return String(v); }
 
@@ -101,6 +101,7 @@ export class MenuModel {
     this.screen = Screen.Title;
     this.holding = false;      // CONTROLS_SMOOTH_UC.md UC-C2 step 1: a started match is being got ready (hold, then playing)
     this.row = 0;
+    this.quitLabel = 'QUIT';    // UC-PL13 step 5: the page says what the QUIT row does when it cannot close itself
     this.options = new GameOptions();
     this.options.type = GameType.Normal;             // the public build plays the normal rules only
     this.joined = new Array(MenuModel.Seats).fill(false);
@@ -277,7 +278,8 @@ export class MenuModel {
       case Screen.HighScores:
         if (anyConfirm(seats) || anyBack(seats)) {
           if ((match === null || match === undefined) && this.joinedCount > 0) this._go(Screen.Setup);            // looked at from the setup screen
-          else { this._go(Screen.Title); acts.push(new MenuAction(MenuActionKind.QuitToTitle)); }               // after a game: the host clears it
+          else if (anyBack(seats) && !anyConfirm(seats)) { this._go(Screen.Title); acts.push(new MenuAction(MenuActionKind.QuitToTitle)); }   // after a game: Back is the title, the host clears it
+          else { this._go(Screen.Setup); acts.push(new MenuAction(MenuActionKind.PlayAgain)); }     // UC-PL13 step 6: Confirm plays again, the same seats stay joined
         }
         break;
     }
@@ -409,7 +411,7 @@ export class MenuModel {
     return null;
   }
 
-  _go(s) { this.screen = s; this.row = 0; this._idle = 0; this.settingsOver = null; this.infoOver = null; }
+  _go(s) { this.screen = s; this.row = s === Screen.Setup ? MenuModel.RowStart : 0; this._idle = 0; this.settingsOver = null; this.infoOver = null; }
 
   /** The pointer is over a row (a mouse in the host): it becomes the chosen row, so a click confirms the row under the mouse. */
   pointAt(row) {

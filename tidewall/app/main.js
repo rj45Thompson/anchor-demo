@@ -140,6 +140,7 @@ class Game {
     this.maps = new MapSource(GameRules.default());
     this.scoresNote = '';
     this.menu = new MenuModel(this.loadScores(), CAMPAIGN_ISLANDS, settings, this.keyBindings);
+    if (!this.host) this.menu.quitLabel = 'BACK TO TITLE';                  // UC-PL13 step 5: a web page cannot close itself
     const kb = this.keyBindings;
     this.overlay = new Overlay(document.getElementById('ui'), PLAYER_TEXT_CSS, Screen, () => [0, 1].map((s) => 'P' + (s + 1) + ': ' + kb.help(s)), MenuModel.InfoPages);
     this.seed = sw.seed ?? (Date.now() & 0x7fffffff);
@@ -395,6 +396,7 @@ class Game {
       case MenuActionKind.StartGame: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Setup); break;
       case MenuActionKind.Restart: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Pause); break;
       case MenuActionKind.QuitToTitle: this.menu.toTitle(); this.startMatch(true, null); break;
+      case MenuActionKind.PlayAgain: this.startMatch(true, null); break;       // UC-PL13 step 6: the join screen again, the demo behind it, the seats kept
       case MenuActionKind.StartDemo: break;                                   // the demo is already playing behind the title
       case MenuActionKind.Decide: this.controller.decide(a.flag); break;
       case MenuActionKind.SaveHighScores: this.saveScores(); break;
@@ -731,6 +733,12 @@ class Game {
     }
     if (!phones && this.phones.state !== 'off') { this.phones.close(); this.input.attachPhones(null); }
     this.phones.show(joinScreen && phones);
+    // UC-PL13 step 2: a phone that connects is seated at once (no button to hunt for); one that leaves gives its seat back
+    this.autoSeated ??= new Set();
+    if (joinScreen && this.phones.state === 'open') {
+      for (const seat of this.phones.joined) if (!this.menu.joined[seat]) { this.menu.joined[seat] = true; this.autoSeated.add(seat); }
+      for (const seat of [...this.autoSeated]) if (!this.phones.joined.has(seat)) { this.autoSeated.delete(seat); if (this.menu.joinedCount > 1) this.menu.joined[seat] = false; }
+    }
     this.touchpad.show(this.controls.showsTouch && !this.sw.attract && !this.demo && inPlay);
     this.overlay.render({
       screen: this.menu.screen, inDemo: this.menu.inDemo, attract: this.sw.attract, devices: this.input.devices,
