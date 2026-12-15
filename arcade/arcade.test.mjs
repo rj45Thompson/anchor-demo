@@ -11,8 +11,8 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.id).join(' ') === 'bomber minebot doommods emberreach dragrace bossripper jukebox tidewall breakout starfighter 2048 quake tyrian omf jazz doom', 'Boss Ripper and a cabinet for every game in the Games section (Duet Night is part of Juke Box Legend) and the classics, newest first');
-check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (CABINETS[i - 1].released >= c.released && CABINETS[i - 1].x < c.x)), 'every cabinet has its release date and stands newest at the left to oldest at the right');
+check(CABINETS.map((c) => c.id).join(' ') === 'doommods bossripper 2048 quake tyrian omf jazz doom bomber minebot emberreach dragrace jukebox tidewall breakout starfighter', 'every game has a cabinet: the finished games first, the prototypes last, each newest first');
+check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (!!CABINETS[i - 1].prototype === !!c.prototype ? CABINETS[i - 1].released >= c.released : !c.prototype === false) && CABINETS[i - 1].x < c.x), 'every cabinet has its release date and stands newest at the left to oldest at the right, the prototypes after the finished games');
 for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
 check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'jukebox,starfighter', 'Star Fighter and Juke Box Legend say they are pre-alpha');

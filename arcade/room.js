@@ -3,22 +3,22 @@
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
 // every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"), Ember Reach and the House of Cars lot with them.
-// Left to right they stand newest first by `released` (RJ 12-14): the game's first release, or for the site's own the day
+// Left to right: the finished games newest first, then the prototypes (prototype: true) newest first. In the hall the best stand nearest the middle, the prototypes at the far ends of the wings (RJ 12-15): the game's first release, or for the site's own the day
 // its page first went in. The order written here does not matter.
 // keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
 export const GAP = 2.6;
 export const CABINETS = [
   // Boss Ripper is one game among the others: its cabinet opens its own page. In the hall it stands in the middle, whatever its date
   {id: 'bossripper', released: '2026-12-09', title: 'BOSS RIPPER', url: '../void-titan/?play', keepEsc: true, color: 0xf0b429, body: 0x3a160a},
-  {id: 'starfighter', released: '2026-07-02', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
+  {id: 'starfighter', prototype: true, released: '2026-07-02', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
   // the newer space game (the Star Fighter repo's remix/ page)
-  {id: 'emberreach', released: '2026-12-14', title: 'EMBER REACH', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
-  {id: 'tidewall', released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
-  {id: 'breakout', released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
-  {id: 'bomber', released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
-  {id: 'minebot', released: '2026-12-15', title: 'PROGRAM AN AI TO MINE AN ASTEROID', url: '../minebot/', keepEsc: true, color: 0xffd166, body: 0x2a2010},
-  {id: 'dragrace', released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
-  {id: 'jukebox', released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
+  {id: 'emberreach', prototype: true, released: '2026-12-14', title: 'EMBER REACH', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
+  {id: 'tidewall', prototype: true, released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
+  {id: 'breakout', prototype: true, released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
+  {id: 'bomber', prototype: true, released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
+  {id: 'minebot', prototype: true, released: '2026-12-15', title: 'PROGRAM AN AI TO MINE AN ASTEROID', url: '../minebot/', keepEsc: true, color: 0xffd166, body: 0x2a2010},
+  {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
+  {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
   // the mod platform's first cabinet: Dwasm on Freedoom with a mod picked at the start (the shareware DOOM beside it stays unmodded)
   {id: 'doommods', released: '2026-12-15', title: 'DOOM MODS', url: '../games/doommods/', keepEsc: true, color: 0xf97316, body: 0x2a1408, about: 'Freedoom and free mods · violent'},
@@ -28,7 +28,8 @@ export const CABINETS = [
   {id: 'tyrian', released: '1995-07-01', title: 'TYRIAN', url: '../games/tyrian/', keepEsc: true, color: 0x38bdf8, body: 0x0b2538, about: 'shareware episode · Epic MegaGames'},
   {id: 'jazz', released: '1994-08-01', title: 'JAZZ JACKRABBIT', url: '../games/jazz/', keepEsc: true, color: 0x84cc16, body: 0x23340a, about: 'shareware episode · Epic MegaGames'},
   {id: 'omf', released: '1994-10-01', title: 'ONE MUST FALL 2097', url: '../games/omf/', keepEsc: true, color: 0xa855f7, body: 0x24103a, about: 'Diversions Entertainment · freeware'},
-].sort((a, b) => (b.released || '').localeCompare(a.released || '')).map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
+].sort((a, b) => (a.prototype ? 1 : 0) - (b.prototype ? 1 : 0) || (b.released || '').localeCompare(a.released || ''))
+  .map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
 // the walk area stops in front of the cabinets, so there is nothing to collide with
 const END = CABINETS.at(-1).x + 0.8;   // a little past the last cabinet at each end
 export const BOUNDS = {minX: -END, maxX: END, minZ: -1.9, maxZ: 3.2};

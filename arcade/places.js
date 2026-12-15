@@ -24,7 +24,10 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
   // the places of one side, from the middle outwards: the back row, then down the wing
   const side = (n, s) => Array.from({length: n}, (_, i) => i < BACK.length ? {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]}
     : {x: +(s * (WING_X + (i - BACK.length) * WING_STEP * WING_FLARE)).toFixed(2), z: +(WING_Z + (i - BACK.length) * WING_STEP).toFixed(2), yaw: -s * WING_YAW});
-  const spots = [...side(nl, -1).reverse(), ...side(rest.length - nl, 1)];   // left to right, round the horseshoe
+  const ring = [...side(nl, -1).reverse(), ...side(rest.length - nl, 1)];   // left to right, round the horseshoe
+  // best first (the list is: finished games, then prototypes): the best take the places nearest the middle, the prototypes the far ends of the wings (RJ 12-15)
+  const mid = (ring.length - 1) / 2, byMiddle = ring.map((_, k) => k).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
+  const spots = []; rest.forEach((_, i) => { spots[i] = ring[byMiddle[i]]; });
   // where a player stands to play: in front, and a step to the side towards the middle of the room, so the hero does not cover the screen
   const at = (cab, p, h) => {
     const d = DEPTH * h / 2 + 0.75, k = (p.x > 0 ? -1 : 1) * (WIDTH * h / 2 + 0.1);
