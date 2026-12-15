@@ -1,0 +1,67 @@
+DOOM MODS: credits, licences, sources and checksums
+===================================================
+
+Everything here was downloaded on 2026-12-15 from the sources named below, put in its own folder, and checked. Nothing was run natively.
+The game files are stored gzip-compressed (lossless) so a phone downloads less; the page decompresses them and refuses any file whose SHA-256
+(of the decompressed bytes) is not the one listed here.
+
+This cabinet is separate from the shareware DOOM cabinet (games/doom/), which is unchanged and has no mods.
+The commercial Doom, Doom II, Ultimate Doom, Final Doom, Heretic and Hexen data are NOT here. A player who owns one can pick the file with
+"Bring your own file"; it is read in the page and never uploaded or stored on the site.
+
+1. Engine: Dwasm 2.2.0 (engine/)
+--------------------------------
+  What     a WebAssembly build of PrBoom+ / PrBoomX, by Gregory Maynard-Hoare ("unofficial port", not connected to id Software or Bethesda)
+  Licence  GNU General Public License, version 2 or later (engine/COPYING-GPL-2.0.txt, the repository's COPYING)
+  Home     https://github.com/GMH-Code/Dwasm   https://dwasm.m-h.org.uk
+  Files    engine/index.js, engine/index.wasm, engine/index.data: the author's published build (its start-up banner says "Dwasm v2.2.0, built
+           Apr 17 2026"), fetched from https://dwasm.m-h.org.uk/index.js, /index.wasm, /index.data (served gzip-encoded; the bytes below are
+           the decoded files).  index.data holds PrBoomX's prboomx.wad and its default settings.
+           SHA-256 index.js    e12d2b83171e92818c3b74f707d531abf57cb7a1a670923aee3a681da87491a9
+           SHA-256 index.wasm  c694887087efae4f7d969da80fad89608cb9dbad5c06e2953448fa49635b2a05
+           SHA-256 index.data  5643fb92207c8c10721293dddd29f7b50e7c531d6d3463f278419e830f137946
+  Source   engine/Dwasm-2.2.0-source.tar.gz: https://github.com/GMH-Code/Dwasm/archive/refs/tags/v2.2.0.tar.gz (tag v2.2.0, commit
+           d63c36161965fddf4c5e2b936976220e9ee1213f)
+           SHA-256 47bea9216cd27bdf16c68f5d462ab820968de49c4eb21780291d648c58666b9e
+           The three build files were not rebuilt here (no Emscripten toolchain was installed or run); they correspond to the v2.2.0 source by
+           the author's version banner, not by a byte-for-byte rebuild.
+  Changes  none to the engine. doommods.js, doommods.css, index.html and check.mjs are this site's own page around it, GPL-2.0-or-later.
+  Network  this build has no network code (SDL2_net is not compiled in; the README says "WebSockets support for multiplayer has not yet been added").
+
+2. Game: Freedoom 0.13.0 (freedoom/)
+------------------------------------
+  Licence  Modified (3-clause) BSD licence, "Copyright (c) 2001-2024 Contributors to the Freedoom project": freedoom/COPYING.txt, read in full.
+           Contributors: freedoom/CREDITS.txt; music credits: freedoom/CREDITS-MUSIC.txt
+  Home     https://freedoom.github.io   Source and releases: https://github.com/freedoom/freedoom
+  File     https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip (24143781 bytes)
+           SHA-256 3f9b264f3e3ce503b4fb7f6bdcb1f419d93c7b546f4df3e874dd878db9688f59, equal to the value in the project's signed
+           freedoom-0.13.0-CHECKSUM (https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0-CHECKSUM)
+  Used     freedoom1.wad (Phase 1, the Doom-style game)  SHA-256 7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d
+           freedoom2.wad (Phase 2, the Doom II-style game) SHA-256 a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b
+           (gzip copies: freedoom/freedoom1.wad.gz 10.5 MB, freedoom/freedoom2.wad.gz 11.1 MB)
+
+3. Mods (mods/)
+---------------
+  Harmony (Harmony Compatible, HarmonyC.wad), 13 maps, plays on Freedoom Phase 2
+    Author   Thomas van der Velden (Rabotik.com); a port-compatible version of Harmony, the add-on Bethesda released in October 2022
+    Licence  Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International, as stated in its own readme (mods/harmony/HarmonyC.txt).
+             Non-commercial: this site is free to play. Its sound effects are "license free FOR ME, but not necessarily for everyone else"
+             (the readme, section 6): they are included here only as part of the unchanged mod, and must not be lifted out and reused.
+    Source   https://dwasm.m-h.org.uk mirror (gmh-code.github.io/dwasm/harmonyc.zip, 7874392 bytes, SHA-256
+             bf161162e5177a3a3f6f9c99a3922a13eff098a8b08b9d00d5095c247903e114); the readme names the Doomworld idgames archive as its home
+    File     HarmonyC.wad  SHA-256 bed92c305ab125b59710904a1b103e6d8e8f4d6e555e1f550bec9ff8b0ac2947 (mods/harmony/HarmonyC.wad.gz, 7.7 MB)
+    CAUTION  the CC licence is the author's statement; Harmony derives from the Bethesda release, whose own terms were not checked here.
+
+  REKKR 1.17.4 (REKKR.wad), 36 maps, plays on Freedoom Phase 1
+    Author   Revae (lupinx-Kassman); mappers, musicians and sound credits in mods/rekkr/REK_CREDS.txt
+    Licence  Creative Commons Attribution-NonCommercial 4.0 International, as stated in its own readme (mods/rekkr/REKKR.txt); non-commercial use only
+    Source   the idgames archive (ftp://archives.gamers.org/pub/idgames/, named in its readme; not fetched from there) and the mirror gmh-code.github.io/dwasm/REKKR_1_17_4.zip (14986358 bytes, SHA-256
+             af69360202e2fa18d3c353edcdd90848c57d52e091610a741de4e074b32dd8f5)
+    File     REKKR.wad  SHA-256 fadf0b0ddb492c56e19ba5f56c8ac2e77413f287e8436cbcab31f2d41d7e9b0f (mods/rekkr/REKKR.wad.gz, 15.1 MB)
+
+Both mods are unchanged; the project that built the engine lists the same two as its Freedoom-based examples.
+
+Multiplayer
+-----------
+Not available in this cabinet. See the note in the project report: the engine build has no network code. The shareware DOOM cabinet has 2 to 4
+player play through the room relay (games/dos/relay).

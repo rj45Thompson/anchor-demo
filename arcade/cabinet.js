@@ -133,6 +133,14 @@ export const SCREENS = {
     label(g, 'SHAREWARE · VIOLENT', 128, 86, 16, '#fff');
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // Freedoom and mods: our own drawing, a mod-picker list over a hazard stripe
+  doommods(g, t) {
+    g.fillStyle = '#140a04'; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f97316' : '#2a1408'; g.fillRect(i * 16 + (t * 20) % 16 - 16, 0, 8, 10); g.fillRect(i * 16 - (t * 20) % 16, 182, 8, 10); }
+    label(g, 'DOOM MODS', 128, 44, 44, '#ffb000');
+    for (let i = 0; i < 4; i++) { const on = Math.floor(t * 1.5) % 4 === i; g.fillStyle = on ? '#ffd166' : '#3a2a1a'; g.fillRect(48, 70 + i * 18, 160, 14); g.fillStyle = on ? '#1b1230' : '#b9a58a'; g.fillRect(54, 74 + i * 18, [96, 70, 110, 84][i], 6); }
+    label(g, 'PICK A MOD · PRESS PLAY', 128, 176, 14, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
   quake(g, t) {
     g.fillStyle = '#0f0b08'; g.fillRect(0, 0, 256, 192);

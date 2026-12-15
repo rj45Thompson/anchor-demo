@@ -21,6 +21,8 @@ export const CABINETS = [
   {id: 'dragrace', released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
+  // the mod platform's first cabinet: Dwasm on Freedoom with a mod picked at the start (the shareware DOOM beside it stays unmodded)
+  {id: 'doommods', released: '2026-12-15', title: 'DOOM MODS', url: '../games/doommods/', keepEsc: true, color: 0xf97316, body: 0x2a1408, about: 'Freedoom and free mods · violent'},
   {id: 'doom', released: '1993-12-10', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
   {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   {id: '2048', released: '2014-03-09', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
