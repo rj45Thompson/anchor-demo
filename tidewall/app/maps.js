@@ -387,6 +387,7 @@ export const CAMPAIGN_ISLANDS = Object.freeze([
   Object.freeze({ name: 'BrineholmFork', seed: 52391 }),
   Object.freeze({ name: 'OspreyCrescent', seed: 90577 }),
   Object.freeze({ name: 'CinderwakeIsle', seed: 6203 }),
+  Object.freeze({ name: 'PetrelStrand', seed: 70273 }),        // UC-PL16: a long, ragged strand of land (aspect 1.7, four castle sites at the small size)
 ]);
 
 /** The normal campaign is fought on this many maps (Campaign.normal; the full rules' is Campaign.mapCount's 6). */
