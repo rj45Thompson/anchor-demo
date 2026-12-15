@@ -1,0 +1,17 @@
+{
+  "name": "The Arcade",
+  "short_name": "Arcade",
+  "description": "Walk the hall, play the cabinets.",
+  "start_url": "./",
+  "scope": "../",
+  "id": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#120d2a",
+  "theme_color": "#120d2a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

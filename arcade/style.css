@@ -100,3 +100,19 @@ body:not(.desk) .card.lobby .ltop button{min-height:44px}body:not(.desk) .card.l
 #load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px var(--disp);z-index:40;background:#05030f;text-align:center;padding:20px}#load a{color:#ffd166}#load ul{list-style:none;padding:0;columns:2;font-size:15px}
 #arcMenu{z-index:20}#arcMenu .in{max-width:420px}#arcMenu .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}#arcMenu .row>span{font:700 12px var(--disp);letter-spacing:.14em;color:#a9a3d6;min-width:84px;text-align:right}
 #arcMenu button[aria-pressed=true]{background:#8b5cf6;border-color:#fff}#arcMenu a{color:#ffd166;font:700 14px var(--disp)}#arcMenu details{color:#a9a3d6;font:500 12px var(--body)}#arcMenu details ul{max-height:30vh;overflow:auto;list-style:none;padding:0;margin:6px 0}
+/* fs2: lobby panels are small cards, never a screen. The invite is a compact card above the buttons with a close X; the party card folds on a phone; chat and party never sit on each other */
+.card.lobby .lp:not(.ltop):not(.lbar){max-height:40vh;max-height:40dvh;overflow-y:auto;overscroll-behavior:contain}
+.card.lobby .linv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;max-width:min(460px,calc(100vw - 20px))}
+.card.lobby .linv #lInviteWho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+body .card.lobby .linv button{min-height:44px;min-width:44px;padding:4px 12px}
+.card.lobby #lChat{max-height:40dvh}
+@media (max-width:560px){
+  .card.lobby .linv{left:10px;right:10px;transform:none;width:auto;max-width:none;font-size:12px;padding:6px 8px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 12px + 70px + 8px)}
+  body:not(.desk) .card.lobby .linv{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 12px + 70px + 8px)}
+  .card.lobby .lparty{top:calc(max(10px,env(safe-area-inset-top)) + 64px)}
+  body:not(.desk) .card.lobby #lChat{top:calc(max(10px,env(safe-area-inset-top)) + 64px)}
+  .card.lobby .lparty h3{cursor:pointer;margin:0}.card.lobby .lparty h3::after{content:" \25BE";opacity:.7}.card.lobby .lparty.open h3::after{content:" \25B4"}
+  .card.lobby .lparty:not(.open) :is(#lMembers,#lFind,#lNow,#lLeaveP){display:none}.card.lobby .lparty:not(.open):not(.q) #lSearch{display:none}
+  #lobby:has(#lChat.open) .lparty{display:none}
+}
+@media (max-height:500px){body:not(.desk) .card.lobby #lChat{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}}
