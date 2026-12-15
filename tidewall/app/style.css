@@ -61,11 +61,13 @@ html, body, #view { touch-action: none; overscroll-behavior: none; -webkit-user-
 .tbtns { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 12vh);
   width: min(44vmin, 210px); height: min(44vmin, 210px); }
 .tb { position: absolute; width: 42%; height: 42%; border-radius: 50%; font: 900 min(7vmin, 30px)/1 var(--font); color: #fff;
-  border: 3px solid var(--stone); box-shadow: 0 3px 0 var(--stone-dark); background: rgba(58,36,18,0.7); padding: 0; text-shadow: 0 2px 0 var(--inkline); }
+  /* UC-PL14 step 5 (P26): a stone-and-gold disc with a gem face, not a flat translucent circle */
+  border: 4px solid #e2bd55; box-shadow: inset 0 3px 0 rgba(255,255,255,0.38), inset 0 -5px 0 rgba(0,0,0,0.32), 0 3px 0 #5b4210, 0 7px 9px rgba(0,0,0,0.4);
+  background: radial-gradient(circle at 35% 28%, #9a7a52, #4e2f16 75%); padding: 0; text-shadow: 0 2px 0 var(--inkline); }
 .tb.down { filter: brightness(1.6); transform: scale(0.94); }
-.tb-a { right: 0; bottom: 0; background: rgba(47,159,95,0.82); }
-.tb-b { right: 0; top: 0; background: rgba(196,67,63,0.82); }
-.tb-y { left: 0; bottom: 0; background: rgba(214,160,30,0.85); }
+.tb-a { right: 0; bottom: 0; background: radial-gradient(circle at 35% 28%, #62cf8a, #2a8c53 55%, #17603a 100%); }
+.tb-b { right: 0; top: 0; background: radial-gradient(circle at 35% 28%, #f0746a, #c4433f 55%, #84231f 100%); }
+.tb-y { left: 0; bottom: 0; background: radial-gradient(circle at 35% 28%, #ffd96a, #d6a01e 55%, #8f6a0e 100%); }
 .tpause { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right));
   width: 44px; height: 44px; border-radius: 50%; font: 900 15px/1 var(--font); color: var(--gold); background: var(--wood);
   border: 3px solid var(--stone); box-shadow: 0 2px 0 var(--stone-dark); }
