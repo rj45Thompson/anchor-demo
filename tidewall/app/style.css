@@ -159,7 +159,7 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
 .abar.compact .abr1 { flex-wrap: wrap; }
 
 .tshop { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); right: calc(max(12px, env(safe-area-inset-right)) + 104px); pointer-events: auto; touch-action: none;
-  width: 44px; height: 44px; border-radius: 50%; font: 900 10px/1 var(--font); letter-spacing: 0.04em; color: var(--gold); background: var(--wood); border: 3px solid var(--gold); box-shadow: 0 2px 0 var(--stone-dark); padding: 0; }
+  width: 44px; height: 44px; border-radius: 50%; font: 900 12px/1 var(--font); letter-spacing: 0; color: var(--gold); background: var(--wood); border: 3px solid var(--gold); box-shadow: 0 2px 0 var(--stone-dark); padding: 0; }
 .tshop[hidden] { display: none; }
 .tshop.on { background: #b3261e; }
 
