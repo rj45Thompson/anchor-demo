@@ -108,6 +108,10 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bAgain').textContent = label.toUpperCase();
     $('#bBoss').hidden = kind !== 'loss';
     $('#bChange').hidden = kind === 'complete';
+    // ui-retry-primary: a defeat's main button (gold, first, focused) is RETRY; a win or a finished run keeps BACK TO MENU
+    const list = $('#end .mlist'), retry = kind === 'loss';
+    $('#bAgain').classList.toggle('go', retry); $('#bLeave').classList.toggle('go', !retry);
+    list.insertBefore(retry ? $('#bAgain') : $('#bLeave'), list.firstChild);
     $('#bLeave').textContent = 'BACK TO MENU';   // UC-SBF32 2, one-lobby: the main button, back to Boss Ripper's menu
     $('#end').style.setProperty('--c', kind === 'loss' ? '#ff4d5e' : kind === 'complete' ? '#fde047' : '#4ade80');
     const done = (s.done || []).filter((id) => id !== 'colossus');
