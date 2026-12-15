@@ -337,8 +337,8 @@ def walk_solo(br, url, errors):
     s = w.expect("defeat screen", {"phase": "end", "win": False, "title": "DEFEATED"}, timeout=12, cards=["end"]); w.shot("defeat")
     for b in ("bAgain", "bBoss", "bChange", "bLeave"):
         if b not in [x.rstrip("!") for x in s["btns"]]: raise Fail(f"[solo] defeat screen has no {b} button: {s['btns']}")
-    # UC-SBF32 2: the main button is BACK TO MENU (first, the accent, focused); retry and the rest are secondary
-    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO MENU is not the main button: {s['btns']} focus {s['focus']}")
+    # UI_REVIEW Boss Ripper 7: on a defeat the main button is RETRY (first, the accent, focused); BACK TO MENU is secondary
+    if s["btns"][0] != "bAgain" or s["focus"] != "bAgain" or not pg.evaluate("document.querySelector('#bAgain').classList.contains('go')"): raise Fail(f"[solo] defeat: RETRY is not the main button: {s['btns']} focus {s['focus']}")
     if s["pauseBtn"]: raise Fail("[solo] the menu button is still on the defeat screen")
     w.clean("defeat screen")
     boss = s["boss"]

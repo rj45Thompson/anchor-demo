@@ -224,6 +224,7 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 .s3 .arrow:hover{background:#3b2a7acc}.s3 .arrow:active{transform:translateY(-50%) scale(.92)}.s3 .arrow.L{left:max(8px,env(safe-area-inset-left))}.s3 .arrow.R{right:calc(min(36vw,390px) + 28px)}
 .s3 .s3foot{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;pointer-events:none}
 .s3 .s3foot>*{pointer-events:auto}
+#hcount{font:700 13px var(--disp);letter-spacing:.16em;color:#e9e4ff;text-shadow:0 1px 3px #000}@media (pointer:coarse){#hdots{display:none!important}}
 #hdots,#bthumbs{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:92vw}
 #hdots button{width:11px;height:11px;min-height:0!important;padding:0!important;border-radius:50%!important;border:1px solid var(--c)!important;background:#0006!important;opacity:.7;transition:transform .2s}
 #hdots button.on{background:var(--c)!important;transform:scale(1.5);opacity:1}#hdots button.lk{border-style:dashed!important}
@@ -534,7 +535,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
     <div id="dmore"><div id="dtip"></div><div id="dstory"></div></div>
   </aside>
   <button class="arrow L" id="hPrev" aria-label="Previous hero">&#8249;</button><button class="arrow R" id="hNext" aria-label="Next hero">&#8250;</button>
-  <div class="s3foot"><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
+  <div class="s3foot"><div id="hcount" aria-live="polite"></div><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
 </div>
 
 <div class="card s3" id="bosssel" hidden>
