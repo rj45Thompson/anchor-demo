@@ -16,7 +16,7 @@
 import { GAME_TITLE } from './title.js';
 import { readHost } from './host.js';
 import { InputHub, SEATS, tickMoments, PointerSquare } from './input.js';
-import { Overlay, HintStrip } from './overlay.js';
+import { Overlay, HintStrip, CoachArrow } from './overlay.js';
 import { SoundPlayer, SoundLoadError } from './sound.js';
 import { SOUNDS, musicFor, duckFor, bedFor } from './soundbank.js';
 import { DefaultLoadingManager } from 'three';
@@ -114,7 +114,7 @@ class Game {
     this.who = Object.freeze({ get demo() { return game.demo || game.sw.attract; }, isHuman: (slot) => !game.controller.isBot(slot) });
     this.touchpad = new TouchPad(document.body);
     // the first match's hint strip (overlay.js HintStrip): the match and the round it speaks in, set when a player's first match starts
-    this.hint = new HintStrip(document.body); this.hintMatch = null; this.hintRound = 0; this.guide = null;
+    this.hint = new HintStrip(document.body); this.coach = new CoachArrow(document.body); this.hintMatch = null; this.hintRound = 0; this.guide = null;
     this.input.attachTouch(this.touchpad);
     // the action bar: labelled buttons for the mouse and keyboard player (touch has its own on-screen buttons)
     this.bar = new ActionBar(document.body, ACTIONS);
@@ -140,6 +140,7 @@ class Game {
     this.maps = new MapSource(GameRules.default());
     this.scoresNote = '';
     this.menu = new MenuModel(this.loadScores(), CAMPAIGN_ISLANDS, settings, this.keyBindings);
+    if (!this.host) this.menu.quitLabel = 'BACK TO TITLE';                  // UC-PL13 step 5: a web page cannot close itself
     const kb = this.keyBindings;
     this.overlay = new Overlay(document.getElementById('ui'), PLAYER_TEXT_CSS, Screen, () => [0, 1].map((s) => 'P' + (s + 1) + ': ' + kb.help(s)), MenuModel.InfoPages);
     this.seed = sw.seed ?? (Date.now() & 0x7fffffff);
@@ -395,6 +396,7 @@ class Game {
       case MenuActionKind.StartGame: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Setup); break;
       case MenuActionKind.Restart: this.startMatch(false, this.menu.joined.slice()); this.prepareLevel(Screen.Pause); break;
       case MenuActionKind.QuitToTitle: this.menu.toTitle(); this.startMatch(true, null); break;
+      case MenuActionKind.PlayAgain: this.startMatch(true, null); break;       // UC-PL13 step 6: the join screen again, the demo behind it, the seats kept
       case MenuActionKind.StartDemo: break;                                   // the demo is already playing behind the title
       case MenuActionKind.Decide: this.controller.decide(a.flag); break;
       case MenuActionKind.SaveHighScores: this.saveScores(); break;
@@ -655,6 +657,7 @@ class Game {
     const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
     if (phaseName === 'Raid' && this.model.blocksLie() > 0 && !this.model.grunts.some((g) => g.alive)) phaseName = 'Clear';
     this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
+    this.coach.set(hinting && !afoot && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
@@ -731,6 +734,12 @@ class Game {
     }
     if (!phones && this.phones.state !== 'off') { this.phones.close(); this.input.attachPhones(null); }
     this.phones.show(joinScreen && phones);
+    // UC-PL13 step 2: a phone that connects is seated at once (no button to hunt for); one that leaves gives its seat back
+    this.autoSeated ??= new Set();
+    if (joinScreen && this.phones.state === 'open') {
+      for (const seat of this.phones.joined) if (!this.menu.joined[seat]) { this.menu.joined[seat] = true; this.autoSeated.add(seat); }
+      for (const seat of [...this.autoSeated]) if (!this.phones.joined.has(seat)) { this.autoSeated.delete(seat); if (this.menu.joinedCount > 1) this.menu.joined[seat] = false; }
+    }
     this.touchpad.show(this.controls.showsTouch && !this.sw.attract && !this.demo && inPlay);
     this.overlay.render({
       screen: this.menu.screen, inDemo: this.menu.inDemo, attract: this.sw.attract, devices: this.input.devices,
@@ -742,6 +751,39 @@ class Game {
       settingsButton: this.settingsOffered, settings: this.settingsView(),
       infoButton: this.infoOffered, info: this.menu.infoOpen && !this.sw.attract ? { page: this.menu.infoPage } : null,
     });
+  }
+
+  /** UC-PL15: where the first round's arrow stands, for the first goal of the phase not yet done: { x, y, say } or null. */
+  coachTarget(phase) {
+    const goal = this.guide.goals(phase).find((q) => !q.done);
+    if (!goal) return null;
+    const m = this.model, grid = m.grid, me = m.player(0);
+    const mid = (cells) => ({ x: cells.reduce((a, c) => a + c.x, 0) / cells.length, y: cells.reduce((a, c) => a + c.y, 0) / cells.length });
+    const at = (c, say) => { const p = this.renderer.screenOfCell(c.x, c.y); return { x: p.x, y: p.y - 18, say }; };
+    const home = grid.castles.find((k) => k.id === me.claimedCastle);
+    switch (goal.id) {
+      case 'claim': {
+        const claimed = new Set(); for (let s = 0; s < m.playerCount; s++) if (m.player(s).claimedCastle) claimed.add(m.player(s).claimedCastle);
+        const cur = this.controller.cursorExact(0), free = grid.castles.filter((k) => !claimed.has(k.id));
+        if (!free.length) return null;
+        const d = (k) => { const c = mid(k.cells); return Math.hypot(c.x - cur.x, c.y - cur.y); };
+        return at(mid(free.sort((a, b) => d(a) - d(b))[0].cells), 'Pick this castle');
+      }
+      case 'cannons': return home ? at(mid(home.cells), 'Place a cannon inside your walls') : null;
+      case 'fire': case 'sink': {
+        if (!home) return null;
+        const c = mid(home.cells), ships = m.ships.filter((s) => s.alive && grid.in(s.at.x, s.at.y));
+        if (!ships.length) return null;
+        const d = (s) => Math.hypot(s.at.x - c.x, s.at.y - c.y), s = ships.sort((a, b) => d(a) - d(b))[0];
+        return at({ x: s.at.x + (s.size - 1) / 2, y: s.at.y + (s.size - 1) / 2 }, 'Aim at this ship');
+      }
+      case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
+        if (!home) return null;
+        const gap = core.findWallGap(grid, home);
+        return gap ? at(gap, gap.closes ? 'Close the ring here' : 'Build the wall here') : at(mid(home.cells), 'Close the ring with pieces');
+      }
+      default: return null;
+    }
   }
 
   /** What the settings panel shows (overlay.js settingsPanel), read from the menu model; null while it is shut. */

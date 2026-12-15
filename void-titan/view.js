@@ -19,7 +19,7 @@ import {createRumble} from './rumble.js';   // h-sound: gamepad rumble
 import {createSoundtrack} from './soundtrack.js';   // h-sound: music intensity, jump/land efforts, rumble from the frame state
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createFx} from './fx.js';
-import {STAGE_RIM,heroRim,patchRim} from './herorim.js';   // dark-hero-on-dark-floor
+import {STAGE_RIM,heroRim,patchRim,STAGE_DARK,heroDark} from './herorim.js';   // dark-hero-on-dark-floor
 import {heroLook} from './herolook.js';   // hero-washed-out: solid unless hiding
 import {createAtmos} from './atmos.js';   // UC-SBF14: god rays, fog, light rig
 import {createCinema} from './cinema.js';   // UC-SBF14: camera director, boss intros, title flight
@@ -119,7 +119,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
  // ledge-posts-too-thin: the rail post and its glowing cap, shared by the walkway and the per-stage inner posts
  const arenaGlow=glowMat('#38bdf8');
- const railPostMat=new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3});function railPost(x,parent=scene){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),railPostMat);post.position.set(x,.7,D_BACK);parent.add(post);const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);parent.add(cap)}
+ // inner-rail-posts-black: the rail posts take the end pylons' mid-tone stone instead of near-black metal, so no post is the darkest mark in the frame
+ const railPostMat=new THREE.MeshStandardMaterial({color:0x6a5a96,metalness:.2,roughness:.65});function railPost(x,parent=scene){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),railPostMat);post.position.set(x,.7,D_BACK);parent.add(post);const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);parent.add(cap)}
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
  const platGlow=glowMat('#c084fc'),platTops=[],platSlabs=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
@@ -174,9 +175,10 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
   // ledge-posts-too-thin: only the two end posts are shared by every stage; the two inner ones are built per stage (buildPlats) so none ends under a ledge
  for(const x of [-ARENA,ARENA])railPost(x);
- // knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
- for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,D_BACK);scene.add(py);
-  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,D_BACK);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
+ // vharaxis-end-pylon-dark: shorter, mid-tone stone instead of near-black metal, so the eye goes to the boss first.  knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
+ for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const pyMat=new THREE.MeshStandardMaterial({color:0x6a5a96,metalness:.2,roughness:.65});const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.4,8),pyMat);py.position.set(x,1.2,D_BACK);scene.add(py);
+   /* pylon-flat-candle: a stone plinth under the shaft and a wider capital under the crown, so the end pylon reads as a carved pillar, not a candle (same stone, no glow) */ for(const [w,h,y] of [[.95,.34,.17],[.78,.2,2.5]]){const blk=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),pyMat);blk.position.set(x,y,D_BACK);scene.add(blk)}
+  const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),/* pylon-crown-flat-gold: a lit faceted gem (flat shading, no emissive) instead of one unlit flat colour, so the crown has depth and does not glow */new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.3,flatShading:true}));cr.position.set(x,2.9,D_BACK);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
  for(const x of [-ARENA*.6,ARENA*.6]){const sup=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.6,40,10),new THREE.MeshStandardMaterial({color:0x0f0a20,metalness:.6,roughness:.6}));sup.position.set(x,-21,-.5);scene.add(sup)}
  {const arena=new Set(scene.children.slice(arena0));mergeStatic(scene,arena,'arena');for(const o of scene.children.slice(arena0))if(arena.has(o)||o.isMesh)freezeStatic(o)}   // D1 + D3: the rail, posts, caps and supports are one mesh per look and never move
  scene.matrixAutoUpdate=!on('root');   // D3: the root no longer forces every object's matrix every frame; anything that moves still has matrixAutoUpdate on
@@ -223,11 +225,11 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
     const col=new THREE.Mesh(new THREE.BoxGeometry(5,h,4),flat(0x2a1420));col.position.set(x,h/2-12,z);col.lookAt(0,col.position.y,-40);g.add(col);
     if(i%2){const arch=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,4),flat(0x2a1420));arch.position.set(x,h-12,z);arch.lookAt(0,arch.position.y,-40);g.add(arch)}}
    return g},
-  citadel(){const g=new THREE.Group();const moon=disc(16,radial([[0,'#f8fafc'],[.55,'#cbd5e1'],[.62,'rgba(148,163,184,.4)'],[1,'rgba(148,163,184,0)']]));moon.position.set(60,70,-210);g.add(moon);
+  citadel(){const g=new THREE.Group();/* knight-moon-pulls-eye: a dimmer, smaller moon with no soft halo (nothing glows), pushed toward the edge so the boss head is the focal point */ const moon=disc(12,radial([[0,'#aebbd0'],[.9,'#8d9bb3'],[.96,'rgba(141,155,179,.5)'],[1,'rgba(141,155,179,0)']]));moon.position.set(88,74,-210);g.add(moon);
    const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
-    // knight-sky-slabs: pointed slit windows in one column, high on the dark part of the tower (a diagonal of bright squares read as loose slabs in the haze)
+    // knight-tower-slits-bright: slits a quiet grey-violet (nothing shines unless it burns); knight-sky-slabs: pointed slit windows in one column, high on the dark part of the tower (a diagonal of bright squares read as loose slabs in the haze)
     const a=w*.055,b=w*.2,sh=new THREE.Shape();sh.moveTo(-a,-b);sh.lineTo(a,-b);sh.lineTo(a,b*.55);sh.lineTo(0,b);sh.lineTo(-a,b*.55);const slit=new THREE.ShapeGeometry(sh);
-    for(let k=0;k<3;k++){const win=new THREE.Mesh(slit,flat(0xb98a46));win.position.set(x,h*.86-14-k*w*.62,z+w/2+.1);g.add(win)}};
+    for(let k=0;k<3;k++){const win=new THREE.Mesh(slit,flat(0x4a4a5c));win.position.set(x,h*.86-14-k*w*.62,z+w/2+.1);g.add(win)}};
    [[-90,-150,60,9],[-60,-170,85,11],[-30,-185,50,8],[25,-180,70,10],[70,-160,95,12],[105,-140,55,9],[-120,-130,40,8]].forEach(a=>tw(...a));
    const wall=new THREE.Mesh(new THREE.BoxGeometry(320,22,6),flat(0x0a1128));wall.position.set(0,-4,-150);g.add(wall);return g},
   heaven(){const g=new THREE.Group();const halo=new THREE.Mesh(new THREE.TorusGeometry(40,1.6,12,96),flat(0xfff1b8,.85));halo.position.set(0,52,-190);g.add(halo);g.userData.spin=halo;
@@ -258,7 +260,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
  const decos={};let stageId=null;
- function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);markDirty();
+ function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);STAGE_DARK.value=heroDark(id);markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
   U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);

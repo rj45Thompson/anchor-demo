@@ -50,6 +50,7 @@ const THREAT_SHIP = 10, THREAT_GRUNT = 4, BOMB_NEAR = 3, EVENT_NEAR = 10, EVENT_
 const RAID_NEAR = 6;
 // AUTHORED motion: spring stiffness (1/s) for the ground target and for the distance (slower: pan faster than zoom), the dead zone
 // (squares of target, fraction of distance) inside which the goal does not move, and the player's own camera
+const SOLO_SHIP_MAX = 14;                                        // AUTHORED (UC-PL14, P3): squares from their castle a lone gunner's nearest ship is still framed
 const SOLO_R = 4;                                                // AUTHORED (UC-W2): squares round a lone hero kept in frame
 const PAN_OMEGA = 4.2, ZOOM_OMEGA = 2.6, DEAD_ZONE = 1.0, DEAD_ZOOM = 0.06;
 const USER_RETURN = 4, USER_EASE = 1.6, USER_ZOOM = [0.45, 2.6], WHEEL_STEP = 0.12;
@@ -117,7 +118,8 @@ export class CameraDirector {
         const lead = v.multiplyScalar(LOOK_AHEAD); if (lead.length() > LOOK_MAX) lead.setLength(LOOK_MAX);
         heroPts.push({ x: at.x, z: at.z }, { x: at.x + lead.x, z: at.z + lead.z });
       }
-      if (match.phase !== Phase.Repair) pts.push(...heroPts);
+      // UC-PL14 step 2 (P29): at the guns the hero is not what the player drives, so a hero standing at another castle does not widen the frame
+      if (match.phase !== Phase.Repair && !(match.phase === Phase.Battle && !match.onBeach)) pts.push(...heroPts);
       switch (match.onBeach ? Phase.Raid : match.phase) {      // REMIX_UC RX10: a shore fight inside the BATTLE is framed as the RAID is
         case Phase.Claim: {
           const hp = hero ? { x: hero.at.x, z: hero.at.z } : null;
@@ -132,6 +134,7 @@ export class CameraDirector {
         case Phase.Cannons: pts.push(...own); break;
         case Phase.Battle: {
           pts.push(...own);
+          if (heroPts.length) away.push({ slot: s, x: heroPts[0].x, z: heroPts[0].z });    // UC-PL14 step 2: out of the frame, the hero gets its edge mark
           // the ships the player must shoot at: the nearest SHIPS_FRAMED afloat ships by distance to their castles (the lead,
           // 11-09: "the ships they must shoot are off screen"); ships spread round the castle (their directions span more than
           // SPREAD_ARC) frame only the nearest one, the rest get edge chevrons. Framing them moves the frame toward their sea.
@@ -147,7 +150,9 @@ export class CameraDirector {
             let gap = ang.length > 1 ? ang[0] + 2 * Math.PI - ang[ang.length - 1] : 2 * Math.PI;
             for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
             if (2 * Math.PI - gap > (solo ? SOLO_ARC : SPREAD_ARC)) pick = pick.slice(0, 1);
-            if (solo) { pts.push(pick[0]); extra.push(...pick.slice(1)); }      // UC-PL3 steps 1 and 2
+            // UC-PL14 step 2 (P3): a lone gunner's frame takes the nearest ship only within SOLO_SHIP_MAX squares of their castle; a
+            // farther one joins only as the optional second (the edge chevron shows it), so the frame never grows past about 22 squares
+            if (solo) { if (dist(pick[0]) <= SOLO_SHIP_MAX) { pts.push(pick[0]); extra.push(...pick.slice(1)); } else extra.push(...pick); }
             else pts.push(...pick);
           }
           for (const sh of match.ships) { const p = { x: sh.at.x + sh.size / 2, z: sh.at.y + sh.size / 2 }; if (sh.alive && near(p, own, THREAT_SHIP)) pts.push(p); }

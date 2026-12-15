@@ -50,6 +50,8 @@ const WAKE_STEP = 0.2;                                           // AUTHORED: sq
 const CASTLE_SMOKES = 2 / 3, CASTLE_BURNS = 1 / 3, SCORCH = new THREE.Color(0.5, 0.45, 0.4), BAR_W = 2.2, BAR_H = 0.2;   // (1.6 x 0.17 read as a sliver at whole-island zoom, 11-10)
 const BAR_UP = new THREE.Vector3();   // scratch: the camera's up, for the bar's offset
 const SMOKE_EVERY = 0.35, FLAME_EVERY = 0.16, BAR_LOW = new THREE.Color(0xff3b2f);
+// AUTHORED (UC-PL17, UC-PL19): the hero's size on a phone, times HERO_HEIGHT; landscape is larger because the camera frames wider over the short side
+const PHONE_HERO_K = 1.45, PHONE_HERO_K_LAND = 1.75;
 const GRUNT_HEIGHT = 1.35, SHIP_LENGTH = 2.3, LANDER_SCALE = 1.3, LANDER_TINT = new THREE.Color(0.62, 0.58, 0.6);
 const TOOLS_AT = 1.9, HERO_RING = 1.1, HERO_BLOB = 1.0;
 // SAIL by kind: a gunship's black, a lander's deep green, a boss's royal purple (BOSS_UC.md UC-B1: it reads apart from both at a
@@ -529,13 +531,15 @@ export class Units {
   makeHero(s) {
     const g = new THREE.Group(), fig = this.models.figure('knight');
     tintArmour(fig.root, this.colours[s]);
-    fig.root.scale.setScalar(HERO_HEIGHT / this.models.knight.size.y); g.add(fig.root);
+    // REVIEW_RUBRIC U4 (12-15): on a phone (the window's short side under 500 CSS px) the hero is drawn 1.45 times as tall, 19-21 px -> about 28
+    const heroH = this.heroHeight();
+    fig.root.scale.setScalar(heroH / this.models.knight.size.y); g.add(fig.root);
     outlineFigure(fig.root);                                           // UC-L1: the chunky dark outline
     // what the hero holds rides on the right hand bone; `hand` cancels the bone's own scale so the tools keep their size in squares,
     // scaled with the hero (they were sized for a TOOLS_AT-square hero)
     const bone = boneEndingWith(fig.root, 'RightHand');
     g.updateMatrixWorld(true);
-    const hand = new THREE.Group(); hand.scale.setScalar(0.8 * (HERO_HEIGHT / TOOLS_AT) / bone.getWorldScale(new THREE.Vector3()).x);
+    const hand = new THREE.Group(); hand.scale.setScalar(0.8 * (heroH / TOOLS_AT) / bone.getWorldScale(new THREE.Vector3()).x);
     hand.rotation.set(Math.PI / 2, 0, 0); bone.add(hand);
     // what the tool-out hero holds: a sword half a square long, or in the bomb rule set the bomb model (AUTHORED sizes)
     const bombs = this.match.options.bombs;
@@ -691,9 +695,15 @@ export class Units {
     e.gest = { kind, t0: this.clock };
   }
 
+  /** The hero's drawn height in squares: HERO_HEIGHT, times PHONE_HERO_K on a phone (the window's short side under 500 CSS px). */
+  heroHeight() {
+    const w = window.innerWidth, h = window.innerHeight;
+    return HERO_HEIGHT * (Math.min(w, h) < 500 ? (w > h ? PHONE_HERO_K_LAND : PHONE_HERO_K) : 1);
+  }
+
   heroTags() {
     const out = [];
-    this.heroes.forEach((e, s) => { if (e.g.visible) out.push({ slot: s, at: e.at.clone().add(new THREE.Vector3(0, HERO_HEIGHT + 0.35, 0)) }); });
+    this.heroes.forEach((e, s) => { if (e.g.visible) out.push({ slot: s, at: e.at.clone().add(new THREE.Vector3(0, this.heroHeight() + 0.35, 0)) }); });
     return out;
   }
 

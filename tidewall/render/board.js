@@ -27,6 +27,7 @@ const WALL_H = 0.8, WALL_W = 0.9;      // AUTHORED: a wall block, in squares
 // the scenery tall enough for its shadow to read from the camera; the low bits (bushes, small rocks, barrels, the sand islets)
 // stay out of the shadow pass (a draw each, every other frame)
 const DECOR_CASTS = new Set(['rockLarge', 'oak', 'tower', 'houseA', 'houseB']);
+const MOSS = new THREE.Color(0.58, 0.74, 0.5);            // P21: the damp stone's green
 const WALL_JITTER = 0.04, CAP_OWNER = 0.18, PENNANT_EVERY = 5, PENNANT_INSET = 0.1, WALL_SHADOW_K = 0.38;
 // AUTHORED (graphics round 3): a cannonball's scorch on the land fades over SCORCH_SECONDS (the first moments glow as embers); its
 // strength is the flash texture's G channel, so the land's shader reads it with the texture it already samples
@@ -140,7 +141,8 @@ export class BoardLook {
     // squares apart (0.05 tiles per square), a flower bed about 14 (0.07); flowers on a 3 x 3 lattice per square, about 45 % of its
     // points in a bed, each a dot 0.06 of a square across, white, yellow or pink by a hash of its point
     const cell = positionWorld.xz.floor(), checker = cell.x.add(cell.y).mod(2);
-    grass = grass.mul(checker.mul(0.075).add(0.96));
+    const amp = mix(float(0.02), float(0.075), this.uGrid);          // P25: the checker is a building aid - strong while placing (REPAIR), a whisper otherwise
+    grass = grass.mul(checker.mul(amp).add(float(1).sub(amp.mul(0.5))));
     // (one noise sample makes both: a path where it is high, a flower bed where it is low, so they never overlap; the dirt's grain is
     // the sand's own sample below: every texture read here is per pixel of the whole island)
     const patchN = nz(P.mul(0.05).add(vec2(0.31, 0.77))).r, grainS = nz(P.mul(1.7)).a;
@@ -503,6 +505,10 @@ export class Board {
         ks++;
       } else {
         c.setRGB(1.0 + (v - 0.5) * 0.06, 1.0, 1.0 - (v - 0.5) * 0.1).multiplyScalar((0.9 + v * 0.18) * dim);
+        // UC-PL14 step 6 (P21): stones near the sea are stained with moss and damp, more the closer the water (AUTHORED)
+        let wet = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const qx = x + dx, qy = y + dy; if (qx < 0 || qy < 0 || qx >= w || qy >= h || !this.land[qy * w + qx]) wet++; }
+        const moss = Math.min(1, wet / 9) * (0.6 + v * 0.5);
+        if (moss > 0) c.lerp(MOSS, 0.55 * Math.min(1, moss));
         this.walls.set(k, m, c);
         c.copy(C.wallTop).multiplyScalar(0.94 + v * 0.08).lerp(own, CAP_OWNER).multiplyScalar(dim);
         this.caps.set(k, m, c);

@@ -42,7 +42,17 @@ function paintWoodPanel(g, x, y, w, h, r, rim, fill) {
     for (let k = 1; k < 3; k++) g.fillRect(x + b, y + b + (h - 2 * b) * k / 3, w - 2 * b, 1.5);
   }
   g.fillStyle = 'rgba(255,240,210,0.16)'; g.fillRect(x + b, y + b, w - 2 * b, Math.max(2, (h - 2 * b) * 0.12));   // lit along the top
+  g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(x + b, y + h - b - Math.max(2, (h - 2 * b) * 0.14), w - 2 * b, Math.max(2, (h - 2 * b) * 0.14));   // UC-PL18: shaded along the foot, the same bevel as the touch gems
   g.restore();
+  // UC-PL18 (rubric 9, "the plainest part"): a fine gold line just inside the stone rim and a gold stud in each corner of a larger panel
+  g.beginPath(); g.roundRect(x + b + 1, y + b + 1, w - 2 * b - 2, h - 2 * b - 2, Math.max(2, ir - 1)); g.lineWidth = 1.2; g.strokeStyle = 'rgba(226,189,85,0.75)'; g.stroke();
+  if (w > 80 && h > 36 && r >= 8) {
+    const o = Math.max(b + 5, r * 0.55);
+    for (const [sx, sy] of [[x + o, y + o], [x + w - o, y + o], [x + o, y + h - o], [x + w - o, y + h - o]]) {
+      g.beginPath(); g.arc(sx, sy, 2.4, 0, Math.PI * 2); g.fillStyle = '#e2bd55'; g.fill();
+      g.beginPath(); g.arc(sx - 0.6, sy - 0.7, 1, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fill();
+    }
+  }
   g.lineWidth = 1.5; g.strokeStyle = 'rgba(20,10,4,0.55)'; g.stroke();
 }
 
@@ -452,7 +462,10 @@ export class Hud {
 
   logo(y, size, seconds) {
     const W = this.cssW;
-    this.text(this.title.toUpperCase(), W / 2, y, size, '#ffffff', 'center', 900);
+    // UC-PL18: the name is lit gold, cream at the top to amber at the foot, as the gems and rims are (it was plain white)
+    const gold = this.ctx.createLinearGradient(0, y - size * 0.5, 0, y + size * 0.5);
+    gold.addColorStop(0, '#fffbe8'); gold.addColorStop(0.45, '#ffe58a'); gold.addColorStop(1, '#e0a21e');
+    this.text(this.title.toUpperCase(), W / 2, y, size, gold, 'center', 900);
     // UC-PL6: four owners' battlements under the name, built of blocks like the walls (it was four drawn squiggles)
     const c = this.ctx, w = size * 5.2, x0 = W / 2 - w / 2, q = size * 0.11, yy = y + size * 0.66;
     for (let i = 0; i < 4; i++) {
@@ -518,7 +531,10 @@ export class Hud {
       const j = menu.joined[s];
       this.woodPanel(x, y, cw, ch, 14, j ? { fill: PLAYER_CSS[s] } : { alpha: 0.85 });
       this.text('P' + (s + 1), x + cw / 2, y + ch * 0.34, ch * 0.3, j ? PLAYER_INK_CSS[s] : 'rgba(255,255,255,0.6)', 'center', 900, !j);
-      this.text(j ? 'READY' : 'PRESS TO JOIN', x + cw / 2, y + ch * 0.72, ch * 0.15, j ? PLAYER_INK_CSS[s] : '#fff', 'center', 800, false);
+      // UC-PL19: the words fit the card with a margin (on a 390 px portrait phone "PRESS TO JOIN" ran to the card's edge)
+      const word = j ? 'READY' : 'PRESS TO JOIN'; let wpx = ch * 0.15; const tw = this.textWidth(word, wpx), room = cw - 18;
+      if (tw > room) wpx *= room / tw;
+      this.text(word, x + cw / 2, y + ch * 0.72, wpx, j ? PLAYER_INK_CSS[s] : '#fff', 'center', 800, false);
       this.hit({ kind: 'seat', seat: s }, x, y, x + cw, y + ch);
       x += cw + 12;
     }
@@ -541,7 +557,7 @@ export class Hud {
       const sel = menu.holding ? held : i === menu.row, yy = top + i * rh, raw = menu.valueOfRow(i);
       const val = i === MenuModel.RowMap ? HudViewModel.pretty(raw) : raw;   // "GullrockIsle" -> "GULLROCK ISLE", as the match's top bar says it
       if (sel) this.woodPanel(cx - half, yy - rh * 0.5, half * 2, rh, rh * 0.4, { rim: UI.gold });
-      this.text(held ? 'STARTING...' : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
+      this.text(held ? 'STARTING...' : i === MenuModel.RowQuit ? menu.quitLabel : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
       if (val) this.text((sel ? '◀ ' : '') + val + (sel ? ' ▶' : ''), cx + lab, yy, rh * 0.5, sel ? UI.gold : 'rgba(255,210,74,0.8)', 'right');
       const y0 = yy - rh * 0.45, y1 = yy + rh * 0.45;
       if (sel && val) {                                       // the arrows, measured in the font they were drawn in
@@ -606,7 +622,7 @@ export class Hud {
         this.hit({ kind: 'letter', dir: 1 }, x, y + bs * 0.575, x + bs, y + bs * 1.45);
       }
     }
-    if (Math.sin(seconds * 4) > -0.4) this.text('CLICK OR PRESS A FOR THE NEXT LETTER', W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
+    if (Math.sin(seconds * 4) > -0.4) this.text('CLICK OR PRESS A FOR THE NEXT LETTER, START TO SAVE', W / 2, H * 0.48 + bs * 1.7, Math.max(13, u * 1.9), 'rgba(255,255,255,0.75)', 'center', 700);
   }
 
   drawScores(menu) {

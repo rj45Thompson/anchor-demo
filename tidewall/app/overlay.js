@@ -74,6 +74,29 @@ const COMPACT = () => matchMedia('(max-width: 639px), (max-height: 559px)').matc
 /** The first-match hint strip: one line under the top bar in the first round of the first match a player plays on this page, the
  *  phase's goal and how to do it; it fades out when that round ends and does not come back. It is its own element (not the overlay's
  *  rebuilt HTML) so it can fade, and its screen rect is one of the camera's cover rects (main.js), so the camera frames round it. */
+/** UC-PL15: the first round's pointer: a bobbing gold arrow with a few words, over the thing to look at (null hides it). */
+export class CoachArrow {
+  constructor(parent) {
+    const el = document.createElement('div');
+    el.className = 'coach'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="csay"></span><span class="carrow">▼</span>';
+    parent.appendChild(el);
+    this.el = el; this.say = el.firstChild; this.arrow = el.lastChild; this.text = ''; this.below = false;
+  }
+  /** target: { x, y, say } in CSS px of the page, or null. */
+  set(target) {
+    const el = this.el;
+    if (!target) { el.hidden = true; return; }
+    if (target.say !== this.text) { this.text = target.say; this.say.textContent = target.say; }
+    const W = window.innerWidth, H = window.innerHeight, x = Math.min(W - 80, Math.max(80, target.x)), y = Math.min(H - 60, Math.max(90, target.y));
+    // under the top banners the arrow stands BELOW the target and points up, so its words never cover "CHOOSE YOUR HOME CASTLE"
+    const below = y < 260;
+    if (below !== this.below) { this.below = below; el.classList.toggle('below', below); this.arrow.textContent = below ? '▲' : '▼'; }
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(below ? y + 62 : y) + 'px';
+    el.hidden = false;
+  }
+}
+
 export class HintStrip {
   constructor(parent) {
     const el = document.createElement('div');
@@ -239,10 +262,9 @@ export class Overlay {
 
   /** The how-to card on the join screen: the goal in one line, then what each control of the chosen CONTROLS mode does. */
   howto(s) {
-    const rows = howtoDevices(s.controls, s.touchFirst)
+    const rows = howtoDevices(s.controls, s.touchFirst).slice(0, 1)           // UC-PL14 step 3 (P13): the device in use; CONTROLS & CREDITS has the rest
       .map((k) => '<div class="hrow" data-dev="' + k + '">' + icon(k) + '<span>' + esc(howtoRow(k, s)) + '</span></div>').join('');
-    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in a castle, place cannons, sink the ships,'
-      + ' defuse raider bombs, then close the ring before the bell.</div>' + rows + '</div>';
+    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in your castle, place cannons, sink the ships.</div>' + rows + '</div>';
   }
 
   seats(s) {

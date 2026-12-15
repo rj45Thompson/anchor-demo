@@ -10,6 +10,12 @@ export const MOODS = Object.freeze({
   noon: Object.freeze({
     name: 'noon', sun: 0xffe6c4, sunI: 3.1, sky: 0xcfe8ff, ground: 0x6f8f5f, skyI: 0.95, haze: 0xc4def2, zenith: 0x3f8ee8, glare: 0xfff0d2,
     seaHorizon: 0xe4f4ff, seaZenith: 0x5fa8ff, exposure: 0.72, cool: [-0.012, 0.004, 0.03], warm: [0.035, 0.015, -0.02], cloudShade: 0.16, saturation: 1.12, weather: null }),
+  menu: Object.freeze({
+    // UC-PL14 step 4 (P24): the title's and the join screen's own light, not a level's: a deep blue sky, a peach horizon, a warm sun and
+    // a stronger grade, so the first screen is warm and saturated where noon's pale haze read grey. Not in MOOD_ORDER; the renderer blends
+    // it into the level's light over a second at START (render/mood.js blend).
+    name: 'menu', sun: 0xffd9a2, sunI: 3.2, sky: 0xdcebff, ground: 0x6f8f5f, skyI: 0.95, haze: 0xa9cff3, zenith: 0x1f66d2, glare: 0xffe2b0,
+    seaHorizon: 0xf6e8d4, seaZenith: 0x3f93f2, exposure: 0.74, cool: [-0.012, 0.004, 0.03], warm: [0.05, 0.02, -0.03], cloudShade: 0.1, saturation: 1.24, weather: null }),
   golden: Object.freeze({
     name: 'golden', sun: 0xffc98a, sunI: 3.0, sky: 0xf0dcc4, ground: 0x76844f, skyI: 0.88, haze: 0xf0d8b6, zenith: 0x5a8ed4, glare: 0xffd49a,
     seaHorizon: 0xf6e2c6, seaZenith: 0x6f9ed8, exposure: 0.74, cool: [-0.006, 0.0, 0.03], warm: [0.05, 0.022, -0.03], cloudShade: 0.18, saturation: 1.12, weather: null }),
