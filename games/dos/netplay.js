@@ -2,7 +2,7 @@
 // unchanged. Packets go through the relay in relay/worker.js. SPDX-License-Identifier: GPL-2.0-or-later
 
 // Set this to the deployed relay (wss://classics-ipx.<account>.workers.dev). While it is empty the published page shows no netplay.
-const PUBLIC_RELAY = '';
+const PUBLIC_RELAY = 'wss://classics-ipx.tami-play.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const RELAY = LOCAL ? new URLSearchParams(location.search).get('relay') || 'ws://127.0.0.1:8787' : PUBLIC_RELAY;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
