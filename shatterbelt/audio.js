@@ -1,15 +1,15 @@
 // audio.js: plays the game's events as sound, with Web Audio.
 //
 // Browsers only allow sound after the player has pressed something, so nothing is created until
-// unlock() is called from a click or a key press. Every sound is a file from Star Fighter.
+// unlock() is called from a click or a key press. Every sound is a CC0 file, listed in ASSETS.md.
 const FILES = {
-  shot: 'assets/sound/weapon_player.wav',
-  hunterShot: 'assets/sound/weapon_enemy.wav',
-  rock: 'assets/sound/explosion_asteroid.wav',
-  hunter: 'assets/sound/explosion_enemy.wav',
-  ship: 'assets/sound/explosion_player.wav',
+  shot: 'assets/sound/shot.ogg',
+  hunterShot: 'assets/sound/hunter_shot.ogg',
+  rock: 'assets/sound/rock.ogg',
+  hunter: 'assets/sound/hunter.ogg',
+  ship: 'assets/sound/ship.ogg',
   warp: 'assets/sound/warp.ogg',
-  extra: 'assets/sound/pickup.ogg',
+  extra: 'assets/sound/extra.ogg',
 };
 const MUSIC = '../games/assets/audio/arcade.ogg'; // shared with Résumé Breakout
 

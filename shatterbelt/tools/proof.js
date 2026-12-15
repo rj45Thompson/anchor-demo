@@ -88,7 +88,7 @@ function plantAll() {
   for (const plant of PLANTS) {
     const folder = mkdtempSync(join(tmpdir(), 'shatterbelt-proof-'));
     try {
-      for (const part of ['core.js', 'render.js', 'index.html', 'package.json', 'tools', 'test']) cpSync(join(HERE, part), join(folder, part), { recursive: true });
+      for (const part of ['core.js', 'render.js', 'audio.js', 'index.html', 'ASSETS.md', 'package.json', 'assets', 'tools', 'test']) cpSync(join(HERE, part), join(folder, part), { recursive: true });
       const source = readFileSync(join(folder, 'core.js'), 'utf8').replace(/\r\n/g, '\n'); // the plants are written with \n
 
       const hits = typeof plant.find === 'string' ? source.split(plant.find).length - 1 : (source.match(plant.find) || []).length;
@@ -149,12 +149,12 @@ function plantsBlock(plants) {
 
 function filesBlock(list) {
   const shared = ['sky_px.jpg', 'sky_nx.jpg', 'sky_py.jpg', 'sky_ny.jpg', 'sky_pz.jpg', 'sky_nz.jpg', 'planet_derelict.jpg', 'planet_derelict_n.jpg',
-    'planet_glacier.jpg', 'planet_glacier_n.jpg', 'gen_nebula.jpg', 'gen_asteroid.jpg', 'audio/arcade.ogg'];
+    'planet_glacier.jpg', 'planet_glacier_n.jpg', 'gen_nebula.jpg', 'audio/arcade.ogg'];
   const sharedBytes = shared.reduce((n, f) => n + statSync(join(HERE, '..', 'games', 'assets', f)).size, 0);
   const rows = list.map(f => `<tr><td><code>${esc(f.file)}</code></td><td>${f.lines}</td><td>${esc(f.what)}</td></tr>`);
   return `<table><thead><tr><th>File</th><th>Lines</th><th>What it is</th></tr></thead><tbody>${rows.join('')}</tbody></table>` +
     `<p class="cap">The whole folder is ${(folderBytes(HERE) / 1048576).toFixed(1)} MB with its models, textures and sounds. ` +
-    `The sky, planets, nebula, rock surface and music (${(sharedBytes / 1048576).toFixed(1)} MB) are shared with R&eacute;sum&eacute; Breakout and loaded from its folder.</p>`;
+    `The sky, planets, nebula and music (${(sharedBytes / 1048576).toFixed(1)} MB) are shared with R&eacute;sum&eacute; Breakout and loaded from its folder.</p>`;
 }
 
 function main() {
