@@ -9,11 +9,10 @@ import {ROSTER, MAX_HEROES} from './sim.js';
 import {byId as STATION} from './hubstations.js';
 import {HUB_R, SHARD_CAP, STREET} from './server/lobby.js';
 import {makeCrowd} from './crowd.js';
-import {STATIONS as SHOPS} from './hubstations.js';
 import {giveWay} from './hubspace.js';   // aaa-hub-npcs-clip 1-3
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {EXAMPLES} from './mod_examples.js';
-import {walkRound} from './hubcabs.js';   // lobby-cabs: the arcade machines stand in the street
+import {walkRound, PLACED} from './hubcabs.js';   // lobby-cabs: the arcade machines stand in the street
 import {buildTown, createMood} from './town3d.js';   // lobby-town
 import {DETAIL} from './detail.js';
 
@@ -149,7 +148,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   let crowd = null;
   function strollers(dt) {
     if (!hub) return;
-    if (!crowd) crowd = makeCrowd({n: 4, doors: SHOPS.map((x) => x.door), street: STREET, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    if (!crowd) crowd = makeCrowd({n: 4, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 2.6})), street: STREET, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -198,7 +197,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       parties = m.pt; ui();
     } else if (m.t === 'chat') { if (!chatOn) return; chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
     } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
-    else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); if (!$('#hubsheet').hidden) $('#hsBack').click(); }   // or it lapses unseen behind a sheet
+    else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); if (hub) hub.onInvite(); }   // or it lapses unseen behind a menu
     else if (m.t === 'note') note(m.msg);
     else if (m.t === 'match') { const room = m.room; ticket = m.ticket || null; note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
   }
@@ -217,7 +216,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
     const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
-    $('#lShard').textContent = 'HUB'; open = true; attach(); ui();
+    $('#lShard').textContent = 'ARCADE'; open = true; attach(); ui();
     return a;
   }
   // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
@@ -241,7 +240,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
     avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
-    $('#lShard').textContent = 'HUB'; ui(); hub.onLost(why);
+    $('#lShard').textContent = 'ARCADE'; ui(); hub.onLost(why);
   }
   function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);
@@ -312,7 +311,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (paused || !open || $('#lobby').hidden || e.target.id !== 'view') return;
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
     if (hub && hub.pick(ray)) return;   // UC-HUB 3a: a click on a station's building walks there and enters it (hub.js)
-    if (ray.ray.intersectPlane(plane, hit)) target = {x: hit.x - ORG[0], z: hit.z - ORG[2]};
+    if (ray.ray.intersectPlane(plane, hit)) { const to = {x: hit.x - ORG[0], z: hit.z - ORG[2]}; target = hub ? walkRound(me() || to, to) : to; }
   });
 
   /* ---------------- the frame ---------------- */
@@ -366,7 +365,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     if (town) { town.tick(dt, t); mood.wear(a ? a.x : 0); }
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)
-    const fk = focus.k, C0 = P.cam, pull = (hub ? 1 + (camPull(innerWidth, innerHeight) - 1) * 0.1 - (innerHeight < 500 ? 0.14 : 0) : camPull(innerWidth, innerHeight)) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
+    const fk = focus.k, C0 = P.cam, pull = (hub ? 1 + (camPull(innerWidth, innerHeight) - 1) * 0.1 - (innerHeight < 500 ? 0.14 : 0) - 0.2 : camPull(innerWidth, innerHeight)) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
     cam.aspect = innerWidth / innerHeight; cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
     // hub-gate-cut: on a landscape screen the hub camera looks higher so the Boss Gate's arch stays under the top strip; a walk-in eases back to the close aim
     const ly = hub && cam.aspect > 1 ? C.hubLy + (C.ly - C.hubLy) * fk : C.ly;

@@ -6,7 +6,7 @@
 // already covered by karaoke/tests/core.test.mjs, so this file only decides what a
 // sung note is worth.
 // Pure functions, no browser APIs (tests/vocals.test.mjs).
-import { foldSemitones, hzToMidi } from "../../karaoke/js/pitch.js";
+import { foldSemitones, hzToMidi } from "./pitch.js";
 import { activeMultiplier, creditNote, failNote } from "./scoring.js";
 
 // Within this many semitones of the written note counts as on pitch. An octave out

@@ -22,6 +22,23 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 // the attract pictures, 256x192, t in seconds
 export const SCREENS = {
+  // our own drawing: a horned boss, its health bar, and five small heroes under it
+  bossripper(g, t) {
+    g.fillStyle = '#1a0508'; g.fillRect(0, 0, 256, 192);
+    const bob = Math.sin(t * 2) * 4;
+    g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(70, 132); g.lineTo(84, 72 + bob); g.lineTo(62, 30 + bob); g.lineTo(104, 58 + bob); g.lineTo(152, 58 + bob); g.lineTo(194, 30 + bob); g.lineTo(172, 72 + bob); g.lineTo(186, 132); g.fill();
+    g.fillStyle = Math.floor(t * 3) % 5 ? '#ffd166' : '#fff';
+    g.fillRect(100, 78 + bob, 18, 9); g.fillRect(138, 78 + bob, 18, 9);
+    g.fillStyle = '#000'; g.fillRect(104, 104 + bob, 48, 8);
+    g.fillStyle = '#3b0d0d'; g.fillRect(28, 8, 200, 12);
+    g.fillStyle = '#ef4444'; g.fillRect(30, 10, 196 * (1 - (t * 0.08) % 1), 8);
+    const cols = ['#59e6ff', '#39e75f', '#ffd166', '#ff6f91', '#c084fc'];
+    for (let i = 0; i < 5; i++) {
+      const x = 40 + i * 44, y = 140 - Math.abs(Math.sin(t * 5 + i * 1.3)) * 10;
+      g.strokeStyle = cols[i]; g.lineWidth = 5; g.beginPath(); g.arc(x, y - 6, 6, 0, 7); g.moveTo(x, y); g.lineTo(x, y + 16); g.moveTo(x - 8, y + 26); g.lineTo(x, y + 16); g.lineTo(x + 8, y + 26); g.moveTo(x, y + 6); g.lineTo(x + 12, y - 6); g.stroke();
+    }
+    label(g, 'PRESS PLAY', 128, 180, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   tidewall(g, t) {
     g.fillStyle = '#0b2350'; g.fillRect(0, 0, 256, 192);
     for (let row = 0; row < 5; row++) {
@@ -86,12 +103,6 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  duetnight(g, t) {
-    g.fillStyle = '#04180f'; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 24; i++) { const h = 12 + Math.abs(Math.sin(t * 4 + i * 0.7)) * (30 + (i % 5) * 12); g.fillStyle = i % 2 ? '#22c55e' : '#59e6ff'; g.fillRect(8 + i * 10, 130 - h / 2, 6, h); }
-    for (const [x, c] of [[80, '#ff6f91'], [176, '#ffd166']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 44 + Math.sin(t * 3 + x) * 4, 16, 0, 7); g.fill(); g.fillRect(x - 4, 58, 8, 24); }
-    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
   // the classics' attract pictures are our own drawings, not the games' art
   doom(g, t) {
     g.fillStyle = '#180404'; g.fillRect(0, 0, 256, 192);
@@ -108,6 +119,45 @@ export const SCREENS = {
       g.fillStyle = k < 6 ? cols[k] : '#cdc1b4'; g.fillRect(x, y, 53, 46);
       if (k < 6) { g.fillStyle = k < 2 ? '#776e65' : '#fff'; g.font = '900 22px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 24); }
     }
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  tyrian(g, t) {
+    g.fillStyle = '#04101f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2b4a63';
+    for (let i = 0; i < 18; i++) { const y = (i * 61 + t * 45) % 220 - 14; g.fillRect((i * 83) % 248, y, 8 + i % 3 * 6, 6); }
+    const x = 128 + Math.sin(t * 1.6) * 70;
+    g.fillStyle = '#cfe3ff'; g.beginPath(); g.moveTo(x, 110); g.lineTo(x + 8, 134); g.lineTo(x + 24, 150); g.lineTo(x - 24, 150); g.lineTo(x - 8, 134); g.fill();
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 4; i++) { const y = 100 - ((t * 190 + i * 24) % 96); g.fillRect(x - 12, y, 4, 10); g.fillRect(x + 8, y, 4, 10); }
+    g.fillStyle = '#ff5a7a'; for (let i = 0; i < 4; i++) g.fillRect(30 + i * 56 + Math.sin(t * 2 + i) * 14, 58 + Math.cos(t * 2 + i) * 6, 22, 12);
+    label(g, 'TYRIAN', 128, 28, 42, '#59e6ff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  jazz(g, t) {
+    g.fillStyle = '#3b2a86'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2f9e44'; g.fillRect(0, 142, 256, 50);
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc((i * 64 - t * 70 % 64) + 20, 96, 6, 0, 7); g.fill(); }
+    const y = 118 - Math.abs(Math.sin(t * 3.2)) * 38;
+    g.fillStyle = '#4ade80'; g.beginPath(); g.ellipse(92, y + 8, 14, 17, 0, 0, 7); g.fill(); g.beginPath(); g.arc(98, y - 14, 11, 0, 7); g.fill();
+    g.fillRect(89, y - 45, 6, 28); g.fillRect(100, y - 42, 6, 26);
+    g.fillStyle = '#ef4444'; g.fillRect(87, y - 25, 24, 5);
+    g.fillStyle = '#60a5fa'; g.fillRect(100, y + 2, 26, 8);
+    label(g, 'JAZZ', 190, 56, 44, '#a3e635');
+    label(g, 'SHAREWARE', 190, 88, 15, '#fff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  omf(g, t) {
+    g.fillStyle = '#16082a'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#3a2259'; g.fillRect(0, 148, 256, 44);
+    const robot = (x, col, way, reach) => {
+      g.fillStyle = col;
+      g.fillRect(x - 12, 76, 24, 40); g.fillRect(x - 8, 60, 16, 14); g.fillRect(x - 12, 116, 8, 34); g.fillRect(x + 4, 116, 8, 34);
+      g.fillRect(way > 0 ? x + 12 : x - 12 - reach, 84, reach, 8);
+    };
+    const hit = Math.max(0, Math.sin(t * 4));
+    robot(84 + Math.sin(t * 1.4) * 10, '#59e6ff', 1, 16 + hit * 30);
+    robot(176 - Math.sin(t * 1.4) * 10, '#ff6f91', -1, 16 + Math.max(0, -Math.sin(t * 4)) * 30);
+    if (hit > 0.9) { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(132, 88, 9, 0, 7); g.fill(); }
+    label(g, 'OMF 2097', 128, 32, 36, '#c084fc');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   dragrace(g, t) {
@@ -177,7 +227,13 @@ export function cabinetMaker(THREE) {
       mesh(new THREE.SphereGeometry(0.075, 12, 8), lambert(col), x, 0.06 + h, 0, deck);
     };
     const button = (x, z, col) => mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 14), basic({color: col}), x, 0.08, z, deck);
-    if (c.id === 'tidewall') {
+    if (c.id === 'bossripper') {
+      knob(-0.4, 0xef4444, 0.22);
+      button(0.1, 0.02, 0xffd166); button(0.32, -0.03, 0xef4444); button(0.54, 0.02, 0x59e6ff);
+      // two horns and a row of bulbs on the roof
+      for (const s of [-1, 1]) { const horn = mesh(new THREE.ConeGeometry(0.17, 0.75, 10), trim, s * 0.62, 3.32, half - 0.34, group); horn.rotation.z = -s * 0.45; }
+      for (let i = -2; i <= 2; i++) mesh(new THREE.SphereGeometry(0.08, 10, 8), basic({color: 0xfff2c4}), i * 0.2, 3.1, half - 0.2, group);
+    } else if (c.id === 'tidewall') {
       knob(-0.4, 0xff6f91, 0.2);
       button(0.12, 0.05, 0xffd166); button(0.33, -0.03, 0x2fd3c6); button(0.54, 0.05, 0xff6f91);
       // battlements on the roof

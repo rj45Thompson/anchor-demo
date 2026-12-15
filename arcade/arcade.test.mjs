@@ -9,9 +9,11 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.id).join(' ') === 'starfighter shatterbelt tidewall breakout dragrace jukebox duetnight doom 2048', 'a cabinet for every game in the Games section and the free classics');
+check(CABINETS.map((c) => c.id).join(' ') === 'dragrace bossripper jukebox shatterbelt tidewall breakout starfighter 2048 tyrian omf jazz doom', 'Boss Ripper and a cabinet for every game in the Games section (Duet Night is part of Juke Box Legend) and the classics, newest first');
+check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (CABINETS[i - 1].released >= c.released && CABINETS[i - 1].x < c.x)), 'every cabinet has its release date and stands newest at the left to oldest at the right');
+for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
-check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'starfighter,jukebox,duetnight', 'Star Fighter, Juke Box Legend and Duet Night say they are pre-alpha');
+check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'jukebox,starfighter', 'Star Fighter and Juke Box Legend say they are pre-alpha');
 check(CABINETS.filter((c) => !c.keepEsc).map((c) => c.id).join() === 'dragrace', 'Escape is left to every game but the drag race');
 for (const c of CABINETS) {
   const s = frontSpot(c);
@@ -68,6 +70,36 @@ check(/GNU GENERAL PUBLIC LICENSE/.test(text('dos/LICENSE-GPL-2.0.txt')) && exis
 const size = (u) => statSync(u).isDirectory() ? readdirSync(u).reduce((n, f) => n + size(new URL(f, u.href.replace(/\/?$/, '/'))), 0) : statSync(u).size;
 const added = ['doom/', '2048/', 'dos/'].reduce((n, d) => n + size(new URL(d, games)), 0);
 check(added < 9e6, `the classics stay modest: ${(added / 1e6).toFixed(1)} MB`);
+
+// ---------- One Must Fall (freeware), Tyrian and Jazz Jackrabbit (Epic shareware): each package is the publisher's own, unaltered ----------
+const sha1b32 = (u8) => [...createHash('sha1').update(u8).digest()].map((b) => b.toString(2).padStart(8, '0')).join('').match(/.{5}/g).map((q) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[parseInt(q, 2)]).join('');
+// SHA-1 as the Wayback Machine lists the file at the address it was published from (LICENCE.txt names it)
+const packages = {omf: ['omf21cd.zip', 'JAX45FW2GNXPIHROSPT7UKLHCFYTOZZN'], tyrian: ['tyrsw20.zip', 'R2DRDBXTE3GFW3KOBXO2GL7MR6XFDXRT'], jazz: ['1jazz13.zip', 'CH7CRPIGBWO35L6LOLSUDYEYKKKR45SL']};
+for (const [dir, [zip, sum]] of Object.entries(packages)) {
+  const page = text(dir + '/index.html'), cab = CABINETS.find((c) => c.id === dir);
+  check(existsSync(new URL(`${dir}/${zip}`, games)) && sha1b32(read(`${dir}/${zip}`)) === sum, `${dir}/${zip} is the publisher's package, unchanged`);
+  check(cab?.keepEsc === true && cab.url === `../games/${dir}/`, `${dir}: its cabinet opens it and leaves it Escape`);
+  check(page.includes("href: 'LICENCE.txt'") && page.includes(`href: '${zip}'`), `${dir}: the page links the licence and the package`);
+  check(text(dir + '/.gitattributes').includes('* -text'), `${dir}: git may not rewrite its bytes`);
+}
+for (const [dir, zip, chain] of [['tyrian', 'tyrsw20.zip', []], ['jazz', '1jazz13.zip', ['JAZZ1X.EXE']]]) {
+  let files = await entries(`${dir}/${zip}`);
+  for (const n of chain) files = Object.fromEntries((await unzip(files[n])).map((f) => [f.path.toUpperCase(), f.contents]));
+  const own = new TextDecoder('latin1').decode(files['LICENSE.DOC']).replace(/\s+/g, ' ');
+  check(/allows and encourages bulletin board systems and online services to distribute the Program by modem/.test(own), `${dir}: the package's own licence lets an online service pass it on`);
+  check(/allows and encourages bulletin board systems and online services/.test(text(dir + '/LICENCE.txt').replace(/\s+/g, ' ')), `${dir}: a copy of that licence sits beside it`);
+  const page = text(dir + '/index.html'), about = CABINETS.find((c) => c.id === dir).about;
+  check(/shareware/i.test(about) && /Epic MegaGames/.test(about), `${dir}: the cabinet says shareware and credits Epic`);
+  check(/try-before-you-buy/.test(page) && /Epic MegaGames/.test(page) && !/freeware|free to play/i.test(page), `${dir}: the page says shareware, explains it, and never calls it free`);
+  check(!Object.keys(files).some((n) => /^(TYRIAN\.(CFG|SAV)|SOUNDCRD\.INF|CONFIG\.\d+)$/.test(n)), `${dir}: nothing was added to the package`);
+}
+check(!existsSync(new URL('tyrian/tyrian21.zip', games)), 'the full Tyrian 2.1 stays off: its own licence forbids copies and no permission to host it was found');
+const omfTerms = text('omf/LICENCE.txt').replace(/\s+/g, ' ');
+check(/made freeware/.test(omfTerms) && /as long as they do not charge for it/.test(omfTerms), 'omf: the freeware release and its no-charge condition are written beside it');
+check(/SETUP\.INI/.test(text('omf/index.html')), 'omf: the language file a match needs goes on the drive');
+check(!CABINETS.some((c) => /supertux/i.test(c.id + c.title)) && !existsSync(new URL('supertux/', games)), 'SuperTux stays off: its web build is too heavy for the site');
+const epic = ['omf/', 'tyrian/', 'jazz/'].reduce((n, d) => n + size(new URL(d, games)), 0);
+check(epic < 11.5e6, `the three added games stay modest: ${(epic / 1e6).toFixed(1)} MB`);
 
 check(!['wolf3d', 'keen'].some((d) => existsSync(new URL(d + '/', games)) || CABINETS.some((c) => c.id === d)), 'the Apogee games stay off the site (RJ chose Doom and 2048)');
 

@@ -2,21 +2,27 @@
 // Floor units are metres; x runs left to right, z toward the camera. main.js draws it, arcade.test.mjs checks it.
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
-// every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"), left to right; House of Cars appears as its
-// drag race only (RJ 12-13). keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
+// every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"); House of Cars appears as its drag race only
+// (RJ 12-13). Left to right they stand newest first by `released` (RJ 12-14): the game's first release, or for the site's own the day
+// its page first went in. The order written here does not matter.
+// keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
 export const GAP = 2.6;
 export const CABINETS = [
-  {id: 'starfighter', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
-  {id: 'shatterbelt', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
-  {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
-  {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
-  {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
-  {id: 'jukebox', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
-  {id: 'duetnight', title: 'DUET NIGHT', preAlpha: true, url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
-  // free classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
-  {id: 'doom', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
-  {id: '2048', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
-].map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
+  // Boss Ripper (one-lobby): its cabinet opens its own menu inside the lobby page. In the street it stands in the middle, whatever its date
+  {id: 'bossripper', released: '2026-12-09', title: 'BOSS RIPPER', url: '../void-titan/?play', keepEsc: true, color: 0xf0b429, body: 0x3a160a},
+  {id: 'starfighter', released: '2026-07-02', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
+  {id: 'shatterbelt', released: '2026-11-10', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
+  {id: 'tidewall', released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
+  {id: 'breakout', released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
+  {id: 'dragrace', released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
+  {id: 'jukebox', released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
+  // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
+  {id: 'doom', released: '1993-12-10', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
+  {id: '2048', released: '2014-03-09', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
+  {id: 'tyrian', released: '1995-07-01', title: 'TYRIAN', url: '../games/tyrian/', keepEsc: true, color: 0x38bdf8, body: 0x0b2538, about: 'shareware episode · Epic MegaGames'},
+  {id: 'jazz', released: '1994-08-01', title: 'JAZZ JACKRABBIT', url: '../games/jazz/', keepEsc: true, color: 0x84cc16, body: 0x23340a, about: 'shareware episode · Epic MegaGames'},
+  {id: 'omf', released: '1994-10-01', title: 'ONE MUST FALL 2097', url: '../games/omf/', keepEsc: true, color: 0xa855f7, body: 0x24103a, about: 'Diversions Entertainment · freeware'},
+].sort((a, b) => (b.released || '').localeCompare(a.released || '')).map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
 // the walk area stops in front of the cabinets, so there is nothing to collide with
 const END = CABINETS.at(-1).x + 0.8;   // a little past the last cabinet at each end
 export const BOUNDS = {minX: -END, maxX: END, minZ: -1.9, maxZ: 3.2};

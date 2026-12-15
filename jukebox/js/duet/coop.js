@@ -2,7 +2,7 @@
 // Serves: C1 (parts per mode), C4 (on pitch), C5 (whose turn, which mic), C6 (combo, multiplier, hype, sync),
 // C7 (line word), C8 (results, stars, swap), CA3 (silence is a miss), CA4 (lines with no part alternate),
 // CA5 (solo). Pure functions and one class, no browser APIs, so Node tests run all of it.
-import { foldSemitones } from "./pitch.js";
+import { foldSemitones } from "../pitch.js";
 
 // Authored game rules (design values for this page, not measured or ported from anywhere).
 export const RULES = {

@@ -22,7 +22,9 @@ import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, mat
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
-import {createHub} from './hub.js';   // UC-HUB: the walk-around hub is the home screen; every menu is a station in it (polish/UC_HUB.md)
+import {createHub} from './hub.js';   // one-lobby: the night street is the arcade and the home screen; Boss Ripper is one of its cabinets
+import {PLACED} from './hubcabs.js';
+import {byId as STATION_BY_ID} from './hubstations.js';
 import * as loadout from './loadout.js';   // UC-SBF32 5: the Armory's loadout for the next fight, bought with coins
 import {registerBackdrop} from './backdrops.js';   // UC-SBF32 4/6: the dioramas behind the bets card, the coin games and the trainer
 import {mountBets} from './bets3d.js';import {mountHall} from './hall3d.js';import {mountTrainer} from './trainer3d.js';
@@ -98,10 +100,10 @@ function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;$('#
  show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
 warmHero();   // select-model-pop: the first card of the page too
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;save.data.picks.hero=selIdx;save.save('hero pick');cb&&cb(selIdx)};
-$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){show('#lobby');return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
+$('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){hub.home();return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet','#hubpause'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#gamemenu','#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet','#hubpause'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
@@ -110,24 +112,24 @@ function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcar
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 function toMenu(msg){shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';history.replaceState(null,'',location.pathname);
- home(msg,app.mode==='versus'?'versus':app.mode==='training'?'training':'gate')}   // a versus match comes back out of the Versus Arena; the training room out of the Training Grounds (it came back at the far Boss Gate)   // UC-HUB 4: every way out of a fight (and a matched fight, 4a) lands at the Boss Gate
-// UC-HUB 3: closing a screen opened in the hub goes back to the same spot; from anywhere else the hub opens (at the gate after a fight)
-function home(msg,at){if(app.role==='lobby'&&lobby.open){show('#lobby');if(msg)lobby.note(msg);return}hub.enter({at:at||'last',msg:msg||''})}
+ home(msg)}   // one-lobby: every way out of a fight (and a matched fight) lands on Boss Ripper's menu
+// one-lobby: closing a screen of the game goes back to its menu (over the street); from a fight the street opens with the menu up
+function home(msg){if(app.role==='lobby'&&lobby.open){hub.home(msg||'');return}hub.enter({at:'game',msg:msg||''})}
 
 /* ---------------- the lobby hub (lobby.js): walk, party up, find a match; a match joins a room like a room code ---------------- */
 // UC-HUB 2: what each direct station opens (the sheet stations' buttons are the old title buttons in index.html #hubsheet)
 const hub=createHub({view,show,app,sfx,usable,actions:{
- armory(){show('#shop');shop.browse(()=>show('#lobby'),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
+ armory(){show('#shop');shop.browse(()=>hub.home(),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
  mirror(){heroMirror()},
  notice(){$('#bProfile').click()},
  workshop(){$('#bMods').click()},   // BUILD WITH US: the suggestion box and the fork
  pit(){hall.open('games');if($('#hall').hidden)hub.leftStation()},   // the casino: one store for every way to gamble
- arcade(){const c=lobby.me?lobby.me.heroCh:save.data.picks.lobbyHero,r=ROSTER[c];location.href='../arcade/'+(r&&!r.stick?'?hero='+encodeURIComponent(r.n):'')},
  shrine(){show('#settings');menus.openSettings()}},
  chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
- onNear(id){if(id==='training'||id==='mirror'||id==='gate'||id==='party')warmHero()},   // the hero ring's next model loads while the player stands at a door that opens it
+ intro:{due:()=>view.introDue(),play:()=>view.replayIntro()},   // Boss Ripper's title flight, the first time its cabinet is used
+ onNear(id){if(id==='gate')warmHero()},   // the hero ring's next model loads while the player stands at Boss Ripper's cabinet
  onModels(id){if(id==='armory')shop.warm().catch(e=>console.error('shop scene preload',e))}});   // the shop scene is ready before the first walk-in
-function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);show('#lobby')},lobby.me?lobby.me.heroCh:null)}
+function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);hub.home()},lobby.me?lobby.me.heroCh:null)}
 const lobby=createLobby({view,net,sfx,status,hub:hub.hooks,
  onMatch(room,ch){hub.suspend();app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(room,ch,true)},
  onExit(why){hub.toTitle();status(why||'')},
@@ -198,7 +200,7 @@ $('#bPrBack').onclick=()=>home();
  addEventListener('keydown',e=>{if(e.target===inp&&e.key==='Backspace')e.stopPropagation()},true)}
 addEventListener('keydown',e=>{if(!$('#profile').hidden&&e.target.tagName!=='INPUT'&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 $('#bCrBack').onclick=()=>home();
-$('#bIntro').onclick=()=>{hub.toTitle();view.replayIntro()};   // plays the title flight again (cinema.js) over the title card; a press after it walks back into the hub
+$('#bIntro').onclick=()=>{hub.toTitle('game');view.replayIntro()};   // plays the title flight again (cinema.js) over the title card; a press after it walks back into the hub
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 $('#bLobby').onclick=()=>hub.enter();
 // training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
@@ -245,10 +247,10 @@ if(modsUI.pendingLink&&!new URLSearchParams(location.search).get('room'))modsUI.
 // player-levels: the profile is save.data.profile (save.js); a broken save is shown as an error, never silently reset
 function loadProfile(){if(save.broken){status('Your saved level could not be read: '+save.broken);return null}return save.data.profile}
 // the title's save line: a returning player sees CONTINUE with level, title, coins and bosses beaten; a first visit sees NEW GAME
-function showLevel(){const p=loadProfile(),el=$('#tLevel'),cont=$('#bContinue');view.setRing(p?ringFor(p.level):'plain');if(!el)return;
+function showLevel(){const p=loadProfile(),el=$('#tLevel'),cont=$('#bContinue'),gm=$('#gmLevel');view.setRing(p?ringFor(p.level):'plain');if(!el)return;
  const ever=p?p.beaten.filter(id=>id!=='colossus').length:0,fresh=save.isFresh();
  el.innerHTML=!p?'':fresh?'NEW GAME':[`LEVEL ${p.level}`,titleFor(p.level).toUpperCase(),`${wallet.get()} GOLD`,`${ever} OF 5 BOSSES`].map(t=>`<span style="white-space:nowrap">${t}</span>`).join(' · ');
- if(cont)cont.hidden=!p||fresh;$('#bEnter').hidden=!!cont&&!cont.hidden}   // UC-HUB 1: one prompt, CONTINUE for a returning player, PLAY for a new one
+ if(gm)gm.innerHTML=el.innerHTML;if(cont)cont.hidden=true;$('#bEnter').hidden=false}   // one-lobby: the front door has one button; the player's level shows on Boss Ripper's menu
 save.on('wallet',()=>showLevel());save.on('loaded',()=>showLevel());
 // XP once per fight end (showEnd can run again on the same end card): the key is the fight's boss, length and result
 // xp-bar: the end card's bar fills from where you were; a level-up fills it to the top, sounds a sting, rolls to the next level and fills the rest
@@ -415,7 +417,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
  view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
-document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#gamemenu button,#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
  sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
@@ -424,8 +426,10 @@ window.__sbf={bets,hall,betWallet,save,wallet,learn,app,view,slots,press,ROSTER,
 
 /* UC-SBF23 dev flag: ?scene=hall|bets|trainer shows one shop-family backdrop alone (scenes_dev.js) */
 if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSceneDev(view)).catch(e=>console.error("scene dev",e));
-// back out of the arcade room (arcade/ BACK): straight into the town at its door, no title press
-if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceState(null,'',location.pathname);hub.enter({at:'arcade'})}
+// one-lobby: deep links, no title press. ?play or ?at=game: Boss Ripper's menu. ?at=<cabinet>: stand in front of it. ?at=<screen>: that screen
+// of Boss Ripper. ?at=arcade (the old arcade room): the street. Duet Night is part of Juke Box Legend now, so its links go there.
+{const q=new URLSearchParams(location.search),want=q.has('play')?'game':q.get('at'),at=want==='arcade'?'start':want==='duetnight'||want==='karaoke'?'jukebox':want;
+ if(want!=null&&!q.has('room')&&(at==='game'||at==='start'||STATION_BY_ID[at]||PLACED.some(s=>s.cab.id===at))){q.delete('at');q.delete('play');history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));hub.enter({at})}}
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;

@@ -36,7 +36,7 @@ export const byId = Object.fromEntries(STATIONS.map((s) => [s.id, s]));
 
 // UC-HUB 1 and 4: where the hero stands on entering. start: the south side, facing the gate, so the whole ring is in view.
 // gate: just inside the Rift Gate after a fight, facing the plaza.
-export const SPAWN = {start: {x: 0, z: 4, f: Math.PI}, gate: {x: 0, z: -3.4, f: 0}};   // start: facing the row; gate: in its reach, outside the search zone
+export const SPAWN = {start: {x: 0, z: 4.4, f: Math.PI}, gate: {x: 0, z: -3.4, f: 0}};   // start: facing the row; gate: in its reach, outside the search zone
 // UC-HUB 3: the station whose reach circle the player stands in (the nearest door), or null
 export function stationAt(x, z) {
   let best = null, bd = Infinity;

@@ -1,6 +1,6 @@
 //   node jukebox/tests/vocals.test.mjs
 import { suite } from "./harness.mjs";
-import { midiToHz } from "../../karaoke/js/pitch.js";
+import { midiToHz } from "../js/pitch.js";
 import { POINTS, buildGems, parseSong } from "../js/chart.js";
 import { createPlay, seatOf } from "../js/scoring.js";
 import {

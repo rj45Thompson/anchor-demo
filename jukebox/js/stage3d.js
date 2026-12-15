@@ -17,6 +17,7 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
 import { createMenu3d } from "./menu3d.js";
+import { createHeldCopy } from "./instrument.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the road runs
 // from x = -2.4 to 2.4, the hit line is z = 0 and the chart comes in from -z).
@@ -28,9 +29,12 @@ export const CHARACTERS = {
   guitar: { file: "models/band_guitar.glb", at: [4.9, 0, -3.4], face: -0.5, height: 2.6 },
   bass: { file: "models/band_bass.glb", at: [-4.9, 0, -3.4], face: 0.5, height: 2.4 },
   singer: { file: "models/band_singer.glb", at: [-7.4, 0, -9.5], face: 0.55, height: 2.3 },
-  drums: { file: "models/band_drums.glb", stage: "left", at: [0, 0, -0.4], face: 0, height: 2.6 },
+  // The drum model mimes: it came with no kit, so the drummer stays off stage until there is one.
+  drums: { file: "models/band_drums.glb", stage: "left", at: [0, 0, -0.4], face: 0, height: 2.6, hidden: true },
   keys: { file: "models/band_keys.glb", stage: "right", at: [0, 0, -0.2], face: 0, height: 2.2 },
 };
+// Where the two singers stand for Duet Night, facing out.
+export const DUET = [{ at: [-4.1, 0, -1], face: 0.45 }, { at: [4.1, 0, -1], face: -0.45 }];
 export const STAGE = { file: "models/band_stage.glb", height: 4.6 };
 export const STAGES = {
   left: { at: [-13.5, 0, -18.5], face: 0.55 },
@@ -128,62 +132,82 @@ function rand(n) {
   return x - Math.floor(x);
 }
 
-export const CROWD = { perSide: 70, xFrom: 7.5, xTo: 19, zFrom: -16.5, zTo: -10.5 };
+export const CROWD = { perSide: 12, xFrom: 7.5, xTo: 17, zFrom: -16.5, zTo: -10.5, height: 2.1 };
+// The crowd are the band's own two casual characters, frozen at different moments and drawn many times: the singer's
+// dancing, and the guitarist without the guitar, which reads as air guitar.
+export const CROWD_POSES = [["singer", 0.6], ["guitar", 0.9], ["singer", 4.2], ["guitar", 2.7], ["singer", 9.1], ["guitar", 4.4]];
+const CROWD_TINTS = [0x8f93b8, 0x9a7f8c, 0x6f86a8, 0xa89a80, 0x7a9a8c, 0x8a7aa8];
 
-function buildCrowd(scene) {
+// One posed, unskinned copy of a character: feet on y = 0, `CROWD.height` tall, facing +z.
+function posed(gltf, seconds, tint) {
+  const clip = gltf.animations[0];
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  mixer.clipAction(clip).play();
+  mixer.setTime(seconds % clip.duration);
+  gltf.scene.updateMatrixWorld(true);
+  let source = null;
+  gltf.scene.traverse((o) => { if (!source && o.isSkinnedMesh) source = o; });
+  if (!source) throw new Error("a crowd model has no skinned mesh");
+  source.skeleton.update();
+  const from = source.geometry.getAttribute("position");
+  const to = new Float32Array(from.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < from.count; i++) {
+    v.fromBufferAttribute(from, i);
+    source.applyBoneTransform(i, v);
+    v.applyMatrix4(source.matrixWorld).toArray(to, i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(to, 3));
+  geometry.setAttribute("uv", source.geometry.getAttribute("uv"));
+  geometry.setIndex(source.geometry.getIndex());
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox;
+  const k = CROWD.height / (box.max.y - box.min.y);
+  geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(k, k, k);
+  geometry.computeVertexNormals();
+  // the house lights are down: the crowd is darker than the band
+  const material = new THREE.MeshStandardMaterial({ map: source.material.map, color: tint, roughness: 0.8, metalness: 0 });
+  return { geometry, material };
+}
+
+function buildCrowd(scene, models) {
   const n = CROWD.perSide * 2;
-  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.75, 3, 8),
-    new THREE.MeshStandardMaterial({ color: 0x0d0f1c, roughness: 0.85, metalness: 0.1 }), n);
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0x14162a, roughness: 0.8 }), n);
-  const lights = [];
   const people = [];
   for (let i = 0; i < n; i++) {
     const side = i < CROWD.perSide ? -1 : 1;
-    const x = side * (CROWD.xFrom + rand(i) * (CROWD.xTo - CROWD.xFrom));
-    const z = CROWD.zFrom + rand(i + 500) * (CROWD.zTo - CROWD.zFrom);
-    const scale = 0.85 + rand(i + 900) * 0.3;
-    people.push({ x, z, scale, phase: rand(i + 1300) * 0.25, lighter: rand(i + 1700) < 0.22 });
-    if (people[i].lighter) { people[i].k = lights.length; lights.push(i); }
+    // rows of six, so nobody stands inside anybody
+    const col = (i % CROWD.perSide) % 6;
+    const row = Math.floor((i % CROWD.perSide) / 6);
+    const x = side * (CROWD.xFrom + ((col + rand(i) * 0.6) / 6) * (CROWD.xTo - CROWD.xFrom));
+    const z = CROWD.zTo - (row / 3) * (CROWD.zTo - CROWD.zFrom) - rand(i + 500) * 0.8;
+    people.push({ x, z, scale: 0.85 + rand(i + 900) * 0.25, turn: -side * 0.35 + (rand(i + 1300) - 0.5) * 0.6,
+      phase: rand(i + 1700) * 0.25, model: i % models.length });
   }
-  const flame = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4),
-    addOnly(new THREE.MeshBasicMaterial({ color: 0xffc070 }), false), Math.max(1, lights.length));
-  flame.count = lights.length;
-  for (const m of [body, head, flame]) { m.frustumCulled = false; scene.add(m); }
+  const meshes = models.map((m, k) => {
+    const mesh = new THREE.InstancedMesh(m.geometry, m.material, people.filter((p) => p.model === k).length);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  });
   const mat = new THREE.Matrix4();
   const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
   const one = new THREE.Vector3();
   const at = new THREE.Vector3();
   return {
     people,
-    meshes: [body, head, flame],
+    meshes,
     update(now, bpm, hype) {
       const beat = 60 / bpm;
-      lights.forEach((i, k) => {
-        const p = people[i];
-        const sway = Math.sin(now * 1.3 + i) * 0.25;
-        at.set(p.x + sway, 2.25 * p.scale + 0.25, p.z);
-        mat.compose(at, q, one.setScalar(0.8 + 0.4 * Math.abs(Math.sin(now * 9 + i))));
-        flame.setMatrixAt(k, mat);
-      });
-      people.forEach((p, i) => {
+      const next = meshes.map(() => 0);
+      for (const p of people) {
         const phase = ((now / beat + p.phase) % 1 + 1) % 1;
         const jump = Math.pow(Math.sin(phase * Math.PI), 2) * (0.04 + 0.32 * hype) * p.scale;
-        at.set(p.x, 0.55 * p.scale + jump, p.z);
-        mat.compose(at, q, one.setScalar(p.scale));
-        body.setMatrixAt(i, mat);
-        at.y = 1.23 * p.scale + jump;
-        mat.compose(at, q, one.setScalar(p.scale));
-        head.setMatrixAt(i, mat);
-        if (p.lighter) {
-          flame.getMatrixAt(p.k, mat);
-          mat.elements[13] += jump;
-          flame.setMatrixAt(p.k, mat);
-        }
-      });
-      body.instanceMatrix.needsUpdate = true;
-      head.instanceMatrix.needsUpdate = true;
-      flame.instanceMatrix.needsUpdate = true;
+        mat.compose(at.set(p.x, jump, p.z), q.setFromAxisAngle(up, p.turn), one.setScalar(p.scale));
+        meshes[p.model].setMatrixAt(next[p.model]++, mat);
+      }
+      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
     },
   };
 }
@@ -286,14 +310,50 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), feet.clone().sub(spot.position).normalize());
     scene.add(beam);
 
+    if (spec.hidden) for (const o of [holder, pool, spot, beam]) o.visible = false;
     members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null,
       base: { holder: holder.position.clone(), pool: pool.position.clone(), spot: spot.position.clone(), target: spot.target.position.clone(), beam: beam.position.clone() } };
   }
 
-  // The crowd: dark figures packed in front of the two side stages, well clear of the
-  // road and the singer, bouncing on the beat. They jump higher as the band's combo
-  // climbs, and some hold up a lighter that the bloom turns into a point of light.
-  const crowd = buildCrowd(scene);
+  const bass = createHeldCopy(members.guitar, members.bass);
+  scene.add(bass.mesh);
+
+  // The second singer: the same model again, with its own skeleton, seen only for Duet Night.
+  const second = await load(CHARACTERS.singer.file);
+  second.scene.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.frustumCulled = false;
+      o.material = o.material.clone();
+      o.material.color = new THREE.Color(0x9fc4ff);
+    }
+  });
+  const partner = { model: second.scene, mixer: new THREE.AnimationMixer(second.scene), holder: new THREE.Group(), clip: second.animations[0] };
+  partner.action = partner.mixer.clipAction(partner.clip);
+  partner.action.play();
+  partner.mixer.update(0);
+  partner.holder.add(partner.model);
+  fitModel(partner.model, CHARACTERS.singer.height);
+  partner.holder.position.set(...DUET[1].at);
+  partner.holder.rotation.y = DUET[1].face;
+  partner.holder.visible = false;
+  scene.add(partner.holder);
+  let duet = false;
+  // a front light for each singer, in their part's colour, lit only for Duet Night
+  const fronts = [0xff4fa3, 0x3fc8ff].map((color, i) => {
+    const light = new THREE.SpotLight(color, 0, 20, 0.6, 0.6, 1.2);
+    light.position.set(DUET[i].at[0] * 0.8, 5, DUET[i].at[2] + 4);
+    light.target.position.set(DUET[i].at[0], 1.2, DUET[i].at[2]);
+    const white = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.6, 1.2);
+    white.position.set(DUET[i].at[0] * 0.5, 3.5, DUET[i].at[2] + 4.5);
+    white.target = light.target;
+    scene.add(light, white, light.target);
+    return [light, white];
+  });
+
+  // The crowd in front of the two side stages, well clear of the road and the singer, bouncing on the beat. They
+  // jump higher as the band's combo climbs.
+  const dancers = { singer: await load(CHARACTERS.singer.file), guitar: await load(CHARACTERS.guitar.file) };
+  const crowd = buildCrowd(scene, CROWD_POSES.map(([who, seconds], i) => posed(dancers[who], seconds, CROWD_TINTS[i])));
   const RIDERS = ["guitar", "bass"];
   let roadMode = false;
 
@@ -348,13 +408,33 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     // Song Road: only the two players beside the road ride along; the stages, the crowd
     // and the rest of the band stand aside. `bend` (roadmap.js) moves the riders with
     // the road under them.
+    // Duet Night: the singer and a partner come to the front; the players stand aside.
+    setDuet(on) {
+      duet = on;
+      partner.holder.visible = on;
+      for (const [light, white] of fronts) {
+        light.intensity = on ? 55 : 0;
+        white.intensity = on ? 18 : 0;
+      }
+      const one = members.singer;
+      one.holder.position.copy(on ? new THREE.Vector3(...DUET[0].at) : one.base.holder);
+      one.holder.rotation.y = on ? DUET[0].face : one.spec.face;
+      one.pool.position.copy(on ? one.holder.position.clone().setY(0.03) : one.base.pool);
+      one.spot.target.position.copy(on ? one.holder.position : one.base.target);
+      one.beam.visible = !on;
+      for (const part of RIDERS) {
+        const m = members[part];
+        for (const o of [m.holder, m.pool, m.beam]) o.visible = !on;
+      }
+      bass.mesh.visible = !on;
+    },
     setRoad(on) {
       roadMode = on;
       for (const st of Object.values(stages)) st.group.visible = !on;
       for (const mesh of crowd.meshes) mesh.visible = !on;
       for (const part of PARTS) {
         const m = members[part], keep = !on || RIDERS.includes(part);
-        for (const o of [m.holder, m.pool, m.spot, m.beam]) o.visible = keep;
+        for (const o of [m.holder, m.pool, m.spot, m.beam]) o.visible = keep && !m.spec.hidden;
       }
     },
     draw(now, play, cam, w, h, bend = null) {
@@ -385,6 +465,11 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
         m.beam.material.userData.strength.value = level * 0.32;
         m.pool.material.color.setRGB(r * level, g * level, b * level);
       }
+      bass.update();
+      if (duet) {
+        partner.action.time = loopClock(now + 1.7, state.bpm, partner.clip.duration).time;
+        partner.mixer.update(0);
+      }
       let hype = 0;
       if (play) for (const seat of play.seats.values()) hype = Math.max(hype, Math.min(1, seat.combo / 40), seat.starUntil > now ? 1 : 0);
       crowd.update(now, state.bpm, hype);
@@ -398,6 +483,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     // The menu's ring of panels, in this scene (js/menu3d.js).
     addMenu(items) { menu = createMenu3d(scene, items); return menu; },
     get camera() { return camera; },
+    get bass() { return bass; },
     // What the last frame drew, for the browser test: draw calls and triangles from
     // three.js itself, and each character's clip time, light and seat.
     stats() {
