@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: tutorial-card-small (tick started 2026-12-14 22:12)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] tutorial-card-small - The first-fight card's second line ('Walk with A / D') and its SKIP button are a few pixels tall at 1280x640 while half the screen is empty sky (seen this tick: all six flash-probe frames) - the first thing a new player must read is the smallest text on screen - a 12 px floor for the card's lines and SKIP; 1280x640 and 800x400 crops that read without zooming, tutor_probe still 0 overlaps
