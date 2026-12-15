@@ -25,3 +25,4 @@
 - 2026-12-14 bloom: hero spotlight and shop lamps turned down, a near-white stickman is shaded grey; white heroes keep their detail (worst 1.9% blown, was 7%). Check: checks/bloom.py.
 - 2026-12-14 keeper-sign: the two lettered plates on the keeper are painted blank (colour and normal map). Check: checks/keeper_sign.py.
 - 2026-12-14 boss-intro: all boss lines, the title story and two tips rewritten short and plain. Check: checks/boss_intro.mjs.
+- 2026-12-14 arena-props: the first stage's platforms are floating broken stone, not a colonnade table; the training room has its own straw practice dummy (dummy.js). Check: checks/arena_props.mjs.

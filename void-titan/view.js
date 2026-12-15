@@ -35,6 +35,7 @@ import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): th
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
+import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -380,6 +381,9 @@ export function createView(canvas){
  let shake=0,flashT=0;
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
+ // arena-props: in the training room the pivot holds the practice dummy instead of the boss model
+ let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=buildDummy(THREE,bossDef(b.id).h*.41);boss.pivot.add(dummy);markDirty()}
+  const M=models[curId];if(M&&M.m)M.m.visible=!on;dummy.visible=on;if(on)dummy.rotation.z=Math.sin(clock*34)*(b.flash||0)*.06}
  const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
  const eyeGlow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:new THREE.Color(2,1,4),toneMapped:false,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(eyeGlow);
@@ -1169,6 +1173,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.4:burning?.15:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
+  showDummy(b.n==='TRAINING DUMMY',b);
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);

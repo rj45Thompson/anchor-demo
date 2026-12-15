@@ -291,9 +291,10 @@
   {
    "id": "arena-props",
    "title": "Fight platforms look like toy tables; training dummy is just the first boss",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/arena_props.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:33"
   },
   {
    "id": "versus-ghost",
