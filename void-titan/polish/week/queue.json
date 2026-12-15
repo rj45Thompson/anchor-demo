@@ -451,10 +451,90 @@
    "why": "RJ 12-15: add Breakout to what Meshy can upgrade"
   },
   {
+   "id": "br-select-mannequin",
+   "state": "open",
+   "kind": "bug",
+   "check": "",
+   "title": "Hero select shows a gold stick mannequin as the neighbouring hero, still there after 15 s: show the real model, or nothing until it has loaded",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+  },
+  {
+   "id": "br-rotate-dead-end",
+   "state": "open",
+   "kind": "bug",
+   "check": "",
+   "title": "A fight in portrait is a bare TURN SIDEWAYS card with no button (rotation lock = stuck): pause the fight under it and add LEAVE FIGHT",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-05-fight.png"
+  },
+  {
+   "id": "br-versus-phone-name",
+   "state": "open",
+   "kind": "bug",
+   "check": "",
+   "title": "Versus team card at 412 px hides the hero name, only the two arrows show: give the name its own line above the controls",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-04-versus.png"
+  },
+  {
+   "id": "br-champion-mace",
+   "state": "open",
+   "kind": "bug",
+   "check": "",
+   "title": "Cosmic Champion is described as having a gold mace (and Mace Slam) but holds a star staff: rename text and move to the staff (Star Slam) or give him a mace",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-05-fight-3.png"
+  },
+  {
+   "id": "br-storm-prop",
+   "state": "open",
+   "kind": "bug",
+   "check": "",
+   "title": "Storm is \"fists wrapped in lightning\" but stands holding a long gun-like prop: take the prop out of his hands on select and in idle",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+  },
+  {
+   "id": "br-slots-emoji",
+   "state": "open",
+   "kind": "polish",
+   "check": "",
+   "title": "Casino slots reels and paytable are OS emoji and rest on three bells like a win, hi-lo cards are a letter with no suit: draw our own symbols and suited cards, rest on a non-winning line",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png"
+  },
+  {
+   "id": "br-victory-next",
+   "state": "open",
+   "kind": "polish",
+   "check": "",
+   "title": "Victory screen is a form whose gold default button is BACK TO MENU: make CHOOSE NEXT BOSS the primary and show the beaten boss behind the panel as the defeat screen does",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png"
+  },
+  {
+   "id": "br-versus-prefill",
+   "state": "open",
+   "kind": "polish",
+   "check": "",
+   "title": "Versus opens in an error state (empty BLUE, red message, START disabled): open with one CPU already on BLUE so START works on the first tap",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-04-versus.png"
+  },
+  {
+   "id": "br-school-label",
+   "state": "open",
+   "kind": "polish",
+   "check": "",
+   "title": "Menu button SCHOOL opens a screen titled COMMUNITY GAME BUILDER / BUILD WITH US, and its name field placeholder is cut at \"(optiona\" on a phone: label the button BUILD WITH US and shorten the placeholder",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-11-school.png"
+  },
+  {
+   "id": "br-placeholder-geometry",
+   "state": "open",
+   "kind": "polish",
+   "check": "",
+   "title": "Fight skyline is a row of flat extruded boxes and the Versus floating platforms are plain purple boxes with yellow trim: use the broken-stone platform from stage one in Versus and a painted skyline with depth",
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png"
+  },
+  {
    "id": "review-bossripper",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -576,6 +656,14 @@
    "check": "",
    "state": "open",
    "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-bossripper-2",
+   "state": "open",
+   "kind": "review",
+   "check": "",
+   "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]

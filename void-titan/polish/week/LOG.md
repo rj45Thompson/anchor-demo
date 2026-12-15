@@ -30,3 +30,4 @@
 - 2026-12-14 arcade-odds: Shatterbelt on a phone lists no keys and PLAY is on the first screen. Drag race, Duet Night and the Star Fighter tab are held by their own helpers. Check: checks/arcade_odds.py.
 - 2026-12-14 queue: town items obsolete (arcade hall replaces the town); pc-ultra and models-shatterbelt wait for RJ; jukebox, duet, tidewall models left to their helpers.
 2026-12-15 breakout-tanks-shootable - bullets now chip ground tanks (3 hits kill), fixing 'bombs are the only answer'; measured in headless Chrome: aimed 40 shots at one tank, alive 6 -> 5, hp 0
+- 2026-12-15 review-bossripper: fresh-eyes play on phone and desktop, 10 findings queued as br-* items; next copy is review-bossripper-2.
