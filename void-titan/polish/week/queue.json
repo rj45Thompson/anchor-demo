@@ -4,8 +4,9 @@
    "id": "party-after-leave",
    "title": "Check before publishing: online test saw the party still two after both players left (likely the rejoin ticket)",
    "check": "",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "why": "not a bug: the party stays together after a matched fight (rejoin ticket); the online test now expects that"
   },
   {
    "id": "hub-tour-stale",

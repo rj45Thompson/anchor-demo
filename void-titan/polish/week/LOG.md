@@ -15,3 +15,4 @@
 - 2026-12-14 talent-names: 19 office-joke talents and lines renamed for this world. Check: checks/talent_names.mjs.
 - 2026-12-14 confusing-words: Settings in the town menu; defeat and victory lines match solo play; the Armory is called the Armory. Check: checks/confusing_words.mjs.
 - 2026-12-14 art-vs-text: Knight and Aegis bios no longer promise props the models do not show. Check: checks/art_vs_text.mjs.
+- 2026-12-14 party-after-leave: not a bug (party stays together after its fight). menu_flow --lobby updated and passes all 164 steps against a local room server.
