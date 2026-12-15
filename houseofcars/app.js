@@ -30,11 +30,11 @@ import { loadHoles, withHoles } from './ground_holes.js';
 import * as AI from './ai_driver.js';
 import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
-import { dragOnly, pickCar } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
+import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
@@ -1621,6 +1621,10 @@ const dragTimeRows = [['rt', 'Reaction'], ['sixty', '60 ft'], ['kmh100', '0-100 
 // UC-38 the rivals' cars, in the lot's order (rivals.js DRIVERS has one for each), and how many strips have been entered from the lot
 const RIVAL_CARS = LISTINGS.cars.map((c) => c.key).filter((k) => DRIVERS[k]);
 let rivalN = 0;
+// dragstory/ UC-DS step 4: the chapter's rival, leaving its reaction after the green, the same jitter as the lot's rivals
+function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, driver: d, name: d.name, reaction: d.reaction + (Math.random() * 2 - 1) * JITTER }; }
+// UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
+function tellStory(r) { if (ONLY.story && window.parent !== window) window.parent.postMessage({ type: 'hoc-drag', run: Object.assign({ auto: !!r.selfDrive }, lastDrag) }, location.origin); }
 async function startDrag(entry, o = {}) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over the strip's dials
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
@@ -1651,7 +1655,7 @@ async function startDrag(entry, o = {}) {
   // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
   // the next one
   const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
-  const rival = entry.sim && !o.online ? kept || pickRival(entry.name, RIVAL_CARS, rivalN++) : null;
+  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : pickRival(entry.name, ONLY.on ? RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)) : RIVAL_CARS, rivalN++)) : null;
   const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null;   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
@@ -1910,6 +1914,7 @@ function showFail(r, why) {
   const o = r.opp, line = o && o.rival ? rivalSay(r, why === 'Stalled' ? 'stall' : 'red') : null;   // UC-38.4 the rival has a word
   $('dfailq').hidden = !line; $('dfailq').textContent = line ? o.rival.name + ': "' + line + '"' : '';
   lastDrag = { car: r.entry.name, foul: !!r.run.foul, stalled: why === 'Stalled', result: 'none', rival: o && o.rival ? { name: o.rival.name, car: o.rival.key } : null };   // UC-41 for the chat
+  tellStory(r);
 }   // the page check: gas on the green, every shift at its derived point, through the same presses
 window.HOC.dragTick = (dt) => tickDrag(dt);                                      // the page check steps frames itself (a background page draws few)
 function dragPress(dir, bot = false) {
@@ -2571,6 +2576,7 @@ function rivalBlock(r, s) {
   const res = dragResult(r, s), won = res.kind === 'win', rs = o.slip, rt = rs.reaction_s === null ? null : rs.reaction_s + o.rival.reaction;
   const line = rivalSay(r, won ? 'lose' : 'win');
   lastDrag.result = won ? 'win' : 'lose'; lastDrag.rival = { name: o.rival.name, car: o.rival.key, quarter: rs.quarter_s };
+  tellStory(r);
   return '<div class="rival ' + (won ? 'won' : res.kind === 'tie' ? '' : 'lost') + '"><p class="kick">' + (won ? 'You beat ' : res.kind === 'tie' ? 'A dead heat with ' : 'Beaten by ') + esc(o.rival.name) + ' in the ' + esc(SHORT[o.rival.key]) + '</p>' +
     '<p>' + esc(o.rival.name) + ': reaction ' + (rt === null ? '--' : fmt(rt)) + ' s · 1/4 mile ' + (rs.quarter_s === null ? '--' : fmt(rs.quarter_s)) + ' s</p>' +
     '<p class="q">' + esc(o.rival.name) + ': "' + esc(line) + '"</p></div>';
@@ -2817,4 +2823,5 @@ renderer.setAnimationLoop(() => {
   adapt(dt);
 });
 // ?drag=only: straight onto the strip (after the loop starts: the strip's warm-up counts frames)
+if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip button[data-dragto],#dslip #dboard,#dslip .dimp{display:none}</style>');
 if (ONLY.on) startDrag({ name: pickCar(ONLY.car, (k) => SIMS.has(k) && !!modelOf(k)), sim: true, drivable: true }).catch((e) => reportError(e));
