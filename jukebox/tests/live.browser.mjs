@@ -84,11 +84,11 @@ page.on("console", (m) => {
 });
 
 await page.goto(`${base}/jukebox/?backend=gl`, { waitUntil: "load" });
-await page.waitForFunction(() => window.jukebox && window.jukebox.builtin && window.jukebox.backend, null, { timeout: 30000, polling: 250 });
+await page.waitForFunction(() => window.jukebox && window.jukebox.bundle && window.jukebox.backend, null, { timeout: 30000, polling: 250 });
 const builtinTitle = await page.evaluate(() => window.jukebox.builtin.song.title);
 await page.keyboard.press("KeyK");
 await page.waitForFunction(() => !document.getElementById("ytplay").disabled, null, { timeout: 5000, polling: 250 });
-await page.click("#ytplay");
+await page.evaluate(() => document.getElementById("ytplay").click()); // in the menu card only once its panel is picked
 await page.waitForFunction(() => window.jukebox.live && window.jukebox.running, null, { timeout: 30000, polling: 100 });
 // Keep hold of the live song: the game lets go of it the moment the song ends.
 await page.evaluate(() => { window.__liveRef = window.jukebox.live; });

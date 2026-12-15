@@ -10,16 +10,16 @@ import {
 } from "./js/scoring.js";
 import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
-import { detectPitch } from "../karaoke/js/pitch.js";
+import { detectPitch } from "./js/pitch.js";
+import { PITCH, createDuet } from "./js/duet/screen.js";
 import { SING_PANEL, SPEED, Scene, build, camera, cameraFeel, laneX, vocalLayout } from "./js/scene.js";
 import { transform, viewProjection } from "./js/mat4.js";
 import { pickBackend } from "./js/backend.js";
-import { createAudio } from "./js/audio.js";
 import { PART_COLORS, PARTS } from "./js/band.js";
 import { createLiveAudio, shareTab } from "./js/capture.js";
 import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
-import { DRUM_PADS, PART_LABEL, PART_LIST, partsFromBacking } from "./js/parts.js";
+import { DRUM_PADS, PART_LABEL, PART_LIST } from "./js/parts.js";
 import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
 import { menuCamera } from "./js/menu3d.js";
 import { chartFile } from "./js/songfile.js";
@@ -30,8 +30,6 @@ const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 const SEATS = 4;
 const KEYBOARD_SEAT = 99;          // the player at this machine, not on a phone
 const COUNT_IN = 3;                // seconds of countdown before the song starts
-// Matches karaoke/config.json; the detector is that page's, already covered by its tests.
-const PITCH = { pitchMinHz: 80, pitchMaxHz: 1000, yinThreshold: 0.15, minRms: 0.01, window: 1024 };
 const SMOOTHING = 5;
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +48,7 @@ const els = {
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"), parts: $("parts"), pads: $("pads"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
+  duet: $("duet"), songsel: $("songsel"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
 };
 
@@ -65,12 +64,16 @@ const app = {
   mic: { stream: null, analyser: null, buffer: null, recent: [] },
   effects: [], running: false, startedAt: 0, raf: 0, lyricIndex: -1,
   stage: null, idleRaf: 0, tagEls: new Map(),
-  builtin: null,        // the song file's song and gems, put back after a live song
+  builtin: null,        // the chosen recording's chart and gems, put back after a live song
+  music: [],            // the bundled recordings (songs/music/credits.json)
+  bundle: null,         // { id, ctx, buffer }: the chosen recording, decoded
+  duet: null, duetOpen: false,
   live: null,           // a song heard from a shared tab while it plays (UC-Y)
 };
 
 // ---------------------------------------------------------------- screens
 function show(which) {
+  if (which !== "duet") els.duet.hidden = true;
   els.join.hidden = which !== "join";
   els.results.hidden = which !== "results";
   els.hud.hidden = which !== "play";
@@ -139,11 +142,14 @@ function renderSeats() {
   // touch frets), so no one ever faces a dead button.
   const ready = activeSeats().length > 0;
   // Nothing starts until there is a renderer to draw it (a fast click on a slow phone).
-  els.play.disabled = !app.song || !app.backend;
-  els.demo.disabled = !app.song || !app.backend;
+  els.play.disabled = !canPlay();
+  els.demo.disabled = !canPlay();
   renderMenu();
   els.play.textContent = ready ? "Start the song" : "Play solo";
 }
+
+// A song can start once its recording is decoded and something can draw it.
+function canPlay() { return !!(app.song && app.backend && app.bundle); }
 
 function noticeSeat(seat) {
   if (app.known.has(seat)) return;
@@ -162,7 +168,7 @@ async function openMic() {
   try {
     const ctx = app.audio ? app.audio.context : new (window.AudioContext || window.webkitAudioContext)();
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true },
     });
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
@@ -505,7 +511,8 @@ function abortSong() {
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
 async function startSong(live = null) {
-  if (!app.backend || app.running) return;
+  if (!app.backend || app.running || (!live && !(app.track && app.track.active) && !app.bundle)) return;
+  app.bundle?.ctx.resume(); // while the tap that started this still counts
   const seats = activeSeats();
   if (!seats.length) return;
   app.live = live;
@@ -539,7 +546,7 @@ async function startSong(live = null) {
   castBand(final);
   show("play");
 
-  app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createAudio(app.song);
+  app.audio = live ? live.audio : riding ? createFileAudio(app.track.ctx, app.track.buffer) : createFileAudio(app.bundle.ctx, app.bundle.buffer);
   if (app.vocalSeat !== null) await openMic();
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
@@ -668,7 +675,7 @@ function idleBand() {
     app.idleRaf = requestAnimationFrame(tick);
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
-    const cam = els.join.hidden ? camera(app.song, t, { aspect: w / h }) : menuCamera(w / h, t);
+    const cam = app.duetOpen ? duetCamera(w / h) : els.join.hidden ? camera(app.song, t, { aspect: w / h }) : menuCamera(w / h, t);
     if (app.backend) {
       build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true });
       app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
@@ -682,12 +689,6 @@ function idleBand() {
 // The bundled songs for Song Road (songs/music/credits.json): one button each on the
 // Song Road card, beside "your own song".
 async function loadMusic() {
-  try {
-    app.music = await (await fetch("songs/music/credits.json")).json();
-  } catch (e) {
-    app.music = [];
-    console.warn("bundled songs:", e.message);
-  }
   els.roadsongs.replaceChildren(...app.music.map((m) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -731,6 +732,7 @@ async function loadBand() {
     app.menu = app.stage.addMenu(MENU);
     app.menu.select(app.menuIndex || 0);
     app.menu.show(!els.join.hidden);
+    app.stage.setDuet(app.duetOpen);
     els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
     idleBand();
   } catch (e) {
@@ -817,11 +819,11 @@ const MENU = [
     action: "Ride", run: () => (app.track ? startRoad() : app.music && app.music[0] ? loadRoadSong(app.music[0]) : els.roadfile.click()), slot: () => els.roadbox,
     body: ["Pick a song file and ride it: the quiet parts climb, the loud parts race downhill, a drop plunges, and the mountains either side jump with the bass. The notes are written from the song itself, on its own beats.",
       "Pick one of the songs below, or ride your own: it is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
-  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Sing",
-    lines: ["The band plays. You take the lead.", "Match the pitch line.", "An octave out still counts."],
-    action: "Sing", run: () => startSing(),
-    body: ["The microphone on this device is the vocal mic; the browser asks first. The song's melody runs left to right across the road: sing the note under the bar and watch your marker lock onto it.",
-      "Headphones keep the band out of the mic."] },
+  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Duet Night",
+    lines: ["One singer or two.", "See your voice on the note.", "An octave out still counts."],
+    action: "Sing", run: () => openDuet(),
+    body: ["Songs everybody knows, alone or as a duet. The notes run toward a line on the left, and your voice draws itself there: sing until the dot sits on the note.",
+      "Take turns line by line, or sing everything together. One microphone works, two are better."] },
   { id: "party", icon: "phones", color: "#31f261", kicker: "Up to four players", title: "Band party",
     lines: ["Phones are the guitars.", "Scan the code to join.", "One of you can sing."],
     action: "Start the band", run: () => startParty(), slot: () => els.joinbox,
@@ -852,7 +854,7 @@ function renderMenu() {
   els.maction.style.setProperty("--c", item.color);
   const seats = activeSeats().length;
   els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
-  els.maction.disabled = !app.song || !app.backend;
+  els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
 }
 
@@ -870,24 +872,34 @@ function leaveRoad() {
 function startSolo() {
   leaveRoad();
   app.demo = false;
+  if (app.part === "vocals") return openDuet(); // one way to sing alone: the Duet screen
   app.keyboardIn = true;
-  app.roles.set(KEYBOARD_SEAT, app.part === "vocals" ? "vocals" : "guitar");
-  if (app.part === "vocals") els.usemic.checked = true;
+  app.roles.set(KEYBOARD_SEAT, "guitar");
   noticeSeat(KEYBOARD_SEAT);
   renderSeats();
   return startSong();
 }
 
-function startSing() {
-  setPart("vocals");
+// Duet Night (js/duet/screen.js): its own screen over the stage, where two singers stand.
+function openDuet() {
+  if (!app.duet || app.running) return;
   leaveRoad();
-  app.demo = false;
-  app.keyboardIn = true;
-  app.roles.set(KEYBOARD_SEAT, "vocals");
-  els.usemic.checked = true;
-  noticeSeat(KEYBOARD_SEAT);
+  app.duetOpen = true;
+  show("duet");
+  if (app.stage) app.stage.setDuet(true);
+  app.duet.open();
+  idleBand();
+}
+function closeDuet() {
+  app.duetOpen = false;
+  if (app.stage) app.stage.setDuet(false);
+  show("join");
   renderSeats();
-  return startSong();
+}
+function duetCamera(aspect) {
+  // looking a little below the singers' feet puts them in the top third, above the words and the lane
+  const back = Math.max(1, 1.5 / aspect);
+  return { eye: [0, 2.4, 9.6 * back], target: [0, -0.9, -1], up: [0, 1, 0], fov: 0.82, near: 0.1, far: 260 };
 }
 
 function startParty() {
@@ -1038,23 +1050,53 @@ function setLevel(level) {
 }
 
 // ---------------------------------------------------------------- boot
+// The chosen recording: its chart (tools/chart_recordings.py) and its sound.
+async function loadBundle(id) {
+  const entry = app.music.find((m) => m.id === id) || app.music[0];
+  app.bundle = null;
+  renderSeats();
+  els.songsel.value = entry.id;
+  els.songline.textContent = `Loading ${entry.title}...`;
+  const chart = await (await fetch(`songs/charts/${entry.id}.json`)).json();
+  app.written = { ...parseSong(chart), parts: chart.parts };
+  setLevel(app.level || "medium");
+  const ctx = app.bundleCtx || (app.bundleCtx = new (window.AudioContext || window.webkitAudioContext)());
+  const bytes = await (await fetch(`songs/music/${entry.file}`)).arrayBuffer();
+  const buffer = await ctx.decodeAudioData(bytes);
+  if (els.songsel.value !== entry.id) return; // another song was picked meanwhile
+  app.bundle = { id: entry.id, ctx, buffer };
+  try { localStorage.setItem("jukebox.song", entry.id); } catch {}
+  renderSeats();
+}
+
 async function boot() {
   show("join");
-  // The song.
+  // Duet Night first: it needs neither the recordings nor the 3D stage.
   try {
-    app.written = parseSong(await (await fetch("songs/neon-run.json")).json());
-    app.written.parts = { guitar: app.written.guitar, ...partsFromBacking(app.written) };
-    let savedPart = null;
-    try { savedPart = localStorage.getItem("jukebox.part"); } catch {}
+    app.duet = await createDuet(els.duet, { onExit: closeDuet });
+    if (new URLSearchParams(location.search).get("mode") === "duet") openDuet();
+  } catch (e) {
+    console.error("duet:", e);
+  }
+  // The songs.
+  try {
+    app.music = await (await fetch("songs/music/credits.json")).json();
+    els.songsel.replaceChildren(...app.music.map((m) => new Option(m.title, m.id)));
+    let savedPart = null, saved = null, song = null;
+    try {
+      savedPart = localStorage.getItem("jukebox.part");
+      saved = localStorage.getItem("jukebox.level");
+      song = localStorage.getItem("jukebox.song");
+    } catch {}
     app.part = PART_LIST.includes(savedPart) ? savedPart : "guitar";
     for (const b of els.parts.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.part === app.part));
-    let saved = null;
-    try { saved = localStorage.getItem("jukebox.level"); } catch {}
-    setLevel(LEVELS[saved] ? saved : "medium");
+    app.level = LEVELS[saved] ? saved : "medium";
+    await loadBundle(song);
   } catch (e) {
     els.songline.textContent = `The song did not load: ${e.message}`;
     return;
   }
+
 
   // The renderer.
   try {
@@ -1171,6 +1213,7 @@ function pumpKeyboard(t) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (app.duetOpen) return; // the Duet screen has its own controls
   if (e.code === "KeyK" && !els.join.hidden) {
     app.keyboardIn = !app.keyboardIn;
     if (app.keyboardIn) noticeSeat(KEYBOARD_SEAT); else { app.known.delete(KEYBOARD_SEAT); renderSeats(); }
@@ -1252,6 +1295,7 @@ els.parts.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-part]");
   if (b && !app.running) setPart(b.dataset.part);
 });
+els.songsel.addEventListener("change", () => { if (!app.running) loadBundle(els.songsel.value).catch((e) => { els.songline.textContent = `The song did not load: ${e.message}`; }); });
 els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
   if (b && !app.running) setLevel(b.dataset.level);
