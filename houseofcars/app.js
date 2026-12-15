@@ -31,6 +31,10 @@ import * as AI from './ai_driver.js';
 import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
 import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
+import * as Garage from '../dragrace/garage.js';                                                   // the drag race's cars, upgrades and pay (dragrace/)
+import { createGarage } from '../dragrace/garage_ui.js';
+import { initTouch } from '../dragrace/touch.js';
+import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/strip.js';
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
@@ -92,6 +96,8 @@ for (const f of ['showroom.json', 'track.json', 'timetrial_rules.json', 'camera.
 const fetchBin = (f) => fetch('data/' + f).then((r) => { if (!r.ok) throw new Error('data/' + f + ': ' + r.status); return r.arrayBuffer(); });
 const canvas = $('view');
 const ONLY = dragOnly(location.search);             // ?drag=only: no lot is built; the strip opens at the end of this file
+// the garage: cash, cars and upgrades (dragrace/garage_ui.js) - the drag race alone, not the story's strip, which keeps its fixed cars
+const GAR = ONLY.on && !ONLY.story && !ONLY.vs ? createGarage({ drive: (key, o) => startDrag({ name: key, sim: true, drivable: true }, o), race: () => race }) : null;
 const loader = new GLTFLoader();
 const glbCache = new Map();
 const prog = new Map();                          // UC-4.2b: the loading bar shows real bytes, per file, as they arrive
@@ -150,11 +156,13 @@ function glbBytes(url, bar = true) {
       return buf.buffer;
     }));
   }
-  return bytesCache.get(url);
+  const got = bytesCache.get(url); got.catch(() => { if (bytesCache.get(url) === got) bytesCache.delete(url); });
+  return got;
 }
 const loadGlb = (url) => {
   if (!glbCache.has(url)) glbCache.set(url, glbBytes(url).then((b) => loader.parseAsync(b, url.slice(0, url.lastIndexOf('/') + 1))).then((g) => { mark('glb parsed', url); upgradePaint(g.scene); return g; }));
-  return glbCache.get(url);
+  const got = glbCache.get(url); got.catch(() => { if (glbCache.get(url) === got) glbCache.delete(url); });   // a failed car file is asked for again on a retry
+  return got;
 };
 const meshUrl = (assetPath) => 'data/meshes/' + assetPath.split('/').pop().split('.').pop() + '.glb';   // "/Game/X/SM_A.SM_A" or "/Game/X/SM_A"
 // UC-44.1 the lot's own cars' parts (the 'car' slides of slides.js, their parts in showroom.json): their bytes are asked for the moment
@@ -1059,6 +1067,11 @@ function tickShow(dt) {
 
 // ---------------------------------------------------------------- the Time Trial (UC-2.1..2.5)
 let race = null;
+// dragrace/frame_check.py: the track's build is long stretches of script, and a frame that holds one is a hitch on the loading screen; so it is cut:
+// a frame between its sections, and the ground's loops give the frame back every SLICE_MS (the build takes as long, the screen stays alive)
+const SLICE_MS = 6;
+const nextFrame = () => new Promise((res) => requestAnimationFrame(() => res()));
+const slicer = () => { let t = performance.now(); return async () => { if (performance.now() - t > SLICE_MS) { await nextFrame(); t = performance.now(); } }; };
 async function buildTrack() {
   const scene = new THREE.Scene();
   // the sun: Unreal's DirectionalLight shines along its rotator's X axis (READ: track actors)
@@ -1066,7 +1079,7 @@ async function buildTrack() {
   const dir = toThreePoint(rotatorAxes(L.rotation)[0].map((v) => v * 100));
   const sky = physicalSky(renderer, dir, 0.32, TRACK.landscape_material.ground_col);   // fx.js; see AUTHORED: sky; UC-37.2 the ground in the probe
   sky.mesh.name = 'page-sky'; sky.mesh.frustumCulled = false; sky.mesh.renderOrder = -1;
-  scene.add(sky.mesh);
+  scene.add(sky.mesh); mark('bt sky'); await nextFrame();
   scene.environment = sky.env; scene.environmentIntensity = 0.8;
   scene.fog = new THREE.Fog(0xb9cbdc, 160, 2200);                           // haze (AUTHORED): distance reads as distance
   scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x4a4036, 0.7));
@@ -1076,9 +1089,10 @@ async function buildTrack() {
   scene.add(sun, sun.target);
   // the ground: the traced heights and normals, coloured by M_Landscape's own graph (data/track.json landscape_material)
   const G = TRACK.ground.grid, M = TRACK.landscape_material;
-  const H = new Float32Array(await fetchBin('ground_height.bin')), N = new Float32Array(await fetchBin('ground_normal.bin'));
+  const H = new Float32Array(await fetchBin('ground_height.bin')), N = new Float32Array(await fetchBin('ground_normal.bin')); mark('bt ground bins');
   const n = G.nx * G.ny, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
+  const give = slicer();
+  for (let j = 0; j < G.ny; j++) { await give(); for (let i = 0; i < G.nx; i++) {
     const k = j * G.nx + i;
     const p = toThreePoint([G.origin_cm[0] + i * G.step_cm, G.origin_cm[1] + j * G.step_cm, H[k]]);
     pos.set(p, 3 * k);
@@ -1086,17 +1100,17 @@ async function buildTrack() {
     const up = N[3 * k] * M.slope_axis[0] + N[3 * k + 1] * M.slope_axis[1] + N[3 * k + 2] * M.slope_axis[2];
     const a = Math.pow(Math.max(up, 0), M.slope_exponent);              // lerp(RoadCol, GroundCol, pow(dot(N, axis), exponent))
     for (let c = 0; c < 3; c++) col[3 * k + c] = M.road_col[c] + (M.ground_col[c] - M.road_col[c]) * a;
-  }
+  } }
   // the landscape's holes (the tunnel mouths, READ from Unreal's game collision: ground_holes.js) are not drawn either
   const holes = await loadHoles(fetchBin, fetchJson, G);
   const idxAll = new Uint32Array((G.nx - 1) * (G.ny - 1) * 6);
   let q = 0;
-  for (let j = 0; j < G.ny - 1; j++) for (let i = 0; i < G.nx - 1; i++) {
+  for (let j = 0; j < G.ny - 1; j++) { await give(); for (let i = 0; i < G.nx - 1; i++) {
     if (holes.isHole(G.origin_cm[0] + (i + 0.5) * G.step_cm, G.origin_cm[1] + (j + 0.5) * G.step_cm)) continue;
     const a = j * G.nx + i, b = a + 1, c = a + G.nx, d = c + 1;
     idxAll.set([a, c, b, b, c, d], q); q += 6;
-  }
-  const idx = idxAll.subarray(0, q);
+  } }
+  const idx = idxAll.subarray(0, q); mark('bt ground index');
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -1104,10 +1118,10 @@ async function buildTrack() {
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   const ground = new THREE.Mesh(geo, groundDetail(new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: M.roughness, metalness: 0, side: THREE.DoubleSide })));
   ground.receiveShadow = true;
-  scene.add(ground);
+  scene.add(ground); mark('bt ground mesh'); await nextFrame();
   // the road, tunnel, cones, walls and sky, as Unreal's glTF exporter wrote them
   const trk = await loadGlb('data/' + TRACK.glb);
-  const t = trk.scene.clone(true);
+  const t = trk.scene.clone(true); mark('bt glb loaded'); await nextFrame();
   // UC-40 the road's two materials as node materials, so weather.js wetRoad can wet them: three's own conversion of a glTF material
   // (renderer.library.fromMaterial, the one the renderer makes on every build of it, so the road draws as it did), one per material
   const nodeOf = new Map(), ROADS = new Set(['MI_TrackEdge_Inst', 'MI_TrackEdge']), roads = new Set();
@@ -1234,6 +1248,7 @@ function prepareTrack() {                               // once: the physics mod
     await Promise.all(['cars.json', 'physics.json', 'chaos_unexported.json'].map(fetchJson));
     window.HOC.trackPreloaded = true;
   })();
+  trackReady.catch(() => { trackReady = null; });                      // a download that failed is tried again, not remembered
   return trackReady;
 }
 async function startRace(entry) {
@@ -1359,6 +1374,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { backToShowroom(); return; }
     if (e.key === 'e' || e.key === 'E' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); if (!e.repeat) dragPress('up'); return; }
     if (race.clutchMode && !race.selfDrive && !e.repeat && (/^Digit[0-9]$/.test(e.code) || e.key === 'n' || e.key === 'N')) { requestGear(race, /^Digit/.test(e.code) ? +e.code.slice(5) : 0); return; }   // UC-34.1a the gate on keys: 1..7, N or 0 neutral
+    if ((e.key === 'x' || e.key === 'X') && GAR) { if (!e.repeat) GAR.nosFire(race); return; }   // the nitrous (dragrace/garage_ui.js)
     if (e.key === 'g' || e.key === 'G') { toggleDragBox(); return; }
     if (e.key === 'q' || e.key === 'Q') { if (!e.repeat) dragPress('down'); return; }
     // UC-22.1b START, then gas (UC-34.1d). The press that starts the tree is START only: gas from it crept the car a few cm on the
@@ -1625,7 +1641,13 @@ let rivalN = 0;
 function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, driver: d, name: d.name, reaction: d.reaction + (Math.random() * 2 - 1) * JITTER }; }
 // UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
 function tellStory(r) { if (ONLY.story && window.parent !== window) window.parent.postMessage({ type: 'hoc-drag', run: Object.assign({ auto: !!r.selfDrive }, lastDrag) }, location.origin); }
+// dragrace/LOAD_FAILURE_NOTE.md 1: a load that fails (a car file that did not download) is said plainly with Try again (strip.js), never the loading screen for ever
 async function startDrag(entry, o = {}) {
+  hideLoadFail();
+  try { await startDragRun(entry, o); } catch (e) { console.error(e); showLoadFail(e, () => startDrag(entry, o)); }
+}
+function garageHTML(r, s) { return GAR && r.garage ? GAR.finish(r, s, dragResult(r, s)).html : ''; }
+async function startDragRun(entry, o = {}) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over the strip's dials
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
   loadingShow('Rolling the car to the strip…', entry.name);
@@ -1637,7 +1659,9 @@ async function startDrag(entry, o = {}) {
   mode = 'show';
   setDragScene(true);
   clearSkids(trackView.skids);
-  const carJson = entry.sim ? await fetchJson('sim_cars/' + entry.name + '.json') : (await fetchJson('cars.json')).cars[entry.name];
+  const carJson0 = entry.sim ? await fetchJson('sim_cars/' + entry.name + '.json') : (await fetchJson('cars.json')).cars[entry.name];
+  const garaged = !!GAR && !!entry.sim && !o.online;                  // dragrace/garage.js: this car's upgrades (or a test drive's) in the sim, on a copy of the car file
+  const carJson = garaged ? Garage.applyUpgrades(carJson0, o.test ? (o.upg || Garage.emptyUpg()) : GAR.upgOf(entry.name)) : carJson0;
   const car = entry.sim ? await simBody(entry.name, carJson) : await buildCar(entry);
   trackView.scene.add(car.group);
   car.group.matrixAutoUpdate = false;
@@ -1664,6 +1688,7 @@ async function startDrag(entry, o = {}) {
            wheelWidths: carJson.wheels.map((w) => w.setup.wheel_width.value), throttle: 0, camKey, presses: [], gradeT: 0, front: false, slipShown: false, padPrev: {},
            director: makeDirector(), body: carJson.bounds_cm.value };   // UC-35: the filmed run, framed on the car's own READ bounds
   race.opp = opp;                                                      // UC-38
+  if (garaged) GAR.setup(race, entry.name, o); else { document.body.classList.remove('hasnos'); if (GAR) GAR.testBanner(false); }   // the upgrades and the nitrous button
   race.kick = makeKick(); race.fxSpeed = null; race.fxGear = 0; race.fxRpm01 = 0; race.fin = null;   // UC-44.4 the camera's answer to the car, the shifts heard, the line
   $('dfin').hidden = true; $('dphoto').hidden = true; document.body.classList.remove('dragfin');
   race.online = o.online || null; race.onlineGo = false; race.sentFinish = false; race.onlineResult = null;   // UC-42 an online match
@@ -1901,7 +1926,7 @@ addEventListener('resize', () => { if (race && race.tyre && race.tyre.cam) tyreC
 // UC-22.1b the tree waits for the driver: the strip opens staged with the tree dark; START (Space or Enter) begins it
 function armDrag() {                                                  // UC-42: online, only GO starts the tree
   if (!(mode === 'drag' && race && race.kind === 'drag') || race.armed || race.over || (race.online && !race.onlineGo)) return;
-  race.armed = true; $('dstart').hidden = true; $('dprize').hidden = true; hideFtue();   // UC-52.2 the card goes on START
+  race.armed = true; $('dstart').hidden = true; $('dprize').hidden = true; hideFtue(); hideGfx();   // UC-52.2 the card goes on START
   blip(audio, 'count'); if (race.opp && race.opp.say && race.opp.say.moment === 'stage') race.opp.say = null;   // (round 25 had put the comment above in front of this line, silencing both)
   $('dtracw').hidden = false;                                          // the traction word back for the run, before the two below measure around it
   syncLive();                                                          // UC-53 a phone's lobby line moves for the run first (the camera must see it there)
@@ -1913,6 +1938,7 @@ function showFail(r, why) {
   if (r.online) sendOnlineFinish(r);                                   // UC-42.5 a stall or a red light is a finish too
   const o = r.opp, line = o && o.rival ? rivalSay(r, why === 'Stalled' ? 'stall' : 'red') : null;   // UC-38.4 the rival has a word
   $('dfailq').hidden = !line; $('dfailq').textContent = line ? o.rival.name + ': "' + line + '"' : '';
+  if (GAR) GAR.fail(r);                                                // a red light or a stall pays nothing and ends the streak
   lastDrag = { car: r.entry.name, foul: !!r.run.foul, stalled: why === 'Stalled', result: 'none', rival: o && o.rival ? { name: o.rival.name, car: o.rival.key } : null };   // UC-41 for the chat
   tellStory(r);
 }   // the page check: gas on the green, every shift at its derived point, through the same presses
@@ -2036,7 +2062,7 @@ window.HOC.dragBox = DRAGBOX;
 window.HOC.audio = audio;                                                     // the page check: the stick's sounds loaded (UC-34 4b)
 function dragRerun() {
   if (race && race.kind === 'drag' && race.online) { openOnline().catch((e) => reportError(e)); return; }   // UC-42: a rematch online is a new challenge in the lobby
-  if (race && race.kind === 'drag') startDrag(race.entry, { rematch: true }).catch((e) => reportError(e));   // UC-38: the same rival
+  if (race && race.kind === 'drag') startDrag(race.entry, { rematch: true, test: !!(race.garage && race.garage.test), upg: race.garage && race.garage.upg }).catch((e) => reportError(e));   // UC-38: the same rival
 }
 function fmt(s, d = 3) { return s === null || s === undefined ? '--' : s.toFixed(d); }
 function tickDrag(dt) {
@@ -2076,6 +2102,7 @@ function tickDrag(dt) {
   if (r.selfDrive) { raw.brake = 0; raw.steering = 0; if (!r.clutchMode && run.green === null) raw.throttle = 0; }   // UC-45 AUTO: the visitor's keys do not drive (the house driver sets the gas)
   const input = { throttle: finished ? 0 : raw.throttle, brake: finished ? (shut ? 1 : 0) : raw.brake, steering: raw.steering, handbrake: 0, transmission: 'manual' };
   if (r.clutchMode) { input.clutch = r.pedal.depth; input.gear = r.gate.gear; input.road = r.road; input.antiStall = r.antiStall; }   // UC-40 the wet or dry curve   // UC-34 (chaos_vehicle.js A11)
+  if (GAR) GAR.tick(r, dt);                                           // the nitrous (dragrace/garage_ui.js)
   acc += Math.min(dt, 0.1);
   let stepped = 0, crossed = false;                                    // UC-44.4: the physics time this frame ran, and the line crossed in it
   while (acc >= STEP) {
@@ -2630,7 +2657,7 @@ function showDragSlip(r) {
   r.over = 'slip'; document.body.classList.add('dragover');            // UC-22.5 the slip alone, RACE AGAIN on top of it
   const novice = noviceRun(r, s);                                      // UC-56.2 / 56.4
   $('dslip').innerHTML = '<div class="slipgo"><button class="act go" id="drerun">RACE AGAIN<small>R</small></button>' + (ONLY.on ? '' : '<button class="act" id="dlot">Lot<small>Esc</small></button>') + '</div>' +
-    verdictHTML(r, s) + novice + '<p class="kick">Time slip</p><h3>' + esc(r.title) + (r.selfDrive ? ' <span class="autotag">AUTO</span>' : '') + '</h3>' + rivalBlock(r, s) +
+    verdictHTML(r, s) + garageHTML(r, s) + novice + '<p class="kick">Time slip</p><h3>' + esc(r.title) + (r.selfDrive ? ' <span class="autotag">AUTO</span>' : '') + '</h3>' + rivalBlock(r, s) +
     (s.foul ? '<p class="foul">RED LIGHT: left ' + fmt(-s.reaction_s) + ' s before the green</p>' : '') +
     '<table><tr><th></th><td>You</td><td>Sim, best shifts</td><td>Dragy owners</td></tr>' +
     row('Reaction', s.reaction_s === null ? '--' : (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s), fmt(b.reaction_s), '') +
@@ -2646,6 +2673,7 @@ function showDragSlip(r) {
     sellHTML(r, s);
   $('dslip').hidden = false; $('dslip').scrollTop = 0;   // each slip opens at its verdict
   tapOn($('drerun'), dragRerun); if ($('dlot')) $('dlot').onclick = () => backToShowroom();
+  if (GAR) GAR.bindSlip($('dslip'));
   if ($('dtryclutch')) { tapOn($('dtryclutch'), () => { if (!DRAGBOX.clutch) toggleDragBox(); }); $('dnotyet').onclick = () => { DRIVER.offer = 'off'; saveDriver(); $('dnovice').remove(); }; }
   $('dslip').querySelectorAll('button[data-dragto]').forEach((b) => { b.onclick = () => startDrag({ name: b.dataset.dragto, sim: true, drivable: true }).catch((e) => reportError(e)); });   // UC-23.3
   quarterBoard(r, s);
@@ -2828,4 +2856,11 @@ renderer.setAnimationLoop(() => {
 });
 // ?drag=only: straight onto the strip (after the loop starts: the strip's warm-up counts frames)
 if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip button[data-dragto],#dslip #dboard,#dslip .dimp{display:none}</style>');
-if (ONLY.on) startDrag({ name: pickCar(ONLY.car, (k) => SIMS.has(k) && !!modelOf(k)), sim: true, drivable: true }).catch((e) => reportError(e));
+// ?drag=only: onto the strip (the garage above)
+if (ONLY.on) {
+  const explicit = new URLSearchParams(location.search).has('car');   // a link to one car (?car=): that car as a free test drive
+  const key = pickCar(explicit || !GAR ? ONLY.car : GAR.current(), (k) => SIMS.has(k) && !!modelOf(k));
+  initTouch({ garage: () => GAR && GAR.open(), how: () => { if (race && race.kind === 'drag') $('dkeys').hidden = false; } });   // a phone: bigger controls and the settings sheet (dragrace/touch.js)
+  gfxNotice(BACKEND, !navigator.gpu ? 'this browser has no WebGPU' : 'WebGPU would not start here');   // dragrace/LOAD_FAILURE_NOTE.md 2
+  startDrag({ name: key, sim: true, drivable: true }, GAR && explicit ? { test: true, upg: Garage.emptyUpg() } : {});
+}
