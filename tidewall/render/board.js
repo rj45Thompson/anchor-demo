@@ -140,7 +140,8 @@ export class BoardLook {
     // squares apart (0.05 tiles per square), a flower bed about 14 (0.07); flowers on a 3 x 3 lattice per square, about 45 % of its
     // points in a bed, each a dot 0.06 of a square across, white, yellow or pink by a hash of its point
     const cell = positionWorld.xz.floor(), checker = cell.x.add(cell.y).mod(2);
-    grass = grass.mul(checker.mul(0.075).add(0.96));
+    const amp = mix(float(0.02), float(0.075), this.uGrid);          // P25: the checker is a building aid - strong while placing (REPAIR), a whisper otherwise
+    grass = grass.mul(checker.mul(amp).add(float(1).sub(amp.mul(0.5))));
     // (one noise sample makes both: a path where it is high, a flower bed where it is low, so they never overlap; the dirt's grain is
     // the sand's own sample below: every texture read here is per pixel of the whole island)
     const patchN = nz(P.mul(0.05).add(vec2(0.31, 0.77))).r, grainS = nz(P.mul(1.7)).a;
