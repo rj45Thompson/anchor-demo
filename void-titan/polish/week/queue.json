@@ -356,9 +356,11 @@
   {
    "id": "arcade-odds",
    "title": "Drag race title cut off; Shatterbelt lists keys on a phone; Duet Night start off screen; Star Fighter tab called BROKEN",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/arcade_odds.py",
+   "state": "done",
+   "kind": "sloppy",
+   "why": "Shatterbelt fixed here; Drag race title belongs to h-drag (not seen cut in h-solo), Duet Night is now inside Juke Box (guitar helper), Star Fighter BROKEN tab is in the starfighter repo (space game helper)",
+   "done_at": "2026-12-14 22:41"
   },
   {
    "id": "fake-players",
