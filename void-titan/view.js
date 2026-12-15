@@ -208,9 +208,9 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s*.6,1);nebulae.push(sp);scene.add(sp)};const nebulae=[];
 
  /* stages: every boss fights in its own place (UC-SBF6 step 8); title and boss select use the void (step 8a) */
- const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62}},
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/.62,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
@@ -255,7 +255,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum',bloomCap:.15},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
-  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#cfc3e6',abyss:'#a893b8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92],deckRough:.8},
+  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#9d8fc0',abyss:'#6e5d8c',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92],backW:.85,deckRough:.8},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#3a1c70',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:.25,deco:'throne',name:'Throne of the Void',grid:.35,bloomCap:.15,back:['#0d0320',.92]}   /* sov-sky-pale: a dark sky behind the last boss */,
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
@@ -263,7 +263,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);STAGE_DARK.value=heroDark(id);markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
-  U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);
+  U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;U.backW.value=T.backW??.62;scene.fog.color.set(T.fog);   // seraph-pale-on-pale: backW is how wide the dark sky behind the boss reaches, so a wide boss's wing tips stand on it
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
   for(const q of mists)q.m.material.color.set(T.mist);const gridK=T.grid??1;   /* sov-grid-loud: how strongly the walkway and platform grid shine in the stage colour */
   deck.material[2].emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);deck.material[2].color.setScalar(gridK);deck.material[2].roughness=T.deckRough??DECK_ROUGH;for(const m of platTops){m.emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);m.color.setScalar(gridK)}abyss.material.color.set(T.abyss);
