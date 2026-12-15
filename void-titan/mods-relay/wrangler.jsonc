@@ -29,6 +29,9 @@
     "SUGGEST_PER_VISITOR_PER_MINUTE": "1",
     "SUGGEST_PER_VISITOR_PER_DAY": "3",
     "SUGGEST_SITE_PER_DAY": "200",
-    "TRIAGE_MODEL": "claude-haiku-5-5"
-  }
+    "TRIAGE_MODEL": "claude-haiku-5-5",
+    // the updates loop (updates.js, RJ 2026-12-14): new game changes to #deployments every 30 minutes; "off" posts nothing
+    "UPDATES_POST": "off"
+  },
+  "triggers": { "crons": ["*/30 * * * *"] }
 }
