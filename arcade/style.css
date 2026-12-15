@@ -129,3 +129,12 @@ body #avList button{display:flex;flex-direction:column;align-items:center;gap:2p
 body #avList button[aria-pressed=true]{background:#3b1f7a;box-shadow:0 0 12px var(--c)}
 #avList img{width:100%;max-width:96px;aspect-ratio:1;object-fit:contain;display:block}
 #avList img:not([src]){visibility:hidden}
+/* INVITE on a touch screen is a 44 px icon in the right-hand stack under AVATAR, and the invitation is a small card */
+body:not(.desk) .card.lobby .lp.lbar{left:auto;right:max(10px,env(safe-area-inset-right));bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 164px);transform:none;width:44px;height:44px;max-width:44px;padding:0;gap:0;background:none;border:0;box-shadow:none}
+body:not(.desk) .card.lobby .lbar #lInvite{position:relative;box-sizing:border-box;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-image:none;border:2px solid #59e6ff;border-radius:12px;background:#120d1ee6;font-size:0}
+body:not(.desk) .card.lobby .lbar #lInvite::before{content:"";position:absolute;inset:9px;background:#bfe9f5;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='7' r='4.2'/%3E%3Cpath d='M1 21c0-5 3.6-8 8-8s8 3 8 8zM18.7 5h2.6v3.2h3.2v2.6h-3.2V14h-2.6v-3.2h-3.2V8.2h3.2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='9' cy='7' r='4.2'/%3E%3Cpath d='M1 21c0-5 3.6-8 8-8s8 3 8 8zM18.7 5h2.6v3.2h3.2v2.6h-3.2V14h-2.6v-3.2h-3.2V8.2h3.2z'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (max-height:500px){body:not(.desk) .card.lobby .lp.lbar{top:calc(max(10px,env(safe-area-inset-top)) + 154px)}}
+body:not(.desk) .card.lobby .lp.linv{left:50%;right:auto;transform:translateX(-50%);width:min(270px,calc(100vw - 20px));max-width:none;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px;font-size:12px;z-index:8}
+body:not(.desk) .card.lobby .lp.linv #lInviteWho{grid-column:1/-1}
+body:not(.desk) .card.lobby .lp.linv button{min-height:44px;padding:4px 12px}
+@media (max-height:500px){body:not(.desk) .card.lobby .lp.linv{bottom:max(12px,env(safe-area-inset-bottom))}}
