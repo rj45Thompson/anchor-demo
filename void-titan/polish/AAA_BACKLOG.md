@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: blade-sword-bent (claimed 2026-12-14 20:44)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] blade-sword-bent - Blade's sword has a kink and a bulge in the middle of the blade, like soft rubber (seen this tick: close crops of Blade standing on the Knight stage, all three frames) - a bent sword is the first thing you see on a sword hero - CHECK FIRST whether the blade is skinned to leg or hip bones in blade.meshy.glb; bind the sword rigidly to the hand; close crops standing, running and swinging with a straight blade
