@@ -856,7 +856,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  // cpu-tags-on-bossbar (also cpu-tag-on-card, tags-over-party): a tag is never drawn on the HUD. The blocks are measured each frame: a tag that
  // would land on the party cards or the tutorial card under them moves right, one on the boss bar block (team row and effects included) or the
  // coin pill moves under it, and a tag stepping clear of another goes down instead where up would put it back on the HUD
- const TAG_HUD=['party','tutor','bossbar','coinhud'];
+ const TAG_HUD=['party','tutor','bossbar','team','coinhud'];/* tags-vs-team-row: the TEAM pips row hangs under the boss bar outside its rect */
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
   const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&rectOf(el);if(r&&r.width&&r.height)hud.push({id,r})}
   const placed=[];for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
