@@ -22,7 +22,7 @@ import {validateMod, summarizeMod, compileMod} from './mods.js';
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost'];
-export const DISCORD = 'https://discord.gg/ZHCdHnvcvJ';
+export const DISCORD = 'https://discord.gg/uevjcfQDhF';   // the BossRipperPro Discord (RJ 2026-12-14), #ideas
 export const FORK_URL = 'https://github.com/rj45Thompson/anchor-demo/fork';
 export const EXAMPLE_IDEAS = ['Add a new arcade game where you stack falling crates', 'The jump animation is too slow', 'Give the Knight a shield throw',
   'A boss that splits in two at half health'];
@@ -159,7 +159,7 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
     listEl.innerHTML = L.join('');
   }
 
-  const discordLine = `<p class="mnote">Talk it over with everyone in the <a href="${DISCORD}" target="_blank" rel="noopener">TNT Games Discord</a> (#suggestions).</p>`;
+  const discordLine = `<p class="mnote">Talk it over with everyone in the <a href="${DISCORD}" target="_blank" rel="noopener">BossRipperPro Discord</a> (#ideas).</p>`;
   function renderSuggest() {
     if (box.sent) {
       const t = box.sent;

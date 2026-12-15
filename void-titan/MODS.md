@@ -53,7 +53,7 @@ Actor: a player on the game page. Goal: get their idea into the game and hear wh
 4. The relay stores it with a ticket number. With a Claude key, the cheaper model screens it (`TRIAGE_MODEL`, no tools, the text
    inside `<suggestion>` tags as data, a strict JSON reply; anything else counts as keep). Junk is marked `dropped` and goes nowhere.
    With no key, every suggestion that passed step 3 is kept (RJ 2026-12-14).
-5. A kept suggestion is posted in RJ's private Discord channel #review (TNT Games), with no pings, the text in a code block, and
+5. A kept suggestion is posted in RJ's private Discord channel #review (the BossRipperPro server), with no pings, the text in a code block, and
    APPROVE / DECLINE / LIVE links signed with `ADMIN_KEY`. A link opens a page with one button; only the button changes anything.
 6. The player sees "THANKS! TICKET #N" and the ticket under YOUR SUGGESTIONS (kept in this browser).
 7. The team builds it. RJ presses LIVE: the ticket is marked live and a post goes in the public #deployments channel.
@@ -135,7 +135,7 @@ is served from.
   `npx wrangler tail brp-mods-relay` shows them from the first real call.
 
 ### Switching on the suggestion box (RJ)
-1. In TNT Games, make a private #review channel. In #review and in #deployments: Edit Channel > Integrations > Webhooks > New Webhook
+1. (Done 2026-12-14 in the BossRipperPro server.) Make a private #review channel. In #review and in #deployments: Edit Channel > Integrations > Webhooks > New Webhook
    > Copy Webhook URL.
 2. In `void-titan/mods-relay`: `npx wrangler secret put REVIEW_WEBHOOK` (the #review URL), `npx wrangler secret put DEPLOY_WEBHOOK`
    (the #deployments URL), `npx wrangler secret put ADMIN_KEY` (any long random text; it signs the review links).
