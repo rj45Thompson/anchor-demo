@@ -7,7 +7,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve, extname, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DUMMY, startStandin, startRelay, COMMON_VARS} from './lab_parts.mjs';
+import {DUMMY, startStandin, startHook, startRelay, COMMON_VARS} from './lab_parts.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png',
@@ -23,9 +23,10 @@ const page = createServer(async (req, res) => {
 await new Promise((r) => page.listen(8840, '127.0.0.1', r));
 const seen = [];
 const up = await startStandin(seen);
+const posts = [], hook = await startHook(posts);   // the stand-in Discord webhooks (#review, #deployments)
 const relay = startRelay({...COMMON_VARS, MAKE_PER_VISITOR_PER_MINUTE: '30', ANTHROPIC_API_KEY: DUMMY});
 await relay.ready;
 console.log('mods lab ready: http://127.0.0.1:8840/?relay=http://127.0.0.1:8831');
-const stop = async () => { await relay.stop(); up.close(); page.close(); process.exit(0); };
+const stop = async () => { await relay.stop(); up.close(); hook.close(); page.close(); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
-setInterval(() => { if (seen.length) { console.log('stand-in API calls so far: ' + seen.length); seen.length = 0; } }, 5000);
+setInterval(() => { if (seen.length) { console.log('stand-in API calls so far: ' + seen.length); seen.length = 0; } for (const p of posts.splice(0)) console.log('discord ' + p.path + ': ' + p.body.content); }, 2000);

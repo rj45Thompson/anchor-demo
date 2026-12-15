@@ -1,5 +1,6 @@
 {
-  // The BossRipperPro mod relay (src/worker.js). The Claude key is NOT here: it is a secret, set with
+  // The Community Game Builder relay (src/worker.js). Secrets, never here: ANTHROPIC_API_KEY, ADMIN_KEY (signs RJ's review links),
+  // REVIEW_WEBHOOK (Discord #review, private), DEPLOY_WEBHOOK (Discord #deployments). The Claude key is a secret, set with
   //   npx wrangler secret put ANTHROPIC_API_KEY
   // and checked with `npx wrangler secret list` before every deploy (MODS.md).
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -23,6 +24,11 @@
     "MAKE_SITE_PER_DAY": "50",
     "SHARE_PER_VISITOR_PER_MINUTE": "3",
     "SHARE_PER_VISITOR_PER_DAY": "20",
-    "SHARE_SITE_PER_DAY": "500"
+    "SHARE_SITE_PER_DAY": "500",
+    // the SUGGEST box (suggest.js, RJ 2026-12-14): 3 a day per player; the screen runs on the cheaper model
+    "SUGGEST_PER_VISITOR_PER_MINUTE": "1",
+    "SUGGEST_PER_VISITOR_PER_DAY": "3",
+    "SUGGEST_SITE_PER_DAY": "200",
+    "TRIAGE_MODEL": "claude-haiku-5-5"
   }
 }

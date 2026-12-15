@@ -98,7 +98,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const sring = new T.Mesh(new T.RingGeometry(2.3, 2.55, 64, 1, 0, Math.PI * 1.5), new T.MeshBasicMaterial({color: 0xf0cd7a, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide}));
     sring.position.set(0, 3.3, 0.05); sring.visible = false; gate.add(sring); gate.userData.sring = sring;
     gateLbl = signBoard(5.2, 1.5, 0, 7.5, 0.1); gate.add(gateLbl.mesh); gateSign('step in to find a match');
-    const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); const md = modOfDay(); modS.set(['MOD OF THE DAY', md.name, md.description.slice(0, 34).trim() + '...']);
+    const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); modS.set(['BUILD WITH US', 'SUGGEST A CHANGE', 'WE BUILD IT, YOU SEE IT LIVE']);   // RJ 2026-12-14: the suggestion box, not a built-in mod
     if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; modS.mesh.visible = false; }   // the school's screen lists the mods; the board covered its neighbour   // UC-HUB 2: the mod of the day stands at the Workshop
     // lobby-life: a pillar with today's fastest kills (the two sparring bots are gone: RJ 12-13, no computer players unless asked)
     const pp = hub ? hub.layout.pillar : {x: -9.2, z: -5.2, yaw: 0.54};   // UC-HUB 2: at the Notice Pillar in the hub

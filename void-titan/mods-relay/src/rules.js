@@ -63,13 +63,15 @@ export function readLimits(env) {
     return Number(v);
   };
   return {make: {visitorPerMinute: num('MAKE_PER_VISITOR_PER_MINUTE'), visitorPerDay: num('MAKE_PER_VISITOR_PER_DAY'), sitePerDay: num('MAKE_SITE_PER_DAY')},
-    share: {visitorPerMinute: num('SHARE_PER_VISITOR_PER_MINUTE'), visitorPerDay: num('SHARE_PER_VISITOR_PER_DAY'), sitePerDay: num('SHARE_SITE_PER_DAY')}};
+    share: {visitorPerMinute: num('SHARE_PER_VISITOR_PER_MINUTE'), visitorPerDay: num('SHARE_PER_VISITOR_PER_DAY'), sitePerDay: num('SHARE_SITE_PER_DAY')},
+    suggest: {visitorPerMinute: num('SUGGEST_PER_VISITOR_PER_MINUTE'), visitorPerDay: num('SUGGEST_PER_VISITOR_PER_DAY'), sitePerDay: num('SUGGEST_SITE_PER_DAY')}};
 }
 export function dayOf(ms) { return new Date(ms).toISOString().slice(0, 10); }   // UTC: one day boundary for every player
 /* counts are what was used BEFORE this request; the site cap is checked first so its message wins when both are full */
 export function decide(c, L, what) {
-  if (c.siteToday >= L.sitePerDay) return {ok: false, why: 'site', say: 'The mod builder has ' + (what === 'share' ? 'shared' : 'made') + ' all it can today (' + L.sitePerDay + '). It will be back tomorrow (UTC).'};
-  if (c.visitorToday >= L.visitorPerDay) return {ok: false, why: 'day', say: 'That is all the ' + (what === 'share' ? 'shares' : 'mods') + ' one player gets today (' + L.visitorPerDay + '). Come back tomorrow (UTC).'};
+  const W = {make: ['The mod builder has made', 'mods'], share: ['The mod builder has shared', 'shares'], suggest: ['The suggestion box has taken', 'suggestions']}[what] || ['The mod builder has made', 'mods'];
+  if (c.siteToday >= L.sitePerDay) return {ok: false, why: 'site', say: W[0] + ' all it can today (' + L.sitePerDay + '). It will be back tomorrow (UTC).'};
+  if (c.visitorToday >= L.visitorPerDay) return {ok: false, why: 'day', say: 'That is all the ' + W[1] + ' one player gets today (' + L.visitorPerDay + '). Come back tomorrow (UTC).'};
   if (c.minute >= L.visitorPerMinute) return {ok: false, why: 'minute', say: 'That was a lot at once (' + L.visitorPerMinute + ' a minute). Try again in a minute.'};
   return {ok: true};
 }

@@ -14,7 +14,7 @@ export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 4.6;   // one row of shop front
 export const STATIONS = [
   {id: 'notice', label: 'NOTICE PILLAR', verb: 'PROFILE + SAVE', open: 'direct'},
   {id: 'mirror', label: 'HERO MIRROR', verb: 'CHANGE HERO', open: 'direct'},
-  {id: 'workshop', label: 'GAME DEV SCHOOL', verb: 'LEARN + BUILD MODS', open: 'direct', glb: true},
+  {id: 'workshop', label: 'BUILD WITH US', verb: 'SUGGEST + FORK', open: 'direct', glb: true},
   {id: 'theatre', label: 'THEATRE', verb: 'THEATRE', open: 'sheet', kick: 'THE THEATRE', text: 'Watch the intro again, or read who made the game.'},
   // the one gambling store (RJ 12-13): coin games and the boss bet; the id stays 'pit' (the bookie, the tools)
   {id: 'pit', label: 'CASINO', verb: 'ENTER THE CASINO', open: 'direct', glb: true},
