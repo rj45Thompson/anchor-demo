@@ -143,3 +143,4 @@ body:not(.desk) .card.lobby .lp.linv button{min-height:44px;padding:4px 12px}
 #amBrokenHead{font:800 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#f59e0b;margin:14px 0 6px}
 #amBroken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 body #amBroken button{min-height:36px;padding:4px 6px;font-size:12px;opacity:.55}
+body:not(.desk) #lobby:has(#lChat.open) :is(#hubAvatar,.lp.lbar){display:none}   /* an open chat takes the right-hand stack */
