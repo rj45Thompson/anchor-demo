@@ -319,9 +319,10 @@
   {
    "id": "profile-back",
    "title": "Phone profile: BACK floats over the stats",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/profile_back.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:24"
   },
   {
    "id": "casino-style",
