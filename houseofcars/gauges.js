@@ -123,10 +123,22 @@ const screen = (p, L, d) => d.round
   ? '<circle cx="' + d.x + '" cy="' + d.y + '" r="' + d.r + '" fill="url(#' + p + 'bz)" filter="url(#' + p + 'sh)"/><circle cx="' + d.x + '" cy="' + d.y + '" r="' + f1(d.r * 0.9) + '" fill="' + (d.fill || L.screen) + '"/>'
   : '<rect x="' + d.x + '" y="' + d.y + '" width="' + d.w + '" height="' + d.h + '" rx="' + (d.rx ?? 10) + '" fill="' + (d.fill || L.screen) + '" stroke="' + (d.stroke || 'none') + '"/>';
 
+/** a short screen's cluster (a phone on its side): only what a driver reads in a run, the rev counter (a Rolls-Royce's Power Reserve)
+ *  and the speed with their readouts, the view cut to them. The drawing is the same; the other dials are not drawn */
+export function compactSpec(spec) {
+  const dials = spec.dials.filter((d) => ['rpm', 'speed', 'speed_mph', 'reserve'].includes(d.id));
+  const texts = (spec.texts || []).filter((t) => ['speed', 'gear', 'gear_s', 'rpm'].includes(t.fmt));
+  const boxes = dials.map((d) => [d.x - d.r * 1.04, d.y - d.r * 1.04, d.x + d.r * 1.04, d.y + d.r * 1.04])
+    .concat(texts.map((t) => [t.x - t.size * 1.1, t.y - t.size, t.x + t.size * 1.1, t.y + t.size * 0.35]));
+  const x = Math.max(0, Math.min(...boxes.map((b) => b[0]))), y = Math.max(0, Math.min(...boxes.map((b) => b[1])));
+  const view = [x, y, Math.min(spec.w, Math.max(...boxes.map((b) => b[2]))) - x, Math.min(spec.h, Math.max(...boxes.map((b) => b[3]))) - y].map(Math.round);
+  return { ...spec, dials, texts, view };
+}
+
 /** the cluster as one SVG: spec from data/clusters.json (READ facts, AUTHORED drawing) */
 export function clusterSVG(spec, prefix = 'g') {
   const p = prefix + '-', L = spec.look;
-  let s = '<svg xmlns="' + NS + '" viewBox="0 0 ' + spec.w + ' ' + spec.h + '" class="cluster" font-family="' + esc(L.font) + '" text-anchor="middle">' + defs(p, L);
+  let s = '<svg xmlns="' + NS + '" viewBox="' + (spec.view || [0, 0, spec.w, spec.h]).join(' ') + '" class="cluster" font-family="' + esc(L.font) + '" text-anchor="middle">' + defs(p, L);
   for (const g of spec.deco || []) s += '<path d="' + g.d + '" fill="' + (g.fill || 'none') + '" stroke="' + (g.stroke || 'none') + '" stroke-width="' + (g.sw || 1) + '" opacity="' + (g.opacity ?? 1) + '"/>';
   for (const d of spec.dials) s += d.kind === 'bar' ? barDial(p, L, d) : d.kind === 'ring' ? ringDial(p, L, d) : d.kind === 'screen' ? screen(p, L, d) : roundDial(p, L, d);
   for (const t of spec.texts || []) s += '<text x="' + t.x + '" y="' + t.y + '" class="' + (t.cls || 'read') + '" data-read="' + t.id + '" fill="' + (t.fill || L.numerals) + '" font-size="' + t.size + '" font-weight="' + (t.weight || 700) + '"' + (t.anchor ? ' text-anchor="' + t.anchor + '"' : '') + (t.glow ? ' filter="url(#' + p + 'lit)"' : '') + '>' + esc(t.text || '') + '</text>';
