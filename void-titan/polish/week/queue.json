@@ -258,9 +258,10 @@
   {
    "id": "boss-intro",
    "title": "Boss intro lines and tips read as AI prose: short and plain",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/boss_intro.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:30"
   },
   {
    "id": "keeper-sign",
