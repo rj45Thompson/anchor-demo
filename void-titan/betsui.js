@@ -6,6 +6,7 @@
 // Online (room) fights: the slip rides the fight when this device makes the pick (alternate 1a); each player settles against their OWN wallet from
 // the same snapshots the HUD reads, so bets never touch the sim. The crowd's favour, calls and throws are LOCAL-fight only (a throw that heals would write
 // into the sim; online the sim is the server's), so in a room only the bet chip shows.
+import {ic} from './icons.js';
 import {BET_ORDER, PIT_STAKES, STAKE_STEP, multiplier, defaultParam, paramList, stakeCap, nudgeStake, makeSlip, slipTotal, settle, createTracker, createFavour,
   callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments, heroGain, heroGainText, heroProgressText, noteLevel, gainWords,placeNext, cancelNext, takeNext, rowsFor, slipChip} from './bets.js';
 import {XPT} from './moba.js';
@@ -188,7 +189,7 @@ function heroBars(s) {
   if (key === barsKey) return; barsKey = key; for (const t of barTimers) clearTimeout(t); barTimers = []; box.innerHTML = '';
   const mine = s.h.filter(h => app.myIds.includes(h.id)); if (!startHeroes || !mine.length) { box.hidden = true; return; }
   box.hidden = false; const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  box.innerHTML = mine.map(h => { const r = ROSTER[h.ch]; return `<div class="hb" data-id="${h.id}" style="--c:${r.col}"><span class="hw"><i class="hi">${r.ic}</i><span class="hn">${esc(h.dn || r.n)}</span><b class="hl">HERO LV ${startHeroes[h.id] ? startHeroes[h.id].lv : h.lv}</b><small class="hx"></small></span><div class="hk"><u></u></div><span class="hr"><em class="lvpill" hidden>LEVEL UP</em><em class="hu"></em></span><small class="hg" hidden></small></div>`; }).join('');
+  box.innerHTML = mine.map(h => { const r = ROSTER[h.ch]; return `<div class="hb" data-id="${h.id}" style="--c:${r.col}"><span class="hw"><i class="hi">${ic(r.ic)}</i><span class="hn">${esc(h.dn || r.n)}</span><b class="hl">HERO LV ${startHeroes[h.id] ? startHeroes[h.id].lv : h.lv}</b><small class="hx"></small></span><div class="hk"><u></u></div><span class="hr"><em class="lvpill" hidden>LEVEL UP</em><em class="hu"></em></span><small class="hg" hidden></small></div>`; }).join('');
   mine.forEach((h, i) => {
    const from = startHeroes[h.id] || {lv: h.lv, xp: h.xp}, segs = xpSegments(from, {lv: h.lv, xp: h.xp}), el = box.querySelector(`.hb[data-id="${h.id}"]`), fill = el.querySelector('u'), lab = el.querySelector('.hl'), up = el.querySelector('.hu');
    noteLevel(from, h); el.querySelector('.hg').textContent = gainWords(from.hp || 0, from.mana || 0);   // end-hero-level-gain

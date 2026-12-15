@@ -1,9 +1,6 @@
-/* UC-SBF20: "ancient meets high-tech" theme. Carved bronze, stone and gold filigree crossed with cyan circuit lines and holo glyphs.
-   The frames are Meshy text-to-image renders keyed to alpha and 9-sliced (polish/tools/build_art.py; prompts in polish/NIGHT_2026-12-09.md):
-   ui/panel.webp (panel), ui/card.webp + card_hover.webp (cards, chips, tiles), ui/btn.webp + btn_hover + btn_pressed (buttons),
-   ui/banner.webp (title banner), ui/divider.webp. Fonts are self-hosted OFL: Cinzel (titles) and Chakra Petch (everything else).
-   Linked LAST in index.html so it wins over the inline styles at equal specificity. Frames draw over the padding (border-image-width
-   is larger than border-width), so layout space stays small and text stays readable on a phone. */
+/* The theme: dark stone, thin bronze lines, gold for the one thing to press. ui-frames (RJ 12-14 "sloppy or generated-looking"): every
+   panel, card and button is one plain style drawn in CSS; no painted frames. Fonts are self-hosted OFL: Cinzel (titles) and Chakra Petch.
+   Linked LAST in index.html so it wins over the inline styles at equal specificity. */
 @font-face{font-family:"Cinzel";font-style:normal;font-weight:400 900;font-display:swap;src:url(ui/fonts/Cinzel-var.woff2) format("woff2")}
 @font-face{font-family:"Chakra Petch";font-style:normal;font-weight:500;font-display:swap;src:url(ui/fonts/ChakraPetch-500.woff2) format("woff2")}
 @font-face{font-family:"Chakra Petch";font-style:normal;font-weight:700;font-display:swap;src:url(ui/fonts/ChakraPetch-700.woff2) format("woff2")}
@@ -12,13 +9,9 @@
  --title:"Cinzel","Times New Roman",serif;
  --disp:"Chakra Petch",system-ui,sans-serif;--body:"Chakra Petch",system-ui,sans-serif;
  --bronze:#b98a45;--gold:#f0cd7a;--gold-d:#8a6528;--stone:#1c1822;--stone-2:#2a2430;--ink:#0b0910;--cyan:#59e6ff;--cyan-d:#1b8da3;
- --mut:#b8b0a4;--fg:#f4efe4;--line:#5a4a2c;
- --pf:44px;--pfb:15px;     /* panel frame: drawn width, layout width */
- --cf:16px;--cfb:6px;      /* card frame */
- --bwid:25px;              /* button end-cap width */
- --bh:46px;                /* banner height */
-}
-@media (max-width:900px),(max-height:470px){:root{--pf:30px;--pfb:11px;--cf:12px;--cfb:4px;--bwid:20px;--bh:34px}}
+ --mut:#b8b0a4;--fg:#f4efe4;
+ --line:#4d4232;--plate:#231f2c;--plate-2:#302a3b;--sheet:#14111bf4;
+ --r:6px;}
 
 body{font-family:var(--body);font-weight:500}
 /* ---- titles: Cinzel, gold ---- */
@@ -33,81 +26,76 @@ body{font-family:var(--body);font-weight:500}
 
 /* ---- panels ---- */
 body .panel,body .mpanel,body #hall,body .s3 .side,body #title .in,body #credits .in,body #shop .pan{
- border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;
- background:linear-gradient(180deg,#201b27f0,#0d0a13f2);box-shadow:0 10px 40px #000a}   /* end-card-halo: a dark drop shadow only, no coloured glow */
-body .mpanel{padding:calc(var(--pf)*.55) calc(var(--pf)*.6)!important}
-body #title .in{max-width:min(94vw,780px);padding:calc(var(--pf)*.55) calc(var(--pf)*.7);margin:0 auto}
-body .s3 .side{padding:calc(var(--pf)*.5) calc(var(--pf)*.55)}
+ border:1px solid var(--line);border-image:none;border-radius:10px;background:var(--sheet);box-shadow:0 10px 40px #000a}   /* end-card-halo: a dark drop shadow only, no coloured glow */
+body .mpanel{padding:22px 26px!important}
+body #title .in{max-width:min(94vw,780px);padding:22px 30px;margin:0 auto}
+body .s3 .side{padding:16px 18px}
 @media (max-width:900px),(max-height:470px){body .s3 .side{padding:10px 14px!important}body .mpanel{padding:14px 20px!important}body #title .in{padding:12px 22px}}
-body #shop .pan{background:linear-gradient(180deg,#201b27c8,#0d0a13c8);padding:calc(var(--pf)*.42) calc(var(--pf)*.5)}
+body #shop .pan{padding:12px 14px}
 .mpanel .kick{margin:0 0 4px}
-/* the divider under a panel's headline */
-.mpanel h1::after,.mpanel h2::after,#title h1::after,#dtag::after,#btitle::after,#shop .top h2::after{content:"";display:block;height:12px;margin:8px auto 4px;width:min(100%,340px);background:url(ui/divider.webp) center/contain no-repeat}
-#dtag::after,#btitle::after{margin:6px 0 2px;width:min(100%,260px);background-position:left center}
-#shop .top h2::after{margin:6px 0 0;background-position:left center;width:300px}
+/* the rule under a panel's headline */
+.mpanel h1::after,.mpanel h2::after,#title h1::after{content:"";display:block;height:2px;margin:8px auto 10px;width:64px;background:var(--gold-d)}
+#dtag::after,#btitle::after{content:"";display:block;height:2px;margin:8px 0;width:48px;background:var(--gold-d)}
 .mpanel h1,.mpanel h2{filter:none}
 .mpanel h1::after,.mpanel h2::after{-webkit-text-fill-color:initial}
-#title h1{filter:drop-shadow(0 2px 0 #3a2508) drop-shadow(0 0 18px #59e6ff44)}
+#title h1{filter:drop-shadow(0 2px 0 #3a2508)}
 
-/* ---- banner: the screen titles ---- */
-body .s3title{display:inline-block;box-sizing:content-box;height:calc(var(--bh)*.7);line-height:calc(var(--bh)*.7);padding:calc(var(--bh)*.3) 4px 0!important;
- border-style:solid;border-color:transparent;border-width:0 calc(var(--bh)*1.2);border-image:url(ui/banner.webp) 0 150 0 150 fill / 0 calc(var(--bh)*1.2) 0 stretch;
- font-size:clamp(11px,1.5vw,16px)!important;letter-spacing:.2em!important;color:var(--gold)!important;text-shadow:0 0 10px #000,0 0 14px #59e6ff55!important;margin:0!important;white-space:nowrap}
+/* ---- the screen titles ---- */
+body .s3title{display:inline-block;padding:7px 16px!important;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);
+ font-size:clamp(11px,1.5vw,16px)!important;letter-spacing:.2em!important;color:var(--gold)!important;text-shadow:none!important;margin:0!important;white-space:nowrap}
 body .s3title{left:max(10px,env(safe-area-inset-left))!important;top:max(8px,env(safe-area-inset-top))!important}
 
 body.inshop #bosssel>:not(.s3hit),body.inshop #select>:not(.s3hit){visibility:hidden}
-/* ---- buttons ---- */
-/* the plate is 9-sliced 23/112/22/112: each end cap keeps its rune plate and bent circuit trace, the top and bottom bars are one straight
-   run of trace that tiles ('round'), so a long button repeats a straight line instead of stretching a bent one (build_art.py) */
+/* ---- buttons: a flat plate and a thin line; gold fill only for the one that starts something ---- */
 body .card button,body #room button,body #pause{
- font-family:var(--disp);font-weight:700;color:var(--fg);letter-spacing:.07em;text-shadow:0 1px 0 #000a;
- border-style:solid;border-color:transparent;border-width:0 var(--bwid);border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% calc(var(--bwid)*1.44) 16% round stretch;border-radius:3px;
- background:linear-gradient(180deg,var(--stone-2),var(--ink));background-clip:padding-box;padding:12px 10px;min-height:48px;box-shadow:none}
-body .card button:hover:not(:disabled),body #room button:hover,body #pause:hover{border-image-source:url(ui/btn_hover.webp);color:#fff;transform:translateY(-1px);border-color:transparent}
-body .card button:active:not(:disabled),body #pause:active{border-image-source:url(ui/btn_pressed.webp);transform:translateY(1px);background:linear-gradient(180deg,#0b0910,var(--stone));box-shadow:inset 0 3px 8px #000}
-body .card button.go{border-image-source:url(ui/btn_hover.webp);background:linear-gradient(180deg,#6d4c1a,#33230c);background-clip:padding-box;color:#fff3d0;box-shadow:inset 0 0 0 1px #f0cd7a}
-body .card button.go:hover:not(:disabled){filter:brightness(1.22);box-shadow:inset 0 0 0 2px #fff0c0}
-body .card button.go:active:not(:disabled){border-image-source:url(ui/btn_pressed.webp);filter:none}
-body .card button:disabled{opacity:.45;filter:grayscale(.6)}
+ font-family:var(--disp);font-weight:700;color:var(--fg);letter-spacing:.07em;text-shadow:none;
+ border:1px solid var(--line);border-image:none;border-radius:var(--r);background:var(--plate);padding:12px 14px;min-height:48px;box-shadow:none}
+body .card button:hover:not(:disabled),body #room button:hover,body #pause:hover{background:var(--plate-2);border-color:var(--gold);color:#fff}
+body .card button:active:not(:disabled),body #pause:active{background:#16131d;transform:translateY(1px)}
+body .card button.go{background:var(--gold);border-color:var(--gold);color:#1a1206}
+body .card button.go:hover:not(:disabled){background:#ffdf90;color:#1a1206}
+body .card button.go small{color:#3b2a0c}
+body .card button:disabled{opacity:.4}
 /* aaa-focus-ring: the ring shows only while keys or a pad steer (menus.js sets data-nav); a text box keeps its ring for typing; no glow */
 html:not([data-nav]) button:focus-visible,html:not([data-nav]) .card button.kf{outline:none}
 html[data-nav] body .card button:focus-visible,html[data-nav] body .card button.kf,html[data-nav] body #pause:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;filter:brightness(1.2)}
+body .card button.go:focus-visible,html[data-nav] body .card button.go.kf{filter:none}
 body .card input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-body .mlist button{padding-left:calc(var(--bwid) - 8px);padding-right:6px}
+body .mlist button{padding-left:14px;padding-right:8px}
 body .mlist button::before{display:none}
 body .row button{min-width:7.5em}
 /* segmented settings switches */
-body .seg button{border-width:0 12px!important;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% 17px 16% round stretch!important;min-height:38px!important;padding:4px 6px!important;border-radius:2px!important}
-body .seg button[aria-pressed=true]{border-image-source:url(ui/btn_hover.webp)!important;background:linear-gradient(180deg,#4a3514,#1f1508)!important;box-shadow:inset 0 0 0 1px #f0cd7a!important}
+body .seg button{min-height:38px!important;padding:4px 6px!important}
+body .seg button[aria-pressed=true]{background:#4a3814!important;border-color:var(--gold)!important;color:#fff3d0}
 body .card input{border:2px solid var(--bronze);border-radius:3px;background:#0b0910;color:var(--gold);font-family:var(--disp)}
 
-/* ---- small cards: thumbnails, arrows, dots-with-art, stat chips, shop tiles ---- */
+/* ---- small cards: thumbnails, arrows, stat chips, shop tiles ---- */
 body .arrow,body #bthumbs button.bt,body .card button.hc,body .card button.bc,body #detail div,body #shop .tal,body #shop .it,body #shop .slot{
- border:var(--cfb) solid transparent!important;border-image:url(ui/card.webp) 97 fill / var(--cf) / 0 round!important;border-radius:0!important;
- background:linear-gradient(180deg,#241e2cf0,#0f0c15f2)!important;color:var(--fg);text-shadow:none;box-shadow:none}
+ border:1px solid var(--line)!important;border-image:none!important;border-radius:var(--r)!important;
+ background:var(--plate)!important;color:var(--fg);text-shadow:none;box-shadow:none}
 body .arrow{padding:0!important;color:var(--gold)!important;font-family:var(--disp);width:48px!important;height:68px!important}
-body #detail div{padding:calc(var(--cf)*.45) calc(var(--cf)*.6)!important}
+body #detail div{padding:6px 9px!important}
 /* super-badge: the super box reads as the big one - a solid gold inner edge (no glow), a warmer fill and a SUPER tag */
-body #detail div.su{outline:2px solid var(--gold);outline-offset:calc(var(--cfb)*-.55);background:linear-gradient(180deg,#3a2c18f0,#17110af2)!important}
+body #detail div.su{border-color:var(--gold)!important;background:#2e2414!important}
 #detail div strong em.sutag{float:right;margin-left:6px;padding:1px 5px;border-radius:3px;background:var(--gold);color:#1a1206;font:800 9px/1.3 var(--disp);letter-spacing:.08em;font-style:normal}
 /* hud-super-match: the fight's super button (J, and its touch button) is marked like the card's super - a solid gold edge, a warm fill and a SUPER tag, no glow */
 .sp.super,.sp.super.ready{border-color:var(--gold);background:radial-gradient(circle at 50% 40%,#3a2c18f0,#17110af2);overflow:visible}
 .sp.super::before{content:'SUPER';position:absolute;top:-7px;left:44%;transform:translateX(-50%);padding:0 3px;border:1px solid #1a1206;border-radius:2px;background:var(--gold);color:#1a1206;font:800 7px/1.25 var(--disp);letter-spacing:.06em;z-index:2;pointer-events:none}
-body #bthumbs button.bt{padding:calc(var(--cf)*.3)!important;border-width:var(--cfb)!important}
-body #shop .tal,body #shop .it,body #shop .slot{padding:calc(var(--cf)*.5) calc(var(--cf)*.65);min-height:0}
+body #bthumbs button.bt{padding:3px!important}
+body #shop .tal,body #shop .it,body #shop .slot{padding:7px 9px;min-height:0}
 body .arrow:hover,body #bthumbs button.bt:hover,body #bthumbs button.bt.sel,body #shop .tal.pick,body #shop .it:hover:not(.own):not(.dim),body #shop .tal:hover:not(:disabled){
- border-image-source:url(ui/card_hover.webp)!important;transform:none;box-shadow:none!important}
-body #bthumbs button.bt.sel{transform:translateY(-4px) scale(1.08)}
-body .arrow:active{border-image-source:url(ui/card.webp)!important;filter:brightness(.7)}
-body #shop .tal.got,body #shop .it.own{background:linear-gradient(180deg,#183024f0,#0a1a12f2)!important}
-body #shop .slot.empty{opacity:.7;border-image-source:url(ui/card.webp)!important}
-/* shop-locked-read: an item you cannot buy loses its frame and its icon's colour, never its words (the .card button:disabled fade above does not apply) */
+ border-color:var(--gold)!important;transform:none;box-shadow:none!important}
+body #bthumbs button.bt.sel{transform:translateY(-4px) scale(1.08);background:var(--plate-2)!important}
+body .arrow:active{filter:brightness(.7)}
+body #shop .tal.got,body #shop .it.own{background:#152a20!important;border-color:#3fa56a!important}
+body #shop .slot.empty{opacity:.6;border-style:dashed!important}
+/* shop-locked-read: an item you cannot buy loses its plate and its icon's colour, never its words (the .card button:disabled fade above does not apply) */
 body #shop .it:disabled{opacity:1;filter:none}
-body #shop .it.dim{border-image:none!important;border-color:#342f42!important;background:linear-gradient(180deg,#17131df0,#0c0a11f2)!important}
+body #shop .it.dim{border-color:#2c2835!important;background:#110f17!important}
 body #shop .it.dim .ic{filter:grayscale(1) opacity(.4)}
 /* talent-locked-read: a talent you cannot pick follows the same rule - no painted frame, every word readable */
 body #shop .tal:disabled{opacity:1;filter:none}
-body #shop .tal.lock,body #shop .tal.off{border-image:none!important;border-color:#342f42!important;background:linear-gradient(180deg,#17131df0,#0c0a11f2)!important}
+body #shop .tal.lock,body #shop .tal.off{border-color:#2c2835!important;background:#110f17!important}
 body #shop .it.dim .pr:not(.no){color:#9a95b0}
 body #shop .it.dim .tg{background:#8d8799}
 body #hdots button{border-radius:50%!important;border:1px solid var(--gold)!important;border-image:none!important;background:#0008!important;box-shadow:none!important}
@@ -119,12 +107,12 @@ body #bsig span{border-radius:2px;border-color:var(--bronze);background:#0b09108
 /* ---- shop screen ---- */
 body #shop h2{font-size:clamp(18px,2.4vw,26px);letter-spacing:.08em}
 body #shop .gold{font-family:var(--title);color:var(--gold);text-shadow:0 0 12px #f0cd7a66}
-body #shop .tabs button.sel{border-image-source:url(ui/btn_hover.webp)}
+body #shop .tabs button.sel{border-color:var(--gold);background:#4a3814}
 body #shop .pan h3{font-family:var(--disp);color:var(--cyan);letter-spacing:.14em}
 body #shop .xpb{border:1px solid var(--bronze);border-radius:1px;background:#0b0910}body #shop .xpb i{background:linear-gradient(90deg,var(--gold-d),var(--gold))}
 body #shop .sub{color:var(--mut)}
 
-/* ---- the in-fight chips use the same stone and gold (frames stay off the tiny game buttons) ---- */
+/* ---- the in-fight chips use the same stone and gold (the game buttons keep their own shape) ---- */
 body #mbbar>div{border-color:var(--bronze);border-radius:4px;background:#13101af0;box-shadow:0 0 18px #f0cd7a33}
 body #mbbar b.lbl{color:var(--gold);font-family:var(--title)}
 body #mbbar button{border-color:var(--bronze);border-radius:3px;background:#1d1824}
@@ -141,7 +129,7 @@ body #title{align-items:safe center}
 /* ---- title subtitle (story.json ui.titleSubtitle) and the credits card ---- */
 #title .tsub{font-family:var(--title);font-style:italic;color:var(--gold);margin:4px auto 0;font-size:clamp(13px,1.9vw,18px);letter-spacing:.04em;text-shadow:0 0 12px #59e6ff44}
 #title .tsub:empty{display:none}
-body #credits .in{max-width:min(94vw,860px);margin:0 auto;padding:calc(var(--pf)*.5) calc(var(--pf)*.7)}
+body #credits .in{max-width:min(94vw,860px);margin:0 auto;padding:18px 24px}
 #crList{max-height:min(62vh,560px);overflow-y:auto;text-align:left;padding:4px 10px 4px 4px;font-size:clamp(11px,1.45vw,14px);line-height:1.45;color:#d8d0c2;scrollbar-color:var(--bronze) transparent}
 #crList:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 #crList h3{font-family:var(--title);color:var(--gold);font-size:clamp(13px,1.8vw,17px);margin:12px 0 4px;letter-spacing:.06em}
@@ -155,5 +143,8 @@ body #credits .in{max-width:min(94vw,860px);margin:0 auto;padding:calc(var(--pf)
 /* end-buttons-label-centre: result and pause choices read from the middle of their frames */
 body #end .mlist button,body #pausemenu .mlist button{text-align:center;padding-left:10px!important;padding-right:10px!important}
 /* end-card-phone-cut: on a short screen the whole result card, frame included, stays on it */
-@media (max-height:700px){body #end .mpanel{padding-top:8px!important;padding-bottom:8px!important}body #end .mpanel h1::after{height:1px;margin:4px auto 2px;width:min(60%,220px);background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold) 70%,transparent)}/* end-divider-squashed: a thin plain rule where the ornament would be a sliver */}
+@media (max-height:700px){body #end .mpanel{padding-top:8px!important;padding-bottom:8px!important}body #end .mpanel h1::after{height:1px;margin:4px auto 2px}}
 @media (max-height:430px){body #end .mpanel{padding-top:6px!important;padding-bottom:6px!important}body #end .mpanel .kick{margin:0}body #end .mlist{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}body #end .mlist button{font-size:11px!important;letter-spacing:0!important;padding-left:2px!important;padding-right:2px!important;white-space:nowrap}}
+/* hero-emoji: the icon set (icons.js) - a line drawing in the colour of the text around it */
+.gi{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gi .f{fill:currentColor}

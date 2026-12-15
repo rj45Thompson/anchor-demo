@@ -35,6 +35,7 @@ import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): th
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
+import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -380,6 +381,9 @@ export function createView(canvas){
  let shake=0,flashT=0;
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
+ // arena-props: in the training room the pivot holds the practice dummy instead of the boss model
+ let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=buildDummy(THREE,bossDef(b.id).h*.41);boss.pivot.add(dummy);markDirty()}
+  const M=models[curId];if(M&&M.m)M.m.visible=!on;dummy.visible=on;if(on)dummy.rotation.z=Math.sin(clock*34)*(b.flash||0)*.06}
  const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
  const eyeGlow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:new THREE.Color(2,1,4),toneMapped:false,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(eyeGlow);
@@ -707,7 +711,7 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
  const STICK_REACH=[['hip','f1','k1'],['hip','f2','k2'],['ch','n1','e1'],['ch','n2','e2']];   // real-ragdoll: knees and elbows keep a minimum reach
  const STICK_LINKS=[['hip','k1'],['k1','f1'],['hip','k2'],['k2','f2'],['hip','ch'],['ch','hd'],['ch','e1'],['e1','n1'],['ch','e2'],['e2','n2'],['hd','hip'],['k1','k2']];
  const cyl=new THREE.CylinderGeometry(1,1,1,10),sph=new THREE.SphereGeometry(1,14,10);
- function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:r.col,roughness:.42,metalness:.08}),g=new THREE.Group();
+ function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).multiplyScalar(new THREE.Color(r.col).getHSL({}).l>.8?.45:1),roughness:.55,metalness:.08}),g=new THREE.Group();   // bloom: a near-white stickman keeps its shading
   const seg={};for(const n of ['to','ne','ua1','fa1','ua2','fa2','th1','sh1','th2','sh2']){const m=new THREE.Mesh(cyl,mat);m.castShadow=true;g.add(m);seg[n]=m}
   const joints=[];for(let k=0;k<8;k++){const s=new THREE.Mesh(sph,mat);s.castShadow=true;g.add(s);joints.push(s)}
   const head=new THREE.Group(),hm=new THREE.Mesh(new THREE.SphereGeometry(LEN.hr,20,14),mat);hm.castShadow=true;head.add(hm);
@@ -860,8 +864,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const id of vsHid)if(!gone.has(id)){const o=heroes.get(id);if(o){o.g.visible=true;o.shadow.visible=true;o.tag.style.display=''}}
   for(const id of gone){const o=heroes.get(id);if(o){o.g.visible=false;o.shadow.visible=false;o.tag.style.display='none'}}
   vsHid=gone;
-  const pads=V?V.pads:[];while(vsPads.length<pads.length){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,24),new THREE.MeshBasicMaterial({color:hdr('#7dd3fc',1.2),toneMapped:false,transparent:true,opacity:.85}));scene.add(m);vsPads.push(m)}
-  vsPads.forEach((m,i)=>{m.visible=i<pads.length;if(m.visible)m.position.set(pads[i][0],pads[i][1]-.08,0)})}
+  // versus-ghost: the respawn perch is a piece of broken stone like the ledges, with a thin ring in the team's colour - not a flat blue disc
+  const pads=V?V.pads:[];while(vsPads.length<pads.length){const g=new THREE.Group(),rock=new THREE.MeshStandardMaterial({color:0x6d6478,roughness:.9,flatShading:true}),ring=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9});
+   const top=new THREE.Mesh(new THREE.CylinderGeometry(.92,.8,.16,9),rock),under=new THREE.Mesh(new THREE.ConeGeometry(.74,.75,7),rock),rim=new THREE.Mesh(new THREE.TorusGeometry(.93,.035,6,36),ring);
+   top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
+  vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
+   const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
@@ -1169,6 +1177,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.4:burning?.15:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
+  showDummy(b.n==='TRAINING DUMMY',b);
   for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);
