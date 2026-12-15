@@ -808,9 +808,12 @@ export async function createDuet(root, { onExit, onPlaying = () => {} }) {
   els.back.addEventListener("click", () => { api.close(); onExit(); });
 
   for (const id of SONGS) {
-    const chart = loadChart(await (await fetch(`songs/duet/${id}.json`)).json());
+    const json = await (await fetch(`songs/duet/${id}.json`)).json();
+    // ?tap plays a dropped-in recording that has no sync points yet, so they can be tapped out.
+    if (tapping && json.recording?.file && !json.recording.sync?.length) json.recording.sync = [[0, 0]];
+    const chart = loadChart(json);
     app.charts.push(chart);
-    els.song.add(new Option(chart.title, String(app.charts.length - 1)));
+    els.song.add(new Option(chart.recording ? chart.title : `${chart.title} (no recording yet)`, String(app.charts.length - 1)));
   }
   choose(0);
   return api;

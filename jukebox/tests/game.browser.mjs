@@ -101,7 +101,7 @@ for (let i = 0; i < 6; i++) {
   if (SHOT_DIR && i === 3) await page.screenshot({ path: join(SHOT_DIR, "playing.png") });
 }
 const final = samples[samples.length - 1];
-await page.keyboard.press("Escape");
+await page.evaluate(() => document.getElementById("quit").click());   // Stop (Escape only pauses)
 await page.waitForTimeout(400);
 const board = await page.evaluate(() => ({
   shown: !document.getElementById("results").hidden,

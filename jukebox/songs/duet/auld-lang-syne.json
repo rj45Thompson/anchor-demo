@@ -3,7 +3,76 @@
  "credit": "Auld Lang Syne: words by Robert Burns (1788), traditional Scottish tune (printed 1799). Public domain.",
  "bpm": 96,
  "beats": 4,
- "recording": null,
+ "recording": {
+  "file": "songs/duet/audio/auld-lang-syne.mp3",
+  "sync": [
+   [
+    0.0,
+    0.15
+   ],
+   [
+    4.0,
+    3.755
+   ],
+   [
+    8.0,
+    8.109
+   ],
+   [
+    12.0,
+    12.153
+   ],
+   [
+    16.0,
+    16.509
+   ],
+   [
+    20.0,
+    20.531
+   ],
+   [
+    24.0,
+    24.628
+   ],
+   [
+    28.0,
+    28.582
+   ],
+   [
+    32.0,
+    33.009
+   ],
+   [
+    36.0,
+    37.01
+   ],
+   [
+    40.0,
+    41.146
+   ],
+   [
+    44.0,
+    45.213
+   ],
+   [
+    48.0,
+    48.878
+   ],
+   [
+    52.0,
+    53.615
+   ],
+   [
+    56.0,
+    57.914
+   ],
+   [
+    60.0,
+    61.919
+   ]
+  ],
+  "credit": "United States Marine Band (public domain, Wikimedia Commons)"
+ },
  "lines": [
   {
    "part": 1,

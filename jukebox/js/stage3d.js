@@ -1,90 +1,38 @@
-// The stage: the band in 3D, drawn with three.js on a see-through canvas laid over the
-// highway. It is moved by the highway's own camera (scene.js camera()), so the band
-// stands in the same world as the lanes: two players either side of the road like a
-// catwalk through the band, the singer behind the left one, and two stages further back
-// at the sides for the drummer and the keys.
-// Nothing here decides anything; band.js does, and this only draws it.
-//
-// Two rules keep the highway readable, because this canvas lies on top of it:
-//   - nobody stands over the road (|x| < 2.4) or the singer's pitch band (centre top);
-//   - lights only ADD colour. Beams and floor glows write no alpha, so where they cross
-//     the road the lanes show through them, brighter, instead of being painted over.
-// three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it
-// does not, so the band is drawn by the same API as the highway under it.
+// The stage: everything behind the singer's pitch band, drawn with three.js on a canvas laid under the flat one.
+// The venue (venue.js), the band, the drummer at the kit (drummer.js) and the note highway (track3d.js), all seen
+// by the highway's own camera (scene.js camera()), so touch points and score words land where things are drawn.
+// Nothing here decides anything; band.js, drumplan.js and scoring.js do, and this only draws it.
+// three's WebGPU build: WebGPU where the browser has it, its own WebGL 2 backend where it does not.
 import * as THREE from "three/webgpu";
-import { abs, dot, normalView, pass, positionView, pow, uniform, uv, vec4 } from "three/tsl";
+import { pass, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PARTS, beatPulse, castBand, lightColor, lightFor, loopClock } from "./band.js";
-import { createMenu3d } from "./menu3d.js";
 import { createHeldCopy } from "./instrument.js";
+import { createDrummer } from "./drummer.js";
+import { createMountains, createTrack } from "./track3d.js";
+import { BACK_RISER, CORRIDOR, DECK, KIT, buildVenue } from "./venue.js";
+import { SING_PANEL, VOCAL_PANEL } from "./scene.js";
 
-// Where each character stands, in highway units (a lane is 0.95 wide, the road runs
-// from x = -2.4 to 2.4, the hit line is z = 0 and the chart comes in from -z).
-// `face` turns the character toward the road, in radians about y; `height` is how tall
-// the whole model (instrument included) is scaled to. `stage` puts a character on one
-// of the two side stages instead of the ground, at `at` relative to that stage's deck.
-// Every model file and its author is listed in models/credits.json.
+// Where each character stands, in highway units (a lane is 0.95 wide, the fretboard runs from x = -2.4 to 2.4, the
+// hit line is z = 0 and the chart comes in from -z). `face` turns the character toward the road, in radians about y;
+// `height` is how tall the whole model (instrument included) is scaled to. `high` is its place on the back riser,
+// where the band goes on a phone held upright. Every model file and its author is listed in models/credits.json.
 export const CHARACTERS = {
-  guitar: { file: "models/band_guitar.glb", at: [4.9, 0, -3.4], face: -0.5, height: 2.6 },
-  bass: { file: "models/band_bass.glb", at: [-4.9, 0, -3.4], face: 0.5, height: 2.4 },
-  singer: { file: "models/band_singer.glb", at: [-7.4, 0, -9.5], face: 0.55, height: 2.3 },
-  // The drum model mimes: it came with no kit, so the drummer stays off stage until there is one.
-  drums: { file: "models/band_drums.glb", stage: "left", at: [0, 0, -0.4], face: 0, height: 2.6, hidden: true },
-  keys: { file: "models/band_keys.glb", stage: "right", at: [0, 0, -0.2], face: 0, height: 2.2 },
+  guitar: { file: "models/band_guitar.glb", at: [4.5, 0, -2.8], face: -0.5, height: 2.6, high: [4.1, -0.25] },
+  bass: { file: "models/band_bass.glb", at: [-4.5, 0, -2.8], face: 0.5, height: 2.4, high: [-4.1, 0.25] },
+  singer: { file: "models/band_singer.glb", at: [-3.9, 0, -8], face: 0.55, height: 2.4, high: [-2.3, 0.15] },
+  // the drummer sits at the kit: placed from the kit, so the two always agree
+  drums: { file: "models/band_drums.glb", at: null, face: 0, height: 2.15, high: [0, 0] },
+  keys: { file: "models/band_keys.glb", at: [-9.4, 0, -8.6], face: 0.55, height: 2.3, high: [2.3, -0.1] },
 };
+// Where the drummer's stool is, in the kit's own units.
+const SEAT = [0.0, 0, 0.5];
 // Where the two singers stand for Duet Night, facing out.
 export const DUET = [{ at: [-4.1, 0, -1], face: 0.45 }, { at: [4.1, 0, -1], face: -0.45 }];
-export const STAGE = { file: "models/band_stage.glb", height: 4.6 };
-export const STAGES = {
-  left: { at: [-13.5, 0, -18.5], face: 0.55 },
-  right: { at: [13.5, 0, -18.5], face: -0.55 },
-};
-
-const SPOT_HEIGHT = 7.5;
-
-// Lights that only add: colour is added to what is under it, alpha is left as it was.
-function addOnly(material, scaleByAlpha) {
-  material.transparent = true;
-  material.depthWrite = false;
-  material.blending = THREE.CustomBlending;
-  material.blendEquation = THREE.AddEquation;
-  material.blendSrc = scaleByAlpha ? THREE.SrcAlphaFactor : THREE.OneFactor;
-  material.blendDst = THREE.OneFactor;
-  material.blendSrcAlpha = THREE.ZeroFactor;
-  material.blendDstAlpha = THREE.OneFactor;
-  return material;
-}
-
-// A soft round glow for the floor under each character, drawn once into a canvas.
-function glowTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d");
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgba(255,255,255,1)");
-  r.addColorStop(0.35, "rgba(255,255,255,.45)");
-  r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-// The visible cone of a stage light: brightest at the lamp, fading to nothing at the
-// floor, softer at its edges than through its middle.
-function beamMaterial() {
-  const color = uniform(new THREE.Color(1, 1, 1));
-  const strength = uniform(0.3);
-  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-  const edge = pow(abs(dot(normalView, positionView.negate().normalize())), 1.6);
-  const fall = pow(uv().y, 1.5);
-  // The whole fragment: no lighting, no tone mapping, and alpha 0 so it only adds.
-  material.fragmentNode = vec4(color.mul(strength).mul(edge).mul(fall), 0);
-  material.userData = { color, strength };
-  return addOnly(material, false);
-}
+// The camera shape below which the side decks are off the screen.
+export const PORTRAIT_ASPECT = 1;
 
 // Fits a loaded model to `height`, with its feet on y = 0 and centred on its own x and z.
 function fitModel(root, height) {
@@ -99,16 +47,6 @@ function fitModel(root, height) {
   root.position.set(root.position.x - c.x, root.position.y - fitted.min.y, root.position.z - c.z);
   root.updateMatrixWorld(true);
   return fitted.getSize(new THREE.Vector3());
-}
-
-// The height of a stage's deck under its centre: a ray straight down from half the
-// stage's height (under the roof, over the floor) to the first surface it meets.
-function deckHeight(stageGroup, height) {
-  stageGroup.updateMatrixWorld(true);
-  const from = new THREE.Vector3(0, height * 0.5, 0).applyMatrix4(stageGroup.matrixWorld);
-  const hit = new THREE.Raycaster(from, new THREE.Vector3(0, -1, 0), 0, height).intersectObject(stageGroup, true)[0];
-  if (!hit) throw new Error("the stage has no deck under its centre");
-  return hit.point.y;
 }
 
 // `forceWebGL` keeps the band on WebGL 2 when the highway was asked to be (?backend=gl).
@@ -126,111 +64,40 @@ async function startRenderer(canvas, forceWebGL) {
   return renderer;
 }
 
-// A stable pseudo-random number, so the crowd stands in the same place every run.
-function rand(n) {
-  const x = Math.sin(n * 91.7 + 17.3) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-export const CROWD = { perSide: 12, xFrom: 7.5, xTo: 17, zFrom: -16.5, zTo: -10.5, height: 2.1 };
-// The crowd are the band's own two casual characters, frozen at different moments and drawn many times: the singer's
-// dancing, and the guitarist without the guitar, which reads as air guitar.
-export const CROWD_POSES = [["singer", 0.6], ["guitar", 0.9], ["singer", 4.2], ["guitar", 2.7], ["singer", 9.1], ["guitar", 4.4]];
-const CROWD_TINTS = [0x8f93b8, 0x9a7f8c, 0x6f86a8, 0xa89a80, 0x7a9a8c, 0x8a7aa8];
-
-// One posed, unskinned copy of a character: feet on y = 0, `CROWD.height` tall, facing +z.
-function posed(gltf, seconds, tint) {
-  const clip = gltf.animations[0];
-  const mixer = new THREE.AnimationMixer(gltf.scene);
-  mixer.clipAction(clip).play();
-  mixer.setTime(seconds % clip.duration);
-  gltf.scene.updateMatrixWorld(true);
-  let source = null;
-  gltf.scene.traverse((o) => { if (!source && o.isSkinnedMesh) source = o; });
-  if (!source) throw new Error("a crowd model has no skinned mesh");
-  source.skeleton.update();
-  const from = source.geometry.getAttribute("position");
-  const to = new Float32Array(from.count * 3);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < from.count; i++) {
-    v.fromBufferAttribute(from, i);
-    source.applyBoneTransform(i, v);
-    v.applyMatrix4(source.matrixWorld).toArray(to, i * 3);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(to, 3));
-  geometry.setAttribute("uv", source.geometry.getAttribute("uv"));
-  geometry.setIndex(source.geometry.getIndex());
-  geometry.computeBoundingBox();
-  const box = geometry.boundingBox;
-  const k = CROWD.height / (box.max.y - box.min.y);
-  geometry.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(k, k, k);
-  geometry.computeVertexNormals();
-  // the house lights are down: the crowd is darker than the band
-  const material = new THREE.MeshStandardMaterial({ map: source.material.map, color: tint, roughness: 0.8, metalness: 0 });
-  return { geometry, material };
-}
-
-function buildCrowd(scene, models) {
-  const n = CROWD.perSide * 2;
-  const people = [];
-  for (let i = 0; i < n; i++) {
-    const side = i < CROWD.perSide ? -1 : 1;
-    // rows of six, so nobody stands inside anybody
-    const col = (i % CROWD.perSide) % 6;
-    const row = Math.floor((i % CROWD.perSide) / 6);
-    const x = side * (CROWD.xFrom + ((col + rand(i) * 0.6) / 6) * (CROWD.xTo - CROWD.xFrom));
-    const z = CROWD.zTo - (row / 3) * (CROWD.zTo - CROWD.zFrom) - rand(i + 500) * 0.8;
-    people.push({ x, z, scale: 0.85 + rand(i + 900) * 0.25, turn: -side * 0.35 + (rand(i + 1300) - 0.5) * 0.6,
-      phase: rand(i + 1700) * 0.25, model: i % models.length });
-  }
-  const meshes = models.map((m, k) => {
-    const mesh = new THREE.InstancedMesh(m.geometry, m.material, people.filter((p) => p.model === k).length);
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    return mesh;
-  });
-  const mat = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  const one = new THREE.Vector3();
-  const at = new THREE.Vector3();
-  return {
-    people,
-    meshes,
-    update(now, bpm, hype) {
-      const beat = 60 / bpm;
-      const next = meshes.map(() => 0);
-      for (const p of people) {
-        const phase = ((now / beat + p.phase) % 1 + 1) % 1;
-        const jump = Math.pow(Math.sin(phase * Math.PI), 2) * (0.04 + 0.32 * hype) * p.scale;
-        mat.compose(at.set(p.x, jump, p.z), q.setFromAxisAngle(up, p.turn), one.setScalar(p.scale));
-        meshes[p.model].setMatrixAt(next[p.model]++, mat);
-      }
-      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-    },
-  };
-}
-
-export async function createStage(canvas, { bpm, forceWebGL = false }) {
+export async function createStage(canvas, { bpm, forceWebGL = false, keep = false }) {
   const renderer = await startRenderer(canvas, forceWebGL);
   const backendName = renderer.backend && renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL 2";
-  renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070a1c);
+  scene.fog = new THREE.Fog(0x070a1c, 34, 95);
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+  } catch (e) {
+    console.warn("no reflections:", e);
+  }
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 260);
-  scene.add(new THREE.HemisphereLight(0x5b6cff, 0x0a0614, 0.55));
-  const rim = new THREE.DirectionalLight(0xff4fd8, 1.6);
-  rim.position.set(0, 6, -30);
-  scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0x8d9bff, 0x1a1020, 0.9));
+  const key = new THREE.DirectionalLight(0xfff0dd, 1.7);
+  key.position.set(4, 14, 9);
+  key.target.position.set(0, 0, -8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.03;
+  const rim = new THREE.DirectionalLight(0xff4fd8, 0.6);
+  rim.position.set(-6, 8, -30);
   const fill = new THREE.DirectionalLight(0x6ad7ff, 0.6);
-  fill.position.set(0, 4, 12);
-  scene.add(fill);
+  fill.position.set(8, 4, -6);
+  scene.add(key, key.target, rim, fill);
 
   const loader = new GLTFLoader();
   const load = (file) => new Promise((resolve, reject) => {
@@ -238,22 +105,18 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
       (e) => reject(new Error(`${file} did not load: ${e && e.message ? e.message : e}`)));
   });
 
-  // The two side stages: one model, placed twice.
-  const stageGltf = await load(STAGE.file);
-  const stages = {};
-  for (const [side, spec] of Object.entries(STAGES)) {
-    const model = side === "left" ? stageGltf.scene : stageGltf.scene.clone(true);
-    model.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; } });
-    const group = new THREE.Group();
-    group.add(model);
-    fitModel(model, STAGE.height);
-    group.position.set(...spec.at);
-    group.rotation.y = spec.face;
-    scene.add(group);
-    stages[side] = { group, deck: deckHeight(group, STAGE.height) };
-  }
+  const venue = await buildVenue(load);
+  scene.add(venue.root);
+  const track = createTrack();
+  scene.add(track.group);
+  const mountains = createMountains();
+  mountains.group.visible = false;
+  scene.add(mountains.group);
+  // behind the singer's pitch band, so its notes read against the stage
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x05060f, transparent: true, opacity: 0.72, depthWrite: false, fog: false }));
+  shade.visible = false;
+  scene.add(shade);
 
-  const glow = glowTexture();
   const members = {};
   for (const part of PARTS) {
     const spec = CHARACTERS[part];
@@ -270,50 +133,36 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     mixer.update(0);
     const holder = new THREE.Group();
     holder.add(model);
-    const size = fitModel(model, spec.height);
-
-    // Where they stand, in the world: on the ground, or on their stage's deck.
-    let feet;
-    if (spec.stage) {
-      const st = stages[spec.stage];
-      feet = new THREE.Vector3(spec.at[0], st.deck + spec.at[1], spec.at[2]).applyMatrix4(
-        new THREE.Matrix4().makeRotationY(st.group.rotation.y)).add(new THREE.Vector3(st.group.position.x, 0, st.group.position.z));
-      holder.rotation.y = st.group.rotation.y + spec.face;
-    } else {
-      feet = new THREE.Vector3(...spec.at);
-      holder.rotation.y = spec.face;
-    }
-    holder.position.copy(feet);
+    fitModel(model, spec.height);
     scene.add(holder);
-
-    // The pool of light on the floor, in the part's colour.
-    const span = Math.max(size.x, size.z) * 1.6 + 1.4;
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(span, span),
-      addOnly(new THREE.MeshBasicMaterial({ map: glow }), true));
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(feet.x, feet.y + 0.03, feet.z);
-    scene.add(pool);
-
-    // The spot over them, and its visible beam.
-    const spot = new THREE.SpotLight(0xffffff, 0, 30, 0.42, 0.55, 1.2);
-    spot.position.set(feet.x * 0.92, feet.y + SPOT_HEIGHT, feet.z + 1.2);
-    spot.target.position.copy(feet);
-    spot.castShadow = true;
-    spot.shadow.mapSize.set(1024, 1024);
-    spot.shadow.bias = -0.0004;
+    // the colour that answers the player behind the character
+    const spot = new THREE.SpotLight(0xffffff, 0, 16, 0.4, 0.7, 1.1);
     scene.add(spot, spot.target);
-    const reach = spot.position.distanceTo(feet) + 0.2;
-    const beamGeo = new THREE.CylinderGeometry(0.06, Math.tan(0.42) * reach, reach, 40, 1, true);
-    beamGeo.translate(0, -reach / 2, 0);
-    const beam = new THREE.Mesh(beamGeo, beamMaterial());
-    beam.position.copy(spot.position);
-    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), feet.clone().sub(spot.position).normalize());
-    scene.add(beam);
-
-    if (spec.hidden) for (const o of [holder, pool, spot, beam]) o.visible = false;
-    members[part] = { part, spec, holder, model, mixer, action, clip, spot, beam, pool, height: spec.height, seat: null,
-      base: { holder: holder.position.clone(), pool: pool.position.clone(), spot: spot.position.clone(), target: spot.target.position.clone(), beam: beam.position.clone() } };
+    members[part] = { part, spec, holder, model, mixer, action, clip, spot, height: spec.height, seat: null, home: new THREE.Vector3() };
   }
+
+  // the drummer on the stool behind the kit, both in the kit's frame
+  venue.root.updateMatrixWorld(true);
+  const seat = venue.kitUnits.localToWorld(new THREE.Vector3(...SEAT));
+  const drums = members.drums;
+  const faceDrums = KIT.face;
+  function seatDrummer() {
+    venue.kit.updateWorldMatrix(true, true);
+    venue.kitUnits.localToWorld(seat.set(...SEAT));
+    drums.holder.position.set(seat.x, venue.kit.position.y, seat.z);
+    drums.holder.rotation.y = faceDrums;
+    // the stool under the hips
+    drums.holder.updateMatrixWorld(true);
+    let hips = null;
+    drums.model.traverse((o) => { if (!hips && /^(mixamorig:?)?Hips(_\d+)?$/.test(o.name)) hips = o; });
+    const h = hips.getWorldPosition(new THREE.Vector3());
+    const local = venue.kit.worldToLocal(h.clone());
+    venue.stool.position.set(local.x, local.y - 0.22, local.z);
+    venue.post.scale.y = Math.max(0.1, venue.stool.position.y);
+    venue.post.position.set(local.x, venue.stool.position.y / 2, local.z);
+  }
+  const drummer = createDrummer(drums, venue.kitUnits);
+  scene.add(...drummer.meshes);
 
   const bass = createHeldCopy(members.guitar, members.bass);
   scene.add(bass.mesh);
@@ -337,47 +186,98 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
   partner.holder.rotation.y = DUET[1].face;
   partner.holder.visible = false;
   scene.add(partner.holder);
-  let duet = false;
   // a front light for each singer, in their part's colour, lit only for Duet Night
   const fronts = [0xff4fa3, 0x3fc8ff].map((color, i) => {
     const light = new THREE.SpotLight(color, 0, 20, 0.6, 0.6, 1.2);
     light.position.set(DUET[i].at[0] * 0.8, 5, DUET[i].at[2] + 4);
     light.target.position.set(DUET[i].at[0], 1.2, DUET[i].at[2]);
-    const white = new THREE.SpotLight(0xffffff, 0, 20, 0.5, 0.6, 1.2);
-    white.position.set(DUET[i].at[0] * 0.5, 3.5, DUET[i].at[2] + 4.5);
-    white.target = light.target;
-    scene.add(light, white, light.target);
-    return [light, white];
+    scene.add(light, light.target);
+    return light;
   });
 
-  // The crowd in front of the two side stages, well clear of the road and the singer, bouncing on the beat. They
-  // jump higher as the band's combo climbs.
-  const dancers = { singer: await load(CHARACTERS.singer.file), guitar: await load(CHARACTERS.guitar.file) };
-  const crowd = buildCrowd(scene, CROWD_POSES.map(([who, seconds], i) => posed(dancers[who], seconds, CROWD_TINTS[i])));
   const RIDERS = ["guitar", "bass"];
-  let roadMode = false;
+  let duet = false, roadMode = false, portrait = false;
 
-  // Bloom: the stage lights and the band's neon bleed light into the air around them.
-  // Only the colour is bloomed; alpha stays the models' own, so the glow is ADDED over
-  // the highway (lights write no alpha, rule two above) and never paints over it.
+  // Who stands where, and who is seen, for the screen's shape and the mode.
+  function arrange() {
+    venue.high.visible = portrait && !roadMode && !duet;
+    venue.wide.visible = !roadMode;
+    venue.kit.visible = !roadMode;
+    venue.kit.position.set(...(portrait ? [0, BACK_RISER.y, BACK_RISER.z] : KIT.at));
+    venue.kit.rotation.y = Math.PI + (portrait ? 0 : KIT.face);
+    venue.ground.visible = !roadMode;
+    for (const part of PARTS) {
+      const m = members[part], spec = m.spec;
+      if (part !== "drums") {
+        const one = duet && part === "singer";
+        if (one) { m.home.set(...DUET[0].at); m.holder.rotation.y = DUET[0].face; }
+        else if (portrait && !roadMode) { m.home.set(spec.high[0], BACK_RISER.y, BACK_RISER.z + 0.6); m.holder.rotation.y = spec.high[1]; }
+        else { m.home.set(...spec.at); m.holder.rotation.y = spec.face; }
+        m.holder.position.copy(m.home);
+      }
+      const seen = roadMode ? RIDERS.includes(part) : !(duet && (RIDERS.includes(part) || part === "keys"));
+      m.holder.visible = seen;
+      m.spot.visible = seen && state.quality < 3;
+    }
+    seatDrummer();
+    if (portrait && !roadMode) { drums.holder.rotation.y = 0; }
+    for (const stick of drummer.meshes) stick.visible = drums.holder.visible;
+    bass.mesh.visible = members.bass.holder.visible;
+    partner.holder.visible = duet;
+    drummer.state.footBase = null;
+  }
+  // Bloom: lamps, the screen, lit gems and sparks bleed light into the air around them.
   let post = null;
   try {
     post = new THREE.PostProcessing(renderer);
-    const scenePass = pass(scene, camera);
-    const color = scenePass.getTextureNode("output");
-    const glow = bloom(color, 0.45, 0.35, 0.5);
-    post.outputNode = vec4(color.rgb.add(glow.rgb), color.a);
+    const color = pass(scene, camera).getTextureNode("output");
+    const glow = bloom(color, 0.28, 0.3, 0.85);
+    post.outputNode = vec4(color.rgb.add(glow.rgb), 1);
   } catch (e) {
-    console.warn("band bloom is off:", e);
+    console.warn("bloom is off:", e);
     post = null;
   }
 
-  const state = { cast: null, unplaced: [], bpm, drawnAt: null };
-  let menu = null, menuClock = performance.now();
+  const state = { cast: null, unplaced: [], bpm, drawnAt: null, quality: 0, tooSlow: false };
+
+  // A slow machine sheds the costly things, a step at a time, until the song runs smoothly: presses are judged when
+  // the page gets to them, so frame rate is timing. 1: no bloom or shadows. 2: fewer pixels, no crowd. 3: fewer still,
+  // plain lighting. It never climbs back, so the picture does not flicker between two looks.
+  let lastDraw = 0, spent = 0, frames = 0, warm = 0;
+  // Changing the look stalls a frame while shaders are rebuilt, so mid-song it only happens if the song is unplayable.
+  function pace(playing) {
+    const now = performance.now(), gap = now - lastDraw;
+    lastDraw = now;
+    if (gap > 1000) return;   // a pause, a hidden tab or a load says nothing about the machine
+    if (++warm <= 30) return; // nor do the first frames of a look, while its shaders are built
+    spent += gap;
+    frames++;
+    if (frames < 60) return;
+    const each = spent / frames;
+    spent = frames = 0;
+    // still crawling with everything shed: not worth drawing (the page falls back to the flat highway)
+    if (each > 100 && state.quality >= 3 && !keep) state.tooSlow = true;
+    if (each > (playing ? 60 : 30) && state.quality < 3) shed(state.quality + 1);
+  }
+  function shed(level) {
+    state.quality = level;
+    warm = 0;
+    post = null;
+    key.castShadow = false;
+    if (level >= 2) venue.setCrowd(false);
+    if (level >= 3) {
+      scene.environment = null;
+      for (const part of PARTS) members[part].spot.visible = false;
+    }
+  }
+  const projected = new THREE.Vector3();
+  arrange();
 
   function place(w, h, cam) {
     renderer.setPixelRatio(1);
-    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+    const k = [1, 1, 0.66, 0.45][state.quality];
+    const bw = Math.round(w * k), bh = Math.round(h * k);
+    if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
     camera.aspect = w / h;
     camera.fov = (cam.fov * 180) / Math.PI;
     camera.near = cam.near;
@@ -386,10 +286,18 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
     camera.up.set(...cam.up);
     camera.lookAt(...cam.target);
     camera.updateProjectionMatrix();
+    const narrow = w / h < PORTRAIT_ASPECT;
+    if (narrow !== portrait) { portrait = narrow; arrange(); }
   }
+
+  // build the shaders before the first frame, so the page does not freeze on it
+  try { venue.update(0, bpm, 0); await renderer.compileAsync(scene, camera); } catch (e) { console.warn("shaders compile on first use:", e); }
 
   return {
     members,
+    venue,
+    track,
+    drummer,
     // Puts the playing seats onto the characters. `seats` is the game's active seat list.
     cast(seats) {
       const { cast, unplaced } = castBand(seats);
@@ -403,50 +311,30 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
       if (!(bpm > 0)) throw new Error(`bpm must be above 0, got ${bpm}`);
       state.bpm = bpm;
     },
-    // One frame. `now` is song time, `play` the scoring state (or null on the join
-    // screen), `cam` the highway camera for this frame, w and h the canvas size.
-    // Song Road: only the two players beside the road ride along; the stages, the crowd
-    // and the rest of the band stand aside. `bend` (roadmap.js) moves the riders with
-    // the road under them.
-    // Duet Night: the singer and a partner come to the front; the players stand aside.
+    // The song's written drum hits, or null for a plain beat.
+    setDrums(events) { drummer.setHits(events); },
+    // Duet Night: the singer and a partner come to the front; the players beside the road stand aside.
     setDuet(on) {
       duet = on;
-      partner.holder.visible = on;
-      for (const [light, white] of fronts) {
-        light.intensity = on ? 55 : 0;
-        white.intensity = on ? 18 : 0;
-      }
-      const one = members.singer;
-      one.holder.position.copy(on ? new THREE.Vector3(...DUET[0].at) : one.base.holder);
-      one.holder.rotation.y = on ? DUET[0].face : one.spec.face;
-      one.pool.position.copy(on ? one.holder.position.clone().setY(0.03) : one.base.pool);
-      one.spot.target.position.copy(on ? one.holder.position : one.base.target);
-      one.beam.visible = !on;
-      for (const part of RIDERS) {
-        const m = members[part];
-        for (const o of [m.holder, m.pool, m.beam]) o.visible = !on;
-      }
-      bass.mesh.visible = !on;
+      for (const light of fronts) light.intensity = on ? 40 : 0;
+      arrange();
     },
+    // Song Road: the two players beside the road ride along between the hills; the rest of the band stays behind.
     setRoad(on) {
       roadMode = on;
-      for (const st of Object.values(stages)) st.group.visible = !on;
-      for (const mesh of crowd.meshes) mesh.visible = !on;
-      for (const part of PARTS) {
-        const m = members[part], keep = !on || RIDERS.includes(part);
-        for (const o of [m.holder, m.pool, m.spot, m.beam]) o.visible = keep && !m.spec.hidden;
-      }
+      mountains.group.visible = on;
+      arrange();
     },
-    draw(now, play, cam, w, h, bend = null) {
+    // One frame. `now` is song time, `play` the scoring state (or null between songs), `cam` the highway camera,
+    // w and h the canvas size, `bend` Song Road's hills, `road` what comes down the fretboard (track3d.update) and
+    // `sing` whether there is a pitch band to back.
+    draw(now, play, cam, w, h, bend = null, road = null, sing = null) {
+      pace(!!play);
       place(w, h, cam);
       for (const part of RIDERS) {
-        const m = members[part], b = m.base;
-        const [dx, dy] = bend && roadMode ? bend(b.holder.z) : [0, 0];
-        m.holder.position.set(b.holder.x + dx, b.holder.y + dy, b.holder.z);
-        m.pool.position.set(b.pool.x + dx, b.pool.y + dy, b.pool.z);
-        m.spot.position.set(b.spot.x + dx, b.spot.y + dy, b.spot.z);
-        m.spot.target.position.set(b.target.x + dx, b.target.y + dy, b.target.z);
-        m.beam.position.set(b.beam.x + dx, b.beam.y + dy, b.beam.z);
+        const m = members[part];
+        const [dx, dy] = bend && roadMode ? bend(m.home.z) : [0, 0];
+        m.holder.position.set(m.home.x + dx, m.home.y + dy, m.home.z);
       }
       state.drawnAt = now;
       const pulse = beatPulse(now, state.bpm);
@@ -455,89 +343,80 @@ export async function createStage(canvas, { bpm, forceWebGL = false }) {
         const clock = loopClock(now, state.bpm, m.clip.duration);
         m.action.time = clock.time;
         m.mixer.update(0);
-        const seat = m.seat && play ? play.seats.get(m.seat.id) : null;
-        const light = lightFor(seat, now);
+        const player = m.seat && play ? play.seats.get(m.seat.id) : null;
+        const light = lightFor(player, now);
         const [r, g, b] = lightColor(part, light);
         const level = Math.max(0, light.energy * (0.72 + 0.28 * pulse) + 0.9 * light.hit - 0.5 * light.miss);
+        const at = m.holder.position;
+        m.spot.position.set(at.x * 0.9, at.y + 6, at.z + 2);
+        m.spot.target.position.set(at.x, at.y + 0.8, at.z);
         m.spot.color.setRGB(r, g, b);
-        m.spot.intensity = level * 260;
-        m.beam.material.userData.color.value.setRGB(r, g, b);
-        m.beam.material.userData.strength.value = level * 0.32;
-        m.pool.material.color.setRGB(r * level, g * level, b * level);
+        m.spot.intensity = level * 60;
       }
       bass.update();
+      if (drums.holder.visible) drummer.update(now, state.bpm);
       if (duet) {
         partner.action.time = loopClock(now + 1.7, state.bpm, partner.clip.duration).time;
         partner.mixer.update(0);
       }
       let hype = 0;
-      if (play) for (const seat of play.seats.values()) hype = Math.max(hype, Math.min(1, seat.combo / 40), seat.starUntil > now ? 1 : 0);
-      crowd.update(now, state.bpm, hype);
-      if (menu) {
-        const ms = performance.now();
-        menu.update(ms / 1000, Math.min(0.1, (ms - menuClock) / 1000));
-        menuClock = ms;
+      if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
+      venue.update(now, state.bpm, hype);
+      track.group.visible = !!road && !duet;
+      if (track.group.visible) track.update({ ...road, now: Math.max(0, now), bend });
+      if (roadMode && road && road.bassAt) mountains.update(Math.max(0, now), road.bassAt, bend, road.starLit);
+      shade.visible = !!sing;
+      if (sing) {
+        const P = sing.only ? SING_PANEL : VOCAL_PANEL;
+        shade.position.set(0, (P.yLow + P.yHigh) / 2, P.z - 0.02);
+        shade.scale.set((P.halfX + 0.25) * 2, P.yHigh - P.yLow + 0.44, 1);
       }
       if (post) post.render(); else renderer.render(scene, camera);
     },
-    // The menu's ring of panels, in this scene (js/menu3d.js).
-    addMenu(items) { menu = createMenu3d(scene, items); return menu; },
+    get quality() { return state.quality; },
+    get tooSlow() { return state.tooSlow; },
     get camera() { return camera; },
     get bass() { return bass; },
-    // What the last frame drew, for the browser test: draw calls and triangles from
-    // three.js itself, and each character's clip time, light and seat.
+    get portrait() { return portrait; },
+    // What the last frame drew, for the browser test.
     stats() {
-      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, parts: {} };
+      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, track: track.drawn, parts: {} };
       for (const part of PARTS) {
         const m = members[part];
-        out.parts[part] = { time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null };
+        out.parts[part] = { time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };
       }
       return out;
     },
-    // How much of each world-space area this canvas covers, for the browser test: draws
-    // a frame, reads its alpha back, and for each named polygon (corners in highway
-    // units) returns the share of its on-screen pixels the band paints over (alpha > 0.05).
-    // Lights write no alpha, so only characters and stages can count here.
-    // Read through a 2D canvas in the same task as the draw, which works for WebGPU and
-    // WebGL alike; its rows run top-down.
-    coverage(now, play, cam, w, h, polygons) {
-      this.draw(now, play, cam, w, h);
-      const copy = document.createElement("canvas");
-      copy.width = w; copy.height = h;
-      const g = copy.getContext("2d", { willReadFrequently: true });
-      g.drawImage(canvas, 0, 0);
-      const px = g.getImageData(0, 0, w, h).data;
-      const out = {};
-      for (const [name, corners] of Object.entries(polygons)) {
-        const pts = corners.map((c) => {
-          const v = new THREE.Vector3(...c).project(camera);
-          return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h];   // top-down, as getImageData is
-        });
-        let inside = 0, covered = 0;
-        const ys = pts.map((p) => p[1]), xs = pts.map((p) => p[0]);
-        for (let y = Math.max(0, Math.floor(Math.min(...ys))); y < Math.min(h, Math.ceil(Math.max(...ys))); y++) {
-          for (let x = Math.max(0, Math.floor(Math.min(...xs))); x < Math.min(w, Math.ceil(Math.max(...xs))); x++) {
-            let inPoly = false;
-            for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-              const [xi, yi] = pts[i], [xj, yj] = pts[j];
-              if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inPoly = !inPoly;
-            }
-            if (!inPoly) continue;
-            inside++;
-            if (px[(y * w + x) * 4 + 3] > 13) covered++;
+    // Which pieces of the venue stand in the space over the fretboard, and which characters are off the screen
+    // (for the browser test).
+    intrusions() {
+      scene.updateMatrixWorld(true);
+      const clear = new THREE.Box3(new THREE.Vector3(-CORRIDOR.x, CORRIDOR.y0, CORRIDOR.z0), new THREE.Vector3(CORRIDOR.x, CORRIDOR.y1, CORRIDOR.z1));
+      const found = [];
+      const one = new THREE.Box3(), m = new THREE.Matrix4(), corner = new THREE.Vector3();
+      venue.root.traverseVisible((o) => {
+        if (!o.isMesh || o === venue.ground) return;
+        o.geometry.computeBoundingBox();
+        if (o.isInstancedMesh) {
+          for (let i = 0; i < o.count; i++) {
+            o.getMatrixAt(i, m);
+            if (one.copy(o.geometry.boundingBox).applyMatrix4(m.premultiply(o.matrixWorld)).intersectsBox(clear)) { found.push(`fan ${i}`); break; }
           }
+        } else if (one.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(clear)) {
+          found.push(`${o.geometry.type} at ${one.getCenter(corner).toArray().map((v) => v.toFixed(1))}`);
         }
-        out[name] = { pixels: inside, covered, share: inside ? covered / inside : 0 };
-      }
-      return out;
+      });
+      return found;
     },
+    // Where a world point is on the screen: x and y in -1..1.
+    project(point) { return projected.set(...point).project(camera).toArray(); },
     // Where a character's head is on screen, in CSS pixels, for its name tag.
     headOnScreen(part, cssW, cssH) {
       const m = members[part];
       if (!m.holder.visible) return null;
       const p = new THREE.Vector3(0, m.height + 0.25, 0).applyMatrix4(m.holder.matrixWorld);
       p.project(camera);
-      if (p.z > 1) return null;
+      if (p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return null;
       return { x: (p.x * 0.5 + 0.5) * cssW, y: (-p.y * 0.5 + 0.5) * cssH };
     },
     state,

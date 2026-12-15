@@ -21,7 +21,6 @@ import { createDemo, demoStep } from "./js/demo.js";
 import { LEVELS, forLevel } from "./js/difficulty.js";
 import { DRUM_PADS, PART_LABEL, PART_LIST } from "./js/parts.js";
 import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
-import { menuCamera } from "./js/menu3d.js";
 import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
@@ -48,7 +47,7 @@ const els = {
   titlecard: $("titlecard"), verdict: $("verdict"), levels: $("levels"), parts: $("parts"), pads: $("pads"),
   scoreboard: $("scoreboard"), again: $("again"), back: $("back"),
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
-  duet: $("duet"), songsel: $("songsel"),
+  duet: $("duet"), songsel: $("songsel"), modes: $("modes"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
 };
 
@@ -78,9 +77,8 @@ function show(which) {
   els.results.hidden = which !== "results";
   els.hud.hidden = which !== "play";
   document.body.dataset.screen = which;
-  if (app.menu) app.menu.show(which === "join");
   if (which === "join" && app.stage) app.stage.setRoad(false);
-  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding"); }
+  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding", "starlit"); }
 }
 
 // ---------------------------------------------------------------- seats
@@ -353,6 +351,7 @@ function frame() {
   }
 
   // Draw.
+  dropSlowStage();
   const { w, h } = sizeCanvas();
   // Song Road: the world bends with the song, and the camera leans into the curves and
   // looks up a climb or down a drop.
@@ -367,7 +366,7 @@ function frame() {
     held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
     settled: lead && lead.role === "guitar" ? lead.settled : new Set(),
     effects: app.effects, vocalState: app.vocalState, seat: lead, singOnly: app.singOnly,
-    bend: roadBend, bassAt: roadBass,
+    bend: roadBend, bassAt: roadBass, overlay: !!app.stage,
   });
   // Only the lead seat's hits move the camera: four players would shake it constantly.
   const feel = cameraFeel(app.effects.filter((e) => e.lead !== false), Math.max(0, t));
@@ -381,9 +380,13 @@ function frame() {
   }
   app.lastView = { cam, w, h };
   document.body.classList.toggle("starlit", starLit);
-  app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+  app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, !!app.stage);
   if (app.stage) {
-    app.stage.draw(t, app.play, cam, w, h, roadBend);
+    app.stage.draw(t, app.play, cam, w, h, roadBend, {
+      song: app.song, gems: app.gems, now: t, held: app.tracker.seats.get(leadSeatId())?.lanes || new Set(),
+      settled: lead && lead.role === "guitar" ? lead.settled : new Set(), effects: app.effects, starLit,
+      lanes: !app.singOnly, bassAt: roadBass,
+    }, app.vocalSeat !== null && app.song.vocals.length ? { only: app.singOnly } : null);
     placeTags();
   }
 
@@ -398,7 +401,7 @@ function frame() {
     // (six seconds of silence) or the tab stops being shared.
     const c = app.live.audio.charter;
     if (c.bpm && c.bpm !== app.song.bpm) {
-      app.song.bpm = c.bpm;
+      app.song.bpm = app.live.song.bpm = c.bpm;
       if (app.stage) app.stage.setTempo(c.bpm);
     }
     liveStatus(c, t);
@@ -521,7 +524,10 @@ async function startSong(live = null) {
   app.gems = live ? live.gems : riding ? buildGems(app.song) : app.builtin.gems;
   app.song = withWords(app.song);
   app.songNoVoice = null;
-  if (app.stage) app.stage.setRoad(!!riding);
+  if (app.stage) {
+    app.stage.setRoad(!!riding);
+    app.stage.setDrums(live || riding ? null : drumHits());
+  }
   els.roadmap.hidden = !riding;
   document.body.classList.toggle("riding", !!riding);
   const singer = seats.find((s) => s.role === "vocals");
@@ -557,6 +563,9 @@ async function startSong(live = null) {
   cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
 }
+
+// The bundled song's written drum hits, which the drummer on stage plays; null for a song without any.
+function drumHits() { return app.written?.parts?.drums || null; }
 
 // The top of the results screen: stars and a grade for the best player, the score
 // counting up, and a personal best kept on this machine (not for the demo).
@@ -665,6 +674,22 @@ function placeTags() {
   }
 }
 
+// A browser drawing in software cannot keep a 3D stage and a song going at once.
+function noGraphicsHardware() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  return !!info && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+}
+
+// A machine that cannot draw the stage fast enough to play on gets the flat highway instead.
+function dropSlowStage() {
+  if (!app.stage || !app.stage.tooSlow) return;
+  app.stage = null;
+  els.band.hidden = true;
+  clearTags();
+  els.bandnote.textContent = "This device is too slow for the 3D stage, so the song plays on the flat highway.";
+}
+
 // Between songs the band keeps playing behind the join and results screens, on the
 // page clock, with nobody steering any of it.
 function idleBand() {
@@ -672,16 +697,17 @@ function idleBand() {
   cancelAnimationFrame(app.idleRaf);
   const tick = () => {
     if (app.running) return;
+    dropSlowStage();
+    if (!app.stage) return;
     app.idleRaf = requestAnimationFrame(tick);
     const t = performance.now() / 1000;
     const { w, h } = sizeCanvas();
-    const cam = app.duetOpen ? duetCamera(w / h) : els.join.hidden ? camera(app.song, t, { aspect: w / h }) : menuCamera(w / h, t);
+    const cam = app.duetOpen ? duetCamera(w / h) : camera(app.song, t, { aspect: w / h });
     if (app.backend) {
-      build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true });
-      app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h);
+      build(app.scene, { song: { ...app.song, vocals: [] }, gems: [], now: t, held: new Set(), settled: new Set(), effects: [], vocalState: null, seat: null, singOnly: true, overlay: true });
+      app.backend.draw(app.scene, viewProjection(cam.eye, cam.target, cam.up, cam.fov, w / h, cam.near, cam.far, app.backend.depth01), w, h, true);
     }
-    app.stage.draw(t, null, cam, w, h);
-    app.menuCam = cam;
+    app.stage.draw(t, null, cam, w, h, null, app.duetOpen ? null : { song: app.song, gems: [], now: t });
   };
   app.idleRaf = requestAnimationFrame(tick);
 }
@@ -714,7 +740,8 @@ async function loadRoadSong(m) {
 
 async function loadBand() {
   try {
-    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || [])];
+    const duetCredits = await (await fetch("songs/duet/audio/credits.json")).json();
+    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || []), ...duetCredits];
     els.creditlist.replaceChildren(...credits.map((c) => {
       const li = document.createElement("li");
       const a = document.createElement("a");
@@ -728,12 +755,16 @@ async function loadBand() {
     }));
     const { createStage } = await import("./js/stage3d.js");
     const forceWebGL = new URLSearchParams(location.search).get("backend") === "gl";
-    app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL });
-    app.menu = app.stage.addMenu(MENU);
-    app.menu.select(app.menuIndex || 0);
-    app.menu.show(!els.join.hidden);
+    // ?stage=keep draws the stage however slow the machine is (for the browser tests)
+    const keep = new URLSearchParams(location.search).get("stage") === "keep";
+    if (!keep && noGraphicsHardware()) {
+      els.bandnote.textContent = "This device has no graphics acceleration, so the song plays on the flat highway.";
+      return;
+    }
+    app.stage = await createStage(els.band, { bpm: app.song.bpm, forceWebGL, keep });
     app.stage.setDuet(app.duetOpen);
-    els.bandnote.textContent = `The band is drawn with ${app.stage.backendName}.`;
+    app.stage.setDrums(drumHits());
+    els.bandnote.textContent = "";
     idleBand();
   } catch (e) {
     // The game plays without the band; the page says why it is missing.
@@ -776,8 +807,9 @@ function openYouTube() {
 // Y2 and Y3: share that tab's sound, then play the song it is playing.
 async function playYouTube() {
   if (!activeSeats().length) {
-    ytNote("Take a seat first: scan the code, or press K to play on this keyboard.", true);
-    return;
+    app.keyboardIn = true;
+    app.roles.set(KEYBOARD_SEAT, "guitar");
+    noticeSeat(KEYBOARD_SEAT);
   }
   let stream;
   try {
@@ -804,8 +836,7 @@ async function playYouTube() {
 }
 
 // ---------------------------------------------------------------- the menu
-// The modes, one panel each on the 3D ring (js/menu3d.js). The info card beside the
-// ring explains the selected one, and its button starts it. `slot` moves a piece of
+// The modes, one button each down the side. The info card explains the selected one, and its button starts it. `slot` moves a piece of
 // the old join screen into the card (the phones' code, the YouTube steps).
 const coarse = matchMedia("(pointer: coarse)").matches && matchMedia("(hover: none)").matches;
 const MENU = [
@@ -856,11 +887,21 @@ function renderMenu() {
   els.maction.textContent = item.id === "party" && !seats ? "Play solo" : item.action;
   els.maction.disabled = item.id === "sing" ? !app.duet : item.id === "road" ? !app.backend : !canPlay();
   els.mcount.textContent = `${app.menuIndex + 1} / ${MENU.length}`;
+  if (els.modes.children.length !== MENU.length) {
+    els.modes.replaceChildren(...MENU.map((m, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = m.title;
+      b.style.setProperty("--c", m.color);
+      b.addEventListener("click", () => selectMenu(i));
+      return b;
+    }));
+  }
+  [...els.modes.children].forEach((b, i) => b.setAttribute("aria-current", String(i === app.menuIndex)));
 }
 
 function selectMenu(i) {
   app.menuIndex = ((i % MENU.length) + MENU.length) % MENU.length;
-  if (app.menu) app.menu.select(app.menuIndex);
   renderMenu();
 }
 
@@ -1029,11 +1070,6 @@ function placePads() {
     const left = (p[0] / p[3] * 0.5 + 0.5) * r.width;
     el.style.left = `${left}px`;
     el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
-    // Fast words would sit on top of each other: one that would overlap the last label
-    // shown waits for room (it is still lit in the karaoke line below).
-    const w = el.offsetWidth || el.textContent.length * 8;
-    el.hidden = left < lastRight + 6;
-    if (!el.hidden) lastRight = left + w;
   });
 }
 
@@ -1050,6 +1086,10 @@ function setLevel(level) {
 }
 
 // ---------------------------------------------------------------- boot
+// Songs whose recording is here. An entry with "waiting": true is listed for later (USE_CASES.md, "Adding a recording",
+// says how to drop its file in); it is not offered, so no button leads to silence.
+function availableSongs(list) { return list.filter((m) => !m.waiting); }
+
 // The chosen recording: its chart (tools/chart_recordings.py) and its sound.
 async function loadBundle(id) {
   const entry = app.music.find((m) => m.id === id) || app.music[0];
@@ -1057,12 +1097,18 @@ async function loadBundle(id) {
   renderSeats();
   els.songsel.value = entry.id;
   els.songline.textContent = `Loading ${entry.title}...`;
-  const chart = await (await fetch(`songs/charts/${entry.id}.json`)).json();
-  app.written = { ...parseSong(chart), parts: chart.parts };
-  setLevel(app.level || "medium");
+  // A song dropped in without a written chart is charted from its own sound, on this device.
   const ctx = app.bundleCtx || (app.bundleCtx = new (window.AudioContext || window.webkitAudioContext)());
   const bytes = await (await fetch(`songs/music/${entry.file}`)).arrayBuffer();
   const buffer = await ctx.decodeAudioData(bytes);
+  let chart;
+  if (entry.charted === false) {
+    chart = (await chartFile(buffer, { title: entry.title })).song;
+    chart.artist = entry.author;
+  } else chart = await (await fetch(`songs/charts/${entry.id}.json`)).json();
+  app.written = { ...parseSong(chart), parts: chart.parts };
+  setLevel(app.level || "medium");
+  if (app.stage) app.stage.setDrums(drumHits());
   if (els.songsel.value !== entry.id) return; // another song was picked meanwhile
   app.bundle = { id: entry.id, ctx, buffer };
   try { localStorage.setItem("jukebox.song", entry.id); } catch {}
@@ -1080,7 +1126,7 @@ async function boot() {
   }
   // The songs.
   try {
-    app.music = await (await fetch("songs/music/credits.json")).json();
+    app.music = availableSongs(await (await fetch("songs/music/credits.json")).json());
     els.songsel.replaceChildren(...app.music.map((m) => new Option(m.title, m.id)));
     let savedPart = null, saved = null, song = null;
     try {
@@ -1267,8 +1313,7 @@ document.addEventListener("drop", (e) => {
 els.mprev.addEventListener("click", () => selectMenu(app.menuIndex - 1));
 els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
 els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
-// Arrow keys turn the ring, Enter starts; a click on a panel turns to it (or starts it
-// if it is already the one in front); a swipe turns the ring on a touch screen.
+// Arrow keys step through the modes, Enter starts; a swipe over the stage steps too.
 window.addEventListener("keydown", (e) => {
   if (els.join.hidden || e.target.closest?.("input, textarea")) return;
   if (e.code === "ArrowLeft") { e.preventDefault(); selectMenu(app.menuIndex - 1); }
@@ -1284,12 +1329,7 @@ document.addEventListener("pointerup", (e) => {
   if (!swipe || els.join.hidden) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   swipe = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { selectMenu(app.menuIndex + (dx < 0 ? 1 : -1)); return; }
-  if (!app.menu || !app.stage) return;
-  const x = (e.clientX / innerWidth) * 2 - 1, y = -(e.clientY / innerHeight) * 2 + 1;
-  const hit = app.menu.pick(app.stage.camera, x, y);
-  if (hit < 0) return;
-  if (hit === app.menuIndex) els.maction.click(); else selectMenu(hit);
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) selectMenu(app.menuIndex + (dx < 0 ? 1 : -1));
 });
 els.parts.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-part]");
@@ -1315,6 +1355,7 @@ els.again.addEventListener("click", () => (app.demo ? startDemo() : startSong())
 els.ytopen.addEventListener("click", openYouTube);
 els.ytplay.addEventListener("click", playYouTube);
 els.back.addEventListener("click", () => { show("join"); renderSeats(); });
+$("creditclose").addEventListener("click", () => { document.querySelector("details.credits").open = false; });
 els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic(); });
 
 // The live game, for the browser test in tests/game.browser.mjs and for poking at a

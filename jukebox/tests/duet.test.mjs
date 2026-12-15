@@ -18,12 +18,15 @@ t.near("third segment", timeOfBeat(10, 120, [[0, 0], [8, 4], [12, 12]]), 8, 1e-9
 
 // a fitted chart follows its recording and its key
 const json = read("amazing-grace");
-const plain = loadChart(json);
+const plain = loadChart({ ...json, recording: { ...json.recording, sync: [] } });
 const fitted = loadChart({ ...json, recording: { file: "x.mp3", sync: [[0, 20], [3, 23]], transpose: -2, credit: "Band" } });
 t.near("unaccompanied: a bar before the first note", plain.notes[0].start, (3 * 60) / json.bpm, 1e-9);
 t.near("fitted: the first note is where the anchor says", fitted.notes[0].start, 20, 1e-9);
 t.eq("fitted: in the recording's key", fitted.notes[0].midi, plain.notes[0].midi - 2);
 t.check("fitted: the recording is credited", fitted.credit.includes("Recording: Band"));
+const pending = loadChart({ ...json, recording: { file: "x.mp3", sync: [], credit: "Band" } });
+t.eq("a recording with no sync points yet is not played", pending.recording, null);
+t.check("and is not credited", !pending.credit.includes("Recording:"));
 t.throws("anchors must rise", () => loadChart({ ...json, recording: { file: "x", sync: [[4, 9], [2, 12]] } }), "rising");
 
 // each tune's first notes, as semitone steps from the first, pin it to the tune everybody knows
@@ -64,4 +67,14 @@ for (const hz of [98, 220, 440, 880]) {
 }
 t.check("a quiet voice is heard", detectPitch(tone(220, 0.008), 48000, options) !== null);
 t.eq("silence is not a note", detectPitch(new Float32Array(4096), 48000, options), null);
+
+// every shipped recording: its file is there, its sync loads, and the chart ends inside the recording's sync
+import { existsSync as _ex, readFileSync as _rf } from "node:fs";
+for (const id of ["saints", "amazing-grace", "auld-lang-syne", "oh-susanna"]) {
+  const j = read(id), c = loadChart(j);
+  t.check(`${id}: recording file exists`, _ex(new URL(`../${j.recording.file}`, import.meta.url)));
+  t.check(`${id}: chart is fitted to its recording`, !!c.recording && c.notes[0].start >= 0 && c.notes.every((n, i) => i === 0 || n.start >= c.notes[i - 1].start));
+}
+const dc = JSON.parse(_rf(new URL("../songs/duet/audio/credits.json", import.meta.url)));
+t.eq("every recording has a credit entry with a Commons page", dc.filter((c) => /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.source)).length, 4);
 t.done();

@@ -1,0 +1,38 @@
+[
+ {
+  "id": "saints",
+  "title": "When the Saints Go Marching In (recording)",
+  "author": "United States Air Force Band of the West, Gateway Brass",
+  "authorUrl": "https://www.music.af.mil/Multimedia/Music/Public-Domain-Music/",
+  "source": "https://commons.wikimedia.org/wiki/File:When_the_Saints_Go_Marching_In_-_Gateway_Brass_-_United_States_Air_Force_Band_of_the_West.mp3",
+  "license": "Public domain (PD-USGov-Military-Air_Force)",
+  "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Air_Force"
+ },
+ {
+  "id": "amazing-grace",
+  "title": "Amazing Grace (recording)",
+  "author": "United States Marine Band, arr. Capt. Ryan J. Nowlin",
+  "authorUrl": "https://www.marineband.marines.mil/",
+  "source": "https://commons.wikimedia.org/wiki/File:Amazing_Grace_US_Marine_Band.ogg",
+  "license": "Public domain (PD-USGov-Military-Marines)",
+  "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Marines"
+ },
+ {
+  "id": "auld-lang-syne",
+  "title": "Auld Lang Syne (recording)",
+  "author": "United States Marine Band",
+  "authorUrl": "https://www.marineband.marines.mil/Audio-Resources/Ceremonial-Music/",
+  "source": "https://commons.wikimedia.org/wiki/File:%22Auld_Lang_Syne%22_performed_by_the_United_States_Marine_Band.mp3",
+  "license": "Public domain (PD-USGov-Military-Marines)",
+  "licenseUrl": "https://commons.wikimedia.org/wiki/Template:PD-USGov-Military-Marines"
+ },
+ {
+  "id": "oh-susanna",
+  "title": "Oh! Susanna (recording)",
+  "author": "United States Navy Band, arr. Ralph Martino",
+  "authorUrl": "http://www.navyband.navy.mil/",
+  "source": "https://commons.wikimedia.org/wiki/File:Oh_Susanna.ogg",
+  "license": "Public domain (US Navy work; Commons category PD US Navy, template name not shown on the page)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+ }
+]
