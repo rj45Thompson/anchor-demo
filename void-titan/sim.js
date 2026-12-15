@@ -744,9 +744,9 @@ function updHero(S,h,dt,I,wdt=dt,adt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Mat
   if((h.revive>=1.5||h.downT<=0)&&alive(S).length)revive(S,h,h.revive>=1.5?.55:.35);return}
  if(h.sup){updSuper(S,h,adt);return}   // UC-SBF26 2: a super runs on the action clock
  const dir=(I.r?1:0)-(I.l?1:0),r=ROSTER[h.ch];
- // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.15 s and fires the first step it can, instead of being lost
+ // controls-feel: a press that cannot act yet (mid-swing, mid-cast, in hit-stun) is held 0.35 s (was 0.15: 75 % of a heavy threw presses away) and fires the first step it can, instead of being lost
  const pw=eH?2:eM?1:eA&&!saw?0:-1;   // with the chainsaw, light is the saw's trigger (held), never a jab
-if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
+if(pw>=0)h.buf={w:pw,t:.35};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
  if(saw)sawStep(S,h,dt,!!I.a&&!h.act&&h.hurtT<=0);
  if(h.act){const a=h.act;a.t+=isLight(a)?dt:adt;   // UC-SBF26 2+3: the light keeps real time, every other act runs on the action clock
   if(a.k==='atk'){const d=a.d,m=d.multi||1;const idx=a.t<d.a0||a.t>d.a1?-1:Math.min(m-1,Math.floor((a.t-d.a0)/((d.a1-d.a0)/m+1e-6)));
@@ -760,7 +760,7 @@ if(pw>=0)h.buf={w:pw,t:.15};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
      hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
-    else if(!h.cpu)fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13);   // too-far-cpu-only: the hint is for a player, a CPU ally's whiff stays silent
+    else if(!h.cpu&&!(S.t-(h.farT??-9)<2)){h.farT=S.t;fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13)}   // one at a time, not a column of them; too-far-cpu-only: the hint is for a player, a CPU ally's whiff stays silent
     if(r.el==='shock')fx(S,'z',h.x+h.face*.6,h.y+1.6,.35,h.x+h.face*1.8,h.y+1.6,.35,r.col,.05,.4)}
    h.vx=h.face*(a.v===2?5:2.5)*(a.t<a.dur*.5?1:0)}
   if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&Math.abs(h.x)<BOSS_REACH){a.hit=1;hurtBoss(S,h,70,{el:'shock',st:['shock',3],big:1,y:4})}

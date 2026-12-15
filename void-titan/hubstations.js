@@ -8,7 +8,7 @@
 // the lobby server also clamps to, so landmarks stand on platforms just past it and the reach circle sits inside it.
 import {STREET} from './server/lobby.js';
 
-export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 4.6;   // one row of shop fronts facing the camera, a door in front of each
+export const LAND_Z = -8.6, DOOR_Z = -4.6, GAP = 5.8;   // one row of shop fronts facing the camera, a door in front of each
 // id, the label, what the prompt says, and how the action opens (sheet: hub.js shows #hubsheet; direct: main.js's action for the id).
 // The order is the street from left to right; the Boss Gate stands in the middle.
 export const STATIONS = [
@@ -66,7 +66,7 @@ function signTex(T, lines, w = 512, h = 256, col = '#f0cd7a') {
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
 }
 // build every landmark into `root` (the lobby's hub group). Returns {groups: {id: Group}, tick(dt,t)} for the little motions.
-export function buildStations(T, root) {
+export function buildStations(T, root, {plats = true} = {}) {
   const stone = new T.MeshStandardMaterial({color: 0x2a2238, roughness: 0.85, metalness: 0.1});
   const wood = new T.MeshStandardMaterial({color: 0x4a3322, roughness: 0.8});
   const brass = new T.MeshStandardMaterial({color: 0xb08a3a, roughness: 0.35, metalness: 0.8});
@@ -81,7 +81,7 @@ export function buildStations(T, root) {
     const pr = s.id === 'shrine' ? 0.9 : 2.1, ph = s.id === 'gate' ? 7 : 4.4;
     const pk = new T.Mesh(new T.CylinderGeometry(pr, pr, ph, 12), pickMat); pk.position.y = s.id === 'shrine' ? 2.6 + ph / 2 - 2.2 : ph / 2; pk.userData.station = s.id; pk.renderOrder = -1; g.add(pk); picks.push(pk);
     if (s.id === 'gate') continue;   // lobby.js already draws the Rift Gate
-    g.add(plat(2.25));
+    if (plats) g.add(plat(2.25));   // lobby-town stands the fronts on its pavement instead: a plate level with it flickered
     // every shop front is a building model (hub3d.js DIO); here only the small things that are not one
     if (s.id === 'notice') {
       const rr = new T.Mesh(new T.RingGeometry(1.0, 1.12, 40), glow('#f0cd7a', 1.2)); rr.rotation.x = -Math.PI / 2; rr.position.set(0, 0.03, 2.2); g.add(rr);

@@ -1,0 +1,18 @@
+# Log
+- 2026-12-14 back-on-results: Back and Escape now leave the versus results. Check: checks/back_on_results.py (red, then green).
+- 2026-12-14 multiplayer-live: tested on the live server and page, works; no code change.
+- 2026-12-14 bot-honesty: walkers carry a BOT mark, the count says when you are alone. Check: checks/bot_honesty.py (red, then green).
+- 2026-12-14 name-labels: name tags give way to shop labels, yours first, bots last. Check: checks/name_labels.py (21 overlaps, then 0).
+- 2026-12-14 tidewall-phone: TAP TO PLAY on touch, no key letters, buttons side by side on a short screen. Check: checks/tidewall_phone.py. The join screen itself was not reached by the script.
+- 2026-12-14 gold-upside-down, too-far-stack, juke-error, boss-count, fight-eater, hero-third-ability, couch-tutorial: fixed, each check red then green (checks/probe.py).
+- 2026-12-14 final-win-phone: not reproduced with a simulated card; needs the real end of a run.
+- 2026-12-14 intro-card, banners, two-golds: fixed, red then green. boss-select-phone: already fixed by the shorter card.
+- 2026-12-14 starfighter-intro: card fits a sideways phone and lists touch controls (repo starfighter, local commit). Check: checks/starfighter_intro.py.
+- 2026-12-14 final-win-phone: reproduced on a real run end (buttons at 407 on a 390 screen), fixed. Check: probe.py final-win-phone.
+- 2026-12-14 pc-test: 1920x1080 fight measures 67k triangles, 1024 px textures, 9 hero clips, 16.7 ms a frame; floor saved; --plant goes red.
+- 2026-12-14 gpu-suggest: the title reads the graphics card and first second and suggests LOW or HIGH. Check: checks/gpu_suggest.py, detail.test.
+- 2026-12-14 town-spacing: shops 5.8 m apart (was 4.6), street half width 36, 4 walkers. Needs the room server redeployed at publish. Check: checks/town_spacing.mjs.
+- 2026-12-14 talent-names: 19 office-joke talents and lines renamed for this world. Check: checks/talent_names.mjs.
+- 2026-12-14 confusing-words: Settings in the town menu; defeat and victory lines match solo play; the Armory is called the Armory. Check: checks/confusing_words.mjs.
+- 2026-12-14 art-vs-text: Knight and Aegis bios no longer promise props the models do not show. Check: checks/art_vs_text.mjs.
+- 2026-12-14 party-after-leave: not a bug (party stays together after its fight). menu_flow --lobby updated and passes all 164 steps against a local room server.

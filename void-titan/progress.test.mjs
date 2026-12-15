@@ -18,7 +18,7 @@ ok(readProfile(null).level===1,'no saved profile -> a new one');threw=false;try{
 {const nm=id=>({champion:'Cosmic Champion',vharaxis:'Vharaxis'})[id];
  const r=profileRows({...newProfile(),level:12,xp:300,total:4100,wins:9,fights:14,team:31,beaten:['champion','vharaxis']},nm);
  ok(r.level===12&&r.ring==='spiked'&&r.nextRing.level===15&&r.nextRing.ring==='flame','level 12: spiked ring, flame at 15: '+JSON.stringify(r.nextRing));
- ok(r.xpNeed===xpToNext(12)&&r.stats[0][1]===9&&r.stats[2][1]==='64%'&&r.stats[4][1]==='2 of 6'&&r.beaten.join()==='Cosmic Champion,Vharaxis','rows: '+JSON.stringify(r.stats));
+ ok(r.xpNeed===xpToNext(12)&&r.stats[0][1]===9&&r.stats[2][1]==='64%'&&r.stats[4][1]==='2 of 5'&&r.beaten.join()==='Cosmic Champion,Vharaxis','rows: '+JSON.stringify(r.stats));
  ok(profileRows(newProfile(),nm).stats[2][1]==='—','no fights: no win rate invented');
  ok(nextRing(30)===null&&profileRows({...newProfile(),level:LEVEL_CAP},nm).xpNeed===null,'past the last ring and at the cap: nothing next');
  let t=false;try{profileRows({...newProfile(),beaten:['nope']},nm)}catch(e){t=true}ok(t,'an unknown boss id in a saved profile is an error')}

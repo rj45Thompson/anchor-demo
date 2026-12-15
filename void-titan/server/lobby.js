@@ -8,7 +8,7 @@
 import { cleanChat, mayChat } from '../chatrule.js';
 export const SHARD_CAP = 16;     // players in one lobby shard; the next one arrives in the next shard
 export const PARTY_MAX = 5;      // = sim.js MAX_HEROES: a party is one fight's worth of heroes
-export const STREET = {x: 30, z0: -5.4, z1: 6.5};   // the hub is a shop street (RJ 12-13): walkable half width and depth
+export const STREET = {x: 36, z0: -5.4, z1: 6.5};   // the hub is a shop street (RJ 12-13): walkable half width and depth
 export const HUB_R = 12.5;       // the walkway ring's walkable radius (lobby.js draws the hub to this)
 export const INVITE_R = 4;       // how close you stand to someone to invite them (a little slack over the client's 3.5)
 export const INVITE_TTL = 20;    // an invite nobody answers lapses
@@ -26,6 +26,16 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
   const note = (to, msg) => send(to, { t: 'note', msg });
   const partyOf = (id) => { const p = players.get(id); return p && parties.get(p.party); };
   function newParty(id) { const pid = nextParty++; parties.set(pid, { id: pid, leader: id, members: [id], queued: null }); players.get(id).party = pid; return pid; }
+  // a party's ticket: sent only to its members with a match; showing it on the way back puts them in one party again
+  let clock = 0; const tickets = new Map();   // ticket -> { party, until }
+  const TICKET_S = 1800;
+  function rejoin(id, ticket, now) {
+    const tk = typeof ticket === 'string' ? tickets.get(ticket) : null; if (!tk || tk.until < now) return;
+    const pt = parties.get(tk.party);
+    if (!pt || pt.members.includes(id)) { tk.party = players.get(id).party; return; }   // first one back: theirs is the party now
+    if (pt.members.length >= partyMax) return;
+    dropFromParty(id); pt.members.push(id); players.get(id).party = pt.id; dirty = true;
+  }
   function dropFromParty(id) {
     const pt = partyOf(id); if (!pt) return;
     pt.members = pt.members.filter((m) => m !== id);
@@ -35,11 +45,11 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
   }
   const clampCh = (ch) => Math.max(0, Math.min(heroes - 1, ch | 0));
 
-  function join(id0, { name, ch } = {}, now = 0) {
+  function join(id0, { name, ch, party } = {}, now = 0) {
     if (players.size >= cap) return null;
     const id = id0 ?? nextId++, sx = (rnd() * 2 - 1) * 4, sz = 1 + rnd() * 4;
     players.set(id, { id, name: cleanName(name), ch: clampCh(ch), x: sx, z: sz, f: Math.PI, m: 0, party: 0, inMatch: false, joined: now });
-    newParty(id); dirty = true; return id;
+    newParty(id); rejoin(id, party, now); dirty = true; return id;
   }
   function leave(id) {
     if (!players.has(id)) return;
@@ -99,23 +109,28 @@ export function createLobby({ cap = SHARD_CAP, partyMax = PARTY_MAX, wait = QUEU
   function now(id) {
     const pt = partyOf(id); if (!pt) return null;
     if (pt.leader !== id) { note(id, 'Only the party leader can start.'); return null; }
-    return launch([pt]);
+    return launch([pt], clock);
   }
-  function launch(group) {
+  function launch(group, now = 0) {
     const room = matchCode(rnd), ids = group.flatMap((pt) => pt.members), names = ids.map((i) => players.get(i).name);
     for (const pt of group) pt.queued = null;
-    for (const i of ids) { players.get(i).inMatch = true; send(i, { t: 'match', room, names }); }
+    for (const pt of group) {
+      let ticket = null;
+      if (pt.members.length > 1) { ticket = matchCode(rnd) + matchCode(rnd); tickets.set(ticket, { party: pt.id, until: now + TICKET_S }); }
+      for (const i of pt.members) { players.get(i).inMatch = true; send(i, ticket ? { t: 'match', room, names, ticket } : { t: 'match', room, names }); }
+    }
     dirty = true; return { room, ids };
   }
   // matchmaking: queued parties, oldest first, are packed first-fit into groups of up to partyMax; a group goes when it is full
   // or when its oldest party has waited `wait` seconds. A party is never split.
   function tick(t = 0) {
+    clock = t;
     for (const [k, exp] of invites) if (exp < t) invites.delete(k);
     const q = [...parties.values()].filter((pt) => pt.queued != null && pt.members.every((m) => !players.get(m).inMatch)).sort((a, b) => a.queued - b.queued);
     const bins = [];
     for (const pt of q) { const n = pt.members.length, bin = bins.find((b) => b.n + n <= partyMax); if (bin) { bin.list.push(pt); bin.n += n; } else bins.push({ list: [pt], n, oldest: pt.queued }); }
     const launched = [];
-    for (const b of bins) if (b.n >= partyMax || t - b.oldest >= wait) launched.push(launch(b.list));
+    for (const b of bins) if (b.n >= partyMax || t - b.oldest >= wait) launched.push(launch(b.list, t));
     return launched;
   }
   function state(t = 0) {

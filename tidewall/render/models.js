@@ -46,7 +46,7 @@ export class Models {
       const clips = new Map(gltf.animations.map((a) => [a.name, a]));
       for (const name of CLIPS[key] ?? []) if (!clips.has(name)) throw new ModelLoadError('the ' + key + ' model has no clip "' + name + '" (it has: ' + [...clips.keys()].join(', ') + ')');
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      if (key === 'castle') gltf.scene = voxelCastle(C.wallSide, C.wallTop);      // UC-V1 step 3: built of the walls' stones
+      if (key === 'castle') gltf.scene = voxelCastle();                                    // UC-V3 step 1: the wall's own blocks
       else if (key === 'cannon') gltf.scene = voxelCannon();                            // UC-PL4: a gun that reads as a gun from above
       else voxelizeScene(gltf.scene, VOXELS[key]);
       const box = new THREE.Box3().setFromObject(gltf.scene);

@@ -12,7 +12,7 @@
 import {newState,addHero,removeHero,toSelect,pickBoss,step,snapshot,shopAct,setHeroCh,cpuInput,ROSTER,MAX_HEROES} from '../sim.js';
 import {roomVersus,endVersus} from '../versus.js';   // TEAM VERSUS (the room host starts it: {t:'vs',players:[],teams,cpus,stocks,ff,tl,stage}; the room runs the same sim.js, CPUs included)
 import {validateMod,applyMod} from '../mods.js';
-import {createLobby} from './lobby.js';
+import {createLobby,cleanName} from './lobby.js';
 
 const ORIGINS=[/^https:\/\/rj45thompson\.github\.io$/,/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/];
 const DT=1/60;
@@ -36,7 +36,7 @@ export class Lobby{
  now(){return Date.now()/1000}
  send(ws,o){try{ws.send(JSON.stringify(o))}catch(_){}}
  onMsg(ws,m,shard){const L=this.L,id=this.socks.get(ws),t=this.now();
-  if(m.t==='hello'){if(id!=null)return;const nid=L.join(null,{name:m.name,ch:m.ch},t);
+  if(m.t==='hello'){if(id!=null)return;const nid=L.join(null,{name:m.name,ch:m.ch,party:m.party},t);
    if(nid==null){this.send(ws,{t:'full'});ws.close(1000,'full');return}
    this.socks.set(ws,nid);this.byId.set(nid,ws);this.send(ws,{t:'lwelcome',id:nid,shard});this.send(ws,L.state(t));this.start()}
   else if(id==null)return;
@@ -73,7 +73,8 @@ export class Room{
      modMsg={mod:v.mod,id:typeof m.modId==='string'?m.modId.slice(0,40):null}}
     this.S=newState();if(modMsg)applyMod(this.S,modMsg.mod,modMsg.id);this.modMsg=modMsg}
    if(this.S.heroes.length>=MAX_HEROES||this.S.vs){this.send(ws,{t:'full'});ws.close(1000,'full');return}
-   const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));const h=addHero(this.S,{owner:'ws',ch});this.socks.set(ws,h.id);
+   const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));const twin=this.S.heroes.some(x=>x.ch===ch),h=addHero(this.S,{owner:'ws',ch});
+   const who=twin&&typeof m.name==='string'?cleanName(m.name):'';if(who&&who!=='Hunter'){h.dn=who;h.name=who}this.socks.set(ws,h.id);
    this.send(ws,{t:'welcome',id:h.id,room:code,mod:this.modMsg});this.start()}
   else if(m.t==='in'){const id=this.socks.get(ws);if(id!=null&&m.s)this.inputs[id]={l:!!m.s.l,r:!!m.s.r,a:!!m.s.a,pc:m.c||{}}}
   else if(m.t==='pick'){const id=this.socks.get(ws),h=this.S&&this.S.heroes.find(x=>x.id===id);if(h){const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));setHeroCh(this.S,h,ch)}}

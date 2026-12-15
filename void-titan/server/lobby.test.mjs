@@ -79,5 +79,10 @@ const msgs=(L,to,t)=>L.drain().filter(o=>(o.to===to||o.to==='*')&&(!t||o.m.t===t
  D.tick();ok(A.sent.some(m=>m.t==='state'),'the tick sends state');
  B.l.close();ok(D.L.size===1,'a closed socket leaves the lobby');A.l.close();ok(!D.timer,'the empty lobby stops ticking');
  globalThis.Response=OldResp}
-if(!fails)console.log('PASS lobby: shard cap, walk bounds, invite by closeness, party cap/leave, grouping (parties whole, full at once, part after wait), PLAY NOW, DO message path');
+if(!fails)// a party comes back together after its matched fight
+{const M=createLobby({rnd:Math.random}),a=M.join(null,{name:'A'},0),b=M.join(null,{name:'B'},0);const pa=M.players.get(a),pb=M.players.get(b);M.move(a,{x:0,z:0});M.move(b,{x:1,z:0});M.invite(a,b,0);M.accept(b,a,0);M.drain();M.now(a);
+ const tk=M.drain().filter(o=>o.m.t==='match').map(o=>o.m.ticket);ok(tk.length===2&&tk[0]&&tk[0]===tk[1],'both members get the same ticket');M.leave(a);M.leave(b);
+ const a2=M.join(null,{name:'A',party:tk[0]},60),b2=M.join(null,{name:'B',party:tk[0]},61),c=M.join(null,{name:'C',party:'nope'},62);
+ ok(M.players.get(a2).party===M.players.get(b2).party,'and are one party again');ok(M.players.get(c).party!==M.players.get(a2).party,'a wrong ticket joins nobody')}
+console.log('PASS lobby: shard cap, walk bounds, invite by closeness, party cap/leave, grouping (parties whole, full at once, part after wait), PLAY NOW, DO message path');
 process.exitCode=fails?1:0;

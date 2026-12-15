@@ -10,7 +10,7 @@ import { texture, uniform, vertexColor, positionWorld, positionLocal, vec2, vec3
          instancedBufferAttribute, instanceIndex, uv, oneMinus } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CoastField, LATTICE_SUB, COAST_RANGE } from './coast.js';
-import { Terrain, Occupant, EnclosureRules, PieceMap, WallOutline, WallsPlaced, RingBuilt, ShotLanded } from '../core/index.js';
+import { Terrain, Occupant, EnclosureRules, PieceMap, WallOutline, WallsPlaced, RingBuilt, ShotLanded, BlocksThrown } from '../core/index.js';
 import { C, SKY, NEUTRAL_WALL, mats, glowing, wallStoneGeometry, plainBlockGeometry, wallCapGeometry, wallSteelGeometry, wallSteelCapGeometry, STEEL, tuftGeometry, TUFT_H, makeNoiseTexture, NOISE_SLOPE, makeNoise, InstancedBatch, PropSet, pitGeometry, rubbleGeometry, graveGeometry,
          wallTrimGeometry, wallShadowGeometry, pennantPoleGeometry, pennantFlagGeometry, PENNANT_FLAG } from './look.js';
 
@@ -19,7 +19,8 @@ const SUB = LATTICE_SUB;               // land vertices per square (render/coast
 const TUFTS_PER_SQUARE = 3;            // AUTHORED: grass tufts on each open grass square
 const TUFT_CAP = 76 * 56 * TUFTS_PER_SQUARE;   // the largest generated map (app/maps.js SIZE_CLASSES.large: up to 76 x 56) full of grass
 const SDF_RANGE = COAST_RANGE;         // the distance texture holds -8..+8 squares (render/coast.js)
-const WALL_H = 0.5, WALL_W = 0.9;      // AUTHORED: a wall block, in squares
+const FLIGHT = 0.6, FLIGHT_HIGH = 1.8;     // AUTHORED (UC-V4 step 1): seconds and squares a thrown block takes and rises
+const WALL_H = 0.8, WALL_W = 0.9;      // AUTHORED: a wall block, in squares
 // AUTHORED (UC-L1): how much of the owner's colour the light coping takes (the cloth and the pennants carry the rest; seen from the
 // near top-down REPAIR camera the coping is most of what shows of a wall), a pennant for about every PENNANT_EVERY squares of an
 // owner's wall run, the pennant pole's inset from the block's corner, and the soft shadow's darkness at its middle
@@ -252,7 +253,8 @@ export class Board {
     this.now = 0;
     this.territory = null;
     this.dropAt = new Float64Array(this.w * this.h).fill(-1e9);   // when each square's block started to fall (seconds; page clock)
-    this.dropUntil = -1;                                            // the last block of the newest drop has settled by then
+    this.dropUntil = -1;
+    this.flying = new Map();                                        // square -> { from, at }: thrown blocks still in the air                                            // the last block of the newest drop has settled by then
     this.wallTop = null;                                            // each square's drawn wall top at the last drawWalls (the castle rise stands on it)
     this.lift = null;                                               // how far the castle rise stands over each square (render/rise.js sets it)
     this.buildField();
@@ -385,10 +387,10 @@ export class Board {
     const n = this.w * this.h;
     // what the rules leave behind (rubble, a burning pit, a graveyard) is this game's own procedural shapes; the land a map names
     // (trees, houses, small and large rocks) is drawn with the CC-BY models
-    const kinds = [[Occupant.Rubble, rubbleGeometry()], [Occupant.Pit, pitGeometry()], [Occupant.Graveyard, graveGeometry()]];
+    const kinds = [[Occupant.Block, plainBlockGeometry(0.7, 0.6)], [Occupant.Rubble, rubbleGeometry()], [Occupant.Pit, pitGeometry()], [Occupant.Graveyard, graveGeometry()]];
     this.props = new Map();
     for (const [occ, geo] of kinds) {
-      this.props.set(occ, new InstancedBatch(this.group, geo, mats.vc, n, { colors: occ === Occupant.Rubble, castShadow: true, receiveShadow: true, name: 'props ' + occ }));
+      this.props.set(occ, new InstancedBatch(this.group, geo, mats.vc, n, { colors: occ === Occupant.Rubble || occ === Occupant.Block, castShadow: true, receiveShadow: true, name: 'props ' + occ }));
     }
     // (the normal rules clear these at load, MatchModel.plain; the extended rules keep them, so a house is drawn too)
     for (const occ of [Occupant.Tree, Occupant.RockSmall, Occupant.RockLarge, Occupant.House]) {
@@ -403,6 +405,7 @@ export class Board {
   /** Feed the events the view was handed, in order: the piece map needs every placed piece and every built ring. */
   events(list, seconds) {
     for (const e of list) {
+      if (e instanceof BlocksThrown) for (const c of e.cells) this.flying.set(c.y * this.w + c.x, { from: e.from, at: this.now });
       if (e instanceof WallsPlaced || e instanceof RingBuilt) {
         this.pieces.shown(e);
         // the blocks drop in (UC-L3): each starts its fall so that it lands at wallLandsAfter(k, n)
@@ -450,7 +453,7 @@ export class Board {
     }
     if (walls) { this.drawWalls(); this.territory = EnclosureRules.map(g); }
     else if (this.now <= this.dropUntil + 0.05) this.drawWalls();     // blocks still falling or settling: redrawn every frame (UC-L3)
-    if (props) this.drawProps();
+    if (props || this.flying.size) this.drawProps();                // UC-V4 step 1: a thrown block in the air
     this.drawTerritory(dt);
     return walls;
   }
@@ -569,11 +572,16 @@ export class Board {
       const k = counts.get(o) ?? 0; counts.set(o, k + 1);
       q.setFromAxisAngle(up, this.noise(x * 3.1, y * 2.7) * Math.PI * 2);
       const gy = this.groundAt(x, y);
-      m.compose(new THREE.Vector3(x + 0.5, gy, y + 0.5), q, new THREE.Vector3(1, 1, 1));
+      const fly = o === Occupant.Block ? this.flying.get(y * this.w + x) : undefined, t = fly ? Math.min(1, (this.now - fly.at) / FLIGHT) : 1;
+      if (o === Occupant.Block) q.identity();                            // it lies square to the board
+      if (t >= 1) this.flying.delete(y * this.w + x);
+      const px = t < 1 ? fly.from.x + (x - fly.from.x) * t : x, pz = t < 1 ? fly.from.y + (y - fly.from.y) * t : y;
+      m.compose(new THREE.Vector3(px + 0.5, gy + 4 * FLIGHT_HIGH * t * (1 - t), pz + 0.5), q, new THREE.Vector3(1, 1, 1));
       if (o === Occupant.Rubble) {                                       // the broken wall's stones keep a little of its owner's colour
         const ro = this.rubbleOwner[y * this.w + x];
         im.set(k, m, ro >= 0 ? new THREE.Color(1, 1, 1).lerp(this.colourOf(ro), 0.45) : new THREE.Color(1, 1, 1));
-      } else im.set(k, m);
+      } else if (o === Occupant.Block) im.set(k, m, C.wallSide);      // a warm stone cube
+      else im.set(k, m);
       if (o === Occupant.Pit) { m.makeTranslation(x + 0.5, gy + 0.065, y + 0.5); this.embers.set(em++, m); }
     }
     for (const [o, im] of this.props) im.commit(counts.get(o) ?? 0);

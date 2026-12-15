@@ -72,6 +72,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 .pf .bars{display:grid;gap:2px}.pf .bar{height:6px;margin-top:0}
 .pf.cpuc{opacity:.75;width:74%;padding:1px 5px;font-size:9.5px}.pf.cpuc .pt{width:17px;height:17px;font-size:10px;border-width:1px}.pf.cpuc .bars{gap:1px}.pf.cpuc .bar{height:3px}   /* clear-view: the party's cards are small; yours is the big one */
 .pf.me{padding:5px 8px;font-size:14px;border-color:#ffffff55;background:linear-gradient(90deg,#07050cee,#07050cbb)}.pf.me .pt{width:38px;height:38px;font-size:22px}.pf.me .bar{height:10px}
+.pf .bar.hp{height:7px}.pf.cpuc .bar.hp{height:5px}.pf.me .bar.hp{height:10px}.pf .bar.hp i{background:#4fd05a}.pf .bar.hp.warn i{background:#ff4d3c}   /* ally-hp-thin: health is the thick green bar, red when low; the meter under it stays thin */
 .pf.down{opacity:.5}
  /* levelup-on-card: the card washes gold and its level badge pops for 2 s. No halo. --lvd places the animation by the clock (the cards are rebuilt every refresh) */
  .pf.lvup{position:relative;border-color:#ffd24a}
@@ -88,7 +89,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
  /* lowhp-rim-restarts: a plain colour, because a gradient cannot be eased between keyframes (it only flips) */
  @keyframes lowrim{0%,100%{background-color:#07050ccc}50%{background-color:#5a0c14ee}}
  #lowEdge{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 72% 66% at 50% 50%,#0000 50%,#d8141ecc 84%,#a80c14f5 100%)}
-@media (max-height:470px){#party{width:min(26vw,210px)}.pf.cpuc{width:62%;padding:0 4px;font-size:8px;gap:0 4px}.pf.cpuc .pt{width:13px;height:13px;font-size:8px}.pf.cpuc .bar{height:2px}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}.pf.cpuc .bar{height:2px}}
+@media (max-height:470px){#party{width:min(26vw,210px)}.pf.cpuc{width:62%;padding:0 4px;font-size:8px;gap:0 4px}.pf.cpuc .pt{width:13px;height:13px;font-size:8px}.pf.cpuc .bar{height:2px}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}.pf.cpuc .bar{height:2px}.pf .bar.hp{height:6px}.pf.cpuc .bar.hp{height:5px}.pf.me .bar.hp{height:8px}}
 /* the lobby hub: a see-through card, panels at the edges */
 .card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
 .card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
@@ -473,6 +474,16 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
 #bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
 body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
+#lobby.nochat #lChat{display:none}
+.ltag.npc{opacity:.6}.ltag.npc small{font:800 9px var(--disp,sans-serif);letter-spacing:.1em;color:#0b0620;background:#9aa4b8;border-radius:3px;padding:0 3px}
+/* a sideways phone: the hero card shows its three abilities (the story waits for a taller screen); two players need their buttons, not the lesson */
+@media (max-height:500px){#hside #dmore,#hside #dstory{display:none}#hside.side{max-height:calc(100dvh - 122px)!important}#hside #detail div{padding:1px 6px!important;line-height:1.15}}
+body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:none!important}
+/* a sideways phone: the boss name card sits below the boss bar and its TEAM pips */
+@media (max-height:470px){body #cinema .cinCard,body #cinema.fly .cinCard{top:106px!important}}
+/* a sideways phone, the end of a whole run: the card stays on the screen, scrolls inside itself and keeps its buttons in view */
+@media (max-height:500px){#end .mpanel{max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain}#end .mlist{position:sticky;bottom:-10px;background:#15101ff2;padding:6px 0;margin-top:4px}}
+#gfxHint{text-align:center;font:600 11px var(--body,sans-serif);color:#a89bd6;margin-top:4px;min-height:14px}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
@@ -500,7 +511,9 @@ body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
   <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
   <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
 <div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
-<script type="module">import {DETAIL,chooseDetail} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}</script>
+<div id="gfxHint" aria-live="polite"></div>
+<script type="module">import {DETAIL,chooseDetail,suggestDetail,cardName} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}
+{const coarse=matchMedia('(pointer:coarse)').matches,renderer=cardName(),t=[];let last=performance.now();const f=now=>{t.push(now-last);last=now;if(t.length<60)return requestAnimationFrame(f);t.sort((a,b)=>a-b);const s=suggestDetail({coarse,renderer,frameMs:t[30]});document.querySelector('#gfxHint').textContent='Suggested for this '+(coarse?'phone':'computer')+': '+s.toUpperCase()+(s===DETAIL?' (selected)':'')};requestAnimationFrame(f)}</script>
   <p class="tpress" id="tPress"><span class="dk">PRESS ANY KEY</span><span class="tc">TAP TO PLAY</span></p>
   <div id="status"></div>
   <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>
@@ -522,7 +535,7 @@ body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
 <!-- UC-HUB 5: the hub's pause sheet -->
 <div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h2>MENU</h2>
   <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO TITLE</button></div>
-  <p class="mnote">Settings live at the Settings Shrine, the seal in the middle of the ring.</p></div></div>
+  <div class="mlist"><button id="hpSettings">SETTINGS</button></div></div></div>
 <!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
 <div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">BUILD WITH US: SUGGEST + FORK</button></div>
 
@@ -617,6 +630,7 @@ body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
   <div class="setrow"><span>Camera</span><div class="seg" id="stCam"></div></div>
+  <div class="setrow"><span>Town chat</span><div class="seg" id="stChat"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>

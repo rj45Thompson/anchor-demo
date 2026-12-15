@@ -134,7 +134,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
     if (take) {
      if (d.kind === 'pouch') { pouch += POUCH_COINS; sfx.play('levelup'); }
      else { const H = app.S && app.S.heroes.find(h => h.id === take.id); if (H) H.hp = Math.min(H.maxHp, H.hp + H.maxHp * HEAL_SHARE); sfx.play('levelup'); }
-     const t = document.createElement('div'); t.className = 'dropgot'; t.textContent = d.kind === 'pouch' ? '+' + POUCH_COINS + ' gold' : '+HEALTH'; t.style.transform = d.el.style.transform; $('#pitdrops').appendChild(t); setTimeout(() => t.remove(), 900);
+     const t = document.createElement('div'); t.className = 'dropgot'; t.textContent = d.kind === 'pouch' ? '+' + POUCH_COINS + ' gold' : '+HEALTH'; t.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%)`; /* upright: the coin spins, its words do not */ $('#pitdrops').appendChild(t); setTimeout(() => t.remove(), 900);
     }
     d.el.remove(); drops.splice(i, 1);
    }

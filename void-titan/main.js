@@ -40,7 +40,7 @@ const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},
 /* ---------------- input: keyboard, touch, gamepad -> per slot {l,r,a held; pc press counts} ---------------- */
 const slots=[{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}},{held:{},pc:{u:0,d:0,a:0,m:0,hv:0,s0:0,s1:0,s2:0,i0:0,i1:0,i2:0,i3:0,ts:0}}];
 const PRESS=['u','d','a','m','hv','s0','s1','s2','i0','i1','i2','i3','ts'];
-function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]&&PRESS.includes(k))S.pc[k]++;S.held[k]=down}
+function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]){S.n=(S.n||0)+1;if(PRESS.includes(k))S.pc[k]++}S.held[k]=down}
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
@@ -153,7 +153,7 @@ const guestHandlers={
   // the room's mod, whoever made the room: checked here too; one this page refuses is said, never played under its name
   if(m.mod){const v=validateMod(m.mod.mod);if(!v.ok)throw new Error('the room runs a mod this page refuses: '+v.errors.slice(0,3).join('; '));setMod({mod:v.mod,id:m.mod.id})}else setMod(null)}};
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
- try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null},guestHandlers);becomeGuest(link,ch);return true}
+ try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null,name:save.data.name||''},guestHandlers);becomeGuest(link,ch);return true}
  catch(e){setMod(null);home(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
 function becomeGuest(link,ch){hub.suspend();app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();landScreen();goFull();status('')}
@@ -209,7 +209,7 @@ $('#bCouch').onclick=()=>pickHero('PLAYER 1: PICK',c1=>pickHero('PLAYER 2: PICK'
 $('#bCreate').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('OPENING ROOM…');app.mode='room';await startGuest(net.code4(),ch,true)});
 $('#bJoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(c.length!==4){status('Type the 4-letter room code');$('#hsWhy').textContent='Type the 4-letter room code';$('#code').focus();return}pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+c+'…');app.mode='room';await startGuest(c,ch)})};
 $('#bQuick').onclick=()=>pickHero('PICK YOUR HERO',async ch=>{wait('FINDING A FIGHT…');app.mode='quick';
- try{becomeGuest(await net.quickPlay({ch},guestHandlers,status),ch)}catch(e){home(e.message)}});
+ try{becomeGuest(await net.quickPlay({ch,name:save.data.name||''},guestHandlers,status),ch)}catch(e){home(e.message)}});
 $('#invite').onclick=async()=>{const url=location.origin+location.pathname+'?room='+app.link.room;try{await navigator.clipboard.writeText(url);view.warn('INVITE LINK COPIED',url)}catch(_){view.warn('ROOM '+app.link.room,url)}};
 function changeHero(){app.pickPhase=app.role==='guest'?app.snap&&app.snap.ph:app.S&&app.S.phase;pickHero('CHANGE HERO',ch=>{const me=app.local[0];me.ch=ch;
  if(app.role==='guest')app.link.pick(ch);else{const h=app.S.heroes.find(x=>x.id===me.heroId);if(h)setHeroCh(app.S,h,ch)}
@@ -312,7 +312,7 @@ function equipLoadout(){const n=nextOf(save.data);if(!n.loadout.length||app.role
 app.beginFight=(id,go)=>{if(app.training){go();return}equipLoadout();bets.arm(id,go)};app.pitReset=()=>bets.reset();app.landScreen=landScreen;
 function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def={...def0,n:b.n||def0.n},n=s.done.filter(id=>id!=='colossus').length;
  $('#endT').textContent=s.complete?'YOU WIN!':s.win?'VICTORY':'DEFEATED';
- $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete in this room.`
+ $('#endS').textContent=s.complete?`The Mega Boss ${def.n} is down. The whole run is complete${app.role==='local'?'':' in this room'}.`
   :s.win?`${def.n} defeated in ${Math.floor(s.el/60)} min ${Math.floor(s.el%60)} s. ${n} of 5 bosses beaten${n>=5?': the MEGA BOSS is open!':'.'}`
   :s.tu?`Time ran out. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
@@ -374,7 +374,7 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  // levelup-on-card: remember when each hero's level went up; the first sight of a hero, a lower level and a boss intro are a new start, not a level up
  const nowL=performance.now();for(const h of s.h){const p=lvSeen.get(h.id);if(!p||h.lv<p.lv||b.state==='intro')lvSeen.set(h.id,{lv:h.lv,at:-1e9,mh:h.maxHp,mm:h.mm});else if(h.lv>p.lv)lvSeen.set(h.id,{lv:h.lv,at:nowL,mh:h.maxHp,mm:h.mm,from:nowL-p.at<2000?p.from:{lv:p.lv,mh:p.mh,mm:p.mm}});else{p.mh=h.maxHp;p.mm=h.mm}}
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar hp${h.hp/h.maxHp<LOW_HP?' warn':''}"><i style="transform:scaleX(${h.hp/h.maxHp})"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
 function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
@@ -410,9 +410,9 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
- if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
+ if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
  const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
- view.render(snap,dt,{myIds:app.myIds});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
+ view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
@@ -429,9 +429,11 @@ if(new URLSearchParams(location.search).get('at')==='arcade'){history.replaceSta
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
- const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':null,el=b&&document.querySelector(b);
+ const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
 // the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
  const g=createBackGuard({isOpen:open,hist:history,close:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
  addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
+// the town menu reaches the settings too, not only the shrine at the end of the street
+$('#hpSettings').onclick=()=>{show('#settings');menus.openSettings()};

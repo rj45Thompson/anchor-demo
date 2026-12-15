@@ -8,6 +8,8 @@
 import {STATIONS, byId, SPAWN, stationAt, buildStations, hubLayout, netMode} from './hubstations.js';
 export {netMode};
 import {createHub3d} from './hub3d.js';
+import {createStreetArcade} from './hubarcade.js';   // lobby-cabs
+import {DETAIL} from './detail.js';
 import {ROSTER} from './sim.js';
 import {save} from './save.js';
 
@@ -28,13 +30,18 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
+  let arcade = null, cab = null, muted = false;   // lobby-cabs: the machines in the street, the one in reach, the sound before a game
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
   /* ---------------- the stations (built once, into the lobby's hub group) ---------------- */
   function build() {
     if (built) return; const T = view.showcase.THREE;
-    built = buildStations(T, lobby.root);
+    built = buildStations(T, lobby.root, {plats: false});
+    arcade = createStreetArcade(T, lobby.root, {high: DETAIL === 'high',
+      // the town stands still and silent under a game, and comes back as it was
+      onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
+      onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; near = null; prompt(); }});
     h3d = createHub3d({view, groups: built.groups, onReady: onModels});
     const box = $('#hubLabels'); box.innerHTML = '';
     panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
@@ -69,23 +76,30 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
       }
       L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', near === L.s);
     }
-    // aaa-hub-labels: your own name tag gives way to a station label it would sit on (you know who you are)
-    const tag = document.querySelector('.ltag.me');
-    if (tag) { const r = tag.getBoundingClientRect(); tag.style.visibility = placed.some((q) => q.lab && q.l < r.right + 4 && q.r > r.left - 4 && q.t < r.bottom + 4 && q.b > r.top - 4) ? 'hidden' : ''; }
+    // aaa-hub-labels: a name tag gives way to whatever it would sit on: shop labels first, then your own name, then other players, then bots
+    const hits = (r) => placed.some((q) => q.l < r.right + 2 && q.r > r.left - 2 && q.t < r.bottom + 2 && q.b > r.top - 2);
+    const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
+    for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((p, q) => rank(p) - rank(q))) {
+      const r = tag.getBoundingClientRect(), hide = hits(r); tag.style.visibility = hide ? 'hidden' : '';
+      if (!hide) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
+    }
   }
 
   /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */
   function onFrame(dt, a, t) {
     if (!built) return;
-    built.tick(dt, t); h3d.tick(dt);
+    built.tick(dt, t); h3d.tick(dt); arcade.tick(dt, a ? a.x : 0);
     if (a) {
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
       if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      const c = s ? null : arcade.at(a.x, a.z);   // lobby-cabs: a machine in reach
+      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('ui_click'); }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
-      if (auto) { if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
+      if (auto) { if (auto.cab) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { const g = auto; auto = null; if (cab) play(g); } }
+        else if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }
     }
     drawLabels(a);
   }
@@ -94,13 +108,22 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function prompt() {
     const b = $('#hubAct');
     if (near) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>' + near.verb + '</span>' + (near.id === 'gate' ? chipHtml('hc') : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = near.id; }
+    else if (cab) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse(); b.classList.remove('st'); delete b.dataset.st; }
+  }
+  // lobby-cabs: start a machine's game over the town
+  function play(s) { sfx.play('ui_confirm'); auto = null; lobby.halt(); arcade.game.open(s.cab); }
+  // a click or tap on a machine: walk to its front, then play
+  function goCabinet(s) {
+    if (anim || !lobby.open) return;
+    if (cab === s) { play(s); return; }
+    auto = s; lobby.walkTo(s.front.x, s.front.z);
   }
   // UC-SBF32 1/5: the bet chip and the loadout chip on the Boss Gate's prompt and sheet
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   function chipHtml(cls, lo = true) { const c = chips(); return (c.bet ? `<span class="${cls}" data-chip="bet">${escH(c.bet)}</span>` : '') + (lo && c.loadout ? `<span class="${cls} lo" data-chip="loadout">${escH(c.loadout)}</span>` : ''); }
   // UC-HUB 3: use the station in reach; false when there is none (lobby.js then waves on E)
-  function act() { if (!near) return false; open(near.id); return true; }
+  function act() { if (near) { open(near.id); return true; } if (cab) { play(cab); return true; } return false; }
   // UC-HUB 3a: a click or tap on a station's building or label: walk to its door by yourself, then go in
   function goStation(id) {
     const s = byId[id]; if (!s) throw new Error('hub: no station ' + id);
@@ -109,8 +132,8 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     auto = s; lobby.walkTo(s.door.x, s.door.z);
   }
   function pick(ray) {
-    if (!built) return false; const h = ray.intersectObjects(built.picks, false)[0];
-    if (!h) return false; goStation(h.object.userData.station); return true;
+    if (!built) return false; const h = ray.intersectObjects([...arcade.picks, ...built.picks], false)[0];
+    if (!h) return false; if (h.object.userData.cab) goCabinet(h.object.userData.cab); else goStation(h.object.userData.station); return true;
   }
   // UC-HUB 3b: going in. The camera leans to the door and the screen fades, under 0.6 s in all (IN + FADE_OUT); a press skips it
   const IN = 0.3, FADE_OUT = 0.1, OUT = 0.45;   // seconds of wall clock, so a slow frame cannot stretch them
@@ -170,6 +193,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const box = $('#hsChips'), c = chips(), html = s.id === 'gate' ? chipHtml('') + (c.note && (c.bet || c.loadout) ? `<em>${escH(c.note)}</em>` : '') : s.id === 'pit' ? chipHtml('', false) : '';
     box.innerHTML = html; box.hidden = !html;
     for (const g of document.querySelectorAll('#hubsheet .hsg')) g.hidden = g.dataset.st !== s.id;
+    if (s.id === 'gate' && lobby.partyN > 1) $('#hsText').textContent = 'You are in a party. To fight together, walk into the gate. SOLO leaves your party behind.';
     setNet(net, why); show('#hubsheet');
   }
   const back = () => { show('#lobby'); };
@@ -231,13 +255,14 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   $('#title').addEventListener('pointerdown', (e) => { if (e.target.closest('#gfx')) return; if (e.button === 0 || e.pointerType !== 'mouse') titlePress(); });   // picking Low / High is not a press to play
   $('#bEnter').onclick = titlePress; $('#bContinue').onclick = titlePress;
   // a fight starts (main.js startLocal / becomeGuest): the hub's link closes; the spot is kept for the way back
-  function suspend() { if (lobby && lobby.open) lobby.leave(); setNet('off'); }
+  function suspend() { if (arcade) arcade.game.close(); if (lobby && lobby.open) lobby.leave(); setNet('off'); }
   function toTitle() { if (lobby.open) lobby.leave(); app.role = 'menu'; app.mode = null; $('#status').textContent = ''; show('#title'); }
 
   /* ---------------- UC-HUB 3b: the gamepad (main.js frame calls tick every frame) ---------------- */
   const pp = {};
   function tick(dt = 0) {
     stepAnim(Math.min(dt, 0.1));
+    if (arcade && arcade.game.cab) return false;   // lobby-cabs: the gamepad is the game's
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
     let moved = false;
     for (const g of pads) {

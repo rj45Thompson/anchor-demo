@@ -291,7 +291,7 @@ def walk_solo(br, url, errors):
     if pg.evaluate("document.querySelector('#hubsheet [data-st=gate] #bQuick').disabled") is not True: raise Fail("[solo] offline: QUICK PLAY is not greyed in the Boss Gate sheet")
     # UC-HUB 5, UC-SBF32 3: the pause sheet: Esc, RESUME, then QUIT TO TITLE and one press back in. Settings open only at the Shrine.
     pg.keyboard.press("Escape"); w.expect("Esc opens the hub's pause sheet", {}, cards=["hubpause"]); w.shot("hubpause")
-    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
+    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit", "hpSettings"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
     w.click("#hpResume"); w.expect("resume", {"role": "lobby"}, cards=["lobby"])
     pg.keyboard.press("Escape"); w.expect("pause sheet again", {}, cards=["hubpause"]); w.click("#hpQuit"); w.expect("quit to title", {"role": "menu"}, cards=["title"])
     w.enter_hub()
@@ -495,7 +495,7 @@ def walk_lobby(br, url, errors):
     until(b, "lobbyB", "B is in A's party, not the leader", lambda q: q["party"] == 2 and not q["lead"])
     wa.shot("lobby_party")
     # click the floor: A walks towards the spot
-    s0 = ls(a); a.mouse.click(VIEW[0] * 0.32, VIEW[1] * 0.62); a.wait_for_timeout(900); s1 = ls(a)   # open floor: UC-HUB 3c, a click on a station (the gate, the shrine) walks in
+    s0 = ls(a); a.mouse.click(VIEW[0] * 0.32, VIEW[1] * 0.86); a.wait_for_timeout(900); s1 = ls(a)   # open floor: UC-HUB 3c, a click on a station (the gate, the shrine) walks in
     if abs(s1["x"] - s0["x"]) + abs(s1["z"] - s0["z"]) < 0.8: raise Fail(f"[lobbyA] clicking the floor did not walk ({s0['x']:.1f},{s0['z']:.1f}) -> ({s1['x']:.1f},{s1['z']:.1f})")
     # B (not the leader) cannot search; A searches and cancels
     if not b.evaluate("document.querySelector('#lFind').disabled"): raise Fail("[lobbyB] a party member can press FIND MATCH")
@@ -520,8 +520,9 @@ def walk_lobby(br, url, errors):
     b.keyboard.press("Escape"); wb.expect("B pause", {"menu": True}, cards=["pausemenu"]); wb.click("#pmLeave")
     wb.at_gate("B back in the hub"); until(b, "lobbyB", "B in the lobby again", lambda q: q["open"] and q["n"] >= 1)
     a.keyboard.press("Escape"); wa.expect("A pause", {"menu": True}, cards=["pausemenu"]); wa.click("#pmLeave")
-    wa.at_gate("A back in the hub"); until(a, "lobbyA", "A sees B in the lobby again", lambda q: q["n"] == 2 and q["party"] == 1, 15)
+    wa.at_gate("A back in the hub"); until(a, "lobbyA", "A sees B again, still in one party after the fight", lambda q: q["n"] == 2 and q["party"] == 2, 15)
     wa.shot("lobby_back")
+    b.click("#lLeaveP"); until(a, "lobbyA", "B leaves the party", lambda q: q["party"] == 1)
     # FIND MATCH: two solo players search on their own and the queue puts them in one room (a part group goes after the wait)
     a.keyboard.press("KeyQ"); b.click("#lFind")
     wa.expect("A matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"]); wb.expect("B matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"])

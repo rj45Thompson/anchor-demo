@@ -1060,7 +1060,7 @@ async function boot() {
   try {
     const picked = await pickBackend(els.stage, new URLSearchParams(location.search).get("backend") || "auto");
     app.backend = picked.backend;
-    els.rendernote.textContent = `Drawing with ${picked.backend.name}. ${picked.why}`;
+    els.rendernote.textContent = `Drawing with ${picked.backend.name}.`; if (picked.why) console.info(picked.why);   // the driver's own words are for the console
     els.pillrender.textContent = picked.backend.name;
     renderSeats();
   } catch (e) {

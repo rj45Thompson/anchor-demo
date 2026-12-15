@@ -1,128 +1,128 @@
 {
   "title": "Community Game Builder",
-  "premise": "The Void has always grown things at the edge of the world, and every few years it grows one that cannot be ignored. A company of heroes is sent out along a narrow walkway above nothing to bring each one down. Five bosses stand in the way, and behind them waits the Void Colossus, a creature the size of a city that says the world is a debt owed to it. Nobody can say how many companies have walked out before. The walkway is still here, and the next company is yours.",
+  "premise": "Big monsters grow at the edge of the world. Your job is to knock them down. Five bosses guard the walkway. A sixth one waits behind them, and it is huge.",
   "heroes": {
     "Storm": {
       "tagline": "Monk of the storm, fists wrapped in lightning",
-      "backstory": "Storm trained for twenty years in a mountain monastery before a lightning bolt struck him and left him unharmed. He took it as a calling and fights with his fists, carrying the storm with him. His hair has not lain flat since.",
+      "backstory": "Lightning hit him and he liked it. Now he punches with it.",
       "teamHook": "His shock makes the boss take 20% more from everyone, so he is the one all the damage dealers stand behind."
     },
     "Blade": {
       "tagline": "Cloaked knight carrying a crescent blade",
-      "backstory": "Blade guarded a royal house until it fell, and he kept the cloak and the sword when everything else was lost. He fights in the dark and cuts clean, one stroke at a time. He has never said why he stayed on after the house was gone.",
+      "backstory": "He guarded a palace that is gone now. He kept the sword.",
       "teamHook": "Sun Shield covers every ally standing close, so the others fight from behind him."
     },
     "Frost": {
       "tagline": "Ice mage who stills everything she touches",
-      "backstory": "Frost learned magic in a glacier valley where nothing moves unless the cold allows it. She freezes a fight until she decides it can go on. Her enemies call her calm, right up until they shatter.",
+      "backstory": "She freezes things. Then she breaks them.",
       "teamHook": "Her freeze gives everyone free hits, and when Ember adds fire to a chilled boss it shatters like a dropped plate."
     },
     "Ember": {
       "tagline": "Fire sorceress who keeps nothing in reserve",
-      "backstory": "Ember was driven out of three towns for what her fires did to them, and she has stopped apologising for it. She cooks, heats and burns with the same bare hands. Smoke follows her wherever she goes.",
+      "backstory": "She sets things on fire. Three towns asked her to leave.",
       "teamHook": "Her fire on a chilled boss shatters it and on a shocked one overloads it, so she sits between Frost and Storm and waits for her cue."
     },
     "Aegis": {
       "tagline": "Sun knight who stands in front of everything",
-      "backstory": "Aegis joined the guard to stand between the weak and whatever came for them. Most of what came was larger than a cathedral and angrier than he expected. His shield has stopped more lasers than anyone has counted.",
+      "backstory": "He is the biggest and slowest. He stands in front.",
       "teamHook": "Taunt drags every laser onto him at half damage, which lets the healers and the glass cannons breathe."
     },
     "Lumen": {
       "tagline": "Luminarch whose staff mends what breaks",
-      "backstory": "Lumen is a luminarch, a priest of the old light, and his glowing staff has closed more wounds than anyone could count. He keeps a quiet tally of the lives he has saved and has never asked for anything in return.",
+      "backstory": "His staff fixes people. He never asks for thanks.",
       "teamHook": "Every shot heals the weakest ally, and Revive Pulse is why Rage can keep fighting at low health."
     },
     "Volt": {
       "tagline": "Hooded assassin with cyan daggers",
-      "backstory": "Volt left his guild when it asked him to stop being seen and start being forgotten. His cyan daggers make stealth impossible, so he moves too fast to be caught. He appears behind you and is gone before you turn.",
+      "backstory": "He is very fast. His glowing daggers give him away.",
       "teamHook": "Chain Lightning grows with every effect the team has put on the boss, so he is the finisher for Frost, Ember and Brew."
     },
     "Titan": {
       "tagline": "Dwarf in heavy armour with a giant's hammer",
-      "backstory": "Titan is an armoured dwarf who was told all his life that he was too small to fight giants, which is why he chose giants. His hammer is larger than his forge, and he built both himself. He lands where the ground is weakest.",
+      "backstory": "He is a small dwarf with a huge hammer. He picks giants on purpose.",
       "teamHook": "Earth Wall stops lasers and shockwaves for everyone behind it, so Hawk and Rivet take their shots from his shadow."
     },
     "Shade": {
       "tagline": "Robed reaper with a patient smile",
-      "backstory": "Shade ran a travelling shop until he found that the scythe behind the counter sold better than anything in front of it. Now he deals only in small, slow deaths. He sells the boss one at a time.",
+      "backstory": "He used to run a shop. The scythe was the best thing in it.",
       "teamHook": "Curse makes the boss hit the whole team 35% softer, which makes him a quiet second tank for anyone who forgot to bring one."
     },
     "Hawk": {
       "tagline": "Elf archer who has never missed a shot",
-      "backstory": "Hawk is an elven archer who counts every arrow aloud and trusts nothing she has not measured. She once pinned a hat to a tree from three valleys away. She is the first to see a friend in danger and the first to act.",
+      "backstory": "She counts her arrows. She does not miss often.",
       "teamHook": "Mark makes the next six hits from anyone count double, so she pairs well with whoever hits fastest, usually Zen or Volt."
     },
     "Echo": {
       "tagline": "Bard whose songs hit harder than blades",
-      "backstory": "Echo was a bard in the royal courts until his songs were found to do more than please a crowd. His lute has been restrung twelve times after twelve fights. He sings every battle as if it were an opera.",
+      "backstory": "He fights with a lute. He will not stop singing.",
       "teamHook": "Anthem lifts the team's damage by 30% and Encore hurries every ally's cooldowns, so he is worth bringing to every fight.",
-      "unlockLine": "Echo joins once the Void Colossus falls. He has been writing the victory song for eleven months."
+      "unlockLine": "Beat the Colossus and Echo joins."
     },
     "Rivet": {
       "tagline": "Steam engineer with an enormous rifle",
-      "backstory": "Rivet is a steam engineer who solves problems with either a spanner or a bigger gun. His rifle weighs more than he does and has a name he will not share. His workshop has burned down four times, and each rebuild was better.",
+      "backstory": "His gun is heavier than he is. His workshop keeps burning down.",
       "teamHook": "Turret keeps shooting while he dodges, and Orbital Strike is the biggest single hit in the game, so everyone buys him time."
     },
     "Zen": {
       "tagline": "Shaolin monk, calm mind, fast hands",
-      "backstory": "Zen meditated for forty years and reached stillness, then met a boss and learned what the stillness was for. He heals with his palms and strikes with the same hands. He fights without anger, which is what makes him frightening.",
+      "backstory": "He sat still for forty years. His palms heal and hit.",
       "teamHook": "Chi Transfer patches the weakest ally and revives them from the floor, which keeps the front line honest."
     },
     "Thorn": {
       "tagline": "Forest druid who speaks for the old trees",
-      "backstory": "Thorn is a forest druid who has spoken with trees since he was a child and is still surprised by how often they answer. A small garden grows from his cloak wherever he stands. His Ancient Treant is a tree he calls, and it resents being called.",
+      "backstory": "He talks to trees. His Ancient Treant hates being called.",
       "teamHook": "Vine Root slows every boss attack, and Regrowth keeps the whole team ticking up while everyone else is dodging."
     },
     "Tempo": {
       "tagline": "Clockwork god who keeps a different time",
-      "backstory": "Tempo is a clockwork god of time, built by makers who could never agree on a date. He has seen how the fight ends and does not say. His clocks run backwards on the days that matter most.",
+      "backstory": "He can rewind time. His clocks are never right.",
       "teamHook": "Rewind undoes an ally's last three seconds of damage, and Time Stop freezes the boss and its lasers mid-air.",
-      "unlockLine": "Tempo arrives once the Void Colossus falls, as if he had been expected."
+      "unlockLine": "Beat the Colossus and Tempo shows up."
     },
     "Star": {
       "tagline": "Astral sorcerer who listens to the dark",
-      "backstory": "Star is an astral sorcerer who says he was a star once, then a comet, then a man. He floats an inch above the ground and rarely touches it. When the Void looks at him, he looks back and does not move.",
+      "backstory": "He says he used to be a star. He floats.",
       "teamHook": "Gravity Lift floats the whole team over shockwaves and sweeps, and Supernova makes every effect on the boss last longer.",
-      "unlockLine": "Star shows up once the Void Colossus falls, drawn by the quiet it leaves."
+      "unlockLine": "Beat the Colossus and Star floats in."
     },
     "Kage": {
       "tagline": "Dark armour, no sound, no warning",
-      "backstory": "Kage was raised by a clan of assassins who all wore the same mask, so no one knows which of them taught her. She vanishes in smoke and returns with a fresh cut. She has never lost a staring contest.",
+      "backstory": "She wears a mask and vanishes. Then she is behind you.",
       "teamHook": "Smoke Bomb makes every ally near her vanish for two seconds, a free panic button for the whole squad.",
-      "unlockLine": "Kage joins once the Void Colossus falls. She was in the room the whole time."
+      "unlockLine": "Beat the Colossus. Kage was here the whole time."
     },
     "Valor": {
       "tagline": "Paladin sworn to the sixth order of light",
-      "backstory": "Valor is a paladin of an order that keeps a ranked list of its knights and no longer tells him his place on it. He heals with righteous strikes and plain speech. He is sincerely good, which some on the walkway find hard to bear.",
+      "backstory": "He is a knight who is very nice. It annoys people.",
       "teamHook": "Guardian Link takes half of the weakest ally's damage, and Judgment grows with every ally still standing.",
-      "unlockLine": "Valor joins once the Void Colossus falls. He steps forward before anyone asks."
+      "unlockLine": "Beat the Colossus and Valor steps up."
     },
     "Brew": {
       "tagline": "Alchemist with emerald goggles and acid flasks",
-      "backstory": "Brew is an alchemist whose lab was closed by three governments and one swamp. He hurls flasks of acid that eat through armour and sometimes his own sleeves. He has never said what is in the green one.",
+      "backstory": "He throws acid. Do not ask about the green bottle.",
       "teamHook": "Each corrode stack makes the boss take 5% more from everyone, so Volt and Rivet are glad to have him."
     },
     "Rage": {
       "tagline": "Bald viking with one axe and no patience",
-      "backstory": "Rage is a berserker from the northern shore, bald, bearded and quick to anger. He fights with a single axe and ends every battle covered in blood, most of it not his own. He does not rest between fights, only between swings.",
+      "backstory": "He is angry and has an axe. He does not take breaks.",
       "teamHook": "Blood Rush trades his HP for damage, so he and Lumen are a deal: Lumen keeps him alive, he keeps hitting.",
-      "unlockLine": "Rage joins once the Void Colossus falls. He is angry that it took you this long."
+      "unlockLine": "Beat the Colossus. Rage is mad you took so long."
     },
     "Doodle": {
       "tagline": "A stickman who refuses to stay drawn",
-      "backstory": "Doodle is a stickman who stepped out of the margin of a ledger and has been flipping ever since. He has no face and no past, and his kicks still hurt real bosses. He is the lightest hero on the walkway.",
+      "backstory": "He is a stickman who climbed out of a notebook. His kicks still hurt.",
       "teamHook": "Tag Team pulls every ally's specials closer, so he is the hype man for everyone with a big move waiting."
     },
     "Sketch": {
       "tagline": "Stickman with an eraser and a pencil",
-      "backstory": "Sketch found a magic pencil and used it to draw walls. When a boss attack arrives he erases it and draws something sturdier in its place. He works fast and never signs his work.",
+      "backstory": "He has a magic pencil. When a wall breaks, he draws a better one.",
       "teamHook": "Erase wipes every boss shot off the screen, and Redraw brings the whole fallen team back at 40%."
     }
   },
   "bosses": {
     "champion": {
       "title": "The Opening Champion",
-      "backstory": "The Cosmic Champion is the first of the five, a golden mace and a sunset carried by a warrior who has held this gate longer than the walkway has existed. He tests every company before it goes further. He hopes, privately, that one will surprise him.",
+      "backstory": "The first boss. He has a gold mace and he hits hard.",
       "intro": [
         "I have held this gate longer than you have lived.",
         "Show me what you carry. Then I will decide.",
@@ -134,7 +134,7 @@
     },
     "knight": {
       "title": "The Shield of the Citadel",
-      "backstory": "The Celestial Knight is a shield and a lance with a person behind them, set to guard a starlit citadel. He turns back every shot aimed at him. He has never forgotten a challenger who underestimated him.",
+      "backstory": "A knight in heavy armour. He sends your shots back.",
       "intro": [
         "Halt. The citadel is closed to you.",
         "My shield returns what you throw. Throw carefully.",
@@ -146,7 +146,7 @@
     },
     "seraph": {
       "title": "The Gilded Gatekeeper",
-      "backstory": "The Gilded Seraph guards Heaven's Gate with too many wings and too many halos. He judges every visitor against a list no one else has seen. His feathers fall when he is angry and cut like razors.",
+      "backstory": "Too many wings. His falling feathers cut.",
       "intro": [
         "You are not on the list.",
         "Heaven's Gate is closed. Turn back while you can.",
@@ -158,7 +158,7 @@
     },
     "sovereign": {
       "title": "The Throne of Nothing",
-      "backstory": "The Void Sovereign sits on a throne of nothing and rules over it. He fills the room with copies of himself because no one else will, and he bends gravity to keep it that way. He has never won a fight, only crowded the room until it ended.",
+      "backstory": "He makes copies of himself. He pulls you around with gravity.",
       "intro": [
         "Kneel. Or float. Gravity is mine here.",
         "I sit on a throne of nothing. It is enough.",
@@ -170,7 +170,7 @@
     },
     "vharaxis": {
       "title": "The World Eater",
-      "backstory": "Vharaxis is an enormous mass of teeth that ate a world and considered it a start. He is fast and loud, and he repeats his long name before every fight. He heals by devouring, so do not stand still.",
+      "backstory": "Mostly teeth. He eats things to heal, so keep moving.",
       "intro": [
         "I am Vharaxis, the World Eater. All of it.",
         "That world was a mouthful. You look smaller.",
@@ -182,7 +182,7 @@
     },
     "colossus": {
       "title": "The Final Debt",
-      "backstory": "The Void Colossus is a creature the size of a city from the edge of the universe, and it has come to collect. It has waited at the Event Horizon for every other threat to fall. Behind its eyes there is nothing but a single sharp need.",
+      "backstory": "As big as a city. It wants everything.",
       "intro": [
         "I am the Void Colossus. This universe is owed to me.",
         "You took your time. I waited.",

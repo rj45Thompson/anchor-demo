@@ -1,5 +1,7 @@
 // arcade room: the pure rules in room.js. node arcade/arcade.test.mjs
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {unzip} from '../games/dos/unzip.js';
 import {CABINETS, CAB_SIZE, BOUNDS, START, REACH, SPEED, clampToRoom, frontSpot, cabinetInReach, inputDir, step} from './room.js';
 
 let bad = 0;
@@ -7,7 +9,7 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.id).join(' ') === 'starfighter shatterbelt tidewall breakout dragrace jukebox duetnight', 'a cabinet for every game in the Games section');
+check(CABINETS.map((c) => c.id).join(' ') === 'starfighter shatterbelt tidewall breakout dragrace jukebox duetnight doom 2048', 'a cabinet for every game in the Games section and the free classics');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
 check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'starfighter,jukebox,duetnight', 'Star Fighter, Juke Box Legend and Duet Night say they are pre-alpha');
 check(CABINETS.filter((c) => !c.keepEsc).map((c) => c.id).join() === 'dragrace', 'Escape is left to every game but the drag race');
@@ -40,6 +42,34 @@ for (const c of CABINETS) {
   check(!target && cabinetInReach(pos.x, pos.z) === c, c.title + ': click to walk arrives in reach and stops');
 }
 check(step(START, null, none, 0.1).moved === 0 && step(START, null, none, 0.1).heading === null, 'standing still does not turn');
+
+// ---------- the free classics: what may be on the site, byte for byte, and what each page must say ----------
+const games = new URL('../games/', import.meta.url);
+const read = (p) => readFileSync(new URL(p, games));
+const text = (p) => (existsSync(new URL(p, games)) ? read(p).toString('utf8') : '');
+const md5 = (u8) => createHash('md5').update(u8).digest('hex');
+const entries = async (p) => Object.fromEntries((await unzip(new Uint8Array(read(p)))).map((f) => [f.path.toUpperCase(), f.contents]));
+// the publishers' own packages (checksums as Debian game-data-packager and the idgames archive give them)
+for (const [p, sum] of [['doom/doom19s.zip', '244d181457c9be5f28b91b488e67e042']])
+  check(existsSync(new URL(p, games)) && md5(read(p)) === sum, `${p} is the publisher's package, unchanged`);
+const doom = await entries('doom/doom19s.zip'), inner = await unzip(new Uint8Array(Buffer.concat([doom['DOOMS_19.1'], doom['DOOMS_19.2']])));
+check(md5(inner.find((f) => f.path === 'DOOM1.WAD').contents) === 'f0cefca49926d00903cf57551d901abe', 'Doom runs the 1.9 shareware WAD and no other');
+check(!inner.some((f) => /^DOOM(2|U)?\.WAD$/i.test(f.path)), 'no commercial Doom WAD');
+for (const [dir, about] of [['doom', /may make copies of the Software/], ['2048', /Permission is hereby granted, free of charge/]]) {
+  const licence = text(dir + (dir === '2048' ? '/LICENSE.txt' : '/LICENCE.txt'));
+  check(about.test(licence.replace(/\s+/g, ' ')), `${dir}: its licence sits beside it`);
+  check(text(dir + '/index.html').includes(dir === '2048' ? 'href="LICENSE.txt"' : "href: 'LICENCE.txt'"), `${dir}: the page links the licence`);
+  const cab = CABINETS.find((c) => c.id === dir);
+  check(cab?.keepEsc === true && cab.url === `../games/${dir}/`, `${dir}: its cabinet opens it and leaves it Escape`);
+}
+for (const dir of ['doom']) check(/note: 'Content note: violent/.test(text(dir + '/index.html')) && /violent/.test(CABINETS.find((c) => c.id === dir).about), `${dir}: says it is violent, on the cabinet and the page`);
+check(!CABINETS.some((c) => /cave/i.test(c.id + c.title)) && !existsSync(new URL('cavestory/', games)), 'Cave Story stays out until its author allows redistribution');
+check(/GNU GENERAL PUBLIC LICENSE/.test(text('dos/LICENSE-GPL-2.0.txt')) && existsSync(new URL('dos/emulators-8.5.3-source.tar.gz', games)) && /emulators-8.5.3-source/.test(text('dos/README.txt')), 'the GPL emulator ships its licence and its source');
+const size = (u) => statSync(u).isDirectory() ? readdirSync(u).reduce((n, f) => n + size(new URL(f, u.href.replace(/\/?$/, '/'))), 0) : statSync(u).size;
+const added = ['doom/', '2048/', 'dos/'].reduce((n, d) => n + size(new URL(d, games)), 0);
+check(added < 9e6, `the classics stay modest: ${(added / 1e6).toFixed(1)} MB`);
+
+check(!['wolf3d', 'keen'].some((d) => existsSync(new URL(d + '/', games)) || CABINETS.some((c) => c.id === d)), 'the Apogee games stay off the site (RJ chose Doom and 2048)');
 
 console.log(bad ? `FAIL arcade (${bad})` : 'ok   arcade: all checks');
 process.exit(bad ? 1 : 0);

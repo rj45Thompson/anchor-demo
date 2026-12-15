@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DOOM (shareware episode)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../dos/player.css">
+</head>
+<body>
+<script type="module">
+import {cabinet, zipFiles, unzip, KEY} from '../dos/player.js';
+// id Software's shareware release, byte for byte: doom19s.zip holds a self-extracting zip cut in two (DOOMS_19.1 and .2)
+async function files() {
+  const pack = await zipFiles('doom19s.zip'), part = (n) => pack.find((f) => f.path === n).contents;
+  const joined = new Uint8Array(part('DOOMS_19.1').length + part('DOOMS_19.2').length);
+  joined.set(part('DOOMS_19.1'));
+  joined.set(part('DOOMS_19.2'), part('DOOMS_19.1').length);
+  // what the game's own SETUP would have written for a Sound Blaster
+  const cfg = 'snd_sfxdevice\t\t3\nsnd_musicdevice\t\t3\nsnd_sbport\t\t544\nsnd_sbirq\t\t7\nsnd_sbdma\t\t1\nsnd_channels\t\t3\nscreenblocks\t\t10\nuse_mouse\t\t0\n';
+  return [...await unzip(joined), {path: 'DEFAULT.CFG', contents: new TextEncoder().encode(cfg)}];
+}
+cabinet({
+  id: 'doom', title: 'DOOM',
+  credit: 'Shareware episode "Knee-Deep in the Dead", version 1.9. © 1993-1995 id Software. Free to play here; the files are id’s own release, unchanged.',
+  note: 'Content note: violent. Shooting, blood and gore, demonic imagery.',
+  licence: {text: 'id shareware licence', href: 'LICENCE.txt'}, source: {text: 'original doom19s.zip', href: 'doom19s.zip'},
+  keysHelp: 'Arrows move and turn · Ctrl fire · Space open · , . strafe · Shift run · 1-5 weapons · Tab map · Esc menu · Enter select',
+  exe: 'DOOM.EXE', cycles: 'max', files,
+  pad: {
+    buttons: [{label: 'FIRE', keys: [KEY.ctrl], cls: 'big'}, {label: 'USE', keys: [KEY.space]}, {label: 'WEAPON', keys: [], cycle: [51, 52, 53, 49, 50]},
+      {label: 'STRAFE ▶', keys: [KEY.period]}, {label: '◀ STRAFE', keys: [KEY.comma]}, {label: 'RUN', keys: [KEY.shift], toggle: true}, {label: 'MAP', keys: [KEY.tab]}],
+    menu: [{label: 'MENU', keys: [KEY.esc]}, {label: 'OK', keys: [KEY.enter]}, {label: 'Y', keys: [89]}],
+  },
+});
+</script>
+</body>
+</html>

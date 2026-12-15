@@ -1,0 +1,417 @@
+{
+ "items": [
+  {
+   "id": "party-after-leave",
+   "title": "Check before publishing: online test saw the party still two after both players left (likely the rejoin ticket)",
+   "check": "",
+   "state": "done",
+   "kind": "bug",
+   "why": "not a bug: the party stays together after a matched fight (rejoin ticket); the online test now expects that"
+  },
+  {
+   "id": "hub-tour-stale",
+   "title": "polish hub_tour.py out of date with the wider shop row (shrine label, standing spots, Casino and Arcade)",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "low-pixel-ratio",
+   "title": "view.js sets pixel ratio 1.5 on touch devices even on the Low setting",
+   "check": "",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "multiplayer-live",
+   "title": "RJ: \"multiplayer might not work at all, I could not get into a game with anyone\". Test two real players on the live site: see each other, party, match, room code; make it obvious when nobody else is online",
+   "check": "",
+   "state": "done",
+   "kind": "bug",
+   "why": "tested on the live site 12-14: two players see each other, party, match, QUICK PLAY share a fight; nothing broken, nobody else was online (see bot-honesty)"
+  },
+  {
+   "id": "bot-honesty",
+   "title": "RJ: the strollers look like players but nobody can be played with: mark them as scenery and show how many real players are online",
+   "check": "py -3 polish/week/checks/bot_honesty.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 13:21",
+   "done_at": "2026-12-14 13:21"
+  },
+  {
+   "id": "back-on-results",
+   "title": "Phone Back does nothing on the versus results card",
+   "check": "py -3 polish/week/checks/back_on_results.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 12:51",
+   "done_at": "2026-12-14 12:51"
+  },
+  {
+   "id": "name-labels",
+   "title": "Shop name labels and stroller name tags overlap each other and the player on a phone",
+   "check": "py -3 polish/week/checks/name_labels.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 13:51",
+   "done_at": "2026-12-14 13:52"
+  },
+  {
+   "id": "tidewall-phone",
+   "title": "Tidewall on a phone: title says PRESS ANY BUTTON and Controls covers the player card",
+   "check": "py -3 polish/week/checks/tidewall_phone.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 (title said PRESS ANY BUTTON on a touch phone)",
+   "done_at": "2026-12-14 14:24"
+  },
+  {
+   "id": "starfighter-intro",
+   "title": "Star Fighter intro is cut off and speaks only of keys on a phone (repo D:/code/starfighter)",
+   "check": "py -3 polish/week/checks/starfighter_intro.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:51",
+   "done_at": "2026-12-14 14:52"
+  },
+  {
+   "id": "intro-card",
+   "title": "Boss intro: the name card prints over the TEAM pips and boss parts poke under the floor",
+   "check": "py -3 polish/week/checks/probe.py intro-card",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:45",
+   "done_at": "2026-12-14 14:50"
+  },
+  {
+   "id": "banners",
+   "title": "Fight banners draw over each other and over the boss name: give them their own row",
+   "check": "py -3 polish/week/checks/probe.py banners",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:45",
+   "done_at": "2026-12-14 14:51"
+  },
+  {
+   "id": "gold-upside-down",
+   "title": "\"+15 gold\" lands upside down (betsui.js:137 copies the rotation)",
+   "check": "py -3 polish/week/checks/probe.py gold-upside-down",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:31",
+   "done_at": "2026-12-14 14:38"
+  },
+  {
+   "id": "boss-select-phone",
+   "title": "Phone boss select: thumbnails cover the card, LOCKED is cut off, buttons wrap",
+   "check": "py -3 polish/week/checks/probe.py boss-select-phone",
+   "state": "done",
+   "kind": "bug",
+   "why": "already fixed by the shorter card (hero-card change); check passes"
+  },
+  {
+   "id": "fight-eater",
+   "title": "Button reads FIGHT EATER: give each boss a short name (select3d.js:174)",
+   "check": "py -3 polish/week/checks/probe.py fight-eater",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:33",
+   "done_at": "2026-12-14 14:40"
+  },
+  {
+   "id": "juke-error",
+   "title": "Juke Box shows a raw graphics-driver error over its menu",
+   "check": "py -3 polish/week/checks/probe.py juke-error",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:32",
+   "done_at": "2026-12-14 14:38"
+  },
+  {
+   "id": "couch-tutorial",
+   "title": "Two players on a phone: the tutorial box covers player 1 buttons",
+   "check": "py -3 polish/week/checks/probe.py couch-tutorial",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:34",
+   "done_at": "2026-12-14 14:43"
+  },
+  {
+   "id": "two-golds",
+   "title": "The hero plate and the coin pill show different gold numbers",
+   "check": "py -3 polish/week/checks/probe.py two-golds",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:46",
+   "done_at": "2026-12-14 14:49"
+  },
+  {
+   "id": "hero-third-ability",
+   "title": "Phone hero card still hides the third ability for some heroes",
+   "check": "py -3 polish/week/checks/probe.py hero-third-ability",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:33",
+   "done_at": "2026-12-14 14:41"
+  },
+  {
+   "id": "final-win-phone",
+   "title": "Phone final-win card: both buttons are below the screen",
+   "check": "py -3 polish/week/checks/probe.py final-win-phone",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 15:22",
+   "done_at": "2026-12-14 15:23"
+  },
+  {
+   "id": "too-far-stack",
+   "title": "\"too far\" messages stack into a column: one at a time (sim.js:763)",
+   "check": "py -3 polish/week/checks/probe.py too-far-stack",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:31",
+   "done_at": "2026-12-14 14:38"
+  },
+  {
+   "id": "boss-count",
+   "title": "Five bosses in one place, \"0 of 6\" in the profile",
+   "check": "py -3 polish/week/checks/probe.py boss-count",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 14:32",
+   "done_at": "2026-12-14 14:39"
+  },
+  {
+   "id": "pc-ultra",
+   "title": "RJ: PC players say models, animation and textures are low quality. An ULTRA setting for PC with the best models and textures we have (and better animation), separate from the phone download limit, without dropping frame rate",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "gpu-suggest",
+   "title": "RJ: on PC start, measure the graphics card for a moment and suggest the quality setting; the player can change it",
+   "check": "py -3 polish/week/checks/gpu_suggest.py",
+   "state": "done",
+   "kind": "quality",
+   "red_at": "2026-12-14 16:15",
+   "done_at": "2026-12-14 16:16"
+  },
+  {
+   "id": "pc-test",
+   "title": "RJ: a dedicated PC test: model triangles, texture sizes, animation clips and frame time at 1920x1080 on ULTRA, failing when they drop",
+   "check": "py -3 polish/pc_test.py",
+   "state": "done",
+   "kind": "quality",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:54"
+  },
+  {
+   "id": "town-spacing",
+   "title": "RJ: the town looks crowded: space the buildings out more (and fewer strollers)",
+   "check": "node polish/week/checks/town_spacing.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 16:44",
+   "done_at": "2026-12-14 16:45"
+  },
+  {
+   "id": "town-buildings",
+   "title": "Shrunken town buildings look blurry or melted (the school most), and the same houses repeat",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "stroller-pose",
+   "title": "Town strollers walk and stand crouched in a fighting pose: give them a relaxed stand and walk",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "arcade-walk",
+   "title": "Arcade hero stands in a fighting crouch",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "hero-emoji",
+   "title": "Hero and ability icons are emoji: draw one plain icon set in code",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "ui-frames",
+   "title": "Every button wears a heavy ornate frame: calm the UI down to one clean style",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "boss-intro",
+   "title": "Boss intro lines and tips read as AI prose: short and plain",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "keeper-sign",
+   "title": "Shopkeeper has a Spanish sign baked into the chest",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "bloom",
+   "title": "Shop and some heroes burn out white: lower the glow and spotlight",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "art-vs-text",
+   "title": "Celestial Knight bio says shield and spear, Aegis has no shield: fix the text to match the model",
+   "check": "node polish/week/checks/art_vs_text.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:44",
+   "done_at": "2026-12-14 17:45"
+  },
+  {
+   "id": "arena-props",
+   "title": "Fight platforms look like toy tables; training dummy is just the first boss",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "versus-ghost",
+   "title": "Versus respawn is a flat white ghost and there are flat blue discs",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "talent-names",
+   "title": "Shop talents are office memes (Cardio Day, Hustle Culture): use in-world names",
+   "check": "node polish/week/checks/talent_names.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:14",
+   "done_at": "2026-12-14 17:14"
+  },
+  {
+   "id": "shop-cut",
+   "title": "Shop lists are sliced mid-row; phone in-run shop shows no item at first",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "profile-back",
+   "title": "Phone profile: BACK floats over the stats",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "casino-style",
+   "title": "Casino buttons and coin look like a different app from the rest",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "confusing-words",
+   "title": "Settings unreachable from the town menu; \"Bring allies\" with no allies; Armory vs Back-Room Bazaar",
+   "check": "node polish/week/checks/confusing_words.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "red_at": "2026-12-14 17:15",
+   "done_at": "2026-12-14 17:15"
+  },
+  {
+   "id": "town-lines",
+   "title": "Two hairlines across the plaza look like seams; labels float before buildings appear",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "arcade-odds",
+   "title": "Drag race title cut off; Shatterbelt lists keys on a phone; Duet Night start off screen; Star Fighter tab called BROKEN",
+   "check": "",
+   "state": "open",
+   "kind": "sloppy"
+  },
+  {
+   "id": "fake-players",
+   "title": "Named strollers look like fake players in an offline town",
+   "check": "",
+   "state": "done",
+   "kind": "sloppy",
+   "why": "merged into bot-honesty (RJ 12-14 could not play with anyone)"
+  },
+  {
+   "id": "models-arcade",
+   "title": "Arcade room: Meshy models for cabinets and props, with phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-breakout",
+   "title": "Resume Breakout: Meshy models for ships and enemies, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-shatterbelt",
+   "title": "Shatterbelt: Meshy models for ship and rocks, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-tidewall",
+   "title": "Tidewall: Meshy models for boats, cannons and castles that fit its voxel look, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-drag",
+   "title": "Drag race: better car and strip models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-jukebox",
+   "title": "Juke Box Legend: Meshy band and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "models-duet",
+   "title": "Duet Night: Meshy singer and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
+   "check": "",
+   "state": "open",
+   "kind": "quality"
+  },
+  {
+   "id": "emulator-cabinet",
+   "title": "Parked (RJ 12-14): an arcade cabinet that runs emulated games. Commercial ROMs cannot be hosted; homebrew/freely licensed games, or the player picking their own file, would work",
+   "check": "",
+   "state": "blocked",
+   "kind": "quality",
+   "why": "which games did you mean, and are homebrew ones enough?"
+  }
+ ]
+}

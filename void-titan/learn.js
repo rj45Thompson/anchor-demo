@@ -74,7 +74,7 @@ export function moveListHtml(ch, slot = 0) {
     + `<table class="ml"><caption>ATTACKS <small>${r.melee ? 'frames: startup / active / recovery' : ''}</small></caption><thead><tr><th></th><th>button</th><th>${r.melee ? 'frames' : 'speed'}</th><th>damage</th></tr></thead><tbody>${basic}</tbody></table>`
     + `<table class="ml"><caption>SPECIALS</caption><thead><tr><th></th><th>button</th><th>cooldown</th><th>does</th></tr></thead><tbody>${sp}</tbody></table>`
     + `<table class="ml"><caption>MOVEMENT AND TEAMWORK</caption><tbody>`
-    + `<tr><th>COMBO</th><td colspan="3">light, then medium, then heavy: press the heavier button right after a hit lands (it is remembered for 0.15 s)</td></tr>`
+    + `<tr><th>COMBO</th><td colspan="3">light, then medium, then heavy: press the heavier button right after a hit lands (it is remembered for 0.35 s)</td></tr>`
     + `<tr><th>MOVE</th><td colspan="3">${esc(L.move)} · pad stick · touch left stick</td></tr>`
     + `<tr><th>JUMP</th><td colspan="3">${esc(L.jump)}, and again in the air for the double jump</td></tr>`
     + `<tr><th>DROP</th><td colspan="3">${esc(L.drop)} drops you through a platform</td></tr>`
@@ -167,8 +167,9 @@ export function createLearn({app, slots, view, $, coarse}) {
       const {any, at: m} = hintBearer(snap.mb);
       if (m && !app.menuOpen) {
         mobKey = m[0]; mobT += dt; mobEl.hidden = false; markEl.hidden = false; placeHint();
-        const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
-        markEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        const tip = view.guardScreen(m[0]);   // guard-arrow-on-pips: above the pips; no pips drawn yet = no arrow yet
+        markEl.hidden = !tip;
+        if (tip) markEl.style.transform = `translate(${tip[0]}px,${tip[1] - 3}px) translate(-50%,-100%)`;
         if (mobT > 6) { mark('mob'); hideHint(); }
       } else if (mobKey != null && !any) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
       else hideHint();

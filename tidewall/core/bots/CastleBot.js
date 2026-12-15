@@ -149,8 +149,12 @@ export class CastleBot {
       else {
         const lit = m.bombs.filter((b) => b.alive && b.owner === S).length;
         const cross = this._cross(m, at, p.fire);
-        const hits = (c) => m.grunts.some((r) => r.alive && c.cells.has(r.at.y * w + r.at.x));
-        if (lit < p.bombCap && m.phaseTicksLeft > 0 && hits(cross) && !cross.walls) {   // a clock that is out takes no new bomb (RaidOver)
+        // VOXEL_UC.md UC-V4 alternate 4a: with no raider left, the bot bombs the thrown blocks
+        let targets = m.grunts.filter((r) => r.alive).map((r) => r.at);
+        const clearing = !targets.length;                                 // a blast near its own wall is worth it then
+        if (!targets.length) for (let y = 0; y < g.height; y++) for (let x = 0; x < w; x++) if (g.occupantAt(x, y) === Occupant.Block) targets.push(new Cell(x, y));
+        const hits = (c) => targets.some((t) => c.cells.has(t.y * w + t.x));
+        if (lit < p.bombCap && m.phaseTicksLeft > 0 && hits(cross) && (clearing || !cross.walls)) {   // a clock that is out takes no new bomb (RaidOver)
           const out = new Set([...danger, ...cross.cells]);
           const steps = Math.trunc((m.rules.bombFuse - 10) / p.ticksPerCell);   // AUTHORED: out with 10 ticks to spare
           const esc = this._firstStep(m, at, (x, y) => enter(x, y), (x, y) => !out.has(y * w + x), steps);
@@ -158,13 +162,12 @@ export class CastleBot {
         }
         if (way === null) {
           const goals = new Set();
-          for (const r of m.grunts) {
-            if (!r.alive) continue;
+          for (const t of targets) {
             for (let k = 0; k < 4; k++)
               for (let d = 1; d <= p.fire; d++) {
-                const x = r.at.x - DX[k] * d, y = r.at.y - DY[k] * d;
+                const x = t.x - DX[k] * d, y = t.y - DY[k] * d;
                 if (!g.in(x, y) || g.terrainAt(x, y) === Terrain.Water || !BLAST_PASSES.has(g.occupantAt(x, y))) break;   // the line is cut
-                if (enter(x, y) && !this._cross(m, new Cell(x, y), p.fire).walls) goals.add(y * w + x);
+                if (enter(x, y) && (clearing || !this._cross(m, new Cell(x, y), p.fire).walls)) goals.add(y * w + x);
               }
           }
           const safe = (x, y) => enter(x, y) && !danger.has(y * w + x);
