@@ -14,7 +14,28 @@
     return c;
   }
 
+  // The distance to the exit from every non-wall tile, worked out once per floor: a floor's map never changes
+  // (a new floor is a new map), and the planner asks about thousands of positions on the same map each move.
+  const exitField = new WeakMap();
   function exitDistance(g) {                          // steps to the exit through non-wall tiles
+    let f = exitField.get(g.map);
+    if (!f) {
+      f = new Map(); let fr = [];
+      for (let y = 0; y < g.map.length; y++) for (let x = 0; x < g.map[y].length; x++) if (g.map[y][x] === 'X') { f.set(x + ',' + y, 0); fr.push([x, y]); }
+      for (let d = 1; fr.length; d++) {
+        const nx = [];
+        for (const [x, y] of fr) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+          const row = g.map[y + dy]; if (!row || row[x + dx] === undefined || row[x + dx] === '#') continue;
+          const k = (x + dx) + ',' + (y + dy); if (!f.has(k)) { f.set(k, d); nx.push([x + dx, y + dy]); }
+        }
+        fr = nx;
+      }
+      exitField.set(g.map, f);
+    }
+    const v = f.get(g.px + ',' + g.py);
+    return v === undefined ? 99 : v;
+  }
+  function exitDistanceSlow(g) {                      // the original search, kept only to prove the field above matches it
     const seen = new Set([g.px + ',' + g.py]); let frontier = [[g.px, g.py]], d = 0;
     while (frontier.length) {
       const next = [];
@@ -91,6 +112,6 @@
     return best || 'up';
   }
 
-  root.BlargAgents = { planner, kaggle, clone };
+  root.BlargAgents = { planner, kaggle, clone, exitDistance, exitDistanceSlow };
   if (typeof module !== 'undefined') module.exports = root.BlargAgents;
 })(typeof window !== 'undefined' ? window : globalThis);
