@@ -23,6 +23,7 @@ import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, mat
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
+import {createAmbience,ambienceFor} from './ambience.js';
 import {createHub} from './hub.js';   // one-lobby: the night street is the arcade and the home screen; Boss Ripper is one of its cabinets
 import {PLACED} from './hubcabs.js';
 import {byId as STATION_BY_ID} from './hubstations.js';
@@ -173,7 +174,7 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
  L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+' '+esc(c.dioramas)+'</p>');
  if(c.town)L.push('<h3>Town buildings</h3><ul>'+c.town.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
- L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul>');
+ L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul><p>'+c.sound.also.map(a=>esc(a.what)+' by <b>'+esc(a.author)+'</b> <i>('+esc(a.licence)+')</i>').join('; ')+'</p>');
  L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
  $('#crList').innerHTML=L.join('')}
 $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits)return;
@@ -412,11 +413,13 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
+ amb.frame(ambienceFor(app.role,app.role==='guest'?app.snap?.ph:app.S?.phase),app.paused?.4:1);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
  const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
+const amb=createAmbience({sfx});addEventListener('visibilitychange',()=>{if(document.hidden)amb.frame(null)});   // no frames while hidden, so the loop is let go here
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#gamemenu button,#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
  sfx.play(b.matches('[data-back],#bBack,#bsLeave,#bPrBack,#bCrBack')?'ui_back':/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});

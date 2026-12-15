@@ -20,15 +20,15 @@ export const BANK={
  // impact-sf: the body thump layered under an element hit - a deep punch for medium, the slam's low end for heavy (from + rate, no new file)
  impact_med:{from:'punch',rate:.62,v:.7,p:1},
  // sfx-more (RJ 12-10 "need more sound effects"): moments that were silent, from recordings already in the bank at a new pitch
- // coins (12-10): the pickup ding is the menu confirm bell two octaves-ish up (rate 2.6); coins3d.js raises it a semitone per quick pickup
- coin:{from:'ui_confirm',rate:2.6,v:.3,p:0,j:.01},
+ // coins (RJ 12-14): recorded coins; coins3d.js raises the pickup a semitone per quick pickup
+ coin:{n:4,v:.35,p:0,j:.01},
  levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:0},
- // the casino, the shops, the town: places that had one click (or nothing) for everything. All of them are recordings already in the bank at another
- // pitch (the card is a fabric whoosh, the coin a metal ring, the win a marimba run); takes.js varies them further
- coin_flip:{from:'shield',rate:2.1,v:.4,p:1},coin_land:{from:'hit_light',rate:1.7,v:.5,p:1},reel_tick:{from:'ui_click',rate:.8,v:.35,p:0,j:.06},reel_stop:{from:'hit_phys',rate:1.1,v:.45,p:1},
- card_deal:{from:'jump',rate:1.7,v:.55,p:1},chip:{from:'hit_light',rate:2.2,v:.3,p:1,j:.04},casino_win:{from:'revive',rate:1.2,v:.6,p:2,j:0},casino_lose:{from:'defeat',rate:1.2,v:.4,p:1,j:.02},
+ // the casino, the shops, the town: places that had one click (or nothing) for everything. Cards and chips have recordings of their own (Kenney);
+ // the rest are recordings already in the bank at another pitch (the coin toss is the coins, the win a marimba run); takes.js varies them further
+ coin_flip:{from:'coin',rate:1.25,v:.45,p:1},coin_land:{from:'coin',rate:.8,v:.55,p:1},reel_tick:{from:'ui_click',rate:.8,v:.35,p:0,j:.06},reel_stop:{from:'hit_phys',rate:1.1,v:.45,p:1},
+ card_deal:{n:6,v:.9,p:1},chip:{n:6,v:.85,p:1,j:.04},casino_win:{from:'revive',rate:1.2,v:.6,p:2,j:0},casino_lose:{from:'defeat',rate:1.2,v:.4,p:1,j:.02},
  ui_back:{from:'ui_click',rate:.72,v:.45,p:1,j:.03},ui_buy:{from:'ui_confirm',rate:1.6,v:.5,p:1,j:.02},ui_sell:{from:'ui_confirm',rate:.85,v:.45,p:1,j:.03},
- town_step:{from:'step',rate:.9,v:.3,p:0,j:.08},station:{from:'ui_click',rate:1.4,v:.45,p:1,j:0},
+ town_step:{from:'step',rate:.95,v:.55,p:0,j:.08},station:{from:'ui_click',rate:1.4,v:.45,p:1,j:0},
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
  vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
@@ -36,7 +36,7 @@ export const BANK={
  // voice-jump: short efforts on a jump and a hard landing (view.js detects them from the hero's state; quiet and frequent, so p:0)
  vo_m_jump:{n:1,v:.5,p:0,j:.05},vo_f_jump:{n:1,v:.5,p:0,j:.05},vo_m_land:{n:1,v:.5,p:0,j:.05},vo_f_land:{n:1,v:.5,p:0,j:.05},
  impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
- jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:3,v:.22,p:0,j:.08},
+ jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:6,v:.4,p:0,j:.08},
  hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},
  charge:{n:2,v:.6,p:1},beam_charge:{n:1,v:.7,p:1},beam:{n:1,v:.8,p:2},laser:{n:1,v:.55,p:1},bolt:{n:2,v:.4,p:0},
@@ -78,17 +78,21 @@ export const BANK={
  saw_start:{n:1,v:1,p:2,j:.02},saw_gore:{from:'hit_acid',rate:.8,v:.75,p:0},
  saw_run:{n:1,v:1,p:1,loop:1},saw_whine:{n:1,v:.6,p:1,loop:1},saw_cut:{n:1,v:.85,p:1,loop:1},
  ui_click:{n:1,v:.4,p:1,j:0},ui_confirm:{n:1,v:.5,p:1,j:0},ui_unlock:{n:1,v:.7,p:2,j:0},
- victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0}};
+ victory:{n:1,v:.8,p:2,j:0},defeat:{n:1,v:.8,p:2,j:0},
+ // ambience beds (RJ 12-14), recorded loops that ambience.js holds: the village in the town and its hall, the cave in a fight. loopSec is the
+ // length of the loop; the file has a little of its own start appended, so it loops cleanly in mp3 too (sfx_build.py LOOP_PAD)
+ amb_town:{n:1,v:.22,p:0,loop:1,loopSec:28},amb_arena:{n:1,v:.35,p:0,loop:1,loopSec:28}};
 
 // sound-mix: every sound belongs to a CLASS, and every class has its own bus with a TRIM (a gain on top of the files' common -16 LUFS and each key's v).
 // The mix is tuned per class here, not per file; polish/tools/sfx_mix.py measures each class's loudness and polish/SFX_MIX.md keeps the table.
 // The targets are authored for this game (nobody has listened): voices sit above hits, specials above the boss, music and footsteps well below.
-export const CLASSES=['voice','hit','special','boss','move','saw','ui','stinger','music'];
+export const CLASSES=['voice','hit','special','boss','move','saw','ui','stinger','music','amb'];
 const BOSS=new Set(['roar','slam','shockwave','charge','beam_charge','beam','laser','blackhole','meteor','meteor_hit','shard_rain','nova_charge','nova','thunder','big']);
 const MOVE=new Set(['jump','land','step','drop','town_step']),UI=new Set(['join','levelup','combo','station','coin_flip','coin_land','reel_tick','reel_stop','card_deal','chip','casino_win','casino_lose']),HIT=new Set(['hurt','down','saw_gore']);
 export function classOf(name){
  if(/^vo_._(jump|land)$/.test(name))return 'move';   // a jump breath is a movement sound: it sits with the jumps and steps
  if(name.startsWith('vo_'))return 'voice';
+ if(name.startsWith('amb_'))return 'amb';
  if(name.startsWith('ui_')||UI.has(name))return 'ui';
  if(name==='victory'||name==='defeat')return 'stinger';
  if(name.startsWith('saw_')&&!HIT.has(name))return 'saw';
@@ -98,7 +102,7 @@ export function classOf(name){
  return 'special'}   // ab_*, zap, bolt, blink, shield, revive, shard, star_spawn: the heroes' own powers
 // Measured 12-10 (polish/SFX_MIX.md). Per key, voices already sat above hits, but in a live 5-hero fight the hits (17 a second, overlapping) were 5.4 dB LOUDER
 // than the voices and the boss was 0.3 LU above the specials, so: hits -4.4 dB, voices +2.9 dB, boss -4.4 dB, movement -6 dB, music well under everything.
-export const TRIM={voice:1.4,hit:.6,special:1,boss:.6,move:.5,saw:1,ui:1,stinger:1,music:.2};
+export const TRIM={voice:1.4,hit:.6,special:1,boss:.6,move:.5,saw:1,ui:1,stinger:1,music:.2,amb:.5};
 // a sound of the left class pulls the right classes down to this fraction while it plays (and for DUCK_BACK s after), so a voice is never buried by a pile of hits
 export const CLASS_DUCK={voice:{hit:.6}};
 
@@ -179,14 +183,15 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
   // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed
   const asked=performance.now();Promise.all([load(take.k),take.layer&&load(take.layer.k)]).then(()=>{if(performance.now()-asked<120&&!flag.muted)start(name,take,b,o)})}
  // loop(name) -> {set(rate, vol), stop(fall s)}: a held sound outside the one-shot voice cap (the chainsaw keeps one set per hero).
- // set() each frame glides pitch and volume there (30 ms); stop(fall) lets the pitch sink as it fades (a gatling spin-down) over fall s.
+ // set() each frame glides pitch and volume there (30 ms; an ambience, loopSec, fades in slowly); stop(fall) lets the pitch sink as it fades (a
+ // gatling spin-down; an ambience keeps its pitch) over fall s. A saw goes to the big bus; an ambience stays on the low one, so big hits duck it.
  function loop(name){const b=BANK[name];if(!b||!b.loop)throw new Error('sfx: '+name+' is not a loop in BANK');let s=null,g=null;
-  const end=(fall)=>{if(!s)return;const t=ac.currentTime;if(fall>0)s.playbackRate.setTargetAtTime(Math.max(.2,s.playbackRate.value*.35),t,fall/3);
+  const end=(fall)=>{if(!s)return;const t=ac.currentTime;if(fall>0&&!b.loopSec)s.playbackRate.setTargetAtTime(Math.max(.2,s.playbackRate.value*.35),t,fall/3);
    g.gain.setTargetAtTime(0,t,Math.max(.02,fall/3));try{s.stop(t+Math.max(.1,fall)+.15)}catch(e){}s=null;g=null};
   return {set(rate,vol){if(flag.muted||!unlocked||!ac||ac.state!=='running'){end(0);return}
     const l=bufs[name];if(!l){load(name);return}if(!l.length)return;const t=ac.currentTime;
-    if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(cbus('saw',true));s.playbackRate.value=rate;s.start(t)}
-    s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v*goreSfxGain(name,getGore()),t,.03)},
+    if(!s){s=ac.createBufferSource();s.buffer=l[0];s.loop=true;if(b.loopSec){s.loopStart=.1;s.loopEnd=.1+b.loopSec}g=ac.createGain();g.gain.value=0;s.connect(g);g.connect(cbus(classOf(name),!b.loopSec));s.playbackRate.value=rate;s.start(t)}
+    s.playbackRate.setTargetAtTime(rate,t,.03);g.gain.setTargetAtTime(vol*b.v*goreSfxGain(name,getGore()),t,b.loopSec?.5:.03)},
    stop(fall=0){end(fall)},get on(){return !!s}}}
  // levels(): the class meters as {class:{rms,peak}} in dBFS over the last 2048 samples (about 46 ms); graph(): what is wired (the proof the music node exists)
  const buf=new Float32Array(2048);
