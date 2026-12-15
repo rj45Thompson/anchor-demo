@@ -24,6 +24,8 @@ body.cin-slam #view{animation:cinShake .5s ease-out}
 @media (prefers-reduced-motion:reduce){body.cin-slam #view{animation:none}body.cin-slam #title .in{animation:cinFade .5s both}
 body.cin-slam #title h1{animation:cinUp .8s both}#cinema .cinCard,#cinema .cinCap{transition:none}}
 @media (max-height:470px){#cinema .cinCard{top:9%}#cinema .cinCap{bottom:0;left:22%;right:22%;font-size:clamp(13px,3.6vh,22px)}}
+/* caption-bar-covers-boss-feet: on a short touch screen the ability buttons sit over the right half of the bottom strip, so the words move into the free band between the thumb pad and the buttons (measured: caption_probe.py) */
+@media (max-height:470px) and (pointer:coarse){#cinema .cinCap{left:19%;right:46%}}
 /* final pass 2026-12-10: the captions sit at the foot of the frame (subtitle place, clear of the walkway, between the corner controls), not under
    the card: the projector disc hovers in the upper middle of the frame during the intro and the heroes stand on the walkway */
 /* the title flight (2026-12-10 rewrite): the boss names in the montage are a smaller card than a fight intro's, the captions are the story */

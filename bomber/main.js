@@ -1,9 +1,7 @@
 // Bakudan Bash: level 1 of a Bomberman-style game. core.js holds the rules, models.js the look, net.js the online part.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { pass } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { makeGame, step, botInput, W, H, DT, FUSE, NAMES } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
@@ -14,16 +12,20 @@ const KEY_NAME = ['tanuki', 'kitsune', 'neko', 'usagi'];
 const WORLD = (x, y) => new THREE.Vector3(x - (W - 1) / 2, 0, y - (H - 1) / 2);
 
 /* ---------------------------------------------------------------------------------------- renderer + scene */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// WebGPU first; with no adapter (an older browser, a locked-down GPU) three's WebGL 2 backend draws the same scene, and the menu says so.
+const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: !adapter, powerPreference: 'high-performance' });
+await renderer.init();
+const BACKEND = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b1840); scene.fog = new THREE.Fog(0x2b1840, 28, 60);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.7, 0.82)); composer.addPass(new OutputPass());
+const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
+const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.55, 0.7, 0.82));
 let shake = 0;
 function resize() {
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h;
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(15.5 / (2 * t), 17.5 / (camera.aspect * 2 * t)) * 1.04, pitch = THREE.MathUtils.degToRad(60);
   camera.userData.base = new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d + 0.6); camera.userData.look = new THREE.Vector3(0, 0, 0.5); camera.updateProjectionMatrix();
 }
@@ -71,21 +73,24 @@ function buildStatics() {
 
 /* ---------------------------------------------------------------------------------------- particles */
 const dotTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fffa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
-class Particles {
+class Particles {   // instanced billboards: WebGPU draws a point as one pixel, so each spark is a small camera-facing quad
   constructor(n, blending, size) {
-    this.n = n; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
-    this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending, sizeAttenuation: true })); this.pts.frustumCulled = false; scene.add(this.pts);
-    for (let k = 0; k < n; k++) this.pos[k * 3 + 1] = -99;
+    this.n = n; this.size = size; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.SpriteNodeMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); scene.add(this.mesh);
+    for (let k = 0; k < n; k++) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c); }
   }
-  emit(x, y, z, vx, vy, vz, life, c, grav = 6) { const k = this.i++ % this.n; this.pos.set([x, y, z], k * 3); this.vel.set([vx, vy, vz], k * 3); this.col.set([(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], k * 3); this.life[k] = this.max[k] = life; this.grav[k] = grav; }
+  emit(x, y, z, vx, vy, vz, life, c, grav = 6) { const k = this.i++ % this.n; this.pos.set([x, y, z], k * 3); this.vel.set([vx, vy, vz], k * 3); this.col.set([(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], k * 3); this.life[k] = this.max[k] = life; this.grav[k] = grav; this.dirtyC = true; }
   update(dt) {
     for (let k = 0; k < this.n; k++) {
-      if (this.life[k] <= 0) { this.pos[k * 3 + 1] = -99; continue; } this.life[k] -= dt;
+      if (this.life[k] <= 0) { if (this.pos[k * 3 + 1] !== -99) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); } continue; } this.life[k] -= dt;
       this.vel[k * 3 + 1] -= this.grav[k] * dt; for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt;
       if (this.pos[k * 3 + 1] < 0.02 && this.grav[k] > 0.5) { this.pos[k * 3 + 1] = 0.02; this.vel[k * 3 + 1] *= -0.3; this.vel[k * 3] *= 0.8; this.vel[k * 3 + 2] *= 0.8; }
+      const f = Math.min(1, Math.max(0, this.life[k] / this.max[k] * 2.2)), sz = this.size * 2.4 * (0.3 + 0.7 * f);   // shrink as it dies
+      this.m.makeScale(sz, sz, sz); this.m.setPosition(this.pos[k * 3], this.pos[k * 3 + 1], this.pos[k * 3 + 2]); this.mesh.setMatrixAt(k, this.m);
+      if (this.dirtyC) this.mesh.setColorAt(k, this.c.setRGB(this.col[k * 3], this.col[k * 3 + 1], this.col[k * 3 + 2]));
     }
-    this.pts.geometry.attributes.position.needsUpdate = true; this.pts.geometry.attributes.color.needsUpdate = true;
+    this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
 const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.3);
@@ -239,7 +244,7 @@ function onSnap(s) {
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card" id="c${i}" style="--c:${CSS[i]}"><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join(''); }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join(''); }
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
 
@@ -249,8 +254,10 @@ function mainMenu() {
   menu.innerHTML = `<div class="panel"><div class="title">爆弾バッシュ<small>BAKUDAN BASH</small></div>
   <div class="sub">Smash crates. Grab omamori charms. Be the last one standing.</div>
   <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">Music on / off</button></div>
-  <div class="keys"><b>WASD</b> or <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b>, P2 <b>arrows + Enter</b> · gamepads work · phones get on-screen buttons<br>Charms: 爆 more bombs · 炎 longer flame · 速 speed · 蹴 kick bombs · 守 shield · 極 mega flame</div></div>`;
-  $('mSolo').onclick = () => start({ couch: false, online: false }); $('mCouch').onclick = () => start({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
+  <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
+  <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
+  <div class="foot"><span>${BACKEND}</span><span>An original game · Anchor Demo Arcade</span></div></div>`;
+$('mSolo').onclick = () => start({ couch: false, online: false }); $('mCouch').onclick = () => start({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
 }
 function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
@@ -296,7 +303,7 @@ function frame(nowMs) {
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 36 + Math.sin(now * 3) * 4;
-  composer.render(); requestAnimationFrame(frame);
+  post.render(); requestAnimationFrame(frame);
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
