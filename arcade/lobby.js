@@ -9,7 +9,8 @@ import {save, fastestStore} from '../void-titan/save.js';   // the player's name
 import {fastestToday} from '../void-titan/records.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {makeCrowd} from './crowd.js';
-import {walkRound, PLACED, WALK} from './places.js';   // where the machines stand and where players may walk
+import {walkRound, PLACED, WALK, ROOM} from './places.js';
+import {BOARD} from './school.js';   // where the machines stand and where players may walk
 import {buildHall, createMood} from './hall.js';
 
 // lobby-run-anim: walk speed follows how far the stick is pushed (keys and a floor tap are a full push)
@@ -52,7 +53,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function build() {
     if (built) return; built = true;
     hall = buildHall(V, root, {high: DETAIL === 'high'}); mood = createMood(V, ORG);
-    board = signBoard(3.4, 2.1, -6.4, 5.0, -6.4); root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    board = signBoard(3.4, 2.1, -6.4, 5.0, -6.4); root.add(board.mesh); board.refresh = ROOM === 'school' ? () => board.set(BOARD) : () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     const warm = new T.PointLight(0x22e4ff, 45, 30, 1.4), cool = new T.PointLight(0xff2fb3, 45, 26, 1.4);   // neon from both wings
     warm.position.set(-6, 5, -1); cool.position.set(6, 5, -1); root.add(warm, cool);
   }
@@ -139,7 +140,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
     $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
     const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
-    $('#lShard').textContent = 'ARCADE'; open = true; attach(); ui();
+    $('#lShard').textContent = ROOM === 'school' ? 'SCHOOL' : 'ARCADE'; open = true; attach(); ui();
     return a;
   }
   // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
@@ -162,7 +163,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
     avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
     const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
-    $('#lShard').textContent = 'ARCADE'; ui(); hub.onLost(why);
+    $('#lShard').textContent = ROOM === 'school' ? 'SCHOOL' : 'ARCADE'; ui(); hub.onLost(why);
   }
   function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
   const send = (m) => link && link.send(m);

@@ -2,7 +2,7 @@
 // models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
-import {PLACED, cabinetAt, BOSS_ID} from './places.js';
+import {PLACED, cabinetAt, BOSS_ID, DOOR} from './places.js';
 
 // where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
 export const FIT = {
@@ -42,6 +42,8 @@ export function createMachines(T, root, {V, hall, high}) {
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; g.add(hit); picks.push(hit);
     screens.push({id: s.cab.id, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
   }
+  // the door: a click or tap on its frame walks there and goes through
+  const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; picks.push(dh); root.add(dh);
   // the bodies: one download a model, one geometry however many machines use it
   const loading = Promise.all(screens.map(async (m) => {
     const src = (await loadOnce(V, MODEL(m.kind))).scene;

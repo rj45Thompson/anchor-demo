@@ -850,7 +850,7 @@ const MENU = [
     action: "Ride", run: () => (app.track ? startRoad() : app.music && app.music[0] ? loadRoadSong(app.music[0]) : els.roadfile.click()), slot: () => els.roadbox,
     body: ["Pick a song file and ride it: the quiet parts climb, the loud parts race downhill, a drop plunges, and the mountains either side jump with the bass. The notes are written from the song itself, on its own beats.",
       "Pick one of the songs below, or ride your own: it is read on this device and never uploaded. MP3, M4A, WAV, OGG or FLAC."] },
-  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Duet Night",
+  { id: "sing", icon: "mic", color: "#ff4fd8", kicker: "Grab the mic", title: "Duet mode",
     lines: ["One singer or two.", "See your voice on the note.", "An octave out still counts."],
     action: "Sing", run: () => openDuet(),
     body: ["Songs everybody knows, alone or as a duet. The notes run toward a line on the left, and your voice draws itself there: sing until the dot sits on the note.",
@@ -1117,7 +1117,7 @@ async function loadBundle(id) {
 
 async function boot() {
   show("join");
-  // Duet Night first: it needs neither the recordings nor the 3D stage.
+  // the Duet screen first: it needs neither the recordings nor the 3D stage.
   try {
     app.duet = await createDuet(els.duet, { onExit: closeDuet });
     if (new URLSearchParams(location.search).get("mode") === "duet") openDuet();

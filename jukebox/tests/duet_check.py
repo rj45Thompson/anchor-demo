@@ -118,10 +118,10 @@ def run(p, label, mic=None, arcade=False, size=(844, 390), path="jukebox/?mode=d
         page.wait_for_function("__arcade.near === 'jukebox'", timeout=15000)
         page.tap("#hubAct")
         frame = page.wait_for_selector("#arcGame iframe").content_frame()
-        # in the cabinet: turn the menu to Duet Night and go
+        # in the cabinet: turn the menu to Duet mode and go
         frame.wait_for_function("window.jukebox && window.jukebox.duet", timeout=90000)
         for _ in range(8):
-            if frame.inner_text("#mtitle") == "Duet Night":
+            if frame.inner_text("#mtitle") == "Duet mode":
                 break
             frame.tap("#mnext")
         frame.tap("#maction")

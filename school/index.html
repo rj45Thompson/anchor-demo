@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The School - how language models write code</title>
+<meta name="description" content="A second room of the arcade: machines that show a game beside its own logic, GPT-2 attention heads, and nets you can fly through.">
+<link rel="icon" href="data:,">
+<script src="../arcade/quiet.js"></script>
+<script>window.ARCADE_ROOM = 'school';</script>
+<!-- the hall draws with the game's renderer and heroes: their models, clips and sounds are named from the game's folder -->
+<base href="../void-titan/">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
+<link rel="stylesheet" href="../arcade/style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="../school/school.css">
+</head>
+<body>
+<canvas id="view" aria-label="The school"></canvas>
+<!-- what the game's renderer writes to in a fight; the hall has none -->
+<div hidden><div id="bossbar"><div id="bossname"></div></div><div id="party"></div><div id="coinhud"></div><div id="warn"></div><div id="warn2"></div></div>
+<div id="hubFade"></div>
+<div class="card lobby offline" id="lobby"><div id="lStick" aria-label="walk"><i></i></div>
+  <div id="lTags" hidden></div><div id="hubLabels"></div>
+  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><a id="toArcade" href="../arcade/?at=school" title="Back to the arcade hall">&larr; ARCADE</a><b id="lShard">SCHOOL</b><button type="button" id="siOpen" title="What is known and what is not">INTRO</button><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
+  <button id="hubAct" hidden></button>
+  <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
+    <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
+  <div class="lp" id="lChat"><button id="lChatHead" type="button">CHAT <kbd>Enter</kbd></button><ul id="lChatLog" aria-live="polite"></ul><form id="lChatForm"><input id="lChatIn" maxlength="140" placeholder="Say something" autocomplete="off" aria-label="chat message"><button type="submit">SEND</button></form></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button></div>
+  <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
+  <div id="lNote"></div>
+  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a machine and press <kbd>E</kbd> · <kbd>Esc</kbd> menu</div>
+</div>
+<div class="card menu" id="arcMenu" hidden><div class="in mpanel panel">
+  <div class="kick">THE SCHOOL</div><h2>MENU</h2>
+  <div class="row"><button class="go" id="amResume">RESUME</button></div>
+  <details id="amAll"><summary>ALL MACHINES</summary><div id="amList"></div></details>
+  <div class="row" id="stChat"><span>CHAT</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
+  <div class="row" id="amSound"><span>SOUND</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
+  <div class="row" id="amGfx"><span>GRAPHICS</span><button data-d="low">LOW</button><button data-d="high">HIGH</button></div>
+  <details><summary>Credits: the machines</summary><ul><li>Retro Arcade Cabinet Machine by static.kelp23 (CC0, Meshy community)</li><li>Retro Neon Arcade Fighter Cabinet by EmberMallow557 (CC0, Meshy community)</li><li>Iron Dungeonstone Arcade by Lena Boone (CC0, Meshy community)</li><li>Arcade Air Hockey Table by Cole Harper (CC0, Meshy community)</li><li>Candy machine (claw game) by clemenceshoulta71252 (CC0, Meshy community)</li><li>Gothic Dragon Castle Pinball Machine by Talia Nix (CC0, Meshy community)</li></ul></details>
+  <p><a href="../">R.J. Thompson's site</a></p>
+</div></div>
+<div class="card" id="schoolIntro" role="dialog" aria-labelledby="siTitle" hidden><div class="in panel">
+  <div class="kick">THE SCHOOL</div><h2 id="siTitle"></h2>
+  <p><b>What we know.</b> <span id="siKnown"></span></p>
+  <p><b>What we do not know.</b> <span id="siUnknown"></span></p>
+  <p><b>What is here.</b> <span id="siHere"></span></p>
+  <div class="row"><button class="go" id="siGo">WALK IN</button></div>
+</div></div>
+<div id="load">Loading…</div>
+<script type="module" src="../arcade/main.js"></script>
+</body>
+</html>

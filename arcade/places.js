@@ -4,19 +4,22 @@
 // The walk area is the inside of the horseshoe, one plain rectangle, so there is nothing to walk round. No THREE, no DOM: node checks it
 // (arcade/tests/layout.mjs). The list is read from the arcade, never copied: a cabinet added there stands in the hall too.
 import {CABINETS} from '../arcade/room.js';
+import {SCHOOL} from '../arcade/school.js';
 
-export const BOSS_ID = 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
+// which room this page is: the hall, or the school (its page says so before this loads). The same code builds both.
+export const ROOM = globalThis.ARCADE_ROOM === 'school' ? 'school' : 'hall';
+export const BOSS_ID = ROOM === 'school' ? 'blueprint' : 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
 export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
 // the walk area: narrow at the back, opening towards the door with the wings (x widens past z = zf); z1 = server/lobby.js STREET.z1
 export const WALK = {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
 export const START = {x: 0, z: 2.6, f: Math.PI};     // inside the door, facing Boss Ripper
 export const HALL = {x: 10.6, back: -6.6, front: 15};   // the walls
-const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 1.6, WING_FLARE = 0.27, WING_YAW = 0.64;
+const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = ROOM === 'school' ? 2.1 : 1.6, WING_FLARE = 0.27, WING_YAW = 0.64;
 
-export function streetCabinets(list = CABINETS) {
-  const boss = list.find((c) => c.id === BOSS_ID);
-  if (!boss) throw new Error('places: the list has no ' + BOSS_ID + ' cabinet');
+export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bossId = BOSS_ID) {
+  const boss = list.find((c) => c.id === bossId);
+  if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
   const rest = list.filter((c) => c !== boss), nl = Math.ceil(rest.length / 2);
   // the places of one side, from the middle outwards: the back row, then down the wing
   const side = (n, s) => Array.from({length: n}, (_, i) => i < BACK.length ? {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]}
@@ -29,7 +32,15 @@ export function streetCabinets(list = CABINETS) {
   };
   return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H))];
 }
-export const PLACED = streetCabinets();   // the hall as built: the one set of places everything points at
+export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at
+// the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.
+export const DOOR = (() => {
+  const to = ROOM === 'school' ? {id: 'arcade', title: 'ARCADE', sub: 'BACK TO THE HALL', href: '../arcade/?at=school', color: 0xff2fb3}
+    : {id: 'school', title: 'SCHOOL', sub: 'HOW LLMS WRITE CODE', href: '../school/', color: 0x59a7ff};
+  const x = -3.0, z = 5.4, yaw = 0.3, h = 2.7, d = 0.85;
+  return {cab: {...to, door: true, released: '', url: to.href}, x, z, yaw, h, front: {x: +(x + Math.sin(yaw) * d).toFixed(2), z: +(z + Math.cos(yaw) * d).toFixed(2)}};
+})();
+export const SPOTS = [...PLACED, DOOR];
 // left to right as a player at the door reads the horseshoe: the angle round the middle of the room
 export const around = (s) => Math.atan2(s.x, 2 - s.z);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -41,6 +52,6 @@ export function walkRound(from, to) {
 
 export function cabinetAt(x, z) {
   let best = null, bd = REACH;
-  for (const s of PLACED) { const d = Math.hypot(x - s.front.x, z - s.front.z); if (d <= bd) { best = s; bd = d; } }
+  for (const s of SPOTS) { const d = Math.hypot(x - s.front.x, z - s.front.z); if (d <= bd) { best = s; bd = d; } }
   return best;
 }

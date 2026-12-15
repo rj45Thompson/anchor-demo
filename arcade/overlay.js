@@ -37,7 +37,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     el('arcStage').hidden = !c.preAlpha; el('arcSplash').hidden = !c.preAlpha; clearTimeout(splashT); if (c.preAlpha) splashT = setTimeout(() => { el('arcSplash').hidden = true; }, 3500);
     const f = document.createElement('iframe');
     f.title = c.title;
-    f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
+    f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Juke Box (its Duet mode too) listens when the player says yes
     f.src = new URL(c.url, import.meta.url).href;   // the list's addresses are from the arcade's own folder, whoever opens them
     f.addEventListener('load', () => {
       root.classList.remove('ownbar');   // a reloaded game has to ask again
