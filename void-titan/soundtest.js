@@ -13,7 +13,7 @@ export function createSoundTest({root,btn,now,sfx,BANK,classOf,CLASSES,music,STA
   root.innerHTML=h}
  function say(t){const el=root.querySelector('#stNow');if(el)el.textContent=t}
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k){const k=b.dataset.k,d=BANK[k];sfx.play(k);const src=BANK[d.from||k];say(`${k} - ${classOf(k)}, volume ${d.v}, ${d.from?'plays '+d.from+' at pitch '+d.rate:src.n+' take'+(src.n>1?'s, in turn':'')}${now.muted?' (SOUND IS OFF in settings)':''}`)}
+  if(b.dataset.k){const k=b.dataset.k,d=BANK[k];sfx.play(k);const src=BANK[d.from||k];say(`${k} - ${classOf(k)}, volume ${d.v}, ${(d.from?'plays '+d.from+' at pitch '+d.rate+', ':'')+sfx.takeCount(k)+' take'+(sfx.takeCount(k)>1?'s, shuffled':'')}${now.muted?' (SOUND IS OFF in settings)':''}`)}
   else if(b.dataset.m){const s=b.dataset.m,i=+b.dataset.i,key=s+'@'+i;
    if(playing===key){music.held=null;music.stop(.4);playing=null;say('music stopped');return}
    music.held=true;music.start(s,i);playing=key;say(`music: ${s} at intensity ${i}${now.muted?' (SOUND IS OFF in settings)':''}; click it again to stop`)}});

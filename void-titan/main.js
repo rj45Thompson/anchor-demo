@@ -418,7 +418,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
 requestAnimationFrame(frame);
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#gamemenu button,#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
- sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
+ sfx.play(b.matches('[data-back],#bBack,#bsLeave,#bPrBack,#bCrBack')?'ui_back':/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */

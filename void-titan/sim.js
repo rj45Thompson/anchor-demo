@@ -217,7 +217,7 @@ export function removeHero(S,id){const i=S.heroes.findIndex(h=>h.id===id);if(i<0
 // It only picks the drawing in view.js (fx/fx.json map); an untagged burst draws the generic pack spark in its own colour.
 /* clear-view (RJ 12-13): 'tx' and 'w' events end with the acting hero's id (tx[7], w[4]; null = the boss's own doing), so each page can show its player's numbers and
    callouts and leave the rest of the party's off the screen */
-export function fx(S,...a){if(a[0]==='tx'){while(a.length<7)a.push(null);a.push(CUR?CUR.id:null)}else if(a[0]==='w'){while(a.length<4)a.push(null);a.push(CUR?CUR.id:null)}S.fx.push(a)}
+export function fx(S,...a){if(a[0]==='tx'){while(a.length<7)a.push(null);a.push(CUR?CUR.id:null)}else if(a[0]==='w'){while(a.length<4)a.push(null);a.push(CUR?CUR.id:null)}else if(a[0]==='s'&&a.length<3)a.push(CUR?CUR.id:null);S.fx.push(a)}   // 's': whose sound it is (takes.js heroChar)
 // aaa-banner-lanes: a boss TELL (an attack starting, a grab, a phase change) says how to survive; its banner event carries 'tell' so the view gives it the main lane and lets no team callout cover it
 export function tell(S,big,small){fx(S,'w',big,small,'tell')}
 const r2=v=>Math.round(v*100)/100;
@@ -294,8 +294,8 @@ function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return f
  if(S.mod)d*=S.mod.r.bossDamage;if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
- fx(S,'s','hurt');if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
- if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.teamRev=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down');fx(S,'vo',h.id,'down')}return true}
+ fx(S,'s','hurt',h.id);if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
+ if(h.hp<=0){h.hp=0;h.down=true;h.downT=10;h.revive=0;h.teamRev=0;h.sup=null;fx(S,'b',h.x,1.3,0,ROSTER[h.ch].col,30,8,.8,ROSTER[h.ch].el+'.big');fx(S,'s','down',h.id);fx(S,'vo',h.id,'down')}return true}
 function bossDie(S){const b=S.boss;killBonus(S);finaleFountain(S);   // UC-SBF24 2
  b.state='dying';b.st=0;b.beam=null;b.tele=null;b.nova=0;b.hole=0;b.eye=0;b.body=null;b.gp=0;S.heroes.forEach(h=>release(S,h));
  S.projs.forEach(p=>{if(p.team==='boss')p.dead=1});b.wall=0;S.zones=S.zones.filter(z=>z.k!=='nova'&&z.owner!=='boss');S.heroes.forEach(h=>h.pull=0);

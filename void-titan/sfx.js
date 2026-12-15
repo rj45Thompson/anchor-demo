@@ -1,10 +1,13 @@
 import {goreSfxGain,getGore} from './goremeter.js';
+import {takesOf,heroChar,bossChar,createLimiter,createBag,loudness,levelMatch} from './takes.js';
+import {VOICE} from './voices.js';
 // Sampled sound effects for Stickman Boss Fight (UC-SBF11 steps 3-4).
 // The sounds are cuts from the Sonniss #GameAudioGDC 2019 bundle, built by polish/tools/sfx_build.py;
 // sfx/SOURCES.md says which source file each one came from.
 //
 // BANK is the sound map: every sound name the sim (fx 's' events), view.js and main.js play.
-//   n    how many variants exist on disk (sfx/<name>_1 .. _n); they are played round-robin, never the same twice in a row
+//   n    how many recordings exist on disk (sfx/<name>_1 .. _n). What is actually heard is a TAKE (takes.js): a recording with a pitch, a filter
+//        and sometimes a second recording layered under it, picked from a shuffle bag: never the same twice in a row
 //   v    volume (0..1) on top of the files' common -16 LUFS loudness
 //   p    priority: 0 quiet and frequent (steps, hits), 1 normal, 2 big (ducks every quieter sound for a moment)
 //   j    pitch jitter (+-), default .05
@@ -19,11 +22,17 @@ export const BANK={
  // sfx-more (RJ 12-10 "need more sound effects"): moments that were silent, from recordings already in the bank at a new pitch
  // coins (12-10): the pickup ding is the menu confirm bell two octaves-ish up (rate 2.6); coins3d.js raises it a semitone per quick pickup
  coin:{from:'ui_confirm',rate:2.6,v:.3,p:0,j:.01},
- levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:1},
+ levelup:{from:'ui_unlock',rate:1.15,v:.6,p:1},drop:{from:'jump',rate:.72,v:.35,p:0},combo:{from:'ui_confirm',rate:1.35,v:.55,p:0},
+ // the casino, the shops, the town: places that had one click (or nothing) for everything. All of them are recordings already in the bank at another
+ // pitch (the card is a fabric whoosh, the coin a metal ring, the win a marimba run); takes.js varies them further
+ coin_flip:{from:'shield',rate:2.1,v:.4,p:1},coin_land:{from:'hit_light',rate:1.7,v:.5,p:1},reel_tick:{from:'ui_click',rate:.8,v:.35,p:0,j:.06},reel_stop:{from:'hit_phys',rate:1.1,v:.45,p:1},
+ card_deal:{from:'jump',rate:1.7,v:.55,p:1},chip:{from:'hit_light',rate:2.2,v:.3,p:1,j:.04},casino_win:{from:'revive',rate:1.2,v:.6,p:2,j:0},casino_lose:{from:'defeat',rate:1.2,v:.4,p:1,j:.02},
+ ui_back:{from:'ui_click',rate:.72,v:.45,p:1,j:.03},ui_buy:{from:'ui_confirm',rate:1.6,v:.5,p:1,j:.02},ui_sell:{from:'ui_confirm',rate:.85,v:.45,p:1,j:.03},
+ town_step:{from:'step',rate:.9,v:.3,p:0,j:.08},station:{from:'ui_click',rate:1.4,v:.45,p:1,j:0},
  blink:{from:'zap',rate:1.4,v:.5,p:1},star_spawn:{from:'bolt',rate:.7,v:.4,p:0},
  // voices-mf: hero voices (voices.js picks the gender and the hero's pitch). Male down = the hurt grunt deeper; female super = her attack shout lower and louder
  vo_m_attack:{n:1,v:.7,p:1,j:.03},vo_m_super:{n:1,v:.85,p:2,j:.02},vo_m_hurt:{n:1,v:.65,p:1,j:.04},vo_m_down:{from:'vo_m_hurt',rate:.8,v:.8,p:1},
- vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.9,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},
+ vo_f_attack:{n:1,v:.7,p:1,j:.03},vo_f_super:{from:'vo_f_attack',rate:.9,v:.8,p:2},vo_f_hurt:{n:1,v:.65,p:1,j:.04},vo_f_down:{n:1,v:.75,p:1,j:.02},vo_f_win:{n:1,v:.7,p:1,j:0},
  // voice-jump: short efforts on a jump and a hard landing (view.js detects them from the hero's state; quiet and frequent, so p:0)
  vo_m_jump:{n:1,v:.5,p:0,j:.05},vo_f_jump:{n:1,v:.5,p:0,j:.05},vo_m_land:{n:1,v:.5,p:0,j:.05},vo_f_land:{n:1,v:.5,p:0,j:.05},
  impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
@@ -76,7 +85,7 @@ export const BANK={
 // The targets are authored for this game (nobody has listened): voices sit above hits, specials above the boss, music and footsteps well below.
 export const CLASSES=['voice','hit','special','boss','move','saw','ui','stinger','music'];
 const BOSS=new Set(['roar','slam','shockwave','charge','beam_charge','beam','laser','blackhole','meteor','meteor_hit','shard_rain','nova_charge','nova','thunder','big']);
-const MOVE=new Set(['jump','land','step','drop']),UI=new Set(['join','levelup','combo']),HIT=new Set(['hurt','down','saw_gore']);
+const MOVE=new Set(['jump','land','step','drop','town_step']),UI=new Set(['join','levelup','combo','station','coin_flip','coin_land','reel_tick','reel_stop','card_deal','chip','casino_win','casino_lose']),HIT=new Set(['hurt','down','saw_gore']);
 export function classOf(name){
  if(/^vo_._(jump|land)$/.test(name))return 'move';   // a jump breath is a movement sound: it sits with the jumps and steps
  if(name.startsWith('vo_'))return 'voice';
@@ -106,7 +115,7 @@ function pickExt(){
 // opts.ctx: an OfflineAudioContext to build the same graph in (polish/tools/sfx_mix.py renders every key through the real graph; play(name,{at}) then schedules at that time)
 function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
  let ac=null,master=null,lowBus=null,bigBus=null,musicBus=null,musicDuck=null,cb={},an={},flag={muted:false},unlocked=false;
- const ext=pickExt(),bufs={},loading={},bad={},rr={},voices=[],warned={};
+ const ext=pickExt(),bufs={},loading={},bad={},voices=[],warned={},takeCache={},limit=createLimiter(),next=createBag();
  function ctx(){
   if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C){console.error('sfx: this browser has no Web Audio');return null}
    ac=opts.ctx||new C();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=4;master.attack.value=.003;master.release.value=.15;master.connect(ac.destination);
@@ -128,8 +137,13 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
   return loading[name]}
  function unlock(){if(unlocked)return;if(!ctx())return;unlocked=true;for(const k in BANK)if(!BANK[k].from)load(k)}
  if(typeof addEventListener==='function')for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,unlock,{capture:true,passive:true});
- function nextIndex(name,n){if(n<2)return 0;let i=Math.floor(Math.random()*(n-1));if(i>=(rr[name]??-1))i++;rr[name]=i;return i}
- const pick=(name,n,o)=>o.variant!=null?o.variant%n:nextIndex(name,n);   // o.variant: the mix tool plays each recording in turn
+ const takes=name=>takeCache[name]||(takeCache[name]=takesOf(name,BANK));
+ // how loud a recording is, and the level a sound's own recordings have on average: a take is evened out to that
+ const loud=buf=>buf.loud??(buf.loud=loudness(buf.getChannelData(0),buf.sampleRate||44100)),level=key=>{const l=(bufs[key]||[]).map(loud).filter(Boolean);return l.length?Math.exp(l.reduce((a,x)=>a+Math.log(x),0)/l.length):0};
+ // o.variant: the mix tool plays each take in turn. o.who (a hero's name): a sound that has a man's and a woman's takes gets the hero's
+ function pick(name,o){const all=takes(name);if(o.variant!=null)return all[o.variant%all.length];   // one bag per name (two for a name with a man's and a woman's takes)
+  const sex=all[0].sex&&o.who&&VOICE[o.who]&&VOICE[o.who].g,mine=sex?all.filter(t=>!t.sex||t.sex===sex):all;return next(name+(sex||''),mine.length?mine:all)}
+ const filter=(spec,dest,char)=>{const f=ac.createBiquadFilter();f.type=spec[0];f.frequency.value=spec[1];f.gain.value=spec[2];if(char)f.char=1;f.connect(dest);return f};
  function duck(t=ac.currentTime,p=2){if(p>=2){const g=lowBus.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(DUCK,t+.02);g.linearRampToValueAtTime(1,t+.02+DUCK_BACK)}
   // the music steps back for every sound that matters (priority 1 a little, 2 a lot) and returns over MUSIC_BACK s
   const m=musicDuck.gain,to=p>=2?MUSIC_DUCK2:MUSIC_DUCK1;m.cancelScheduledValues(t);m.setValueAtTime(Math.min(m.value,1),t);m.linearRampToValueAtTime(Math.min(to,m.value),t+.03);m.linearRampToValueAtTime(1,t+.03+MUSIC_BACK)}
@@ -139,26 +153,31 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
   // steal the oldest voice of the lowest priority, but never one that matters more than the new sound
   let w=-1;for(let i=0;i<voices.length;i++)if(voices[i].p<=p&&(w<0||voices[i].p<voices[w].p))w=i;
   if(w<0)return false;const v=voices.splice(w,1)[0];try{v.g.gain.setTargetAtTime(0,t,.01);v.s.stop(t+.05)}catch(e){}return true}
- function start(name,buf,b,o){
+ function start(name,take,b,o){
+  const buf=(bufs[take.k]||[])[take.i];if(!buf)return;
   const off=o.at!=null;   // an offline render schedules at a time and skips the live voice cap
-  if(!off&&!voiceSlot(b.p))return;
-  const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),g=ac.createGain(),j=b.j??.05;
-  s.buffer=buf;s.playbackRate.value=(o.rate||1)*(1+(Math.random()*2-1)*j);
-  g.gain.value=(o.vol??1)*b.v*(.9+Math.random()*.1);
-  s.connect(g);g.connect(cbus(o.cls||classOf(name),b.p>=2));if(b.p>=1)duck(t,b.p);
-  const cd=CLASS_DUCK[o.cls||classOf(name)];if(cd)for(const c in cd)for(const big of[false,true]){const g=cbus(c,big).gain,base=TRIM[c];g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(base*cd[c],t+.03);g.setValueAtTime(base*cd[c],t+Math.max(.03,buf.duration/s.playbackRate.value));g.linearRampToValueAtTime(base,t+Math.max(.03,buf.duration/s.playbackRate.value)+.3)}
-  s.start(t);if(!off){const v={s,g,p:b.p,end:t+buf.duration/s.playbackRate.value};voices.push(v)}}
+  const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),g=ac.createGain(),j=b.j??.05,cls=o.cls||classOf(name);
+  const hero=o.who&&heroChar(o.who,name),boss=o.boss&&bossChar(o.boss,cls,name),shift=(hero?hero.rate:1)*(boss?boss.rate:1)*(1+(Math.random()*2-1)*j);
+  s.buffer=buf;s.playbackRate.value=(o.rate||1)*take.rate*shift;
+  const ref=level(BANK[name].from||name);g.gain.value=(o.vol??1)*b.v*take.g*levelMatch(ref,loud(buf))*(.82+Math.random()*.18);
+  let out=cbus(cls,b.p>=2);if(boss)out=filter(boss.f,out,1);if(hero)out=filter(hero.f,out,1);
+  g.connect(out);s.connect(take.f?filter(take.f,g):g);if(b.p>=1)duck(t,b.p);
+  // the layered recording under this take (takes.js LAYER)
+  let s2=null;const l=take.layer,buf2=l&&(bufs[l.k]||[])[l.i];
+  if(buf2){const g2=ac.createGain();g2.gain.value=l.v*levelMatch(ref,loud(buf2));g2.connect(g);s2=ac.createBufferSource();s2.buffer=buf2;s2.playbackRate.value=(o.rate||1)*l.rate*shift;s2.connect(g2);s2.start(t+l.delay)}
+  const cd=CLASS_DUCK[cls];if(cd)for(const c in cd)for(const big of[false,true]){const g=cbus(c,big).gain,base=TRIM[c];g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(base*cd[c],t+.03);g.setValueAtTime(base*cd[c],t+Math.max(.03,buf.duration/s.playbackRate.value));g.linearRampToValueAtTime(base,t+Math.max(.03,buf.duration/s.playbackRate.value)+.3)}
+  s.start(t);if(!off){const end=t+Math.max(buf.duration/s.playbackRate.value,s2?l.delay+buf2.duration/s2.playbackRate.value:0);voices.push({s,g,p:b.p,end})}}
  function play(name,o={}){
   const b=BANK[name];
   const gk=goreSfxGain(name,getGore());if(gk<=0)return;if(gk<1)o={...o,vol:(o.vol??1)*gk};   // the GORE meter (goremeter.js) scales the wet sounds
   if(!b){if(!warned[name]){warned[name]=1;console.error('sfx: no sound named "'+name+'" in BANK')}return}
   if(flag.muted||!unlocked||!ac||ac.state!=='running'&&ac.state!=='suspended')return;
-  if(b.from){o={...o,rate:(o.rate||1)*b.rate,cls:classOf(name)};const src=b.from,base=BANK[src];if(!base)throw new Error('sfx: '+name+' plays from unknown '+src);const l=bufs[src];
-   if(l){if(l.length)start(src,l[pick(src,l.length,o)],b,o)}else load(src);return}
-  const list=bufs[name];
-  if(list){if(list.length)start(name,list[pick(name,list.length,o)],b,o);return}
+  if(b.from){if(!BANK[b.from])throw new Error('sfx: '+name+' plays from unknown '+b.from);o={...o,rate:(o.rate||1)*b.rate,cls:classOf(name)}}
+  if(o.at==null&&(!limit(name,b.p,ac.currentTime)||!voiceSlot(b.p)))return;   // takes.js: the same name cannot pile up. Both come before the pick, so a take that is not heard is not used up
+  const take=pick(name,o);
+  if(bufs[take.k]&&(!take.layer||bufs[take.layer.k])){start(name,take,b,o);return}
   // not decoded yet: play it if it lands within 120 ms, otherwise the moment has passed
-  const asked=performance.now();load(name).then(l=>{if(l.length&&performance.now()-asked<120&&!flag.muted)start(name,l[pick(name,l.length,o)],b,o)})}
+  const asked=performance.now();Promise.all([load(take.k),take.layer&&load(take.layer.k)]).then(()=>{if(performance.now()-asked<120&&!flag.muted)start(name,take,b,o)})}
  // loop(name) -> {set(rate, vol), stop(fall s)}: a held sound outside the one-shot voice cap (the chainsaw keeps one set per hero).
  // set() each frame glides pitch and volume there (30 ms); stop(fall) lets the pitch sink as it fades (a gatling spin-down) over fall s.
  function loop(name){const b=BANK[name];if(!b||!b.loop)throw new Error('sfx: '+name+' is not a loop in BANK');let s=null,g=null;
@@ -174,7 +193,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
  function levels(){const o={};for(const c in an){an[c].getFloatTimeDomainData(buf);let sq=0,pk=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);sq+=a*a;if(a>pk)pk=a}
    o[c]={rms:10*Math.log10(sq/buf.length+1e-12),peak:20*Math.log10(pk+1e-6)}}return o}
  function graph(){return {ctx:!!ac,master:!!master,buses:['low','big','music'].filter((k,i)=>[lowBus,bigBus,musicBus][i]),classes:Object.keys(cb).sort(),meters:Object.keys(an).sort(),music:!!musicBus}}
- return {play,loop,ctx,unlock,load,useMuteFlag(a){flag=a},levels,graph,musicOut(){return ctx()&&{ctx:ac,dest:musicBus,muted:()=>flag.muted}},durOf(name){const b=BANK[name],src=b.from||name;return (bufs[src]||[]).reduce((m,x)=>Math.max(m,x.duration/(b.from?b.rate:1)),0)},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
+ return {play,loop,ctx,unlock,load,takeCount:name=>takes(name).length,get ready(){return unlocked},useMuteFlag(a){flag=a},levels,graph,musicOut(){return ctx()&&{ctx:ac,dest:musicBus,muted:()=>flag.muted}},durOf(name){const b=BANK[name];return takes(name).reduce((m,t)=>{const x=(bufs[t.k]||[])[t.i],y=t.layer&&(bufs[t.layer.k]||[])[t.layer.i];return Math.max(m,x?x.duration/t.rate/(b.from?b.rate:1):0,y?t.layer.delay+y.duration/t.layer.rate:0)},0)},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
 
 export const sfx=createSfx();
 export {createSfx};
