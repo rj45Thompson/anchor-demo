@@ -265,9 +265,10 @@
   {
    "id": "keeper-sign",
    "title": "Shopkeeper has a Spanish sign baked into the chest",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/keeper_sign.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:30"
   },
   {
    "id": "bloom",
