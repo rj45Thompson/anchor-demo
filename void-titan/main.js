@@ -435,9 +435,10 @@ if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSce
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
  const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
-// the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
+// the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu.
+// The Escape starts at the body, as a real key does: a handler that takes it stops the rest (sent to window, all of them ran)
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
- const g=createBackGuard({isOpen:open,hist:history,close:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
+ const g=createBackGuard({isOpen:open,hist:history,close:()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
  addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
 // the town menu reaches the settings too, not only the shrine at the end of the street
 $('#hpSettings').onclick=()=>{show('#settings');menus.openSettings()};
