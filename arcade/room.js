@@ -6,13 +6,14 @@ export const CAB_SIZE = {w: 1.7, d: 1.2};
 // drag race only (RJ 12-13). keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
 export const GAP = 2.6;
 export const CABINETS = [
+  // Boss Ripper (one-lobby): the big one in the middle of the street; its cabinet opens its own menu inside the lobby page
+  {id: 'bossripper', title: 'BOSS RIPPER', url: '../void-titan/?play', keepEsc: true, color: 0xf0b429, body: 0x3a160a},
   {id: 'starfighter', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
   {id: 'shatterbelt', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
   {id: 'tidewall', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
   {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
-  {id: 'duetnight', title: 'DUET NIGHT', preAlpha: true, url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
   // free classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
   {id: 'doom', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
   {id: '2048', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},

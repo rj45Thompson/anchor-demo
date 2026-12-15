@@ -125,7 +125,7 @@ export function createShop({app,slots,press,$,view}){
     <div class="gold" id="loCoins">🪙 ${coins}</div></div>
    <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div><div class="stats loadds">${list.length?'<span>IT ADDS</span>'+loadoutAdds(list).map(([n,v])=>`<span class="bonus">${n} <i>${esc(v)}</i></span>`).join(''):'<span class="none">Nothing yet: buy an item and what it adds shows here.</span>'}</div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · in a run they stay until it ends</h3><div class="items">${grid}</div></div></div>
-   <div class="row2"><button class="go" data-close="1">BACK TO TOWN</button></div></div>`}
+   <div class="row2"><button class="go" data-close="1">BACK</button></div></div>`}
  function browse(onClose,shopApi){if(!shopApi)throw new Error('shop.browse: the Armory needs the lobby shop');lobbyShop=shopApi;browsing=onClose||(()=>{});renderBrowse();setOpen(true)}
  function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}if(!v&&browsing){const cb=browsing;browsing=null;cb()}}   // the hub's callback after the scene hands the frame back
  function tickShop(){if(!isOpen||browsing)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);

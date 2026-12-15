@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[3]
 SIZES = [(1280, 640, False), (920, 1000, False), (1000, 1000, False), (800, 400, True), (390, 844, True)]
-HUB = """async()=>{const m=await import('./hubstations.js');const s=m.byId.armory;__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}"""
+HUB = "()=>{__sbfHub.open('armory')}"   # one-lobby: the Armory is an entry of Boss Ripper's menu
 RUN = """async()=>{const m=await import('./sim.js');const ch=m.ROSTER.findIndex(r=>r.n==='Storm');const A=__sbf.app;A.role='local';A.mode='solo';__sbf.startLocal([ch],2);
   await new Promise(r=>setTimeout(r,300));await __sbf.view.loadBoss('knight');m.pickBoss(A.S,'knight');await new Promise(r=>setTimeout(r,2500));
   const h=A.S.heroes[0];h.gold=100;h.items=[];A.S.boss.hp=1;for(let i=0;i<30;i++)__sbf.stepN(1);m.toSelect(A.S);await new Promise(r=>setTimeout(r,600))}"""
@@ -48,7 +48,7 @@ def main():
                     pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view&&window.__sbfShop&&window.__sbfCinema", timeout=30000); pg.wait_for_timeout(1200)
                     if shop == "hub":
                         pg.evaluate("document.querySelector('#bEnter').click()"); pg.wait_for_timeout(2500)
-                        pg.evaluate(HUB); pg.wait_for_timeout(600); pg.keyboard.press("e")
+                        pg.evaluate(HUB)
                     else:
                         pg.evaluate(RUN); pg.evaluate("document.querySelector('#bShop').click()")
                     pg.wait_for_selector("#shop:not([hidden])", timeout=20000); pg.wait_for_timeout(1500)

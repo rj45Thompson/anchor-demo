@@ -11,7 +11,7 @@
 <meta property="og:description" content="Up to 5 players online, 22 heroes, six bosses. Drop in any time.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
-<title>Community Game Builder</title>
+<title>The Arcade</title>
 <!-- Community Game Builder: the relay's address (mods-relay/, MODS.md): the SUGGEST box, ticket news and shared mods. Empty = the box says it is not available and points at the Discord; saved mods still play. -->
 <meta name="mods-relay" content="https://brp-mods-relay.tami-play.workers.dev">
 <!--
@@ -482,6 +482,21 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 @media (max-height:470px){body #cinema .cinCard,body #cinema.fly .cinCard{top:106px!important}}
 /* a sideways phone, the end of a whole run: the card stays on the screen, scrolls inside itself and keeps its buttons in view */
 @media (max-height:500px){#end .mpanel{max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain}#end .mlist{position:sticky;bottom:-10px;background:#15101ff2;padding:6px 0;margin-top:4px}}
+/* one-lobby: the title's two faces, the game menu, Boss Ripper's name over its cabinet */
+#title:not([data-face=game]) :is(.gm,#tSub,#tLevel){display:none!important}#title[data-face=game] .ar{display:none}
+#gamemenu{background:radial-gradient(ellipse at center,#0b062099,#05030fd9)}
+body #gamemenu .in{position:relative;width:min(94vw,600px);max-width:min(94vw,600px)!important;max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;text-align:center}
+#gamemenu h2{margin:0}
+#gmLevel{margin:2px auto 6px;font:700 12px var(--disp);letter-spacing:.08em;color:#e8dcc0}#gmMsg{margin:0 auto;color:#fcd34d;font:700 13px var(--disp)}#gmMsg:empty{display:none}
+body #gamemenu #gmFight{width:100%;font-size:clamp(18px,3.4vh,24px);min-height:52px}
+.gmgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+body #gamemenu .gmgrid button{min-width:0;width:100%;margin:0;padding:4px 2px;font-size:13px;letter-spacing:.04em;border:1px solid var(--bronze,#b98a45);border-image:none;border-radius:8px;background:#1d1824}
+body #gamemenu .gmgrid button:is(:hover,:focus-visible,.kf){background:#3a2c14;border-color:#fff3c4}
+body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width:0;height:36px;min-height:36px;margin:0;padding:0;border:2px solid #8b7bd8;border-image:none;border-radius:8px;background:#1d1640;font-size:16px}
+@media (max-width:620px){.gmgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#gamemenu h2{font-size:20px;padding:0 34px}}
+@media (max-height:470px){#gamemenu h2{font-size:19px}#gamemenu h2::after{display:none}#gamemenu .kick{margin:0}body #gamemenu #gmFight{min-height:42px}body #gamemenu .gmgrid button{min-height:40px}#gmLevel{margin:0 auto 4px}}
+.hlabel.boss{font-size:19px;padding:5px 16px;border:2px solid #ffd86b;color:#ffd86b;background:#2a0d06ee;box-shadow:0 0 22px #f0a029cc;text-align:center}
+@media (max-width:900px),(max-height:470px){.hlabel.boss{font-size:13px;padding:3px 10px}}
 #gfxHint{text-align:center;font:600 11px var(--body,sans-serif);color:#a89bd6;margin-top:4px;min-height:14px}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
@@ -502,13 +517,14 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 <div id="controls"></div>
 <div id="saveTick" aria-live="polite">Saved</div><div id="saveErr" role="alert" hidden></div>
 
-<div class="card menu" id="title"><div class="in">
-  <h1>COMMUNITY<br>GAME BUILDER</h1>
-  <p class="tkick">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
+<div class="card menu" id="title" data-face="arcade"><div class="in">
+  <!-- one-lobby: two faces. data-face arcade: the front door; game: Boss Ripper's own title, where its intro flight plays -->
+  <h1 class="ar">THE<br>ARCADE</h1><h1 class="gm">COMMUNITY<br>GAME BUILDER</h1>
+  <p class="tkick ar">WALK UP TO A MACHINE AND PLAY</p><p class="tkick gm">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
   <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
-  <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
+  <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">ENTER</button></div>
 <div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
 <div id="gfxHint" aria-live="polite"></div>
 <script type="module">import {DETAIL,chooseDetail,suggestDetail,cardName} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}
@@ -518,6 +534,18 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>
 </div></div>
 
+<!-- one-lobby: Boss Ripper's own menu, opened by its cabinet (hub.js). Each entry's data-st is a screen that used to be a town building -->
+<div class="card menu hubcard" id="gamemenu" hidden><div class="in mpanel panel">
+  <button id="gmClose" type="button" aria-label="Close and go back to the arcade">&#10005;</button>
+  <div class="kick">BOSS RIPPER</div><h2>COMMUNITY GAME BUILDER</h2>
+  <p id="gmLevel"></p><div class="hschips" id="gmChips" hidden></div><p id="gmMsg" role="status"></p>
+  <button class="go" id="gmFight" data-st="gate">FIGHT</button>
+  <div class="gmgrid">
+    <button data-st="party">PARTY</button><button data-st="versus">VERSUS</button><button data-st="training">TRAINING</button><button data-st="mirror">HERO</button><button data-st="armory">ARMORY</button>
+    <button data-st="pit">CASINO</button><button data-st="workshop">SCHOOL</button><button data-st="theatre">THEATRE</button><button data-st="notice">PROFILE</button><button data-st="shrine">SETTINGS</button>
+  </div>
+  <button id="gmBack" data-back>BACK TO ARCADE</button>
+</div></div>
 <!-- UC-HUB 2: the station sheets. Each .hsg is one station's buttons (hubstations.js names the station); the ids are the old title buttons, so their handlers in main.js are unchanged -->
 <div class="card menu hubcard" id="hubsheet" hidden><div class="in mpanel panel">
   <div class="kick" id="hsKick">STATION</div><h2 id="hsTitle"></h2><p class="hstext" id="hsText"></p>
@@ -529,11 +557,11 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="hsg mlist" data-st="training"><button class="go" id="bTrain">SPAR IN THE TRAINING ROOM</button><button id="bTrainer">THE TRAINER: BUY A LEVEL</button></div>
   <div class="hsg" data-st="versus"><p class="hssoon">OPENS SOON</p></div>
   <p class="mnote" id="hsWhy"></p>
-  <div class="mlist"><button id="hsBack" data-back>BACK TO TOWN</button></div>
+  <div class="mlist"><button id="hsBack" data-back>BACK</button></div>
 </div></div>
 <!-- UC-HUB 5: the hub's pause sheet -->
-<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h2>MENU</h2>
-  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO TITLE</button></div>
+<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">THE ARCADE</div><h2>MENU</h2>
+  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO FRONT DOOR</button></div>
   <div class="mlist"><button id="hpSettings">SETTINGS</button></div></div></div>
 <!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
 <div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">BUILD WITH US: SUGGEST + FORK</button></div>
@@ -550,7 +578,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
   <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
   <div id="lNote"></div>
-  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a station and press <kbd>E</kbd> · <kbd>F</kbd> invite a player · <kbd>Esc</kbd> menu</div>
+  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a machine and press <kbd>E</kbd> · <kbd>F</kbd> invite a player · <kbd>Esc</kbd> menu</div>
 </div>
 
 <div class="card menu" id="profile" hidden><div class="in mpanel panel">
@@ -614,13 +642,13 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="row" style="margin-top:8px"><button class="go" id="vsGo">START MATCH</button><button id="vsBack">BACK</button></div>
 </div></div>
 <div class="card menu" id="vres" hidden><div class="in mpanel panel"><div class="kick">TEAM VERSUS</div><h1 id="vrT">RED TEAM WINS</h1><p id="vrS"></p><div id="vrRows"></div><p id="vrXp"></p>
-  <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">BACK TO LOBBY</button></div></div></div>
+  <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">BACK TO MENU</button></div></div></div>
 <div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endTip" hidden></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><span class="hw"><b id="endLv"></b><small id="endNum"></small></span><div class="trk"><i id="endFill"></i></div><span class="hr"><em id="endUp" class="lvpill" hidden>LEVEL UP</em><em id="endGain"></em></span></div><div id="endStats"></div>
   <!-- UC-SBF32 2: the main button goes back to the lobby (at the Boss Gate); retry and next boss are secondary -->
-  <div class="mlist"><button class="go" id="bLeave">BACK TO TOWN</button><button id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button></div></div></div>
+  <div class="mlist"><button class="go" id="bLeave">BACK TO MENU</button><button id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button></div></div></div>
 <div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>COMMUNITY GAME BUILDER</h2>
   <!-- UC-SBF32 3: the fight's pause stays minimal; the move list is in settings -->
-  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE TO LOBBY</button></div>
+  <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE FIGHT</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
 <div class="card menu" id="movelist" hidden><div class="in mpanel panel"><div class="kick">MOVE LIST</div><div id="mlBody"></div>
   <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>

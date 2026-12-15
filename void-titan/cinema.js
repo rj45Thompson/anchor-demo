@@ -180,8 +180,8 @@ export function createCinema(c){
  let fl=null,ready=false,crewReady=false,crewAsked=false;
  function startFlight(){fl={on:true,t:0,slammed:false};document.body.classList.add('cin-fly');root.classList.add('fly');el.hint.textContent='TAP OR PRESS ANY KEY TO SKIP';
   Promise.all([...MONT,'colossus'].map(id=>loadBoss(id))).then(()=>{ready=true}).catch(e=>{console.error('cinema: a boss model failed to load, the title flight is off',e);end(false)})}
- if(!store(SEEN_TITLE)&&!reduce&&!new URLSearchParams(location.search).get('room'))startFlight();
- else if(!store(SEEN_TITLE))store(SEEN_TITLE,'1');
+ // one-lobby: the page opens on the arcade's front door; the flight is Boss Ripper's, asked for the first time its cabinet is used (hub.js)
+ function introDue(){const due=!store(SEEN_TITLE)&&!reduce;if(!store(SEEN_TITLE))store(SEEN_TITLE,'1');return due}
  function end(slam){if(!fl||!fl.on)return;fl.on=false;document.body.classList.remove('cin-fly');root.classList.remove('fly','showCap','showName');el.hint.textContent='';store(SEEN_TITLE,'1');if(slam)doSlam()}
  function doSlam(){fl.slammed=true;document.body.classList.add('cin-slam');root.classList.add('flash');
   try{sfx.play('slam');setTimeout(()=>sfx.play('roar'),260)}catch(e){console.error('cinema: no stinger',e)}
@@ -216,7 +216,7 @@ export function createCinema(c){
   else{const def=bossDef('colossus');P.set(2.5-2.5*e,1.6+.8*e,13-1*e);L.set(0,2.2+(def.h*.2)*e,-18)}   // low behind the crew, tilting up as the Colossus rises; the crew stays in the foot of the frame
   camera.position.copy(P);camera.lookAt(L);atm.update(null,dt,{swell:plan.beat==='boss'||plan.beat==='last'?.45:.2},plan.stage);return true}
  function replayIntro(){if(fl&&fl.on)return;crewAsked=crewReady=false;startFlight()}
- const api={event,scale,frame,flightPlan,titleCamera,state,skip,replayIntro,
+ const api={event,scale,frame,flightPlan,titleCamera,state,skip,replayIntro,introDue,
   seek(t){if(fl&&fl.on)fl.t=t},get ready(){return ready},startIntro,endIntro,
   /* the resting title: slow orbit already in view.js; the rays on the void stage are off */
   titleAtmos(dt){atm.update(null,dt,state,'void')}};

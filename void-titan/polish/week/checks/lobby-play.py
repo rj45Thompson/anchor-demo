@@ -18,7 +18,7 @@ with sync_playwright() as p:
         pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/void-titan/?offline'); pg.wait_for_function('window.__sbfHub', timeout=60000); pg.wait_for_timeout(1500)
         pg.touchscreen.tap(w // 2, int(h * .85)) if touch else pg.keyboard.press('KeyE')
         pg.wait_for_function('__sbfHub.timing.ms!==null', timeout=20000); pg.wait_for_timeout(800)
-        cabs = pg.evaluate("import('./hubcabs.js').then(m=>m.streetCabinets().map(s=>({id:s.cab.id,pre:!!s.cab.preAlpha,...s.front})))")
+        cabs = pg.evaluate("import('./hubcabs.js').then(m=>m.streetCabinets().filter(s=>s.cab.id!==m.BOSS_ID).map(s=>({id:s.cab.id,pre:!!s.cab.preAlpha,...s.front})))")   # Boss Ripper opens its menu: one_lobby.py
         for k, s in enumerate(cabs):
             pg.evaluate(f"__sbf.lobby.place({s['x']},{s['z']},Math.PI)"); pg.wait_for_timeout(350)
             act = pg.locator('#hubAct')

@@ -4,7 +4,7 @@ import {mergeParts} from './town3d.js';
 import {cabinetMaker} from '../arcade/cabinet.js';
 import {createGameOverlay} from '../arcade/overlay.js';
 import {CAB_SIZE} from '../arcade/room.js';
-import {PLACED, cabinetAt, CAB_SCALE} from './hubcabs.js';
+import {PLACED, cabinetAt, BOSS_ID} from './hubcabs.js';
 
 export function createStreetArcade(T, root, {onOpen, onClose, high}) {
   const make = cabinetMaker(T).make, byMat = new Map(), picks = [], screens = [];
@@ -14,8 +14,8 @@ export function createStreetArcade(T, root, {onOpen, onClose, high}) {
   })();
   const pickMat = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false});
   for (const s of PLACED) {
-    const {group, screen, live} = make(s.cab);
-    group.position.set(s.x, 0, s.z); group.scale.setScalar(CAB_SCALE); group.updateMatrixWorld(true);
+    const {group, screen, live} = make(s.cab), boss = s.cab.id === BOSS_ID, wide = s.scale / 0.82;
+    group.position.set(s.x, 0, s.z); group.scale.setScalar(s.scale); group.updateMatrixWorld(true);
     // the body parts of every machine merge into one mesh per colour; the screen and the name board stay their own
     const body = [];
     group.traverse((o) => { if (o.isMesh && !live.includes(o)) body.push(o); });
@@ -26,11 +26,11 @@ export function createStreetArcade(T, root, {onOpen, onClose, high}) {
     }
     for (const o of live) { o.matrixWorld.decompose(o.position, o.quaternion, o.scale); root.add(o); }
     screens.push({...screen, x: s.x});
-    const pool = new T.Mesh(new T.PlaneGeometry(2.1, 1.7), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false}));
+    const pool = new T.Mesh(new T.PlaneGeometry(2.1 * wide * (boss ? 1.5 : 1), 1.7 * wide * (boss ? 1.5 : 1)), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: boss ? 0.75 : 0.4, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(s.x, 0.065, s.z + 0.95); pool.renderOrder = 2; root.add(pool);
-    const shade = new T.Mesh(new T.PlaneGeometry(2.1, 1.6), new T.MeshBasicMaterial({map: glow, color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false}));
+    const shade = new T.Mesh(new T.PlaneGeometry(2.1 * wide, 1.6 * wide), new T.MeshBasicMaterial({map: glow, color: 0x000000, transparent: true, opacity: 0.75, depthWrite: false}));
     shade.rotation.x = -Math.PI / 2; shade.position.set(s.x, 0.04, s.z); shade.renderOrder = 1; root.add(shade);
-    const hit = new T.Mesh(new T.BoxGeometry(CAB_SIZE.w * CAB_SCALE, 2.7, CAB_SIZE.d * CAB_SCALE), pickMat); hit.position.set(s.x, 1.35, s.z); hit.userData.cab = s; root.add(hit); picks.push(hit);
+    const hit = new T.Mesh(new T.BoxGeometry(CAB_SIZE.w * s.scale, 3.3 * s.scale, CAB_SIZE.d * s.scale), pickMat); hit.position.set(s.x, 1.65 * s.scale, s.z); hit.userData.cab = s; root.add(hit); picks.push(hit);
   }
   for (const [material, list] of byMat) {
     const m = new T.Mesh(mergeParts(T, list), material); m.castShadow = high; m.receiveShadow = true; root.add(m);
