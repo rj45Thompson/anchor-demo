@@ -26,7 +26,7 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 3c. [x] Theatrical camera where it does not get in the way of play (RJ 12-15): drop from orbit on START, pull back and tilt while
         the boss rises, orbit the boss as it dies. Locked top-down whenever the player can be hit
 4. [x] Boss: separate wing turrets that blow off; a splash and sinking wreck at the end
-5. [ ] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris
+5. [x] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris
 6. [ ] Bullets are blurred dots (slop): tracers with a hard core, muzzle flash
 7. [ ] Ground guns float on open water: place them on land, or make those ones gunboats
 8. [ ] Terrain: trees, an airstrip, docks and ships so the islands look inhabited
@@ -36,3 +36,4 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 12. [ ] Update test/breakout_*_check.py for the new game; arcade cabinet art, index cards and thumbnails still say Galaga
 13. [ ] Slop: after the boss dies, bullets hang frozen in the air until the end screen
 14. [ ] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
+15. [ ] Slop: on a phone the five hull lights stack vertically and crowd the top bar
