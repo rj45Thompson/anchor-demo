@@ -26,20 +26,18 @@ body.booting #boot::after{content:"";position:absolute;left:50%;top:calc(50% + 3
 #menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#4a1c6acc,#0a0510f2);z-index:5;padding:16px;overflow:auto;animation:fade .35s ease-out}
 #menu[hidden],#menu:empty{display:none}
 @keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
-.panel{width:min(540px,100%);text-align:center;padding:20px 26px 14px;border-radius:26px;background:var(--glass);border:1.5px solid var(--edge);box-shadow:0 30px 80px #000a,inset 0 1px 0 #ffffff30;backdrop-filter:blur(14px) saturate(1.25);animation:rise .5s var(--ease)}
+.panel{width:min(560px,100%);text-align:center;padding:6px 8px 4px;border:30px solid transparent;border-image:url(ui/panel.svg) 36 fill / 30px stretch;margin:-0px;filter:drop-shadow(0 30px 50px #000a);animation:rise .5s var(--ease)}
 .title{font-size:min(11.5vw,72px);white-space:nowrap;font-weight:900;line-height:.95;color:var(--pink);text-shadow:0 5px 0 #5a0f2a,0 0 44px #ff5a7a99;letter-spacing:.02em}
 .title small{display:block;font-size:.26em;letter-spacing:.5em;color:var(--gold);text-shadow:none;margin-top:8px;padding-left:.5em}
 .sub{opacity:.82;margin:10px 0 16px;font-size:14px;line-height:1.5}
-.btns{display:grid;gap:10px}
-button.b{position:relative;font:inherit;font-weight:800;font-size:17px;letter-spacing:.02em;color:#fff;border:0;border-radius:15px;padding:12px 18px;cursor:pointer;background:linear-gradient(#ff7a59,#e0364c);box-shadow:0 5px 0 #7a1226,0 10px 20px #0005,inset 0 1px 0 #ffffff55;transition:transform .09s,filter .15s,box-shadow .09s;text-shadow:0 2px 0 #0004;display:flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
-button.b small{font-weight:600;font-size:12px;opacity:.8;letter-spacing:.02em}
-button.b:hover{transform:translateY(-2px);filter:brightness(1.1)}
-button.b:active{transform:translateY(3px);box-shadow:0 2px 0 #7a1226,0 4px 10px #0005}
-button.b:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-button.b.alt{background:linear-gradient(#5aa7ff,#3a56e0);box-shadow:0 5px 0 #162a78,0 10px 20px #0005,inset 0 1px 0 #ffffff55}
-button.b.alt2{background:linear-gradient(#41d68a,#1e9a62);box-shadow:0 5px 0 #0c5a38,0 10px 20px #0005,inset 0 1px 0 #ffffff55}
-button.b.ghost{background:#ffffff16;box-shadow:inset 0 0 0 1.5px #ffffff2e;font-size:14px;padding:11px 14px;text-shadow:none}
-button.b.ghost:active{box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.btns{display:grid;gap:12px}
+button.b{position:relative;font:inherit;font-weight:900;font-size:18px;letter-spacing:.06em;color:#fff;cursor:pointer;background:none;border:20px solid transparent;border-image:url(ui/btn-red.svg) 40 fill / 20px stretch;margin:-8px 0;padding:0 10px;min-height:56px;text-shadow:0 2px 0 #0007,0 0 10px #0004;display:flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation;transition:transform .09s,filter .15s}
+button.b small{font-weight:600;font-size:12px;opacity:.8}
+button.b:hover{transform:translateY(-2px) scale(1.015);filter:brightness(1.12) drop-shadow(0 0 10px #ffd16688)}
+button.b:active{transform:translateY(2px) scale(.99);filter:brightness(.92)}
+button.b:focus-visible{outline:none;filter:brightness(1.15) drop-shadow(0 0 0 #0000) drop-shadow(0 0 12px #ffd166)}
+button.b.alt{border-image-source:url(ui/btn-blue.svg)}button.b.alt2{border-image-source:url(ui/btn-green.svg)}
+button.b.ghost{border-image-source:url(ui/btn-ghost.svg);font-size:14px;min-height:44px;text-shadow:none;color:#f0e0ff}
 input.code{font:inherit;font-weight:900;font-size:28px;letter-spacing:.4em;text-align:center;text-transform:uppercase;width:100%;padding:12px;border-radius:14px;border:2px solid #ffffff44;background:#0007;color:#fff;outline:none}
 input.code:focus{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16633}
 .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px;text-align:left}
