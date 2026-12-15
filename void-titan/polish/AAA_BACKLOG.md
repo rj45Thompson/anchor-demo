@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: boss-hit-flash-weak (21:10)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] boss-hit-flash-weak - On the Celestial Knight and Vharaxis a hit barely changes the boss: the flash lifts brightness by only 2-3 levels against 11-16 on the other four (measured this tick, boss_flash_probe.py, 1280x640) - a hit you cannot see does not feel like a hit - a warm or cool tint that reads on dark armour; boss_flash_probe PASS on all six bosses with near-white added under 8 % except where the boss is already white (Seraph read +13 % this tick with its detail intact)
