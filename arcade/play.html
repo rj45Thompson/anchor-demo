@@ -16,8 +16,14 @@ import {createGameOverlay} from './overlay.js';
 import {CABINETS} from './room.js';
 import {SCHOOL} from './school.js';
 const q = new URLSearchParams(location.search), school = q.get('room') === 'school', id = q.get('g');
-const c = (school ? SCHOOL : CABINETS).find((x) => x.id === id);
-q.delete('g'); q.delete('room'); if (c) q.set('at', c.id);
+// games of the front page with no machine of their own play here too
+const EXTRA = [
+  {id: 'dragstory', title: 'NIGHT QUARTER', url: '../dragstory/', keepEsc: true},
+  {id: 'pong', title: 'BLUEPRINT PONG', url: '../blueprint/city/#pong', keepEsc: true},
+  {id: 'bpasteroids', title: 'BLUEPRINT ASTEROIDS', url: '../blueprint/city/#asteroids', keepEsc: true},
+];
+const c = (school ? SCHOOL : [...CABINETS, ...EXTRA]).find((x) => x.id === id);
+q.delete('g'); q.delete('room'); if (c && !EXTRA.includes(c)) q.set('at', c.id);
 const back = () => location.replace((school ? '../school/?' : './?') + q);
 if (id === 'shatterbelt') location.replace('../school/?at=blueprint');   // Shatterbelt is the school's Blueprint machine now: an old link lands there
 else if (!c || c.id === 'bossripper') back(); else createGameOverlay({onClose: back}).open(c);
