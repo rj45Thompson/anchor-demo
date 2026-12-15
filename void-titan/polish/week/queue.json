@@ -18,9 +18,11 @@
   {
    "id": "low-pixel-ratio",
    "title": "view.js sets pixel ratio 1.5 on touch devices even on the Low setting",
-   "check": "",
-   "state": "open",
-   "kind": "bug"
+   "check": "node polish/week/checks/low_pixel_ratio.mjs",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-14 19:14",
+   "done_at": "2026-12-14 19:15"
   },
   {
    "id": "multiplayer-live",

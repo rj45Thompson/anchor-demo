@@ -62,7 +62,7 @@ export function createView(canvas){
  composer.addPass(grade);if(!coarse)composer.addPass(new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()));
  const lens=createScreenBlood({renderer,composer,coarse,reduce,getMode:getBlood});globalThis.__sbfLens=lens;   // screenblood.js: its pass sits after the grade, off while the lens is clean
  renderer.shadowMap.enabled=DETAIL!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
+ {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose();renderer.setPixelRatio(Math.min(devicePixelRatio,DETAIL==='low'?1:coarse?1.5:2))} // the PMREM pass leaves the pixel ratio at 1
  let sidePad=5.2,drain=0;const clamp01=x=>Math.max(0,Math.min(1,x));
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);composer.setSize(w,h);bloom.resolution.set(w/2,h/2);camera.aspect=w/h;
   const sm=clamp01((900-Math.min(h,w*.5))/480),half=(ARENA+sidePad-3.8*sm)/camera.aspect;   // readability: the shorter the screen, the closer the camera frames the walkway (heroes stay in: cinema.js eases back for them)
