@@ -92,6 +92,24 @@ export const SCREENS = {
     for (const [x, c] of [[80, '#ff6f91'], [176, '#ffd166']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 44 + Math.sin(t * 3 + x) * 4, 16, 0, 7); g.fill(); g.fillRect(x - 4, 58, 8, 24); }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // the classics' attract pictures are our own drawings, not the games' art
+  doom(g, t) {
+    g.fillStyle = '#180404'; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 64; i++) { const h = 24 + Math.abs(Math.sin(i * 0.9 + t * 6)) * 16 + Math.abs(Math.sin(i * 0.31 - t * 2)) * 22; g.fillStyle = i % 2 ? '#dc2626' : '#f97316'; g.fillRect(i * 4, 160 - h, 4, h); }
+    label(g, 'DOOM', 128, 46, 62, '#ffb000');
+    label(g, 'SHAREWARE · VIOLENT', 128, 86, 16, '#fff');
+    label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  2048(g, t) {
+    g.fillStyle = '#bbada0'; g.fillRect(0, 0, 256, 192);
+    const cols = ['#eee4da', '#ede0c8', '#f2b179', '#f59563', '#f67c5f', '#edc22e'], step = Math.floor(t * 1.5);
+    for (let i = 0; i < 12; i++) {
+      const x = 16 + (i % 4) * 57, y = 10 + Math.floor(i / 4) * 50, k = (i * 5 + step) % 9;
+      g.fillStyle = k < 6 ? cols[k] : '#cdc1b4'; g.fillRect(x, y, 53, 46);
+      if (k < 6) { g.fillStyle = k < 2 ? '#776e65' : '#fff'; g.font = '900 22px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 24); }
+    }
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);

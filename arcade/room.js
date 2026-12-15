@@ -13,9 +13,13 @@ export const CABINETS = [
   {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
   {id: 'duetnight', title: 'DUET NIGHT', preAlpha: true, url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
+  // free classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
+  {id: 'doom', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
+  {id: '2048', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
 ].map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
 // the walk area stops in front of the cabinets, so there is nothing to collide with
-export const BOUNDS = {minX: -8.6, maxX: 8.6, minZ: -1.9, maxZ: 3.2};
+const END = CABINETS.at(-1).x + 0.8;   // a little past the last cabinet at each end
+export const BOUNDS = {minX: -END, maxX: END, minZ: -1.9, maxZ: 3.2};
 export const START = {x: 0, z: 1.4};
 export const REACH = 1.2;
 export const SPEED = 3.6;

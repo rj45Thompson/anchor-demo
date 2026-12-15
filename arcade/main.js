@@ -47,8 +47,8 @@ const carpet = canvasTex(THREE, 256, 256, (g) => {
   }
 });
 carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping;
-carpet.repeat.set(7, 3);
 const ROOM_W = BOUNDS.maxX * 2 + 4;   // the walls stand off the walk area
+carpet.repeat.set(Math.round(ROOM_W / 3), 3);
 const floor = mesh(new THREE.PlaneGeometry(ROOM_W, 9), lambert(0xffffff), 0, 0, 0.4);
 floor.material.map = carpet;
 floor.rotation.x = -Math.PI / 2;
@@ -242,7 +242,11 @@ function frame() {
   if (c !== near) {
     near = c;
     $('prompt').hidden = !c;
-    if (c) $('pname').textContent = c.title + (c.preAlpha ? ' · PRE-ALPHA' : '');
+    if (c) {
+      $('pname').textContent = c.title + (c.preAlpha ? ' · PRE-ALPHA' : '');
+      $('pabout').textContent = c.about || '';
+      $('pabout').hidden = !c.about;
+    }
   }
   screenWait -= dt;
   if (screenWait <= 0) {

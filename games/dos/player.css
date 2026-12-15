@@ -1,0 +1,51 @@
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#f4f1ff;font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{touch-action:none}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#screen{image-rendering:pixelated;background:#000;outline:none;display:block}
+button{font:800 13px system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#2a2150cc;border:2px solid #8b7bd8;border-radius:10px;cursor:pointer;touch-action:none}
+#intro{position:fixed;inset:0;z-index:5;overflow:auto;touch-action:pan-y;background:#0a0716;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:14px;text-align:center}
+#intro h1{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:.08em;color:#ffd166}
+#intro p{margin:0;max-width:640px}
+#intro .note{border:2px solid #ff6f91;border-radius:8px;padding:5px 12px;color:#ffd9e2;font-weight:700;font-size:13px}
+#intro .credit{color:#c9c2ee;font-size:13px}
+#intro .keys{font-size:12px;color:#c9c2ee}
+#intro .legal{font-size:12px;color:#9d95c8}
+#intro a{color:#59e6ff}
+#start{font-size:22px;padding:12px 54px;background:#ffd166;border-color:#ffd166;color:#1b1230}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:#120d2aee;border-radius:12px;padding:14px 22px;font-weight:800;letter-spacing:.08em;text-align:center}
+#status button{padding:8px 16px;margin-left:8px}
+#paused{position:fixed;inset:0;z-index:3;background:#000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+#paused b{font-size:36px;letter-spacing:.14em}
+#top{position:fixed;right:8px;top:6px;display:flex;flex-direction:column;gap:5px;z-index:2}
+#top button{font-size:10px;padding:5px 7px;opacity:.75}
+body.touch #top{right:max(6px,env(safe-area-inset-right));top:6px;width:158px;flex-direction:row;justify-content:space-between}
+body.touch #top button{width:76px;height:40px;opacity:.8}
+
+/* touch: the d-pad under the left thumb, actions under the right, menu keys above the d-pad */
+#dpad{position:fixed;z-index:1;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:152px;height:152px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff44;touch-action:none}
+#dpad i{position:absolute;font-style:normal;font-size:22px;width:44px;height:44px;line-height:44px;text-align:center;border-radius:50%;pointer-events:none;color:#ffffffcc}
+#dpad i.on{background:#ffd166;color:#1b1230}
+#dpad .u{left:52px;top:6px}#dpad .d{left:52px;bottom:6px}#dpad .l{left:6px;top:52px}#dpad .r{right:6px;top:52px}
+#buttons{position:fixed;z-index:1;right:max(6px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:158px;display:flex;flex-wrap:wrap-reverse;flex-direction:row-reverse;gap:6px}
+#buttons .key{width:76px;height:52px}
+#buttons .big{width:158px;height:70px;border-radius:35px;background:#a3253bcc;border-color:#ff6f91;font-size:17px}
+#buttons .half{height:64px;border-radius:30px;font-size:15px}
+#menu{position:fixed;z-index:1;left:max(6px,env(safe-area-inset-left));top:6px;width:158px;display:flex;flex-wrap:wrap;gap:6px}
+#menu .key{width:76px;height:40px;font-size:12px}
+.key.on{background:#ffd166;color:#1b1230}
+@media (orientation:portrait){
+  body.touch #stage{bottom:auto;top:44px;height:auto}
+  #menu{top:auto;bottom:176px}
+  body.touch #top{right:auto;left:50%;transform:translateX(-50%);top:2px;justify-content:center;gap:6px}
+}
+@media (max-height:360px){ #dpad{transform:scale(.88);transform-origin:left bottom} #menu .key{height:34px} #buttons .key{height:46px} #buttons .big{height:58px} #buttons .half{height:52px} }
+@media (orientation:landscape) and (max-width:699px){
+  #buttons,#menu,body.touch #top{width:132px}
+  #buttons .key,#menu .key,body.touch #top button{width:63px}
+  #buttons .big{width:132px}
+  #buttons .key{font-size:11px}
+  #dpad{width:132px;height:132px}
+  #dpad .u{left:42px}#dpad .d{left:42px}#dpad .l{top:42px}#dpad .r{top:42px}
+}
