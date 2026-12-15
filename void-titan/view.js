@@ -893,13 +893,13 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    if(o.rag)pts=o.rag.p;else if(o.blend>0){o.blend=Math.max(0,o.blend-dt*2.5);const rp=o.lastRag;if(rp)for(const n of STICK_PTS)pts[n].lerp(rp[n],o.blend)}
    if(o.rag)o.lastRag=Object.fromEntries(STICK_PTS.map(n=>[n,o.rag.p[n].clone()]));
    drawStick(K,pts,f,P.wp);
-   K.mat.emissive.setRGB(fl,fl,fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);
+   K.mat.emissive.setRGB(...fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);K.mat.color.r*=look.shade[0];K.mat.color.g*=look.shade[1];K.mat.color.b*=look.shade[2];
    _bp.copy(r.w==='fists'&&a&&a.v===2?pts.k1:pts.e1);_tp.copy(r.w==='fists'&&a&&a.v===2?pts.f1:pts.n1);if(K.wpn){K.wpn.updateMatrixWorld();_tp.set(0,WLEN[r.w]||1,0);K.wpn.localToWorld(_tp)}}
   else{o.g.position.set(o.x,o.y+(floating?.3+Math.sin(o.t*3)*.15:0),z);o.g.rotation.y=o.yaw;
    if(o.ready){
     if(o.rag){poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
     else{animate(o,h,r,dt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3)}
-    for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=look.transparent;m.opacity=look.opacity}
+    for(const m of o.mats){m.emissive.setRGB(...fl);const own=m.userData.own||(m.userData.own=m.color.clone());m.color.setRGB(own.r*look.shade[0],own.g*look.shade[1],own.b*look.shade[2]);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   o.trail.m.material.opacity=mine?.6:.28;updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
