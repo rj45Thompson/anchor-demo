@@ -30,7 +30,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
   let lobby = null, built = null, h3d = null, near = null, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the station we are in
-  let arcade = null, cab = null, muted = false;   // lobby-cabs: the machines in the street, the one in reach, the sound before a game
+  let arcade = null, cab = null, muted = false, walked = 0;   // lobby-cabs: the machines in the street, the one in reach, the sound before a game
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
@@ -90,13 +90,15 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     if (!built) return;
     built.tick(dt, t); h3d.tick(dt); arcade.tick(dt, a ? a.x : 0);
     if (a) {
+      // a footstep every 1.15 m walked (a jump to a station is not a step)
+      if (last) { const d = Math.hypot(a.x - last.x, a.z - last.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const s = stationAt(a.x, a.z);
-      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('ui_click'); onNear(s.id); } }
+      if (s !== near) { near = s; prompt(); if (s && (s.id === 'armory' || s.id === 'pit' || s.id === 'training' || s.id === 'workshop')) h3d.greet(s.id); /* the keeper, the bookie and the coach wave */ if (s) { sfx.play('station'); onNear(s.id); } }
       const c = s ? null : arcade.at(a.x, a.z);   // lobby-cabs: a machine in reach
-      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('ui_click'); }
+      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
       // UC-HUB 3a: a clicked station is entered on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (auto.cab) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { const g = auto; auto = null; if (cab) play(g); } }
         else if (near === auto) { const g = auto; auto = null; open(g.id); } else if (!lobby.target) auto = null; }

@@ -42,22 +42,22 @@ export function createHall({$, sfx, loadProfile, saveProfile, wallet, showLevel,
   if (a === 'close') { close(); return; }
   if (a === 'bets') { onBets(); return; }
   if (a === 'tab') { tab = el.dataset.k; card = null; p = loadProfile(); paint(); return; }
-  if (a === 'wm' || a === 'wp') { wager = nudgeWager(wager, a === 'wp' ? 1 : -1, purse()); paint(true); sfx.play('ui_click'); return; }
-  if (a === 'wmax') { wager = clampWager(WAGER.max, purse()) || WAGER.min; paint(true); sfx.play('ui_click'); return; }
+  if (a === 'wm' || a === 'wp') { wager = nudgeWager(wager, a === 'wp' ? 1 : -1, purse()); paint(true); sfx.play('chip'); return; }
+  if (a === 'wmax') { wager = clampWager(WAGER.max, purse()) || WAGER.min; paint(true); sfx.play('chip'); return; }
   const w = clampWager(wager, purse()); if (!w) { msg('You need at least ' + WAGER.min + ' gold to play.', 'bad'); return; }
   if (a === 'train') { const r = trainOnce({...p, coins: purse()}); wallet.spend(r.cost, 'trainer'); p = {...loadProfile(), level: r.level, xp: 0, total: r.profile.total}; saveProfile(p); showLevel(); paint(); msg(`LEVEL ${r.level} · ${r.title.toUpperCase()}${ringFor(r.level) !== ringFor(r.level - 1) ? ' · new ring style' : ''}`, 'win'); sfx.play('levelup'); return; }
   busy = true; pay(-w); paint(); let res, label;
   try {
-   if (a === 'heads' || a === 'tails') { res = coinFlip(rng, a, w); const c = $('#hlCoin'); c.classList.add('spin'); sfx.play('ui_click'); await wait(700); c.classList.remove('spin'); c.textContent = res.face === 'heads' ? 'H' : 'T'; label = res.face.toUpperCase(); }
-   else if (a === 'hi' || a === 'lo') { res = hiloPlay(rng, card, a, w); await wait(250); $('#hlCard').textContent = RANK(res.next); label = 'NEXT: ' + RANK(res.next); card = res.next; }
+   if (a === 'heads' || a === 'tails') { res = coinFlip(rng, a, w); const c = $('#hlCoin'); c.classList.add('spin'); sfx.play('coin_flip'); await wait(700); c.classList.remove('spin'); sfx.play('coin_land'); c.textContent = res.face === 'heads' ? 'H' : 'T'; label = res.face.toUpperCase(); }
+   else if (a === 'hi' || a === 'lo') { res = hiloPlay(rng, card, a, w); sfx.play('card_deal'); await wait(250); $('#hlCard').textContent = RANK(res.next); label = 'NEXT: ' + RANK(res.next); card = res.next; }
    else if (a === 'spin') { res = slotsSpin(rng, w); const els = [0, 1, 2].map(i => $('#hlR' + i)); let n = 0;
-    const cyc = setInterval(() => { n++; els.forEach((e, i) => { if (n < 8 + i * 5) e.textContent = SYM[STRIP[(n * 3 + i * 7) % STRIP.length]]; }); sfx.play('ui_click'); }, 90);
+    const cyc = setInterval(() => { n++; els.forEach((e, i) => { if (n < 8 + i * 5) e.textContent = SYM[STRIP[(n * 3 + i * 7) % STRIP.length]]; if (n === 8 + i * 5) sfx.play('reel_stop'); }); sfx.play('reel_tick'); }, 90);
     await wait(90 * 8 + 90 * 10 + 60); clearInterval(cyc); els.forEach((e, i) => e.textContent = SYM[res.reels[i]]); label = res.mult ? 'x' + res.mult : 'NO LINE'; }
   } finally { busy = false; }
   if (res.payout) pay(res.payout);
   paint(); if (a === 'heads' || a === 'tails') { const c = $('#hlCoin'); c.textContent = res.face === 'heads' ? 'H' : 'T'; }
   if (a === 'spin') res.reels.forEach((s, i) => $('#hlR' + i).textContent = SYM[s]);
-  msg(res.won ? `${label} · WIN +${res.payout} (wager ${w})` : `${label} · lost ${w}`, res.won ? 'win' : 'bad'); sfx.play(res.won ? 'levelup' : 'drop');
+  msg(res.won ? `${label} · WIN +${res.payout} (wager ${w})` : `${label} · lost ${w}`, res.won ? 'win' : 'bad'); sfx.play(res.won ? 'casino_win' : 'casino_lose');
   root.dataset.last = JSON.stringify({wager: w, payout: res.payout, purse: purse()});
  }
  root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.a && !b.disabled) act(b.dataset.a, b).catch(err => { console.error('hall', err); msg('Hall error: ' + err.message, 'bad'); }); });

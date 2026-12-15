@@ -1097,10 +1097,10 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
   else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?18:24,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
-  else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
+  else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
   else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
-   const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p});if(a[2])setTimeout(go,a[2]*1000);else go()}
+   const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p,who:n});if(a[2])setTimeout(go,a[2]*1000);else go()}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0]);if(a[2]!=null)bodyRig.flinch(a[2])}   // boss-hitreact: a third arg is the weight of a hit on the boss
   else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
