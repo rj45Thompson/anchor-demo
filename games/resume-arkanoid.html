@@ -312,8 +312,27 @@ function startWave(i){
   }
   if(i % 4 === 3) spawn('bomber', u => [-side * w * .45 + Math.sin(u * .7) * 3, 20 - u * 2.6], 2);
 }
+/* Enemy rounds: a hard white core, a coloured shell and a dark rim so they read over sand, surf and fire. */
+const orbs = {};
+function orbTex(color){
+  if(orbs[color]) return orbs[color];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const hex = '#' + color.toString(16).padStart(6, '0');
+  for(const [r, f] of [[31, hex + '38'], [23, '#140604d0'], [20, hex], [10, '#fffdf2']]){ g.fillStyle = f; g.beginPath(); g.arc(32, 32, r, 0, 7); g.fill(); }
+  return orbs[color] = new THREE.CanvasTexture(c);
+}
+/* The player's guns: a tracer, white-hot at the head and tapering behind. */
+const tracerTex = (() => {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d');
+  for(const [w, top, col] of [[15, 4, '70,190,255'], [8, 6, '175,235,255'], [4, 9, '255,255,255']]){
+    const gr = g.createLinearGradient(0, top, 0, 128);
+    gr.addColorStop(0, `rgba(${col},${w > 10 ? .45 : 1})`); gr.addColorStop(.35, `rgba(${col},${w > 10 ? .3 : .85})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(16 - w, top + w); g.arc(16, top + w, w, Math.PI, 0); g.lineTo(16 + w * .15, 128); g.lineTo(16 - w * .15, 128); g.fill();
+  }
+  return new THREE.CanvasTexture(c);
+})();
 function bullet(x, y, a, speed, size, color){
-  const m = sprite(glowTex, size || 1, 12, color || 0xff9a3c, true);
+  const m = sprite(orbTex(color || 0xff7a1c), (size || 1) * .95, 12);
   m.position.set(x, y, 12);
   enemyShots.push({ m, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed });
 }
@@ -503,7 +522,8 @@ function step(dt){
     fireT = .12;
     const lanes = power >= 3 ? [[-.9, -.12], [-.35, 0], [.35, 0], [.9, .12]] : power === 2 ? [[-.7, -.07], [0, 0], [.7, .07]] : [[-.45, 0], [.45, 0]];
     for(const [ox, a] of lanes){
-      const m = sprite(glowTex, 1, 11, 0x8fe3ff, true); m.scale.set(.6, 2.1, 1); m.position.set(p.x + ox, p.y + 1.6, 11);
+      const m = sprite(tracerTex, 1, 11, 0xffffff, true); m.scale.set(.55, 2.6, 1); m.rotation.z = -a; m.position.set(p.x + ox, p.y + 1.9, 11);
+      const fl = sprite(glowTex, 1.5, 11, 0xbfe9ff, true); fl.position.set(p.x + ox, p.y + 1.5, 11); fx.push({ m: fl, vx: 0, vy: 0, life: .06, max: .06 });
       shots.push({ m, vx: Math.sin(a) * 42, vy: 42 });
     }
     play('shot', .12);
