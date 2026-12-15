@@ -105,6 +105,8 @@ export class MenuModel {
     this.options = new GameOptions();
     /** The island a LONG voyage starts on (the host sets it from the chart's order); null = the host has no voyage. */
     this.voyageStart = null;
+    /** True for a dev run that skipped rounds (?round=N): its score never enters the table. */
+    this.scoreless = false;
     this.options.type = GameType.Normal;             // the public build plays the normal rules only
     this.joined = new Array(MenuModel.Seats).fill(false);
     this.highScores = scores === null || scores === undefined ? new HighScoreTable() : scores;
@@ -275,7 +277,7 @@ export class MenuModel {
       }
       case Screen.Results:
         if (anyConfirm(seats)) {
-          if (this.highScores.qualifies(this.pendingScore)) {
+          if (!this.scoreless && this.highScores.qualifies(this.pendingScore)) {
             this._go(Screen.Initials); this.initialsAt = 0; this.initials[0] = this.initials[1] = this.initials[2] = 'A';
           } else this._go(Screen.HighScores);
         }

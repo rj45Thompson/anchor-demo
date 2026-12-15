@@ -63,6 +63,9 @@ function readSwitches() {
     if (!Number.isInteger(v) || v < lo || v > hi) throw new Error('?' + name + '=' + q.get(name) + ' is not a whole number from ' + lo + ' to ' + hi);
     return v;
   };
+  // ?round=N starts a match on round N (page checks): local hosts only, and such a run never enters the high-score table (MenuModel.scoreless)
+  const local0 = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
+  const devRound = () => { if (!q.has('round')) return null; if (!local0) throw new Error('?round is for local development only'); return int('round', 1, 40); };
   const quality = q.get('quality');
   if (quality !== null && quality !== 'high' && quality !== 'low') throw new Error('?quality=' + quality + ' is not high or low');
   const bombs = int('bombs', 0, 1), dev = int('dev', 0, 1);
@@ -71,7 +74,7 @@ function readSwitches() {
   const rules = q.get('rules') ?? 'full';
   if (rules !== 'full' && rules !== 'classic') throw new Error('?rules=' + rules + ' is not full or classic');
   const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
-  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: int('round', 1, 40), bombs: bombs !== 0, full: rules === 'full',
+  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: devRound(), bombs: bombs !== 0, full: rules === 'full',
            dev: dev === null ? local : dev === 1 };
 }
 
@@ -141,6 +144,7 @@ class Game {
     this.scoresNote = '';
     this.menu = new MenuModel(this.loadScores(), CAMPAIGN_ISLANDS, settings, this.keyBindings);
     this.menu.voyageStart = VOYAGE_ORDER[0];
+    this.menu.scoreless = sw.round !== null && sw.round !== undefined;
     if (!this.host) this.menu.quitLabel = 'BACK TO TITLE';                  // UC-PL13 step 5: a web page cannot close itself
     const kb = this.keyBindings;
     this.overlay = new Overlay(document.getElementById('ui'), PLAYER_TEXT_CSS, Screen, () => [0, 1].map((s) => 'P' + (s + 1) + ': ' + kb.help(s)), MenuModel.InfoPages);
