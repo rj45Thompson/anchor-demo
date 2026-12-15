@@ -30,7 +30,7 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15): the old cabinet link goes there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'shatterbelt' ? new URL('../school/?at=blueprint', import.meta.url).href : null;
-if (away) location.replace(carry(away)); else start();
+if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
   let view;
@@ -68,7 +68,9 @@ function start() {
   /* ---------------- playing a machine ---------------- */
   function play(s) {
     if (leaving) return;
-    auto = null; lobby.halt(); sfx.play('ui_confirm');
+    auto = null; lobby.halt();
+    if (s.cab.broken && coarse) { lobby.note(s.cab.title + ' is out of order: PC only.'); return; }
+    sfx.play('ui_confirm');
     if (s.cab.door) {   // the door to the other room
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(new URL(s.cab.href, HERE).href)), 260);
     } else if (s === boss && ROOM === 'hall') {   // its own page: a short fade, then this one unloads
@@ -81,7 +83,8 @@ function start() {
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   function prompt() {
     const b = $('#hubAct');
-    if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
@@ -89,7 +92,9 @@ function start() {
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays
   for (const s of [DOOR, ...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
-    el.onclick = () => { menu(false); goCabinet(s); }; $('#amList').appendChild(el);
+    el.onclick = () => { menu(false); goCabinet(s); };
+    if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Out of order, PC only</h3><div id="amBroken"></div>');
+    $(s.cab.broken ? '#amBroken' : '#amList').appendChild(el);
   }
 
   /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
@@ -129,6 +134,30 @@ function start() {
     drawLabels();
   }
 
+  /* ---------------- AVATAR: who you walk as. The pick is the save's lobbyHero; the lobby server already takes {t:'hero'} ---------------- */
+  const avBtn = document.createElement('button'), avBox = document.createElement('div');
+  avBtn.type = 'button'; avBtn.id = 'hubAvatar'; avBtn.className = 'lp'; avBtn.textContent = 'AVATAR'; $('#lobby').appendChild(avBtn);
+  avBox.id = 'avPick'; avBox.className = 'card menu'; avBox.hidden = true;
+  avBox.innerHTML = '<div class="in mpanel panel"><div class="avhead"><h2>CHOOSE YOUR AVATAR</h2><button type="button" id="avClose" aria-label="Close">✕</button></div><div id="avList"></div></div>';
+  document.body.appendChild(avBox);
+  function avatars(open) {
+    avBox.hidden = !open; if (!open) return;
+    lobby.halt();
+    const list = $('#avList');
+    if (!list.childElementCount) ROSTER.forEach((r, i) => {
+      if (!usable(i)) return;
+      const b = document.createElement('button'), img = document.createElement('img'), n = document.createElement('span');
+      b.type = 'button'; b.dataset.ch = i; b.style.setProperty('--c', r.col); img.alt = ''; n.textContent = r.n; b.append(img, n);
+      b.onclick = () => { save.data.picks.lobbyHero = i; save.save('lobby hero'); lobby.setHero(i); sfx.play('ui_confirm'); avatars(false); };
+      list.appendChild(b);
+      view.heroPortrait(i).then((u) => { img.src = u; }, (e) => console.error('avatar portrait ' + r.n, e));
+    });
+    for (const b of list.children) b.setAttribute('aria-pressed', String(+b.dataset.ch === hero()));
+  }
+  avBtn.onclick = () => avatars(true);
+  $('#avClose').onclick = () => avatars(false);
+  avBox.onclick = (e) => { if (e.target === avBox) avatars(false); };
+
   /* ---------------- the menu ---------------- */
   function menu(open) {
     $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
@@ -138,11 +167,12 @@ function start() {
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
-  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
-  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
+  const shut = () => { menu(false); avatars(false); }, over = () => !$('#arcMenu').hidden || !avBox.hidden;
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && over()) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
+  const back = createBackGuard({isOpen: over, close: shut, hist: history});
   addEventListener('popstate', () => back.pop());
-  new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
-  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen()) lobby.key(e, down); };
+  for (const el of [$('#arcMenu'), avBox]) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
+  const key = (down) => (e) => { if (!over() && !leaving && !introOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
 
   /* ---------------- the school's welcome card: what is known, what is not, what is here ---------------- */

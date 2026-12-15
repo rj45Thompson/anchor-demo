@@ -285,7 +285,7 @@ export class RiseView {
       c.copy(moving ? tint : STONE).lerp(owner, OWNER_TINT);   // VOXEL_UC.md step 2: landed, it is the castle's stone
       if (hot > 0) c.lerp(HOT, hot);
       if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, m, owner); this.kindsMoving.push(kind); nm++; }
-      else { this.stone.set(n, m, c); this.cloth.set(n, m, owner); this.kinds.push(kind); n++; }
+      else { this.stone.set(n, m, c); this.cloth.set(n, kind === RISE_KIND.merlon ? m : ZERO, owner); this.kinds.push(kind); n++; }   // UC-PL23: the owner's colour caps the merlons only
     };
     for (const [s, list] of this.blocks) {
       const x = s % w, y = Math.floor(s / w);

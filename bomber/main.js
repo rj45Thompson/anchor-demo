@@ -26,9 +26,24 @@ const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.ad
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(15.5 / (2 * t), 17.5 / (camera.aspect * 2 * t)) * 1.04, pitch = THREE.MathUtils.degToRad(60);
+  // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
+  const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
+  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : 100) / h), bot = -0.97;
+  camera.updateProjectionMatrix();
+  const v = new THREE.Vector3(), place = (d, lz) => {
+    camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
+    let x = 0, y0 = 9, y1 = -9;
+    for (const px of [-W / 2, W / 2]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    return { x, y0, y1 };
+  };
+  let lo = 8, hi = 120, d = hi, lz = 0;
+  for (let i = 0; i < 26; i++) {
+    const m = (lo + hi) / 2; let zl = -12, zh = 12, r;
+    for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
+    if (r.x <= 0.97 && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
+  }
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
-  camera.userData.base = new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d + 0.6); camera.userData.look = new THREE.Vector3(0, 0, 0.5); camera.updateProjectionMatrix();
+  camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
 }
 addEventListener('resize', resize); resize();
 
@@ -238,6 +253,7 @@ function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
     else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
   }
 }

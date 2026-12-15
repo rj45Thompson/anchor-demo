@@ -12,6 +12,7 @@ import { GameRules, Phase, Terrain, Occupant, ShipKind, ShotFired, ShotLanded, S
          EnclosureRules, HudViewModel, RingBuilt, CastleBitten, CastleRuined, CastleRestored, ShotModel, GunKind } from '../core/index.js';
 import { wallLandsAfter } from './board.js';
 import { FullView } from './full.js';
+import { ROOF_FREE } from './voxel.js';
 import { RiseView } from './rise.js';
 import { uv, length, smoothstep } from 'three/tsl';
 import { C, PLAYER_COLOURS, ENEMY_SHOT, mats, glow, glowing, fade, flagGeometry, hammerGeometry, torchGeometry, drawAllRoom, HERO_HEIGHT } from './look.js';
@@ -207,7 +208,10 @@ export class Units {
       pad.renderOrder = 1; pad.visible = false; g.add(pad);
       // UC-L5: the castle's own stone (shade() made it its own materials) and the colour each had, to scorch them as it is hurt
       const stone = [];
-      body.traverse((o) => { if (o.isMesh && !stone.some((s) => s.m === o.material)) stone.push({ m: o.material, base: o.material.color.clone() }); });
+      let roof = null;
+      body.traverse((o) => { if (o.isMesh && o.name === 'roof') roof = o.material; });
+      if (!roof) throw new Error('units.js: the castle model has no roof mesh');
+      body.traverse((o) => { if (o.isMesh && o.name !== 'roof' && !stone.some((s) => s.m === o.material)) stone.push({ m: o.material, base: o.material.color.clone() }); });
       const bar = new THREE.Group(); bar.position.set(0, top + 2.1, 0); bar.visible = false;   // above the flag: at top + 1.25 the close REPAIR camera drew it across the roof (11-10) bar.renderOrder = 5;
       const back = new THREE.Mesh(this.geo.barBack, this.barBackMat); back.renderOrder = 5; bar.add(back);
       const fillMat = new THREE.MeshBasicNodeMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, fog: false });
@@ -216,7 +220,7 @@ export class Units {
       this.group.add(g);
       this.castles.set(k.id, { castle: k, g, body, pole, flag, ring, pad, cells: k.cells, half: (Math.max(fw, fd) + CASTLE_MARGIN) / 2,
                                flagTop: top + 0.56, flagLow: top + 0.08, raise: 0, secured: false,
-                               top, stone, bar, fill, fillMat, health: -1, stage: 0, pulse: 0, smokeT: 0, flameT: 0 });
+                               top, stone, roof, roofSlot: -2, bar, fill, fillMat, health: -1, stage: 0, pulse: 0, smokeT: 0, flameT: 0 });
     }
   }
 
@@ -247,6 +251,10 @@ export class Units {
       e.flag.rotation.y = Math.sin(seconds * 2.2 + e.castle.id) * 0.35 - 0.3;
       // a castle no one holds: a neutral banner as big as a home's, a pale ring and pad, so it reads as a castle to take, not a hole
       const free = own.slot < 0;
+      if (own.slot !== e.roofSlot) {                                  // UC-PL23 step 1: the roofs fly the owner's colour
+        e.roofSlot = own.slot;
+        if (free) e.roof.color.setHex(ROOF_FREE); else e.roof.color.copy(this.colours[own.slot]);
+      }
       e.flag.scale.setScalar(own.home || free ? 1.8 : 1.3);
       e.ring.visible = (own.home || free || e.secured) && !ruined;
       e.ring.material = own.slot >= 0 && (own.home || e.secured) ? this.glowP[own.slot] : this.glowNeutral;

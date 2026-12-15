@@ -39,7 +39,7 @@ for u in urls:
     ok((path / 'index.html' if path.is_dir() or u.split('#')[0].endswith('/') else path).exists(), f'a school machine opens a page that is not there: {u}')
 home = (ROOT / 'index.html').read_text(encoding='utf-8')
 ok('href="school/"' in home[home.index('<main'):], "the site's front page does not link the school")
-ok('shatterbelt/blueprint.html' in home, "the front page does not link Shatterbelt's Blueprint")
+ok('school/?at=blueprint' in home, "the front page does not link Shatterbelt's Blueprint")
 for f in ('index.html', 'proof/index.html', '3d/data.json', 'arcade/overlay.js', 'arcade/main.js', 'karaoke/index.html'):
     ok('Duet Night' not in (ROOT / f).read_text(encoding='utf-8'), f'{f} still names Duet Night as a game')
 ok('?mode=duet' in (ROOT / 'karaoke/index.html').read_text(encoding='utf-8'), 'karaoke/ does not redirect to the Duet mode')

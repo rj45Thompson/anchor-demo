@@ -76,13 +76,13 @@ export class BoardLook {
    *  flag at its own phase). */
   makeWallMats() {
     const P = positionWorld, grain = texture(this.noiseTex, P.xz.mul(1.9).add(P.y.mul(1.3))).a;
-    const fleck = texture(this.noiseTex, P.zx.mul(0.37).add(P.y.mul(0.5))).r;
+    const fleck = texture(this.noiseTex, P.zx.mul(0.07)).r;   // UC-PL23: broad weathering only; no per-cube speckle
     this.wallStone = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-    this.wallStone.colorNode = vec3(grain.mul(0.14).add(0.91).mul(fleck.mul(0.1).add(0.95)));
+    this.wallStone.colorNode = vec3(fleck.mul(0.1).add(0.95));
     this.wallCap = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
     // the coping's face: the fine grain and a broad mottle of lighter and darker patches, so a long run of copings is weathered
     // stone, not one paint
-    this.wallCap.colorNode = vec3(grain.mul(0.1).add(0.93).mul(texture(this.noiseTex, P.xz.mul(0.29)).r.mul(0.2).add(0.9)));
+    this.wallCap.colorNode = vec3(texture(this.noiseTex, P.xz.mul(0.09)).r.mul(0.16).add(0.92));
     this.wallTrim = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
     this.wallTrim.colorNode = vec3(texture(this.noiseTex, P.xz.mul(5.3).add(P.y.mul(7.1))).a.mul(0.14).add(0.88));
     // the metal piece's steel: smoother and glossier than the stone, fine grain only
@@ -145,14 +145,15 @@ export class BoardLook {
     grass = grass.mul(checker.mul(amp).add(float(1).sub(amp.mul(0.5))));
     // (one noise sample makes both: a path where it is high, a flower bed where it is low, so they never overlap; the dirt's grain is
     // the sand's own sample below: every texture read here is per pixel of the whole island)
-    const patchN = nz(P.mul(0.05).add(vec2(0.31, 0.77))).r, grainS = nz(P.mul(1.7)).a;
+    const patchN = nz(P.mul(8).floor().div(8).mul(0.05).add(vec2(0.31, 0.77))).r, grainS = nz(P.mul(1.7)).a;
     const pathK = smoothstep(0.66, 0.71, patchN);
     const dirt = vec3(C.path.r, C.path.g, C.path.b).mul(grainS.mul(0.16).add(0.9));
     grass = mix(grass, dirt, pathK.mul(0.8));
     const bed = smoothstep(0.36, 0.3, patchN);
     const q = P.mul(3), qi = q.floor(), qf = q.fract().sub(0.5);
     const h1 = fract(sin(qi.x.mul(12.9898).add(qi.y.mul(78.233))).mul(43758.5453)), h2 = fract(h1.mul(17.31));
-    const flower = smoothstep(0.2, 0.13, qf.add(vec2(h2.sub(0.5).mul(0.36), h1.sub(0.5).mul(0.36))).length()).mul(step(0.55, h1)).mul(bed);
+    const fd = abs(qf.add(vec2(h2.sub(0.5).mul(0.36), h1.sub(0.5).mul(0.36))));
+    const flower = step(max(fd.x, fd.y), 0.15).mul(step(0.55, h1)).mul(bed);
     const petal = mix(mix(vec3(C.flowerA.r, C.flowerA.g, C.flowerA.b), vec3(C.flowerB.r, C.flowerB.g, C.flowerB.b), step(0.4, h2)), vec3(C.flowerC.r, C.flowerC.g, C.flowerC.b), step(0.72, h2));
     grass = mix(grass, petal, flower);
     const ripple = sin(P.x.mul(5.2).add(P.y.mul(2.3)).add(nz(P.mul(0.06).add(0.61)).r.mul(6.4))).mul(0.5).add(0.5);
@@ -182,6 +183,8 @@ export class BoardLook {
     const suv = P.add(M).div(this.uSize.add(2 * M));
     const sdfN = this.sdfNode.sample(suv).r.mul(2 * SDF_RANGE).sub(SDF_RANGE);
     const off = sdfN.negate();                                        // squares out from the coast
+    const PQ = P.mul(8).floor().add(0.5).div(8);                      // UC-PL23: the surf is drawn on the cube grid
+    const offQ = this.sdfNode.sample(PQ.add(M).div(this.uSize.add(2 * M))).r.mul(2 * SDF_RANGE).sub(SDF_RANGE).negate();
     // the surface: two drifting octaves of noise and a long swell. Its slope (finite differences) is the normal the sun lights, the
     // sky reflects in and the glints come from; the second octave is dropped on the low quality setting (uWaterDetail = 0)
     // the slope of two octaves of the noise texture drifting across each other (G, B = slope, look.js makeNoiseTexture) and of a long
@@ -206,10 +209,10 @@ export class BoardLook {
     const cn = ca.sub(cb).abs().mul(2.4).oneMinus().max(0).pow(6);
     col = col.add(cn.mul(smoothstep(2.4, 0.3, off)).mul(0.2));
     // foam: a swash line at the beach that runs up and back, bands of surf rolling in, both torn by noise
-    const fn = nz(P.mul(0.33).add(vec2(t.mul(0.02), t.mul(0.012)))).a;
+    const fn = nz(PQ.mul(0.33).add(vec2(t.mul(0.02), t.mul(0.012)))).a;
     const swash = sin(t.mul(1.15)).mul(0.08).add(0.36);
-    const edgeFoam = smoothstep(swash, swash.sub(0.3), off).mul(smoothstep(0.15, 0.55, fn).mul(0.6).add(0.4));
-    const band = smoothstep(0.7, 1.0, sin(off.mul(7.5).sub(t.mul(2.2)).add(fn.mul(2.2)))).mul(smoothstep(1.7, 0.3, off)).mul(smoothstep(0.35, 0.75, fn));
+    const edgeFoam = smoothstep(swash, swash.sub(0.3), offQ).mul(smoothstep(0.15, 0.55, fn).mul(0.6).add(0.4));
+    const band = smoothstep(0.7, 1.0, sin(offQ.mul(7.5).sub(t.mul(2.2)).add(fn.mul(2.2)))).mul(smoothstep(1.7, 0.3, offQ)).mul(smoothstep(0.35, 0.75, fn));
     const foam = clamp(max(edgeFoam, band.mul(0.95)), 0, 1);
     // the sky in the water: Fresnel (stronger toward the horizon), the reflected ray picking between the horizon and zenith colours
     const V = normalize(cameraPosition.sub(positionWorld));

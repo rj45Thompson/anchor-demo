@@ -2349,6 +2349,9 @@ const POWERS = {
 const POWER_KEYS = Object.keys(POWERS);
 
 // Icons are built geometry rather than a coloured blob, so a drop is identifiable in the air.
+let podTex = null;
+new THREE.TextureLoader().load('./assets/models-meshy/' + (COARSE ? 'phone' : 'pc') + '/pod.webp',
+  tex => { tex.encoding = THREE.sRGBEncoding; podTex = tex; }, undefined, e => { throw new Error('pod.webp failed to load'); });
 function powerIcon(key){
   // Eye candy is the whole job here: a pickup has to look worth flying into. Each one is a
   // spinning 3D "P" capsule with a coloured core, a counter-rotating halo ring and an additive
@@ -2363,16 +2366,12 @@ function powerIcon(key){
   letter.scale.set(0.95, 1.25, 0.95);
   g.add(letter); g.userData.letter = letter;
 
-  // shell that hints at the weapon inside
-  let shell;
-  if(P.icon==="cone")       shell = new THREE.ConeGeometry(0.85,1.5,12);
-  else if(P.icon==="spike") shell = new THREE.OctahedronGeometry(0.92,0);
-  else if(P.icon==="fan")   shell = new THREE.TorusGeometry(0.72,0.14,8,14);
-  else if(P.icon==="dots")  shell = new THREE.IcosahedronGeometry(0.86,0);
-  else                      shell = new THREE.BoxGeometry(1.2,1.2,1.2);
-  const cage = new THREE.Mesh(shell, new THREE.MeshBasicMaterial({
-    color:P.col, wireframe:true, transparent:true, opacity:0.75 }));
-  g.add(cage); g.userData.cage = cage;
+  // the pod it comes in: a render of a Meshy model, tinted toward the weapon's colour
+  if(!podTex) throw new Error('pod.webp has not loaded');
+  const pod = new THREE.Sprite(new THREE.SpriteMaterial({ map:podTex, transparent:true, toneMapped:false,
+    color:col.clone().lerp(new THREE.Color(0xffffff), 0.6) }));
+  pod.scale.set(2.5, 2.5, 1); g.add(pod);
+  letter.position.z = 0.6; letter.scale.multiplyScalar(0.8);
 
   const halo = new THREE.Mesh(new THREE.RingGeometry(1.05,1.22,24),
     new THREE.MeshBasicMaterial({color:P.col, transparent:true, opacity:0.75,
@@ -3012,6 +3011,7 @@ function buildPlanetDetail(){
   const dirs = fibDirs(4200);
   const BLOCKS = 1000;
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), hull, BLOCKS);
+  blocks.visible = false;   // bare cubes: the planet's own surface carries the detail
   for(let i = 0; i < BLOCKS; i++){
     const d = dirs[Math.floor(rnd() * dirs.length)];
     const w = 0.010 + rnd() * 0.030;

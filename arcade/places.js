@@ -20,7 +20,7 @@ const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bossId = BOSS_ID) {
   const boss = list.find((c) => c.id === bossId);
   if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
-  const rest = list.filter((c) => c !== boss), nl = Math.ceil(rest.length / 2);
+  const rest = list.filter((c) => c !== boss && !c.broken), nl = Math.ceil(rest.length / 2);
   // the places of one side, from the middle outwards: the back row, then down the wing
   const side = (n, s) => Array.from({length: n}, (_, i) => i < BACK.length ? {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]}
     : {x: +(s * (WING_X + (i - BACK.length) * WING_STEP * WING_FLARE)).toFixed(2), z: +(WING_Z + (i - BACK.length) * WING_STEP).toFixed(2), yaw: -s * WING_YAW});
@@ -33,7 +33,9 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
     const d = DEPTH * h / 2 + 0.75, k = (p.x > 0 ? -1 : 1) * (WIDTH * h / 2 + 0.1);
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
-  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H))];
+  // out of order: off the row, against the right wall by the door
+  const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 6.75 + i * 0.45, z: 6 + i * 1.6, yaw: -1.2}, CAB_H));
+  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...broken];
 }
 export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at
 // the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.

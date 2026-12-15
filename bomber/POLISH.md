@@ -55,3 +55,11 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Fixed: a guest treated any peer leaving as the host leaving, so one friend quitting kicked the other out of the match.
 - Done: "The host left the game" message when the host really leaves.
 - Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, "waiting for host" state when snapshots stall, tighter camera fit on desktop.
+
+## Loop 6 (12-15)
+- Done: all sound and music are licensed recordings (bomber/sfx/SOURCES.md); the oscillator synth is gone. Checked in Chrome: 10 files decode, 0 oscillators. Not listened to by a person yet.
+- Open: music.mp3 for Safari (no encoder on this machine); effects already have mp3.
+
+## Loop 7 (12-15)
+- Done: camera fits the board to the space below the HUD (corner projection). Checked at 1280x720, 844x390, 390x844.
+- Next: "waiting for host" state when snapshots stall, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
