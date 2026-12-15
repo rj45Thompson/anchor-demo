@@ -31,7 +31,7 @@
     "SUGGEST_SITE_PER_DAY": "200",
     "TRIAGE_MODEL": "claude-haiku-5-5",
     // the updates loop (updates.js, RJ 2026-12-14): new game changes to #deployments every 30 minutes; "off" posts nothing
-    "UPDATES_POST": "off"
+    "UPDATES_POST": "on"
   },
   "triggers": { "crons": ["*/30 * * * *"] }
 }
