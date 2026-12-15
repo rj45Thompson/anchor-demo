@@ -18,7 +18,8 @@ import { readHost } from './host.js';
 import { InputHub, SEATS, tickMoments, PointerSquare } from './input.js';
 import { Overlay, HintStrip } from './overlay.js';
 import { SoundPlayer, SoundLoadError } from './sound.js';
-import { musicFor, duckFor, bedFor } from './soundbank.js';
+import { SOUNDS, musicFor, duckFor, bedFor } from './soundbank.js';
+import { DefaultLoadingManager } from 'three';
 import { STORE_PACKS } from '../render/packs.js';
 import { Phones } from './phones.js';
 import { ControlsChoice, TouchPad } from './controls.js';
@@ -800,12 +801,19 @@ class Game {
  *  device where the game never starts tells its player (and us) where it stopped (11-11: it starts in Brave on Android but not in
  *  Chrome or Edge there; nothing said why). */
 const BOOT_SLOW = 25;                                  // AUTHORED: seconds on one loading step before the screen calls it slow
-let bootStep = '', bootTimer = 0;
-function bootStage(step) {
+let bootStep = '', bootTimer = 0, bootShare = 0;
+/** UC-L7 step 4: the bar's share of the load done; it never goes back. */
+function bootProgress(share) {
+  bootShare = Math.max(bootShare, share);
+  const fill = document.querySelector('#boot .fill');
+  if (fill) fill.style.width = Math.round(bootShare * 100) + '%';
+}
+function bootStage(step, share) {
   bootStep = step;
   const el = document.getElementById('boot');
   if (!el) return;
-  el.innerHTML = 'LOADING<small></small>';
+  el.innerHTML = 'LOADING<span class="bar"><span class="fill" style="width:' + Math.round(bootShare * 100) + '%"></span></span><small></small>';
+  bootProgress(share);
   el.querySelector('small').textContent = step;
   clearTimeout(bootTimer);
   bootTimer = setTimeout(() => {
@@ -847,7 +855,12 @@ async function boot() {
   if (!navigator.gpu) { noWebGpu('navigator.gpu is missing'); return; }
   const canvas = document.getElementById('view');
   let renderer;
-  bootStage('graphics and models');
+  bootStage('graphics and models', 0.05);
+  // UC-L7 step 5: the sounds download beside the models, not after them; load() below takes each response as it is
+  const early = new Map();
+  for (const s of Object.values(SOUNDS)) for (const f of s.files) if (!early.has(f.file)) { const r = fetch(f.file); r.catch(() => {}); early.set(f.file, r); }
+  const takeEarly = (file) => { const r = early.get(file); early.delete(file); return r ?? fetch(file); };
+  DefaultLoadingManager.onProgress = (url, done, total) => bootProgress(0.05 + 0.45 * done / total);
   try { renderer = await createRenderer(canvas, { quality: sw.quality }); }
   catch (e) {
     if (e instanceof NoWebGpuError) { noWebGpu(e.message); return; }
@@ -860,14 +873,14 @@ async function boot() {
   const game = new Game(renderer, canvas, sw, host);
   // UC-S2 1b: every sound file is fetched and decoded before the loop starts. A failure is logged and shown on the title footer; on a
   // development page it also stops the page (no other sound is put in its place either way)
-  bootStage('sounds');
-  try { await game.sound.load(); }
+  bootStage('sounds', 0.55);
+  try { await game.sound.load(takeEarly); }
   catch (e) {
     if (!(e instanceof SoundLoadError)) throw e;
     console.error(e.message);
     if (sw.dev) throw e;
   }
-  bootStage('the first island');
+  bootStage('the first island', 0.75);
   await renderer.settle();        // the first island's pipelines are built before the loop starts (a first-second stall drops a tap)
   window.__game = game;           // the page check reads the model, the menu and the controller through these two
   window.__core = core;
