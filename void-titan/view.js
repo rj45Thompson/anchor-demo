@@ -118,7 +118,8 @@ export function createView(canvas){
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
  // ledge-posts-too-thin: the rail post and its glowing cap, shared by the walkway and the per-stage inner posts
  const arenaGlow=glowMat('#38bdf8');
- const railPostMat=new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3});function railPost(x,parent=scene){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),railPostMat);post.position.set(x,.7,D_BACK);parent.add(post);const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);parent.add(cap)}
+ // inner-rail-posts-black: the rail posts take the end pylons' mid-tone stone instead of near-black metal, so no post is the darkest mark in the frame
+ const railPostMat=new THREE.MeshStandardMaterial({color:0x6a5a96,metalness:.2,roughness:.65});function railPost(x,parent=scene){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),railPostMat);post.position.set(x,.7,D_BACK);parent.add(post);const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);parent.add(cap)}
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
  const platGlow=glowMat('#c084fc'),platTops=[],platSlabs=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
