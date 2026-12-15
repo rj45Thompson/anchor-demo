@@ -14,7 +14,8 @@ import {createAmbience} from '../void-titan/ambience.js';
 import {createLobby} from './lobby.js';
 import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
-import {PLACED, BOSS_ID, START} from './places.js';
+import {PLACED, BOSS_ID, START, ROOM, DOOR, SPOTS} from './places.js';
+import {INTRO} from './school.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -26,7 +27,9 @@ const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.se
 // links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
 const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
 const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('at')] || q.get('at');
-const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want : null;
+// Shatterbelt is the school's Blueprint machine now (RJ 12-15): the old cabinet link goes there
+const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
+  : ROOM === 'hall' && want === 'shatterbelt' ? new URL('../school/?at=blueprint', import.meta.url).href : null;
 if (away) location.replace(carry(away)); else start();
 
 function start() {
@@ -66,9 +69,11 @@ function start() {
   function play(s) {
     if (leaving) return;
     auto = null; lobby.halt(); sfx.play('ui_confirm');
-    if (s === boss) {   // its own page: a short fade, then this one unloads
+    if (s.cab.door) {   // the door to the other room
+      leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(new URL(s.cab.href, HERE).href)), 260);
+    } else if (s === boss && ROOM === 'hall') {   // its own page: a short fade, then this one unloads
       leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
-    } else if (coarse) { leaving = true; location.assign(carry(HERE + 'play.html?g=' + s.cab.id)); }
+    } else if (coarse) { leaving = true; location.assign(carry(HERE + 'play.html?g=' + s.cab.id + (ROOM === 'school' ? '&room=school' : ''))); }
     else game.open(s.cab);
   }
   function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
@@ -76,13 +81,13 @@ function start() {
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
   function prompt() {
     const b = $('#hubAct');
-    if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
 
   // every machine by name (an upright phone sees only the near ones): a press walks there and plays
-  for (const s of [...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+  for (const s of [DOOR, ...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
     el.onclick = () => { menu(false); goCabinet(s); }; $('#amList').appendChild(el);
   }
@@ -137,8 +142,19 @@ function start() {
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
   addEventListener('popstate', () => back.pop());
   new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
-  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving) lobby.key(e, down); };
+  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
+
+  /* ---------------- the school's welcome card: what is known, what is not, what is here ---------------- */
+  const introOpen = () => !!$('#schoolIntro') && !$('#schoolIntro').hidden;
+  if (ROOM === 'school') {
+    const box = $('#schoolIntro'), seen = () => { try { return sessionStorage.getItem('school-intro') === '1'; } catch (_) { return false; } };
+    $('#siTitle').textContent = INTRO.title; $('#siKnown').textContent = INTRO.known; $('#siUnknown').textContent = INTRO.unknown; $('#siHere').textContent = INTRO.here;
+    const show = (on) => { box.hidden = !on; if (on) { lobby.halt(); $('#siGo').focus(); } else { try { sessionStorage.setItem('school-intro', '1'); } catch (_) {} } };
+    $('#siGo').onclick = () => show(false); $('#siOpen').onclick = () => show(true);
+    addEventListener('keydown', (e) => { if (introOpen() && (e.code === 'Escape' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); show(false); } }, true);
+    show(!seen() || q.has('intro'));
+  }
 
   /* ---------------- online or not ---------------- */
   function setNet(state, reason = '') {
@@ -164,13 +180,14 @@ function start() {
   addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
-  labels = [boss].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = '★ BOSS RIPPER'; el.dataset.cab = s.cab.id; el.dataset.sub = 'UP TO 5 PLAYERS'; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + 0.12}; });
+  const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], school: ['SCHOOL ▶', 'HOW LLMS WRITE CODE'], arcade: ['◀ ARCADE', 'BACK TO THE HALL']};
+  labels = [boss, DOOR].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
   panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
-  const at = PLACED.find((s) => s.cab.id === want);
+  const at = SPOTS.find((s) => s.cab.id === want);
   lobby.enterLocal(hero(), at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START);
   if (q.has('at')) { q.delete('at'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   prompt(); requestAnimationFrame(frame);
-  if (mode === 'off') setNet('off', 'offline mode');
+  if (mode === 'off' || ROOM === 'school') setNet('off', ROOM === 'school' ? 'the school is a quiet room' : 'offline mode');
   else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
   // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });

@@ -1,0 +1,32 @@
+// The school: the second room of the arcade (RJ 12-15). Machines you walk up to, like the hall's, but each one is a way to see inside a
+// language model, or a game shown beside its own logic. The room is the hall's code with this list (places.js picks it when the page says
+// window.ARCADE_ROOM = 'school'). Every url is a page of this site that is not edited here; about is the one line said on the prompt.
+// The Blueprint machine stands up front, in the middle, bigger than the others, where Boss Ripper stands in the hall.
+export const SCHOOL = [
+  {id: 'blueprint', released: '2026-12-15', title: 'BLUEPRINT', url: '../shatterbelt/blueprint.html', keepEsc: true, color: 0x59a7ff, body: 0x0d2a4a,
+   about: 'Shatterbelt beside a graph of its own code, lit as it runs'},
+  {id: 'headhunt', released: '2026-12-01', title: 'HEAD HUNT', url: '../headhunt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10,
+   about: 'the 144 attention heads of GPT-2 small, and what each one looks at'},
+  {id: 'gatefly', released: '2026-11-28', title: 'GATE FLY', url: '../harness/gatefly/', keepEsc: true, color: 0x34d399, body: 0x0b3a2c,
+   about: 'fly round a net that plays a game and read its gates'},
+  {id: 'vecscope', released: '2026-11-24', title: 'VECSCOPE', url: '../vecscope/vecscope.html', keepEsc: true, color: 0xa78bfa, body: 0x24184a,
+   about: 'how the last layer’s vector misses the word it should pick'},
+  {id: 'priorgpt', released: '2026-11-20', title: 'PRIORGPT', url: '../priorgpt/', keepEsc: true, color: 0xf472b6, body: 0x3a1230,
+   about: 'a small GPT beside a graph of its own training text'},
+  {id: 'engine', released: '2026-11-12', title: 'KNOWLEDGE ENGINE', url: '../engine.html#think', keepEsc: true, color: 0x22d3ee, body: 0x0b3340,
+   about: 'answers from 66 million facts, with sources, no neural weights'},
+  {id: 'arena', released: '2026-11-08', title: 'AGENT ARENA', url: '../arena/', keepEsc: true, color: 0xfb7185, body: 0x3a1420,
+   about: 'watch an agent play three small test games on an exact clock'},
+  {id: 'fly', released: '2026-11-04', title: 'LOOP FLY', url: '../harness/fly/', keepEsc: true, color: 0xfacc15, body: 0x3a3208,
+   about: 'requirements, tests and code drawn as one graph to fly through'},
+  {id: 'snipershot', released: '2026-10-30', title: 'SNIPERSHOT', url: '../snipershot/', keepEsc: true, color: 0x94a3b8, body: 0x1f2937,
+   about: 'every decision in a hard problem, laid out by cost'},
+];
+// the sign on the wall and the card at the door: plain words, what is known, what is not, what is here
+export const INTRO = {
+  title: 'WELCOME TO THE SCHOOL',
+  known: 'A language model writes a function by predicting the next token, one after another. We know how it is trained and what it outputs.',
+  unknown: 'We do not know how it represents and plans the function inside while it writes. Interpretability is a young field.',
+  here: 'These machines show small, real pieces of that: a game beside its own logic, GPT-2 attention heads, and nets you can fly through.',
+};
+export const BOARD = ['READ ME', 'KNOWN: next-token prediction', 'NOT KNOWN: the inner plan', 'HERE: machines that look inside'];

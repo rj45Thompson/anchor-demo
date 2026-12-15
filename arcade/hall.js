@@ -1,12 +1,12 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {HALL, PLACED, BOSS_ID} from './places.js';
+import {HALL, PLACED, BOSS_ID, ROOM, DOOR} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
-export const PROPS = [
+export const PROPS = ROOM === 'school' ? [] : [   // the school is a classroom, not a games floor: no claw machines
   ['claw', 3.1, -6.3, -5.5, 0.35], ['claw', 3.1, 6.3, -5.5, -0.35],
   ['claw', 3.1, -9.4, -4.2, 1.25], ['pinball', 2.5, -9.3, -1.3, Math.PI], ['pinball', 2.5, -9.3, 1.0, Math.PI],
   ['claw', 3.1, 9.4, -4.2, -1.25], ['pinball', 2.5, 9.3, -1.3, 0], ['pinball', 2.5, 9.3, 1.0, 0],
@@ -90,7 +90,17 @@ export function buildHall(V, root, {high}) {
     g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(text, cw / 2, ch / 2, cw - 90);
   }))});
   spill(13, 5, VIO, 0, 6.3, HALL.back + 0.14, 0, 0.3);
-  add(new T.PlaneGeometry(8.4, 2.1), sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
+  add(new T.PlaneGeometry(8.4, 2.1), ROOM === 'school' ? sign('SCHOOL', '#59a7ff', 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
+
+  /* the door to the other room: a lit frame with the name over it, standing where the left wing meets the entrance */
+  const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
+  const dadd = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); dg.add(m); return m; };
+  const frameMat = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.4, metalness: 0.6});
+  for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
+  dadd(new T.BoxGeometry(2.0, 0.22, 0.3), frameMat, 0, DOOR.h, 0); dadd(new T.BoxGeometry(1.56, 0.05, 0.05), lit(dc), 0, DOOR.h - 0.14, 0.14);
+  const way = tex(canvas(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dc); gr.addColorStop(1, '#05030e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
+  dadd(new T.PlaneGeometry(1.56, DOOR.h - 0.2), new T.MeshBasicMaterial({map: way, transparent: true, opacity: 0.9, fog: false}), 0, (DOOR.h - 0.2) / 2, -0.02);
+  const mat = dadd(new T.PlaneGeometry(1.7, 1.2), new T.MeshBasicMaterial({map: soft, color: dc, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, 0.03, 0.55); mat.rotation.x = -Math.PI / 2;
 
   /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);

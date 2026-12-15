@@ -36,7 +36,7 @@ CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='ro
 # ---------- the files ----------
 room = (ROOT / 'arcade/room.js').read_text(encoding='utf-8')
 ids = re.findall(r"\{id: '([^']+)'", room)
-for want in ('bossripper', 'emberreach', 'houseofcars', 'starfighter', 'jukebox', 'tidewall', 'shatterbelt', 'breakout', 'dragrace', 'doom', '2048', 'tyrian', 'jazz', 'omf'):
+for want in ('bossripper', 'emberreach', 'houseofcars', 'starfighter', 'jukebox', 'tidewall', 'breakout', 'dragrace', 'doom', '2048', 'tyrian', 'jazz', 'omf'):
     ok(want in ids, f'the arcade has no cabinet for {want}')
 home = (ROOT / 'index.html').read_text(encoding='utf-8')
 main = home[home.index('<main'):]
@@ -152,12 +152,15 @@ with sync_playwright() as p:
              ('void-titan/?offline&at=armory', 'shop', '?at=armory'), ('void-titan/?offline&at=gate', 'hubsheet', '?at=gate'),
              ('void-titan/?offline&at=pit', 'lobby', '?at=pit'), ('void-titan/?offline&at=nonsense', 'hall', 'an unknown ?at= is the arcade'),
              ('void-titan/?offline', 'title', 'the game\'s own address'), ('void-titan/?offline&room=ABCD', 'select', 'a room invite'),
-             ('arcade/?offline', 'hall', 'the arcade/ address'), ('arcade/?offline&at=karaoke', 'hall:jukebox', 'the old karaoke link'),
+             ('arcade/?offline', 'hall', 'the arcade/ address'), ('arcade/?offline&at=karaoke', 'hall:jukebox', 'the old karaoke link'), ('arcade/?offline&at=duetnight', 'hall:jukebox', 'the old Duet Night link'),
+             ('arcade/?offline&at=school', 'hall:school', 'coming back from the school'), ('arcade/?offline&at=shatterbelt', 'school:blueprint', 'the old Shatterbelt cabinet link goes to the school'),
              ('arcade/?offline&at=armory', 'shop', 'a screen asked of the arcade'), ('arcade/?offline&room=ABCD', 'select', 'a room invite to the arcade'))
     for path, want, what in links:
         try:
             pg.goto(BASE + path)
-            if want.startswith('hall'):
+            if want.startswith('school'):
+                pg.wait_for_url('**/school/**', timeout=30000); pg.wait_for_function(f"window.__arcade&&__arcade.timing.ms!==null&&__arcade.near==='{want[7:]}'", timeout=60000)
+            elif want.startswith('hall'):
                 pg.wait_for_url('**/arcade/**', timeout=30000); hall(pg, f'link {what} ({path})', want[5:] or None)
             else: wait_cards(pg, want, f'link {what} ({path})', 60000)
         except Exception as e:
