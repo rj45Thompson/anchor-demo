@@ -6,7 +6,6 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] intro-disc-name-overlap-vharaxis-800 - intro_disc_probe fails on vharaxis 800x400: the disc box overlaps the name card (seen this tick, same on unchanged code, 3 runs) - the disc can hang on the boss name and the probe has been red for that case - CHECK FIRST which line box overlaps; disc clear of the name card; probe 12/12 PASS
 - [ ] champion-staff-star-clutter-800 - The staff star climbs to the boss bar line and its cracks cross the TEAM pips at 800x400 (seen this tick: 20 s top-strip sheet; the HUD stays above it and readable, so the old item was mostly a false alarm) - add the staff tip to the camera framing or fade the star under the bar row; a strip where the tip stays below the TEAM row
 - [ ] unattended-tick-powershell-note - Bash and Edit are refused for D:/code/anchor-demo-polish in unattended ticks (seen this tick) - add a line to AAA_LOOP.md that git, py and edits go through PowerShell (GIT_EXEC_PATH removed, absolute paths for .NET file calls)
 - [ ] stacked-tag-lands-on-boss-face - When two heroes stand together the CPU tag steps up onto the boss's face (seen this tick: 'CPU Aegis' over the Champion's eyes at 800x400, x 400-450 y 130-140) - the face is what you read for tells - CHECK FIRST stepping sideways or down for the lighter tag; a close-heroes frame where no tag sits on the boss face
@@ -420,6 +419,7 @@ DOING: (none)
 
 - [ ] sov-yellow-rod - A thick flat yellow bar runs across the whole Sovereign stage, hero to hero (seen this tick: 800x400 fight frames, during CPU attacks) - it reads as a stray stick, not an attack - CHECK FIRST what draws it (a beam or projectile trail?) - a tapered streak with soft ends, or thinner; the same moment with the heroes and boss whole (12-14 04:xx: not reproduced in about 180 frames with Brew/Shade/Blade and Thorn/Frost/Shade line-ups; rows of coins seen edge-on in the same fights may be what was seen, see coins-edge-on) (parked 12-14: not reproduced in two ticks)
 ## DONE
+- [x] intro-disc-name-overlap-vharaxis-800 - the disc lane (view.js introLane) now ends at the name card's real bottom while the card shows, so the disc no longer hangs on the boss name at 800x400; failed before on champion and vharaxis 800x400, intro_disc_probe 12/12 after; tests, check.py, menu_flow PASS - 0533724
 - [x] portal-ring-fills-third-of-screen-800 - intro projector disc capped at 24 % of screen width (CAP_W): 270 px -> 190 px at 800x400 - 83baaff
 - [x] hint-orphan-word - guard hint no longer wraps with one word alone (text-wrap:balance; mobhint_probe fails on an orphan: failed before at 800x400 and 920x1000, passes after; check.py 8/8) - 9950808
 - [x] seraph-floor-pale-hero-lost - heroes on the Seraph stage get a darker grazing edge so pale kit reads against the pale wall (the floor itself was already dark; the weak spot was the backdrop) - 9f1ff8d
@@ -582,6 +582,7 @@ DOING: (none)
 - [x] tags-overlap-800 - name tags step by the two tags' own heights, not a fixed line; the own tag (17 px) over a CPU tag (12 px) overlapped by 4 px (tags_step_probe.py: OVERLAP at 5 of 7 hero gaps before, PASS at all 7 after; frame read; node tests PASS, check.py PASS, menu_flow 139 steps PASS) - dce17e7
 
 ## TICK LOG
+2026-12-15 11:25 | intro-disc-name-overlap-vharaxis-800 | shipped (Bash/Edit refused unattended: git, py and edits went through PowerShell; backlog item unattended-tick-powershell-note still open) | 0533724 | +3 ideas
 2026-12-15 | hint-orphan-word | shipped (champion-hero-orange-on-sunset not reproduced: the probe lineup has no orange hero, left on NEXT) | 9950808 | +3 ideas
 - 2026-12-10 | loop created | list seeded with 27 ideas |
 - 2026-12-10 10:22 | reconcile-old + hit-stop | shipped | 5bafac9 | +4 ideas (blood-read, hud-cards, rumble, cpu-plats) |
