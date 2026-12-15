@@ -85,3 +85,4 @@ input.code:focus{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16633}
 #pad i[data-k=u]::after{content:"▲"}#pad i[data-k=d]::after{content:"▼"}#pad i[data-k=l]::after{content:"◀"}#pad i[data-k=r]::after{content:"▶"}
 @media (pointer:coarse) and (orientation:landscape){#hud{padding-left:108px;gap:6px}.card{min-width:0;border-width:9px;border-image-width:9px;padding:0;gap:6px}.card .badge{width:26px;height:26px;font-size:14px;border-radius:9px}.card .s{display:none}.card .n{font-size:12px}}
 @media (pointer:coarse) and (orientation:portrait){#hud{padding-top:calc(60px + env(safe-area-inset-top))}}
+#banner{z-index:6}   /* over the menu: "the host left" is said on the way back to it */

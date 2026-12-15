@@ -49,3 +49,9 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Fixed: held upright, fog hid the whole board (fog now scales with camera distance); Back button covered the first HUD card on phones.
 - Checked in emulated 1280x720, 844x390 and 390x844. Not on a real phone.
 - Next: re-run the two-browser online test (renderer changed since), online waiting/reconnect states, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail.
+
+## Loop 5 (12-15)
+- Re-tested online on the WebGPU-era code, three browsers (host + 2 guests, public relays, one machine).
+- Fixed: a guest treated any peer leaving as the host leaving, so one friend quitting kicked the other out of the match.
+- Done: "The host left the game" message when the host really leaves.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, "waiting for host" state when snapshots stall, tighter camera fit on desktop.
