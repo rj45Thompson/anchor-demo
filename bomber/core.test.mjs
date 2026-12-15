@@ -1,4 +1,4 @@
-import { makeGame, step, botInput, W, H, DT } from './core.js';
+import { makeGame, step, botInput, W, H, DT, ROUND, ITEMS } from './core.js';
 import assert from 'node:assert';
 // 1. level shape: pillars fixed, spawn corners clear
 const g0 = makeGame(5);
@@ -20,4 +20,17 @@ const g4 = makeGame(3, 4); const memo = [0, 1, 2, 3].map(() => ({ cool: 0, hunt:
 for (let i = 0; i < 30 * 120 && g4.winner === null; i++) { const inp = {}; for (const q of g4.players) { memo[q.id].cool -= DT; inp[q.id] = botInput(g4, q, memo[q.id]); } step(g4, inp);
   for (const q of g4.players) if (q.alive) { assert.ok(Number.isFinite(q.x) && g4.grid[Math.round(q.y)][Math.round(q.x)] !== 1, 'bot inside pillar'); } }
 console.log('bots: winner', g4.winner, 't', g4.t.toFixed(1), 'alive', g4.players.filter((q) => q.alive).length, 'kills', g4.players.map((q) => q.kills));
+// 6. sudden death: nothing falls before the bell; after it a stone lands in the corner and crushes who stands there
+{ const s = makeGame(5, 2); s.t = ROUND - 1; step(s, {}); assert.ok(!s.stones); s.t = ROUND; step(s, {});
+  assert.equal(s.grid[1][1], 3); assert.equal(s.players[0].alive, false); assert.equal(s.winner, 1); }
+// 7. every charm can drop, mega flame included
+{ const seen = new Set(); for (let seed = 1; seed < 800 && seen.size < 6; seed++) { const s = makeGame(seed, 2); s.grid[1][2] = 2; s.players[1].x = 13; s.players[1].y = 11;
+  s.bombs.push({ id: 99, x: 1, y: 1, owner: 0, t: 0.01, range: 2, moving: null }); s.players[0].shield = 1; s.players[0].hurtCool = 9; step(s, {}); s.items.forEach((i) => seen.add(i.type)); }
+  assert.deepEqual([...seen].sort(), [...ITEMS].sort()); }
+// 8. a CPU standing where a stone is about to land gets out from under it
+{ const s = makeGame(5, 1); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  const q = s.players[0]; q.x = 7; q.y = 1; s.players[1].alive = true; s.players[1].x = 7; s.players[1].y = 7; for (const [x, y] of [[6, 7], [8, 7], [7, 6], [7, 8]]) s.grid[y][x] = 1;   // the rival is walled in: nothing to walk toward
+  s.t = ROUND; s.stones = 0;
+  const m = { cool: 99, hunt: 0 }; for (let i = 0; i < 30 * 4 && !s.stones || (s.stones < 9 && q.alive); i++) step(s, { 0: botInput(s, q, m) });
+  assert.ok(q.alive && s.grid[1][7] === 3, 'bot dodged the stone on its tile'); }
 console.log('core ok');

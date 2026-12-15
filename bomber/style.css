@@ -65,3 +65,24 @@ input.code:focus{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16633}
 }
 @media (max-height:520px){.title{font-size:48px}.sub,.keys,.legend{display:none}.panel{padding:14px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#clock{flex-basis:100%;width:max-content;flex-grow:0;text-align:center;font-weight:900;font-size:22px;letter-spacing:.14em;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 #0009,0 0 14px #ffd16688;color:var(--gold)}
+#clock.hot{color:var(--pink);animation:pulse .8s infinite}
+
+/* the gilded frame, on everything that sits over the game */
+.card{background:none;border:13px solid transparent;border-image:url(ui/panel.svg) 36 fill / 13px stretch;border-radius:0;box-shadow:none;backdrop-filter:none;filter:drop-shadow(0 6px 10px #0008);padding:0 6px 0 0;min-width:178px}
+.card .badge{box-shadow:0 0 0 2px #e8a93a,0 2px 0 3px #0006}
+.card.dead{filter:grayscale(1)}
+.card.me::after{inset:-16px;border-radius:18px}
+#banner{left:50%;right:auto;width:max-content;max-width:calc(100vw - 16px);padding:6px 26px 10px;border:30px solid transparent;border-image:url(ui/panel.svg) 36 fill / 30px stretch;transform:translateX(-50%) scale(.6);font-size:min(8vw,68px);filter:drop-shadow(0 18px 30px #000a)}
+#banner.on{transform:translateX(-50%) scale(1)}
+#banner small{letter-spacing:.1em}
+#pad i{background:none;border:13px solid transparent;border-image:url(ui/btn-ghost.svg) 40 fill / 13px stretch;backdrop-filter:none;opacity:.82}
+#pad i.on{background:none;border-image-source:url(ui/btn-red.svg);opacity:1}
+#bombBtn{border:4px solid #e8a93a;box-shadow:0 0 0 3px #1b0610,0 10px 26px #000a,inset 0 0 0 3px #3a0f1c,inset 0 5px 14px #fff5}
+@media (max-width:640px){.card{min-width:0;border-width:10px;border-image-width:10px;padding:0}#banner{border-width:20px;border-image-width:20px;padding:4px 10px 8px}}
+#pad i::after{position:absolute;inset:-13px;display:grid;place-items:center;font-style:normal;font-size:20px;color:#f3d389;text-shadow:0 2px 0 #0009}
+#pad i[data-k=u]::after{content:"▲"}#pad i[data-k=d]::after{content:"▼"}#pad i[data-k=l]::after{content:"◀"}#pad i[data-k=r]::after{content:"▶"}
+@media (pointer:coarse) and (orientation:landscape){#hud{padding-left:108px;gap:6px}.card{min-width:0;border-width:9px;border-image-width:9px;padding:0;gap:6px}.card .badge{width:26px;height:26px;font-size:14px;border-radius:9px}.card .s{display:none}.card .n{font-size:12px}}
+@media (pointer:coarse) and (orientation:portrait){#hud{padding-top:calc(60px + env(safe-area-inset-top))}}
+#banner{z-index:6}   /* over the menu: "the host left" is said on the way back to it */

@@ -366,6 +366,7 @@ body:has(#end:not([hidden])) #hud>:not(#warn,#warn2),body:has(#vres:not([hidden]
 .vsic{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:#120d24;font-size:15px;flex:none}
 .vsdev{font:700 9px var(--body);letter-spacing:.08em;color:#cbd5e1;opacity:.8;min-width:54px;text-align:right}.vsempty{opacity:.4;font-size:12px;padding:8px}
 .vsadd,.vsopts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.vsopts div{display:flex;align-items:center;gap:4px;font:700 11px var(--disp);letter-spacing:.06em}.vsopts b{min-width:62px;text-align:center;color:#ffe08a}
+.vsteam{container-type:inline-size}@container (max-width:400px){.vsrow{flex-wrap:wrap}.vsnm{order:-1;flex:1 0 100%;white-space:normal;line-height:1.2}}/* a narrow team card: the name gets its own line above the controls */
 #vsMsg{min-height:16px;margin-top:6px;font:700 12px var(--body);color:#fda4af}
 @media (max-height:470px){#vsset .in{padding:6px 12px}#vsset h2{margin:0}.vsteam{min-height:60px;max-height:30vh}.vsadd,.vsopts{margin-top:4px}#vsset .row{margin-top:4px!important}#vsset button{min-height:32px}}
 #vshud{position:absolute;inset:0;display:none;pointer-events:none}body.vs #vshud{display:block}
@@ -416,7 +417,7 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 #bsel.side :is(img,hr,.rule){display:none}#hside #detail div{padding:2px 6px!important;line-height:1.2}#hside #detail{gap:3px}#hside #dtag{margin:0 0 2px;font-size:11px}}
 #bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
 #bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
-body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
+body:not(.desk) .sp .k{display:none}body:not(.desk) #teamGo .kh{display:none}/* team-surge-key-on-touch: a touch screen has no T key */   /* a touch screen has no G, H or J key */
 /* a sideways phone: the hero card shows its three abilities (the story waits for a taller screen); two players need their buttons, not the lesson */
 @media (max-height:500px){#hside #dmore,#hside #dstory{display:none}#hside.side{max-height:calc(100dvh - 122px)!important}#hside #detail div{padding:1px 6px!important;line-height:1.15}}
 body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:none!important}
@@ -445,7 +446,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 <canvas id="view" aria-label="Boss Ripper arena"></canvas>
 <div class="hud" id="hud" hidden>
   <div id="lowEdge"></div>
-  <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
+  <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE<span class="kh"> [T]</span></button></div></div>
   <div id="party"></div>
   <div id="vshud"><div id="vsTop"></div><div id="vsCards"></div></div>
   <div id="coinhud" hidden></div>

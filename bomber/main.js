@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
 
@@ -26,8 +26,24 @@ const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.ad
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(15.5 / (2 * t), 17.5 / (camera.aspect * 2 * t)) * 1.04, pitch = THREE.MathUtils.degToRad(60);
-  camera.userData.base = new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d + 0.6); camera.userData.look = new THREE.Vector3(0, 0, 0.5); camera.updateProjectionMatrix();
+  // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
+  const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
+  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : 100) / h), bot = -0.97;
+  camera.updateProjectionMatrix();
+  const v = new THREE.Vector3(), place = (d, lz) => {
+    camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
+    let x = 0, y0 = 9, y1 = -9;
+    for (const px of [-W / 2, W / 2]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    return { x, y0, y1 };
+  };
+  let lo = 8, hi = 120, d = hi, lz = 0;
+  for (let i = 0; i < 26; i++) {
+    const m = (lo + hi) / 2; let zl = -12, zh = 12, r;
+    for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
+    if (r.x <= 0.97 && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
+  }
+  scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
+  camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
 }
 addEventListener('resize', resize); resize();
 
@@ -51,8 +67,8 @@ const capMat = new THREE.MeshStandardMaterial({ color: 0xc0302a, roughness: 0.4 
 const statics = new THREE.Group(); scene.add(statics);
 function buildStatics() {
   while (statics.children.length) statics.remove(statics.children[0]);
-  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) {
-    if (!(x < 0 || y < 0 || x >= W || y >= H)) continue;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // the border walls stand ON the grid's solid edge tiles
+    if (x && y && x < W - 1 && y < H - 1) continue;
     const p = WORLD(x, y), b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat); b.position.set(p.x, 0.35, p.z); b.castShadow = b.receiveShadow = true;
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat); cap.position.set(p.x, 0.74, p.z); cap.castShadow = true; statics.add(b, cap);
   }
@@ -100,15 +116,19 @@ function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.rand
 function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283; sparks.emit(x, 0.6, z, Math.cos(a) * 3, 1 + Math.random() * 4, Math.sin(a) * 3, 0.9, c, 5); } }
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
-const dyn = { crates: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [], pillars: [] };
-const flameMat = new THREE.MeshBasicMaterial({ color: 0xffa040 }), flameCore = new THREE.MeshBasicMaterial({ color: 0xfff4c0 });
+const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [], pillars: [] };
+const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
+// an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
+const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(1.7, 1.7);
+const flameMats = [fire(0xd8200c, 0.5), fire(0xff8a18, 0.7), fire(0xfff4c0, 0.95)];
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; return s;
 }
 function clearDyn() {
-  for (const m of [dyn.crates, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
+  for (const m of [dyn.crates, dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
   for (const p of dyn.players) scene.remove(p.root); dyn.players = []; for (const p of dyn.pillars) scene.remove(p); dyn.pillars = [];
 }
@@ -129,6 +149,11 @@ function sync(v, dt, now) {
     const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.get(k);
     if (has && !o) { const c = make('crate').obj; c.position.copy(WORLD(x, y)); c.rotation.y = ((x * 7 + y * 13) % 4) * 0.04 - 0.06; scene.add(c); dyn.crates.set(k, c); }
     if (!has && o) { scene.remove(o); dyn.crates.delete(k); const p = WORLD(x, y); crateFx(p.x, p.z); }
+    if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above
+      let s = dyn.stones.get(k);
+      if (!s) { s = new THREE.Mesh(stoneGeo, stoneMat); s.castShadow = s.receiveShadow = true; const p = WORLD(x, y); s.position.set(p.x, 7, p.z); scene.add(s); dyn.stones.set(k, s); }
+      if (s.position.y > 0.4) { s.position.y = Math.max(0.4, s.position.y - dt * 26); if (s.position.y === 0.4) { puff(s.position.x, s.position.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
+    }
   }
   const seen = new Set();
   for (const b of v.bombs) {
@@ -141,11 +166,17 @@ function sync(v, dt, now) {
   const fseen = new Set();
   for (const f of v.flames) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
-    if (!o) { o = new THREE.Group(); const a = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), flameMat), c = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), flameCore); o.add(a, c); const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o); o.userData = { a, c }; }
-    const s = Math.min(1, f.t / 0.5) * (0.9 + Math.sin(now * 40 + f.x) * 0.1); o.userData.a.scale.set(1.55 * s, 1.0 * s, 1.55 * s); o.userData.c.scale.setScalar(s * 1.1);
+    if (!o) {
+      o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
+      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: dotTex, color: 0xff9a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
+      const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
+    }
+    const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
+    rim.scale.set(1.5 * s * wob(23), 1.55 * s * wob(31), 1.5 * s * wob(27)); body.scale.set(1.15 * s * wob(37), 1.25 * s * wob(29), 1.15 * s * wob(41)); core.scale.setScalar(0.72 * s * s * wob(47));
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
-  for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); dyn.flames.delete(k); }
+  for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
   const iseen = new Set();
   for (const it of v.items) {
     const k = it.x + ',' + it.y; iseen.add(k); let o = dyn.items.get(k);
@@ -222,15 +253,16 @@ function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
     else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
   }
 }
-const encode = () => ({ r: round, w: g.grid.map((r) => r.join('')).join(''),
+const encode = () => ({ r: round, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
   b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2)]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
-  return { grid, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
+  return { grid, t: s.t, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
     bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 function onSnap(s) {
@@ -244,7 +276,8 @@ function onSnap(s) {
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join(''); }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
 
@@ -287,7 +320,7 @@ async function joinRoom(code) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
-    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); } });
+    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
     setTimeout(() => { if (!done && net) { msg.textContent = 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
@@ -303,7 +336,7 @@ function frame(nowMs) {
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 36 + Math.sin(now * 3) * 4;
-  post.render(); requestAnimationFrame(frame);
+  if (!window.__bbNoDraw) post.render(); requestAnimationFrame(frame);   // the online test runs three games at once and skips the drawing
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
