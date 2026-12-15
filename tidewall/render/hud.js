@@ -531,7 +531,10 @@ export class Hud {
       const j = menu.joined[s];
       this.woodPanel(x, y, cw, ch, 14, j ? { fill: PLAYER_CSS[s] } : { alpha: 0.85 });
       this.text('P' + (s + 1), x + cw / 2, y + ch * 0.34, ch * 0.3, j ? PLAYER_INK_CSS[s] : 'rgba(255,255,255,0.6)', 'center', 900, !j);
-      this.text(j ? 'READY' : 'PRESS TO JOIN', x + cw / 2, y + ch * 0.72, ch * 0.15, j ? PLAYER_INK_CSS[s] : '#fff', 'center', 800, false);
+      // UC-PL19: the words fit the card with a margin (on a 390 px portrait phone "PRESS TO JOIN" ran to the card's edge)
+      const word = j ? 'READY' : 'PRESS TO JOIN'; let wpx = ch * 0.15; const tw = this.textWidth(word, wpx), room = cw - 18;
+      if (tw > room) wpx *= room / tw;
+      this.text(word, x + cw / 2, y + ch * 0.72, wpx, j ? PLAYER_INK_CSS[s] : '#fff', 'center', 800, false);
       this.hit({ kind: 'seat', seat: s }, x, y, x + cw, y + ch);
       x += cw + 12;
     }

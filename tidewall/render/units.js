@@ -50,7 +50,8 @@ const WAKE_STEP = 0.2;                                           // AUTHORED: sq
 const CASTLE_SMOKES = 2 / 3, CASTLE_BURNS = 1 / 3, SCORCH = new THREE.Color(0.5, 0.45, 0.4), BAR_W = 2.2, BAR_H = 0.2;   // (1.6 x 0.17 read as a sliver at whole-island zoom, 11-10)
 const BAR_UP = new THREE.Vector3();   // scratch: the camera's up, for the bar's offset
 const SMOKE_EVERY = 0.35, FLAME_EVERY = 0.16, BAR_LOW = new THREE.Color(0xff3b2f);
-const PHONE_HERO_K = 1.45;                                    // AUTHORED (UC-PL17): the hero's size on a phone, times HERO_HEIGHT
+// AUTHORED (UC-PL17, UC-PL19): the hero's size on a phone, times HERO_HEIGHT; landscape is larger because the camera frames wider over the short side
+const PHONE_HERO_K = 1.45, PHONE_HERO_K_LAND = 1.75;
 const GRUNT_HEIGHT = 1.35, SHIP_LENGTH = 2.3, LANDER_SCALE = 1.3, LANDER_TINT = new THREE.Color(0.62, 0.58, 0.6);
 const TOOLS_AT = 1.9, HERO_RING = 1.1, HERO_BLOB = 1.0;
 // SAIL by kind: a gunship's black, a lander's deep green, a boss's royal purple (BOSS_UC.md UC-B1: it reads apart from both at a
@@ -695,7 +696,10 @@ export class Units {
   }
 
   /** The hero's drawn height in squares: HERO_HEIGHT, times PHONE_HERO_K on a phone (the window's short side under 500 CSS px). */
-  heroHeight() { return HERO_HEIGHT * (Math.min(window.innerWidth, window.innerHeight) < 500 ? PHONE_HERO_K : 1); }
+  heroHeight() {
+    const w = window.innerWidth, h = window.innerHeight;
+    return HERO_HEIGHT * (Math.min(w, h) < 500 ? (w > h ? PHONE_HERO_K_LAND : PHONE_HERO_K) : 1);
+  }
 
   heroTags() {
     const out = [];
