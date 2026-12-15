@@ -1,0 +1,195 @@
+// Bomber rules, no DOM and no clock: one fixed step (DT) moves everything. The host runs it; clients only draw snapshots.
+// Level 1 only: 15 x 13 tiles, stone pillars on every odd/odd tile, crates elsewhere, four corners to start from.
+export const W = 15, H = 13, DT = 1 / 30;
+export const FUSE = 2.4, FLAME = 0.55, R = 0.36;
+export const ITEMS = ['bomb', 'fire', 'speed', 'kick', 'shield', 'megafire'];
+const SPAWNS = [[1, 1], [W - 2, H - 2], [W - 2, 1], [1, H - 2]];
+export const NAMES = ['Tanuki', 'Kitsune', 'Neko', 'Usagi'];
+
+export function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+export function makeGame(seed = 1, slots = 4) {
+  const rnd = rng(seed), grid = [];
+  for (let y = 0; y < H; y++) { grid.push([]); for (let x = 0; x < W; x++) {
+    const edge = x === 0 || y === 0 || x === W - 1 || y === H - 1, pillar = x % 2 === 0 && y % 2 === 0;
+    const nearSpawn = SPAWNS.some(([sx, sy]) => Math.abs(sx - x) + Math.abs(sy - y) <= 2);
+    grid[y].push(edge || pillar ? 1 : nearSpawn ? 0 : rnd() < 0.78 ? 2 : 0);
+  } }
+  const g = { seed, grid, players: [], bombs: [], flames: [], items: [], t: 0, nextId: 1, winner: null, over: 0, events: [] };
+  for (let i = 0; i < 4; i++) g.players.push({ id: i, name: NAMES[i], x: SPAWNS[i][0], y: SPAWNS[i][1], alive: i < slots, dir: 2, moving: false,
+    maxBombs: 1, range: 2, speed: 3.6, kick: false, shield: 0, mega: false, free: new Set(), kills: 0, wins: 0, dead: 0, bot: false });
+  return g;
+}
+
+const bombAt = (g, x, y) => g.bombs.find((b) => Math.round(b.x) === x && Math.round(b.y) === y && !b.moving);
+const solidTile = (g, x, y) => x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] !== 0;
+
+// can a body of radius R stand at (px,py) for this player?
+function blocked(g, p, px, py) {
+  for (let ty = Math.floor(py - R); ty <= Math.floor(py + R); ty++) for (let tx = Math.floor(px - R); tx <= Math.floor(px + R); tx++) {
+    // tile (tx,ty) spans [tx-.5, tx+.5] in our centred coordinates
+  }
+  const x0 = Math.round(px - R + 0.0001 - 0.0), x1 = Math.round(px + R - 0.0001), y0 = Math.round(py - R + 0.0001), y1 = Math.round(py + R - 0.0001);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (solidTile(g, tx, ty)) return { wall: true };
+    const b = g.bombs.find((q) => !q.moving && q.x === tx && q.y === ty);
+    if (b && !p.free.has(b.id)) return { bomb: b };
+  }
+  return null;
+}
+
+export function dropBomb(g, p) {
+  if (!p.alive) return false;
+  const tx = Math.round(p.x), ty = Math.round(p.y);
+  if (bombAt(g, tx, ty) || g.bombs.filter((b) => b.owner === p.id).length >= p.maxBombs) return false;
+  const b = { id: g.nextId++, x: tx, y: ty, owner: p.id, t: FUSE, range: p.mega ? 9 : p.range, moving: null };
+  g.bombs.push(b); p.free.add(b.id); g.events.push({ e: 'drop', x: tx, y: ty });
+  return true;
+}
+
+function explode(g, b, queue) {
+  g.bombs.splice(g.bombs.indexOf(b), 1);
+  const cells = [[b.x, b.y]];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (let i = 1; i <= b.range; i++) {
+      const x = Math.round(b.x) + dx * i, y = Math.round(b.y) + dy * i;
+      if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1) break;
+      cells.push([x, y]);
+      if (g.grid[y][x] === 2) { g.grid[y][x] = 0; g.events.push({ e: 'crate', x, y }); if (g.nextRnd() < 0.34) g.items.push({ x, y, type: ITEMS[Math.floor(g.nextRnd() * 5)], born: g.t }); break; }
+      const hit = g.bombs.find((q) => Math.round(q.x) === x && Math.round(q.y) === y); if (hit) { queue.push(hit); }
+      const it = g.items.findIndex((q) => q.x === x && q.y === y && g.t - q.born > 0.1); if (it >= 0) { g.items.splice(it, 1); break; }
+    }
+  }
+  for (const [x, y] of cells) g.flames.push({ x, y, t: FLAME, owner: b.owner });
+  g.events.push({ e: 'boom', x: b.x, y: b.y, n: cells.length });
+}
+
+export function step(g, input) {
+  g.events = []; g.t += DT;
+  if (!g.nextRnd) g.nextRnd = rng(g.seed * 7919 + 13);
+  if (g.winner !== null || g.over) { g.over += DT; return g; }
+  // players
+  for (const p of g.players) {
+    if (!p.alive) continue;
+    const inp = input[p.id] || {};
+    let dx = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), dy = (inp.d ? 1 : 0) - (inp.u ? 1 : 0);
+    if (dx && dy) { if (p.dir === 0 || p.dir === 1) dy = 0; else dx = 0; }   // no diagonals: the last axis held wins
+    p.moving = !!(dx || dy);
+    if (dx) p.dir = dx > 0 ? 3 : 1; if (dy) p.dir = dy > 0 ? 2 : 0;
+    if (p.moving) {
+      const sp = p.speed * DT;
+      // slide toward the lane centre so corners are forgiving
+      let mx = dx * sp, my = dy * sp;
+      if (dx) { const off = Math.round(p.y) - p.y; if (Math.abs(off) > 0.001) { const s = Math.min(Math.abs(off), sp) * Math.sign(off); if (!blocked(g, p, p.x, p.y + s)) p.y += s; } }
+      if (dy) { const off = Math.round(p.x) - p.x; if (Math.abs(off) > 0.001) { const s = Math.min(Math.abs(off), sp) * Math.sign(off); if (!blocked(g, p, p.x + s, p.y)) p.x += s; } }
+      const hit = blocked(g, p, p.x + mx, p.y + my);
+      if (!hit) { p.x += mx; p.y += my; }
+      else {
+        if (hit.bomb && p.kick && !hit.bomb.moving) { hit.bomb.moving = { dx, dy }; g.events.push({ e: 'kick', x: hit.bomb.x, y: hit.bomb.y }); }
+        // snap flush against the obstacle
+        if (dx) p.x = dx > 0 ? Math.floor(p.x + 0.5) + 0.5 - R - 0.0005 - 0 : Math.ceil(p.x - 0.5) - 0.5 + R + 0.0005; 
+        if (dy) p.y = dy > 0 ? Math.floor(p.y + 0.5) + 0.5 - R - 0.0005 : Math.ceil(p.y - 0.5) - 0.5 + R + 0.0005;
+        if (blocked(g, p, p.x, p.y)) { p.x = Math.round(p.x); p.y = Math.round(p.y); }
+      }
+    }
+    // bombs you stood on stay walk-through until you have left them
+    for (const id of [...p.free]) { const b = g.bombs.find((q) => q.id === id); if (!b || Math.hypot(b.x - p.x, b.y - p.y) > 0.5 + R + 0.02) p.free.delete(id); }
+    if (inp.b && !p.bombHeld) dropBomb(g, p); p.bombHeld = !!inp.b;
+    // items
+    for (let i = g.items.length - 1; i >= 0; i--) { const it = g.items[i];
+      if (Math.abs(it.x - p.x) < 0.55 && Math.abs(it.y - p.y) < 0.55) { g.items.splice(i, 1); take(g, p, it.type); } }
+  }
+  // sliding bombs (kicked)
+  for (const b of g.bombs) if (b.moving) {
+    const nx = b.x + b.moving.dx * 7 * DT, ny = b.y + b.moving.dy * 7 * DT;
+    const cx = Math.round(nx + b.moving.dx * 0.5), cy = Math.round(ny + b.moving.dy * 0.5);
+    const stop = solidTile(g, cx, cy) || g.bombs.some((q) => q !== b && !q.moving && q.x === cx && q.y === cy)
+      || g.players.some((p) => p.alive && Math.abs(p.x - cx) < 0.7 && Math.abs(p.y - cy) < 0.7 && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) > 0.9 && false);
+    if (stop && Math.abs(nx - Math.round(b.x)) + Math.abs(ny - Math.round(b.y)) >= 0 && (b.moving.dx ? (b.moving.dx > 0 ? nx > Math.round(b.x) : nx < Math.round(b.x)) : (b.moving.dy > 0 ? ny > Math.round(b.y) : ny < Math.round(b.y)))) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; }
+    else { b.x = nx; b.y = ny; }
+  }
+  // fuses and chains
+  const queue = [];
+  for (const b of g.bombs) { b.t -= DT; if (b.t <= 0) queue.push(b); }
+  while (queue.length) { const b = queue.shift(); if (g.bombs.includes(b)) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; explode(g, b, queue); } }
+  // flames hurt
+  for (const f of g.flames) f.t -= DT;
+  g.flames = g.flames.filter((f) => f.t > 0);
+  for (const p of g.players) if (p.alive) {
+    const f = g.flames.find((q) => Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5);
+    if (f && !(p.shield > 0 && p.hurtCool > 0)) {
+      if (p.shield > 0) { p.shield--; p.hurtCool = 1; g.events.push({ e: 'shield', x: p.x, y: p.y }); }
+      else { p.alive = false; p.dead = g.t; if (f.owner !== p.id && g.players[f.owner]) g.players[f.owner].kills++; g.events.push({ e: 'die', id: p.id, x: p.x, y: p.y }); }
+    }
+    if (p.hurtCool > 0) p.hurtCool -= DT;
+  }
+  // fire does not burn an item for a moment after it appears, then it does (handled in explode)
+  const alive = g.players.filter((p) => p.alive);
+  const started = g.players.filter((p) => p.dead || p.alive).length;
+  if (alive.length <= 1 && g.t > 1) { g.winner = alive.length ? alive[0].id : -1; if (alive.length) alive[0].wins++; g.events.push({ e: 'win', id: g.winner }); }
+  return g;
+}
+
+function take(g, p, type) {
+  g.events.push({ e: 'item', id: p.id, type });
+  if (type === 'bomb') p.maxBombs = Math.min(6, p.maxBombs + 1);
+  else if (type === 'fire') p.range = Math.min(8, p.range + 1);
+  else if (type === 'speed') p.speed = Math.min(6.2, p.speed + 0.6);
+  else if (type === 'kick') p.kick = true;
+  else if (type === 'shield') p.shield = 1;
+  else if (type === 'megafire') p.mega = true;
+}
+
+// ---- bots: avoid danger first, then fetch items, crates and rivals. input is the same {u,d,l,r,b} a person makes.
+export function dangerMap(g, horizon = 1.2) {
+  const d = Array.from({ length: H }, () => Array(W).fill(0));
+  for (const f of g.flames) d[f.y][f.x] = 99;
+  const sim = g.bombs.map((b) => ({ ...b }));
+  for (const b of sim) {
+    const x0 = Math.round(b.x), y0 = Math.round(b.y); d[y0][x0] = Math.max(d[y0][x0], b.t < horizon + 1 ? 90 : 1);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i <= b.range; i++) {
+      const x = x0 + dx * i, y = y0 + dy * i; if (x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] === 1) break;
+      d[y][x] = Math.max(d[y][x], b.t < horizon + 1 ? 90 : 1); if (g.grid[y][x] === 2) break;
+    }
+  }
+  return d;
+}
+function bfs(g, sx, sy, passable) {
+  const dist = Array.from({ length: H }, () => Array(W).fill(-1)), prev = {}; dist[sy][sx] = 0; const q = [[sx, sy]];
+  while (q.length) { const [x, y] = q.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist[ny][nx] >= 0 || !passable(nx, ny)) continue;
+      dist[ny][nx] = dist[y][x] + 1; prev[ny * W + nx] = [x, y]; q.push([nx, ny]); } }
+  return { dist, prev };
+}
+const firstStep = (prev, sx, sy, tx, ty) => { let c = [tx, ty]; while (true) { const p = prev[c[1] * W + c[0]]; if (!p) return null; if (p[0] === sx && p[1] === sy) return [c[0] - sx, c[1] - sy]; c = p; } };
+
+export function botInput(g, p, memo = {}) {
+  const out = { u: 0, d: 0, l: 0, r: 0, b: 0 }; if (!p.alive) return out;
+  const sx = Math.round(p.x), sy = Math.round(p.y), danger = dangerMap(g);
+  const safe = (x, y) => danger[y][x] === 0;
+  const fleeing = danger[sy][sx] > 0;   // running out of a blast lane may cross it, never a live flame
+  const walk = (x, y) => g.grid[y][x] === 0 && !g.bombs.some((b) => Math.round(b.x) === x && Math.round(b.y) === y && !(x === sx && y === sy)) && (fleeing ? danger[y][x] < 99 : danger[y][x] === 0);
+  const go = (m) => { if (!m) return; const cx = p.x - sx, cy = p.y - sy;
+    if (m[0]) { out[m[0] > 0 ? 'r' : 'l'] = 1; } else if (m[1]) { out[m[1] > 0 ? 'd' : 'u'] = 1; }
+    if (!m[0] && Math.abs(cx) > 0.12) out[cx > 0 ? 'l' : 'r'] = 1; if (!m[1] && Math.abs(cy) > 0.12) out[cy > 0 ? 'u' : 'd'] = 1; };
+  const { dist, prev } = bfs(g, sx, sy, walk);
+  const nearest = (pred) => { let best = null; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (dist[y][x] > 0 && pred(x, y) && (!best || dist[y][x] < dist[best[1]][best[0]])) best = [x, y]; return best; };
+  if (!safe(sx, sy)) { const t = nearest((x, y) => safe(x, y)); if (t) go(firstStep(prev, sx, sy, t[0], t[1])); return out; }
+  // would a bomb here leave me a safe cell to run to?
+  const escape = () => { const fake = { ...g, bombs: [...g.bombs, { x: sx, y: sy, t: FUSE, range: p.mega ? 9 : p.range, id: -1 }] }; const d2 = dangerMap(fake);
+    const r = bfs(g, sx, sy, (x, y) => g.grid[y][x] === 0 && !g.bombs.some((b) => Math.round(b.x) === x && Math.round(b.y) === y)); 
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (r.dist[y][x] > 0 && r.dist[y][x] <= 4 && d2[y][x] === 0) return true; return false; };
+  const foes = g.players.filter((q) => q.alive && q.id !== p.id);
+  const nearFoe = foes.some((q) => Math.abs(Math.round(q.x) - sx) + Math.abs(Math.round(q.y) - sy) <= p.range && (Math.round(q.x) === sx || Math.round(q.y) === sy));
+  const nearCrate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.grid[sy + dy]?.[sx + dx] === 2);
+  const canBomb = g.bombs.filter((b) => b.owner === p.id).length < p.maxBombs && !bombAt(g, sx, sy);
+  if (canBomb && (nearFoe || nearCrate) && memo.cool <= 0 && escape()) { out.b = 1; memo.cool = 0.6; return out; }
+  const item = nearest((x, y) => g.items.some((i) => i.x === x && i.y === y));
+  let tgt = item && dist[item[1]][item[0]] < 9 ? item : null;
+  if (!tgt) tgt = foes.length && memo.hunt ? nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y)) : null;
+  if (!tgt) tgt = nearest((x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.grid[y + dy]?.[x + dx] === 2) && safe(x, y));
+  if (!tgt) tgt = nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y));
+  if (tgt) go(firstStep(prev, sx, sy, tgt[0], tgt[1]));
+  return out;
+}
