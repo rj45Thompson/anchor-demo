@@ -462,11 +462,13 @@
   },
   {
    "id": "br-rotate-dead-end",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/rotate_leave.py",
    "title": "A fight in portrait is a bare TURN SIDEWAYS card with no button (rotation lock = stuck): pause the fight under it and add LEAVE FIGHT",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-05-fight.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-05-fight.png",
+   "red_at": "2026-12-15 15:45",
+   "done_at": "2026-12-15 15:47"
   },
   {
    "id": "br-versus-phone-name",
