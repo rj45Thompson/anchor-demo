@@ -114,17 +114,6 @@ export const SCREENS = {
     label(g, 'EMBER REACH', 128, 32, 34, '#ffb347');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  // a car on the lot under its string lights
-  houseofcars(g, t) {
-    g.fillStyle = '#10131f'; g.fillRect(0, 0, 256, 192);
-    g.fillStyle = '#2b2f3c'; g.fillRect(0, 132, 256, 60);
-    for (let i = 0; i < 12; i++) { g.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#ffe9a8' : '#ff6f61'; g.beginPath(); g.arc(12 + i * 21, 62 + Math.sin(i / 11 * Math.PI) * 14, 4, 0, 7); g.fill(); }
-    g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(48, 130); g.lineTo(54, 110); g.lineTo(92, 104); g.lineTo(114, 86); g.lineTo(166, 86); g.lineTo(192, 106); g.lineTo(212, 112); g.lineTo(212, 130); g.fill();
-    g.fillStyle = '#9fd8ff'; g.beginPath(); g.moveTo(102, 104); g.lineTo(118, 91); g.lineTo(138, 91); g.lineTo(138, 104); g.fill(); g.beginPath(); g.moveTo(144, 91); g.lineTo(163, 91); g.lineTo(178, 104); g.lineTo(144, 104); g.fill();
-    for (const x of [80, 182]) { g.fillStyle = '#05060a'; g.beginPath(); g.arc(x, 132, 17, 0, 7); g.fill(); g.strokeStyle = '#c9cfe0'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 5; k++) { const a = t * 3 + k * 1.2566; g.moveTo(x, 132); g.lineTo(x + Math.cos(a) * 9, 132 + Math.sin(a) * 9); } g.stroke(); }
-    label(g, 'HOUSE OF CARS', 128, 30, 29, '#ffd166');
-    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
   // the classics' attract pictures are our own drawings, not the games' art
   doom(g, t) {
     g.fillStyle = '#180404'; g.fillRect(0, 0, 256, 192);

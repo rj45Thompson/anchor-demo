@@ -14,8 +14,6 @@ export const CABINETS = [
   {id: 'shatterbelt', released: '2026-11-10', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
   // the newer space game (the Star Fighter repo's remix/ page)
   {id: 'emberreach', released: '2026-12-14', title: 'EMBER REACH', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
-  // the 3D car lot; the drag race has its own cabinet beside it
-  {id: 'houseofcars', released: '2026-11-05', title: 'HOUSE OF CARS', url: '../houseofcars/', keepEsc: true, color: 0xe11d48, body: 0x36101a},
   {id: 'tidewall', released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
   {id: 'breakout', released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'dragrace', released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
