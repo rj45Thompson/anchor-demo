@@ -538,7 +538,10 @@ const TONES_HEX = ['#8fd7ff','#c9b6ff','#9ff0c8','#ffd79a'];
 // ---------------------------------------------------------------- the CV, as text
 // Every line is real. Companies and dates come first, the detail is indented under them, so the
 // crawl reads like the document rather than a word cloud.
-const WRAP = 23;                      // fewer chars per line now the glyphs are bigger
+// Fewer chars per line now the glyphs are bigger. A portrait screen shows only aspect/0.75 of the width the camera fits
+// (the camera never backs off past aspect 0.75, or the letters turn tiny), so a phone gets shorter lines: at 390 x 844 the
+// 32-char role lines and 23-char detail lines were cut off at both edges.
+const WRAP = Math.max(12, Math.min(23, Math.floor(23 * Math.min(1, (innerWidth / innerHeight) / 0.75))));
 function wrapWords(text, indent){
   const words = text.split(/\s+/), out = [], pre = indent || "";
   let cur = pre;
@@ -552,12 +555,15 @@ function wrapWords(text, indent){
 const CV = (function(){
   const L = [];
   L.push({t:"R.J. THOMPSON", k:"head"});
-  L.push({t:"senior C++ / C# engineer", k:"sub"});
-  L.push({t:"30 years shipping real-time systems", k:"sub"});
+  wrapWords("senior C++ / C# engineer", "").forEach(seg=>L.push({t: seg, k:"sub"}));
+  wrapWords("30 years shipping real-time systems", "").forEach(seg=>L.push({t: seg, k:"sub"}));
   L.push({t:"", k:"gap"});
   ROWS.forEach(row=>{
     row.items.forEach(([co,date,detail])=>{
-      L.push({t: co + "  " + date, k:"role", tone:row.tone, co, date, detail});
+      if((co + "  " + date).length > WRAP){
+        wrapWords(co, "").forEach(seg=>L.push({t: seg, k:"role", tone:row.tone, co, date, detail}));
+        L.push({t: date, k:"role", tone:row.tone, co, date, detail});
+      } else L.push({t: co + "  " + date, k:"role", tone:row.tone, co, date, detail});
       // long detail lines are wrapped rather than run off the reachable area - a line the ship
       // cannot fly to is a line the player can never break
       wrapWords(detail, "  ").forEach(seg=>{
