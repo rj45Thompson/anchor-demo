@@ -4644,9 +4644,9 @@ canvas.addEventListener("touchcancel", touchEnd, {passive:false});
 // Say what the controls actually are on the device in hand. The keyboard line is wrong on a
 // phone, and a wrong instruction reads as a broken game.
 if(COARSE){
-  const line = "Drag to fly &middot; hold to shoot &middot; a second finger aims the bomb, lift it to drop &middot; SHIELD button &middot; double-tap for flame";
+  const line = "Drag to fly &middot; hold to shoot &middot; SHIELD button &middot; double-tap for flame";
   const m = document.querySelector('#start .muted'); if(m) m.innerHTML = line;
-  const b = document.getElementById('bottom'); if(b) b.innerHTML = "drag to fly &nbsp;&middot;&nbsp; hold to shoot &nbsp;&middot;&nbsp; second finger aims the bomb &nbsp;&middot;&nbsp; grab the <b>P</b> pickups";
+  const b = document.getElementById('bottom'); if(b) b.innerHTML = "drag to fly &nbsp;&middot;&nbsp; hold to shoot &nbsp;&middot;&nbsp; grab the <b>P</b> pickups";
   const f = document.getElementById('fsBtn'); if(f) f.textContent = "⛶ Fullscreen";
   // the shield lost its finger to the bomb sight, so on touch it gets a thumb button
   const sb = document.getElementById('shieldBtn');
