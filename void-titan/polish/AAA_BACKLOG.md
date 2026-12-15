@@ -3,7 +3,7 @@
 Each tick takes the top unchecked NEXT item, checks it is not already done, builds it, verifies it, ships it live, then adds at least
 three new ideas. Format: `- [ ] id - what - why it matters to a player - done when (what you can see or measure)`.
 
-DOING: (none)
+DOING: boss-white-flash (tick started 2026-12-14 19:45)
 
 ## NEXT (ranked: player impact x confidence / cost)
 - [ ] boss-white-flash - A hit on the boss still sets its colour to 1.5 and its glow to 1.5 (view.js boss materials, read this tick while fixing the same white-out on heroes) - a boss that is hit often may stand washed out most of the fight and lose its detail - CHECK FIRST with a frame during the flash on the Champion and the Colossus; if it whites out, tint it the way heroes now are; frames normal and hit where its face and armour still read
