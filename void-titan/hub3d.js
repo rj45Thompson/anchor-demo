@@ -8,6 +8,8 @@
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {loadShopModels} from './shop3d.js';
 import {loadGlbOnce} from './diorama3d.js';
+import {DETAIL} from './detail.js';
+import {townUrl} from './townmodels.js';
 // UC-SBF32 4: the Pit is the betting booth (shop/bets.glb) with the bookie (shop/hall_bookie.glb) at its window; UC-SBF32 6: the Training Grounds
 // are the training yard (shop/trainer.glb) with its coach (shop/trainer_coach.glb). The same files the bets, hall and trainer screens show behind
 // them (bets3d.js, hall3d.js, trainer3d.js), loaded once (diorama3d.js loadGlbOnce) and cloned here.
@@ -17,7 +19,7 @@ export const DIO = {
   pit: {scene: 'shop/bets.glb', keeper: 'shop/hall_bookie.glb', w: 4.8, k: {x: 1.25, z: 1.55, h: 2.3, yaw: -0.35}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']]},
   training: {scene: 'shop/trainer.glb', keeper: 'shop/trainer_coach.glb', w: 5.2, k: {x: -1.3, z: 1.7, h: 2.4, yaw: 0.3}, clips: [['idle', 'combat_stance-v6'], ['greet', 'sword_shout-v6']]},
   // the Game Development School (RJ 12-13): a schoolhouse with the brass robot as its teacher
-  workshop: {scene: 'town/school.glb', keeper: 'shop/keeper.glb', w: 5.0, h: 3.6, k: {x: 2.0, z: 1.9, h: 1.9, yaw: -0.3}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']], back: [-31]},
+  workshop: {scene: 'town/school.glb', tint: 0x8c8496, keeper: 'shop/keeper.glb', w: 5.0, h: 3.6, k: {x: 2.0, z: 1.9, h: 1.9, yaw: -0.3}, clips: [['idle', 'idle'], ['greet', 'big_wave_hello-v6']], back: [-31]},
   // the town street (RJ 12-13 "that lobby looks like shit, a good model from Meshy"): CC0 buildings from the Meshy community, one per shop.
   // w/h: the box the model is fitted into; dz: moved back or forward in its station; back: x of the copies in the row of houses behind
   notice: {scene: 'town/tavern.glb', w: 4.4, h: 4.6, back: [22]},
@@ -42,14 +44,29 @@ export function createHub3d({view, groups, onReady = () => {}}) {
   let mixer = null, acts = {}, cur = null, err = null;
   const chars = {};   // station id -> {mixer, acts, cur}: the bookie and the coach
 
+  // sharp textures at a slant (High), and a building's own tint so the row sits in one night
+  const dressed = new Set();
+  function dress(material, D) {
+    for (const m of [].concat(material)) {
+      if (dressed.has(m)) continue; dressed.add(m);
+      for (const t of [m.map, m.normalMap, m.roughnessMap]) if (t) t.anisotropy = DETAIL === 'high' ? V.composer.renderer.capabilities.getMaxAnisotropy() : 2;
+      if (D.tint) m.color.multiply(new T.Color(D.tint));
+    }
+  }
   // UC-SBF32 4/6: a diorama and its character in a station's group: the model scaled to D.w wide and stood on the platform, the character D.k.h tall
   async function loadDio(id, g) {
-    const D = DIO[id], [a, kf] = await Promise.all([loadGlbOnce(V, D.scene), D.keeper ? loadGlbOnce(V, D.keeper) : null]);
-    const m = a.scene.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
-    m.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } });
-    m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = Math.min(D.w / (b.max.x - b.min.x), D.h ? D.h / (b.max.y - b.min.y) : Infinity); m.scale.setScalar(s); m.updateMatrixWorld(true);
-    const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2 + (D.dz || 0)); g.add(m);
-    for (const x of D.back || []) { const c = m.clone(true); c.position.x += x; c.position.z += g.position.z + BACK_Z; c.rotation.y = (x % 3) * 0.06; g.parent.add(c); }
+    const D = DIO[id], high = DETAIL === 'high';
+    const [a, kf] = await Promise.all([loadGlbOnce(V, townUrl(DETAIL, D.scene)), D.keeper ? loadGlbOnce(V, D.keeper) : null]);
+    // a building fitted into its w x h box, standing on the ground, centred on its spot
+    const fit = (src) => {
+      const m = src.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1);
+      m.traverse((n) => { if (n.isMesh) { n.castShadow = high; n.receiveShadow = true; dress(n.material, D); } });
+      m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), s = Math.min(D.w / (b.max.x - b.min.x), D.h ? D.h / (b.max.y - b.min.y) : Infinity); m.scale.setScalar(s); m.updateMatrixWorld(true);
+      const b2 = new T.Box3().setFromObject(m); m.position.set(-(b2.max.x + b2.min.x) / 2, -b2.min.y, -(b2.max.z + b2.min.z) / 2 + (D.dz || 0)); return m;
+    };
+    g.add(fit(a.scene));
+    // the second row of houses: always the light models (they are small on screen), and Low leaves it to the town painted behind
+    if (high && D.back) { const far = fit((await loadGlbOnce(V, D.scene)).scene); for (const x of D.back) { const c = far.clone(true); c.traverse((n) => { if (n.isMesh) n.castShadow = false; }); c.position.x += x; c.position.z += g.position.z + BACK_Z; c.rotation.y = (x % 3) * 0.06; g.parent.add(c); } }
     if (!D.keeper) return;
     const k = SkeletonUtils.clone(kf.scene); k.traverse((n) => { if (n.isMesh) n.frustumCulled = false; });
     k.updateMatrixWorld(true); const kb = new T.Box3().setFromObject(k), ks = D.k.h / (kb.max.y - kb.min.y);
