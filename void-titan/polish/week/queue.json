@@ -299,9 +299,10 @@
   {
    "id": "versus-ghost",
    "title": "Versus respawn is a flat white ghost and there are flat blue discs",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/versus_ghost.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:38"
   },
   {
    "id": "talent-names",

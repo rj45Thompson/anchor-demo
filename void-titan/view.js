@@ -864,8 +864,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const id of vsHid)if(!gone.has(id)){const o=heroes.get(id);if(o){o.g.visible=true;o.shadow.visible=true;o.tag.style.display=''}}
   for(const id of gone){const o=heroes.get(id);if(o){o.g.visible=false;o.shadow.visible=false;o.tag.style.display='none'}}
   vsHid=gone;
-  const pads=V?V.pads:[];while(vsPads.length<pads.length){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,24),new THREE.MeshBasicMaterial({color:hdr('#7dd3fc',1.2),toneMapped:false,transparent:true,opacity:.85}));scene.add(m);vsPads.push(m)}
-  vsPads.forEach((m,i)=>{m.visible=i<pads.length;if(m.visible)m.position.set(pads[i][0],pads[i][1]-.08,0)})}
+  // versus-ghost: the respawn perch is a piece of broken stone like the ledges, with a thin ring in the team's colour - not a flat blue disc
+  const pads=V?V.pads:[];while(vsPads.length<pads.length){const g=new THREE.Group(),rock=new THREE.MeshStandardMaterial({color:0x6d6478,roughness:.9,flatShading:true}),ring=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9});
+   const top=new THREE.Mesh(new THREE.CylinderGeometry(.92,.8,.16,9),rock),under=new THREE.Mesh(new THREE.ConeGeometry(.74,.75,7),rock),rim=new THREE.Mesh(new THREE.TorusGeometry(.93,.035,6,36),ring);
+   top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
+  vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
+   const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every

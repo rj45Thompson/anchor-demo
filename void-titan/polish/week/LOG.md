@@ -26,3 +26,4 @@
 - 2026-12-14 keeper-sign: the two lettered plates on the keeper are painted blank (colour and normal map). Check: checks/keeper_sign.py.
 - 2026-12-14 boss-intro: all boss lines, the title story and two tips rewritten short and plain. Check: checks/boss_intro.mjs.
 - 2026-12-14 arena-props: the first stage's platforms are floating broken stone, not a colonnade table; the training room has its own straw practice dummy (dummy.js). Check: checks/arena_props.mjs.
+- 2026-12-14 versus-ghost: the respawn perch is a piece of stone with a team ring (the white hero flash was already fixed earlier). Check: checks/versus_ghost.mjs.
