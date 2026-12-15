@@ -41,4 +41,4 @@ export function equip(next, S, hero, buyItem) {
  return done;
 }
 export const iconOf = (id) => { const it = ITEM_BY[id]; if (!it) throw new Error('loadout: no item ' + id); return it.ic; };
-export const loadoutChip = (next) => next && next.loadout.length ? next.loadout.map((id) => ITEM_BY[id] ? ITEM_BY[id].ic : '?').join(' ') + ' LOADOUT' : '';
+export const loadoutChip = (next) => next && next.loadout.length ? 'LOADOUT: ' + next.loadout.length + (next.loadout.length > 1 ? ' ITEMS' : ' ITEM') : '';

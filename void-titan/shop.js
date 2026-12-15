@@ -4,6 +4,7 @@
 import {ROSTER,ITEMS,ITEM_BY,TAL_LV,SUPER_LV,MAX_ITEMS,RATE,XPT,LV_MAX,talentPair,talentsPending,shopAct} from './sim.js';
 import {sfx} from './sfx.js';
 import {sumMods,bonusList,loadoutAdds} from './moba.js';
+import {ic} from './icons.js';
 import {createShop3d} from './shop3d.js';   // UC-SBF20: the weapon shop and its keeper behind the panel
 
 const CSS=`
@@ -93,17 +94,17 @@ export function createShop({app,slots,press,$,view}){
     return `<button class="tal ${cls}" data-tal="${t}:${c}" ${open?'':'disabled'}><span class="tn">${got===c?'✔ ':''}${esc(x.n)}</span><small>${esc(x.d)}</small></button>`};
    return `<div class="tier"><b>LV ${TAL_LV[t]}</b>${btn(0)}${btn(1)}</div>`}).join('');
   const bag=[0,1,2,3].map(i=>{const id=h.items[i],it=id&&ITEM_BY[id];
-   return it?`<button class="slot" data-sell="${i}" title="Sell for ${Math.floor(it.cost*RATE.sell)} gold">${it.ic} ${esc(it.n)}<em>SELL ${Math.floor(it.cost*RATE.sell)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
+   return it?`<button class="slot" data-sell="${i}" title="Sell for ${Math.floor(it.cost*RATE.sell)} gold">${ic(it.ic)} ${esc(it.n)}<em>SELL ${Math.floor(it.cost*RATE.sell)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
   const full=h.items.length>=MAX_ITEMS;
   const steps=nextSteps(gold,h.items,it=>it.cost);
   const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const own=h.items.includes(it.id),poor=gold<it.cost,cls=own?'own':(poor||full)?'dim':'';
-   return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'+gap(steps,it.cost,gold)}</span><small>${esc(it.d)}</small></button>`}).join('');
+   return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${ic(it.ic)}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'+gap(steps,it.cost,gold)}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in">
    <div class="top"><div><h2>THE ARMORY</h2><div class="sub">Between bosses. All sales final, except the ones where you sell it back for 70%.</div></div>
-    <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ROSTER[x.h.ch].ic} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
-    <div class="gold">💰 ${gold}</div></div>
+    <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ic(ROSTER[x.h.ch].ic)} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
+    <div class="gold">${ic('🪙')} ${gold}</div></div>
    <div class="cols">
-    <div><div class="pan"><h3>${r.ic} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
+    <div><div class="pan"><h3>${ic(r.ic)} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
       <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span>${bonusList(sumMods(h.items,h.tal,role)).map(([n,v])=>`<span class="bonus">${n} <i>${v}</i></span>`).join('')}</div>
        <div class="bbline">Buyback <i>${h.bbc}g</i>: if you go down in a fight, pay it to get straight back up. Once per fight.</div>
       <div class="xpb"><i style="width:${pct}%"></i></div>
@@ -117,12 +118,12 @@ export function createShop({app,slots,press,$,view}){
  let lobbyShop=null;
  function renderBrowse(){const L=lobbyShop,list=L.list(),coins=L.coins();
   const bag=[0,1,2,3].map(i=>{const id=list[i],it=id&&ITEM_BY[id];
-   return it?`<button class="slot" data-lsell="${i}" title="Sell back for ${L.refund(id)} gold">${it.ic} ${esc(it.n)}<em>SELL ${L.refund(id)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
+   return it?`<button class="slot" data-lsell="${i}" title="Sell back for ${L.refund(id)} gold">${ic(it.ic)} ${esc(it.n)}<em>SELL ${L.refund(id)}g</em><small>${esc(it.d)}</small></button>`:`<div class="slot empty">empty slot</div>`}).join('');
   const steps=nextSteps(coins,list,it=>L.price(it.id));
   const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const why=L.whyNot(it.id),own=list.includes(it.id),poor=coins<L.price(it.id);
-   return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${it.ic}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'+gap(steps,L.price(it.id),coins)}</span><small>${esc(it.d)}</small></button>`}).join('');
+   return `<button class="it ${own?'own':why?'dim':''}" data-lbuy="${it.id}" ${why?'disabled':''} title="${esc(why||'Buy for your next fight')}"><span class="ic">${ic(it.ic)}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor&&!own?'no':''}">${own?'✔ in loadout':L.price(it.id)+' gold'+gap(steps,L.price(it.id),coins)}</span><small>${esc(it.d)}</small></button>`}).join('');
   el.innerHTML=`<div class="in"><div class="top"><div><h2>THE ARMORY</h2><div class="sub">A loadout for your next boss fight, paid in gold. It goes on your hero when a solo or couch fight starts. Sell back for 70%.</div></div>
-    <div class="gold" id="loCoins">🪙 ${coins}</div></div>
+    <div class="gold" id="loCoins">${ic('🪙')} ${coins}</div></div>
    <div class="cols"><div class="pan"><h3>YOUR LOADOUT ${list.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div><div class="stats loadds">${list.length?'<span>IT ADDS</span>'+loadoutAdds(list).map(([n,v])=>`<span class="bonus">${n} <i>${esc(v)}</i></span>`).join(''):'<span class="none">Nothing yet: buy an item and what it adds shows here.</span>'}</div></div>
     <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · in a run they stay until it ends</h3><div class="items">${grid}</div></div></div>
    <div class="row2"><button class="go" data-close="1">BACK</button></div></div>`}
@@ -158,7 +159,7 @@ export function createShop({app,slots,press,$,view}){
  const KEYS=[['K','L','I','O'],['4','5','6','7']];
  function renderItems(){const out=[];
   if(snap.ph==='play')for(const {slot,h} of mine())h.items.forEach((id,k)=>{const it=ITEM_BY[id];if(!it||!it.act)return;
-   out.push(`<div class="ib" data-slot="${slot}" data-k="i${k}" title="${esc(it.n)}"><span>${it.ic}</span><div class="cd"></div><div class="t"></div><div class="k">${KEYS[slot]?KEYS[slot][k]:''}</div></div>`)});
+   out.push(`<div class="ib" data-slot="${slot}" data-k="i${k}" title="${esc(it.n)}"><span>${ic(it.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${KEYS[slot]?KEYS[slot][k]:''}</div></div>`)});
   return out.join('')}
  ibar.addEventListener('pointerdown',e=>{const b=e.target.closest('.ib');if(!b)return;e.preventDefault();press(+b.dataset.slot,b.dataset.k,true);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
  const up=e=>{const b=e.target.closest('.ib');if(!b)return;press(+b.dataset.slot,b.dataset.k,false);b.classList.remove('on')};

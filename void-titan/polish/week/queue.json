@@ -242,9 +242,10 @@
   {
    "id": "hero-emoji",
    "title": "Hero and ability icons are emoji: draw one plain icon set in code",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/hero_emoji.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:19"
   },
   {
    "id": "ui-frames",

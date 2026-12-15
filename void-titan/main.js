@@ -5,6 +5,7 @@ import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
+import {ic} from './icons.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
 import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the fight HUD and the windshield wiper
@@ -60,7 +61,7 @@ const learn=createLearn({app,slots,view,$,coarse});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
- const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${a.ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
+ const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${ic(a.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
    el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
@@ -320,7 +321,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
  const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),!settled&&!save.broken?[xpLine,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):xpLine);   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
- if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
+ if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.n).join(', ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
@@ -352,7 +353,7 @@ const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+qRoom.toUpperCase()+'…');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
 
 /* ---------------- HUD ---------------- */
-const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
+const EFF={shock:ic('⚡')+' SHOCK',chill:ic('❄️')+' CHILL',freeze:ic('🧊')+' FROZEN',burn:ic('🔥')+' BURN',weaken:ic('💀')+' WEAK',root:ic('🌿')+' ROOT',tstop:ic('⏱️')+' TIME STOP',mark:ic('🎯')+' MARK',corrode:ic('🧪')+' CORRODE'};
 let bossLag=1,hudT=0;
 // aaa-low-hp-feedback: danger at the edge of vision. Your lowest living hero under 30 % -> a red edge that grows toward 0 % and beats faster
 import {gainWords} from './bets.js';
@@ -376,7 +377,7 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  // levelup-on-card: remember when each hero's level went up; the first sight of a hero, a lower level and a boss intro are a new start, not a level up
  const nowL=performance.now();for(const h of s.h){const p=lvSeen.get(h.id);if(!p||h.lv<p.lv||b.state==='intro')lvSeen.set(h.id,{lv:h.lv,at:-1e9,mh:h.maxHp,mm:h.mm});else if(h.lv>p.lv)lvSeen.set(h.id,{lv:h.lv,at:nowL,mh:h.maxHp,mm:h.mm,from:nowL-p.at<2000?p.from:{lv:p.lv,mh:p.mh,mm:p.mm}});else{p.mh=h.maxHp;p.mm=h.mm}}
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${ic(r.ic)}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
 function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;

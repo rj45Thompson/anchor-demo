@@ -145,3 +145,6 @@ body #end .mlist button,body #pausemenu .mlist button{text-align:center;padding-
 /* end-card-phone-cut: on a short screen the whole result card, frame included, stays on it */
 @media (max-height:700px){body #end .mpanel{padding-top:8px!important;padding-bottom:8px!important}body #end .mpanel h1::after{height:1px;margin:4px auto 2px}}
 @media (max-height:430px){body #end .mpanel{padding-top:6px!important;padding-bottom:6px!important}body #end .mpanel .kick{margin:0}body #end .mlist{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}body #end .mlist button{font-size:11px!important;letter-spacing:0!important;padding-left:2px!important;padding-right:2px!important;white-space:nowrap}}
+/* hero-emoji: the icon set (icons.js) - a line drawing in the colour of the text around it */
+.gi{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gi .f{fill:currentColor}
