@@ -15,7 +15,7 @@
   .panel h1.title{float:none;line-height:1}
   .panel .scores-container{float:none;text-align:left;margin-top:12px}
   .panel p{margin:12px 0 0;line-height:1.35;font-size:15px}
-  .panel .restart-button,.sound{display:inline-block;margin-top:12px;background:#8f7a66;border:0;border-radius:3px;padding:0 20px;color:#f9f6f2;height:44px;font:bold 18px/44px Arial,sans-serif;cursor:pointer;text-align:center;vertical-align:top;float:none}
+  .panel .restart-button,.sound,#full{display:inline-block;margin-top:12px;background:#8f7a66;border:0;border-radius:3px;padding:0 12px;color:#f9f6f2;height:44px;font:bold 16px/44px Arial,sans-serif;cursor:pointer;text-align:center;vertical-align:top;float:none}
   .game-container{position:absolute;left:320px;top:0;margin:0}
   .arrows{display:none;margin-top:12px;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px}
   .arrows button{border:0;border-radius:10px;background:#bbada0;color:#fff;font-size:24px;touch-action:none}
@@ -37,7 +37,7 @@
   <div class="panel">
     <h1 class="title">2048</h1>
     <div class="scores-container"><div class="score-container">0</div> <div class="best-container">0</div></div>
-    <a class="restart-button">New Game</a> <button type="button" class="sound">Sound on</button>
+    <a class="restart-button">New Game</a> <button type="button" class="sound">Sound on</button> <button type="button" id="full" title="Full screen" aria-label="Full screen">&#9974; Full</button>
     <p class="howto">Arrow keys, WASD or swipe the board. Tiles with the same number <strong>merge</strong>. Reach <strong>2048</strong>. R starts again.</p>
     <div class="arrows">
       <i></i><button type="button" data-dir="0" aria-label="up">&#9650;</button><i></i>

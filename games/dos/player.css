@@ -34,8 +34,13 @@ body.touch #top button{width:76px;height:40px;opacity:.8}
 #buttons .half{height:64px;border-radius:30px;font-size:15px}
 #menu{position:fixed;z-index:1;left:max(6px,env(safe-area-inset-left));top:6px;width:158px;display:flex;flex-wrap:wrap;gap:6px}
 #menu .key{width:76px;height:40px;font-size:12px}
+#menu #full,#menu #close{font-size:10px;letter-spacing:0;line-height:1.15;padding:0;white-space:pre-line}
 .key.on{background:#ffd166;color:#1b1230}
+#intro .tip,#turn{display:none}
+#turn{position:fixed;left:0;right:0;z-index:1;text-align:center;font-size:13px;font-weight:700;color:#ffd166;pointer-events:none}
 @media (orientation:portrait){
+  body.touch #intro .tip{display:block;color:#ffd166;font-weight:700}
+  body.touch #turn{display:block}
   body.touch #stage{bottom:auto;top:44px;height:auto}
   #menu{top:auto;bottom:176px}
   body.touch #top{right:auto;left:50%;transform:translateX(-50%);top:2px;justify-content:center;gap:6px}
