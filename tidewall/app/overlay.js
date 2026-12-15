@@ -239,10 +239,9 @@ export class Overlay {
 
   /** The how-to card on the join screen: the goal in one line, then what each control of the chosen CONTROLS mode does. */
   howto(s) {
-    const rows = howtoDevices(s.controls, s.touchFirst)
+    const rows = howtoDevices(s.controls, s.touchFirst).slice(0, 1)           // UC-PL14 step 3 (P13): the device in use; CONTROLS & CREDITS has the rest
       .map((k) => '<div class="hrow" data-dev="' + k + '">' + icon(k) + '<span>' + esc(howtoRow(k, s)) + '</span></div>').join('');
-    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in a castle, place cannons, sink the ships,'
-      + ' defuse raider bombs, then close the ring before the bell.</div>' + rows + '</div>';
+    return '<div class="howto"><div class="hhead">HOW TO PLAY</div><div class="hgoal">Wall in your castle, place cannons, sink the ships.</div>' + rows + '</div>';
   }
 
   seats(s) {
