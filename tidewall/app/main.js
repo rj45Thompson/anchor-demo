@@ -777,7 +777,11 @@ class Game {
         const d = (s) => Math.hypot(s.at.x - c.x, s.at.y - c.y), s = ships.sort((a, b) => d(a) - d(b))[0];
         return at({ x: s.at.x + (s.size - 1) / 2, y: s.at.y + (s.size - 1) / 2 }, 'Aim at this ship');
       }
-      case 'piece': case 'ring': return home ? at(mid(home.cells), 'Close the ring with pieces') : null;
+      case 'piece': case 'ring': {                                   // UC-PL15 step 4: the arrow stands on the gap in the ring (the castle when none is found)
+        if (!home) return null;
+        const gap = core.findWallGap(grid, home);
+        return gap ? at(gap, gap.closes ? 'Close the ring here' : 'Build the wall here') : at(mid(home.cells), 'Close the ring with pieces');
+      }
       default: return null;
     }
   }
