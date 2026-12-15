@@ -446,17 +446,19 @@
    "id": "models-breakout-ground",
    "title": "Resume Breakout: Meshy models for the ground layer (tank, flak, launcher) and a better ship; the tanks are boxes now (RJ 12-15). Credits need RJ's word",
    "check": "",
-   "state": "open",
+   "state": "blocked",
    "kind": "quality",
-   "why": "RJ 12-15: add Breakout to what Meshy can upgrade"
+   "why": "Meshy credits need RJ's word"
   },
   {
    "id": "br-select-mannequin",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/select_mannequin.py",
    "title": "Hero select shows a gold stick mannequin as the neighbouring hero, still there after 15 s: show the real model, or nothing until it has loaded",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png",
+   "red_at": "2026-12-15 15:17",
+   "done_at": "2026-12-15 15:22"
   },
   {
    "id": "br-rotate-dead-end",

@@ -86,7 +86,7 @@ export function createSelect3d({ view, sfx, usable }) {
     hAt += shortestTo(hAt, hTo, n) * ease(dt, 8.5);
     for (const s of slots) {
       const d = shortest(s.ch - hAt, n), a = d * HR.STEP, ad = Math.abs(d);
-      const show = ad < HR.SHOW;
+      const show = ad < HR.SHOW && (!s.r.stick || ad < 0.6);   // br-select-mannequin: beside a modelled hero a stick figure reads as a model that never loaded
       s.holder.visible = show;
       if (!show) continue;
       if (ad < HR.SHOW - 0.4) loadSlot(s);
@@ -387,7 +387,7 @@ export function createSelect3d({ view, sfx, usable }) {
         if (!s.holder.visible || Math.abs(shortest(s.ch - hAt, slots.length)) > 1.5) continue;
         const q = screenRect(s.holder); heroes.push(q); ring.l = Math.min(ring.l, q.l); ring.t = Math.min(ring.t, q.t); ring.r = Math.max(ring.r, q.r); ring.b = Math.max(ring.b, q.b);
       }
-      return { mode, subject: sel, base: screenRect(slots[hSel].holder.children[0]), carousel: ring, heroes, settled: Math.abs(hAt - hTo) < 0.01 && kick < 0.02 && entered >= 1 && !!slots[hSel].hero, ready: !!slots[hSel].hero, loaded: slots.filter((s) => s.hero).length };   // ready: select-model-pop (shot_selpop.py)
+      return { mode, subject: sel, sticks: slots.filter((s) => s.r.stick && s.holder.visible && s.hero).map((s) => s.r.n), base: screenRect(slots[hSel].holder.children[0]), carousel: ring, heroes, settled: Math.abs(hAt - hTo) < 0.01 && kick < 0.02 && entered >= 1 && !!slots[hSel].hero, ready: !!slots[hSel].hero, loaded: slots.filter((s) => s.hero).length };   // ready: select-model-pop (shot_selpop.py)
     }
     const q = screenRect(V.boss.pivot, true);
     return { mode, subject: q, carousel: q, settled: Math.abs(bx) < 0.05 && bState === 'in' && kick < 0.02 && entered >= 1 };
