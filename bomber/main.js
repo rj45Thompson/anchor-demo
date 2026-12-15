@@ -265,7 +265,9 @@ function decode(s) {
   return { grid, t: s.t, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
     bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
+let lastSnap = 0;
 function onSnap(s) {
+  lastSnap = performance.now();
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
   const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
@@ -331,6 +333,7 @@ function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0), s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
+  $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;

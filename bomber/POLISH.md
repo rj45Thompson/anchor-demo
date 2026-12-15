@@ -63,3 +63,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 7 (12-15)
 - Done: camera fits the board to the space below the HUD (corner projection). Checked at 1280x720, 844x390, 390x844.
 - Next: "waiting for host" state when snapshots stall, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 8 (12-15)
+- Done: guests see "Waiting for the host" when no snapshot arrives for 2.5 s (host paused, hidden tab, bad line). Two-browser test: appears on host pause, clears on resume.
+- Next: Back button overlaps the first HUD card in a narrow desktop window (~640 px, mouse), Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
