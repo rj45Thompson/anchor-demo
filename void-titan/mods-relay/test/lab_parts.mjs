@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process';
 import {mkdirSync, readdirSync, rmSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
-export const UP = 8832, RELAY = 8831, PAGE = 'http://127.0.0.1:8840', DUMMY = 'standin-not-a-real-key';
+export const UP = 8832, HOOK = 8833, RELAY = 8831, PAGE = 'http://127.0.0.1:8840', DUMMY = 'standin-not-a-real-key';
 /* the Durable Object's local state: a fresh folder per process, so a run never starts on counts or mods a previous one left */
 const STATES = fileURLToPath(new URL('../.e2e-state/', import.meta.url));
 mkdirSync(STATES, {recursive: true});
@@ -37,6 +37,9 @@ export async function startStandin(seen) {
       const key = req.headers['x-api-key'] || String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (key !== DUMMY) return reply(401, {type: 'error', error: {type: 'authentication_error', message: 'invalid x-api-key'}});
       const first = body.messages[0].content, last = body.messages[body.messages.length - 1].content;
+      if (typeof body.system === 'string' && /screen player suggestions/.test(body.system))   // the SUGGEST box's screen (suggest.js): SPAM is dropped
+        return reply(200, {id: 'msg_t', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn', usage: {input_tokens: 300, output_tokens: 30},
+          content: [{type: 'text', text: JSON.stringify({keep: !/SPAM/.test(first), summary: 'stand-in summary', reason: 'stand-in reason'})}]});
       const usage = {input_tokens: 40, output_tokens: 300, cache_read_input_tokens: 5000, cache_creation_input_tokens: 0};
       const say = (text) => reply(200, {id: 'msg_1', type: 'message', role: 'assistant', model: body.model, content: [{type: 'thinking', thinking: '', signature: 'x'}, {type: 'text', text}], stop_reason: 'end_turn', usage});
       if (/CREDIT/.test(first)) return reply(400, {type: 'error', error: {type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.'}});
@@ -48,6 +51,17 @@ export async function startStandin(seen) {
     });
   });
   await new Promise((r) => server.listen(UP, '127.0.0.1', r));
+  return server;
+}
+
+/* a stand-in for the two Discord webhooks on :8833: /review and /deploy, every post recorded */
+export async function startHook(posts) {
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => { posts.push({path: req.url, body: JSON.parse(raw || '{}')}); res.writeHead(204); res.end(); });
+  });
+  await new Promise((r) => server.listen(HOOK, '127.0.0.1', r));
   return server;
 }
 
@@ -72,4 +86,6 @@ export function startRelay(vars) {
 
 export const COMMON_VARS = {ALLOWED_ORIGINS: PAGE, ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + UP, MODEL: 'claude-opus-5-5',
   MAKE_PER_VISITOR_PER_MINUTE: '7', MAKE_PER_VISITOR_PER_DAY: '60', MAKE_SITE_PER_DAY: '1000',
-  SHARE_PER_VISITOR_PER_MINUTE: '20', SHARE_PER_VISITOR_PER_DAY: '60', SHARE_SITE_PER_DAY: '1000'};
+  SHARE_PER_VISITOR_PER_MINUTE: '20', SHARE_PER_VISITOR_PER_DAY: '60', SHARE_SITE_PER_DAY: '1000',
+  SUGGEST_PER_VISITOR_PER_MINUTE: '20', SUGGEST_PER_VISITOR_PER_DAY: '60', SUGGEST_SITE_PER_DAY: '1000', TRIAGE_MODEL: 'claude-haiku-5-5',
+  ADMIN_KEY: 'standin-admin-key', REVIEW_WEBHOOK: 'http://127.0.0.1:' + HOOK + '/review', DEPLOY_WEBHOOK: 'http://127.0.0.1:' + HOOK + '/deploy'};

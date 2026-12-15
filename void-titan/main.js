@@ -11,7 +11,7 @@ import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the f
 import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, after-fight screens, menu navigation
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createBackGuard} from './backkey.js';
-import {createModsUI} from './mods_ui.js';   // the MODS screen and the MOD CHAT
+import {createModsUI} from './mods_ui.js';   // BUILD WITH US: suggest a change, fork the game, saved and shared mods
 import {createLobby,recordKill} from './lobby.js';
 import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
 import {save,wallet,fastestStore,nextOf} from './save.js';   // one versioned save for everything kept on this device (save.js)
@@ -120,7 +120,7 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
  armory(){show('#shop');shop.browse(()=>show('#lobby'),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
  mirror(){heroMirror()},
  notice(){$('#bProfile').click()},
- workshop(){$('#bMods').click()},   // the Game Development School: its mods and the mod chat
+ workshop(){$('#bMods').click()},   // BUILD WITH US: the suggestion box and the fork
  pit(){hall.open('games');if($('#hall').hidden)hub.leftStation()},   // the casino: one store for every way to gamble
  arcade(){const c=lobby.me?lobby.me.heroCh:save.data.picks.lobbyHero,r=ROSTER[c];location.href='../arcade/'+(r&&!r.stick?'?hero='+encodeURIComponent(r.n):'')},
  shrine(){show('#settings');menus.openSettings()}},

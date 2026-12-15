@@ -1,6 +1,7 @@
 // voxel.js - VOXEL_UC.md UC-V1: every model as cubes, and the castle built of the walls' own stones.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { wallStoneGeometry, wallCapGeometry } from './look.js';
 
 // each face: its normal, then its four corners (counter-clockwise seen from outside) in half-cell steps
 const FACES = [
@@ -76,29 +77,33 @@ export function stone(sx, sy, sz, colour, x, y, z) {
   return g;
 }
 
-/** The castle (UC-V1 step 3): the walls' stones, stacked - a keep, four corner towers, a curtain with battlements and a gate toward
- *  +z. 1.9 across and 1.67 tall, centred, as the model it replaces was (render/units.js and rise.js size themselves from it). */
-export function voxelCastle(side, top) {
-  const u = 1.9 / 12, parts = [], shades = [1, 0.9, 1.08, 0.95], y0 = -0.835, dark = new THREE.Color(0.06, 0.04, 0.03);
-  const put = (i, j, k, col) => parts.push(stone(u * 0.94, u * 0.94, u * 0.94,
-    col ?? side.clone().multiplyScalar(shades[(i * 7 + j * 3 + k * 5) & 3]), (i - 5.5) * u, y0 + (j + 0.5) * u, (k - 5.5) * u));
-  for (let i = 0; i < 12; i++) for (let k = 0; k < 12; k++) {
-    const tower = (i < 3 || i > 8) && (k < 3 || k > 8), wall = i === 0 || i === 11 || k === 0 || k === 11 || (tower && (i === 2 || i === 9 || k === 2 || k === 9));
-    const keep = i >= 3 && i <= 8 && k >= 3 && k <= 8, keepWall = keep && (i === 3 || i === 8 || k === 3 || k === 8);
-    put(i, 0, k, top.clone().multiplyScalar(0.55));
-    const gate = k === 11 && i >= 5 && i <= 6;
-    const h = tower ? 7 : wall ? 4 : 0;
-    for (let j = 1; j <= h; j++) if (wall || j === h) put(i, j, k, gate && j <= 3 ? dark : undefined);
-    if (tower && ((i + k) & 1) === 0) put(i, h + 1, k, top);
-    else if (!tower && wall && ((i + k) & 1) === 0) put(i, h + 1, k, top);
-    if (keep) {
-      if (keepWall) for (let j = 1; j <= 8; j++) put(i, j, k, j === 6 && ((i + k) & 1) === 1 ? dark : undefined);
-      put(i, 9, k, top);
+/** The castle (VOXEL_UC.md UC-V3 step 1): the wall's own block (look.js wallStoneGeometry + its coping), stacked at a little over half
+ *  size - four towers, a curtain with a gate toward +z and a keep. 1.9 across and about 1.67 tall, centred, as the model it replaces
+ *  was (render/units.js sizes itself from it). */
+export function voxelCastle() {
+  const u = 1.9 / 4, h = 0.42, y0 = -0.835, W = 0.9, H = 0.8, parts = [];
+  const block = [wallStoneGeometry(W, H), wallCapGeometry(W, H)];
+  const put = (i, k, j, dim = 1) => {
+    for (const g of block) {
+      const b = (g.index ? g.toNonIndexed() : g.clone()).scale(u / W * 0.98, h / H, u / W * 0.98).translate((i - 1.5) * u, y0 + j * h, (k - 1.5) * u);
+      for (const k of Object.keys(b.attributes)) if (!['position', 'normal', 'color'].includes(k)) b.deleteAttribute(k);
+      if (dim !== 1) { const c = b.attributes.color; for (let n = 0; n < c.count; n++) c.setXYZ(n, c.getX(n) * dim, c.getY(n) * dim, c.getZ(n) * dim); }
+      parts.push(b);
     }
+  };
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
+    const corner = (i === 0 || i === 3) && (k === 0 || k === 3), edge = i === 0 || i === 3 || k === 0 || k === 3;
+    const height = corner ? 3 : edge ? 1 : 4;                                  // towers, curtain, keep
+    for (let j = 0; j < height; j++) put(i, k, j, k === 3 && !corner && edge ? 0.3 : 1);   // the gate: dark
   }
+  // red stepped roofs on the towers and the keep
+  const red = new THREE.Color(0xd8483a), roof = (x, z, w, j) => [[w, 0], [w * 0.68, 1], [w * 0.36, 2]].forEach(([s, n]) =>
+    parts.push(stone(s, 0.11, s, red, x, y0 + j * h + 0.055 + n * 0.11, z).toNonIndexed()));
+  for (const x of [-1.5 * u, 1.5 * u]) for (const z of [-1.5 * u, 1.5 * u]) roof(x, z, u * 1.05, 3);
+  roof(0, 0, u * 2.05, 4);
   const g = mergeGeometries(parts, false);
-  if (!g) throw new Error('voxel.js: the castle stones would not merge');
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
+  if (!g) throw new Error('voxel.js: the castle blocks would not merge');
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.35, 1.28, 1.15), roughness: 0.9, metalness: 0 }));
   mesh.castShadow = true; mesh.receiveShadow = true;
   return new THREE.Group().add(mesh);
 }

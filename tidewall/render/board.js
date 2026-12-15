@@ -19,7 +19,7 @@ const SUB = LATTICE_SUB;               // land vertices per square (render/coast
 const TUFTS_PER_SQUARE = 3;            // AUTHORED: grass tufts on each open grass square
 const TUFT_CAP = 76 * 56 * TUFTS_PER_SQUARE;   // the largest generated map (app/maps.js SIZE_CLASSES.large: up to 76 x 56) full of grass
 const SDF_RANGE = COAST_RANGE;         // the distance texture holds -8..+8 squares (render/coast.js)
-const WALL_H = 0.5, WALL_W = 0.9;      // AUTHORED: a wall block, in squares
+const WALL_H = 0.8, WALL_W = 0.9;      // AUTHORED: a wall block, in squares
 // AUTHORED (UC-L1): how much of the owner's colour the light coping takes (the cloth and the pennants carry the rest; seen from the
 // near top-down REPAIR camera the coping is most of what shows of a wall), a pennant for about every PENNANT_EVERY squares of an
 // owner's wall run, the pennant pole's inset from the block's corner, and the soft shadow's darkness at its middle

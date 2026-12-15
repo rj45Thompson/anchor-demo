@@ -9,7 +9,7 @@ import { Occupant, Terrain, Phase } from '../core/index.js';
 import { BrickWorld, BRICK } from './bricks.js';
 import { WALL_DROP } from './board.js';
 import { C, NEUTRAL_WALL, CHUNK, InstancedBatch, riseBlockGeometry, plainBlockGeometry, riseClothGeometry, RISE_BLOCK_W } from './look.js';
-import { RISE, RiseError, ringOf, runsOf, cutRun, keepRing, unravelSteps, squareHash, pieceTint, KEEP_KINDS, thunkRate } from './riseplan.js';
+import { RISE, RiseError, ringOf, runsOf, cutRun, unravelSteps, squareHash, pieceTint, thunkRate } from './riseplan.js';
 
 // AUTHORED (UC-L8 step 4): each piece's paint is riseplan.js pieceTint (its Tetris kind's colour); a block is tinted OWNER_TINT
 // toward its owner (less than the coping's CAP_OWNER, 0.18, board.js: the cloth band carries the owner, and more would muddy the
@@ -48,37 +48,6 @@ function dropOf(pc, now) {
   return { fall, squash };
 }
 
-const ROOFS = new WeakMap();
-/** The castle model's roof (UC-L8 step 2), READ from the model's vertices: the highest twentieth of its height whose vertices still
- *  spread over half the model both ways (above it stand only its middle spire and its flag), as { y, cx, cz, halfX, halfZ } in the
- *  model's own units. Measured 11-13 on assets/models/castle.glb: y 0.335 of -0.832..0.835, half 0.70 x 0.62. */
-function roofOf(M) {
-  if (ROOFS.has(M)) return ROOFS.get(M);
-  const pts = [], v = new THREE.Vector3(), B = 20;
-  M.scene.updateMatrixWorld(true);
-  M.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z); }
-  });
-  const y0 = M.box.min.y, y1 = M.box.max.y;
-  for (let b = B - 1; b >= 0; b--) {
-    const lo = y0 + (y1 - y0) * b / B, hi = y0 + (y1 - y0) * (b + 1) / B;
-    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = -Infinity;
-    for (let i = 0; i < pts.length; i += 3) {
-      const y = pts[i + 1];
-      if (y < lo || y > hi) continue;
-      x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); z0 = Math.min(z0, pts[i + 2]); z1 = Math.max(z1, pts[i + 2]); top = Math.max(top, y);
-    }
-    if (x1 - x0 >= 0.5 * M.size.x && z1 - z0 >= 0.5 * M.size.z) {
-      const r = { y: top, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2 };
-      ROOFS.set(M, r);
-      return r;
-    }
-  }
-  throw new RiseError('rise.js: the castle model has no band of vertices as wide as half the model: no roof to build the keep on');
-}
-
 export class RiseView {
   /** @param units the Units this belongs to (its board, castles, models, effects and group are used). */
   constructor(units) {
@@ -98,7 +67,7 @@ export class RiseView {
     this.prime = PRIME_FRAMES;
     for (const [bt, room] of this.rooms()) { bt.set(room - 1, ZERO, WHITE); bt.commit(room); this.lay(bt, 0); }   // made at its room
     this.blocks = new Map();       // square -> its blocks [{ course (RISE.courses: its merlon), piece }]
-    this.keeps = new Map();        // castle id -> { e (units' castle), blocks [{ x, z, y, s, h, piece }] }
+    // VOXEL_UC.md UC-V3 step 2: nothing is built over the castle (it is the wall's own blocks already, voxel.js)
     this.pending = new Map();      // square -> the board-clock second its blocks fall (5b: an opened ring, square by square)
     this.live = [];                // pieces whose dust is still to rise (they have not landed)
     this.landed = 0;               // pieces landed this level (the page check reads it: R2b)
@@ -111,7 +80,6 @@ export class RiseView {
     this.lift = new Float32Array(g.width * g.height);   // how far each square's landed rise stands over its wall: the pennants ride on it
     this.liftWas = new Float32Array(g.width * g.height);
     b.lift = this.lift;
-    this.roof = roofOf(units.models.castle);
     this.terr = undefined; this.key = null; this.top = null;
     this.until = -1;               // the last piece planned has landed and squashed by then
     this.now = 0; this.draws = 0; this.kinds = []; this.kindsMoving = [];
@@ -169,12 +137,9 @@ export class RiseView {
       const steps = unravelSteps(lost, broken.length ? broken : [Math.min(...lost)], w);
       for (const s of lost) this.pending.set(s, now + steps.get(s) * RISE.unravel);
     }
-    const ids = new Set(secured.map((e) => e.castle.id));
-    for (const [id, kp] of this.keeps) if (!ids.has(id)) { this.keepFalls(kp); this.keeps.delete(id); }   // 5b: the tier first
-    // 2, 3: the squares new to the ring rise with pieces of their own once their own blocks are down (UC-L3), then the new keeps
+    // 2, 3: the squares new to the ring rise with pieces of their own once their own blocks are down (UC-L3)
     const start = Math.max(now, this.board.dropUntil);
-    let at = this.plan([...want].filter((s) => !this.blocks.has(s)), start);
-    for (const e of secured) if (!this.keeps.has(e.castle.id)) at = this.planKeep(e, at);
+    const at = this.plan([...want].filter((s) => !this.blocks.has(s)), start);
     if (at > start) this.until = Math.max(this.until, at + Math.max(WALL_DROP.squashSeconds, RISE.flash));   // squashed and its flash gone   // (nothing planned: no frames of building)
     this.ring = want;
   }
@@ -206,29 +171,6 @@ export class RiseView {
 
   listOf(s) { let l = this.blocks.get(s); if (!l) { l = []; this.blocks.set(s, l); } return l; }
 
-  /** UC-L8 2, 3: castle e's tier - keepSide x keepSide blocks round its roof (read from the model, at the scale and lift units.js gave
-   *  its body), four L pieces RISE.stagger apart after `after`, then its merlons. Returns the second the last one lands. */
-  planKeep(e, after) {
-    const M = this.roof, sc = e.body.scale.x, n = RISE.keepSide, side = 2 * Math.min(M.halfX, M.halfZ) * sc, s = side / n;
-    const ox = e.g.position.x + M.cx * sc - side / 2, oz = e.g.position.z + M.cz * sc - side / 2;
-    const y = e.g.position.y + e.body.position.y + M.y * sc;
-    const { cells, pieces, merlons } = keepRing(n), kp = { e, blocks: [] };
-    let at = after;
-    for (const [pi, p] of pieces.entries()) {
-      at += RISE.stagger;
-      const pc = { at, low: 0, tint: tintOf(KEEP_KINDS[pi % KEEP_KINDS.length], 0), rate: RISE.thunk[1], pts: p.map((i) => [ox + (cells[i][0] + 0.5) * s, y, oz + (cells[i][1] + 0.5) * s]), gone: false };
-      for (const i of p) kp.blocks.push({ x: ox + (cells[i][0] + 0.5) * s, z: oz + (cells[i][1] + 0.5) * s, y, s, h: s, piece: pc });
-      this.live.push(pc);
-    }
-    for (const i of merlons) {
-      at += WALL_DROP.stagger;
-      const pc = { at, low: 0, tint: STONE, gone: false };
-      kp.blocks.push({ x: ox + (cells[i][0] + 0.5) * s, z: oz + (cells[i][1] + 0.5) * s, y: y + s, s: s * RISE.merlonW / RISE_BLOCK_W, h: s * RISE.merlonH / RISE.course, piece: pc });
-    }
-    this.keeps.set(e.castle.id, kp);
-    return at;
-  }
-
   /** A landed piece raises its dust (UC-L3: at the landing, not at the event). */
   raiseDust() {
     const left = [];
@@ -236,7 +178,6 @@ export class RiseView {
       if (pc.at > this.now) { left.push(pc); continue; }
       if (pc.gone) continue;
       this.landed++; this.landings.push(pc.rate);                   // UC-L8 3: heard as it lands (app/main.js plays it)
-      if (pc.pts) { const c = pc.pts.reduce((a, p) => a.add(new THREE.Vector3(...p)), new THREE.Vector3()).divideScalar(pc.pts.length); this.units.fxs.dust(c, 0.45); continue; }
       const w = this.w, c = new THREE.Vector3();
       for (const [s] of pc.cells) c.add(new THREE.Vector3(s % w + 0.5, this.base[s] + pc.low * RISE.course, Math.floor(s / w) + 0.5));
       this.units.fxs.dust(c.divideScalar(pc.cells.length), 0.6);
@@ -262,25 +203,16 @@ export class RiseView {
       const d = dropOf(k.piece, this.now);
       if (!d) continue;
       const merlon = k.course === RISE.courses, h = merlon ? RISE.merlonH : RISE.course, sw = merlon ? RISE.merlonW : RISE_BLOCK_W;
-      this.throwBlock(s, n++, x + 0.5, base + k.course * RISE.course + d.fall, y + 0.5, sw, h, k.piece.tint, null, home);
+      this.throwBlock(s, n++, x + 0.5, base + k.course * RISE.course + d.fall, y + 0.5, sw, h, k.piece.tint, home);
     }
     if (n) this.units.fxs.chunks(new THREE.Vector3(x + 0.5, base + RISE.course, y + 0.5), C.stone, DEBRIS_CHIPS, 0.7);
   }
 
-  keepFalls(kp) {
-    let n = 0;
-    for (const k of kp.blocks) {
-      k.piece.gone = true;
-      const d = dropOf(k.piece, this.now);
-      if (d) this.throwBlock(kp.e.castle.id * 977, n++, k.x, k.y + d.fall, k.z, k.s, k.h, k.piece.tint, kp.e);
-    }
-  }
-
   /** A block knocked off (5a): a physics brick (bricks.js) whose BOTTOM is at (x, y, z), thrown outward at a hashed angle and speed,
    *  up, spinning, in its own piece's paint; `home` the rubble square it lies round (-1: none, it sinks once at rest). */
-  throwBlock(s, i, x, y, z, sw, h, tint, castle = null, home = -1) {
+  throwBlock(s, i, x, y, z, sw, h, tint, home = -1) {
     const r = (k) => squareHash(s, 100 + i * 7 + k) / 4294967296, a = r(0) * Math.PI * 2, sp = DEBRIS_OUT[0] + r(1) * (DEBRIS_OUT[1] - DEBRIS_OUT[0]);
-    const owner = castle ? this.keepOwner(castle) : this.ownerColour(s);
+    const owner = this.ownerColour(s);
     const spin = DEBRIS_SPIN[0] + r(6) * (DEBRIS_SPIN[1] - DEBRIS_SPIN[0]), axis = new THREE.Vector3(r(3) - 0.5, r(4) - 0.5, r(5) - 0.5).normalize();
     const p = new THREE.Vector3(x, y + h / 2, z), q = new THREE.Quaternion();
     const v = { x: Math.cos(a) * sp, y: DEBRIS_UP[0] + r(2) * (DEBRIS_UP[1] - DEBRIS_UP[0]), z: Math.sin(a) * sp };
@@ -333,13 +265,12 @@ export class RiseView {
   fixAll() {
     for (let s = 0; s < this.lift.length; s++) this.fixSquare(s);
     for (const e of this.units.castles.values()) {
-      const top = e.body.visible ? e.g.position.y + e.body.position.y + this.roof.y * e.body.scale.x : 0;
+      const top = e.body.visible ? e.g.position.y + e.body.position.y + this.units.models.castle.box.max.y * e.body.scale.x : 0;
       for (const c of e.castle.cells) this.phys.setFixed('k' + c.x + ',' + c.y, c.x + 0.5, c.y + 0.5, 1, top);
     }
   }
 
   ownerColour(s) { const ow = this.grid.ownerAt(s % this.w, Math.floor(s / this.w)); return ow < 4 ? this.board.colourOf(ow) : NEUTRAL_WALL; }
-  keepOwner(e) { const o = this.units.castleOwner(e.castle).slot; return o >= 0 ? this.board.colourOf(o) : NEUTRAL_WALL; }
 
   /** Lay every block where it is now: the courses on each square's drawn wall top (board.wallTop: a damaged block's is lower), the
    *  keeps on their roofs, the debris where it tumbles; then the pennants again if the landed rise under them changed. */
@@ -372,15 +303,6 @@ export class RiseView {
         const still = d.fall === 0 && d.squash === 1;
         put(merlon ? RISE_KIND.merlon : RISE_KIND.course, k.piece.tint, own, !still, glow(k.piece));
         if (still) this.lift[s] = Math.max(this.lift[s], y0 + h - base);
-      }
-    }
-    for (const kp of this.keeps.values()) {
-      const own = this.keepOwner(kp.e);
-      for (const k of kp.blocks) {
-        const d = dropOf(k.piece, now);
-        if (!d) continue;
-        m.makeScale(k.s / RISE_BLOCK_W, k.h / H * d.squash, k.s / RISE_BLOCK_W).setPosition(k.x, k.y + d.fall, k.z);
-        put(RISE_KIND.keep, k.piece.tint, own, !(d.fall === 0 && d.squash === 1), glow(k.piece));
       }
     }
     for (const d of this.debris) {             // the block's origin is its bottom: the body's centre less half its height, turned

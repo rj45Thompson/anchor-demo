@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="BossRipperPro, the community game builder: a bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
+<meta name="description" content="Community Game Builder: a game its players build. A bloody satirical boss raid for up to five players online. 22 heroes, six bosses, one very big Colossus.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="BossRipperPro - Community Game Builder">
+<meta property="og:title" content="Community Game Builder">
 <meta property="og:description" content="Up to 5 players online, 22 heroes, six bosses. Drop in any time.">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/void-titan.jpg">
 <meta name="theme-color" content="#05030f">
-<title>BossRipperPro</title>
-<!-- BossRipperPro mods: the mod relay's address (mods-relay/, MODS.md). Empty = the MOD CHAT and sharing say "not switched on yet"; built-in and saved mods still play. -->
+<title>Community Game Builder</title>
+<!-- Community Game Builder: the relay's address (mods-relay/, MODS.md): the SUGGEST box, ticket news and shared mods. Empty = the box says it is not available and points at the Discord; saved mods still play. -->
 <meta name="mods-relay" content="https://brp-mods-relay.tami-play.workers.dev">
 <!--
   USE CASE UC-SBF2 - Up to five friends fight the Colossus together online
@@ -303,7 +303,7 @@ html[data-nav] .mlist button.kf::before,html[data-nav] .mlist button:focus-visib
 @media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#pausemenu .mlist button:last-child:nth-child(odd){grid-column:1/-1}/* pause-buttons-phone */#end .mlist:has(#bBoss[hidden]):has(#bChange:not([hidden])) #bLeave{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 #title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
-/* BossRipperPro Community Game Builder: the MODS screen and the MOD CHAT (mods_ui.js) */
+/* Community Game Builder: the BUILD WITH US screen (mods_ui.js): suggest, tickets, fork, saved mods */
 #mods .in.mwide{max-width:min(96vw,1100px);text-align:left}
 #mods .mhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;justify-content:space-between}
 #mods .mhead .kick{font:700 11px var(--body);letter-spacing:.3em;color:#c4b5fd}
@@ -325,6 +325,12 @@ html[data-nav] .mlist button.kf::before,html[data-nav] .mlist button:focus-visib
 #modTag{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:700 11px var(--disp);letter-spacing:.12em;padding:4px 10px;border-radius:9px;background:#1a1033cc;border:1px solid #a855f7;color:#e9d5ff;box-sizing:border-box;max-width:min(60vw,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* align-sweep-2: with the one-player touch controls the bottom centre belongs to the band between the stick and the specials, so the mod tag centres in that band and ellipsises inside it */
 body:not(.desk):has(#controls .ctl.one) #modTag{left:calc((clamp(120px,min(22vw,40vh),170px) + 100vw - (3*clamp(48px,7.4vw,64px) + 28px + clamp(46px,7vw,62px) + clamp(70px,11vw,96px)))/2);max-width:calc(100vw - clamp(120px,min(22vw,40vh),170px) - (3*clamp(48px,7.4vw,64px) + 28px + clamp(46px,7vw,62px) + clamp(70px,11vw,96px)) - 32px)}
+/* Community Game Builder: the SUGGEST box, the examples, the FORK link, the ticket rows and the "your suggestion is live" toast (mods_ui.js) */
+.mexs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.card button.mex{min-height:0;padding:5px 10px;border-radius:9px;border:1px dashed #6d5bd0;background:#140c2c;font:500 12px var(--body);letter-spacing:0;text-transform:none;color:#d8d2ff}
+#modSide textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid #4b3a8a;background:#0c0720;color:#fff;font:500 15px var(--body);letter-spacing:0}
+#modSide a{color:#c4b5fd}
+.card button.mrow.mcta{border-color:#a855f7;background:linear-gradient(180deg,#2a1356,#180c33)}.card button.mrow.mlive{border-color:#4ade80}.card button.mrow.mlive small{color:#86efac}
+#cgbToast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:80;max-width:min(92vw,560px);padding:.6em 1.1em;border-radius:.7em;background:#052e16f2;border:1px solid #4ade80;color:#dcfce7;font:700 15px var(--body,sans-serif);text-align:center;box-shadow:0 6px 24px #0008}#cgbToast[hidden]{display:none}
 @media (max-height:500px){.mgrid{height:78dvh;grid-template-columns:1fr 1.3fr}#chatLog{max-height:26dvh}}
 @media (max-width:640px){.mgrid{grid-template-columns:1fr;height:auto}}
 #title .tlevel{margin:.1em auto .5em;font:700 clamp(10px,1.6vh,13px) var(--body,sans-serif);letter-spacing:.2em;color:#fde68a;text-align:center}   /* player-levels; align-sweep-1: auto margins centre the 400 px box under the title */
@@ -481,7 +487,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
 </head>
 <body>
-<canvas id="view" aria-label="BossRipperPro arena"></canvas>
+<canvas id="view" aria-label="Community Game Builder arena"></canvas>
 <div class="hud" id="hud" hidden>
   <div id="lowEdge"></div>
   <div id="bossbar"><div id="bossname">Void Colossus</div><div class="bar"><b id="bossLag"></b><i id="bossHp"></i><s style="left:60%"></s><s style="left:30%"></s></div><div id="effects"></div><div id="team" title="Team moves (DUO STRIKE, JUGGLE, TEAM REVIVE, GUARD BROKEN) fill the meter; when full anyone can call a TEAM SURGE (key T)"><span class="tl">TEAM</span><span class="pips"></span><button id="teamGo" hidden>TEAM SURGE [T]</button></div></div>
@@ -497,7 +503,7 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 <div id="saveTick" aria-live="polite">Saved</div><div id="saveErr" role="alert" hidden></div>
 
 <div class="card menu" id="title"><div class="in">
-  <h1>BOSSRIPPER<br>PRO</h1>
+  <h1>COMMUNITY<br>GAME BUILDER</h1>
   <p class="tkick">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
@@ -526,11 +532,11 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
   <div class="mlist"><button id="hsBack" data-back>BACK TO TOWN</button></div>
 </div></div>
 <!-- UC-HUB 5: the hub's pause sheet -->
-<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h2>MENU</h2>
+<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h2>MENU</h2>
   <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO TITLE</button></div>
   <div class="mlist"><button id="hpSettings">SETTINGS</button></div></div></div>
 <!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
-<div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">COMMUNITY BUILDER: MODS + MOD CHAT</button></div>
+<div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">BUILD WITH US: SUGGEST + FORK</button></div>
 
 <!-- the lobby hub (lobby.js): the 3D hub shows through; only the panels take the pointer, so a click on the floor walks there -->
 <div class="card lobby" id="lobby" hidden><div id="lStick" aria-label="walk"><i></i></div>
@@ -563,8 +569,8 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 </div></div>
 
 <div class="card menu" id="mods" hidden><div class="in mwide">
-  <div class="mhead"><div><div class="kick">BOSSRIPPERPRO</div><h2>GAME DEVELOPMENT SCHOOL</h2></div><div class="row"><button class="go" id="mChatTop">MOD CHAT</button><button id="mBack" data-back>BACK</button></div></div>
-  <div class="mgrid"><div id="modList" aria-label="Mods"></div><div id="modSide"></div></div>
+  <div class="mhead"><div><div class="kick">COMMUNITY GAME BUILDER</div><h2>BUILD WITH US</h2></div><div class="row"><button id="mBack" data-back>BACK</button></div></div>
+  <div class="mgrid"><div id="modList" aria-label="Build with us"></div><div id="modSide"></div></div>
 </div></div>
 
 <div class="card s3" id="select" hidden>
@@ -609,16 +615,16 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 </div></div>
 <div class="card menu" id="vres" hidden><div class="in mpanel panel"><div class="kick">TEAM VERSUS</div><h1 id="vrT">RED TEAM WINS</h1><p id="vrS"></p><div id="vrRows"></div><p id="vrXp"></p>
   <div class="mlist"><button class="go" id="vrAgain">REMATCH</button><button id="vrSetup">CHANGE SETUP</button><button id="vrWait" hidden disabled>WAITING FOR THE ROOM HOST</button><button id="vrLeave">BACK TO LOBBY</button></div></div></div>
-<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endTip" hidden></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><span class="hw"><b id="endLv"></b><small id="endNum"></small></span><div class="trk"><i id="endFill"></i></div><span class="hr"><em id="endUp" class="lvpill" hidden>LEVEL UP</em><em id="endGain"></em></span></div><div id="endStats"></div>
+<div class="card menu" id="end" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h1 id="endT">VICTORY</h1><p id="endS"></p><p id="endTip" hidden></p><p id="endXp"></p><div id="endHeroes" hidden></div><div id="endBets" hidden></div><div id="endBar" hidden><span class="hw"><b id="endLv"></b><small id="endNum"></small></span><div class="trk"><i id="endFill"></i></div><span class="hr"><em id="endUp" class="lvpill" hidden>LEVEL UP</em><em id="endGain"></em></span></div><div id="endStats"></div>
   <!-- UC-SBF32 2: the main button goes back to the lobby (at the Boss Gate); retry and next boss are secondary -->
   <div class="mlist"><button class="go" id="bLeave">BACK TO TOWN</button><button id="bAgain">FIGHT AGAIN</button><button id="bBoss" hidden>CHOOSE ANOTHER BOSS</button><button id="bChange">CHANGE HERO</button></div></div></div>
-<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>BOSSRIPPERPRO</h2>
+<div class="card menu" id="pausemenu" hidden><div class="in mpanel panel"><div class="kick" id="pmKick">PAUSED</div><h2>COMMUNITY GAME BUILDER</h2>
   <!-- UC-SBF32 3: the fight's pause stays minimal; the move list is in settings -->
   <div class="mlist"><button class="go" id="pmResume" data-back>RESUME</button><button id="pmSet">SETTINGS</button><button id="pmLeave">LEAVE TO LOBBY</button></div>
   <div class="mnote" id="pmNote"></div></div></div>
 <div class="card menu" id="movelist" hidden><div class="in mpanel panel"><div class="kick">MOVE LIST</div><div id="mlBody"></div>
   <div class="mlist"><button class="go" id="mlBack" data-back>BACK</button></div></div></div>
-<div class="card menu" id="loadcard" hidden><div class="in mpanel panel"><div class="kick">BOSSRIPPERPRO</div><h2 id="lcT">LOADING…</h2><p id="lcS"></p></div></div>
+<div class="card menu" id="loadcard" hidden><div class="in mpanel panel"><div class="kick">COMMUNITY GAME BUILDER</div><h2 id="lcT">LOADING…</h2><p id="lcS"></p></div></div>
 <div class="card menu" id="settings" hidden><div class="in mpanel panel"><div class="kick">SETTINGS</div>
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>

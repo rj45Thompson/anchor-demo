@@ -1,7 +1,7 @@
-// units.js - everything on the board that moves or belongs to a player: castles (the Meshy castle) with their owner's flag and
-// ring, cannons (the Meshy cannon) that turn to aim at their owner's target, ships (the Meshy ship; a two-sail lander bigger and
-// darker) that sail square to square and sink, grunts (the Meshy goblin: walking, punching what it bites), shots that arc and land
-// with a splash or a hit flash, each player's hero (the hero IS the cursor: the Meshy knight with its armour in the player's colour,
+// units.js - everything on the board that moves or belongs to a player: castles (the castle) with their owner's flag and
+// ring, cannons (the cannon) that turn to aim at their owner's target, ships (the ship; a two-sail lander bigger and
+// darker) that sail square to square and sink, grunts (the goblin: walking, punching what it bites), shots that arc and land
+// with a splash or a hit flash, each player's hero (the hero IS the cursor: the knight with its armour in the player's colour,
 // idle, running, slashing with the sword, a hammer in hand for building, or a lit match for the cannons), and the ghost of what the
 // confirm button would place. Positions come from the model every frame (cells, never a float the rules hold) and are eased on
 // screen; the events only start effects. Colours follow the player's SEAT (seats[slot]), as the HUD's cards do.
@@ -95,8 +95,8 @@ const towards = (v, target, maxStep) => {                        // move a Vecto
 };
 // AUTHORED (round 2): the enemy's rim and ground ring (a grunt's red; a ship's the enemy shot's orange-red), the soft blob shadow
 // under every figure (its darkness at the centre), how long a hit flash lasts, and a castle's stone lifted out of the dark (the
-// Meshy castle's texture is a dark grey that read as a blot on open grass: lead_live_check.png, round 1)
-const GRUNT_RED = new THREE.Color(0xff2a1f), BLOB_ALPHA = 0.42, FLASH_SECONDS = 0.28, CASTLE_LIFT = new THREE.Color(1.6, 1.55, 1.45);
+// castle's texture is a dark grey that read as a blot on open grass: lead_live_check.png, round 1)
+const GRUNT_RED = new THREE.Color(0xff2a1f), BLOB_ALPHA = 0.42, FLASH_SECONDS = 0.28, CASTLE_LIFT = new THREE.Color(1.05, 1.03, 1);
 const NEUTRAL_BANNER = new THREE.Color(0xe8e2d2), NEUTRAL_GLOW = new THREE.Color(0xfff1d0);
 // the goblin's and the ship's rimmed materials, made once for the page and shared by every level (one shader each, built by the
 // renderer's warm-up through gruntFigure and shipModel)
@@ -300,7 +300,7 @@ export class Units {
     g.position.set(c.topLeft.x + size / 2, gy, c.topLeft.y + size / 2);
     g.scale.setScalar(size / 2);
     const trim = new THREE.Mesh(this.geo.trim, this.slotGlow(c.owner)); trim.position.y = 0.04; trim.scale.setScalar(1.5); g.add(trim);
-    // the whole Meshy cannon turns to aim (its platform is round); its muzzle (-x in the file) is turned to +z, the aim direction
+    // the whole cannon turns to aim (its platform is round); its muzzle (-x in the file) is turned to +z, the aim direction
     const M = this.models.cannon, k = CANNON_WIDTH * 2 / Math.max(M.size.x, M.size.z);
     const yaw = new THREE.Group(); g.add(yaw);
     const barrel = new THREE.Group(); yaw.add(barrel);
@@ -336,7 +336,7 @@ export class Units {
   // ------------------------------------------------------------------ ships
   makeShip(s) {
     const g = new THREE.Group(), two = s.kind === ShipKind.TwoSail, boss = s.kind === ShipKind.Boss || s.kind === ShipKind.Dreadnought;
-    // the Meshy ship, bow (-x in the file) turned to +x, the direction the yaw below steers; its keel a quarter of its height under
+    // the ship, bow (-x in the file) turned to +x, the direction the yaw below steers; its keel a quarter of its height under
     // the water line
     const M = this.models.ship, k = SHIP_LENGTH * s.size * (two ? LANDER_SCALE : boss ? BOSS_SCALE : 1) / M.size.x;
     const hull = new THREE.Group(); g.add(hull);

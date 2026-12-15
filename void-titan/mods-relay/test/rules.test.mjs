@@ -38,7 +38,7 @@ test('sharing: only a mod that passes is accepted; ids are 8 unambiguous charact
 });
 
 test('step 3: caps, the site cap first, and each say names its number', () => {
-  const env = {MAKE_PER_VISITOR_PER_MINUTE: '3', MAKE_PER_VISITOR_PER_DAY: '20', MAKE_SITE_PER_DAY: '300', SHARE_PER_VISITOR_PER_MINUTE: '3', SHARE_PER_VISITOR_PER_DAY: '20', SHARE_SITE_PER_DAY: '500'};
+  const env = {MAKE_PER_VISITOR_PER_MINUTE: '3', MAKE_PER_VISITOR_PER_DAY: '20', MAKE_SITE_PER_DAY: '300', SHARE_PER_VISITOR_PER_MINUTE: '3', SHARE_PER_VISITOR_PER_DAY: '20', SHARE_SITE_PER_DAY: '500', SUGGEST_PER_VISITOR_PER_MINUTE: '1', SUGGEST_PER_VISITOR_PER_DAY: '3', SUGGEST_SITE_PER_DAY: '200'};
   const L = R.readLimits(env);
   assert.deepEqual(L.make, {visitorPerMinute: 3, visitorPerDay: 20, sitePerDay: 300});
   assert.throws(() => R.readLimits({...env, MAKE_SITE_PER_DAY: '0'}), /MAKE_SITE_PER_DAY/);

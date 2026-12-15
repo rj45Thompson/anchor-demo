@@ -1,4 +1,9 @@
-# BossRipperPro Community Game Builder: mods
+# Community Game Builder: suggestions, forks and mods
+
+**2026-12-14 (RJ):** the game is now called Community Game Builder. The screen at the Workshop is BUILD WITH US: a SUGGEST box,
+YOUR SUGGESTIONS and FORK THE GAME (UC-MOD4, UC-MOD5 below). The five built-in example mods and the MOD CHAT are no longer on the
+screen (`mod_examples.js` stays for the tests and `lobby.js modOfDay`; the relay's `/make` route still exists but nothing calls it).
+Saved mods, `?mod=` links and shared mods still play (UC-MOD2, UC-MOD3).
 
 Players make mods by describing them in a text chat. Claude writes the mod, the game checks it, and it plays at once: solo, or in a
 room where everyone who joins plays the same mod. Mods are first class. The MODS screen lists the built-in examples, the player's
@@ -39,6 +44,28 @@ after the repair try: it is refused with its reasons and never patched.
 2. PLAY SOLO, or PLAY IN A ROOM: the room server checks the mod again, applies it before anyone joins and passes it to every player
    who joins. A public (Quick Play) room never runs a mod.
 
+### UC-MOD4: a player suggests a change
+Actor: a player on the game page. Goal: get their idea into the game and hear when it is live.
+1. The player opens BUILD WITH US (the Workshop in the hub, or the BUILD WITH US button). The SUGGEST box opens with 4 example ideas.
+2. The player writes an idea in plain words (an example fills the box), adds a name for the credits if they like, and presses SEND.
+3. The relay checks the text (`suggest.js readSuggest`): 8-500 characters, no links, no code or markup characters, no control
+   characters; a name of at most 24 plain characters. Caps: 1 a minute and 3 a day per player, 200 a day for the site.
+4. The relay stores it with a ticket number. With a Claude key, the cheaper model screens it (`TRIAGE_MODEL`, no tools, the text
+   inside `<suggestion>` tags as data, a strict JSON reply; anything else counts as keep). Junk is marked `dropped` and goes nowhere.
+   With no key, every suggestion that passed step 3 is kept (RJ 2026-12-14).
+5. A kept suggestion is posted in RJ's private Discord channel #review (the BossRipperPro server), with no pings, the text in a code block, and
+   APPROVE / DECLINE / LIVE links signed with `ADMIN_KEY`. A link opens a page with one button; only the button changes anything.
+6. The player sees "THANKS! TICKET #N" and the ticket under YOUR SUGGESTIONS (kept in this browser).
+7. The team builds it. RJ presses LIVE: the ticket is marked live and a post goes in the public #deployments channel.
+8. The next time the player loads the game or opens the screen, a banner says "Your suggestion #N is LIVE in the game!" (once).
+
+Building an approved idea is still done by RJ or a Claude Code session. Nothing builds or ships a suggestion by itself.
+
+### UC-MOD5: a player forks the game
+1. The player picks FORK THE GAME. The screen says what a fork is, gives the three steps (fork on GitHub, turn on Pages, the address
+   of their copy) and says that online rooms and the suggestion box belong to the main game.
+2. FORK ON GITHUB opens `https://github.com/rj45Thompson/anchor-demo/fork`.
+
 ## What a mod can change (the schema is `SCHEMA` in `mods.js`)
 
 | Section | Fields |
@@ -71,7 +98,8 @@ field.
     node --test test/rules.test.mjs               # every relay rule, no network
     node test/e2e.mjs                             # the real worker under wrangler dev against a stand-in Claude API (14 checks)
     node test/mods_lab.mjs                        # the game + relay + stand-in, for a browser: http://127.0.0.1:8840/?relay=http://127.0.0.1:8831
-    py test/mods_walk.py                          # with the lab running: the whole builder in headless Chromium, screenshots in void-titan/_mods_shots
+    node --test test/suggest.test.mjs             # the SUGGEST rules: the text checks, the screen's reply, the signed links, the Discord posts
+    py test/suggest_walk.py                       # with the lab running: BUILD WITH US in headless Chromium (suggest, ticket, live banner, fork)
 
 The stand-in plays Claude for the tests. No test calls Anthropic, and no test needs a key.
 
@@ -106,9 +134,16 @@ is served from.
   The real cost per mod has not been measured yet. Each call logs its token counts (`in`, `cache_read`, `cache_write`, `out`), so
   `npx wrangler tail brp-mods-relay` shows them from the first real call.
 
+### Switching on the suggestion box (RJ)
+1. (Done 2026-12-14 in the BossRipperPro server.) Make a private #review channel. In #review and in #deployments: Edit Channel > Integrations > Webhooks > New Webhook
+   > Copy Webhook URL.
+2. In `void-titan/mods-relay`: `npx wrangler secret put REVIEW_WEBHOOK` (the #review URL), `npx wrangler secret put DEPLOY_WEBHOOK`
+   (the #deployments URL), `npx wrangler secret put ADMIN_KEY` (any long random text; it signs the review links).
+3. `npx wrangler deploy`, then `<url>/health` should say `"review":true,"deploy":true`.
+4. The Claude key (`ANTHROPIC_API_KEY`) is optional here: without it every suggestion comes to #review unscreened.
+
 ## Open decisions (RJ)
-- **The game's name.** The builder screen says BOSSRIPPERPRO / COMMUNITY GAME BUILDER. The page title and the title card still say
-  Final Boss Hunter (I did not change those). Should the whole game be renamed?
+- **The game's name.** Decided 2026-12-14: Community Game Builder (title card, tab, menus, story.json). Code comments still say BossRipperPro.
 - **Shared mods are not moderated.** Their text is limited to plain characters and shown escaped, but a player can still write a rude
   name. There is no takedown route yet.
 - **The hero select screen shows each hero's normal name and kit.** A mod's renamed heroes appear in the fight, the HUD and the
