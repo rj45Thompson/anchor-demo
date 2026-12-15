@@ -18,7 +18,8 @@ import { readHost } from './host.js';
 import { InputHub, SEATS, tickMoments, PointerSquare } from './input.js';
 import { Overlay, HintStrip } from './overlay.js';
 import { SoundPlayer, SoundLoadError } from './sound.js';
-import { musicFor, duckFor, bedFor } from './soundbank.js';
+import { SOUNDS, musicFor, duckFor, bedFor } from './soundbank.js';
+import { DefaultLoadingManager } from 'three';
 import { STORE_PACKS } from '../render/packs.js';
 import { Phones } from './phones.js';
 import { ControlsChoice, TouchPad } from './controls.js';
@@ -646,11 +647,13 @@ class Game {
     // UC-T2: a phase whose goals were all done stays on the strip, ticked, for GUIDE_HOLD s into the next (a lone player's claim ends
     // CLAIM on the tick it is made, and its tick would never be seen)
     if (hinting && this.guide) {
-      if (this.guidePhase && this.guidePhase !== phaseName && this.guide.phaseDone(this.guidePhase)) this.guideHeld = { phase: this.guidePhase, until: seconds + GUIDE_HOLD };
+      if (this.guidePhase && this.guidePhase !== 'Battle' && this.guidePhase !== phaseName && this.guide.phaseDone(this.guidePhase)) this.guideHeld = { phase: this.guidePhase, until: seconds + GUIDE_HOLD };
       this.guidePhase = phaseName;
       if (this.guideHeld && seconds < this.guideHeld.until) phaseName = this.guideHeld.phase; else this.guideHeld = null;
     }
-    this.hint.set(hinting ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
+    // UC-PL9 step 2: on foot the strip's gun-view words are wrong, and in phone landscape it covered the ON FOOT banner
+    const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
+    this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
@@ -661,7 +664,7 @@ class Game {
     if (this.touchpad.takeShop()) this.shopOpen = !this.shopOpen;
     if (!(playing && bombs && repair && touch)) this.shopOpen = false;
     this.touchpad.setShop(playing && bombs && repair && touch && this.menu.screen === Screen.Playing, this.shopOpen);
-    const bar = playing && inPlay && (!touch || this.shopOpen);
+    const bar = playing && inPlay && (!touch || this.shopOpen || (bombs && this.model.phase === core.Phase.Battle));   // POLISH_UC.md UC-PL8 step 1
     this.bar.show(bar);
     this.touchpad.setBombs(bombs);
     const mp = playing ? this.model.player(this.mouseSlot) : null;
@@ -800,12 +803,19 @@ class Game {
  *  device where the game never starts tells its player (and us) where it stopped (11-11: it starts in Brave on Android but not in
  *  Chrome or Edge there; nothing said why). */
 const BOOT_SLOW = 25;                                  // AUTHORED: seconds on one loading step before the screen calls it slow
-let bootStep = '', bootTimer = 0;
-function bootStage(step) {
+let bootStep = '', bootTimer = 0, bootShare = 0;
+/** UC-L7 step 4: the bar's share of the load done; it never goes back. */
+function bootProgress(share) {
+  bootShare = Math.max(bootShare, share);
+  const fill = document.querySelector('#boot .fill');
+  if (fill) fill.style.width = Math.round(bootShare * 100) + '%';
+}
+function bootStage(step, share) {
   bootStep = step;
   const el = document.getElementById('boot');
   if (!el) return;
-  el.innerHTML = 'LOADING<small></small>';
+  el.innerHTML = 'LOADING<span class="bar"><span class="fill" style="width:' + Math.round(bootShare * 100) + '%"></span></span><small></small>';
+  bootProgress(share);
   el.querySelector('small').textContent = step;
   clearTimeout(bootTimer);
   bootTimer = setTimeout(() => {
@@ -847,7 +857,12 @@ async function boot() {
   if (!navigator.gpu) { noWebGpu('navigator.gpu is missing'); return; }
   const canvas = document.getElementById('view');
   let renderer;
-  bootStage('graphics and models');
+  bootStage('graphics and models', 0.05);
+  // UC-L7 step 5: the sounds download beside the models, not after them; load() below takes each response as it is
+  const early = new Map();
+  for (const s of Object.values(SOUNDS)) for (const f of s.files) if (!early.has(f.file)) { const r = fetch(f.file); r.catch(() => {}); early.set(f.file, r); }
+  const takeEarly = (file) => { const r = early.get(file); early.delete(file); return r ?? fetch(file); };
+  DefaultLoadingManager.onProgress = (url, done, total) => bootProgress(0.05 + 0.45 * done / total);
   try { renderer = await createRenderer(canvas, { quality: sw.quality }); }
   catch (e) {
     if (e instanceof NoWebGpuError) { noWebGpu(e.message); return; }
@@ -860,14 +875,14 @@ async function boot() {
   const game = new Game(renderer, canvas, sw, host);
   // UC-S2 1b: every sound file is fetched and decoded before the loop starts. A failure is logged and shown on the title footer; on a
   // development page it also stops the page (no other sound is put in its place either way)
-  bootStage('sounds');
-  try { await game.sound.load(); }
+  bootStage('sounds', 0.55);
+  try { await game.sound.load(takeEarly); }
   catch (e) {
     if (!(e instanceof SoundLoadError)) throw e;
     console.error(e.message);
     if (sw.dev) throw e;
   }
-  bootStage('the first island');
+  bootStage('the first island', 0.75);
   await renderer.settle();        // the first island's pipelines are built before the loop starts (a first-second stall drops a tap)
   window.__game = game;           // the page check reads the model, the menu and the controller through these two
   window.__core = core;
