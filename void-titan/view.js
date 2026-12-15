@@ -224,7 +224,7 @@ export function createView(canvas){
     const col=new THREE.Mesh(new THREE.BoxGeometry(5,h,4),flat(0x2a1420));col.position.set(x,h/2-12,z);col.lookAt(0,col.position.y,-40);g.add(col);
     if(i%2){const arch=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,4),flat(0x2a1420));arch.position.set(x,h-12,z);arch.lookAt(0,arch.position.y,-40);g.add(arch)}}
    return g},
-  citadel(){const g=new THREE.Group();const moon=disc(16,radial([[0,'#f8fafc'],[.55,'#cbd5e1'],[.62,'rgba(148,163,184,.4)'],[1,'rgba(148,163,184,0)']]));moon.position.set(60,70,-210);g.add(moon);
+  citadel(){const g=new THREE.Group();/* knight-moon-pulls-eye: a dimmer, smaller moon with no soft halo (nothing glows), pushed toward the edge so the boss head is the focal point */ const moon=disc(12,radial([[0,'#aebbd0'],[.9,'#8d9bb3'],[.96,'rgba(141,155,179,.5)'],[1,'rgba(141,155,179,0)']]));moon.position.set(88,74,-210);g.add(moon);
    const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
     // knight-sky-slabs: pointed slit windows in one column, high on the dark part of the tower (a diagonal of bright squares read as loose slabs in the haze)
     const a=w*.055,b=w*.2,sh=new THREE.Shape();sh.moveTo(-a,-b);sh.lineTo(a,-b);sh.lineTo(a,b*.55);sh.lineTo(0,b);sh.lineTo(-a,b*.55);const slit=new THREE.ShapeGeometry(sh);
