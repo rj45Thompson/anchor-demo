@@ -141,8 +141,8 @@ export function framing(dir, car, ctx) {
 // the tree stands 5 m past the start line between the lanes (app.js buildDragStrip)
 export const TREE_X_CM = 500;
 /** where the car sits up the frame (a fraction of the half-height above the centre): on a screen on its side the dials take the
- *  bottom half's middle, so the car sits in the top half; upright, the dials take the top and the bottom, so it sits mid-frame */
-export const riseFor = (aspect) => (aspect >= 1 ? 0.36 : 0.08);
+ *  bottom edge and the lights the top, so the car sits just above the middle (was 0.36 with dials up to the middle); upright, the dials take the top and the bottom, so it sits mid-frame */
+export const riseFor = (aspect) => (aspect >= 1 ? 0.27 : 0.08);
 export const HFOV_MAX = 82;
 
 // UC-38.3 the race: the car in the other lane (R.J.Thompson's house run, replayed) is held in the shots with the visitor's while the
@@ -154,8 +154,8 @@ export const RACE = {
   clear_m: 40,         // past it only the visitor's ("well clear"). The 20 m between is the ramp: the gap there changes at up to
                        // 9.9 m/s, so the ramp takes 2 s at its quickest. A 10 m ramp put the lens at 7.7 % a frame against the
                        // test's 8 % limit; a 5 m one at 14.6 % and the aim at 6.3 deg a frame (pops)
-  rise: 0.28,          // where the visitor's car sits up a landscape frame while both are held (0.36 alone): the other car, further
-                       // off, sits above it; at 0.36 it went out of the top of a 19.5:9 frame (side and roll). Still above the
+  rise: 0.25,          // where the visitor's car sits up a landscape frame while both are held (0.36 alone): the other car, further
+                       // off, sits above it; at 0.36 (0.28 until 12-14) it went out of the top of a 19.5:9 frame (side and roll). Still above the
                        // dials: the test holds the car's centre at 0.2 or higher
   stage_back_cm: 400,  // the staging camera pulled back, onto the centre line, behind both cars: 1.5 m back left both partly out
                        // of the frame, 3 m held them; 4 m for the margin

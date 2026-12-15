@@ -22,6 +22,7 @@ export const CABINETS = [
   {id: 'jukebox', released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
   // classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
   {id: 'doom', released: '1993-12-10', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
+  {id: 'quake', released: '1996-06-22', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   {id: '2048', released: '2014-03-09', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
   {id: 'tyrian', released: '1995-07-01', title: 'TYRIAN', url: '../games/tyrian/', keepEsc: true, color: 0x38bdf8, body: 0x0b2538, about: 'shareware episode · Epic MegaGames'},
   {id: 'jazz', released: '1994-08-01', title: 'JAZZ JACKRABBIT', url: '../games/jazz/', keepEsc: true, color: 0x84cc16, body: 0x23340a, about: 'shareware episode · Epic MegaGames'},

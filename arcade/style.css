@@ -92,8 +92,11 @@ body #amList button{min-height:36px;padding:4px 6px;font-size:12px}
 #arcMenu .in{max-height:calc(100dvh - 12px);overflow-y:auto}
 body:not(.desk) .card.lobby .lbar{z-index:1}
 body.desk #hubAct{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 78px)}
+/* targets a thumb can hit (UI review): the strip's buttons and the name field */
+.card.lobby .ltop button{min-height:40px;padding:4px 14px}.card.lobby #lName{min-height:34px;padding-top:6px;padding-bottom:6px}
+body:not(.desk) .card.lobby .ltop button{min-height:44px}body:not(.desk) .card.lobby #lName{min-height:40px}
 /* an upright phone's top strip: small plain buttons, so the player's name keeps its room */
 @media (max-width:560px){body .card.lobby .ltop button{border-image:none;border:1px solid #6b5326;border-radius:6px;background:#1d1824;padding:3px 7px;min-width:0;letter-spacing:.04em}.card.lobby .ltop{right:max(10px,env(safe-area-inset-right))}.card.lobby #lName{min-width:70px}}
-#load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px var(--disp);z-index:40;background:#05030f}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px var(--disp);z-index:40;background:#05030f;text-align:center;padding:20px}#load a{color:#ffd166}#load ul{list-style:none;padding:0;columns:2;font-size:15px}
 #arcMenu{z-index:20}#arcMenu .in{max-width:420px}#arcMenu .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}#arcMenu .row>span{font:700 12px var(--disp);letter-spacing:.14em;color:#a9a3d6;min-width:84px;text-align:right}
 #arcMenu button[aria-pressed=true]{background:#8b5cf6;border-color:#fff}#arcMenu a{color:#ffd166;font:700 14px var(--disp)}#arcMenu details{color:#a9a3d6;font:500 12px var(--body)}#arcMenu details ul{max-height:30vh;overflow:auto;list-style:none;padding:0;margin:6px 0}

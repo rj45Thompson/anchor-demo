@@ -28,7 +28,7 @@ throws(() => priceOf('nope'), 'an unknown item has no price');
  ok(sell(n, w, 0) === 203 && w.get() === 603 && n.loadout.join() === 'trophy,thermos,app', 'sell the sword: +203 -> 603');
  ok(/already/.test(whyNot(n.loadout, 'trophy', 999)), 'an item twice is refused'); throws(() => sell(n, w, 7), 'selling an empty slot');
  const log = s.data.wallet; ok(log.spent === 600 && log.earned === 1000 + 203, 'spent 600, earned 1203 (refunds count as coins in): ' + log.spent + ',' + log.earned);
- ok(loadoutChip(n) === [ITEM_BY.trophy.ic, ITEM_BY.thermos.ic, ITEM_BY.app.ic].join(' ') + ' LOADOUT', 'chip: ' + loadoutChip(n));}
+ ok(loadoutChip(n) === 'LOADOUT: 3 ITEMS', 'chip: ' + loadoutChip(n));}
 {const {w, n} = fresh(79); ok(/79|1 more/.test(whyNot(n.loadout, 'trophy', w.get())) && /1 more gold/.test(whyNot(n.loadout, 'trophy', 79)), 'too poor: says how many more'); throws(() => buy(n, w, 'trophy'), 'a buy the purse cannot pay'); ok(w.get() === 79 && !n.loadout.length, 'nothing moved');}
 
 // equip on a real sim hero at the start of a fight: the items are the hero's, its gold is unchanged, the loadout is spent

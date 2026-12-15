@@ -6,6 +6,7 @@
 // Online (room) fights: the slip rides the fight when this device makes the pick (alternate 1a); each player settles against their OWN wallet from
 // the same snapshots the HUD reads, so bets never touch the sim. The crowd's favour, calls and throws are LOCAL-fight only (a throw that heals would write
 // into the sim; online the sim is the server's), so in a room only the bet chip shows.
+import {ic} from './icons.js';
 import {BET_ORDER, PIT_STAKES, STAKE_STEP, multiplier, defaultParam, paramList, stakeCap, nudgeStake, makeSlip, slipTotal, settle, createTracker, createFavour,
   callLine, rowLabel, threatOf, POUCH_COINS, HEAL_SHARE, COMBOS, xpSegments, heroGain, heroGainText, heroProgressText, noteLevel, gainWords,placeNext, cancelNext, takeNext, rowsFor, slipChip} from './bets.js';
 import {XPT} from './moba.js';
@@ -93,9 +94,9 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  document.addEventListener('click', e => {
   if (!closeFn) return;
   const b = e.target.closest('#bets .bpen button, #bpRows button, #bpGo, #bpCancel, #bpBack, #bpX'); if (!b) return;
-  if (b.id === 'bpBack' || b.id === 'bpX') { sfx.play('ui_click'); closeSlip(); return; }
-  if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('drop'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' gold back.'); return; }
-  if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; placeNext(next(), wallet, {rows, boss, stars, level}); onSaved('slip placed'); sfx.play('levelup'); roar(0.7, 1.4);
+  if (b.id === 'bpBack' || b.id === 'bpX') { sfx.play('ui_back'); closeSlip(); return; }
+  if (b.id === 'bpCancel') { const back = cancelNext(next(), wallet); onSaved('slip cancelled'); sfx.play('ui_back'); closeSlip(); app.note && app.note('Slip cancelled: ' + back + ' gold back.'); return; }
+  if (b.id === 'bpGo') { if (!rows.some(r => r.stake > 0)) return; placeNext(next(), wallet, {rows, boss, stars, level}); onSaved('slip placed'); sfx.play('chip'); roar(0.7, 1.4);
    const txt = slipChip(next(), id => (BOSSES.find(x => x.id === id) || {n: id}).n); closeSlip(); app.note && app.note('Slip placed: ' + txt + '. It rides your next fight against that boss.'); return; }
   const a = b.dataset.a;
   if (a === 'bprev' || a === 'bnext') { const L = choices(), i = L.findIndex(x => x.id === boss); setBoss(L[(i + (a === 'bnext' ? 1 : L.length - 1)) % L.length].id); sfx.play('ui_click'); return; }
@@ -104,7 +105,7 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
   else if (a === 'plus') r.stake = nudgeStake(r.stake, 1, cap);
   else if (a === 'max') r.stake = cap;
   else { const l = paramList(r.type), i = l.indexOf(r.param); r.param = l[Math.max(0, Math.min(l.length - 1, i + (a === 'next' ? 1 : -1)))]; }
-  sfx.play('ui_click'); const f = document.activeElement && document.activeElement.closest('.bprow') && `[data-i="${r && rows.indexOf(r)}"] [data-a="${a}"]`;
+  sfx.play(a === 'prev' || a === 'next' ? 'ui_click' : 'chip'); const f = document.activeElement && document.activeElement.closest('.bprow') && `[data-i="${r && rows.indexOf(r)}"] [data-a="${a}"]`;
   paint(); if (f) { const n = $('#bpRows ' + f); if (n) { n.focus({preventScroll: true}); n.classList.add('kf'); } }
  });
  addEventListener('keydown', e => { if (closeFn && !$('#bets').hidden && (e.code === 'Escape' || e.code === 'Backspace') && e.target.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); closeSlip(); } }, true);
@@ -188,7 +189,7 @@ function heroBars(s) {
   if (key === barsKey) return; barsKey = key; for (const t of barTimers) clearTimeout(t); barTimers = []; box.innerHTML = '';
   const mine = s.h.filter(h => app.myIds.includes(h.id)); if (!startHeroes || !mine.length) { box.hidden = true; return; }
   box.hidden = false; const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  box.innerHTML = mine.map(h => { const r = ROSTER[h.ch]; return `<div class="hb" data-id="${h.id}" style="--c:${r.col}"><span class="hw"><i class="hi">${r.ic}</i><span class="hn">${esc(h.dn || r.n)}</span><b class="hl">HERO LV ${startHeroes[h.id] ? startHeroes[h.id].lv : h.lv}</b><small class="hx"></small></span><div class="hk"><u></u></div><span class="hr"><em class="lvpill" hidden>LEVEL UP</em><em class="hu"></em></span><small class="hg" hidden></small></div>`; }).join('');
+  box.innerHTML = mine.map(h => { const r = ROSTER[h.ch]; return `<div class="hb" data-id="${h.id}" style="--c:${r.col}"><span class="hw"><i class="hi">${ic(r.ic)}</i><span class="hn">${esc(h.dn || r.n)}</span><b class="hl">HERO LV ${startHeroes[h.id] ? startHeroes[h.id].lv : h.lv}</b><small class="hx"></small></span><div class="hk"><u></u></div><span class="hr"><em class="lvpill" hidden>LEVEL UP</em><em class="hu"></em></span><small class="hg" hidden></small></div>`; }).join('');
   mine.forEach((h, i) => {
    const from = startHeroes[h.id] || {lv: h.lv, xp: h.xp}, segs = xpSegments(from, {lv: h.lv, xp: h.xp}), el = box.querySelector(`.hb[data-id="${h.id}"]`), fill = el.querySelector('u'), lab = el.querySelector('.hl'), up = el.querySelector('.hu');
    noteLevel(from, h); el.querySelector('.hg').textContent = gainWords(from.hp || 0, from.mana || 0);   // end-hero-level-gain
@@ -227,11 +228,11 @@ function heroBars(s) {
    const r = o.rows[i], at = reduced ? 0 : 500 + i * 900;
    timers.push(setTimeout(() => {
     el.classList.add('on');
-    if (!r.won) { el.classList.add('lost'); el.querySelector('.bres').innerHTML = `<s>${r.stake}</s> LOST`; sfx.play('drop'); return; }
+    if (!r.won) { el.classList.add('lost'); el.querySelector('.bres').innerHTML = `<s>${r.stake}</s> LOST`; sfx.play('casino_lose'); return; }
     const t0 = performance.now(), dur = reduced ? 1 : 600; let last = 0;
     const tick = () => { const u = Math.min(1, (performance.now() - t0) / dur), v = Math.round(r.payout * u);
-     el.querySelector('.bres').textContent = '+' + v; if (v - last >= Math.max(1, r.payout / 12)) { last = v; sfx.play('ui_click'); }
-     fin.textContent = run + v; if (u < 1) timers.push(setTimeout(tick, 40)); else { el.classList.add('won'); run += r.payout; sfx.play('levelup'); } };
+     el.querySelector('.bres').textContent = '+' + v; if (v - last >= Math.max(1, r.payout / 12)) { last = v; sfx.play('chip'); }
+     fin.textContent = run + v; if (u < 1) timers.push(setTimeout(tick, 40)); else { el.classList.add('won'); run += r.payout; sfx.play('casino_win'); } };
     tick();
    }, at));
   });

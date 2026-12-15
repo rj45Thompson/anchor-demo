@@ -32,7 +32,7 @@ import { Phase, ShipKind, GunKind, PartRole, PlayerModel, CannonModel, ShipModel
 import {
   RejectReason, ThingCause,
   PhaseChanged, CastleClaimed, RingBuilt, WallsPlaced, PlacementRejected, CommandRejected, CannonsGranted, CannonPlaced,
-  PlayerReady, ShipSpawned, ShipMoved, ShotFired, ShotLanded, WallDamaged, WallBroken, CannonDamaged, CannonDestroyed,
+  PlayerReady, ShipSpawned, ShipMoved, ShotFired, ShotLanded, WallDamaged, WallBroken, BlocksThrown, CannonDamaged, CannonDestroyed,
   ShipDamaged, ShipSunk, GruntLanded, CannonLost, GruntMoved, GruntKilled, RubbleCleared, LoopClosed, RoundScored, LifeLost, ShoreFightStarted, ShoreFightEnded,
   MetalPlaced, PlayerLeft, PlayerRejoined, GameEnded, LevelStarted, ThingChanged, CastleRuined, CastleRestored, CastleBitten, HouseRose,
   HouseSurrounded, GruntSurrounded, WallsTrimmed, LastPieceGrace, FateAsked, FateChosen, FinalBonus, PlayerFell,
@@ -53,6 +53,7 @@ function removeDead(list) {
   list.length = j;
 }
 
+const BLOCKS_LYING = 6;          // AUTHORED (VOXEL_UC.md UC-V4 step 1): uncapped, 18 piled up and a bot lost in round 1
 function isTarget(o) { return o === Occupant.Wall || o === Occupant.Cannon; }
 /** What a grunt bites: walls, cannons, and castles - the only way a castle can be destroyed. */
 function isGruntTarget(o) { return o === Occupant.Wall || o === Occupant.Cannon || o === Occupant.Castle; }
@@ -309,7 +310,7 @@ export class MatchModel {
         break;
       case Phase.Battle:
         // the bomb rule set: raiders ashore are fought off in a RAID before the walls are mended (BOMBER_UC.md step 1, 1a)
-        if (this._bw !== null && this._grunts.some((g) => g.alive)) this._enter(Phase.Raid, this.rules.raidTicks);
+        if (this._bw !== null && (this._grunts.some((g) => g.alive) || this.blocksLie() > 0)) this._enter(Phase.Raid, this.rules.raidTicks);
         else this._enter(Phase.Repair, this._repairTicks(this.currentRound));
         break;
       case Phase.Raid:
@@ -738,7 +739,7 @@ export class MatchModel {
     const rubble = [];
     for (let y = 0; y < g.height; y++)
       for (let x = 0; x < g.width; x++)
-        if (g.occupantAt(x, y) === Occupant.Rubble) { g.clearCell(x, y); rubble.push(new Cell(x, y)); }
+        if (g.occupantAt(x, y) === Occupant.Rubble || g.occupantAt(x, y) === Occupant.Block) { g.clearCell(x, y); rubble.push(new Cell(x, y)); }
     if (rubble.length > 0) this._events.push(new RubbleCleared(this.tick, rubble));
 
     const outside = EnclosureRules.outside(g);
@@ -1242,7 +1243,7 @@ export class MatchModel {
         hit = true; this.boulder(x, y);
       } else if (sh.fromSlot === -1) {
         const g = this.grid, occ = g.occupantAt(x, y);
-        if (occ === Occupant.Wall) { hit = true; if (sh.incendiary) this.lightPit(x, y); else this._damageWall(x, y, sh.damage); }
+        if (occ === Occupant.Wall) { hit = true; if (sh.incendiary) this.lightPit(x, y); else { const by = g.ownerAt(x, y); this._damageWall(x, y, sh.damage); this._throwBlocks(x, y, by); } }
         else if (occ === Occupant.Cannon) { hit = true; this._damageCannon(this.cannonAt(x, y), sh.damage); }
         else if (sh.incendiary && occ === Occupant.Empty && g.terrainAt(x, y) === Terrain.Land) { hit = true; this.lightPit(x, y); }
       } else throw new Error('shot ' + sh.id + ' came from slot ' + sh.fromSlot + ': not a player (>= 0), an enemy ship (-1), an ally (-2) or the serpent (-3)');
@@ -1309,6 +1310,46 @@ export class MatchModel {
     if (h > 0) { this.grid.setHealth(x, y, h); this._events.push(new WallDamaged(this.tick, new Cell(x, y), h, owner)); return; }
     this.grid.setRubble(x, y);
     this._events.push(new WallBroken(this.tick, new Cell(x, y)));
+  }
+
+  /** VOXEL_UC.md UC-V4 step 1 (bomb rules only, 1b): a wall square a ship's ball broke throws one block onto a free checker square
+   *  (x + y even) within two of it that the wall owner's hero can walk to from its castle (2b): the nearest, ties picked by the tick; no more than BLOCKS_LYING lie at once. */
+  _throwBlocks(x, y, owner) {
+    const g = this.grid;
+    if (this._bw === null || g.occupantAt(x, y) === Occupant.Wall || this.blocksLie() >= BLOCKS_LYING) return;   // 1a; a standing wall throws nothing
+    const reach = this._heroReach(owner);
+    const free = [];
+    for (let j = y - 2; j <= y + 2; j++) for (let i = x - 2; i <= x + 2; i++) {
+      if ((i + j) % 2 !== 0 || !g.in(i, j) || !reach.has(j * g.width + i) || !this._landEmpty(i, j)) continue;
+      if (this._players.some((p) => p.heroAt !== null && p.heroAt.x === i && p.heroAt.y === j) || this._bw.bombAt(i, j) !== null) continue;
+      free.push({ i, j, d: Math.abs(i - x) + Math.abs(j - y), tie: (i * 73 + j * 151 + this.tick * 31) % 97 });
+    }
+    free.sort((a, b) => a.d - b.d || a.tie - b.tie || a.j - b.j || a.i - b.i);
+    const cells = free.slice(0, 1).map((f) => { g.setBlock(f.i, f.j); return new Cell(f.i, f.j); });
+    if (cells.length) this._events.push(new BlocksThrown(this.tick, new Cell(x, y), cells));
+  }
+
+  /** UC-V4 alternate 2b: the squares (keys y * width + x) player `slot`'s hero can walk to from beside its castle. */
+  _heroReach(slot) {
+    const g = this.grid, w = g.width, seen = new Set(), queue = [];
+    const id = slot >= 0 && slot < this._players.length ? this._players[slot].claimedCastle : 0;
+    const visit = (x, y) => {
+      const k = y * w + x;
+      if (!g.in(x, y) || seen.has(k) || !this.heroCanEnter(x, y)) return;
+      seen.add(k); queue.push([x, y]);
+    };
+    const castle = g.castles.find((c) => c.id === id);
+    if (castle) for (const c of castle.cells) { visit(c.x + 1, c.y); visit(c.x - 1, c.y); visit(c.x, c.y + 1); visit(c.x, c.y - 1); }
+    for (let i = 0; i < queue.length; i++) { const [x, y] = queue[i]; visit(x + 1, y); visit(x - 1, y); visit(x, y + 1); visit(x, y - 1); }
+    return seen;
+  }
+
+  /** UC-V4 step 4: how many thrown blocks lie on the board. */
+  blocksLie() {
+    const g = this.grid;
+    let n = 0;
+    for (let y = 0; y < g.height; y++) for (let x = 0; x < g.width; x++) if (g.occupantAt(x, y) === Occupant.Block) n++;
+    return n;
   }
 
   _damageCannon(k, damage) {

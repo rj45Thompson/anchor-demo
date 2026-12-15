@@ -1,6 +1,7 @@
 // Learn the game: the first-fight tutorial, the first shield-bearer hint, the move list in the pause menu and the training room.
 // Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
+import {ic} from './icons.js';
 import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
 import {lowHpLevel} from './heartbeat.js';
@@ -68,8 +69,8 @@ export function moveListHtml(ch, slot = 0) {
     const k = x.w === 0 ? 'a' : x.w === 1 ? 'm' : 'hv';
     return `<tr><th>${x.n}</th><td>${x.alt ? 'second light of a chain' : esc(btn(slot, k))}</td><td>${fdText(x)}</td><td>${x.dmg}</td></tr>`;
   }).join('');
-  const sp = r.ab.map((a, i) => `<tr><th>${esc(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
-  return `<div class="mlh" style="--c:${r.col}"><b>${esc(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
+  const sp = r.ab.map((a, i) => `<tr><th>${ic(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
+  return `<div class="mlh" style="--c:${r.col}"><b>${ic(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
     + `<div class="mlt">${esc(r.tip)}</div>`
     + `<table class="ml"><caption>ATTACKS <small>${r.melee ? 'frames: startup / active / recovery' : ''}</small></caption><thead><tr><th></th><th>button</th><th>${r.melee ? 'frames' : 'speed'}</th><th>damage</th></tr></thead><tbody>${basic}</tbody></table>`
     + `<table class="ml"><caption>SPECIALS</caption><thead><tr><th></th><th>button</th><th>cooldown</th><th>does</th></tr></thead><tbody>${sp}</tbody></table>`
@@ -167,8 +168,9 @@ export function createLearn({app, slots, view, $, coarse}) {
       const {any, at: m} = hintBearer(snap.mb);
       if (m && !app.menuOpen) {
         mobKey = m[0]; mobT += dt; mobEl.hidden = false; markEl.hidden = false; placeHint();
-        const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
-        markEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        const tip = view.guardScreen(m[0]);   // guard-arrow-on-pips: above the pips; no pips drawn yet = no arrow yet
+        markEl.hidden = !tip;
+        if (tip) markEl.style.transform = `translate(${tip[0]}px,${tip[1] - 3}px) translate(-50%,-100%)`;
         if (mobT > 6) { mark('mob'); hideHint(); }
       } else if (mobKey != null && !any) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
       else hideHint();

@@ -483,100 +483,10 @@
   },
   "porsche_911_c4_2012": {
    "listing": "https://www.houseofcars.com/inventory/Used-2012-Porsche-911-Carrera_4-WP0AA2A93CS706169/",
-   "count": 15,
-   "photos": [
-    {
-     "thumb": "https://content.homenetiol.com/640x480/b54de3ec3c91408b913db7e51e454b97.jpg",
-     "full": "https://content.homenetiol.com/640x480/b54de3ec3c91408b913db7e51e454b97.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/b54de3ec3c91408b913db7e51e454b97.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/54ab6c376ccb4b82b751e0f34311298c.jpg",
-     "full": "https://content.homenetiol.com/640x480/54ab6c376ccb4b82b751e0f34311298c.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/54ab6c376ccb4b82b751e0f34311298c.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/62ed8e4a4d174bd98ddc631108310720.jpg",
-     "full": "https://content.homenetiol.com/640x480/62ed8e4a4d174bd98ddc631108310720.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/62ed8e4a4d174bd98ddc631108310720.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/0ab4d144fcfb4a65ace6ea80653626c8.jpg",
-     "full": "https://content.homenetiol.com/640x480/0ab4d144fcfb4a65ace6ea80653626c8.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/0ab4d144fcfb4a65ace6ea80653626c8.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/c12073d22ee94be080c3f28e64d905e9.jpg",
-     "full": "https://content.homenetiol.com/640x480/c12073d22ee94be080c3f28e64d905e9.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/c12073d22ee94be080c3f28e64d905e9.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/9bf999c5c50e493ea6a6a31adfc93221.jpg",
-     "full": "https://content.homenetiol.com/640x480/9bf999c5c50e493ea6a6a31adfc93221.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/9bf999c5c50e493ea6a6a31adfc93221.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/69f7c7661b824722b4acb1fdfaea8b99.jpg",
-     "full": "https://content.homenetiol.com/640x480/69f7c7661b824722b4acb1fdfaea8b99.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/69f7c7661b824722b4acb1fdfaea8b99.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/9879323908104893b09c7dd5f633caa4.jpg",
-     "full": "https://content.homenetiol.com/640x480/9879323908104893b09c7dd5f633caa4.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/9879323908104893b09c7dd5f633caa4.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/c7440dc71fef4faba61f8920ce721f02.jpg",
-     "full": "https://content.homenetiol.com/640x480/c7440dc71fef4faba61f8920ce721f02.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/c7440dc71fef4faba61f8920ce721f02.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/bd9d5dddaa4e4d52a65c1e155e19758f.jpg",
-     "full": "https://content.homenetiol.com/640x480/bd9d5dddaa4e4d52a65c1e155e19758f.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/bd9d5dddaa4e4d52a65c1e155e19758f.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/49dd6213fd8946f1a6bee308e2b7d673.jpg",
-     "full": "https://content.homenetiol.com/640x480/49dd6213fd8946f1a6bee308e2b7d673.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/49dd6213fd8946f1a6bee308e2b7d673.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/09b4f4a57e434452bd0fa4de420f3e2f.jpg",
-     "full": "https://content.homenetiol.com/640x480/09b4f4a57e434452bd0fa4de420f3e2f.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/09b4f4a57e434452bd0fa4de420f3e2f.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/1d4a23afebb449e18ff4abdecdff8559.jpg",
-     "full": "https://content.homenetiol.com/640x480/1d4a23afebb449e18ff4abdecdff8559.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/1d4a23afebb449e18ff4abdecdff8559.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/0ba6d8e33bc847a18494cb0e680317ae.jpg",
-     "full": "https://content.homenetiol.com/640x480/0ba6d8e33bc847a18494cb0e680317ae.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/0ba6d8e33bc847a18494cb0e680317ae.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    },
-    {
-     "thumb": "https://content.homenetiol.com/640x480/1684f90f44c74ef79ee8441c9bb22498.jpg",
-     "full": "https://content.homenetiol.com/640x480/1684f90f44c74ef79ee8441c9bb22498.jpg",
-     "large": "https://content.homenetiol.com/1920x1440/1684f90f44c74ef79ee8441c9bb22498.jpg",
-     "large_src": "asked of the image server 2026-11-06: HTTP 206 image/jpeg, JPEG"
-    }
-   ],
-   "credit": "Photos: the houseofcars.com listing"
+   "count": 0,
+   "photos": [],
+   "credit": "Photos: the houseofcars.com listing",
+   "note": "sold: the listing and its photos are no longer on the dealer site"
   }
  }
 }

@@ -233,6 +233,7 @@ export class MenuModel {
         for (let i = 0; i < MenuModel.Seats; i++)
           if (seats[i].confirm || seats[i].start) {
             this._go(Screen.Setup);
+            this.row = MenuModel.RowStart;          // UC-PL10 step 3: the next press plays; the player is already in seat 
             for (let k = 0; k < MenuModel.Seats; k++) this.joined[k] = false;
             this.joined[i] = true;
             return acts;

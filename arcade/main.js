@@ -10,6 +10,7 @@ import {ROSTER} from '../void-titan/sim.js';
 import {netMode} from '../void-titan/records.js';
 import {DETAIL, chooseDetail} from '../void-titan/detail.js';
 import {createBackGuard} from '../void-titan/backkey.js';
+import {createAmbience} from '../void-titan/ambience.js';
 import {createLobby} from './lobby.js';
 import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
@@ -29,8 +30,15 @@ const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room'))
 if (away) location.replace(carry(away)); else start();
 
 function start() {
-  const view = createView($('#view'), {stage: false});
+  let view;
+  // a player whose browser cannot draw 3D is told so, never left on LOADING; the games themselves are still one tap away
+  try { view = createView($('#view'), {stage: false}); } catch (e) {
+    $('#load').innerHTML = '<div><p>The arcade hall needs 3D graphics (WebGL), and this browser would not start them. Try another browser, or turn on hardware acceleration.</p><p>The games are still here:</p><ul id="noGl"></ul></div>';
+    import('./room.js').then(({CABINETS}) => { for (const c of CABINETS) { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = c.title; a.href = c.id === 'bossripper' ? new URL('../void-titan/?play', import.meta.url).href : new URL(c.url, import.meta.url).href; li.appendChild(a); $('#noGl').appendChild(li); } });
+    throw e;
+  }
   view.loaded.then(() => $('#load').remove()).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
+  const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
   const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
   const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
   const sound = () => { view.audio.muted = save.data.settings.sound === false; };
@@ -38,7 +46,7 @@ function start() {
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 
   const mode = netMode(location.search, !!navigator.webdriver), timing = {enter: performance.now(), ms: null};
-  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0;
+  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null;
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
   const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
@@ -107,8 +115,10 @@ function start() {
     if (a) {
       if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
       if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
+      if (last1) { const d = Math.hypot(a.x - last1.x, a.z - last1.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }   // (a jump to a machine is not a step)
+      last1 = {x: a.x, z: a.z};
       const c = machines.at(a.x, a.z);
-      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('ui_click'); }
+      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
       if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab) play(cab); } }
     }
     drawLabels();
@@ -150,7 +160,8 @@ function start() {
     }
   }
   let last = performance.now();
-  const frame = (now) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; pads(); view.titleSpin(dt); };
+  const frame = (now) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; pads(); amb.frame(game.cab || leaving ? null : 'amb_town'); view.titleSpin(dt); };
+  addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
 
   /* ---------------- in ---------------- */
   labels = [boss].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = '★ BOSS RIPPER'; el.dataset.cab = s.cab.id; el.dataset.sub = 'UP TO 5 PLAYERS'; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + 0.12}; });

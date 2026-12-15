@@ -51,7 +51,7 @@ export function createShop3d({ view }) {
       acts.idle.play(); cur = acts.idle;
       mixer.addEventListener('finished', () => back());
       // a little life: a warm lamp over the counter and a cyan glow from the tech racks
-      const warm = new T.PointLight(0xffb15c, 60, 14, 1.6), cyan = new T.PointLight(0x4fe3ff, 40, 12, 1.6);
+      const warm = new T.PointLight(0xffb15c, 22, 14, 1.6), cyan = new T.PointLight(0x4fe3ff, 16, 12, 1.6);
       root.add(warm, cyan); lights = [warm, cyan]; warm.position.set(0, 3.2, 1.2); cyan.position.set(-2.6, 2.2, 1.6);
       layout();
     })();
@@ -106,8 +106,8 @@ export function createShop3d({ view }) {
     look.set(ORG[0] + C.x * 0.5, C.ly, ORG[2] + C.lz);
     cam.position.copy(eye); cam.lookAt(look); cam.updateProjectionMatrix();
     }
-    lights.forEach((l, i) => { l.intensity = (i ? 36 : 54) * (1 + Math.sin(t * (i ? 1.7 : 2.3)) * 0.08); });
-    V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
+    lights.forEach((l, i) => { l.intensity = (i ? 15 : 20) * (1 + Math.sin(t * (i ? 1.7 : 2.3)) * 0.08); });
+    V.bloom.strength += (0.08 - V.bloom.strength) * Math.min(1, dt * 4);
     V.tickFx(dt);
     V.draw();
   }

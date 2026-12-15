@@ -20,7 +20,6 @@ const MIN_LAYOUT_W = 360, MIN_LAYOUT_H = 320;   // a 360 px wide phone, the narr
 
 /** The text size the HUD can give on a w x h (CSS px) screen when `want` (1, 1.25, 1.5) is asked for: never under 1, never laying
  *  the HUD out for a screen under MIN_LAYOUT_W x MIN_LAYOUT_H. */
-const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // a phone is tapped: it has no buttons to press
 export function textScaleFor(want, w, h) { return Math.max(1, Math.min(want, w / MIN_LAYOUT_W, h / MIN_LAYOUT_H)); }
 
 // AUTHORED: px of room round a panel sprite for its drop shadow (offset 1, 3)
@@ -340,12 +339,16 @@ export class Hud {
     else if (m.phase === Phase.Cannons) {
       for (let i = 0; i < p.cannons; i++) this.cannonIcon(mid + fs * 0.4 + i * fs * 1.25, row, fs * 0.5, col);
       if (p.cannons === 0) this.text('READY', mid, row, fs * 0.8, 'rgba(255,255,255,0.8)', 'left', 800, false);
+      else this.text('TO PLACE', mid + fs * 0.4 + p.cannons * fs * 1.25, row, fs * 0.62, 'rgba(255,255,255,0.85)', 'left', 800, false);   // UC-PL10 step 4
     } else if (m.phase === Phase.Repair) {
       const shape = m.catalog.byId(p.heldShapeId);
       if (!shape) throw new Error('hud.js: player ' + s + ' holds shape ' + p.heldShapeId + ', which the catalog does not have');
       // the tool in hand is named: the bombs when they are out (a piece cannot be placed then), else the piece itself
       if (pl.sword) this.text(bombs ? 'BOMBS' : 'SWORD OUT', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
-      else this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), mid, row, fs * 0.42, col);
+      else {                                                                // UC-PL10 step 4: the shape is named for what it is
+        this.text('PIECE', mid, row, fs * 0.62, 'rgba(255,255,255,0.85)', 'left', 800, false);
+        this.piece(shape.rotated(ctl.ghostOf(s).quarterTurns), mid + this.textWidth('PIECE', fs * 0.62) + fs * 0.6, row, fs * 0.55, col);
+      }
     } else if (m.phase === Phase.Claim) {
       this.text(pl.claimedCastle !== 0 ? 'HOME CHOSEN' : 'PICK A CASTLE', mid, row, fs * 0.72, 'rgba(255,255,255,0.85)', 'left', 800, false);
     } else if (m.phase === Phase.Battle && !beach) {
@@ -387,16 +390,16 @@ export class Hud {
 
   cannonIcon(x, y, r, col) {
     const c = this.ctx;
-    c.beginPath(); c.arc(x, y + r * 0.2, r * 0.7, 0, Math.PI * 2); c.fillStyle = '#2c3138'; c.fill();
+    c.beginPath(); c.arc(x, y + r * 0.2, r * 0.7, 0, Math.PI * 2); c.fillStyle = '#c9d1da'; c.fill();                    // UC-PL10 step 4: a gun seen on the dark card
     c.lineWidth = 2; c.strokeStyle = col; c.stroke();
-    c.save(); c.translate(x, y); c.rotate(-0.6); c.fillStyle = '#2c3138'; c.fillRect(0, -r * 0.22, r * 1.1, r * 0.44); c.restore();
+    c.save(); c.translate(x, y); c.rotate(-0.6); c.fillStyle = '#c9d1da'; c.fillRect(0, -r * 0.3, r * 1.4, r * 0.6); c.restore();
   }
 
   piece(cells, x, y, sq, col) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const q of cells) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
     const oy = y - ((y1 - y0 + 1) * sq) / 2;
-    for (const q of cells) this.panel(x + (q.x - x0) * sq, oy + (q.y - y0) * sq, sq - 2, sq - 2, 3, col, 'rgba(255,255,255,0.8)');
+    for (const q of cells) this.panel(x + (q.x - x0) * sq, oy + (q.y - y0) * sq, sq - 1, sq - 1, Math.min(3, sq * 0.12), col, 'rgba(255,255,255,0.8)');
   }
 
   // ------------------------------------------------------------------ menus
@@ -467,7 +470,7 @@ export class Hud {
     this.dim(behind ? 0.35 : 0.2);
     this.logo(H * 0.34, Math.max(48, u * 11), seconds);
     if (menu.inDemo) this.text('DEMO', W / 2, H * 0.52, Math.max(18, u * 3), '#ffe08a');
-    if (Math.sin(seconds * 4) > -0.4) this.text(TOUCH ? 'TAP TO PLAY' : 'PRESS ANY BUTTON', W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
+    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS ANY BUTTON', W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
     const sub = Math.max(13, u * 1.9), press = Math.max(18, u * 3.2);
     this.text('Defend your castle with up to three friends', W / 2, H * 0.7, sub, 'rgba(255,255,255,0.85)', 'center', 700);
     // where the title's words stand (CSS px, text centred on its y): the page keeps its foot below them (TITLE_UC.md UC-T1 R1)
@@ -584,7 +587,7 @@ export class Hud {
     this.dim(0.65);
     this.text(menu.lastWon ? 'VICTORY!' : 'GAME OVER', W / 2, H * 0.34, Math.max(44, u * 10), menu.lastWon ? '#ffe08a' : '#ff8a7a', 'center', 900);
     this.text('TEAM SCORE  ' + menu.pendingScore, W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
-    if (Math.sin(seconds * 4) > -0.4) this.text(TOUCH ? 'TAP TO CONTINUE' : 'PRESS A BUTTON', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
+    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS A BUTTON', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
   }
 
   drawInitials(menu, seconds) {

@@ -34,17 +34,19 @@ export function prepareBossDamage(mesh) {
   const m = mesh.material; if (DMG.has(m)) return DMG.get(m);
   const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
   const bb = g.boundingBox, H = Math.max(1e-3, bb.max.y - bb.min.y);
-  const u = {lv: {value: 0}, blood: {value: 0}, t: {value: 0}, flash: {value: 0}, h: {value: H}, y0: {value: bb.min.y}};
+  const u = {lv: {value: 0}, blood: {value: 0}, t: {value: 0}, flash: {value: 0}, hit: {value: 0}, h: {value: H}, y0: {value: bb.min.y}};
   DMG.set(m, u);
   const prevPatch = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') ? m.onBeforeCompile : null;
   const prevKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (sh, r) => {
     if (prevPatch) prevPatch(sh, r);
-    Object.assign(sh.uniforms, {uDmgLv: u.lv, uDmgBlood: u.blood, uDmgT: u.t, uDmgFlash: u.flash, uDmgH: u.h, uDmgY0: u.y0});
+    Object.assign(sh.uniforms, {uDmgLv: u.lv, uDmgBlood: u.blood, uDmgT: u.t, uDmgFlash: u.flash, uBossHit: u.hit, uDmgH: u.h, uDmgY0: u.y0});
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDmgP;varying vec3 vDmgN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDmgP=transformed;vDmgN=normalize(normalMatrix*objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vDmgP;varying vec3 vDmgN;uniform float uDmgLv,uDmgBlood,uDmgT,uDmgFlash,uDmgH,uDmgY0;${STORM}
+#define HIT_FLAT .022
+#define HIT_RIM .16
+varying vec3 vDmgP;varying vec3 vDmgN;uniform float uDmgLv,uDmgBlood,uDmgT,uDmgFlash,uDmgH,uDmgY0,uBossHit;${STORM}
 vec3 dH3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}
 float dN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(dH3(i).x,dH3(i+vec3(1,0,0)).x,f.x),mix(dH3(i+vec3(0,1,0)).x,dH3(i+vec3(1,1,0)).x,f.x),f.y),
@@ -75,7 +77,12 @@ if(uDmgLv>.001){vec3 q=vDmgP/uDmgH;float lv=uDmgLv,y=(vDmgP.y-uDmgY0)/uDmgH;
   float st=sw*src*flow*min(1.,lv*.5)*uDmgBlood;
   float fill=cr*uDmgBlood;
   diffuseColor.rgb=mix(diffuseColor.rgb,sl*.6,clamp(st+fill,0.,1.));dmgGlow=sl*(st*.35+fill*.6);}
- dmgGlow+=uDmgFlash*vec3(.6,.05,.1)*(cr+cm*.5);}`)
+ dmgGlow+=uDmgFlash*vec3(.6,.05,.1)*(cr+cm*.5);}
+// boss-hit-flash-weak: a hit adds a warm light, strongest on dark armour and along the outline, weak on pale stone and cloth
+if(uBossHit>.5){float hl=dot(diffuseColor.rgb,vec3(.299,.587,.114)),dk=1.-smoothstep(.04,.45,hl);
+ diffuseColor.rgb*=1.+.5*(1.-smoothstep(.22,.62,hl));   // the mid-tones brighten; near-white stays, so it never blows out
+ float rim=1.-abs(dot(normalize(vDmgN),normalize(-vViewPosition)));rim*=rim;
+ dmgGlow+=vec3(1.,.42,.12)*(dk*(HIT_FLAT+HIT_RIM*rim));}`)
       .replace('#include <aomap_fragment>', 'totalEmissiveRadiance+=dmgGlow;\n#include <aomap_fragment>');
   };
   m.customProgramCacheKey = () => prevKey + 'sbf-bossdmg-1';
@@ -93,10 +100,10 @@ export class BossDamage {
     if (want > this.shown) this.flash = 1; this.shown = want;
     this.lv += (want - this.lv) * Math.min(1, dt * 4); this.flash = Math.max(0, this.flash - dt * 2.5); this.t += dt;
     const blood = getGore() > 0 ? lerp3(getGore(), 0, .7, 1) : 0;
-    for (const m of mats) { const u = DMG.get(m); if (!u) continue; u.lv.value = this.lv; u.blood.value = blood; u.t.value = this.t; u.flash.value = this.flash; }
+    for (const m of mats) { const u = DMG.get(m); if (!u) continue; u.lv.value = this.lv; u.blood.value = blood; u.t.value = this.t; u.flash.value = this.flash; u.hit.value = b.flash > 0 ? 1 : 0; }
   }
   // the title flight shows the bosses whole (view.js titleSpin); the next fight starts from its own health
-  rest(mats) { this.id = null; for (const m of mats) { const u = DMG.get(m); if (u) { u.lv.value = 0; u.blood.value = 0; u.flash.value = 0; } } }
+  rest(mats) { this.id = null; for (const m of mats) { const u = DMG.get(m); if (u) { u.lv.value = 0; u.blood.value = 0; u.flash.value = 0; u.hit.value = 0; } } }
   get level() { return this.shown; }
 }
 
