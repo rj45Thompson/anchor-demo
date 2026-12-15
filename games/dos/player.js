@@ -61,7 +61,7 @@ export function cabinet(g) {
   document.body.append(stage, pad, top, turn, status, paused, start);
   top.hidden = true;
 
-  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false;
+  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false, net = null;
   const down = new Map();   // key number -> how many sources hold it
   const log = [];           // the last keys sent, for the browser check
 
@@ -186,7 +186,7 @@ export function cabinet(g) {
 
   // ---------- pause, sound ----------
   function setPaused(p) {
-    if (!ci || p === isPaused || ended) return;
+    if (!ci || p === isPaused || ended || net) return;   // a network game cannot stop for one player
     isPaused = p;
     releaseAll(); setPad([]);
     if (p) { ci.pause(); ac?.suspend(); save(); } else { ci.resume(); ac?.resume(); }
@@ -241,7 +241,9 @@ export function cabinet(g) {
   addEventListener('pagehide', save);
 
   // ---------- boot ----------
-  async function boot() {
+  async function boot(network) {   // network: see netplay.js
+    net = network || null;
+    if (net) pauseBtn.hidden = true;
     start.hidden = true;
     status.hidden = false;
     status.textContent = 'LOADING';
@@ -258,8 +260,9 @@ export function cabinet(g) {
     for (const [path, data] of Object.entries(keep)) files = [...files.filter((f) => f.path.toUpperCase() !== path.toUpperCase()), {path, contents: unb64(data)}];
     const conf = ['[dosbox]', 'machine=svga_s3', 'memsize=' + (g.memsize || 16), '[cpu]', 'core=auto', 'cycles=' + g.cycles,
       '[sblaster]', 'sbtype=sb16', 'sbbase=220', 'irq=7', 'dma=1', 'hdma=5', '[speaker]', 'pcspeaker=true',
-      '[autoexec]', '@echo off', 'mount c .', 'c:', g.exe, ''].join('\n');
-    ci = await window.emulators.dosboxWorker([{dosboxConf: conf, jsdosConf: {version: '8'}}, ...files]);
+      ...(net ? net.conf : []), '[autoexec]', '@echo off', 'mount c .', 'c:', net ? net.exe : g.exe, ''].join('\n');
+    ci = await window.emulators.dosboxWorker([{dosboxConf: conf, jsdosConf: {version: '8'}}, ...files], net ? {net: net.transport} : undefined);
+    net?.started(ci);
     const ctx = canvas.getContext('2d');
     let image = null;
     const size = (w, h) => { if (w && h) { canvas.width = w; canvas.height = h; image = ctx.createImageData(w, h); image.data.fill(255); } };
@@ -282,7 +285,8 @@ export function cabinet(g) {
     if (!pad.hidden && parent !== window) parent.postMessage({arcade: 'ownbar'}, location.origin);
     canvas.focus();
     setInterval(save, 4000);
-    setInterval(async () => { if (ci && !ended && !isPaused && await ci.getRunningProgram?.() === 'DOSBOX') over(); }, 2000);
+    let ran = false;   // DOSBox's prompt is also what runs while a network game is still connecting
+    setInterval(async () => { if (!ci || ended || isPaused) return; const at = await ci.getRunningProgram?.(); if (at !== 'DOSBOX') ran = true; else if (!net || ran) over(); }, 2000);
   }
   async function over() {
     if (ended) return;
@@ -298,6 +302,8 @@ export function cabinet(g) {
     boot().catch((e) => { console.error(e); status.hidden = false; status.textContent = 'This game did not start: ' + e.message; });
     if (matchMedia('(pointer: coarse)').matches) goFull();
   });
+
+  if (g.id === 'doom') import('./netplay.js').then((m) => m.netplay({intro: start, playBtn, boot}));
 
   // for the browser check
   window.__dos = {state: () => ({running: !!ci && !ended, ended, paused: isPaused, muted, frames, soundSamples, soundPeak, audio: ac?.state || null,
