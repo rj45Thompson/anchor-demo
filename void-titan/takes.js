@@ -27,7 +27,6 @@ const ALT={
  vo_m_jump:[['vo_m_land',0]],vo_f_jump:[['vo_f_land',0]],vo_m_land:[['vo_m_jump',0]],vo_f_land:[['vo_f_jump',0]]};
 // what can sit under or over a sound, 0-60 ms late and quieter: every second take gets one
 const LAYER={
- coin:[['hit_light',1],['hit_light',0]],
  punch:[['hit_phys',2],['hit_phys',0],['hit_earth',1]],punch_heavy:[['hit_earth',0],['hit_phys',3],['land',1]],
  slash:[['jump',0],['jump',1],['hit_phys',3]],slash_heavy:[['hit_phys',3],['jump',2],['shard',1]],
  shot:[['jump',1],['jump',0]],shot_heavy:[['hit_phys',1],['jump',2]],
@@ -37,7 +36,7 @@ const LAYER={
  hit_fire:[['hit_phys',2],['bolt',0]],hit_dark:[['hit_phys',0],['bolt',1]],thunder:[['zap',1],['zap',2]]};
 // how many takes: the sounds heard all the time get the most
 const MANY={punch:12,slash:12,shot:12,hit_phys:12,punch_heavy:10,slash_heavy:10,shot_heavy:10,impact_med:10,impact_heavy:10,
- coin:10,combo:8,chip:8,reel_tick:8,town_step:12,
+ coin:10,combo:8,chip:8,card_deal:8,reel_tick:8,town_step:12,
  vo_m_attack:9,vo_f_attack:9,vo_m_super:8,vo_f_super:9,land:8,step:8,jump:8,slam:8,down:8,hurt:9,shield:8,zap:8,saw_gore:8,
  hit_fire:8,hit_ice:8,hit_shock:8,hit_light:8,hit_dark:8,hit_nature:8,hit_earth:8,hit_sound:8,hit_time:8,hit_cosmic:8,hit_acid:8,
  ui_click:6,ui_confirm:5,levelup:6,roar:8,big:8};

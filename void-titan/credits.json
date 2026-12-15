@@ -463,6 +463,7 @@
     "publisher": "InspectorJ",
     "packs": [
      "44.1 General Library",
+     "Ambience - Banaue Rice Terraces",
      "Piano Mallet Strikes and FX",
      "UI - Mechanical",
      "Wooden Fence Destruction"
@@ -507,7 +508,6 @@
      "Foundation Series SCI-FI",
      "Industrial Terror",
      "Obscure Frequencies",
-     "STEPS Dirt & Gravel",
      "SynthAssault"
     ]
    },
@@ -527,6 +527,12 @@
     "publisher": "Rock The Speakerbox",
     "packs": [
      "Melee"
+    ]
+   },
+   {
+    "publisher": "Shapeforms",
+    "packs": [
+     "The Mint – Coins and Money"
     ]
    },
    {
@@ -564,6 +570,12 @@
     ]
    },
    {
+    "publisher": "Studio 23",
+    "packs": [
+     "Ultimate Footstep Collection"
+    ]
+   },
+   {
     "publisher": "The Chris Alan",
     "packs": [
      "Analog Synthesized UI & SFX",
@@ -581,6 +593,13 @@
     "packs": [
      "Dark Atmo And Digital Glitch Vol.2"
     ]
+   }
+  ],
+  "also": [
+   {
+    "author": "Kenney",
+    "what": "Casino Audio (cards and chips)",
+    "licence": "CC0"
    }
   ]
  },

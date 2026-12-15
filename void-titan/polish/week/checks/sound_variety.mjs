@@ -85,5 +85,16 @@ for(const k of NEED.filter(k=>BANK[k])){started=[];const seen=new Set();let back
 // 5. recorded audio only (RJ 12-14: no generated sound): every name plays a recording on disk
 const fake=Object.keys(BANK).filter(k=>BANK[k].syn||!existsSync(new URL(`sfx/${BANK[k].from||k}_1.ogg`,game)));
 ok(!fake.length,'no recording behind: '+fake.join(', '));
-console.log('note: the music bed is unchanged (synthesized, comes round every 12 bars); it waits for recorded tracks');
+// 6. real recordings where a stand-in was (RJ 12-14): a town and an arena ambience, and coins, cards, chips and footsteps of their own
+const own=(k,n)=>ok(BANK[k]&&!BANK[k].from&&BANK[k].n>=n,k+': needs '+n+'+ recordings of its own');
+own('coin',4);own('card_deal',6);own('chip',6);own('step',6);
+ok(['coin_flip','coin_land'].every(k=>BANK[k]?.from==='coin'),'the coin toss does not sound like a coin');
+ok(BANK.town_step?.from==='step','town_step is not a footstep recording');
+for(const k of['amb_town','amb_arena'])ok(BANK[k]?.loop&&BANK[k].loopSec>=20&&existsSync(new URL(`sfx/${k}_1.ogg`,game))&&existsSync(new URL(`sfx/${k}_1.mp3`,game)),k+': no recorded ambience loop of 20 s or more');
+if(existsSync(new URL('ambience.js',game))){const {createAmbience,ambienceFor}=await imp('ambience.js');
+ ok(ambienceFor('lobby')==='amb_town'&&ambienceFor('local','play')==='amb_arena'&&ambienceFor('guest','play')==='amb_arena'&&ambienceFor('menu')===null&&ambienceFor('local','select')===null,'ambience is heard in the wrong places');
+ const on=new Set(),amb=createAmbience({sfx:{loop:k=>({set(){on.add(k)},stop(){on.delete(k)}})}});
+ amb.frame('amb_town');amb.frame('amb_arena');ok(on.size===1&&on.has('amb_arena'),'two ambiences at once');amb.frame(null);ok(!on.size,'the ambience does not stop')}
+else ok(false,'no ambience.js');
+console.log('note: the boss music is unchanged (synthesized, comes round every 12 bars); it waits for recorded tracks');
 console.log(fails?`FAIL sound variety: ${fails}`:'PASS sound variety');process.exit(fails?1:0);

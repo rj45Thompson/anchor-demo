@@ -41,9 +41,13 @@ RECIPE = {
     "jump_3": ("Whoosh,Sound Design,Airy,Full,Forceful,Soft.wav", 0.22, 0.42),
     "land_1": ("RL_bodyfall_Concrete_Generic_Feet_Mid_Mono_Med_Impact_02.wav", 0.08, 0.5),
     "land_2": ("RL_bodyfall_Wood_Rustic_M2_Distant_Mono_Soft_Impact_07.wav", 0.0, 0.5),
-    "step_1": ("PM_SDNG_Single_Step_Footstep_46.wav", 0.0, 0.4),
-    "step_2": ("PM_SDNG_Single_Step_Footstep_19.wav", 0.0, 0.45),
-    "step_3": ("Footsteps_Icy_Normal_Single_Fienup_006_SIS2.wav", 0.0, 0.45),
+    # footsteps (RJ 12-14): six single steps out of one recorded gravel walk
+    "step_1": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 1.125, 0.38),
+    "step_2": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 2.215, 0.38),
+    "step_3": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 3.375, 0.38),
+    "step_4": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 4.435, 0.38),
+    "step_5": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 6.095, 0.38),
+    "step_6": ("S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav", 7.675, 0.38),
     # hero takes damage / goes down
     "hurt_1": ("EMOTE Joshua, Man, Pain Hurt Grunt Big 03.wav", 0.02, 0.35),
     "hurt_2": ("EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav", 0.02, 0.6),
@@ -120,6 +124,18 @@ RECIPE = {
     "hit_acid_3": ("Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav", 0.02, 1.0),
     # menus and results
     "ui_click_1": ("Analog Synthesized UI - Button Click Tone 1.wav", 0.0, 0.095),
+    # coins, cards and chips (RJ 12-14): real ones (the coins from Sonniss, the cards and chips from Kenney's Casino Audio, CC0)
+    "coin_1": ("Coins_In_Sack_Held_By_Drawstring_06.wav", 0.19, 0.27),
+    "coin_2": ("Coins_Drop_Carpet_06.wav", 0.09, 0.42),
+    "coin_3": ("Coin_Slide_Carpet.wav", 0.02, 0.39),
+    "coin_4": ("Coins_Bottlecaps_Drop.wav", 0.15, 0.45),
+    "card_deal_1": ("card-slide-1.ogg", 0.0, None), "card_deal_2": ("card-slide-2.ogg", 0.0, None), "card_deal_3": ("card-slide-4.ogg", 0.0, None),
+    "card_deal_4": ("card-place-1.ogg", 0.0, None), "card_deal_5": ("card-place-2.ogg", 0.0, None), "card_deal_6": ("card-place-3.ogg", 0.0, None),
+    "chip_1": ("chips-collide-1.ogg", 0.0, None), "chip_2": ("chips-collide-2.ogg", 0.0, None), "chip_3": ("chips-collide-3.ogg", 0.0, None),
+    "chip_4": ("chip-lay-1.ogg", 0.0, None), "chip_5": ("chip-lay-2.ogg", 0.0, None), "chip_6": ("chip-lay-3.ogg", 0.0, None),
+    # ambience beds (RJ 12-14), seamless loops: a village for the town and its hall, a dripping cave for the arena
+    "amb_town_1": ("Amb_BRT_Batad_A02_Village_LOOP.wav", 30.5, 28.0),
+    "amb_arena_1": ("ATMO EERIE Cave, Water Drips, Emptyness, Howling Interior Wind, Oppressive, LOOP.wav", 2.0, 28.0),
     "ui_confirm_1": ("Menu Confirm.wav", 0.02, 0.5),
     "ui_unlock_1": ("UI_Level_Up.wav", 0.02, 2.4),
     "victory_1": ("Success 2a.wav", 0.0, 1.65),
@@ -319,14 +335,20 @@ for _k, _layers in ABILITIES.items():
 
 # keys cut as seamless LOOPS: no fades; the cut reads LOOP_XF seconds more and crossfades that tail into the head (equal power),
 # so sample N-1 runs into sample 0 without a click. view.js plays them with AudioBufferSourceNode.loop.
-LOOPS = {"saw_run_1", "saw_whine_1", "saw_cut_1"}
+# The ambience beds also get LOOP_PAD seconds of their own start appended: the game loops between LOOP_PAD and LOOP_PAD + length (sfx.js BANK
+# loopSec), so the few ms of padding an mp3 decoder adds cannot put a gap in the loop.
+AMBIENCE = {"amb_town_1", "amb_arena_1"}
+LOOPS = {"saw_run_1", "saw_whine_1", "saw_cut_1"} | AMBIENCE
 LOOP_XF = 0.12
+LOOP_PAD = 0.1   # played before the loop region; twice this is appended
 
 
 def find_sources(src):
     by_name = {}
-    for p in glob.glob(os.path.join(src, "**", "*.wav"), recursive=True):
-        by_name.setdefault(os.path.basename(p), []).append(p)
+    for d in src:
+        for ext in ("wav", "ogg"):
+            for p in glob.glob(os.path.join(d, "**", "*." + ext), recursive=True):
+                by_name.setdefault(os.path.basename(p), []).append(p)
     return by_name
 
 
@@ -338,6 +360,8 @@ def true_peak_db(y):
 def cut(path, at, length, loop=False):
     x, sr = sf.read(path, always_2d=True, dtype="float64")
     m = x.mean(axis=1)
+    if length is None:   # the whole file (the short Kenney one-shots)
+        length = len(m) / sr - at
     a, b = int(at * sr), int((at + length + (LOOP_XF if loop else 0)) * sr)
     if b > len(m):
         raise SystemExit(f"cut {at}+{length}s runs past the end of {path} ({len(m) / sr:.2f}s)")
@@ -419,7 +443,7 @@ def mp3(y):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--src", default="D:/_sonniss/raw")
+    ap.add_argument("--src", nargs="+", default=["D:/_sonniss/raw", "D:/_hrec_dl"], help="folders searched for the source files")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", "..", "sfx"))
     ap.add_argument("--only", nargs="*", default=None, help="write the audio of these keys only (SOURCES.md is still written whole); "
                     "re-encoding every file changes their bytes for nothing")
@@ -435,28 +459,42 @@ def main():
             hits = srcs.get(src, [])
             if len(hits) != 1:
                 raise SystemExit(f"{name}: source {src!r} found {len(hits)} times under {a.src}")
-            parts.append((int(off * SR), cut(hits[0], at, length, name in LOOPS) * 10 ** (gain_db / 20)))
-            rel = os.path.relpath(hits[0], a.src).replace(os.sep, "/").replace("|", "/")
-            prov.append(f"{rel} [{at:.2f} + {length:.2f}]" + (f" at +{off:.2f} s, {gain_db:+.0f} dB" if len(layers) > 1 else ""))
+            y = cut(hits[0], at, length, name in LOOPS)
+            parts.append((int(off * SR), y * 10 ** (gain_db / 20)))
+            root = next(d for d in a.src if os.path.abspath(hits[0]).startswith(os.path.abspath(d) + os.sep))
+            rel = os.path.relpath(hits[0], root).replace(os.sep, "/").replace("|", "/")
+            if hits[0].endswith(".ogg"):
+                rel = "Kenney - Casino Audio (CC0)/" + os.path.basename(rel)
+            prov.append(f"{rel} [{at:.2f} + {len(y) / SR if length is None else length:.2f}]" + (f" at +{off:.2f} s, {gain_db:+.0f} dB" if len(layers) > 1 else ""))
         mix = np.zeros(max(o + len(y) for o, y in parts))
         for o, y in parts:
             mix[o:o + len(y)] += y
         y, lufs, tp, limited = normalise(mix)
+        if name in AMBIENCE:
+            y = np.concatenate([y, y[:int(round(2 * LOOP_PAD * SR))]])
         if a.only is None or name in a.only:
-            sf.write(os.path.join(out, name + ".ogg"), y.astype("float32"), SR, format="OGG", subtype="VORBIS", compression_level=0.55)
+            # in blocks: libsndfile's Vorbis encoder crashes the process on a long single write (seen with the 28 s ambiences)
+            with sf.SoundFile(os.path.join(out, name + ".ogg"), "w", SR, 1, format="OGG", subtype="VORBIS", compression_level=0.55) as o:
+                for k in range(0, len(y), 16384):
+                    o.write(y[k:k + 16384].astype("float32"))
             open(os.path.join(out, name + ".mp3"), "wb").write(mp3(y))
         rows.append((name, "<br>".join(prov) + (" (seamless loop)" if name in LOOPS else ""), len(y) / SR, lufs, tp, limited))
         print(f"{name:16s} {lufs:6.1f} LUFS {tp:5.1f} dBTP{' (peak-limited)' if limited else ''}")
     with open(os.path.join(out, "SOURCES.md"), "w", encoding="utf-8") as f:
         f.write("# Sound sources (internal provenance)\n\n")
-        f.write("Every file here is cut from sounds in the Sonniss #GameAudioGDC 2019 bundle "
+        f.write("Every file here but card_deal_* and chip_* is cut from sounds in the Sonniss #GameAudioGDC 2019 bundle "
                 "(official mirror listed on sonniss.com/gameaudiogdc, ftpmirror.your.org/pub/misc/sonniss2019/). "
                 "Licence: the bundle's License.pdf, royalty-free for commercial games, no attribution required; "
-                "the sounds may not be sold or redistributed as is (for example as a sound library).\n\n")
+                "the sounds may not be sold or redistributed as is (for example as a sound library). "
+                "card_deal_* and chip_* are from Kenney's Casino Audio 1.1 (https://kenney.nl/assets/casino-audio), CC0.\n\n")
         f.write("Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integrated, peak under -1 dBTP "
                 "(transients pass a look-ahead limiter with at most 9 dB of reduction; a cut that still peaks over is turned down, so it reads quieter than -16). "
                 "The ab_<Hero>_<slot> files are layered composites, one per hero special (UC-SBF12). "
                 "Each name has a .ogg (Vorbis) and a .mp3 (Safari).\n\n")
+        f.write("What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another "
+                "at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds "
+                "are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) and the low-health heartbeat "
+                "are synthesized in the browser.\n\n")
         f.write("| game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |\n|---|---|---|---|---|\n")
         for name, prov, dur, lufs, tp, limited in rows:
             f.write(f"| {name} | {prov} | {dur:.2f} | {lufs:.1f} | {tp:.1f}{' limited' if limited else ''} |\n")
