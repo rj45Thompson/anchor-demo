@@ -205,7 +205,7 @@ def fullscreen(br):
         f = in_hall('the arcade opens')
         ok(not pg.evaluate(FS), 'fullscreen: not full screen before any tap (a browser needs one)')
         pg.wait_for_timeout(800)
-        pg.touchscreen.tap(206, 330)
+        pg.touchscreen.tap(206, 135)   # the neon sign: no button, no machine
         pg.wait_for_timeout(1200)
         ok(pg.evaluate(FS), 'fullscreen: the first tap anywhere in the hall enters full screen')
         play(f, '2048')
@@ -240,7 +240,6 @@ def fullscreen(br):
         pg.evaluate('document.exitFullscreen()'); pg.wait_for_timeout(1500)
         pg.touchscreen.tap(206, 700); pg.wait_for_timeout(1200)
         ok(pg.evaluate(FS), 'fullscreen: after leaving full screen, a tap inside a game enters it again')
-        f.page.evaluate('0')
         g = inner(lambda u: 'play.html' in u and 'g=2048' in u, '2048 still')
         g.evaluate("document.querySelector('#arcClose').click()")
         f = in_hall('CLOSE again')

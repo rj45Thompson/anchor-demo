@@ -30,7 +30,7 @@ const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('
 // Shatterbelt is the school's Blueprint machine now (RJ 12-15): the old cabinet link goes there
 const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want
   : ROOM === 'hall' && want === 'shatterbelt' ? new URL('../school/?at=blueprint', import.meta.url).href : null;
-if (away) location.replace(carry(away)); else start();
+if (window.__arcShell) { /* this document only holds the frame the arcade runs in (fit.js) */ } else if (away) location.replace(carry(away)); else start();
 
 function start() {
   let view;
