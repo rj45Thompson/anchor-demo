@@ -9,6 +9,7 @@
 // round the island (graphics round 2). A match with no human player (the attract demo) shows the whole island.
 import * as THREE from 'three/webgpu';
 import { Phase, ShipSunk, CastleRuined, Occupant } from '../core/index.js';
+import { keepsSecond } from './framing.js';
 
 export const FOV = 38;                                          // AUTHORED: vertical field of view, degrees
 // AUTHORED: degrees down from level for play and for REPAIR, landscape and portrait (portrait looks flatter so the frame is used)
@@ -39,7 +40,8 @@ const HOME_WALLS = 7, REPAIR_NEAR = 4;
 // SHIPS_FRAMED: afloat ships framed in BATTLE (nearest to the player's castles); SPREAD_ARC: radians of directions past which only
 // the nearest one is
 const SHIPS_FRAMED = 3, SPREAD_ARC = THREE.MathUtils.degToRad(150);
-// AUTHORED (POLISH_UC.md UC-PL3): one person at the guns sees their own battle closely - two ships, and only two that lie the same way
+// AUTHORED (POLISH_UC.md UC-PL3): one person at the guns sees their own battle closely - the nearest ship, and a second only if it
+// lies the same way and costs little distance
 const SOLO_SHIPS = 2, SOLO_ARC = THREE.MathUtils.degToRad(80);
 const THREAT_SHIP = 10, THREAT_GRUNT = 4, BOMB_NEAR = 3, EVENT_NEAR = 10, EVENT_SECONDS = 1.8;   // AUTHORED: squares and seconds
 // AUTHORED (BOMBER_UC.md step 1): the RAID frames the hero and the raiders and power-ups within RAID_NEAR squares of it, and the lit
@@ -90,6 +92,7 @@ export class CameraDirector {
     if (!humans.length || !ctl) return null;
     const g = match.grid, pts = [], area = new Map();
     const terr = board.territory;
+    const extra = [];                       // UC-PL3 step 2: targets framed only while they cost little distance
     // each focus player's own area: the squares of the regions they hold and their castles
     for (const s of humans) {
       const a = [];
@@ -144,7 +147,8 @@ export class CameraDirector {
             let gap = ang.length > 1 ? ang[0] + 2 * Math.PI - ang[ang.length - 1] : 2 * Math.PI;
             for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
             if (2 * Math.PI - gap > (solo ? SOLO_ARC : SPREAD_ARC)) pick = pick.slice(0, 1);
-            pts.push(...pick);
+            if (solo) { pts.push(pick[0]); extra.push(...pick.slice(1)); }      // UC-PL3 steps 1 and 2
+            else pts.push(...pick);
           }
           for (const sh of match.ships) { const p = { x: sh.at.x + sh.size / 2, z: sh.at.y + sh.size / 2 }; if (sh.alive && near(p, own, THREAT_SHIP)) pts.push(p); }
           // BOSS_UC.md UC-B1: a boss afloat is always framed, its whole hull (11-11: it arrived on the board's top row, under the
@@ -212,7 +216,7 @@ export class CameraDirector {
     const L = board.landBounds();
     const inside = (p) => p.x >= -1 && p.x <= g.width + 1 && p.z >= -1 && p.z <= g.height + 1;
     const framed = pts.filter(inside);
-    return { points: framed, dropped: pts.length - framed.length, land: L, away };
+    return { points: framed, extra: extra.filter(inside), dropped: pts.length - framed.length, land: L, away };
   }
 }
 
@@ -317,15 +321,25 @@ export class CameraRig {
     // WHAT: the box to frame
     const whole = { x0: land.x0 - 1, y0: land.y0 - 1, x1: land.x1 + 1, y1: land.y1 + 1 };
     let box = whole, state = 'whole';
+    const ndc = this.ndc(W, H);
     if (aim && aim.points.length && !this.whole) {
-      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const p of aim.points) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-      box = { x0: x0 - PAD, y0: z0 - PAD, x1: x1 + PAD, y1: z1 + PAD };
+      const boxOf = (list) => {
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (const p of list) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+        return { x0: x0 - PAD, y0: z0 - PAD, x1: x1 + PAD, y1: z1 + PAD };
+      };
+      box = boxOf(aim.points);
       state = 'action';
+      if (aim.extra && aim.extra.length) {                          // UC-PL3 steps 2 and 4
+        const wide = boxOf([...aim.points, ...aim.extra]);
+        const dMin = MIN_ACROSS * H / (freeW * 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+        const away = (b) => Math.max(dMin, this.fit(b, P[0], 1.6, ndc, turn).d);
+        this.second = keepsSecond(away(box), away(wide), this.second);
+        if (this.second) box = wide;
+      } else this.second = false;
     }
     const q = (v) => Math.round(v * 4) / 4;                         // a quarter square: the solve is redone only when the box moves
-    const ndc = this.ndc(W, H);
-    const key = [box.x0, box.y0, box.x1, box.y1].map(q).join(',') + '|' + Object.values(ndc).map((v) => v.toFixed(3)).join(',') + '|' + this.camera.aspect.toFixed(4) + '|' + turn + '|' + P.join(',');
+    const key =[box.x0, box.y0, box.x1, box.y1].map(q).join(',') + '|' + Object.values(ndc).map((v) => v.toFixed(3)).join(',') + '|' + this.camera.aspect.toFixed(4) + '|' + turn + '|' + P.join(',');
     if (key !== this.key) {
       this.key = key;
       // the box fitted at both angles; then never closer than MIN_ACROSS squares across the free rect at the target (a small

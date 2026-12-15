@@ -904,14 +904,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    if(struck>=0)contactStar([pts.n1,pts.n2,pts.f1,pts.f2],f,struck);
    if(o.fl&&o.fl.on&&!o.rag)pts=limp(o,pts,LIMP.stick,dt)||pts;
    drawStick(K,pts,f,P.wp);
-   K.mat.emissive.setRGB(fl,fl,fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);
+   K.mat.emissive.setRGB(...fl);K.mat.transparent=look.transparent;K.mat.opacity=look.opacity;K.mat.color.set(r.col).multiplyScalar(h.down?.5:1);K.mat.color.r*=look.shade[0];K.mat.color.g*=look.shade[1];K.mat.color.b*=look.shade[2];
    _bp.copy(r.w==='fists'&&a&&a.v===2?pts.k1:pts.e1);_tp.copy(r.w==='fists'&&a&&a.v===2?pts.f1:pts.n1);if(K.wpn){K.wpn.updateMatrixWorld();_tp.set(0,WLEN[r.w]||1,0);K.wpn.localToWorld(_tp)}}
   else{o.g.position.set(o.x,o.y+(floating?.3+Math.sin(o.t*3)*.15:0),z);o.g.rotation.y=o.yaw;
    if(o.ready){
     if(o.rag){unlimp(o);poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
     else{unlimp(o);animate(o,hs,r,pdt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3);if(o.fl&&o.fl.on)limpModel(o,dt);
      if(struck>=0)contactStar(['Fist.L','Fist.R','Foot.L','Foot.R'].map(n=>o.bones[n]&&o.bones[n].getWorldPosition(new THREE.Vector3())),f,struck)}
-    for(const m of o.mats){m.emissive.setRGB(fl,fl,fl);m.transparent=look.transparent;m.opacity=look.opacity}
+    for(const m of o.mats){m.emissive.setRGB(...fl);const own=m.userData.own||(m.userData.own=m.color.clone());m.color.setRGB(own.r*look.shade[0],own.g*look.shade[1],own.b*look.shade[2]);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
   o.trail.m.material.opacity=mine?.6:.28;updTrail(o.trail,_bp,_tp,swing&&o.ready&&!h.down);
   o.glow.position.set(o.x,o.y+1.3,z+.6);o.glow.intensity=h.sup?8:0;
