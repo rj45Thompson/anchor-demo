@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { PartRole, SerpentRose, SerpentDove, SerpentHit, ShipRecruited, TreasureTaken, ShipPartHit, KitePlaced, MortarPlaced } from '../core/index.js';
 import { C, glow } from './look.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // AUTHORED (FULL-RENDER, 11-11): the serpent's green and its belly, its humps' count, size and spacing in squares, how high its head
 // stands when up, how fast it rises and sinks (per second, of the way), and its rim (the enemy's red, as every enemy has)
@@ -18,6 +19,16 @@ const SWIRL = new THREE.Color(0x0a2a3a);
 // a kite's height over its square, its size, its sway; a treasure plate's size and pulse; a gun port's and a wreck mark's size
 const KITE_UP = 3.6, KITE_SIZE = 1.7, GOLD = new THREE.Color(0xffd24a), PLATE = 0.78, PORT = 0.16;
 
+/** P27: a treasure square is a small pile of gold coins (three stacks of flat discs, one tipped), not a flat gold square that reads as a
+ *  stray decal. Centred on its square, base at y = 0. */
+function coinPile() {
+  const parts = [], disc = (x, y, z, r, tilt) => { const g = new THREE.CylinderGeometry(r, r, 0.07, 14); g.rotateZ(tilt); g.translate(x, y, z); return g; };
+  for (const [x, z, n] of [[-0.14, 0.06, 4], [0.14, -0.1, 3], [0.1, 0.18, 2]]) for (let i = 0; i < n; i++) parts.push(disc(x + (i % 2) * 0.012, 0.035 + i * 0.072, z, 0.17, 0));
+  parts.push(disc(-0.02, 0.1, -0.2, 0.17, 0.5));
+  return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }));
+}
+function coinGold() { return new THREE.MeshStandardNodeMaterial({ color: GOLD, roughness: 0.28, metalness: 0.85, emissive: new THREE.Color(0xd09a18), emissiveIntensity: 1.1 }); }
+
 export class FullView {
   /** @param units the Units this belongs to (its board, ships, colours, effects and group are used). */
   constructor(units) {
@@ -27,14 +38,14 @@ export class FullView {
     this.geo = {
       hump: new THREE.TorusGeometry(HUMP_R, HUMP_R * 0.42, 8, 16, Math.PI), head: new THREE.SphereGeometry(0.42, 14, 10).scale(1, 0.85, 1.5),
       eye: new THREE.SphereGeometry(0.07, 6, 4), swirl: new THREE.RingGeometry(0.5, 1.8, 32).rotateX(-Math.PI / 2),
-      kite: new THREE.ShapeGeometry(kite), plate: new THREE.PlaneGeometry(PLATE, PLATE).rotateX(-Math.PI / 2),
+      kite: new THREE.ShapeGeometry(kite), plate: coinPile(),
       port: new THREE.SphereGeometry(PORT, 8, 6), mark: new THREE.CircleGeometry(0.28, 12).rotateX(-Math.PI / 2),
     };
     this.mat = {
       body: new THREE.MeshStandardNodeMaterial({ color: SERPENT, roughness: 0.45, metalness: 0.1 }),
       belly: new THREE.MeshStandardNodeMaterial({ color: BELLY, roughness: 0.6 }),
       eye: glow(new THREE.Color(0xffe040), 2.4), swirl: new THREE.MeshBasicNodeMaterial({ color: SWIRL, transparent: true, opacity: 0.6, depthWrite: false }),
-      gold: glow(GOLD, 1.8), port: glow(new THREE.Color(0xff8a2a), 2.6), weak: glow(new THREE.Color(0xff2a1f), 2.6),
+      gold: coinGold(), glowGold: glow(GOLD, 1.8), port: glow(new THREE.Color(0xff8a2a), 2.6), weak: glow(new THREE.Color(0xff2a1f), 2.6),
       wreck: new THREE.MeshBasicNodeMaterial({ color: 0x141414 }),
       line: new THREE.LineBasicNodeMaterial({ color: 0xeeeeee, transparent: true, opacity: 0.7 }),
     };
@@ -111,10 +122,10 @@ export class FullView {
       let p = this.plates.get(key);
       if (!p) {
         p = new THREE.Mesh(this.geo.plate, this.mat.gold);
-        p.position.set(c.x + 0.5, this.units.board.groundAt(c.x, c.y) + 0.05, c.y + 0.5); p.renderOrder = 2;
+        p.position.set(c.x + 0.5, this.units.board.groundAt(c.x, c.y) + 0.02, c.y + 0.5); p.renderOrder = 2; p.rotation.y = (c.x * 7 + c.y * 13) % 6;
         this.group.add(p); this.plates.set(key, p);
       }
-      p.scale.setScalar(0.85 + 0.15 * Math.sin(seconds * 4 + c.x + c.y));
+      p.scale.setScalar(1.7 + 0.1 * Math.sin(seconds * 3 + c.x + c.y));      // a gentle breathing, so the pile catches the eye
     }
     for (const [key, p] of this.plates) if (!want.has(key)) { this.group.remove(p); this.plates.delete(key); }
   }
