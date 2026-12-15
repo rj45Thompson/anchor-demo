@@ -259,6 +259,8 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 @media (max-aspect-ratio:5/4) and (max-width:520px){#bstory{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
 @media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])):not(:has(.card.menu:not([hidden]):not(.ghost))) #rot{display:grid;z-index:9;background:#05030f}body:has(#end:not([hidden])) #rot{display:none}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
+/* ui-movelist: the header and BACK stay put; only the rows scroll, with a fade on the cut edge (UI_REVIEW Boss Ripper 2) */
+#movelist .in{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);box-sizing:border-box}#mlBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:18px}#movelist .mlist{flex:none;margin-top:6px}
 /* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
 .card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
 @keyframes cardin{from{opacity:0}to{opacity:1}}@keyframes cardout{to{opacity:0;transform:scale(1.03)}}
