@@ -111,13 +111,11 @@ def run(p, label, mic=None, arcade=False, size=(844, 390), path="jukebox/?mode=d
     if arcade:
         # one-lobby: the arcade's address leads to the night street; go in, stand at the cabinet, press PLAY
         page.add_init_script("localStorage.setItem('sbf-title-seen','1')")
-        page.goto(BASE + "arcade/")
-        page.wait_for_function("window.__sbf && window.__sbfHub", timeout=60000)
+        page.goto(BASE + "arcade/?offline")
+        page.wait_for_function("window.__arcade && __arcade.hall && __arcade.hall.ready", timeout=60000)
         page.wait_for_timeout(600)
-        page.locator("#bContinue:visible, #bEnter:visible").first.tap()
-        page.wait_for_function("!__sbfHub.anim && __sbf.lobby.me && !document.querySelector('#lobby').hidden", timeout=30000)
-        page.evaluate("async () => { const s = (await import('./hubcabs.js')).PLACED.find((s) => s.cab.id === 'jukebox'); __sbf.lobby.place(s.front.x, s.front.z, Math.PI); }")
-        page.wait_for_function("__sbfHub.near === 'jukebox'", timeout=15000)
+        page.evaluate("import('../arcade/places.js').then((m) => { const s = m.PLACED.find((s) => s.cab.id === 'jukebox'); __arcade.lobby.place(s.front.x, s.front.z, Math.PI); })")
+        page.wait_for_function("__arcade.near === 'jukebox'", timeout=15000)
         page.tap("#hubAct")
         frame = page.wait_for_selector("#arcGame iframe").content_frame()
         # in the cabinet: turn the menu to Duet Night and go
@@ -162,9 +160,10 @@ with sync_playwright() as p:
         check(f"{label}: no page errors", not errors, "; ".join(errors))
         browser.close()
 
-    # the height is the pitch: E4 sits seven semitones above A3, and neither is pinned to the lane's edge
-    check("the marker for E4 is drawn higher than the marker for A3",
-          "direct E4" in ys and "direct A3" in ys and ys["direct E4"] < ys["direct A3"] - 30, f"y={ys}")
+    # the height is the pitch: E4 is seven semitones from A3 (five, once the voice is folded to the octave nearest the note the
+    # song is on, which depends on where the recording is at 5.5 s), so the two markers sit well apart and neither is pinned
+    check("the marker for E4 is drawn at a different height from the marker for A3",
+          "direct E4" in ys and "direct A3" in ys and abs(ys["direct E4"] - ys["direct A3"]) > 30, f"y={ys}")
 
     for label, arcade in (("blocked mic", False), ("blocked mic in arcade", True)):
         browser, page, frame, errors = run(p, label, arcade=arcade)

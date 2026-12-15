@@ -44,7 +44,7 @@ def dos(pg):
 
 
 def breakout(pg):
-    pg.wait_for_selector('#go', timeout=60000); pg.locator('#sndBtn').tap(); pg.locator('#go').tap()
+    pg.wait_for_selector('#go', timeout=60000); pg.locator('#sndBtn2').tap(); pg.locator('#go').tap()
 
 
 def shatterbelt(pg):
