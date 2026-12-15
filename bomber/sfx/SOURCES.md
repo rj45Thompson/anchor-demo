@@ -1,0 +1,8 @@
+# Bakudan Bash sounds
+
+All recordings; nothing is synthesized. Each has a .ogg and a .mp3 (Safari).
+
+| here | from | licence (details in the source's own file) |
+|---|---|---|
+| drop, boom, crate, item, kick, shield, die, win, stone | `void-titan/sfx/` hit_earth_2, big_1, hit_nature_2, ui_confirm_1, jump_2, shield_1, hurt_1, victory_1, slam_1 | Sonniss #GameAudioGDC 2019, royalty-free for games; see `void-titan/sfx/SOURCES.md` |
+| music | `tidewall/assets/sound/musicBattle.ogg`, "Fast fight (looped)" by xcvg | CC0, https://opengameart.org/content/fast-fight-battle-music-looped; see `tidewall/ASSETS.md` |

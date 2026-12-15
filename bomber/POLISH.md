@@ -41,3 +41,25 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Fixed: border walls were drawn one tile outside the grid, leaving a ring of floor that looked walkable.
 - Arcade: moved out of the prototype wing to the front.
 - Next: CPUs should flee falling stones; Meshy kitsune/neko/usagi/bomb/crate/lantern; bordered plates on banner, HUD and touch buttons; online waiting/reconnect states; phone check; site card + thumbnail.
+
+## Loop 4 (12-15)
+- Done: CPUs get out from under falling stones (test fails on the old code).
+- Fixed: a stone crushed a player whose shoulder merely overlapped its tile; now pushed clear.
+- Done: gilded frame on HUD cards, round banner and touch pad; arrows on the d-pad.
+- Fixed: held upright, fog hid the whole board (fog now scales with camera distance); Back button covered the first HUD card on phones.
+- Checked in emulated 1280x720, 844x390 and 390x844. Not on a real phone.
+- Next: re-run the two-browser online test (renderer changed since), online waiting/reconnect states, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail.
+
+## Loop 5 (12-15)
+- Re-tested online on the WebGPU-era code, three browsers (host + 2 guests, public relays, one machine).
+- Fixed: a guest treated any peer leaving as the host leaving, so one friend quitting kicked the other out of the match.
+- Done: "The host left the game" message when the host really leaves.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, "waiting for host" state when snapshots stall, tighter camera fit on desktop.
+
+## Loop 6 (12-15)
+- Done: all sound and music are licensed recordings (bomber/sfx/SOURCES.md); the oscillator synth is gone. Checked in Chrome: 10 files decode, 0 oscillators. Not listened to by a person yet.
+- Open: music.mp3 for Safari (no encoder on this machine); effects already have mp3.
+
+## Loop 7 (12-15)
+- Done: camera fits the board to the space below the HUD (corner projection). Checked at 1280x720, 844x390, 390x844.
+- Next: "waiting for host" state when snapshots stall, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
