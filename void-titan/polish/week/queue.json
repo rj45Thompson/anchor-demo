@@ -482,11 +482,13 @@
   },
   {
    "id": "br-champion-mace",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/champion_staff.py",
    "title": "Cosmic Champion is described as having a gold mace (and Mace Slam) but holds a star staff: rename text and move to the staff (Star Slam) or give him a mace",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-05-fight-3.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-05-fight-3.png",
+   "red_at": "2026-12-15 16:45",
+   "done_at": "2026-12-15 16:45"
   },
   {
    "id": "br-storm-prop",
