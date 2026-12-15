@@ -184,6 +184,23 @@ export const SCREENS = {
   },
 };
 
+// what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
+export function screenDraw(c) {
+  return c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
+}
+// a cabinet's name board. A long name takes two lines, so the letters stay big (the arcade hall is read from across the room)
+export function marqueeTex(THREE, c) {
+  return canvasTex(THREE, 512, 160, (g, w, h) => {
+    g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0d0920'; g.fillRect(9, 9, w - 18, h - 18);
+    const words = c.title.split(' ');
+    let lines = [c.title];
+    if (c.title.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
+    const size = lines.length > 1 ? 68 : 92;
+    lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
+  });
+}
+
 // One maker per scene: cabinets of the same colour share a material, so a street of them can be merged into a few draw calls.
 // make(c) -> {group (at the origin, front to +z), screen: {tex, draw(g, t)}, live: the meshes whose picture is their own}
 export function cabinetMaker(THREE) {
@@ -263,16 +280,9 @@ export function cabinetMaker(THREE) {
     const tex = canvasTex(THREE, 256, 192, (g) => SCREENS[c.id](g, 0));
     const scr = mesh(new THREE.PlaneGeometry(iw - 0.08, 1.1), basic({map: tex, fog: false}), 0, 1.86, 0.02, group);
     scr.rotation.x = -0.29;
-    // an early build says so on its own screen, over the attract picture
-    const draw = c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
+    const draw = screenDraw(c);
     draw(tex.userData.g, 0);
-    const mq = canvasTex(THREE, 512, 128, (g, w, h) => {
-      g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
-      g.fillStyle = '#120d2a'; g.fillRect(8, 8, w - 16, h - 16);
-      g.fillStyle = hex(c.color);
-      for (let x = 30; x < w; x += 45) { g.beginPath(); g.arc(x, 18, 4, 0, 7); g.arc(x, h - 18, 4, 0, 7); g.fill(); }
-      label(g, c.title, w / 2, h / 2 + 2, 70, '#fff', w - 50);
-    });
+    const mq = marqueeTex(THREE, c);
     const mqm = mesh(new THREE.PlaneGeometry(iw, 0.42), basic({map: mq, fog: false}), 0, 2.76, half - 0.14, group);
     return {group, screen: {tex, draw}, live: [scr, mqm]};
   }

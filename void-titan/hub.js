@@ -6,10 +6,9 @@
 //
 // This file owns: the title press (UC-HUB 1), entering and leaving the street, the cabinet in reach and its prompt, the cabinet labels,
 // the game menu, the screens' sheets and the pause sheet (UC-HUB 5), the gamepad (3b), the online state (1a) and the Pit's hook.
-import {STATIONS, byId, SPAWN, buildStations, hubLayout, netMode} from './hubstations.js';
-import {PLACED, BOSS_ID} from './hubcabs.js';
+import {byId, hubLayout, netMode} from './hubstations.js';
+import {PLACED, BOSS_ID, START} from './hubcabs.js';
 export {netMode};
-import {createHub3d} from './hub3d.js';
 import {createStreetArcade} from './hubarcade.js';   // lobby-cabs
 import {DETAIL} from './detail.js';
 import {ROSTER} from './sim.js';
@@ -26,11 +25,11 @@ export function hubHero(picks, usable) {
 const SKIP_KEY = /^(Tab|Escape|Shift.*|Control.*|Alt.*|Meta.*|OS.*|F\d+|CapsLock|NumLock|ScrollLock|PrintScreen|ContextMenu|Pause)$/;
 
 // chips(): UC-SBF32 1/5, what is set up for the next fight: {bet: 'slip text' or '', loadout: 'loadout text' or '', note: 'what applies where'}
-export function createHub({view, show, app, sfx, usable, actions, chips = () => ({bet: '', loadout: '', note: ''}), onModels = () => {}, onNear = () => {}, intro = null}) {
+export function createHub({view, show, app, sfx, usable, actions, chips = () => ({bet: '', loadout: '', note: ''}), onNear = () => {}, intro = null}) {
   const $ = (s) => document.querySelector(s), coarse = () => !document.body.classList.contains('desk');
   const mode = netMode(location.search, !!navigator.webdriver);
   const hooked = {};   // station id -> the function another branch registered for it (the Pit: bets; the Versus Arena: versus)
-  let lobby = null, built = null, h3d = null, last = null, net = 'off', why = '', labels = [];
+  let lobby = null, built = false, last = null, net = 'off', why = '', labels = [];
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the menu screen we are in
   let inGame = false, panel = false, titleAt = 'last';   // one-lobby: Boss Ripper's menu is up (or a screen of it); a panel inside the hub card is being shown; where the title press goes
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
@@ -38,20 +37,18 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
-  /* ---------------- the street (built once, into the lobby's hub group) ---------------- */
+  /* ---------------- the machines (stood once, in the lobby's hall) ---------------- */
   function build() {
-    if (built) return; const T = view.showcase.THREE;
-    built = buildStations(T, lobby.root, {plats: false});
-    arcade = createStreetArcade(T, lobby.root, {high: DETAIL === 'high',
-      // the town stands still and silent under a game, and comes back as it was
+    if (built) return; built = true;
+    arcade = createStreetArcade(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high',
+      // the hall stands still and silent under a game, and comes back as it was
       onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
       onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
-    h3d = createHub3d({view, groups: built.groups, onReady: onModels});
     const box = $('#hubLabels'); box.innerHTML = '';
     panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
     labels = [boss].map((s) => {   // one sign: the other machines carry their names on their own marquees
       const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = '\u2605 BOSS FIGHT'; el.dataset.cab = s.cab.id; el.dataset.sub = 'UP TO 5 PLAYERS';
-      el.onclick = () => goCabinet(s); box.appendChild(el); return {s, el, w: 0, h: 0, y: 3.5 * s.scale};
+      el.onclick = () => goCabinet(s); box.appendChild(el); return {s, el, w: 0, h: 0, y: s.h + 0.12};
     });
   }
   const tp = new view.showcase.THREE.Vector3();
@@ -86,7 +83,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     const hits = (r) => placed.some((q) => q.l < r.right + 2 && q.r > r.left - 2 && q.t < r.bottom + 2 && q.b > r.top - 2);
     const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
     for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((p, q) => rank(p) - rank(q))) {
-      const r = tag.getBoundingClientRect(), hide = hits(r); tag.style.visibility = hide ? 'hidden' : '';
+      const r = tag.getBoundingClientRect(), hide = hits(r) || !!cab && tag.classList.contains('me'); tag.style.visibility = hide ? 'hidden' : '';
       if (!hide) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
     }
   }
@@ -94,11 +91,10 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   /* ---------------- each frame in the hub (lobby.js frame -> onFrame) ---------------- */
   function onFrame(dt, a, t) {
     if (!built) return;
-    built.tick(dt, t); h3d.tick(dt); arcade.tick(dt, a ? a.x : 0);
+    arcade.tick(dt);
     if (a) {
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
-      if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const c = arcade.at(a.x, a.z);   // lobby-cabs: a machine in reach
       if (c !== cab) { cab = c; prompt(); if (c) { sfx.play('ui_click'); if (c === boss) onNear('gate'); } }
       // UC-HUB 3a: a clicked machine is played on arrival; a key, stick or new click on the floor takes the walk back
@@ -252,7 +248,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     app.role = 'lobby'; app.mode = 'hub';
     // at: 'last' (the spot left), 'start', a cabinet id (in front of it), 'game' or Boss Ripper's id (its menu), or a screen id of the game
     const game = at === 'game' || at === BOSS_ID || !!byId[at], spot = game ? boss : PLACED.find((s) => s.cab.id === at);
-    const pos = spot ? {x: spot.front.x, z: spot.front.z, f: Math.PI} : at === 'start' ? SPAWN.start : (last || SPAWN.start);
+    const pos = spot ? {x: spot.front.x, z: spot.front.z, f: Math.PI} : at === 'start' ? START : (last || START);
     build(); timing.enter = performance.now(); timing.hero = 0; timing.ms = null;
     lobby.enterLocal(c, pos); show('#lobby'); prompt();
     if (byId[at]) open(at); else if (game) showMenu(msg); else if (msg) lobby.note(msg);
@@ -306,7 +302,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     // the versus branch: hub.registerVersus(({back}) => openVersusSetup()); the Versus Arena opens it instead of its OPENS SOON sheet
     registerVersus(fn) { api.registerStation('versus', fn); },
     registerStation(id, fn) { if (!byId[id]) throw new Error('hub: no station ' + id); if (typeof fn !== 'function') throw new Error('hub.registerStation wants a function'); hooked[id] = fn; },
-    get mode() { return mode; }, get net() { return net; }, get near() { return cab && cab.cab.id; }, get inGame() { return inGame; }, get anim() { return anim && anim.kind; }, get inside() { return inside; }, get last() { return last; }, timing, get models() { return h3d && h3d.state; }};
+    get mode() { return mode; }, get net() { return net; }, get near() { return cab && cab.cab.id; }, get inGame() { return inGame; }, get anim() { return anim && anim.kind; }, get inside() { return inside; }, get last() { return last; }, timing, get hall() { return arcade && arcade.state; }};
   window.__sbfHub = api;
   return api;
 }

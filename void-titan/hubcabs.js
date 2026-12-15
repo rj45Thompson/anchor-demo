@@ -1,24 +1,39 @@
-// one-lobby (RJ 12-14 "one lobby that's an arcade ... it's all just arcade games"): where the machines of arcade/room.js stand in the night
-// street, which one is in reach, and how far a walker may go. One row in front of the town (scenery now): Boss Ripper in the middle and
-// bigger, the others to its left and right in the list's order (newest first, left to right). No THREE, no DOM: node checks it (polish/week/checks/lobby-town.mjs).
-// The list is read from the arcade, never copied: a cabinet added there stands in the street too.
-import {CABINETS, CAB_SIZE} from '../arcade/room.js';
+// arcade-hall (RJ 12-14 "the main lobby should contain just arcade games and be a better arcade"): where the machines of arcade/room.js
+// stand in the hall, which one is in reach, and how far a walker may go. A horseshoe: Boss Ripper in the middle of the back, bigger; the
+// others newest first from the front of the left wing, along the back, to the front of the right wing, turned to face into the room.
+// The walk area is the inside of the horseshoe, one plain rectangle, so there is nothing to walk round. No THREE, no DOM: node checks it
+// (polish/week/checks/lobby-town.mjs). The list is read from the arcade, never copied: a cabinet added there stands in the hall too.
+import {CABINETS} from '../arcade/room.js';
 
-export const BOSS_ID = 'bossripper', CAB_SCALE = 0.95, BOSS_SCALE = 1.4, CAB_Z = -2.6, REACH = 1.2;
-const GAP = 1.82, BOSS_GAP = 2.7;   // about a dozen machines fit a wide screen; a narrow one walks along the row
+export const BOSS_ID = 'bossripper', CAB_H = 3.15, BOSS_H = 4.5, REACH = 1.2;   // heights in metres
+export const WIDTH = 0.49, DEPTH = 0.55;   // a machine's footprint as a share of its height (the widest and deepest of the three models)
+// the walk area: narrow at the back, opening towards the door with the wings (x widens past z = zf); z1 = server/lobby.js STREET.z1
+export const WALK = {x: 4.3, zf: -1.5, slope: 0.3, z0: -3.15, z1: 6.5};
+export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
+export const START = {x: 0, z: 2.6, f: Math.PI};     // inside the door, facing Boss Ripper
+export const HALL = {x: 10.6, back: -6.6, front: 15};   // the walls
+const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = 1.8, WING_FLARE = 0.32, WING_YAW = 0.64;
 
 export function streetCabinets(list = CABINETS) {
   const boss = list.find((c) => c.id === BOSS_ID);
   if (!boss) throw new Error('hubcabs: the list has no ' + BOSS_ID + ' cabinet');
-  const rest = list.filter((c) => c !== boss), h = Math.ceil(rest.length / 2);
-  const at = (cab, x, scale) => { x = +x.toFixed(2); return {cab, x, z: CAB_Z, scale, front: {x, z: +(CAB_Z + CAB_SIZE.d * scale / 2 + 0.75).toFixed(2)}}; };
-  return [at(boss, 0, BOSS_SCALE), ...rest.map((c, i) => at(c, i < h ? -(BOSS_GAP + (h - 1 - i) * GAP) : BOSS_GAP + (i - h) * GAP, CAB_SCALE))];
+  const rest = list.filter((c) => c !== boss), nl = Math.ceil(rest.length / 2);
+  // the places of one side, from the middle outwards: the back row, then down the wing
+  const side = (n, s) => Array.from({length: n}, (_, i) => i < BACK.length ? {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]}
+    : {x: +(s * (WING_X + (i - BACK.length) * WING_STEP * WING_FLARE)).toFixed(2), z: +(WING_Z + (i - BACK.length) * WING_STEP).toFixed(2), yaw: -s * WING_YAW});
+  const spots = [...side(nl, -1).reverse(), ...side(rest.length - nl, 1)];   // left to right, round the horseshoe
+  const at = (cab, p, h) => { const d = DEPTH * h / 2 + 0.75; return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d).toFixed(2), z: +(p.z + Math.cos(p.yaw) * d).toFixed(2)}}; };
+  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H))];
 }
-export const PLACED = streetCabinets();   // the street as built: the one set of places everything points at
-// the walk area stops in front of the row (as the arcade room's did), so there is nothing to walk round
-export const LINE = +(CAB_Z + CAB_SIZE.d * BOSS_SCALE / 2 + 0.35).toFixed(2);
-export const inBlock = (x, z) => z < LINE - 1e-9;
-export const walkRound = (from, to) => (to.z < LINE ? {x: to.x, z: LINE} : to);
+export const PLACED = streetCabinets();   // the hall as built: the one set of places everything points at
+// left to right as a player at the door reads the horseshoe: the angle round the middle of the room
+export const around = (s) => Math.atan2(s.x, 2 - s.z);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const inBlock = (x, z) => Math.abs(x) > halfAt(z) + 1e-9 || z < WALK.z0 - 1e-9 || z > WALK.z1 + 1e-9;
+export function walkRound(from, to) {
+  if (!inBlock(to.x, to.z)) return to;
+  const z = clamp(to.z, WALK.z0, WALK.z1), h = halfAt(z); return {x: clamp(to.x, -h, h), z};
+}
 
 export function cabinetAt(x, z) {
   let best = null, bd = REACH;

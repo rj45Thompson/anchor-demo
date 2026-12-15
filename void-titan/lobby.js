@@ -12,8 +12,8 @@ import {makeCrowd} from './crowd.js';
 import {giveWay} from './hubspace.js';   // aaa-hub-npcs-clip 1-3
 import {save, fastestStore} from './save.js';   // the player's name and the fastest-kill board live in the save
 import {EXAMPLES} from './mod_examples.js';
-import {walkRound, PLACED} from './hubcabs.js';   // lobby-cabs: the arcade machines stand in the street
-import {buildTown, createMood} from './town3d.js';   // lobby-town
+import {walkRound, PLACED, WALK} from './hubcabs.js';   // lobby-cabs: the arcade machines stand in the hall
+import {buildHall, createMood} from './arcadehall.js';   // arcade-hall
 import {DETAIL} from './detail.js';
 
 // lobby-life: the pillar's board of today's fastest kills is kept on this device (no server list exists), and the mod by the gate is the day's pick
@@ -36,7 +36,7 @@ export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160
 
 const ORG = [0, 0, -170];
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
-export const P = {cam: {y: 9, z: 13, ly: 1.4, lz: -1.5, fov: 46, hubLy: 3.85}, yawOff: 0, tagY: 3.5};   // tuned from screenshots (window.__sbfLobby.P)
+export const P = {cam: {y: 9, z: 13, ly: 1.4, lz: -1.5, fov: 46, hubLy: 3.85}, yawOff: 0, tagY: 3.05};   // tuned from screenshots (window.__sbfLobby.P)
 
 // UC-HUB (polish/UC_HUB.md): with `hub` set, this lobby is the game's home screen. The player walks a LOCAL hero at once (enterLocal), the
 // server is dialled after (goOnline) and a lost link drops back to the local hero (onLost) instead of leaving. hub = {layout, onEsc, onAct,
@@ -52,15 +52,15 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const held = {};
 
   /* ---------------- the hub ---------------- */
-  let town = null, mood = null, paused = false;
+  let hall = null, mood = null, paused = false;
   // a lit text board: a plane carrying a canvas texture of centered lines; set(lines) redraws it
-  function signBoard(w, h, x, y, z) {
+  function signBoard(w, h, x, y, z, neon = false) {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const g = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, side: T.DoubleSide})); mesh.position.set(x, y, z);
     return {mesh, set(lines) {
-      g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#120d1ecc'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = '#f0cd7a'; g.lineWidth = 6; g.strokeRect(3, 3, cv.width - 6, cv.height - 6);
+      g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = neon ? '#05030ee6' : '#120d1ecc'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = neon ? '#22e4ff' : '#f0cd7a'; g.lineWidth = 6; if (neon) { g.shadowColor = '#22e4ff'; g.shadowBlur = 18; g.strokeRect(10, 10, cv.width - 20, cv.height - 20); g.shadowBlur = 0; } else g.strokeRect(3, 3, cv.width - 6, cv.height - 6);
       g.textAlign = 'center'; g.textBaseline = 'middle'; const step = cv.height / (lines.length + 1);
-      lines.forEach((ln, i) => { g.fillStyle = i === 0 ? '#f0cd7a' : '#e8dcc0'; g.font = (i === 0 ? '700 40px' : '600 32px') + ' sans-serif'; g.fillText(ln, cv.width / 2, step * (i + 1), cv.width - 30); });
+      lines.forEach((ln, i) => { g.fillStyle = i === 0 ? (neon ? '#ffd23f' : '#f0cd7a') : (neon ? '#7df3ff' : '#e8dcc0'); g.font = (i === 0 ? '700 40px' : '600 32px') + (neon ? ' monospace' : ' sans-serif'); g.fillText(ln, cv.width / 2, step * (i + 1), cv.width - 40); });
       tex.needsUpdate = true;
     }};
   }
@@ -71,10 +71,10 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   function build() {
     if (built) return; built = true;
     const high = DETAIL === 'high';
-    if (hub) { town = buildTown(T, root, {high, aniso: V.composer.renderer.capabilities.getMaxAnisotropy()}); mood = createMood(V, ORG, high); }
+    if (hub) { hall = buildHall(V, root, {high}); mood = createMood(V, ORG); }
     const stone = new T.MeshStandardMaterial({color: 0x241d33, roughness: 0.85, metalness: 0.1});
     const glowC = (c, i = 2.2) => new T.MeshStandardMaterial({color: 0x000000, emissive: new T.Color(c), emissiveIntensity: i, roughness: 1});
-    // the street (RJ 12-13): one long walkway with the shop row along its far side, edged in light. The town (town3d.js) draws its own.
+    // the street (RJ 12-13): one long walkway, edged in light. The hub draws its own arcade hall (arcadehall.js).
     if (!hub) {
     const cc = document.createElement('canvas'); cc.width = cc.height = 256; const q = cc.getContext('2d'); q.fillStyle = '#1b1622'; q.fillRect(0, 0, 256, 256);
     for (let row = 0; row < 8; row++) for (let i = -1; i < 8; i++) { const x = i * 32 + (row % 2) * 16 + 2, y = row * 32 + 2, l = 21 + ((row * 37 + i * 53) % 9 + 9) % 9; q.fillStyle = `hsl(${250 + (i * 29 + row * 11) % 25},7%,${l}%)`; q.beginPath(); q.roundRect(x, y, 28, 28, 8); q.fill(); }
@@ -90,7 +90,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
       const e = new T.Mesh(new T.OctahedronGeometry(0.32), glowC('#38bdf8', 3)); e.position.set(p.position.x, 3.8, p.position.z); e.userData.bob = i; root.add(e); rocks.push(e);
     }
     // the Rift Gate on the far side: where a found match leaves from
-    gate = new T.Group(); gate.position.set(0, 0, STREET.z0 - 4.4); gate.scale.setScalar(0.52); root.add(gate);
+    gate = new T.Group(); gate.position.set(0, 0, STREET.z0 - 4.4); gate.scale.setScalar(0.52); root.add(gate); gate.visible = !hub;   // the hall's back wall stands there
     const arch = new T.Mesh(new T.TorusGeometry(3.1, 0.28, 12, 64), glowC('#a78bfa', 1.5)); arch.position.y = 3.3; gate.add(arch); arch.visible = !hub;
     // the veil: a drawn swirl (a radial glow with spiral arms) that turns slowly, so the gate reads as a way through rather than a disc
     const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
@@ -108,13 +108,10 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     const modS = signBoard(4.2, 1.9, 6.4, 2.3, 0.2); modS.mesh.rotation.y = -0.35; gate.add(modS.mesh); modS.set(['BUILD WITH US', 'SUGGEST A CHANGE', 'WE BUILD IT, YOU SEE IT LIVE']);   // RJ 2026-12-14: the suggestion box, not a built-in mod
     if (hub) { const m = hub.layout.mod; root.add(modS.mesh); modS.mesh.position.set(m.x, 2.3, m.z); modS.mesh.rotation.y = m.yaw; modS.mesh.visible = false; }   // the school's screen lists the mods; the board covered its neighbour   // UC-HUB 2: the mod of the day stands at the Workshop
     // lobby-life: a pillar with today's fastest kills (the two sparring bots are gone: RJ 12-13, no computer players unless asked)
-    const pp = hub ? hub.layout.pillar : {x: -9.2, z: -5.2, yaw: 0.54};   // UC-HUB 2: at the Notice Pillar in the hub
-    if (hub) {   // a notice board on two timber posts
-      const timber = new T.MeshStandardMaterial({color: 0x5a3a24, roughness: 0.85});
-      for (const k of [-1.85, 1.85]) { const post = new T.Mesh(new T.BoxGeometry(0.22, 5.7, 0.22), timber); post.position.set(pp.x + Math.cos(pp.yaw) * k + Math.sin(pp.yaw) * 0.38, 2.85, pp.z - Math.sin(pp.yaw) * k + Math.cos(pp.yaw) * 0.38); post.castShadow = true; root.add(post); }
-      const cap = new T.Mesh(new T.BoxGeometry(4.0, 0.24, 0.45), timber); cap.position.set(pp.x + Math.sin(pp.yaw) * 0.4, 5.72, pp.z + Math.cos(pp.yaw) * 0.4); cap.rotation.y = pp.yaw; root.add(cap);
-    } else { const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(pp.x, 1.8, pp.z); root.add(pil); }
-    board = hub ? signBoard(3.4, 2.1, pp.x + Math.sin(pp.yaw) * 0.5, 4.55, pp.z + Math.cos(pp.yaw) * 0.5) : signBoard(3.4, 2.1, -9.2, 4.55, -5.2 + 0.5); board.mesh.rotation.y = pp.yaw; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    // in the hall the day's fastest kills are the high-score board on the back wall
+    const pp = hub ? {x: -6.4, y: 5.0, z: -6.4, yaw: 0} : {x: -9.2, y: 4.55, z: -4.7, yaw: 0.54};
+    if (!hub) { const pil = new T.Mesh(new T.BoxGeometry(0.9, 3.6, 0.9), stone); pil.position.set(pp.x, 1.8, -5.2); root.add(pil); }
+    board = signBoard(3.4, 2.1, pp.x, pp.y, pp.z, hub); board.mesh.rotation.y = pp.yaw; root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
     // rocks drifting in the Void below
     for (let i = 0; i < (hub ? 0 : 14); i++) {
       const r = new T.Mesh(new T.DodecahedronGeometry(0.6 + (i % 4) * 0.5), stone), a = i * 2.4, d = HUB_R + 4 + (i % 5) * 3;
@@ -122,7 +119,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     }
     const warm = new T.PointLight(0xf0cd7a, 50, 30, 1.4), cool = new T.PointLight(0x8b5cf6, 70, 26, 1.4);
     warm.position.set(0, 7, 4); cool.position.set(0, 4, -HUB_R + 1); root.add(warm, cool); lights = [warm, cool];
-    if (hub) cool.intensity = 26;   // at 70 it bleached the houses behind the gate
+    if (hub) { warm.color.set(0x22e4ff); warm.position.set(-6, 5, -1); warm.intensity = 45; cool.color.set(0xff2fb3); cool.position.set(6, 5, -1); cool.intensity = 45; }   // the hall: neon from both wings
   }
 
   /* ---------------- players ---------------- */
@@ -148,7 +145,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   let crowd = null;
   function strollers(dt) {
     if (!hub) return;
-    if (!crowd) crowd = makeCrowd({n: 4, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 2.6})), street: STREET, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    if (!crowd) crowd = makeCrowd({n: 2, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -362,14 +359,23 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
     for (const r of rocks) { if (r.userData.bob != null) r.position.y = 3.8 + Math.sin(t * 1.6 + r.userData.bob) * 0.15; else { r.rotation.x += dt * 0.1; r.rotation.y += dt * 0.07; r.position.y += Math.sin(t * 0.5 + r.userData.drift) * dt * 0.1; } }
     if (gate) { const sr = gate.userData.sring, qq = !!(pt && pt[3] != null); sr.visible = qq; sr.rotation.z -= dt * 3; if (gateLbl.q !== qq || gateLbl.ln !== !!link) { gateLbl.q = qq; gateLbl.ln = !!link; gateSign(qq ? 'Searching... ' + pt[3] + ' s' : gateIdle()); } else if (qq && gateLbl.s !== pt[3]) gateSign('Searching... ' + pt[3] + ' s'); gateLbl.s = pt && pt[3]; }
     if (gate) { const vl = gate.userData.veil; vl.material.opacity = 0.55 + Math.sin(t * 2) * 0.1 + (pt && pt[3] != null ? 0.3 : 0); vl.rotation.z -= dt * (pt && pt[3] != null ? 1.6 : 0.5); gate.children[0].rotation.z += dt * 0.3; }
-    if (town) { town.tick(dt, t); mood.wear(a ? a.x : 0); }
+    if (mood) mood.wear();
     // camera: behind and above this player's hero, easing after it
-    // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the station's door by focus.k (0..1)
-    const fk = focus.k, C0 = P.cam, pull = (hub ? 1 + (camPull(innerWidth, innerHeight) - 1) * 0.1 - (innerHeight < 500 ? 0.14 : 0) - 0.2 : camPull(innerWidth, innerHeight)) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
-    cam.aspect = innerWidth / innerHeight; cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
-    // hub-gate-cut: on a landscape screen the hub camera looks higher so the Boss Gate's arch stays under the top strip; a walk-in eases back to the close aim
-    const ly = hub && cam.aspect > 1 ? C.hubLy + (C.ly - C.hubLy) * fk : C.ly;
-    eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, ly, ORG[2] + fz + C.lz);
+    // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the machine by focus.k (0..1)
+    const fk = focus.k, mix = (u, v) => u + (v - u) * fk;
+    cam.aspect = innerWidth / innerHeight;
+    if (hub) {   // arcade-hall: the whole horseshoe from the door on a wide screen; higher and close behind the player on an upright one
+      const up = Math.max(0, Math.min(1, (1.5 - cam.aspect) / 0.9)), short = innerHeight < 500 ? 1 - up : 0;
+      const px = a ? a.x : 0, dz = a ? (a.z - 2.6) * (0.35 + 0.45 * up) : 0, fx = px * (0.3 + 0.55 * up);
+      const C = {y: 8.0 + 3.6 * up - 1.2 * short, z: 14.2 - 3 * up - 1.6 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
+      cam.fov = 42 + 20 * up;
+      if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
+      eye.set(ORG[0] + mix(fx, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + dz, focus.z + 6.5)); look.set(ORG[0] + mix(fx, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + dz, focus.z - 2));
+    } else {
+      const C0 = P.cam, pull = camPull(innerWidth, innerHeight) * (1 - 0.45 * fk), C = {...C0, y: C0.y * pull, z: C0.z * pull}, fx = (a ? a.x : 0) * (1 - fk) + focus.x * fk, fz = (a ? a.z : 0) * (1 - fk) + focus.z * fk;
+      cam.fov = C.fov + Math.max(0, Math.min(1, (1.6 - cam.aspect) / 0.8)) * 12;
+      eye.set(ORG[0] + fx * 0.85, C.y, ORG[2] + fz * 0.85 + C.z); look.set(ORG[0] + fx, C.ly, ORG[2] + fz + C.lz);
+    }
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
     cam.lookAt(look); cam.updateProjectionMatrix();
     V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
@@ -394,7 +400,7 @@ export function createLobby({view, net, sfx, onMatch, onExit, onHero, status, hu
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
   // hub-gate-cut: screen y (px) of the top of the gate arch, read by tools/hub_tour.py
   function gateTop() { if (!gate) return null; cam.updateMatrixWorld(); const p = gate.localToWorld(new T.Vector3(0, 3.3 + 3.1 + 0.28, 0)).project(cam); return (1 - p.y) / 2 * innerHeight; }
-  const api = {get partyN() { const p = myParty(); return p ? p[2].length : 0; }, gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get spar() { return spar.filter((o) => o.holder.visible).map((o) => ({x: o.holder.position.x, z: o.holder.position.z})); }, get parties() { return parties; }, act};
+  const api = {get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, gateTop, gateNote: () => (hub && link ? gateText : ''), enter, enterLocal, goOnline, leave, key, screen, setHero, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get spar() { return spar.filter((o) => o.holder.visible).map((o) => ({x: o.holder.position.x, z: o.holder.position.z})); }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

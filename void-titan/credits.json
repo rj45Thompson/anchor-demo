@@ -251,56 +251,48 @@
    "read": "NIGHT 23:20"
   }
  ],
- "town": [
+ "arcade": [
   {
-   "what": "Stylized Red Brick Schoolhouse",
-   "author": "rusty_magpie53",
+   "what": "Retro Arcade Cabinet Machine",
+   "author": "static.kelp23",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
+   "read": "2026-12-14"
   },
   {
-   "what": "Stylized Fantasy Potion Shop",
-   "author": "Esme Ferris",
+   "what": "Retro Neon Arcade Fighter Cabinet",
+   "author": "EmberMallow557",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
+   "read": "2026-12-14"
   },
   {
-   "what": "Simple Fantasy Tavern with Two Stories",
-   "author": "wired_lynx327",
+   "what": "Iron Dungeonstone Arcade",
+   "author": "Lena Boone",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
+   "read": "2026-12-14"
   },
   {
-   "what": "Modern Medieval City",
-   "author": "UmberFern",
+   "what": "Arcade Air Hockey Table",
+   "author": "Cole Harper",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
+   "read": "2026-12-14"
   },
   {
-   "what": "Stylized Fantasy Medieval Inn",
-   "author": "Marble & Co",
+   "what": "Candy machine (claw game)",
+   "author": "clemenceshoulta71252",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
+   "read": "2026-12-14"
   },
   {
-   "what": "Stylized Medieval Gamer Shop",
-   "author": "Anya Calloway",
+   "what": "Gothic Dragon Castle Pinball Machine",
+   "author": "Talia Nix",
    "licence": "CC0",
    "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Crystal banner gateway",
-   "author": null,
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13",
-   "why": "author not recorded when the model was taken (CC0, Meshy community)"
+   "read": "2026-12-14"
   }
  ],
  "minions": [
