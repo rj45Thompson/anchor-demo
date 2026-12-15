@@ -28,7 +28,7 @@ const FILES = { knight: 'knight.glb', goblin: 'goblin.glb', ship: 'ship.glb', ca
                 bomb: 'bomb.glb', barrel: 'barrel.glb', tower: 'tower.glb', houseA: 'house_a.glb', houseB: 'house_b.glb' };
 // VOXEL_UC.md UC-V1 step 4: cubes along each model's longest side (AUTHORED: enough to read what it is at play zoom)
 const VOXELS = { knight: 24, goblin: 22, ship: 30, cannon: 18, oak: 14, bush: 10, rockSmall: 9, rockLarge: 12, bomb: 11, barrel: 9, tower: 18, houseA: 16, houseB: 16 };
-const MADE_OF_CUBES = new Set(['goblin']);   // UC-V5 step 3: Meshy made these out of cubes already
+const MADE_OF_CUBES = new Set(['goblin', 'knight', 'ship']);   // UC-V5 step 3: Meshy made these out of cubes already
 const CLIPS = { knight: ['Combat_Stance', 'Walking', 'Running', 'Right_Hand_Sword_Slash'], goblin: ['Walking', 'Running', 'Punch_Combo'] };
 
 export class ModelLoadError extends Error {
