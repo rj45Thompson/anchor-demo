@@ -320,6 +320,7 @@ async function boot() {
 
 // For the browser console and the scripted play-through (tools/play_check.py): read-only views.
 window.shatterbelt = {
+  Game,   // blueprint.html watches the rules run through this: it counts the calls, it changes nothing
   get game() { return game; },
   get mode() { return mode; },
   get log() { return log; },

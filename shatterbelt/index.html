@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../arcade/fit.js"></script>
 <script src="../arcade/quiet.js"></script>
 <title>Shatterbelt</title>
 <meta name="description" content="Shatterbelt, a 3D asteroid-belt shooter that runs in the browser, built as an answer to an interview question: design the classes and the main loop. The rules, the tests and the class diagram are all on the page.">
@@ -171,6 +172,16 @@ footer{max-width:1180px;margin:40px auto 0;padding:18px 16px 40px;border-top:1px
 @media (orientation:landscape) and (max-height:500px){.embedded #stage{height:calc(100svh - 68px)}.embedded .gamebar{margin:0;padding:6px 8px;justify-content:center}.embedded #soundNote{display:none}}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
+<style>
+/* inside the Blueprint page (blueprint.html loads this page as ?frame): only the game, filling the frame */
+.framed .sitebar,.framed header.intro,.framed main>section:not(#play),.framed footer,.framed .gamebar .hint,.framed #soundNote{display:none}
+.framed main{padding:0;max-width:none}
+.framed #stage{aspect-ratio:auto;height:calc(100dvh - 54px);min-height:0;max-height:none;width:100%;margin:0;border-radius:0;border-left:0;border-right:0}
+.framed .gamebar{margin:0;padding:6px 8px;justify-content:center}
+@media (max-height:420px){.framed #stage{height:calc(100dvh - 44px)}.framed .gamebar{padding:2px 6px}}
+</style>
+<script>if (/[?&]frame\b/.test(location.search)) document.documentElement.classList.add('framed');</script>
+
 </head>
 <body>
 <nav class="sitebar" aria-label="Shatterbelt"><!--home-link--><a href="../" title="All projects: back to the front page">&larr; All projects</a><span class="sep"></span><!--/home-link--><a class="brand" href="./">Shatterbelt</a><span class="sep"></span><a href="#play">Play</a><a href="#controls">Controls</a><a href="#question">The question</a><a href="#built">How it is built</a><a href="#checked">How it is checked</a><a href="#credits">Credits</a></nav>

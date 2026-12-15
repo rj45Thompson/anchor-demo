@@ -79,17 +79,79 @@ export const SCREENS = {
     g.fillStyle = '#ff5a7a'; g.beginPath(); g.arc(128 - Math.sin(t * 0.9) * 80, 54, 12, 0, 7); g.fill();
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  shatterbelt(g, t) {
+  // ---- the school's machines (school.js): each picture is a tiny drawing of what the page shows ----
+  // a game beside the graph of its own code: the nodes light one after another
+  blueprint(g, t) {
+    g.fillStyle = '#071423'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#17304d'; g.lineWidth = 1; for (let i = 0; i < 256; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 192); g.moveTo(0, i * 0.75); g.lineTo(256, i * 0.75); g.stroke(); }
+    const n = [[26, 30], [100, 16], [100, 56], [100, 96], [176, 30], [176, 76], [176, 120], [26, 100]], ed = [[0, 1], [0, 2], [2, 3], [1, 4], [3, 5], [3, 6], [0, 7]];
+    const on = Math.floor(t * 2.2) % n.length;
+    g.lineWidth = 2; for (const [a, b] of ed) { g.strokeStyle = a === on || b === on ? '#59e6ff' : '#2a5a8a'; g.beginPath(); g.moveTo(n[a][0] + 26, n[a][1] + 7); g.bezierCurveTo(n[a][0] + 60, n[a][1] + 7, n[b][0] - 30, n[b][1] + 7, n[b][0], n[b][1] + 7); g.stroke(); }
+    n.forEach(([x, y], i) => { g.fillStyle = i === on ? '#ffd166' : '#16385c'; g.fillRect(x, y, 52, 14); g.fillStyle = i === on ? '#1b1230' : '#59a7ff'; g.fillRect(x, y, 52, 4); });
+    label(g, 'BLUEPRINT', 128, 164, 24, '#59a7ff'); label(g, 'PRESS PLAY', 128, 182, 12, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // the grid of attention heads of GPT-2 small, one brightening
+  headhunt(g, t) {
     g.fillStyle = '#120a04'; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 9; i++) {
-      const x = (i * 71 + t * (14 + i * 3)) % 300 - 20, y = 24 + (i * 47) % 140, r = 9 + (i % 4) * 5;
-      g.fillStyle = i % 2 ? '#8a6a48' : '#b08a5a'; g.beginPath();
-      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + t * (i % 2 ? 1 : -1), rr = r * (0.75 + ((k * 3 + i) % 4) / 10); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
-      g.fill();
-    }
-    g.strokeStyle = '#59e6ff'; g.lineWidth = 3; const a = t * 1.7;
-    g.beginPath(); g.arc(128, 96, 11, 0, 7); g.moveTo(128, 96); g.lineTo(128 + Math.cos(a) * 90, 96 + Math.sin(a) * 90); g.stroke();
-    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+    const hot = Math.floor(t * 6) % 144;
+    for (let i = 0; i < 144; i++) { const x = 22 + (i % 12) * 19, y = 18 + Math.floor(i / 12) * 11; const v = (i * 37 % 100) / 100; g.fillStyle = i === hot ? '#ffd166' : `rgba(245,158,11,${0.15 + v * 0.5})`; g.fillRect(x, y, 15, 8); }
+    label(g, '144 HEADS', 128, 168, 20, '#f59e0b'); label(g, 'PRESS PLAY', 128, 184, 11, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a small net drawn as layers of dots with a pulse running through
+  gatefly(g, t) {
+    g.fillStyle = '#04120d'; g.fillRect(0, 0, 256, 192);
+    const L = [4, 6, 6, 3], P = L.map((c, li) => Array.from({length: c}, (_, k) => [34 + li * 62, 96 + (k - (c - 1) / 2) * 22]));
+    g.lineWidth = 1; for (let li = 0; li < 3; li++) for (const a of P[li]) for (const b of P[li + 1]) { g.strokeStyle = '#1f7a5a'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    P.forEach((col, li) => col.forEach(([x, y], k) => { const lit = Math.floor(t * 3) % 4 === li; g.fillStyle = lit ? '#fff' : '#34d399'; g.beginPath(); g.arc(x, y, lit ? 6 : 4.5, 0, 7); g.fill(); }));
+    label(g, 'GATE FLY', 128, 24, 24, '#34d399'); label(g, 'PRESS PLAY', 128, 178, 14, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // one vector and the direction it should have had: the error between them
+  vecscope(g, t) {
+    g.fillStyle = '#0d0a1c'; g.fillRect(0, 0, 256, 192);
+    const o = [128, 124], a = -1.1 + Math.sin(t) * 0.1, b = -0.6 + Math.sin(t * 1.3) * 0.12, tip = (r, ang) => [o[0] + Math.cos(ang) * r, o[1] + Math.sin(ang) * r], A = tip(88, a), B = tip(80, b);
+    g.lineWidth = 3; g.strokeStyle = '#a78bfa'; g.beginPath(); g.moveTo(...o); g.lineTo(...A); g.stroke();
+    g.strokeStyle = '#34d399'; g.beginPath(); g.moveTo(...o); g.lineTo(...B); g.stroke();
+    g.strokeStyle = '#fb7185'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); g.setLineDash([]);
+    label(g, 'VECSCOPE', 128, 28, 26, '#a78bfa'); label(g, 'PRESS PLAY', 128, 176, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // text going in, a graph of its sources beside it
+  priorgpt(g, t) {
+    g.fillStyle = '#14060f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#f472b6'; for (let i = 0; i < 6; i++) g.fillRect(16, 40 + i * 16, 60 + (i * 37 % 40), 6);
+    const n = [[130, 50], [180, 80], [150, 120], [212, 120], [210, 40]], on = Math.floor(t * 2) % n.length;
+    g.strokeStyle = '#7a2a5a'; g.lineWidth = 2; for (let i = 0; i < n.length; i++) { g.beginPath(); g.moveTo(...n[i]); g.lineTo(...n[(i + 1) % n.length]); g.stroke(); }
+    n.forEach(([x, y], i) => { g.fillStyle = i === on ? '#ffd166' : '#f472b6'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); });
+    label(g, 'PRIORGPT', 128, 20, 22, '#f472b6'); label(g, 'PRESS PLAY', 128, 176, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a question, an answer and the facts it rests on
+  engine(g, t) {
+    g.fillStyle = '#041218'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#0b3340'; g.fillRect(24, 40, 208, 24); g.fillStyle = '#22d3ee'; g.fillRect(32, 48, 20 + (t * 40) % 120, 8);
+    for (let i = 0; i < 3; i++) { g.fillStyle = '#0b3340'; g.fillRect(24 + i * 72, 84, 64, 40); g.fillStyle = '#22d3ee'; g.fillRect(30 + i * 72, 92, 52, 4); g.fillRect(30 + i * 72, 102, 36, 4); }
+    label(g, 'ENGINE', 128, 22, 20, '#22d3ee'); label(g, 'NO NEURAL WEIGHTS', 128, 150, 14, '#7df3ff'); label(g, 'PRESS PLAY', 128, 176, 15, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a small agent walking a grid
+  arena(g, t) {
+    g.fillStyle = '#18080e'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#4a1a28'; g.lineWidth = 1; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(48 + i * 20, 30); g.lineTo(48 + i * 20, 150); g.moveTo(48, 30 + i * 15); g.lineTo(208, 30 + i * 15); g.stroke(); }
+    const k = Math.floor(t * 3) % 8; g.fillStyle = '#fb7185'; g.fillRect(50 + k * 20, 32 + (k % 4) * 30, 16, 12); g.fillStyle = '#ffd166'; g.fillRect(190, 122, 12, 12);
+    label(g, 'AGENT ARENA', 128, 16, 18, '#fb7185'); label(g, 'PRESS PLAY', 128, 172, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // the requirement / use case / code / test graph, drawn as a few linked boxes
+  fly(g, t) {
+    g.fillStyle = '#141104'; g.fillRect(0, 0, 256, 192);
+    const rows = [[128], [70, 186], [34, 102, 154, 222]], on = Math.floor(t * 2) % 7;
+    let k = 0; const pos = rows.map((r, ri) => r.map((x) => [x, 44 + ri * 40, k++]));
+    g.strokeStyle = '#8a7410'; g.lineWidth = 2; for (let ri = 0; ri < 2; ri++) pos[ri + 1].forEach(([x, y], i) => { const [px, py] = pos[ri][ri === 0 ? i % 1 : Math.floor(i / 2)]; g.beginPath(); g.moveTo(px, py); g.lineTo(x, y); g.stroke(); });
+    for (const r of pos) for (const [x, y, i] of r) { g.fillStyle = i === on ? '#fff' : '#facc15'; g.fillRect(x - 14, y - 8, 28, 16); }
+    label(g, 'LOOP FLY', 128, 16, 18, '#facc15'); label(g, 'PRESS PLAY', 128, 172, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a ladder of alternatives in cost order
+  snipershot(g, t) {
+    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 256, 192);
+    const on = Math.floor(t * 2) % 6;
+    for (let i = 0; i < 6; i++) { g.fillStyle = i === on ? '#ffd166' : '#334155'; g.fillRect(40, 30 + i * 20, 176 - i * 14, 14); g.fillStyle = '#94a3b8'; g.fillRect(40, 30 + i * 20, 5, 14); }
+    label(g, 'SNIPERSHOT', 128, 16, 18, '#94a3b8'); label(g, 'PRESS PLAY', 128, 178, 15, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   jukebox(g, t) {
     g.fillStyle = '#14041a'; g.fillRect(0, 0, 256, 192);
@@ -121,6 +183,14 @@ export const SCREENS = {
     label(g, 'DOOM', 128, 46, 62, '#ffb000');
     label(g, 'SHAREWARE · VIOLENT', 128, 86, 16, '#fff');
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // Freedoom and mods: our own drawing, a mod-picker list over a hazard stripe
+  doommods(g, t) {
+    g.fillStyle = '#140a04'; g.fillRect(0, 0, 256, 192);
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#f97316' : '#2a1408'; g.fillRect(i * 16 + (t * 20) % 16 - 16, 0, 8, 10); g.fillRect(i * 16 - (t * 20) % 16, 182, 8, 10); }
+    label(g, 'DOOM MODS', 128, 44, 44, '#ffb000');
+    for (let i = 0; i < 4; i++) { const on = Math.floor(t * 1.5) % 4 === i; g.fillStyle = on ? '#ffd166' : '#3a2a1a'; g.fillRect(48, 70 + i * 18, 160, 14); g.fillStyle = on ? '#1b1230' : '#b9a58a'; g.fillRect(54, 74 + i * 18, [96, 70, 110, 84][i], 6); }
+    label(g, 'PICK A MOD · PRESS PLAY', 128, 176, 14, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
   quake(g, t) {

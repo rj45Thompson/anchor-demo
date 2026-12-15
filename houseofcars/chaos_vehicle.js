@@ -397,6 +397,7 @@ export function makeVehicle(carJson, opts) {
       maxSpin: num(s('max_wheelspin_rotation'), p + 'setup.max_wheelspin_rotation'),   // UE: ChaosVehicleWheel.h:360
       axle: AXLE[axle],                                                                // UE: ChaosVehicleWheel.h:361
       frictionMult: num(s('friction_force_multiplier'), p + 'setup.friction_force_multiplier'),   // UE: ChaosVehicleWheel.h:362
+      gripScale: (carJson.upgrades && carJson.upgrades.grip) || 1,                                // AUTHORED: dragrace/garage.js tyres: the clutch curve's own peak times this (1 for every car as it was)
       cornering: num(s('cornering_stiffness'), p + 'setup.cornering_stiffness') * 10000,          // UE: ChaosVehicleWheel.h:363
       sideSlip: num(s('side_slip_modifier'), p + 'setup.side_slip_modifier'),                     // UE: ChaosVehicleWheel.h:364
       slipThreshold: num(s('slip_threshold'), p + 'setup.slip_threshold'),                        // UE: ChaosVehicleWheel.h:365
@@ -833,7 +834,7 @@ function wheelSimulate(w, cw, dt, curve = null) {
   const K = 0.4, TCS = 0.98;                                          // UE: WheelSystem.cpp:56-57
   w.slipAngle = calculateSlipAngle(w.ground[1], w.ground[0]);         // UE: WheelSystem.cpp:60
   let drive = w.drive / w.Re, brake = w.brake / w.Re;                 // UE: WheelSystem.cpp:80-81
-  if (curve && curve.own && w.engine) w.grip = curve.row.D * w.load * w.friction;   // AUTHORED: A13 the curve's own peak, D x Fz x the road's friction
+  if (curve && curve.own && w.engine) w.grip = curve.row.D * w.load * w.friction * cw.gripScale;   // AUTHORED: A13 the curve's own peak, D x Fz x the road's friction
   else w.grip = w.load * w.friction * cw.frictionMult;                // UE: WheelSystem.cpp:84
   let lon = 0, excess = 0, lat = 0, spin = null;                      // spin: A12's wheel speed for this step, when the curve ran
   const braking = w.brake > Math.abs(w.drive);                        // UE: WheelSystem.cpp:92

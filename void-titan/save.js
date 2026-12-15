@@ -112,7 +112,7 @@ const unb64 = (t) => { const bin = atob(t); const u = new Uint8Array(bin.length)
 export function encodeCode(obj) { const j = JSON.stringify(obj); return 'BRP1.' + b64(j) + '.' + fnv(j); }
 export function decodeCode(code) {
   const parts = String(code || '').trim().split('.');
-  if (parts.length !== 3 || parts[0] !== 'BRP1') throw new Error('That is not a BossRipperPro save code (it should start with BRP1.).');
+  if (parts.length !== 3 || parts[0] !== 'BRP1') throw new Error('That is not a Boss Ripper save code (it should start with BRP1.).');
   let j; try { j = unb64(parts[1]); } catch (e) { throw new Error('The save code is damaged (it could not be decoded). Copy the whole code again.'); }
   if (fnv(j) !== parts[2]) throw new Error('The save code is damaged or was edited (its check did not match). Copy the whole code again.');
   let o; try { o = JSON.parse(j); } catch (e) { throw new Error('The save code is damaged (its contents are not readable).'); }

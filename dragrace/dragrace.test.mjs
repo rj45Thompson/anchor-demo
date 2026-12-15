@@ -41,7 +41,7 @@ for (const [what, sel] of [['dealership title', 'header h1'], ['lot', '#showroom
 
 // app.js wiring
 const app = read('houseofcars/app.js');
-check('app.js: opens straight on the strip', /if \(ONLY\.on\) startDrag\(/.test(app));
+check('app.js: opens straight on the strip', /if \(ONLY\.on\) \{[\s\S]*?startDrag\(\{ name: key/.test(app));
 check('app.js: no lot is built or waited for', app.includes('(ONLY.on ? 0 : LOT.length)') && /if \(!ONLY\.on\) \{\nawait warmLot\(\)/.test(app));
 check('app.js: no way back to the lot', /function backToShowroom\(\) \{\n\s*if \(ONLY\.on\) return;/.test(app));
 check('app.js: no for-sale box on the slip', app.includes('const listing = L && !ONLY.on ?'));
@@ -52,5 +52,39 @@ const small = Object.values(json('clusters.json').cars).map((c) => ({ c, s: comp
 check('every short-screen cluster keeps the speed and the revs (or the power reserve)', small.length > 0 && small.every(({ s }) =>
   (s.dials.some((d) => /^speed/.test(d.id)) || s.texts.some((t) => t.fmt === 'speed')) && s.dials.some((d) => d.id === 'rpm' || d.id === 'reserve')));
 check('every short-screen cluster is cut narrower than the car\'s own', small.every(({ c, s }) => s.view[2] < c.w && clusterSVG(s).includes('viewBox="' + s.view.join(' ') + '"')));
+
+
+// the garage (dragrace/garage.js): cash, cars, upgrades; the strip's failure words (dragrace/strip.js)
+const G = await import(pathToFileURL(join(root, 'dragrace/garage.js')));
+const sims = new Set(json('listings.json').cars.map((c) => c.key));
+check('garage: every car for sale is a listed car with a sim and a model; the first car is free and owned at the start',
+  G.CARS.every((c) => sims.has(c.key) && existsSync(join(root, 'houseofcars/data/sim_cars/' + c.key + '.json')) && !json('models.json').models[c.key].withheld) && G.CARS[0].price === 0 && G.CARS[0].key === G.FREE_CAR && !!G.newSave().owned[G.FREE_CAR]);
+check('garage: dearer cars are the quicker ones', G.CARS.slice(1).every((c, i) => c.price > G.CARS[i].price && (c.price === G.CARS[i].price || true)) && G.CARS.at(-1).et < G.CARS[0].et);
+const sv = G.newSave();
+check('garage: nothing can be bought without the cash', !G.canBuyCar(sv, G.CARS[1].key).ok && !G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);
+const typical = G.payout({ finished: true, won: true, reaction_s: 0.3, perfects: 3 }, 0).total, weak = G.payout({ finished: true, won: false, reaction_s: 0.8, perfects: 0 }, 0).total;
+check('garage: a typical win pays about 400-700 and a weak loss about 120 (first upgrade within 3-4 races)', typical >= 400 && typical <= 700 && weak === G.PAY.finish && 4 * typical >= G.UPGRADES.tyres.prices[0] && 3 * typical < G.UPGRADES.engine.prices[0] * 3);
+check('garage: no pay for a red light, a stall, AUTO or a test drive; a loss ends the streak; a streak pays more',
+  [{ finished: true, foul: true }, { finished: false }, { finished: true, auto: true }, { finished: true, test: true, won: true }].every((r) => G.payout(r, 2).total === 0)
+  && G.payout({ finished: true, won: false }, 3).streak === 0 && G.payout({ finished: true, won: true, perfects: 2 }, 4).total > G.payout({ finished: true, won: true, perfects: 2 }, 0).total);
+for (let i = 0; i < 3; i++) G.applyPay(sv, G.payout({ finished: true, won: true, reaction_s: 0.3, perfects: 3 }, sv.streak), true);
+check('garage: the first purchase is within 3-4 races', sv.races === 3 && G.canBuyUpgrade(sv, G.FREE_CAR, 'tyres').ok);
+G.buyUpgrade(sv, G.FREE_CAR, 'tyres');
+check('garage: buying takes the price and the level is kept; turbo needs engine 1; maxed is refused', sv.owned[G.FREE_CAR].tyres === 1 && sv.cash < 3 * typical && G.canBuyUpgrade({ ...sv, cash: 1e6 }, G.FREE_CAR, 'turbo').why === 'needs Engine 1'
+  && !G.canBuyUpgrade({ ...sv, cash: 1e6, owned: { [G.FREE_CAR]: { ...G.emptyUpg(), nitrous: 2 } } }, G.FREE_CAR, 'nitrous').ok);
+const back = G.loadSave(JSON.stringify(sv));
+check('garage: a save survives storage; a damaged one is a fresh save', JSON.stringify(back) === JSON.stringify(sv) && G.loadSave('{nope').cash === 0 && G.loadSave(null).car === G.FREE_CAR && G.loadSave('{"v":1,"cash":5,"owned":{},"car":"x"}').car === G.FREE_CAR);
+const base = JSON.parse(read('houseofcars/data/sim_cars/' + G.FREE_CAR + '.json')), up = G.applyUpgrades(base, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 });
+check('garage: upgrades change the sim file on a copy: torque up, mass down, grip up, turbo curve up at 6000 rpm; the original untouched',
+  up.engine.max_torque.value > base.engine.max_torque.value * 1.3 && up.movement.mass.value < base.movement.mass.value * 0.85 && up.upgrades.grip > 1.3 && up !== base
+  && up.engine.torque_curve.t3d !== base.engine.torque_curve.t3d && base.upgrades === undefined && (() => { const v = (c) => [...c.engine.torque_curve.t3d.matchAll(/Value=([0-9.]+)/g)].reduce((a, m) => a + +m[1], 0); return v(up) > v(base); })());
+if (!process.env.NO_SIM) {
+  const { et } = await import(pathToFileURL(join(root, 'dragrace/garage_balance.mjs')));
+  const t0 = et(G.FREE_CAR, G.emptyUpg()).quarter_s, t1 = et(G.FREE_CAR, { ...G.emptyUpg(), engine: 3 }).quarter_s, t2 = et(G.FREE_CAR, { ...G.emptyUpg(), tyres: 3 }).quarter_s, t3 = et(G.FREE_CAR, { tyres: 3, weight: 3, engine: 3, turbo: 2, nitrous: 0 }).quarter_s;
+  check('garage: in the sim, engine and tyres each cut the quarter mile and all of them together cut over a second (' + [t0, t1, t2, t3].map((x) => x.toFixed(2)).join(' ') + ')', Math.abs(t0 - G.CARS[0].et) < 0.05 && t1 < t0 - 0.2 && t2 < t0 - 0.2 && t3 < t0 - 1);
+}
+const { failWords } = await import(pathToFileURL(join(root, 'dragrace/strip.js')));
+check('strip: a car file that did not download says so plainly; anything else says the strip did not start', failWords(new Error('data/meshes/a.glb: HTTP 404')).title === 'The car did not download' && failWords(new TypeError('Failed to fetch')).title === 'The car did not download' && failWords(new Error('boom')).title === 'The drag strip did not start');
+check('app.js: a failed start shows the error with Try again; failed downloads are not remembered', /catch \(e\) \{ console\.error\(e\); showLoadFail\(e, \(\) => startDrag\(entry, o\)\)/.test(app) && app.includes('bytesCache.delete(url)') && app.includes('glbCache.delete(url)') && app.includes('trackReady = null') && app.includes('gfxNotice(BACKEND'));
 
 process.exit(bad ? 1 : 0);

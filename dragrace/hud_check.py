@@ -13,13 +13,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SIZES = {'844': (844, 390, True), '740': (740, 360, True), '932': (932, 430, True), 'desk': (1280, 720, False), 'wide': (1920, 1080, False)}
 ARGS = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 CENTRE = (0.20, 0.18, 0.80, 0.68)   # AUTHORED: where the road and the cars are; the HUD keeps out of it
-CENTRE_MAX, CAR_MAX, THUMB = 0.01, 0.12, 44   # CAR_MAX is of the car's screen box, whose corners are road, not car
+CENTRE_MAX, CAR_MAX, THUMB = 0.01, 0.12, 56   # THUMB: the least a phone control is, each way (the owner: "super small and hard to move"; dragrace/touch.js)   # CAR_MAX is of the car's screen box, whose corners are road, not car
 
 # the HUD while the car runs: every box a player sees over the picture
 HUD = ['#dtree', '#dpanel', '#dleds', '#dtrac', '#dtrac b', '#dcluster svg', '#hud-speed', '#dgate', '#dpedal', '#dgasm', '#dslider',
        '#dgas', '#dtouch button[data-d]', '#dtyre', '#dsay', '#dkeys', '#dgrade', '#auto', '#dhow', '#dlive', '#dftue', '#dstart',
-       '#dpedalk', '#dgasmk', '#dfin', '#autonote', '#dprize', '#brave', '.pill', 'header h1', '#quality', '#renderer', '#dhelp']
-CONTROLS = ['#dslider', '#dgate', '#dgas', '#dtouch button[data-d="up"]', '#dtouch button[data-d="down"]', '#auto', '#dhow']
+       '#dpedalk', '#dgasmk', '#dfin', '#autonote', '#dprize', '#brave', '.pill', 'header h1', '#quality', '#renderer', '#dhelp', '#dgear', '#dnos', '#ggarage', '#dgfx']
+CONTROLS = ['#dslider', '#dgate', '#dgas', '#dtouch button[data-d="up"]', '#dtouch button[data-d="down"]', '#auto', '#dhow', '#dgear', '#dnos']
 
 MEASURE = """([hud, centre, controls]) => {
   const W = innerWidth, H = innerHeight;
@@ -40,8 +40,8 @@ MEASURE = """([hud, centre, controls]) => {
     return { l, t, r, b }; };
   const mine = project(race.car.group, race.body); if (mine) cars.push({ who: 'mine', ...mine });
   if (race.opp) { const them = project(race.opp.car.group, race.opp.body); if (them) cars.push({ who: 'rival', ...them }); }
-  const over = cars.map((c) => ({ who: c.who, box: [c.l, c.t, c.r, c.b].map(Math.round), f: frac(c.l, c.t, c.r, c.b),
-    by: [...new Set(boxes.filter((r) => r.r > c.l && r.l < c.r && r.b > c.t && r.t < c.b).map((r) => r.s))] }));
+  const over = cars.map((c) => ({ who: c.who, box: [c.l, c.t, c.r, c.b].map(Math.round), f: frac(c.l, c.t, c.r, c.b, '#dsay'),   // the rival's speech bubble is part of the race (up 2.6 s at a time), as for the middle
+    by: [...new Set(boxes.filter((r) => r.s !== '#dsay' && r.r > c.l && r.l < c.r && r.b > c.t && r.t < c.b).map((r) => r.s))] }));
   const ctl = []; for (const s of controls) { const e = document.querySelector(s); const r = e && rect(e); if (r) ctl.push({ s, ...r }); }
   return { centre: frac(centre[0] * W, centre[1] * H, centre[2] * W, centre[3] * H, '#dsay'), all: frac(0, 0, W, H),
     inCentre: [...new Set(boxes.filter((r) => r.s !== '#dsay' && r.r > centre[0] * W && r.l < centre[2] * W && r.b > centre[1] * H && r.t < centre[3] * H).map((r) => r.s))],
@@ -114,7 +114,7 @@ def run(browser, base, size, gear, shots, car):
         for m in [staged] + seen[:2]:
             c = m['ctl']
             for k, a in enumerate(c):
-                if min(a['r'] - a['l'], a['b'] - a['t']) < (30 if a['s'] in ('#auto', '#dhow') else THUMB):
+                if min(a['r'] - a['l'], a['b'] - a['t']) < THUMB:
                     small.append(a['s'])
                 if a['l'] < 0 or a['t'] < 0 or a['r'] > w or a['b'] > h:
                     out.append(a['s'])
