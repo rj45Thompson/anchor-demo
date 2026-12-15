@@ -1,3 +1,4 @@
+// sovereign-ledge-dark-on-dark: the Sovereign slab body and cap are lifted a step so the edge reads on the dark sky (no glow).
 // side-ledges-same: every stage draws its platforms in its own material and shape (look only; sim.js PLATS still says where they are).
 // The Celestial Knight's stone bridges are built in view.js (knight-side-tables); the other five are here. A mod's own stage keeps the plain slab.
 // body/cap = [stone colour, joint colour] of the slab and of the walking surface; shape = what hangs or stands under it.
@@ -8,7 +9,7 @@ export function underLedge(p,S){const under=(x,y)=>x>p.x0-.7&&x<p.x1+.7&&y<p.y-.
 export const LEDGES={
  champion:{shape:'columns',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
  seraph:{shape:'pendants',tex:'marble',body:['#e9e6f2','#a9a3c4'],cap:['#f0c25a','#a9761f'],rough:.45,metal:.35},
- sovereign:{shape:'shards',tex:'facets',body:['#241640','#090512'],cap:['#8a5cf0','#3b1d78'],rough:.25,metal:.55},
+ sovereign:{shape:'shards',tex:'facets',body:['#3d2c70','#120a26'],cap:['#a47cff','#4a2a96'],rough:.25,metal:.55},
  // vharaxis-ledge-blend: the titan is dark warm rock, so its ledge is cool slate under a pale ash top (the old brown read as part of its body)
  vharaxis:{shape:'rock',tex:'cracks',body:['#2e3a52','#c85a26'],cap:['#9fb0cc','#52617d'],rough:.95,metal:0},
  colossus:{shape:'truss',tex:'plates',body:['#6b4a2a','#2a1b10'],cap:['#c89a4e','#5d4020'],rough:.4,metal:.75}};
