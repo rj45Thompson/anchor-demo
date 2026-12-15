@@ -292,7 +292,7 @@ export class Hud {
       const k = since / hud.bannerTicks, a = Math.min(1, k * 8, (1 - k) * 5), pop = 1 + 0.25 * Math.max(0, 1 - k * 10);
       this.ctx.globalAlpha = a;
       // POLISH_UC.md UC-PL5: a ribbon in the top third, so the castle stays in sight under it
-      const by = H * 0.22, bs = Math.max(22, u * 3.8) * pop;
+      const by = Math.max(H * 0.22, 108), bs = Math.max(22, u * 3.8) * pop;      // UC-PL22: on a landscape phone the hint strip (50-84 px) sits above the ribbon, not on it
       this.ctx.font = '900 ' + bs + 'px sans-serif';
       const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
       this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, HUD_PANEL_CSS, UI.gold);
@@ -604,7 +604,7 @@ export class Hud {
     this.dim(0.65);
     this.text(menu.lastWon ? 'VICTORY!' : 'GAME OVER', W / 2, H * 0.34, Math.max(44, u * 10), menu.lastWon ? '#ffe08a' : '#ff8a7a', 'center', 900);
     this.text('TEAM SCORE  ' + menu.pendingScore, W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
-    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS A BUTTON', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
+    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS ANY BUTTON, CLICK OR TAP', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
   }
 
   drawInitials(menu, seconds) {
