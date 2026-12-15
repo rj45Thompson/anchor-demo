@@ -20,7 +20,7 @@ for (const s of list) ok(inBlock(s.x, s.z) && Math.abs(s.x) < HALL.x - 1 && s.z 
 const boss = list.find((s) => s.cab.id === BOSS_ID);
 ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'Boss Ripper stands in the middle and is the biggest');
 const row = list.filter((s) => s !== boss).sort((a, b) => around(a) - around(b));
-ok(row.every((s, i) => !i || row[i - 1].cab.released >= s.cab.released), 'the others stand newest first, left to right round the horseshoe');
+{ const far = (s) => Math.abs(row.indexOf(s) - (row.length - 1) / 2); const fin = row.filter((s) => !s.cab.prototype), pro = row.filter((s) => s.cab.prototype); ok(pro.length > 0 && Math.max(...fin.map(far)) <= Math.min(...pro.map(far)) + 1e-9, 'the finished games stand nearer the middle of the horseshoe than every prototype'); }
 // a straight walk (what a click does) from the door to every cabinet arrives, and never passes through a machine
 for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   let p = {x: START.x, z: START.z}, inside = 0;
