@@ -12,11 +12,16 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Arcade cabinet with an attract screen; arcade test updated.
 - [x] Meshy model 1 of 7: tanuki (`models/tanuki.glb`, 190 KB after gltf-transform).
 
+## Loop 1 review (screenshots of a staged scene + two-browser online test)
+- [x] Found: a round win was scored twice (HUD showed 2 stars). Fixed with a once-per-round flag; checked wins = [1,0,0,0].
+- [x] Found: fighters and charms too small to read at the camera distance. Fighters 1.25 -> 1.75, charms 1.3 -> 1.9, smaller name label.
+- [x] Found: online play failed to start (Trystero 0.26 API differs). Rewrote `net.js`; two browsers now connect and play.
+
 ## Open
 - [ ] Meshy models 2-7: kitsune, neko, usagi, bomb, crate, stone lantern. Pipeline (RJ's Chrome, signed in; the Meshy MCP has no key): Image tool (Nano Banana, 1 image, 3 credits) -> Image to 3D (35) -> Texture (10) -> download GLB -> `npx @gltf-transform/cli@4 optimize in.glb out.glb --simplify true --simplify-ratio 0.012 --simplify-error 0.02 --texture-compress webp --texture-size 512 --compress meshopt` -> add the key to `models/manifest.json`.
 - [ ] Charm models (6) - the procedural omamori read well; only replace if the Meshy ones are clearly better.
 - [ ] Site: card on `index.html` and a thumbnail in `thumbs/`.
-- [ ] Look at the real tanuki next to the stand-ins: scale, facing, ring and name label.
+- [ ] Look at the real tanuki next to the stand-ins up close (facing, colour, ring, label); explosion reads as a flat orange band, give it depth (cross-shaped arms with rounded ends, brighter core).
 - [ ] Sudden death (closing walls) so a stalemate between careful players ends.
 - [ ] Round timer in the HUD.
 - [ ] Phone layout check (touch pad over the board, HUD wrap).

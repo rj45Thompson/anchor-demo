@@ -111,9 +111,9 @@ function buildLevel(v) {
   clearDyn(); buildStatics();
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) { const o = make('pillar').obj; o.position.copy(WORLD(x, y)); scene.add(o); dyn.pillars.push(o); }
   for (let i = 0; i < 4; i++) {
-    const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.25);
+    const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
-    const label = nameSprite(NAMES[i], CSS[i]); label.position.y = 1.55; root.add(label);
+    const label = nameSprite(NAMES[i], CSS[i]); label.position.y = 1.5; label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
@@ -145,7 +145,7 @@ function sync(v, dt, now) {
   for (const it of v.items) {
     const k = it.x + ',' + it.y; iseen.add(k); let o = dyn.items.get(k);
     if (!o) { o = make('i_' + it.type).obj; o.position.copy(WORLD(it.x, it.y)); o.userData.sc = 0; scene.add(o); dyn.items.set(k, o); }
-    o.userData.sc = Math.min(1, o.userData.sc + dt * 4); o.position.y = 0.12 + Math.sin(now * 3 + it.x) * 0.1; o.rotation.y = now * 2; o.scale.setScalar(o.userData.sc * 1.3);
+    o.userData.sc = Math.min(1, o.userData.sc + dt * 4); o.position.y = 0.12 + Math.sin(now * 3 + it.x) * 0.1; o.rotation.y = now * 2; o.scale.setScalar(o.userData.sc * 1.9);
     if (Math.random() < 0.08) { const p = WORLD(it.x, it.y); sparks.emit(p.x + (Math.random() - 0.5) * 0.5, 0.2, p.z + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.8, 0xffe08a, 0); }
   }
   for (const [k, o] of dyn.items) if (!iseen.has(k)) { scene.remove(o); dyn.items.delete(k); }
@@ -204,7 +204,7 @@ function simStep() {
     else { memos[s].cool -= DT; inp[s] = botInput(g, p, memos[s]); }
   }
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
-  if (g.winner !== null && g.over < DT * 1.5) onRoundEnd();
+  if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
   if (g.winner !== null && g.over > 4.2) newRound();
 }
 function onRoundEnd() {
