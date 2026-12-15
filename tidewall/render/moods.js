@@ -22,7 +22,7 @@ export const MOODS = Object.freeze({
     // (11-11: the 11-10 storm, sun 1.9, exposure 0.82, the colour at noon's 1.12, read as a sunny green board with rain on it,
     // shots/mood/storm_rain.png; a weaker sun, a lower exposure and the colour pulled down, LOOKED at again)
     name: 'storm', sun: 0xc8d2e0, sunI: 1.35, sky: 0x9eacbc, ground: 0x4f5a48, skyI: 1.05, haze: 0x93a1b0, zenith: 0x4f6178, glare: 0xd0d8e2,
-    seaHorizon: 0xa6b4c2, seaZenith: 0x4c6480, exposure: 0.74, cool: [-0.012, 0.004, 0.04], warm: [0.008, 0.006, -0.004], cloudShade: 0.34, saturation: 0.78,
+    seaHorizon: 0xa6b4c2, seaZenith: 0x4c6480, exposure: 0.86, cool: [-0.012, 0.004, 0.04], warm: [0.008, 0.006, -0.004], cloudShade: 0.34, saturation: 0.78,
     weather: Object.freeze({ drops: 2200, fall: 24, wind: 4, every: Object.freeze([6, 13]) }) }),
 });
 
