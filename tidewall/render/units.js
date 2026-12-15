@@ -336,11 +336,11 @@ export class Units {
   // ------------------------------------------------------------------ ships
   makeShip(s) {
     const g = new THREE.Group(), two = s.kind === ShipKind.TwoSail, boss = s.kind === ShipKind.Boss || s.kind === ShipKind.Dreadnought;
-    // the ship, bow (-x in the file) turned to +x, the direction the yaw below steers; its keel a quarter of its height under
+    // the ship, bow (-x in the file) turned to +x, the direction the yaw below steers; its keel a twelfth of its height under
     // the water line
     const M = this.models.ship, k = SHIP_LENGTH * s.size * (two ? LANDER_SCALE : boss ? BOSS_SCALE : 1) / M.size.x;
     const hull = new THREE.Group(); g.add(hull);
-    const look = lookOf(s), mdl = shipModel(this.models, look, s.ironclad); mdl.rotation.y = Math.PI; mdl.scale.setScalar(k); mdl.position.y = -M.box.min.y * k - M.size.y * k * 0.25;
+    const look = lookOf(s), mdl = shipModel(this.models, look, s.ironclad); mdl.rotation.y = Math.PI; mdl.scale.setScalar(k); mdl.position.y = -M.box.min.y * k - M.size.y * k * 0.08;   // UC-V5: the voxel boat has a shallow hull (the old keel depth drowned it)
     hull.add(mdl);
     const pips = new THREE.Group(); pips.position.y = M.size.y * k * 0.75 + 0.2; g.add(pips);
     let ring = null;
