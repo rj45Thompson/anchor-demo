@@ -132,7 +132,10 @@ export function step(g, input) {
   while (g.t > ROUND && (g.stones || 0) < SPIRAL.length && (g.stones || 0) <= (g.t - ROUND) / STONE_EVERY) {
     const [x, y] = SPIRAL[g.stones || 0]; g.stones = (g.stones || 0) + 1; g.grid[y][x] = 3;
     g.bombs = g.bombs.filter((b) => Math.round(b.x) !== x || Math.round(b.y) !== y); g.items = g.items.filter((i) => i.x !== x || i.y !== y);
-    for (const p of g.players) if (p.alive && Math.abs(p.x - x) < 0.5 + R - 0.06 && Math.abs(p.y - y) < 0.5 + R - 0.06) { p.alive = false; p.dead = g.t; g.events.push({ e: 'die', id: p.id, x: p.x, y: p.y }); }
+    for (const p of g.players) if (p.alive) {   // crushed only if most of you is on the tile; an overlapping shoulder is pushed clear
+      if (Math.round(p.x) === x && Math.round(p.y) === y) { p.alive = false; p.dead = g.t; g.events.push({ e: 'die', id: p.id, x: p.x, y: p.y }); }
+      else if (Math.abs(p.x - x) < 0.5 + R && Math.abs(p.y - y) < 0.5 + R) { p.x = Math.round(p.x); p.y = Math.round(p.y); }
+    }
     g.events.push({ e: 'stone', x, y });
   }
   // fire does not burn an item for a moment after it appears, then it does (handled in explode)
@@ -156,6 +159,7 @@ function take(g, p, type) {
 export function dangerMap(g, horizon = 1.2) {
   const d = Array.from({ length: H }, () => Array(W).fill(0));
   for (const f of g.flames) d[f.y][f.x] = 99;
+  if (g.t > ROUND - 2) for (let i = g.stones || 0, n = Math.min(SPIRAL.length, i + 12); i < n; i++) { const [x, y] = SPIRAL[i]; d[y][x] = 90; }   // stones due in the next few seconds
   const sim = g.bombs.map((b) => ({ ...b }));
   for (const b of sim) {
     const x0 = Math.round(b.x), y0 = Math.round(b.y); d[y0][x0] = Math.max(d[y0][x0], b.t < horizon + 1 ? 90 : 1);
