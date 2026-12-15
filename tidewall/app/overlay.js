@@ -262,11 +262,11 @@ export class Overlay {
       : s.phones.state === 'open' ? 'Phones: scan the code, then press A on the phone to join its seat.'
       : s.phones.state === 'opening' ? 'Phones: opening a room...'
       : s.phones.state === 'off' ? 'Phones: off. Choose PHONES or BOTH to let phones join with a QR code (C switches).'
-      : 'Phones unavailable: ' + s.phones.reason + ' Keyboard and gamepads still work.';
+      : 'Phones cannot connect right now. Keyboard and gamepads still work.';   // UC-PL9 step 3
     const off = (k) => (!s.phonesAllowed && k !== 'local' ? ' disabled title="phones: ' + esc(s.phonesWhy) + '"' : '');
     const ctl = '<div class="ctl">CONTROLS ' + ['local', 'phones', 'both'].map((k) => '<button data-controls="' + k + '" class="'
       + (s.controls === k ? 'on' : '') + '"' + off(k) + '>' + ({ local: 'LOCAL', phones: 'PHONES', both: 'BOTH' })[k] + '</button>').join('') + '</div>';
     return '<div class="foot">' + ctl + '<div class="devs">' + line + '</div>'
-      + '<div class="' + (!s.phonesAllowed || s.phones.state === 'failed' ? 'note' : 'sub') + '">' + esc(phones) + '</div></div>';
+      + '<div class="' + (!s.phonesAllowed ? 'note' : 'sub') + '"' + (s.phones.state === 'failed' ? ' title="' + esc(s.phones.reason) + '"' : '') + '>' + esc(phones) + '</div></div>';
   }
 }
