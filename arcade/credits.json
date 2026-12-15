@@ -1,0 +1,47 @@
+{
+ "_about": "The arcade hall's models: CC0 community models from Meshy, as read on each model's page; shrunk with gltf-transform into models/ and models/low/.",
+ "arcade": [
+  {
+   "what": "Retro Arcade Cabinet Machine",
+   "author": "static.kelp23",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  },
+  {
+   "what": "Retro Neon Arcade Fighter Cabinet",
+   "author": "EmberMallow557",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  },
+  {
+   "what": "Iron Dungeonstone Arcade",
+   "author": "Lena Boone",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  },
+  {
+   "what": "Arcade Air Hockey Table",
+   "author": "Cole Harper",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  },
+  {
+   "what": "Candy machine (claw game)",
+   "author": "clemenceshoulta71252",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  },
+  {
+   "what": "Gothic Dragon Castle Pinball Machine",
+   "author": "Talia Nix",
+   "licence": "CC0",
+   "via": "Meshy community",
+   "read": "2026-12-14"
+  }
+ ]
+}

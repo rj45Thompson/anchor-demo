@@ -91,30 +91,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 @media (max-height:470px){#party{width:min(26vw,210px)}.pf.cpuc{width:62%;padding:0 4px;font-size:8px;gap:0 4px}.pf.cpuc .pt{width:13px;height:13px;font-size:8px}.pf.cpuc .bar{height:2px}.pf{font-size:10px;padding:2px 5px}.pf .pt{width:18px;height:18px;font-size:11px}.pf.me{font-size:12px}.pf.me .pt{width:30px;height:30px;font-size:17px}.pf.me .bar{height:8px}.pf .bar{height:5px}.pf.cpuc .bar{height:2px}}
 /* the lobby hub: a see-through card, panels at the edges */
 .card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
-.card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
-.card.lobby .ltop{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
-.card.lobby .ltop b{color:var(--gold,#f0cd7a);letter-spacing:.12em}.card.lobby #lCount{opacity:.75}
-.card.lobby #lName{width:11em;padding:4px 6px 4px 24px;font:600 13px var(--disp);letter-spacing:.02em;text-transform:none;text-align:left;border:0;border-bottom:1px dashed #f0cd7a88;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l1-4 8-8 3 3-8 8z' fill='none' stroke='%23f0cd7a' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 4px 50%/15px #0000;color:#e8dcc0}.card.lobby #lName:hover,.card.lobby #lName:focus{background-color:#ffffff12;border-bottom-style:solid}
-.card.lobby .lparty{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:220px;display:flex;flex-direction:column;gap:6px}
-.card.lobby .lparty h3{margin:0;font-size:14px;color:var(--gold,#f0cd7a);letter-spacing:.1em}
-.card.lobby #lMembers{list-style:none;margin:0;padding:0}.card.lobby #lMembers li{padding:3px 0 3px 8px;border-left:3px solid var(--c);margin:2px 0}
-.card.lobby #lMembers small{display:block;opacity:.7;font-size:11px}.card.lobby #lSearch{margin:2px 0;font-size:12px;color:#bfe9f5}
-.card.lobby .lbar{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
-.card.lobby .linv{bottom:96px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;border-color:#59e6ff}
-.card.lobby .ltop,.card.lobby .lbar,.card.lobby .linv{width:max-content;max-width:calc(100vw - 20px)}.card.lobby .linv{flex-wrap:wrap;justify-content:center}
 .card.lobby button{min-height:34px;padding:4px 12px}.card.lobby kbd{font-size:10px;opacity:.75}
-.card.lobby #lNote{position:absolute;top:64px;left:50%;transform:translateX(-50%);color:#fff3d0;text-shadow:0 1px 3px #000,0 0 10px #000;font:600 14px var(--disp);text-align:center;white-space:normal;max-width:calc(100vw - 500px)}
-.card.lobby .lhelp{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#cbbfa6;white-space:nowrap;text-shadow:0 1px 2px #000}
-#lTags{position:absolute;inset:0;pointer-events:none}
-.ltag{position:absolute;left:0;top:0;padding:2px 8px;border-radius:3px;background:#07050ccc;border:1px solid #5a4a7a;color:#f2ead6;font:700 12px var(--disp);white-space:nowrap;text-align:center}
-.ltag.me{border-color:#f0cd7a;color:#ffe9b0}.ltag.party{border-color:#38bdf8;color:#c9f1ff}
-.ltag b{display:block;font-size:10px;color:#59e6ff;letter-spacing:.08em}.ltag i{font-style:normal;margin-left:4px}
-@media (max-width:900px){.card.lobby .lparty{width:170px;font-size:11px}.card.lobby .lhelp{display:none}.card.lobby .lbar button{padding:4px 7px;font-size:11px}.card.lobby #lNote{left:200px;right:10px;transform:none;white-space:normal;max-width:none;font-size:12px}.card.lobby .ltop{left:auto;right:10px;transform:none}}
 /* lobby-buttons-phone: on a short screen (a phone on its side) the panels shrink so the hub shows through: the party panel folds to its title and one row of buttons (tap PARTY for the members; the search line stays while searching), the bar and the top strip get small buttons, and touch screens drop the key hints */
-@media (max-height:500px){.card.lobby .lp{padding:4px 8px}.card.lobby .lparty{width:236px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px}.card.lobby .lparty h3{flex-basis:100%;font-size:12px;cursor:pointer}.card.lobby .lparty h3::after{content:" \25BE";opacity:.7}.card.lobby .lparty.open h3::after{content:" \25B4"}.card.lobby .lparty:not(.open) #lMembers,.card.lobby .lparty:not(.open):not(.q) #lSearch{display:none}.card.lobby #lSearch{flex-basis:100%}body .card.lobby button{min-height:30px;padding:3px 6px;font-size:11px;white-space:nowrap;--bwid:14px}.card.lobby .lbar{gap:4px;bottom:max(8px,env(safe-area-inset-bottom))}.card.lobby .ltop{padding:3px 8px;gap:8px;font-size:11px}.card.lobby #lName{width:10.4em;font-size:11px;padding:2px 4px 2px 20px;background-size:12px}.card.lobby #lNote{left:256px}}
 /* align-sweep-2: a phone held upright - the party card drops under the top strip, the button bar and the invite box rise over the walk stick, and the bar's four buttons share the width */
-@media (max-width:560px){.card.lobby .lparty{top:calc(max(10px,env(safe-area-inset-top)) + 50px)}body:not(.desk) .card.lobby .lbar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 12px)}body:not(.desk) .card.lobby .linv{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 66px)}.card.lobby .lbar{width:calc(100vw - 20px)}.card.lobby .lbar button{flex:1 1 0;min-width:0;padding:4px 3px;font-size:10px;--bwid:12px}}
-body:not(.desk) .card.lobby kbd{display:none}
 #room{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center;pointer-events:auto;font:700 12px var(--disp)}
 #room .code{padding:5px 9px;border-radius:8px;background:#1a1033cc;border:1px solid #4b3a8a;letter-spacing:.12em}
 #room button,#pause{font:700 11px var(--disp);padding:6px 10px;border-radius:8px;border:1px solid #6d5bd0;background:#2a1a5ccc;color:#fff;cursor:pointer}
@@ -340,10 +319,6 @@ body:not(.desk):has(#controls .ctl.one) #modTag{left:calc((clamp(120px,min(22vw,
 #endXp{margin:.2em 0 .6em;font:700 clamp(12px,2vh,16px) var(--body,sans-serif);letter-spacing:.06em;color:#fde68a}#endXp:empty{display:none}   /* player-levels: the XP line */
 #prBody .big{font:700 clamp(18px,3.2vh,26px) var(--body,sans-serif);color:#fde68a;letter-spacing:.06em;margin:.2em 0}#prBody .sub{color:#c4b5fd;font-size:clamp(11px,1.8vh,14px);margin:.1em 0 .6em}#prBody .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;margin:.7em 0}#prBody .grid div{background:#1b1230;border:1px solid #fde68a44;border-radius:.5em;padding:.4em .2em;text-align:center}#prBody .grid b{display:block;font-size:clamp(14px,2.6vh,20px);color:#fff}#prBody .grid span{font-size:clamp(9px,1.5vh,12px);letter-spacing:.08em;color:#c4b5fd}#prBody .trk{height:.9em;border-radius:.5em;background:#1b1230;border:1px solid #fde68a66;overflow:hidden}#prBody .trk i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde68a)}#prBody .err{color:#fca5a5}#prBody .bb{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center}#prBody .bb span{border:1px solid #fde68a66;border-radius:.4em;padding:.15em .6em;color:#fde68a;font-size:clamp(10px,1.7vh,13px)}   /* profile-card */
 #endBar{margin:0 0 .8em;color:#fde68a}#endBar[hidden]{display:none}#endBar .trk{height:1.1em;border-radius:.6em;background:#1b1230;border:1px solid #fde68a66;overflow:hidden}#endFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#fde68a);border-radius:.6em}.lvpill{font-style:normal;color:#1b1230;background:#fde047;border-radius:4px;padding:0 .45em;white-space:nowrap;animation:endup .5s ease-out both}@keyframes endup{from{transform:scale(1.35)}to{transform:scale(1)}}@media(prefers-reduced-motion:reduce){.lvpill{animation:none}}.lvpill[hidden]{display:none}#endLv{white-space:nowrap;text-align:left;transition:transform .25s,color .25s}#endLv.up{color:#fff}#endBar.rolling .trk{border-color:#fff}#endNum{white-space:nowrap;font-size:max(12px,1em);color:#ddd2f7;letter-spacing:0}   /* xp-bar */
-/* lobby-phone: a touch stick to walk the lobby (shown only on touch screens) */
-#lStick{display:none;pointer-events:auto;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(96px,18vh,140px);height:clamp(96px,18vh,140px);border-radius:50%;border:2px solid #fff2;background:#140c2b44;opacity:.6;touch-action:none;z-index:7}
-#lStick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9d5ff,#7c3aed);box-shadow:0 0 10px #7c3aed88}
-body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
 /* ---- GORE meter + WIPER (UC-SBF23, helper h-gore): its own block; nothing above reads these ids ---- */
 #gore{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 80px);bottom:clamp(150px,44vh,330px);width:34px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4}
 #gore #goreLab{font:800 9px var(--disp);letter-spacing:.14em;color:#fda4af;text-shadow:0 1px 3px #000}
@@ -416,53 +391,16 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 .tpress{margin:10px auto 0!important;font:700 clamp(12px,1.8vh,15px) var(--disp)!important;letter-spacing:.3em;color:#e9d5ff!important;animation:tpress 1.6s ease-in-out infinite}
 .tpress .tc{display:none}body:not(.desk) .tpress{display:none}   /* UC-SLIPS: the PLAY button already says it */
 @keyframes tpress{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.tpress{animation:none}}
-#hubLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.hlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:3px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 13px var(--disp);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 2px #000;transition:border-color .2s,box-shadow .2s}
-#hubFade{position:fixed;inset:0;background:#05030f;opacity:0;pointer-events:none;z-index:30}
-.hlabel{pointer-events:auto;cursor:pointer}
-.hlabel[data-sub]:not([data-sub=""])::after{content:attr(data-sub);display:block;font:600 10px var(--disp);letter-spacing:.04em;color:#e8dcc0;text-align:center}   /* aaa-hub-labels */.hlabel[data-sub]:not([data-sub=""]){text-align:center}
-.hlabel.on{border-color:#fff3c4;color:#fff3c4;box-shadow:0 0 14px #f0cd7a88}
-#lobby #hubChip{font:800 10px var(--disp);letter-spacing:.14em;padding:2px 7px;border-radius:3px;border:1px solid #6b5326;color:#cbbfa6}
-#lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}
-#lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lCount{display:none}
-body:not(.desk) #lobby #lEmote{display:none}   /* touch: the big action button waves */
-body:not(.desk) #lobby.offline .lbar{display:none}   /* UC-SBF32 3: with HERO gone from the bar, a touch screen offline has nothing left in it (WAVE is the big button, INVITE needs the server) */
 /* lobby chat (RJ 12-13): bottom left on a desktop; on a touch screen a CHAT button at the top right that unfolds */
-.card.lobby #lChat{position:absolute;pointer-events:auto;left:max(10px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:min(300px,32vw);padding:6px 8px;display:flex;flex-direction:column;gap:4px;z-index:3}
-#lChatHead{all:unset;cursor:pointer;font:800 12px var(--disp);letter-spacing:.14em;color:#f0cd7a}
-#lChatLog{list-style:none;margin:0;padding:0;height:104px;overflow-y:auto;font:500 12px var(--body,sans-serif);color:#e8dcc0;overflow-wrap:anywhere}
-#lChatLog b{color:#59e6ff}#lChatLog li.me b{color:#f0cd7a}#lChatLog li.sys{color:#a89bd6;font-style:italic}
-#lChatForm{display:flex;gap:4px}#lChatIn{flex:1;min-width:0;font:500 14px var(--body,sans-serif);padding:4px 6px;background:#0b0620;color:#fff;border:1px solid #6d5bd0;border-radius:6px}
-body .card #lChatForm button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
-#lobby.offline #lChat{display:none}
-body:not(.desk) .card.lobby #lChat{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 46px);bottom:auto;width:auto;max-width:min(280px,70vw)}
-body:not(.desk) .card.lobby #lChat:not(.open) :is(#lChatLog,#lChatForm){display:none}
-body:not(.desk) .card.lobby #lChat.open{width:min(280px,70vw)}
-body:not(.desk) #lChat kbd{display:none}
-body:not(.desk) #lChat.fresh #lChatHead{color:#fff;text-shadow:0 0 8px #59e6ff}
-@media (max-height:500px){#lChatLog{height:64px}}
-#lobby:has(#hall:not([hidden])) #hubAct{display:none}   /* the pit hall is open: its own buttons, no station prompt over them */
 /* UC-SBF32 4/6: the hall and the trainer draw their own diorama behind them; the hub's labels and panels would float over it frozen */
-#lobby:has(#hall:not([hidden])) :is(#hubLabels,.ltop,.lparty,.lbar,.lhelp,#lStick,#lTags,#lNote,.linv,#lChat){visibility:hidden}
-.hschips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 8px}.hschips span,#hubAct .hc{display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid #f0cd7a;background:#2a1a0acc;color:#fde68a;font:700 11px var(--disp);letter-spacing:.04em}
-.hschips span.lo,#hubAct .hc.lo{border-color:#59e6ff;color:#bfe9f5;background:#0a1e2acc}#hubAct .hc{margin-left:6px;font-size:10px}
 .hschips em{flex-basis:100%;font:500 11px var(--body);color:var(--mut);font-style:normal}
-.card.lobby #hubMenu{min-height:30px;padding:3px 12px;font-size:12px}
-#hubAct{position:absolute;pointer-events:auto;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);min-height:48px;padding:6px 20px;font:800 16px var(--disp);letter-spacing:.1em;border:2px solid #f0cd7a;background:#120d1ef2;color:#fff3c4;border-radius:6px;box-shadow:0 0 22px #f0cd7a66;cursor:pointer;animation:hubin .25s ease-out both}
-#hubAct[hidden]{display:none}#hubAct kbd{display:inline-block;min-width:1.4em;margin-right:8px;padding:1px 5px;border:1px solid #f0cd7a;border-radius:3px;font-size:13px;opacity:1}
-@keyframes hubin{from{opacity:0;transform:translate(-50%,8px)}}
-body:not(.desk) #hubAct{left:auto;transform:none;animation:none;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(84px,20vh,112px);height:clamp(84px,20vh,112px);border-radius:50%;padding:6px;font-size:12px;line-height:1.15;white-space:normal;display:grid;place-items:center;text-align:center;background:#140c2bd9;border-color:#a78bfa}
-body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:0 0 22px #f0cd7a88}
-#hubsheet,#hubpause{background:radial-gradient(ellipse at center,#0b062066,#05030fb0)}
+#hubsheet{background:radial-gradient(ellipse at center,#0b062066,#05030fb0)}
 #hubsheet .hstext{margin:0 auto 4px}#hubsheet .hssoon{font:800 clamp(20px,3.4vh,30px) var(--disp);letter-spacing:.2em;color:#ff4d5e!important;text-align:center;margin:10px 0!important}
 #hubsheet .hsjoin{display:flex;gap:8px}#hubsheet .hsjoin input{width:7em;flex:none}#hubsheet .hsjoin button{flex:1}
 #hubsheet button:disabled{opacity:.42;cursor:not-allowed}
 #hubsheet .hsg[hidden]{display:none}
 /* aaa-dev-speak: the offline badge */
 #hubsheet #hsWhy{width:max-content;margin:6px auto;padding:2px 10px;border:1px solid #f59e0b;border-radius:999px;color:#fcd34d;letter-spacing:.14em}#hubsheet #hsWhy:empty{display:none}
-@media (max-width:560px),(max-height:470px){.hlabel{font-size:11px;padding:2px 7px;letter-spacing:.06em}#hubAct{font-size:14px;min-height:44px}}
-@media (max-width:1100px){.card.lobby .ltop{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}   /* align-sweep-2 920x1000: the wider hub bar (chip, MENU) met the party card */
-@media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */
 /* a short screen (a phone on its side): the profile scrolls if it must, and its three buttons stay in reach */
 @media (max-height:500px){#profile .mpanel{max-height:calc(100dvh - 8px);overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:64px}#profile #prActs{position:sticky;bottom:0;background:#14101f;padding:6px 0;margin:0!important}
  /* aaa-profile-grid: each tile is one line (number, label) so all of them, and the buttons, fit a 400 px screen without scrolling */
@@ -473,8 +411,6 @@ body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:
 #bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
 #bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
 body:not(.desk) .sp .k{display:none}   /* a touch screen has no G, H or J key */
-#lobby.nochat #lChat{display:none}
-.ltag.npc{opacity:.6}.ltag.npc small{font:800 9px var(--disp,sans-serif);letter-spacing:.1em;color:#0b0620;background:#9aa4b8;border-radius:3px;padding:0 3px}
 /* a sideways phone: the hero card shows its three abilities (the story waits for a taller screen); two players need their buttons, not the lesson */
 @media (max-height:500px){#hside #dmore,#hside #dstory{display:none}#hside.side{max-height:calc(100dvh - 122px)!important}#hside #detail div{padding:1px 6px!important;line-height:1.15}}
 body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:none!important}
@@ -482,8 +418,8 @@ body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:
 @media (max-height:470px){body #cinema .cinCard,body #cinema.fly .cinCard{top:106px!important}}
 /* a sideways phone, the end of a whole run: the card stays on the screen, scrolls inside itself and keeps its buttons in view */
 @media (max-height:500px){#end .mpanel{max-height:calc(100dvh - 10px);overflow-y:auto;overscroll-behavior:contain}#end .mlist{position:sticky;bottom:-10px;background:#15101ff2;padding:6px 0;margin-top:4px}}
-/* one-lobby: the title's two faces, the game menu, Boss Ripper's name over its cabinet */
-#title:not([data-face=game]) :is(.gm,#tSub,#tLevel){display:none!important}#title[data-face=game] .ar{display:none}
+/* the game menu */
+
 #gamemenu{background:radial-gradient(ellipse at center,#0b062099,#05030fd9)}
 body #gamemenu .in{position:relative;width:min(94vw,600px);max-width:min(94vw,600px)!important;max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;text-align:center}
 #gamemenu h2{margin:0}
@@ -495,8 +431,6 @@ body #gamemenu .gmgrid button:is(:hover,:focus-visible,.kf){background:#3a2c14;b
 body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width:0;height:36px;min-height:36px;margin:0;padding:0;border:2px solid #8b7bd8;border-image:none;border-radius:8px;background:#1d1640;font-size:16px}
 @media (max-width:620px){.gmgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#gamemenu h2{font-size:20px;padding:0 34px}}
 @media (max-height:470px){#gamemenu h2{font-size:19px}#gamemenu h2::after{display:none}#gamemenu .kick{margin:0}body #gamemenu #gmFight{min-height:42px}body #gamemenu .gmgrid button{min-height:40px}#gmLevel{margin:0 auto 4px}}
-.hlabel.boss{font-size:19px;padding:5px 16px;border:2px solid #ffd86b;color:#ffd86b;background:#2a0d06ee;box-shadow:0 0 22px #f0a029cc;text-align:center}
-@media (max-width:900px),(max-height:470px){.hlabel.boss{font-size:13px;padding:3px 10px}}
 #gfxHint{text-align:center;font:600 11px var(--body,sans-serif);color:#a89bd6;margin-top:4px;min-height:14px}
 </style>
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="learn.css"><link rel="stylesheet" href="cinema.css"><link rel="stylesheet" href="bets.css">
@@ -517,13 +451,13 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 <div id="controls"></div>
 <div id="saveTick" aria-live="polite">Saved</div><div id="saveErr" role="alert" hidden></div>
 
-<div class="card menu" id="title" data-face="arcade"><div class="in">
-  <!-- one-lobby: two faces. data-face arcade: the front door; game: Boss Ripper's own title, where its intro flight plays -->
-  <h1 class="ar">THE<br>ARCADE</h1><h1 class="gm">COMMUNITY<br>GAME BUILDER</h1>
-  <p class="tkick ar">WALK UP TO A MACHINE AND PLAY</p><p class="tkick gm">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
+<div class="card menu" id="title"><div class="in">
+  <!--home-link--><a href="../" title="All projects: back to the front page" style="position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;padding:7px 12px;border-radius:999px;border:1px solid #ffffff47;background:#12141ad6;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">&larr; All projects</a><!--/home-link-->
+  <h1>COMMUNITY<br>GAME BUILDER</h1>
+  <p class="tkick">A BOSS FIGHT FOR UP TO FIVE HEROES</p>
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
-  <!-- UC-HUB 1: one press drops into the hub (hub.js titlePress); every other menu is a station in the hub -->
+  <!-- one press opens the game's menu (hub.js titlePress) -->
   <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">ENTER</button></div>
 <div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
 <div id="gfxHint" aria-live="polite"></div>
@@ -531,7 +465,6 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
 {const coarse=matchMedia('(pointer:coarse)').matches,renderer=cardName(),t=[];let last=performance.now();const f=now=>{t.push(now-last);last=now;if(t.length<60)return requestAnimationFrame(f);t.sort((a,b)=>a-b);const s=suggestDetail({coarse,renderer,frameMs:t[30]});document.querySelector('#gfxHint').textContent='Suggested for this '+(coarse?'phone':'computer')+': '+s.toUpperCase()+(s===DETAIL?' (selected)':'')};requestAnimationFrame(f)}</script>
   <p class="tpress" id="tPress"><span class="dk">PRESS ANY KEY</span><span class="tc">TAP TO PLAY</span></p>
   <div id="status"></div>
-  <div id="tLegacy" hidden><button id="bLobby">ENTER LOBBY</button></div>
 </div></div>
 
 <!-- one-lobby: Boss Ripper's own menu, opened by its cabinet (hub.js). Each entry's data-st is a screen that used to be a town building -->
@@ -559,26 +492,12 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
   <p class="mnote" id="hsWhy"></p>
   <div class="mlist"><button id="hsBack" data-back>BACK</button></div>
 </div></div>
-<!-- UC-HUB 5: the hub's pause sheet -->
-<div class="card menu hubcard" id="hubpause" hidden><div class="in mpanel panel"><div class="kick">THE ARCADE</div><h2>MENU</h2>
-  <div class="mlist"><button class="go" id="hpResume" data-back>RESUME</button><button id="hpQuit">QUIT TO FRONT DOOR</button></div>
-  <div class="mlist"><button id="hpSettings">SETTINGS</button></div></div></div>
 <!-- the direct stations' buttons (Versus Arena, Training Grounds, Notice Pillar, Workshop): kept by id for their handlers and the test tools; hub.js opens them -->
 <div id="hubKit" hidden><button id="bVersus">TEAM VERSUS</button><button id="bProfile">PROFILE</button><button id="bMods">BUILD WITH US: SUGGEST + FORK</button></div>
 
-<!-- the lobby hub (lobby.js): the 3D hub shows through; only the panels take the pointer, so a click on the floor walks there -->
-<div class="card lobby" id="lobby" hidden><div id="lStick" aria-label="walk"><i></i></div>
-  <div id="lTags" hidden></div><div id="hubLabels"></div>
-  <div class="lp ltop"><b id="lShard">LOBBY</b><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hubMenu" aria-label="Menu">MENU</button></div>
-  <button id="hubAct" hidden></button>
-  <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
-    <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
-  <div class="lp" id="lChat"><button id="lChatHead" type="button">CHAT <kbd>Enter</kbd></button><ul id="lChatLog" aria-live="polite"></ul><form id="lChatForm"><input id="lChatIn" maxlength="140" placeholder="Say something" autocomplete="off" aria-label="chat message"><button type="submit">SEND</button></form></div>
-  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button><button id="lExit" hidden>LEAVE LOBBY</button></div>
-  <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
+<!-- the casino floor and the trainer: panels over their own dioramas (hallui.js) -->
+<div class="card lobby" id="lobby" hidden>
   <div class="lp" id="hall" hidden><div class="bgl" id="hallBg"></div><div class="bgl" id="trainerBg"></div><div id="hallIn"></div></div>
-  <div id="lNote"></div>
-  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a machine and press <kbd>E</kbd> · <kbd>F</kbd> invite a player · <kbd>Esc</kbd> menu</div>
 </div>
 
 <div class="card menu" id="profile" hidden><div class="in mpanel panel">
@@ -657,7 +576,6 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
   <div class="setrow"><span>Gore</span><div class="seg"><input type="range" id="stGore" min="0" max="100" step="1" value="60" aria-label="Gore level"><span id="stGoreVal">60%</span></div></div>
   <div class="setrow"><span>Sound</span><div class="seg" id="stSound"></div></div>
   <div class="setrow"><span>Camera</span><div class="seg" id="stCam"></div></div>
-  <div class="setrow"><span>Town chat</span><div class="seg" id="stChat"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div class="setrow"><span>Sound test</span><div class="seg"><button id="stTestBtn" aria-pressed="false">LISTEN</button></div></div>
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>

@@ -1,9 +1,8 @@
-// lobby-cabs: the arcade's machines in the hall. The list is arcade/room.js, each screen and name board is drawn by arcade/cabinet.js, the
-// bodies are CC0 Meshy models (arcadehall.js MODEL) and the game opens in arcade/overlay.js. Where they stand: hubcabs.js.
-import {canvasTex, screenDraw, marqueeTex} from '../arcade/cabinet.js';
-import {createGameOverlay} from '../arcade/overlay.js';
-import {MODEL, canvas, stand, loadProps, loadOnce} from './arcadehall.js';
-import {PLACED, cabinetAt, BOSS_ID} from './hubcabs.js';
+// The arcade's machines in the hall. The list is room.js, each screen and name board is drawn by cabinet.js, the bodies are CC0 Meshy
+// models (hall.js MODEL). Where they stand: places.js. What a press on one does: main.js.
+import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
+import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
+import {PLACED, cabinetAt, BOSS_ID} from './places.js';
 
 // where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
 export const FIT = {
@@ -13,7 +12,7 @@ export const FIT = {
 };
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
-export function createStreetArcade(T, root, {V, hall, onOpen, onClose, high}) {
+export function createMachines(T, root, {V, hall, high}) {
   const picks = [], screens = [], models = [];
   const glow = new T.CanvasTexture(canvas(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, '#ffffffcc'); r.addColorStop(1, '#ffffff00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }));
   const pickMat = new T.MeshBasicMaterial({colorWrite: false, depthWrite: false}), dark = new T.MeshBasicMaterial({color: 0x05040a});
@@ -31,7 +30,7 @@ export function createStreetArcade(T, root, {V, hall, onOpen, onClose, high}) {
     const draw = (c, t) => {
       if (H === 192) return paint(c, t);
       c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); c.beginPath(); c.rect(0, 0, 256, 192); c.clip(); paint(c, t); c.restore();
-      c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.cab.title, 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
+      c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
     const tex = canvasTex(T, 256, H, (c) => draw(c, 0));
     const scr = face(F.screen, tex, 0.07), name = face(F.name, marqueeTex(T, s.cab), 0.05);
@@ -53,10 +52,9 @@ export function createStreetArcade(T, root, {V, hall, onOpen, onClose, high}) {
   }));
   let ready = false;
   loading.then(() => loadProps(V, hall.group, high)).then(() => { ready = true; }, (e) => console.error('arcade hall: a model failed to load', e));
-  const game = createGameOverlay({onOpen, onClose});
   let wait = 0, clock = 0;
   return {
-    picks, game, at: cabinetAt,
+    picks, at: cabinetAt,
     state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
     // the attract pictures move
     tick(dt) {

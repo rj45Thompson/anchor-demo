@@ -1,16 +1,16 @@
 // arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
-// screen. The machines themselves are hubarcade.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
-import {HALL, PLACED, BOSS_ID} from './hubcabs.js';
-import {modelUrl} from './detail.js';
+// screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
+import {HALL, PLACED, BOSS_ID} from './places.js';
+import {DETAIL} from '../void-titan/detail.js';
 
-// CC0 Meshy community models (credits.json "arcade"), shrunk; low/ holds the phone's lighter ones (detail.js)
-export const MODEL = (name) => modelUrl('arcadehall/' + name + '.glb');
+// CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
+export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
 // the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
 export const PROPS = [
   ['claw', 3.1, -6.3, -5.5, 0.35], ['claw', 3.1, 6.3, -5.5, -0.35],
   ['claw', 3.1, -9.4, -4.2, 1.25], ['pinball', 2.5, -9.3, -1.3, Math.PI], ['pinball', 2.5, -9.3, 1.0, Math.PI],
   ['claw', 3.1, 9.4, -4.2, -1.25], ['pinball', 2.5, 9.3, -1.3, 0], ['pinball', 2.5, 9.3, 1.0, 0],
-  ['hockey', 2.4, -8.4, 4.6, 0.25], ['hockey', 2.4, 8.4, 4.6, -0.25],
+  ['hockey', 2.4, -9.2, 4.8, 0.2], ['hockey', 2.4, 9.2, 4.8, -0.2],
 ];
 
 // one download and one parse a file, with the game's own loader (meshopt); no import of three here: node tests load lobby.js, which loads this

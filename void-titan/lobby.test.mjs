@@ -1,5 +1,6 @@
 // The lobby client's pure rules: stick-scaled walk speed, the phone camera pull, the day's fastest-kill board, the mod of the day.
-import {walkSpeed, camPull, recordKill, fastestToday, modOfDay, FAST_KEY} from './lobby.js';
+import {walkSpeed, camPull} from '../arcade/lobby.js';
+import {recordKill, fastestToday, modOfDay, FAST_KEY} from './records.js';
 export let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 ok(Math.abs(walkSpeed(0.3) - 0.3 * walkSpeed(1)) < 1e-9, 'a 30% stick walks at 30% speed');
 ok(walkSpeed(1) === walkSpeed(2) && walkSpeed(-1) === 0, 'speed is clamped to the full push');

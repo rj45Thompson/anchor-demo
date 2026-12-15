@@ -1,10 +1,10 @@
 // RJ 12-14 "just arcade games and be a better arcade": every cabinet of the arcade's own list stands in the hall's horseshoe, can be walked
 // to, blocks nothing, has a screen drawn by the shared code, and each Meshy model has a light phone version and a richer PC one.
 import {readFileSync, existsSync, statSync} from 'node:fs';
-import {CABINETS} from '../../../../arcade/room.js';
-import {SCREENS} from '../../../../arcade/cabinet.js';
-import {STREET} from '../../../server/lobby.js';
-import {streetCabinets, cabinetAt, walkRound, inBlock, around, BOSS_ID, START, HALL, DEPTH, WIDTH} from '../../../hubcabs.js';
+import {CABINETS} from '../room.js';
+import {SCREENS} from '../cabinet.js';
+import {STREET} from '../../void-titan/server/lobby.js';
+import {streetCabinets, cabinetAt, walkRound, inBlock, around, BOSS_ID, START, HALL, DEPTH, WIDTH} from '../places.js';
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL ' + m); } };
 const list = streetCabinets();
 ok(list.length === CABINETS.length && CABINETS.every((c) => list.some((s) => s.cab === c)), 'every cabinet of arcade/room.js stands in the hall');
@@ -29,13 +29,14 @@ for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   }
   ok(Math.hypot(goal.x - p.x, goal.z - p.z) < 0.3 && !inside, 'walk from the door to ' + goal.n + ' arrives in front of the machines');
 }
-const here = new URL('../../../', import.meta.url), size = (p) => existsSync(new URL(p, here)) ? statSync(new URL(p, here)).size : 0;
+const here = new URL('../', import.meta.url), size = (p) => existsSync(new URL(p, here)) ? statSync(new URL(p, here)).size : 0;
 const tris = (p) => { const b = readFileSync(new URL(p, here)), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); return j.meshes.reduce((a, m) => a + m.primitives.reduce((s, q) => s + j.accessors[q.indices].count / 3, 0), 0); };
 const MODELS = ['retro', 'neon', 'boss', 'hockey', 'claw', 'pinball'];
 for (const n of MODELS) {
-  const lo = 'low/arcadehall/' + n + '.glb', hi = 'arcadehall/' + n + '.glb';
+  const lo = 'models/low/' + n + '.glb', hi = 'models/' + n + '.glb';
   ok(size(lo) > 0 && size(lo) < 3e5 && size(hi) > size(lo) && size(hi) < 8e5, n + ': a light phone model under 300 KB and a richer PC model under 800 KB');
   ok(size(lo) && size(hi) && tris(lo) >= 4000 && tris(hi) >= tris(lo) * 2, n + ': PC has at least twice the triangles, and the phone one is not crumpled');
 }
-ok(/from '\.\.\/arcade\/cabinet\.js'/.test(readFileSync(new URL('hubarcade.js', here), 'utf8')), 'the hall draws its screens from arcade/cabinet.js');
+ok(/from '\.\/cabinet\.js'/.test(readFileSync(new URL('machines.js', here), 'utf8')), 'the hall draws its screens from cabinet.js');
+for (const id of ['emberreach', 'houseofcars', 'bossripper']) ok(CABINETS.some((c) => c.id === id), id + ': has a cabinet');
 console.log(bad ? `FAIL arcade hall layout (${bad})` : `ok   arcade hall layout: ${list.length} cabinets, ${MODELS.length} models in two qualities`); process.exit(bad ? 1 : 0);
