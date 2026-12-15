@@ -740,7 +740,8 @@ async function loadRoadSong(m) {
 
 async function loadBand() {
   try {
-    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || [])];
+    const duetCredits = await (await fetch("songs/duet/audio/credits.json")).json();
+    const credits = [...await (await fetch("models/credits.json")).json(), ...(app.music || []), ...duetCredits];
     els.creditlist.replaceChildren(...credits.map((c) => {
       const li = document.createElement("li");
       const a = document.createElement("a");

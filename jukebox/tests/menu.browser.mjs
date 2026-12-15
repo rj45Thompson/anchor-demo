@@ -85,7 +85,9 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
       duet: [...document.querySelectorAll("#duet [data-id=song] option")].map((o) => o.textContent),
       band: [...document.querySelectorAll("#songsel option")].map((o) => o.value),
     }));
-    checks.push(["every Duet song without a recording says so", songs.duet.length === 4 && songs.duet.every((t) => /no recording/.test(t)), songs.duet.join(" | ")]);
+    checks.push(["every Duet song has its recording (none says 'no recording yet')", songs.duet.length === 4 && songs.duet.every((t) => !/no recording/.test(t)), songs.duet.join(" | ")]);
+    const listed = await page.evaluate(() => [...document.querySelectorAll("details.credits li")].map((l) => l.textContent).join("\n"));
+    checks.push(["the credit screen lists every recording and the rock tracks", ["Marine Band", "Navy Band", "Gateway Brass", "Electric Rock", "Steel Commander", "Ragnar Random"].every((k) => listed.includes(k)), listed.slice(-400)]);
     const here = JSON.parse(await readFile(join(root, "jukebox/songs/music/credits.json"))).filter((m) => !m.waiting).map((m) => m.id);
     checks.push(["songs still waiting for a recording are not offered", songs.band.join(",") === here.join(","), songs.band.join(",")]);
     await page.evaluate(() => {
