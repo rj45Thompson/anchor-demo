@@ -178,6 +178,7 @@
     .knob .vl{font-size:11px}
   }
   #stats span:has(#ground), #stats > :nth-child(2):has(b#ground){display:none}
+  body:has(#fsBack) #top{padding-left:104px}   /* the site-wide BACK button owns the top-left corner */
 </style>
 
 <!--home-link--><a href="../" title="All projects: back to the front page" style="position:fixed;z-index:2147483000;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));padding:7px 12px;border-radius:999px;background:rgba(18,20,26,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; All projects</a><!--/home-link--><div id="wrap">
@@ -670,7 +671,7 @@ let pool  = [];        // recycled meshes
 let crawl = 0;         // kept for the report; the CV no longer scrolls
 /* GALAGA: the CV is held in the sky as a fleet, one page of rows at a time. Only the current page exists
    (lineY puts every other row far out of sight), it sways as one, and single letters peel off to dive. */
-const PAGE_ROWS = 5, FORM_Y0 = 11.0, SWAY_AMP = 1.5, SWAY_RATE = 0.7;
+const PAGE_ROWS = 5, FORM_Y0 = 11.0, SWAY_AMP = innerWidth < innerHeight ? 0.35 : 1.5, SWAY_RATE = 0.7;
 let curPage = 0, waveClearT = 0, diveCool = 3.0;
 function lineY(line){ return line.pg === curPage ? FORM_Y0 - (line.i - curPage * PAGE_ROWS) * LINE_H : 1e4; }
 let brokenCount = 0, totalGlyphs = 0, linesRead = new Set();
@@ -2071,6 +2072,13 @@ function formSlot(){                 // cycle across the row so it fills evenly,
   return (i - (RAID_MAX - 1) / 2) * RAID_SLOT_W;
 }
 
+/* A diving letter rides a ship rendered from a Meshy model (phone and PC sizes), loaded once. */
+let diverLook = null;
+new THREE.TextureLoader().load('./assets/models-meshy/' + (COARSE ? 'phone' : 'pc') + '/diver.webp', tex => {
+  tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  diverLook = { geo: new THREE.PlaneGeometry(3.4, 3.4 * tex.image.height / tex.image.width),
+    mat: new THREE.MeshBasicMaterial({ map:tex, transparent:true, alphaTest:0.3, toneMapped:false, side:THREE.DoubleSide }) };
+}, undefined, e => { throw new Error('diver.webp failed to load'); });
 function raiderMesh(ch){
   // a diver is a drone for good: the letter inside a chassis that spins as it flies
   const g = new THREE.Group();
@@ -2078,6 +2086,12 @@ function raiderMesh(ch){
     color:0xff8a7a, emissive:0x5a1410, emissiveIntensity:0.9,
     roughness:0.35, metalness:0.35, flatShading:true }));
   g.add(letter);
+  if(diverLook){
+    const hull = new THREE.Mesh(diverLook.geo, diverLook.mat);
+    hull.position.z = -0.3; g.add(hull);
+    letter.scale.multiplyScalar(0.62); letter.position.set(0, -0.35, 0.5);
+    letter.material.color.set(0xffffff); letter.material.emissive.set(0x9a8a80);
+  }
   const ch2 = droneChassis(); ch2.scale.setScalar(0.9); g.add(ch2); g.userData.chassis = ch2;
   return g;
 }
@@ -2179,8 +2193,8 @@ function runAttackers(dt){
       const swing = Math.sin(Math.min(Math.PI, A.diveT * 1.9));
       m.position.y -= RAID_SPEED * dt;
       m.position.x += A.dirX * swing * RAID_CURVE * dt * 2.4;
-      m.rotation.z += dt * 4.2 * A.dirX;
-      m.rotation.x += dt * 1.7;
+      if(A.L) m.rotation.z = A.dirX * swing * 0.7;            // a fleet ship banks into its arc
+      else { m.rotation.z += dt * 4.2 * A.dirX; m.rotation.x += dt * 1.7; }
       if(m.position.y < VIEW_BOT - 3 && A.L){   // Galaga: out the bottom, back in at the top, into its own slot
         A.mode = "home"; m.position.y = VIEW_TOP + 5; m.rotation.set(0, 0, 0);
       } else if(m.position.y < VIEW_BOT - 3){      // missed you: climb back and come again
