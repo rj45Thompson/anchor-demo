@@ -3,6 +3,7 @@
 import {canvasTex, screenDraw, marqueeTex} from './cabinet.js';
 import {MODEL, canvas, stand, loadProps, loadOnce} from './hall.js';
 import {PLACED, cabinetAt, BOSS_ID, DOOR} from './places.js';
+import {mergeStatic} from './merge.js';
 
 // where each model's own screen and name board are, as shares of its height: [width, height, centre y, z, lean back in radians]
 export const FIT = {
@@ -10,6 +11,7 @@ export const FIT = {
   neon: {screen: [0.335, 0.388, 0.605, 0.008, -0.297], name: [0.39, 0.122, 0.936, 0.03, 0]},
   boss: {screen: [0.274, 0.19, 0.592, 0.038, -0.273], name: [0.36, 0.113, 0.848, 0.124, -0.03]},
 };
+const NEAR = 7.5;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export function createMachines(T, root, {V, hall, high}) {
@@ -39,11 +41,14 @@ export function createMachines(T, root, {V, hall, high}) {
     for (const k of [-1, 1]) { const e = new T.Mesh(new T.BoxGeometry(0.035, h * 0.36, 0.035), edge); e.position.set(k * (boss ? 0.268 : 0.236) * h, h * 0.22, (kind === 'retro' ? 0.2 : 0.21) * h); g.add(e); }
     const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: boss ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (boss ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
-    const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; g.add(hit); picks.push(hit);
+    const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; hit.visible = false; g.add(hit); picks.push(hit);   // a ray still finds it; it is never drawn
     screens.push({id: s.cab.id, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
   }
   // the door: a click or tap on its frame walks there and goes through
-  const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; picks.push(dh); root.add(dh);
+  const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; dh.visible = false; picks.push(dh); root.add(dh);
+  // phone-speed: the screen backs, lit edges and floor glows of every machine, one draw each (merge.js); the live screens and names stay apart
+  const cabs = new T.Group(); cabs.name = 'cabinet-parts'; root.add(cabs);
+  mergeStatic(T, cabs, screens.map((m) => m.g).filter(Boolean));
   // the bodies: one download a model, one geometry however many machines use it
   const loading = Promise.all(screens.map(async (m) => {
     const src = (await loadOnce(V, MODEL(m.kind))).scene;
@@ -59,9 +64,10 @@ export function createMachines(T, root, {V, hall, high}) {
     picks, at: cabinetAt,
     state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
     // the attract pictures move
-    tick(dt) {
+    // phone-speed: LOW repaints only the screens within NEAR metres of the player (each repaint is a texture upload), the far ones hold their picture
+    tick(dt, me) {
       clock += dt; wait -= dt; hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;
-      for (const s of screens) { s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
+      for (const s of screens) { if (!high && me && Math.hypot(s.g.position.x - me.x, s.g.position.z - me.z) > NEAR) continue; s.draw(s.tex.userData.g, clock); s.tex.needsUpdate = true; }
     },
   };
 }

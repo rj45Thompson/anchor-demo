@@ -12,6 +12,9 @@ if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 TOWN = {'desk': 36.03e6, 'phone': 21.17e6, 'upright': 21.07e6}
 
 
+# arcade-profile: a first visit to the hall opens on CREATE YOUR PROFILE; these checks are about the hall, so they take the offered profile
+PROFILE_OK = "(()=>{const p=document.querySelector('#profile');if(p&&!p.hidden)document.querySelector('#pfGo').click();return true})()"
+
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.mjs': 'text/javascript'}
     def log_message(self, *a): pass
@@ -54,7 +57,7 @@ with sync_playwright() as p:
         pg.on('requestfinished', fin)
         pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
         try:
-            pg.goto(BASE + 'arcade/?offline'); pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null', timeout=60000)
+            pg.goto(BASE + 'arcade/?offline'); pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null', timeout=60000); pg.evaluate(PROFILE_OK)
             pg.wait_for_function("__arcade.hall.ready", timeout=30000); pg.wait_for_timeout(5000)
             ids = pg.evaluate("import('../arcade/room.js').then(m=>m.CABINETS.map(c=>c.id))")
             hall = pg.evaluate("({screens:__arcade.hall.screens.map(s=>s.id),names:__arcade.hall.screens.map(s=>s.name),models:__arcade.hall.models})")

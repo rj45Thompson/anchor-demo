@@ -12,6 +12,9 @@ ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None   # e.g. desk,phone
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 
 
+# arcade-profile: a first visit to the hall opens on CREATE YOUR PROFILE; these checks are about the hall, so they take the offered profile
+PROFILE_OK = "(()=>{const p=document.querySelector('#profile');if(p&&!p.hidden)document.querySelector('#pfGo').click();return true})()"
+
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.mjs': 'text/javascript'}
     def log_message(self, *a): pass
@@ -63,7 +66,7 @@ with sync_playwright() as p:
         if SHOTS: pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / (name + '.png')))
 
     def room(pg, what, near=None, t=60000):
-        try: pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null' + (f"&&__arcade.near==='{near}'" if near else ''), timeout=t); return True
+        try: pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null' + (f"&&__arcade.near==='{near}'" if near else ''), timeout=t); pg.evaluate(PROFILE_OK); return True
         except Exception: ok(False, f'{what}: not in the room{" at " + near if near else ""}: {pg.url}'); return False
 
     for tag, w, h, touch in (('desk', 1280, 720, False), ('phone', 844, 390, True), ('upright', 412, 800, True)):

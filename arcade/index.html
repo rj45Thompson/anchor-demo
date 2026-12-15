@@ -25,7 +25,7 @@
 <div id="hubFade"></div>
 <div class="card lobby offline" id="lobby"><div id="lStick" aria-label="walk"><i></i></div>
   <div id="lTags" hidden></div><div id="hubLabels"></div>
-  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><b id="lShard">ARCADE</b><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
+  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><b id="lShard">ARCADE</b><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><button id="lMe" type="button" title="Your profile: name and avatar"><img id="lMePic" alt=""><span id="lMeName"></span></button><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
   <button id="hubAct" hidden></button>
   <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
     <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
@@ -37,13 +37,23 @@
 </div>
 <div class="card menu" id="arcMenu" hidden><div class="in mpanel panel">
   <div class="kick">THE ARCADE</div><h2>MENU</h2>
-  <div class="row"><button class="go" id="amResume">RESUME</button></div>
+  <div class="row"><button class="go" id="amResume">RESUME</button><button id="amProfile">PROFILE</button></div>
   <details id="amAll"><summary>ALL GAMES</summary><div id="amList"></div></details>
   <div class="row" id="stChat"><span>CHAT</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
   <div class="row" id="amSound"><span>SOUND</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
   <div class="row" id="amGfx"><span>GRAPHICS</span><button data-d="low">LOW</button><button data-d="high">HIGH</button></div>
   <details><summary>Credits: the machines</summary><ul><li>Retro Arcade Cabinet Machine by static.kelp23 (CC0, Meshy community)</li><li>Retro Neon Arcade Fighter Cabinet by EmberMallow557 (CC0, Meshy community)</li><li>Iron Dungeonstone Arcade by Lena Boone (CC0, Meshy community)</li><li>Arcade Air Hockey Table by Cole Harper (CC0, Meshy community)</li><li>Candy machine (claw game) by clemenceshoulta71252 (CC0, Meshy community)</li><li>Gothic Dragon Castle Pinball Machine by Talia Nix (CC0, Meshy community)</li></ul></details>
   <p><a href="../">R.J. Thompson's site</a></p>
+</div></div>
+<div class="card prof" id="profile" hidden role="dialog" aria-modal="true" aria-labelledby="pfTitle"><div class="pfin">
+  <button id="pfClose" type="button" aria-label="Close (keep your profile as it was)" hidden>✕</button>
+  <div class="kick">THE ARCADE</div><h2 id="pfTitle">CREATE YOUR PROFILE</h2>
+  <p class="pfsub">Pick the avatar other players see you as. It is only your look: it changes nothing in any game.</p>
+  <div class="pfme"><img id="pfPic" alt=""><div class="pfwho"><b id="pfHero"></b><small id="pfRole"></small>
+    <label for="lName">YOUR NAME</label><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" spellcheck="false"></div></div>
+  <div class="pfbar"><span>AVATAR</span><button id="pfDice" type="button" title="Pick one at random">🎲 RANDOM</button></div>
+  <div class="pfgrid" id="pfGrid" role="listbox" aria-label="Avatars"></div>
+  <button class="go" id="pfGo" type="button">ENTER THE ARCADE</button>
 </div></div>
 <div id="load">Loading…</div>
 <script type="module" src="../arcade/main.js"></script>

@@ -1,0 +1,39 @@
+# The arcade lobby lane
+
+The arcade hall (`arcade/`) is the front door of the site: every player lands here, walks the hall, meets other players, and plays
+any game from its cabinet. RJ, 12-15: "You're the master of the lobby. I want the lobby to be AAA. It's where everyone comes."
+
+**Owner:** the lobby lane (branch `h-lobbyaaa`). Other lanes: add or edit your own cabinet in `room.js` / `places.js` /
+`cabinet.js` freely; send anything else in the hall (`main.js`, `lobby.js`, `profile.js`, `merge.js`, `hall.js`, `machines.js`,
+`index.html`, `style.css`) to the lobby lane as a bug instead of patching it, so two writers never meet in one file.
+The server side of the lobby (`void-titan/server/lobby.js`, `void-titan/net.js`) belongs to the Boss Ripper lane.
+
+## Rules RJ set
+- PC keeps the good graphics (HIGH); a phone gets a lighter picture (LOW) that runs smoothly. LOW is the default on touch screens,
+  and MENU > GRAPHICS switches.
+- Entering the lobby makes your profile first: a name and an avatar picked from the Meshy heroes. The avatar is only your look in
+  the halls; it changes nothing in any game.
+
+## Done (12-15)
+- Profile card (`profile.js`): first visit opens CREATE YOUR PROFILE; 20 Meshy heroes with rendered portraits (`avatars/`); the hero
+  swaps live in the hall and waves; the camera comes round to face it; RANDOM; keyboard, gamepad, touch; saved as `picks.avatar` + `name`;
+  the top bar's portrait chip and MENU > PROFILE open it again; the hall goes online only once the profile is made.
+- Phone speed: the fight's 12 far-away point lights are off while the hall is drawn (14 lights -> 2 in every shader); LOW draws no bloom;
+  the hall's and cabinets' small static pieces are merged (`merge.js`): 154 draw calls a frame -> 60; the click boxes are never drawn;
+  LOW repaints only nearby cabinet screens and walks one stroller. Emulated phone (Pixel 7, CPU / 4): 21 -> 29 fps.
+- Fixes: name tags no longer float a body's height over heads (they read as Boss Ripper's label); the TAP FOR FULL SCREEN pill no
+  longer sits on the Boss Ripper sign on a sideways phone; the chat box no longer types in spaced capitals; the school doorway is a
+  see-through glowing portal (it read as a flat blue box in the foreground); a sideways phone's top strip is compact (it hid the ARCADE
+  sign); a new profile starts on a random avatar (a lobby of first-timers was a crowd of Storms).
+
+## Next
+- Measure on RJ's real phone (GPU-bound there, which the emulator cannot show): if LOW still drops below ~45 fps, try a 0.8 render scale.
+- Tried and dropped: instancing the repeated cabinet and prop models saved only 8 draws on LOW and drew 108k more triangles (copies off
+  screen are no longer skipped). Not a win on a phone GPU.
+- Profile: show other players' portraits in the party card.
+
+## Tests
+- `py -3 arcade/tests/profile.py` the profile card (offline, three screen sizes)
+- `py -3 arcade/tests/online.py ws://127.0.0.1:<port>` two players with a LOCAL lobby server
+  (`cd void-titan/server && npx -y wrangler@4 dev --port <port> --ip 127.0.0.1`; pick a free port, 8799 is often taken by other lanes)
+- `py -3 arcade/tests/lobby.py`, `hall.py`, `school.py`, `node arcade/arcade.test.mjs`

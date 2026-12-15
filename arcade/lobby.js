@@ -20,7 +20,7 @@ export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160
 
 const ORG = [0, 0, -170];
 const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
-export const P = {yawOff: 0, tagY: 3.05};   // tuned from screenshots (window.__sbfLobby.P)
+export const P = {yawOff: 0, tagY: 2.55};   // tag 2.55 m: at 3.05 it floated a body's height over the head and read as Boss Ripper's label (lobby review 12-15)   // tuned from screenshots (window.__sbfLobby.P)
 
 // The player walks a LOCAL hero at once (enterLocal); the server is dialled after (goOnline) and a lost link drops back to the local hero.
 // hub = the page's callbacks {onEsc, onAct, onFrame, onInvite, onLost, pick}: onEsc/onAct take Esc and E; onFrame(dt, me, t) runs after the
@@ -36,6 +36,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const PARTY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY)); } catch (_) {}
   const keepTicket = (v) => { ticket = v; try { sessionStorage.setItem(PARTY, JSON.stringify(v)); } catch (_) {} };   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
   const held = {};
+  // arcade-profile: while the profile card is up the camera comes round to the front of the player's own hero (main.js setShot)
+  const shot = {k: 0, to: 0, side: 0, ly: 1.3, dist: 5.6, ey: 2.4, fov: 40};
 
   /* ---------------- the hub ---------------- */
   let hall = null, mood = null, paused = false;
@@ -73,6 +75,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
       if (!avs.has(a.id) || a.heroCh !== want) { h.dispose && h.dispose(); return; }
       if (a.hero) { a.holder.remove(a.hero.group); a.hero.dispose && a.hero.dispose(); }
       a.hero = h; a.holder.add(h.group);
+      if (a.greet) { a.greet = false; if (h.emote) h.emote(); a.waveT = 1.6; }   // arcade-profile: a newly picked avatar waves hello
     }).catch((e) => console.error('lobby hero ' + ROSTER[c].n, e));
   }
   function drop(id) { const a = avs.get(id); if (!a) return; root.remove(a.holder); a.tag.remove(); if (a.hero && a.hero.dispose) a.hero.dispose(); avs.delete(id); }
@@ -80,7 +83,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   /* ---------------- the strollers (crowd.js): scenery, drawn like players, never counted, invited or chatting ---------------- */
   let crowd = null;
   function strollers(dt) {
-    if (!crowd) crowd = makeCrowd({n: 2, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    // phone-speed: LOW walks one stroller (each is a skinned, animated hero)
+    if (!crowd) crowd = makeCrowd({n: DETAIL === 'low' ? 1 : 2, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
     crowd.step(dt);
     for (const b of crowd.list) {
       let o = b.o;
@@ -90,7 +94,8 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
         V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
       }
       let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
-      o.holder.position.set(b.x, 0, b.z); if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
+      o.holder.position.set(b.x, 0, b.z); o.holder.visible = shot.k < 0.3;   // arcade-profile: no walker steps into the portrait
+      if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
       tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
       o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
     }
@@ -203,7 +208,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
   $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty;
   $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
-  $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };
+  // the name is set on the profile card (profile.js), which saves it and calls setName
   const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};
   function key(e, down) {
     if (paused) return true;   // a game is up over the town
@@ -275,6 +280,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('#lNote').textContent = ''; }
     if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
     mood.wear();
+    if (shot.k > 0) { V.key.intensity *= 1 + 0.9 * shot.k; V.hemi.intensity *= 1 + 0.5 * shot.k; }   // arcade-profile: the hero lit from the front for its portrait
     // camera: behind and above this player's hero, easing after it
     // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the machine by focus.k (0..1)
     const fk = focus.k, mix = (u, v) => u + (v - u) * fk;
@@ -284,17 +290,37 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const px = a ? a.x : 0, dz = a ? (a.z - 2.6) * (0.35 + 0.45 * up) : 0, fx = px * (0.3 + 0.55 * up);
     const C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
     cam.fov = 42 + 20 * up;
+
     if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
     eye.set(ORG[0] + mix(fx, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + dz, focus.z + 6.5)); look.set(ORG[0] + mix(fx, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + dz, focus.z - 2));
+    shot.k += (shot.to - shot.k) * Math.min(1, dt * 5); if (Math.abs(shot.to - shot.k) < 0.002) shot.k = shot.to;
+    if (shot.k > 0 && a) {   // arcade-profile: the eye in front of the hero's face, looking back at it
+      const k = shot.k, sx = ORG[0] + a.x + shot.side;
+      eye.lerp(tp.set(sx, shot.ey, ORG[2] + a.z + shot.dist), k); look.lerp(tp.set(sx, shot.ly, ORG[2] + a.z), k); cam.fov += (shot.fov - cam.fov) * k;
+    }
     cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
     cam.lookAt(look); cam.updateProjectionMatrix();
-    V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
+    V.bloom.strength += ((DETAIL === 'low' ? 0 : 0.3) - V.bloom.strength) * Math.min(1, dt * 4);   // phone-speed: LOW draws no bloom (12 full-screen passes)
     V.tickFx(dt); V.draw();
   }
-  function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; if (V.hook !== frame) V.setHook(frame); }
-  function detach() { if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; if (V.hook === frame) V.setHook(null); }
+  function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; farLights(true); if (DETAIL === 'low') { V.bloom.strength = 0; globalThis.__sbfWarm = globalThis.__sbfWarm || performance.now(); } if (V.hook !== frame) V.setHook(frame); }
+  function detach() { if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; farLights(false); if (V.hook === frame) V.setHook(null); }
+  // phone-speed: the fight's own point lights (rims, hero glows, the void's glow) stand 150 m from the hall and cannot reach it, but every
+  // lit pixel still pays for each of them (14 lights in the hall's shaders, 2 of them its own). They are off while the hall is drawn.
+  // (view.js's gatedRender turns bloom off at strength 0 only once __sbfWarm is set; the arcade never runs the fight's warm-up, so LOW sets it)
+  const dark = [];
+  function farLights(off) {
+    if (!off) { for (const o of dark) o.visible = true; dark.length = 0; return; }
+    if (dark.length) return;
+    scene.updateMatrixWorld(); const mid = new T.Vector3(ORG[0], 3, ORG[2]), at = new T.Vector3();
+    const mine = new Set(); root.traverse((o) => mine.add(o));
+    scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && o.visible && o.distance > 0 && !mine.has(o) && o.getWorldPosition(at).distanceTo(mid) > o.distance + 24) { o.visible = false; dark.push(o); } });
+  }
   function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
-  function setHero(c) { ch = c; if (link) send({t: 'hero', ch: c}); else { const a = me(); if (a) dress(a, c); } }
+  function setHero(c, greet) { ch = c; const a = me(); if (a && greet && a.heroCh !== c) a.greet = true; if (link) send({t: 'hero', ch: c}); else if (a) dress(a, c); }
+  // arcade-profile: the camera's front shot of the player's hero (k 0 = the hall's own camera); the hero turns to face it
+  function setShot(o) { Object.assign(shot, o); const a = me(); if (a && o.to > 0) { a.tf = 0; target = null; } }
+  function setName(v) { send({t: 'name', name: v}); const a = me(); if (a) a.name = v; }
   const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
   // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
   const walkTo = (x, z) => { target = {x, z}; };
@@ -302,7 +328,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
-  const api = {onMsg, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {onMsg, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

@@ -35,8 +35,10 @@ with sync_playwright() as p:
         c = br.new_context(viewport={'width': 1100, 'height': 650}); pg = c.new_page()
         pg.on('pageerror', lambda e: errs.append(name + ' ' + str(e)[:200]))
         pg.add_init_script(f"localStorage.setItem('sbf-title-seen','1');if(!localStorage.getItem('brp-save'))localStorage.setItem('sbf_name','{name}')")
-        pg.goto(BASE + 'arcade/?server=' + SERVER); pg.wait_for_function("window.__arcade&&__arcade.net==='online'", timeout=60000)
-        pg.fill('#lName', name); pg.press('#lName', 'Enter'); pg.evaluate('document.activeElement.blur()')
+        # arcade-profile: a first visit makes the profile (name and avatar) first; Enter in the name box enters the hall, which then goes online
+        pg.goto(BASE + 'arcade/?server=' + SERVER); pg.wait_for_function("window.__arcade&&!document.querySelector('#profile').hidden", timeout=60000)
+        pg.fill('#lName', name); pg.press('#lName', 'Enter')
+        pg.wait_for_function("window.__arcade&&__arcade.net==='online'&&document.querySelector('#profile').hidden", timeout=60000)
         return pg
 
     def until(pg, js, what, t=20000):

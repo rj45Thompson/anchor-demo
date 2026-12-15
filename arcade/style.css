@@ -55,7 +55,7 @@ body:not(.desk) #lobby.offline .lbar{display:none}   /* UC-SBF32 3: with HERO go
 #lChatHead{all:unset;cursor:pointer;font:800 12px var(--disp);letter-spacing:.14em;color:#f0cd7a}
 #lChatLog{list-style:none;margin:0;padding:0;height:104px;overflow-y:auto;font:500 12px var(--body,sans-serif);color:#e8dcc0;overflow-wrap:anywhere}
 #lChatLog b{color:#59e6ff}#lChatLog li.me b{color:#f0cd7a}#lChatLog li.sys{color:#a89bd6;font-style:italic}
-#lChatForm{display:flex;gap:4px}#lChatIn{flex:1;min-width:0;font:500 14px var(--body,sans-serif);padding:4px 6px;background:#0b0620;color:#fff;border:1px solid #6d5bd0;border-radius:6px}
+#lChatForm{display:flex;gap:4px}body .card #lChatIn{flex:1;width:auto;min-width:0;font:500 14px var(--body,sans-serif);letter-spacing:normal;text-transform:none;text-align:left;padding:4px 6px;background:#0b0620;color:#fff;border:1px solid #6d5bd0;border-radius:6px}   /* the theme's .card input (spaced capitals, for codes) is not a chat line */
 body .card #lChatForm button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
 #lobby.offline #lChat{display:none}
 body:not(.desk) .card.lobby #lChat{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 46px);bottom:auto;width:auto;max-width:min(280px,70vw)}
@@ -116,3 +116,62 @@ body .card.lobby .linv button{min-height:44px;min-width:44px;padding:4px 12px}
   #lobby:has(#lChat.open) .lparty{display:none}
 }
 @media (max-height:500px){body:not(.desk) .card.lobby #lChat{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}}
+/* ---- arcade-profile (profile.js): CREATE YOUR PROFILE. A side panel on a wide screen with the player's own hero standing lit beside it;
+   on an upright phone a sheet over the lower part with the hero above it. The hall's own panels step aside while it is up. ---- */
+#lMe{display:flex;align-items:center;gap:7px;min-height:34px;padding:2px 10px 2px 3px!important;border-radius:999px!important;border:1px solid #f0cd7a88!important;background:#120d1e!important;color:#f2ead6;font:700 13px var(--disp);letter-spacing:.02em!important;cursor:pointer;max-width:13em}
+#lMe:hover{border-color:#f0cd7a!important;background:#1d1530!important}
+#lMePic{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#241a3a;border:1px solid #f0cd7a;flex:none}
+#lMeName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.pf #lTags,body.pf #lobby .lp,body.pf #hubAct,body.pf #lStick,body.pf #lobby .lhelp,body.pf #hubLabels,body.pf #lNote{display:none!important}
+body .card.prof{z-index:22;display:block;background:linear-gradient(90deg,#05030f00 0%,#05030f00 38%,#05030fb0 62%,#05030fe6 100%)!important;animation:pfin .35s ease both;overflow:hidden}
+@keyframes pfin{from{opacity:0}}
+.card.prof .pfin{position:absolute;top:0;right:0;bottom:0;width:min(540px,44vw);display:flex;flex-direction:column;gap:10px;padding:max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) 24px;
+  background:linear-gradient(180deg,#140e22f2,#08060ef7);border-left:2px solid var(--gold,#f0cd7a);box-shadow:-18px 0 50px #000c,inset 1px 0 0 #59e6ff22;text-align:left;animation:pfslide .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pfslide{from{transform:translateX(40px);opacity:0}}
+.card.prof .kick{font:700 12px var(--disp);letter-spacing:.24em;color:var(--cyan,#59e6ff)}
+.card.prof h2{font:800 clamp(20px,2.4vw,30px) var(--title,serif);color:var(--gold,#f0cd7a);margin:0;letter-spacing:.04em;line-height:1.1}
+.card.prof h2::after{content:"";display:block;width:64px;height:2px;margin:8px 0 0;background:var(--gold-d,#8a6528)}
+.card.prof .pfsub{margin:0;font:500 13px/1.45 var(--body);color:#cbbfa6;max-width:none}
+.pfme{display:flex;gap:14px;align-items:center;padding:10px;border:1px solid #6b5326;border-radius:6px;background:#0b0812cc;box-shadow:inset 0 0 22px color-mix(in srgb,var(--c,#f0cd7a) 22%,transparent)}
+#pfPic{width:92px;height:115px;flex:none;object-fit:cover;border-radius:4px;border:2px solid var(--c,#f0cd7a);background:radial-gradient(circle at 50% 30%,#2c1f4a,#0b0614);box-shadow:0 0 18px color-mix(in srgb,var(--c,#f0cd7a) 55%,transparent)}
+.pfwho{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+#pfHero{font:800 22px var(--title,serif);color:#fff3d0;letter-spacing:.06em;text-transform:uppercase}#pfRole{font:600 12px var(--disp);color:var(--c,#f0cd7a);letter-spacing:.08em;margin-bottom:6px}
+.pfwho label{font:700 11px var(--disp);letter-spacing:.2em;color:#a9a3d6}
+body .card.prof #lName{width:100%;min-height:42px;padding:8px 12px;font:700 17px var(--disp);letter-spacing:.03em;text-transform:none;text-align:left;border:1px solid #6b5326;border-radius:6px;background:#05030f;color:#fff;user-select:text;-webkit-user-select:text}
+body .card.prof #lName:focus{border-color:var(--gold,#f0cd7a);outline:none;box-shadow:0 0 0 2px #f0cd7a33}
+.pfbar{display:flex;align-items:center;justify-content:space-between;font:800 12px var(--disp);letter-spacing:.22em;color:var(--gold,#f0cd7a)}
+body .card.prof #pfDice{min-height:32px;padding:3px 12px;font-size:11px;letter-spacing:.1em}
+.pfgrid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-content:start;padding:4px 4px 6px 2px;scrollbar-width:thin;scrollbar-color:#6b5326 transparent}
+body .card.prof .pftile{position:relative;display:block;min-height:0;height:auto;padding:0;border:2px solid #3a2d4f;border-radius:6px;background:radial-gradient(circle at 50% 28%,#2a1d46,#0a0614);overflow:hidden;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .15s}
+body .card.prof .pftile::before{content:"";display:block;padding-top:125%}   /* 4:5, held by its content: an aspect-ratio tile let the rows of a short grid shrink under it */
+body .card.prof .pftile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 8%;pointer-events:none}
+body .card.prof .pftile span{position:absolute;left:0;right:0;bottom:0;padding:10px 2px 3px;font:800 10px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:#f2ead6;text-align:center;background:linear-gradient(180deg,#0000,#05030fe6 60%);text-shadow:0 1px 2px #000}
+body .card.prof .pftile:hover{border-color:color-mix(in srgb,var(--c) 70%,#fff);transform:translateY(-2px)}
+body .card.prof .pftile[aria-selected=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 16px color-mix(in srgb,var(--c) 70%,transparent);transform:none}
+body .card.prof .pftile[aria-selected=true] span{color:#fff;background:linear-gradient(180deg,#0000,color-mix(in srgb,var(--c) 45%,#05030f) 70%)}
+body .card.prof .pftile[aria-selected=true]::after{content:"\2713";position:absolute;top:4px;right:5px;width:18px;height:18px;border-radius:50%;background:var(--c);color:#05030f;font:900 12px/18px var(--disp);text-align:center}
+html[data-nav] body .card.prof .pftile:focus-visible,body .card.prof .pftile:focus-visible{outline:2px solid var(--cyan,#59e6ff);outline-offset:2px}
+body .card.prof #pfGo{width:100%;min-height:54px;font-size:17px;letter-spacing:.14em}
+body .card.prof #pfClose{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));min-height:40px;min-width:40px;padding:0;font-size:16px;border-radius:50%}
+/* an upright phone: a sheet over the lower part of the screen, the hero above it */
+@media (max-width:759px) and (orientation:portrait){
+  body .card.prof{background:linear-gradient(180deg,#05030f00 0%,#05030f00 34%,#05030fb0 46%,#05030fe6 100%)!important}
+  .card.prof .pfin{top:auto;left:0;width:auto;height:min(64dvh,620px);border-left:0;border-top:2px solid var(--gold,#f0cd7a);border-radius:14px 14px 0 0;padding:14px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:8px;animation-name:pfup;box-shadow:0 -18px 50px #000c}
+  @keyframes pfup{from{transform:translateY(40px);opacity:0}}
+  .card.prof .kick,.card.prof .pfsub{display:none}
+  .card.prof h2{font-size:19px}.card.prof h2::after{display:none}
+  .pfme{padding:6px 8px;gap:10px}#pfPic{width:50px;height:62px}#pfHero{font-size:16px}#pfRole{margin-bottom:2px}.pfwho label{display:none}body .card.prof #lName{min-height:38px;padding:5px 10px;font-size:15px}
+  .pfgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}body .card.prof .pftile span{font-size:9px;letter-spacing:.04em}body .card.prof .pftile[aria-selected=true]::after{width:15px;height:15px;font-size:10px;line-height:15px}
+  body .card.prof #pfGo{min-height:50px}
+}
+/* a phone held sideways: a wider side panel, smaller tiles, no description */
+@media (max-height:500px){
+  .card.prof .pfin{width:min(560px,60vw);gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .card.prof .kick,.card.prof .pfsub{display:none}.card.prof h2{font-size:17px}.card.prof h2::after{display:none}
+  .pfme{padding:4px 8px}#pfPic{width:40px;height:50px}#pfHero{font-size:15px}#pfRole{display:none}.pfwho label{display:none}body .card.prof #lName{min-height:34px;padding:4px 10px;font-size:14px}
+  .pfgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  body .card.prof #pfGo{min-height:40px;font-size:14px}
+}
+@media (max-width:560px){#lMe{flex:1;min-width:0;max-width:none}}
+/* a phone held sideways: the top strip as compact as the upright one (it hid the ARCADE sign): home as an icon, no room name */
+@media (max-height:500px) and (pointer:coarse){#home{font-size:0}#home::after{content:'\2302';font-size:16px}.card.lobby #lShard{display:none}#lMe{min-height:30px;padding:1px 9px 1px 2px!important;font-size:12px}#lMePic{width:26px;height:26px}}

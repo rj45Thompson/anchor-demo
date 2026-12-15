@@ -16,6 +16,7 @@ import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
 import {PLACED, BOSS_ID, START, ROOM, DOOR, SPOTS} from './places.js';
 import {INTRO} from './school.js';
+import {createProfile, AVATARS} from './profile.js';
 
 const $ = (s) => document.querySelector(s);
 const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
@@ -63,6 +64,22 @@ function start() {
     // the hall stands still and silent under a game, and comes back as it was
     onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
     onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+  // arcade-profile: your name and avatar (profile.js). A first visit opens on the card; the hall goes online once it is made
+  let wentOnline = false;
+  // a new profile starts on the Boss Ripper hero you play, else on a random avatar (a lobby of first-timers is not a crowd of one hero)
+  const bossPick = save.data.picks.hero, firstLook = Number.isInteger(bossPick) && ROSTER[bossPick] && !ROSTER[bossPick].stick ? bossPick : AVATARS[Math.floor(Math.random() * AVATARS.length)];
+  const profile = createProfile({save, lobby, sfx, first: firstLook,
+    onShot(on) { document.body.classList.toggle('pf', on); lobby.setShot(on ? shotFor() : {to: 0}); },
+    onClose() { prompt(); if (!wentOnline) online(); }});
+  // where the camera stands while the card is up: the hero beside the side panel on a wide screen, above the sheet on an upright one
+  function shotFor() {
+    const W = innerWidth, H = innerHeight;
+    if (W < 760 && H > W) return {to: 1, side: 0, ey: 2.3, ly: -1.25, dist: 9.5, fov: 46};
+    if (H < 500) return {to: 1, side: 2.1, ey: 2.0, ly: 1.05, dist: 5.2, fov: 40};
+    return {to: 1, side: 1.25, ey: 2.2, ly: 1.15, dist: 5.6, fov: 40};
+  }
+  addEventListener('resize', () => { if (profile.isOpen()) lobby.setShot(shotFor()); });
+  $('#lMe').onclick = () => profile.open();
   const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
 
   /* ---------------- playing a machine ---------------- */
@@ -116,7 +133,7 @@ function start() {
   }
 
   function onFrame(dt, a) {
-    machines.tick(dt);
+    machines.tick(dt, a);
     if (a) {
       if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
       if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
@@ -135,6 +152,7 @@ function start() {
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
   }
+  $('#amProfile').onclick = () => { menu(false); profile.open(); };
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
@@ -142,7 +160,7 @@ function start() {
   const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
   addEventListener('popstate', () => back.pop());
   new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
-  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen()) lobby.key(e, down); };
+  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen() && !profile.isOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
 
   /* ---------------- the school's welcome card: what is known, what is not, what is here ---------------- */
@@ -169,6 +187,7 @@ function start() {
   function pads() {
     if (game.cab) return;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
+      if (profile.isOpen()) { profile.gamepad(g); continue; }
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
       if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
@@ -182,14 +201,19 @@ function start() {
   /* ---------------- in ---------------- */
   const sub = {bossripper: ['★ BOSS RIPPER', 'UP TO 5 PLAYERS'], blueprint: ['★ BLUEPRINT', 'THE GAME BESIDE ITS OWN CODE'], school: ['SCHOOL ▶', 'HOW LLMS WRITE CODE'], arcade: ['◀ ARCADE', 'BACK TO THE HALL']};
   labels = [boss, DOOR].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = sub[s.cab.id][0]; el.dataset.cab = s.cab.id; el.dataset.sub = sub[s.cab.id][1]; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + (s === DOOR ? 0.7 : 0.12)}; });
-  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
+  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick, #fsPrompt')];   // fit.js's TAP FOR FULL SCREEN pill too (it sat on the Boss Ripper sign)
   const at = SPOTS.find((s) => s.cab.id === want);
-  lobby.enterLocal(hero(), at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START);
-  if (q.has('at')) { q.delete('at'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
+  lobby.enterLocal(profile.pick, at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START); profile.chip();
+  const askProfile = ROOM === 'hall' && (!profile.made || q.has('profile'));
+  for (const k of ['at', 'profile']) if (q.has(k)) { q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   prompt(); requestAnimationFrame(frame);
-  if (mode === 'off' || ROOM === 'school') setNet('off', ROOM === 'school' ? 'the school is a quiet room' : 'offline mode');
-  else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
+  function online() {
+    wentOnline = true;
+    if (mode === 'off' || ROOM === 'school') setNet('off', ROOM === 'school' ? 'the school is a quiet room' : 'offline mode');
+    else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
+  }
+  if (askProfile) { setNet('off', 'make your profile first'); profile.open(); } else online();
   // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh
   addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
-  window.__arcade = {view, lobby, game, timing, mode, get hall() { return machines.state; }, get near() { return cab && cab.cab.id; }, get net() { return netState; }};
+  window.__arcade = {view, lobby, game, timing, mode, profile, get hall() { return machines.state; }, get near() { return cab && cab.cab.id; }, get net() { return netState; }};
 }
