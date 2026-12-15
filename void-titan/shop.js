@@ -62,7 +62,6 @@ const CSS=`
 /* a narrow landscape screen keeps the scene on the left: the panel takes 64vw and stacks its two columns; a portrait phone gets the panel over the scene */
 @media (max-width:900px) and (min-width:641px){#shop .in{max-width:64vw}#shop .cols{grid-template-columns:1fr}}
 /* shop-cut: in one column the things for sale come first */
-@media (max-width:900px),(max-height:470px){#shop .cols>.mine{order:2}}
 @media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
 @media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* STACK layout (tall or square window, aspect <= 5:4; shop3d.js frames the keeper in the band above): the panel is a scrolling card along the bottom */
@@ -103,19 +102,19 @@ export function createShop({app,slots,press,$,view}){
   const steps=nextSteps(gold,h.items,it=>it.cost);
   const grid=[...ITEMS].sort((a,b)=>a.cost-b.cost).map(it=>{const own=h.items.includes(it.id),poor=gold<it.cost,cls=own?'own':(poor||full)?'dim':'';
    return `<button class="it ${cls}" data-buy="${it.id}" ${own||poor||full?'disabled':''}><span class="ic">${ic(it.ic)}</span><span>${esc(it.n)}${it.act?'<span class="tg">ACTIVE</span>':''}</span><span class="pr ${poor?'no':''}">${own?'✔ owned':it.cost+' gold'+gap(steps,it.cost,gold)}</span><small>${esc(it.d)}</small></button>`}).join('');
-  el.innerHTML=`<div class="in">
-   <div class="top"><div><h2>THE ARMORY</h2><div class="sub">Between bosses. All sales final, except the ones where you sell it back for 70%.</div></div>
-    <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ic(ROSTER[x.h.ch].ic)} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
-    <div class="gold">${ic('🪙')} ${gold}</div></div>
-   <div class="cols">
-    <div class="mine"><div class="pan"><h3>${ic(r.ic)} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
+  const minePan=`<div class="mine"><div class="pan"><h3>${ic(r.ic)} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
       <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span>${bonusList(sumMods(h.items,h.tal,role)).map(([n,v])=>`<span class="bonus">${n} <i>${v}</i></span>`).join('')}</div>
        <div class="bbline">Buyback <i>${h.bbc}g</i>: if you go down in a fight, pay it to get straight back up. Once per fight.</div>
       <div class="xpb"><i style="width:${pct}%"></i></div>
       ${h.lv>=SUPER_LV?'<div class="sub" style="margin:0 0 6px;color:#fde68a">Level 6+: your super sets off a 6 s surge (+30% damage).</div>':''}
       <h3>TALENTS · <span style="white-space:nowrap">pick one at 3, 6, 9</span></h3>${tiers}</div>
-     <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>
-    <div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div></div>
+     <div class="pan" style="margin-top:8px"><h3>BACKPACK ${h.items.length}/${MAX_ITEMS}</h3><div class="bag">${bag}</div></div></div>`,itemsPan=`<div class="pan"><h3>ITEMS · ${MAX_ITEMS} per hero · they stay until the run ends</h3><div class="items">${grid}</div></div>`;
+  el.innerHTML=`<div class="in">
+   <div class="top"><div><h2>THE ARMORY</h2><div class="sub">Between bosses. All sales final, except the ones where you sell it back for 70%.</div></div>
+    <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ic(ROSTER[x.h.ch].ic)} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
+    <div class="gold">${ic('🪙')} ${gold}</div></div>
+   <div class="cols">
+    ${oneCol()?itemsPan+minePan:minePan+itemsPan}</div>
    <div class="row2"><button class="go" data-close="1">DONE, GO FIGHT</button></div></div>`}
  // UC-HUB 2, UC-SBF32 5: the Armory station of the hub: the same scene and keeper, and a real shop. You buy a LOADOUT for your next boss fight with
  // wallet coins (lobbyShop: main.js over loadout.js and save.js); it is equipped when a solo or couch fight starts. Selling back refunds 70 %.
@@ -135,6 +134,7 @@ export function createShop({app,slots,press,$,view}){
  function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}if(!v&&browsing){const cb=browsing;browsing=null;cb()}}   // the hub's callback after the scene hands the frame back
  function tickShop(){if(!isOpen||browsing)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
   if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
+ const oneCol=()=>matchMedia('(max-width:900px),(max-height:470px)').matches;
  const fade=()=>{const c=el.querySelector('.cols');if(c)c.classList.toggle('more',c.scrollHeight-c.clientHeight-c.scrollTop>6)};
  el.addEventListener('scroll',fade,true);new MutationObserver(()=>requestAnimationFrame(fade)).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});addEventListener('resize',fade);
  open.onclick=()=>setOpen(true);
