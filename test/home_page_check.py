@@ -267,7 +267,7 @@ def scroll_all(page):
 
 
 def menu_targets(page):
-    return page.evaluate("[...document.querySelectorAll('#tree a.row[href^="#"]')].map(a=>a.getAttribute('href').slice(1))")
+    return page.evaluate("[...document.querySelectorAll('#tree a.row[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
 
 
 def ids(b):
