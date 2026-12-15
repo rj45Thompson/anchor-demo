@@ -33773,7 +33773,7 @@
    "frostShell": "ice.hit",
    "eyeGlow": "boss.cast",
    "beamFloor": "boss.hit",
-   "intro": "boss.hit",
+   "intro": "dust",
    "death": "boss.big"
   },
   "hero": {

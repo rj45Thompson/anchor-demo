@@ -66,6 +66,8 @@ export function check(doc) {
   if (b.tex !== 'T_VFX_Shield_01_Mask_hollow.webp' || b.nearest) bad.push(`block shield is not the smooth see-through sprite (${b.tex}, nearest ${b.nearest})`);
   else if (!readFileSync(new URL('fx/' + b.tex, here)).length) bad.push(`texture ${b.tex} is empty`)} catch (e) {bad.push(e.message)}
  if (JSON.stringify(M.tune) !== JSON.stringify(MAP.tune)) bad.push('map.tune in fx.json differs from polish/tools/fx_map.json');
+ // seraph-blue-blobs-at-feet: a boss arrives in dust. An additive layer here hangs as soft glowing blobs on the floor for seconds into idle, and nothing is burning.
+ for (const l of doc.effects[doc.map.boss && doc.map.boss.intro]?.layers || []) if (l.blend === 'add') bad.push('boss intro effect ' + doc.map.boss.intro + ' glows (additive layer)');
  return bad}
 
 if (process.argv.includes('--selftest')) {
@@ -75,7 +77,7 @@ if (process.argv.includes('--selftest')) {
   'hitAlso effect': d => {d.map.hitAlso['ice.hit'] = [['ice.nope', 1]]}, 'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
-  'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
+  'boss intro glows': d => {d.map.boss.intro = 'boss.hit'}, 'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
   'special Frost.1 missing': d => delete d.map.specials['Frost.1'], 'duplicate: Volt.0 = Storm.1': d => {d.map.specials['Volt.0'] = JSON.parse(JSON.stringify(d.map.specials['Storm.1']))},
   'super Echo.2 without afterglow': d => {d.map.specials['Echo.2'] = d.map.specials['Echo.2'].filter(s => s.phase !== 'afterglow')}};
  let fails = 0;
