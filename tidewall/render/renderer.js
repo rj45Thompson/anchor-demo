@@ -172,6 +172,7 @@ class Renderer {
     const hemi = new THREE.HemisphereLight(SKY.sky, SKY.ground, SKY.intensity); this.scene.add(hemi); this.hemi = hemi;
     const sun = new THREE.DirectionalLight(SUN.color, SUN.intensity);
     sun.castShadow = true; sun.shadow.mapSize.set(QUALITY.high.shadow, QUALITY.high.shadow); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+    sun.shadow.intensity = 0.62;               // P07: the taller walls' shadow no longer turns the yard into a dark pool (AUTHORED, looked at)
     this.scene.add(sun, sun.target); this.sun = sun;
     this.mood = new Mood();                                                 // the level's light (MOOD_UC.md UC-L4), noon until a level sets it
     this.mood.applyTo(sun, hemi, this.renderer);

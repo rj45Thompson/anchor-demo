@@ -746,7 +746,7 @@ export class Board {
       const i = y * w + x, r = t ? t.regionAt(x, y) : 0, owner = r > 0 ? t.mainOwner(r) : -1;
       if (owner >= 0 && g.occupantAt(x, y) !== Occupant.Wall) {
         const c = this.colourOf(owner);
-        put(i * 4, c.r * 255 | 0); put(i * 4 + 1, c.g * 255 | 0); put(i * 4 + 2, c.b * 255 | 0); put(i * 4 + 3, 150);
+        put(i * 4, c.r * 255 | 0); put(i * 4 + 1, c.g * 255 | 0); put(i * 4 + 2, c.b * 255 | 0); put(i * 4 + 3, 44);                      // P07: a light wash, the lawn shows through (at 150 the yard read as a pool)
       } else put(i * 4 + 3, 0);
       // the capture sweep: a bright front as it passes, then a glow that fades over FLASH_SECONDS
       const e = this.now - this.flashAt[i];
