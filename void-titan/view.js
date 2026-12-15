@@ -1169,7 +1169,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.4:burning?.15:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
-  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
+  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);
   // UC-SBF13: pose the rig from the sim (bossbody.js), then every boss laser starts at the measured eyes / beam source
