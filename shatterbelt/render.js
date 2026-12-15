@@ -36,8 +36,10 @@ export async function loadArt() {
     if (!response.ok) throw new Error(`could not load ${url} (${response.status})`);
     return response[read]();
   };
-  const [manifest, bytes] = await Promise.all([fetched(`${OWN}models/models.json`, 'json'), fetched(`${OWN}models/models.bin`, 'arrayBuffer')]);
-  const model = name => {
+  // the ship, hunter and rock models (CC0, see ASSETS.md): a lighter set for touch screens
+  const set = `${OWN}models/${window.matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc'}/`;
+  const [manifest, bytes] = await Promise.all([fetched(`${set}models.json`, 'json'), fetched(`${set}models.bin`, 'arrayBuffer')]);
+  const model = async name => {
     const entry = manifest.models[name];
     const geometry = new THREE.BufferGeometry();
     for (const [attr, info] of Object.entries(entry.attributes)) {
@@ -46,29 +48,58 @@ export async function loadArt() {
       if (attr === 'index') geometry.setIndex(new THREE.BufferAttribute(data, 1));
       else geometry.setAttribute(attr, new THREE.BufferAttribute(data, info.itemSize));
     }
-    entry.groups.forEach((g, i) => geometry.addGroup(g.start, g.count, i));
     geometry.computeBoundingSphere();
-    return geometry;
+    // its pictures, as material settings
+    const look = {};
+    await Promise.all(Object.entries(entry.maps).map(async ([kind, file]) => {
+      const t = await texture(set + file, { flipY: false, color: kind !== 'normal' });
+      if (kind === 'normal') look.normalMap = t;
+      else if (kind === 'emissive') Object.assign(look, { emissiveMap: t, emissive: new THREE.Color(0xffffff) });
+      else look.map = t;
+    }));
+    return { geometry, look };
   };
-  const ship = { flipY: false };
-  const [skyTexture, shipMap, shipNormal, redMap, purpleMap, hunterNormal, rockMap, flame, glow, trail,
+  const [skyTexture, ship, hunter, rocks,
     planetA, planetANormal, planetB, planetBNormal, nebula] = await Promise.all([
-    sky,
-    texture(`${OWN}textures/playerShip_dff.jpg`, ship), texture(`${OWN}textures/playerShip_nrm.jpg`, { ...ship, color: false }),
-    texture(`${OWN}textures/enemyShip_red_dff.jpg`, ship), texture(`${OWN}textures/enemyShip_purple_dff.jpg`, ship),
-    texture(`${OWN}textures/enemyShip_nrm.jpg`, { ...ship, color: false }),
-    texture(`${SHARED}gen_asteroid.jpg`, { repeat: true }),
-    texture(`${OWN}textures/flame1.png`), texture(`${OWN}textures/fx_engine.png`), texture(`${OWN}textures/trail.png`),
+    sky, model('ship'), model('hunter'), Promise.all(['rock1', 'rock2', 'rock3'].map(model)),
     texture(`${SHARED}planet_derelict.jpg`), texture(`${SHARED}planet_derelict_n.jpg`, { color: false }),
     texture(`${SHARED}planet_glacier.jpg`), texture(`${SHARED}planet_glacier_n.jpg`, { color: false }),
     texture(`${SHARED}gen_nebula.jpg`),
   ]);
   return {
-    sky: skyTexture, flame, glow, trail, nebula,
-    ship: { geometry: model('ship'), map: shipMap, normal: shipNormal },
-    hunter: { geometry: model('hunter'), maps: { Big: redMap, Small: purpleMap }, normal: hunterNormal },
-    rocks: { geometries: [model('rock1'), model('rock2'), model('rock3')], map: rockMap },
+    sky: skyTexture, ...sprites(), nebula,
+    ship, hunter, rocks,
     planets: [{ map: planetA, normal: planetANormal }, { map: planetB, normal: planetBNormal }],
+  };
+}
+
+// The glow, the flame puff and the shot trail: small pictures drawn here, white on black, added to the scene.
+function sprites() {
+  const picture = (width, height, blobs) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, width, height);
+    g.globalCompositeOperation = 'lighter';
+    for (const [x, y, rx, ry, light] of blobs) {
+      g.setTransform(rx, 0, 0, ry, x, y);
+      const fade = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      fade.addColorStop(0, `rgba(255,255,255,${light})`);
+      fade.addColorStop(0.4, `rgba(255,255,255,${light * 0.45})`);
+      fade.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = fade;
+      g.fillRect(-1, -1, 2, 2);
+    }
+    const t = new THREE.CanvasTexture(canvas);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  };
+  return {
+    glow: picture(128, 128, [[64, 64, 62, 62, 0.9], [64, 64, 22, 22, 1]]),
+    flame: picture(128, 128, [[64, 64, 50, 50, 0.5], [46, 52, 30, 30, 0.45], [82, 56, 28, 28, 0.4], [60, 84, 32, 32, 0.45], [76, 78, 20, 20, 0.5]]),
+    trail: picture(128, 32, [[64, 16, 62, 7, 0.55], [30, 16, 28, 13, 1]]), // bright head on the left
   };
 }
 
@@ -77,8 +108,8 @@ export async function loadArt() {
 const LOOK = {
   shipLength: 50,
   hunterLength: { Big: 62, Small: 38 },
-  rockScale: 2.25,            // a rock model's longest side, per unit of rock radius
-  rockTint: { Large: 0xb3a596, Medium: 0xc8b8a6, Small: 0xdccbb8 },
+  rockScale: 2.05,            // a rock model's longest side, per unit of rock radius (the models are round)
+  rockTint: { Large: 0xd8d0c8, Medium: 0xeae2d8, Small: 0xffffff },
   shotLength: 30, shotWidth: 9,
   tilt: 0.36,                 // radians the camera leans back from straight down
   fov: 34,
@@ -299,15 +330,14 @@ export class Renderer {
   buildShips() {
     const { ship, hunter, glow, flame } = this.art;
     const clip = this.planes;
-    const metal = new THREE.MeshStandardMaterial({ map: ship.map, normalMap: ship.normal, metalness: 0.55, roughness: 0.42, clippingPlanes: clip });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x0a1a2a, emissive: 0x2a9cff, emissiveIntensity: 0.9, metalness: 0.9, roughness: 0.15, clippingPlanes: clip });
+    const hull = new THREE.MeshStandardMaterial({ ...ship.look, metalness: 0.35, roughness: 0.45, clippingPlanes: clip });
     const engineGlow = new THREE.SpriteMaterial({ map: glow, color: 0x7fc8ff, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: clip });
     const engineFire = new THREE.SpriteMaterial({ map: flame, color: 0xff8a3c, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: clip });
     const shield = new THREE.SpriteMaterial({ map: glow, color: 0x47d1a0, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.6, clippingPlanes: clip });
     this.shipCopies = [0, 1, 2, 3].map(() => {
       const group = new THREE.Group();
       group.rotation.order = 'YXZ';
-      const body = new THREE.Mesh(ship.geometry, [metal, glass]);
+      const body = new THREE.Mesh(ship.geometry, hull);
       body.scale.setScalar(LOOK.shipLength);
       const core = new THREE.Sprite(engineGlow);
       const fire = new THREE.Sprite(engineFire);
@@ -319,11 +349,9 @@ export class Renderer {
       this.scene.add(group);
       return group;
     });
-    const hunterMaterials = kind => [
-      new THREE.MeshStandardMaterial({ map: hunter.maps[kind], normalMap: hunter.normal, metalness: 0.5, roughness: 0.4, clippingPlanes: clip }),
-      new THREE.MeshStandardMaterial({ color: 0x220000, emissive: kind === 'Big' ? 0xff4a2a : 0xc56bff, emissiveIntensity: 1.6, clippingPlanes: clip }),
-    ];
-    this.hunterLooks = { Big: hunterMaterials('Big'), Small: hunterMaterials('Small') };
+    // one saucer for both kinds; the Small one is tinted purple
+    const hunterMaterial = tint => new THREE.MeshStandardMaterial({ ...hunter.look, color: tint, metalness: 0.4, roughness: 0.4, clippingPlanes: clip });
+    this.hunterLooks = { Big: hunterMaterial(0xffc8b8), Small: hunterMaterial(0xc79cff) };
     const hunterGlow = new THREE.SpriteMaterial({ map: glow, color: 0xff5a3c, blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: clip });
     // a group of four copies for each hunter slot
     this.hunterCopies = Array.from({ length: PoolSize.hunters }, () => [0, 1, 2, 3].map(() => {
@@ -340,11 +368,10 @@ export class Renderer {
 
   buildRocks() {
     const { rocks } = this.art;
-    this.rockMaterial = new THREE.MeshStandardMaterial({
-      map: rocks.map, bumpMap: rocks.map, bumpScale: 2.2, roughness: 0.96, metalness: 0.02, clippingPlanes: this.planes });
+    const materials = rocks.map(rock => new THREE.MeshStandardMaterial({ ...rock.look, roughness: 0.92, metalness: 0.02, clippingPlanes: this.planes }));
     // one instanced mesh per rock model; every rock and every copy of a rock is one instance
-    this.rockMeshes = rocks.geometries.map(geometry => {
-      const mesh = new THREE.InstancedMesh(geometry, this.rockMaterial, PoolSize.rocks * 4);
+    this.rockMeshes = rocks.map(({ geometry }, i) => {
+      const mesh = new THREE.InstancedMesh(geometry, materials[i], PoolSize.rocks * 4);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.setColorAt(0, new THREE.Color());
@@ -354,7 +381,7 @@ export class Renderer {
     // each slot tumbles about its own axis, picked once
     this.rockAxes = Array.from({ length: PoolSize.rocks }, (_, i) => new THREE.Vector3(Math.sin(i * 12.9898) * 0.6, 1, Math.cos(i * 78.233) * 0.6).normalize());
     // broken pieces: small tumbling rocks thrown out of each break
-    this.debris = { mesh: new THREE.InstancedMesh(rocks.geometries[1], this.rockMaterial, 160), items: [] };
+    this.debris = { mesh: new THREE.InstancedMesh(rocks[1].geometry, materials[1], 160), items: [] };
     this.debris.mesh.frustumCulled = false;
     this.debris.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // it shares the rocks' material, so it needs instance colours too: three.js r128 keeps one shader per material

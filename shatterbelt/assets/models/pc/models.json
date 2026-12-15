@@ -1,0 +1,210 @@
+{
+ "source": "CC0 Meshy community models, shrunk by tools/convert_models.js",
+ "models": {
+  "ship": {
+   "title": "Spaceship",
+   "author": "konradkunkel8",
+   "licence": "CC0",
+   "url": "https://www.meshy.ai/posts/019d3101-7783-79fe-814b-ada893ee663b",
+   "size": [
+    1,
+    0.2457,
+    0.6541
+   ],
+   "maps": {
+    "map": "ship_map.webp",
+    "normal": "ship_normal.webp"
+   },
+   "attributes": {
+    "position": {
+     "itemSize": 3,
+     "count": 5010,
+     "byteOffset": 0,
+     "type": "Float32Array"
+    },
+    "normal": {
+     "itemSize": 3,
+     "count": 5010,
+     "byteOffset": 60120,
+     "type": "Float32Array"
+    },
+    "uv": {
+     "itemSize": 2,
+     "count": 5010,
+     "byteOffset": 120240,
+     "type": "Float32Array"
+    },
+    "index": {
+     "itemSize": 1,
+     "count": 20940,
+     "byteOffset": 160320,
+     "type": "Uint16Array"
+    }
+   }
+  },
+  "hunter": {
+   "title": "UFO Ship",
+   "author": "adanmo43",
+   "licence": "CC0",
+   "url": "https://www.meshy.ai/posts/019c1096-452b-7e67-b09b-f2d2f65bcba4",
+   "size": [
+    1,
+    0.6351,
+    0.9998
+   ],
+   "maps": {
+    "map": "hunter_map.webp",
+    "normal": "hunter_normal.webp"
+   },
+   "attributes": {
+    "position": {
+     "itemSize": 3,
+     "count": 3450,
+     "byteOffset": 202200,
+     "type": "Float32Array"
+    },
+    "normal": {
+     "itemSize": 3,
+     "count": 3450,
+     "byteOffset": 243600,
+     "type": "Float32Array"
+    },
+    "uv": {
+     "itemSize": 2,
+     "count": 3450,
+     "byteOffset": 285000,
+     "type": "Float32Array"
+    },
+    "index": {
+     "itemSize": 1,
+     "count": 14988,
+     "byteOffset": 312600,
+     "type": "Uint16Array"
+    }
+   }
+  },
+  "rock1": {
+   "title": "Riven Asteroid",
+   "author": "tim.mller93",
+   "licence": "CC0",
+   "url": "https://www.meshy.ai/posts/riven-asteroid-01a070fa-92b6-7044-b363-f72a002463b3",
+   "size": [
+    1,
+    0.9655,
+    0.9819
+   ],
+   "maps": {
+    "map": "rock1_map.webp",
+    "normal": "rock1_normal.webp"
+   },
+   "attributes": {
+    "position": {
+     "itemSize": 3,
+     "count": 1368,
+     "byteOffset": 342576,
+     "type": "Float32Array"
+    },
+    "normal": {
+     "itemSize": 3,
+     "count": 1368,
+     "byteOffset": 358992,
+     "type": "Float32Array"
+    },
+    "uv": {
+     "itemSize": 2,
+     "count": 1368,
+     "byteOffset": 375408,
+     "type": "Float32Array"
+    },
+    "index": {
+     "itemSize": 1,
+     "count": 4200,
+     "byteOffset": 386352,
+     "type": "Uint16Array"
+    }
+   }
+  },
+  "rock2": {
+   "title": "stone2",
+   "author": "cyberpunk_cucumber",
+   "licence": "CC0",
+   "url": "https://www.meshy.ai/posts/019bb924-8e33-7089-a1f2-d21e50f64d37",
+   "size": [
+    1,
+    0.9049,
+    0.9701
+   ],
+   "maps": {
+    "map": "rock2_map.webp",
+    "normal": "rock2_normal.webp"
+   },
+   "attributes": {
+    "position": {
+     "itemSize": 3,
+     "count": 1022,
+     "byteOffset": 394752,
+     "type": "Float32Array"
+    },
+    "normal": {
+     "itemSize": 3,
+     "count": 1022,
+     "byteOffset": 407016,
+     "type": "Float32Array"
+    },
+    "uv": {
+     "itemSize": 2,
+     "count": 1022,
+     "byteOffset": 419280,
+     "type": "Float32Array"
+    },
+    "index": {
+     "itemSize": 1,
+     "count": 4200,
+     "byteOffset": 427456,
+     "type": "Uint16Array"
+    }
+   }
+  },
+  "rock3": {
+   "title": "The Faceted Asteroid",
+   "author": "tim.mller93",
+   "licence": "CC0",
+   "url": "https://www.meshy.ai/posts/the-faceted-asteroid-01a070f9-c861-779f-9684-ea62cb8b7d94",
+   "size": [
+    0.9814,
+    0.974,
+    1
+   ],
+   "maps": {
+    "map": "rock3_map.webp",
+    "normal": "rock3_normal.webp"
+   },
+   "attributes": {
+    "position": {
+     "itemSize": 3,
+     "count": 1239,
+     "byteOffset": 435856,
+     "type": "Float32Array"
+    },
+    "normal": {
+     "itemSize": 3,
+     "count": 1239,
+     "byteOffset": 450724,
+     "type": "Float32Array"
+    },
+    "uv": {
+     "itemSize": 2,
+     "count": 1239,
+     "byteOffset": 465592,
+     "type": "Float32Array"
+    },
+    "index": {
+     "itemSize": 1,
+     "count": 4197,
+     "byteOffset": 475504,
+     "type": "Uint16Array"
+    }
+   }
+  }
+ }
+}
