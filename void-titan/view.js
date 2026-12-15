@@ -804,7 +804,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
   for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
   me.userData.ex=ringStyles(r.col);for(const k in me.userData.ex)me.add(me.userData.ex[k]);   // the ring styles levels unlock (progress.js RINGS); only the one you own shows
-  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.style.color=r.col;document.body.appendChild(tag);
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;document.body.appendChild(tag);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
@@ -863,7 +863,9 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  function placeTags(){const L=[];for(const o of heroes.values())if(o.tx!==undefined)L.push(o);L.sort((a,b)=>(b.tag.classList.contains('me')-a.tag.classList.contains('me'))||a.tx-b.tx);
   const hud=[];for(const id of TAG_HUD){const el=document.getElementById(id),r=el&&rectOf(el);if(r&&r.width&&r.height)hud.push({id,r})}
   const fr=faceNow=bossFaceRect();if(fr)hud.push({id:'face',r:fr})   // stacked-tag-lands-on-boss-face: the boss's face is read for tells, so a tag steps under it
-  const placed=[];for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
+  const placed=[];   // cpu-tags-crowd-over-heads: three or more CPU tags within 60 px drop the 'CPU ' prefix so each reads as a hero's own name on its own row
+   const cpuL=L.filter(o=>o.tag.classList.contains('cpu'));for(const o of cpuL){const full=o.tag.dataset.full||o.tag.textContent,crowd=cpuL.filter(p=>Math.abs(p.tx-o.tx)<60).length>=3,want=crowd?full.replace(/^CPU /,''):full;if(o.tag.textContent!==want){o.tag.textContent=want;o.tag._w=0}}
+   for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
    for(let n=0;n<3;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else if(h.id==='gore')x=h.r.left-w/2-2;else y=h.r.bottom+th/2+1}
    let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;if(step<0&&on(x,hit.y-gap))step=1;y=hit.y+step*gap}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
