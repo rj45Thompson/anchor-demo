@@ -9,7 +9,7 @@
    },
    "yaw_deg": 180.0,
    "src": "Made in Meshy from a flat-lit Meshy Image picture of a white Flying Spur and the rear view Meshy drew from it: Meshy 7.1 multi-view image-to-3D with texture, remeshed to 100,957 triangles. A model of this make and model, not a scan of this car: its white paint matches the listing's photos. (AUTHORED: an AI model, made 2026-11-06)",
-   "finish": "AUTHORED clear coat (KHR_materials_clearcoat, coat roughness 0.04 as the Unreal paint): full where Meshy's own roughness map is under 0.35, none over 0.65; none where its metal map is over 0.4; covers 46% of the texture",
+   "finish": "AUTHORED 2026-12-14: Meshy's normal, metal/roughness and clear coat maps dropped (they drew the body as crumpled, blotched foil), plain metal 0.45 and roughness 0.3 under one even clear coat, normals smoothed across UV seams (tools/smooth_car.mjs); replaces the maps that shrink.textures lists",
    "emission": "none in the model",
    "wheels": [
     {
@@ -71,7 +71,7 @@
     "card": "Made in Meshy from a flat-lit Meshy Image picture of a white Flying Spur and the rear view Meshy drew from it: Meshy 7.1 multi-view image-to-3D with texture, remeshed to 100,957 triangles. A model of this make and model, not a scan of this car: its white paint matches the listing's photos."
    },
    "shrink": {
-    "bytes": 3452420,
+    "bytes": 2972004,
     "bytes_before": {
      "value": 4225728,
      "src": "READ meshes_before_optimize/listing_bentley_flying_spur_2018.glb, the file the lot had before the 11-07 shrink"
@@ -797,7 +797,7 @@
    },
    "yaw_deg": 180.0,
    "src": "Made in Meshy from a flat-lit Meshy Image picture of a black E 63 S and the side and rear views Meshy drew from it: Meshy 7.1 multi-view image-to-3D with texture, remeshed to 99,811 triangles. A model of this make and model, not a scan of this car: its black paint matches the listing's photos. (AUTHORED: an AI model, made 2026-11-06)",
-   "finish": "AUTHORED clear coat (KHR_materials_clearcoat, coat roughness 0.04 as the Unreal paint): full where Meshy's own roughness map is under 0.35, none over 0.65; none where its metal map is over 0.4; covers 98% of the texture",
+   "finish": "AUTHORED 2026-12-14: Meshy's normal, metal/roughness and clear coat maps dropped (they drew the body as crumpled, blotched foil), plain metal 0.45 and roughness 0.3 under one even clear coat, normals smoothed across UV seams (tools/smooth_car.mjs); replaces the maps that shrink.textures lists",
    "emission": "none in the model",
    "wheels": [
     {
@@ -859,7 +859,7 @@
     "card": "Made in Meshy from a flat-lit Meshy Image picture of a black E 63 S and the side and rear views Meshy drew from it: Meshy 7.1 multi-view image-to-3D with texture, remeshed to 99,811 triangles. A model of this make and model, not a scan of this car: its black paint matches the listing's photos."
    },
    "shrink": {
-    "bytes": 3392044,
+    "bytes": 3014068,
     "bytes_before": {
      "value": 4076680,
      "src": "READ meshes_before_optimize/listing_mercedes_amg_e63s_2021.glb, the file the lot had before the 11-07 shrink"
@@ -947,7 +947,7 @@
    },
    "yaw_deg": 180.0,
    "src": "Made in Meshy from a Meshy Image picture and the side and rear views Meshy drew from it: Meshy 7.1 multi-view image-to-3D with texture, remeshed to 99,775 triangles. A model of this make and model, not a scan of this car: its colour is the listing's and its wheels do not turn. (AUTHORED: an AI model, made 2026-11-06)",
-   "finish": "AUTHORED clear coat (KHR_materials_clearcoat, coat roughness 0.04 as the Unreal paint): full where Meshy's own roughness map is under 0.35, none over 0.65; none where its metal map is over 0.4; covers 57% of the texture",
+   "finish": "AUTHORED 2026-12-14: Meshy's normal, metal/roughness and clear coat maps dropped (they drew the body as crumpled, blotched foil), plain metal 0.45 and roughness 0.3 under one even clear coat, normals smoothed across UV seams (tools/smooth_car.mjs); replaces the maps that shrink.textures lists",
    "emission": "none in the model",
    "wheels": [
     {
@@ -1009,7 +1009,7 @@
     "why_multiview": "the single-picture model's back was guessed (grey tail lamps, a smeared plate) and the chase camera looks at the back all lap; kept as meshy_in/porsche_911_c4_2012_single.glb"
    },
    "shrink": {
-    "bytes": 2932108,
+    "bytes": 2501052,
     "bytes_before": {
      "value": 3773100,
      "src": "READ meshes_before_optimize/listing_porsche_911_c4_2012.glb, the file the lot had before the 11-07 shrink"

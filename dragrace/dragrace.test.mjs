@@ -46,4 +46,11 @@ check('app.js: no lot is built or waited for', app.includes('(ONLY.on ? 0 : LOT.
 check('app.js: no way back to the lot', /function backToShowroom\(\) \{\n\s*if \(ONLY\.on\) return;/.test(app));
 check('app.js: no for-sale box on the slip', app.includes('const listing = L && !ONLY.on ?'));
 
+// a phone on its side: the cluster cut to what a driver reads in a run (the screen itself: py dragrace/hud_check.py, a browser)
+const { compactSpec, clusterSVG } = await import(pathToFileURL(join(root, 'houseofcars/gauges.js')));
+const small = Object.values(json('clusters.json').cars).map((c) => ({ c, s: compactSpec(c) }));
+check('every short-screen cluster keeps the speed and the revs (or the power reserve)', small.length > 0 && small.every(({ s }) =>
+  (s.dials.some((d) => /^speed/.test(d.id)) || s.texts.some((t) => t.fmt === 'speed')) && s.dials.some((d) => d.id === 'rpm' || d.id === 'reserve')));
+check('every short-screen cluster is cut narrower than the car\'s own', small.every(({ c, s }) => s.view[2] < c.w && clusterSVG(s).includes('viewBox="' + s.view.join(' ') + '"')));
+
 process.exit(bad ? 1 : 0);
