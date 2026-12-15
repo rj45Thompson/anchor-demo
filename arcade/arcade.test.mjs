@@ -1,6 +1,7 @@
 // arcade room: the pure rules in room.js. node arcade/arcade.test.mjs
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import {unzip} from '../games/dos/unzip.js';
 import {unlha} from '../games/quake/lha.js';
 import {CABINETS, CAB_SIZE, BOUNDS, START, REACH, SPEED, clampToRoom, frontSpot, cabinetInReach, inputDir, step} from './room.js';
@@ -10,7 +11,7 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.id).join(' ') === 'emberreach dragrace bossripper jukebox tidewall breakout starfighter 2048 quake tyrian omf jazz doom', 'Boss Ripper and a cabinet for every game in the Games section (Duet Night is part of Juke Box Legend) and the classics, newest first');
+check(CABINETS.map((c) => c.id).join(' ') === 'doommods emberreach dragrace bossripper jukebox tidewall breakout starfighter 2048 quake tyrian omf jazz doom', 'Boss Ripper and a cabinet for every game in the Games section (Duet Night is part of Juke Box Legend) and the classics, newest first');
 check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (CABINETS[i - 1].released >= c.released && CABINETS[i - 1].x < c.x)), 'every cabinet has its release date and stands newest at the left to oldest at the right');
 for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
@@ -123,6 +124,36 @@ check(/SETUP\.INI/.test(text('omf/index.html')), 'omf: the language file a match
 check(!CABINETS.some((c) => /supertux/i.test(c.id + c.title)) && !existsSync(new URL('supertux/', games)), 'SuperTux stays off: its web build is too heavy for the site');
 const epic = ['omf/', 'tyrian/', 'jazz/'].reduce((n, d) => n + size(new URL(d, games)), 0);
 check(epic < 11.5e6, `the three added games stay modest: ${(epic / 1e6).toFixed(1)} MB`);
+
+
+// ---------- DOOM MODS: Dwasm (GPL) on Freedoom (BSD) with freely licensed mods; the shareware DOOM cabinet stays as it is ----------
+{
+  const page = text('doommods/index.html'), app = text('doommods/doommods.js'), lic = text('doommods/LICENCE.txt').replace(/\s+/g, ' ');
+  const cab = CABINETS.find((c) => c.id === 'doommods');
+  check(cab?.keepEsc === true && cab.url === '../games/doommods/' && cab.released === '2026-12-15' && /violent/.test(cab.about), 'doommods: its cabinet opens it, leaves it Escape, has its release date and says violent');
+  check(/content note: violent/i.test(app), 'doommods: the page says it is violent');
+  check(!/doommods|freedoom/i.test(text('doom/index.html')) && !existsSync(new URL('doom/doommods/', games)), 'the shareware DOOM cabinet is unchanged and unmodded');
+  check(/GNU GENERAL PUBLIC LICENSE/.test(text('doommods/engine/COPYING-GPL-2.0.txt')) && existsSync(new URL('doommods/engine/Dwasm-2.2.0-source.tar.gz', games)) && /Dwasm-2\.2\.0-source/.test(lic) && /GPL-2\.0/.test(lic), 'doommods: the GPL engine ships its licence and its source');
+  check(/Redistribution and use in source and binary forms/.test(text('doommods/freedoom/COPYING.txt').replace(/\s+/g, ' ')) && /BSD/.test(lic) && /freedoom\/freedoom\/releases\/download\/v0\.13\.0/.test(lic), 'doommods: Freedoom ships its BSD licence and its source URL is recorded');
+  for (const [file, raw] of [['freedoom/freedoom1.wad.gz', '7323bcc168c5a45ff10749b339960e98314740a734c30d4b9f3337001f9e703d'], ['freedoom/freedoom2.wad.gz', 'a8772e088847032510d97ba2312406a6998f21cbab44d4ff10696faa9c0ecd4b'],
+    ['mods/harmony/HarmonyC.wad.gz', 'bed92c305ab125b59710904a1b103e6d8e8f4d6e555e1f550bec9ff8b0ac2947'], ['mods/rekkr/REKKR.wad.gz', 'fadf0b0ddb492c56e19ba5f56c8ac2e77413f287e8436cbcab31f2d41d7e9b0f']]) {
+    const wad = gunzipSync(read('doommods/' + file));
+    check(createHash('sha256').update(wad).digest('hex') === raw && app.includes(raw) && lic.includes(raw), `doommods/${file}: the file is the one the licence file and the page name (SHA-256)`);
+    check(/^[IP]WAD/.test(wad.subarray(0, 4).toString('latin1')), `doommods/${file}: it is a WAD`);
+  }
+  const wads = readdirSync(new URL('doommods/', games), {recursive: true}).filter((f) => /\.wad(\.gz)?$/i.test(f));
+  check(!wads.some((f) => /(^|[\\/])(doom|doom2|doom1|plutonia|tnt|heretic|hexen)\.wad/i.test(f)) && !/<input[^>]*value="(doom|plutonia)/i.test(app), 'doommods: no commercial or shareware id WAD');
+  for (const [name, licence, dir, text0] of [['Harmony', 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0', 'harmony', 'HarmonyC.txt'], ['REKKR', 'Creative Commons Attribution-NonCommercial 4.0', 'rekkr', 'REKKR.txt']])
+    check(text(`doommods/mods/${dir}/${text0}`).replace(/\s+/g, ' ').includes(licence) && lic.includes(name) && lic.includes(licence), `doommods: ${name} is credited with the licence its own readme gives`);
+  check((page.match(/<script/g) || []).length === 1 && /type="module" src="doommods\.js"/.test(page) && !/engine\/index\.js/.test(page) && /HERE \+ 'engine\/index\.js'/.test(app), 'doommods: engine, Freedoom and mods load only after PLAY');
+  check((app.match(/^  \{id: '/gm) || []).length === 4 && /Harmony/.test(app) && /REKKR/.test(app), 'doommods: the start screen lists no mod, Freedoom Phase 1 and 2, Harmony and REKKR');
+  check(/No mod: Freedoom Phase 2/.test(app) && /Bring your own file/.test(app) && /never uploaded/.test(app), 'doommods: "none" and bring-your-own-file are offered, files stay on the device');
+  for (const b of ['FIRE', 'USE', 'WEAPON', 'MAP', 'MENU']) check(app.includes("'" + b + "'"), `doommods: the touch overlay has ${b}`);
+  check(/dpad/.test(app) && /\.\.\/dos\/player\.css/.test(page) && /arcadeLeave/.test(app) && /arcade: 'close'/.test(app), 'doommods: stick, the shared touch style, CLOSE and the save flush on leaving');
+  const total = size(new URL('doommods/', games));
+  check(total > 40e6 && total < 56e6, `doommods: the added size is stated: ${(total / 1e6).toFixed(1)} MB in all, a player fetches 3.5 MB engine + 11 MB game + 8 to 15 MB mod`);
+  check(/Netplay|network|multiplayer/i.test(text('doommods/LICENCE.txt')) && /no network code/.test(app), 'doommods: it says the engine build has no multiplayer');
+}
 
 check(!['wolf3d', 'keen'].some((d) => existsSync(new URL(d + '/', games)) || CABINETS.some((c) => c.id === d)), 'the Apogee games stay off the site (RJ chose Doom and 2048)');
 
