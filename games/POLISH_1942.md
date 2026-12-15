@@ -1,0 +1,33 @@
+# Résumé 1942: polish loop
+
+RJ 2026-12-15: "keep a polish loop on resume breakout ... many obvious ai slop things. Polish it to AAA. use meshy for every
+character", "the things on the planet look like shit. the planet looks shitty too. make it as good as 1942", "lets switch it
+to more of a 1942 type game", "a boss fight at the end that is very cool and dramatic", "flag all ai slop as well".
+
+One tick = the top open item. Play it in headless Chrome at 1280x720 and 412x860, look at the frames, fix, look again, commit.
+Every few ticks play it as a stranger who dislikes AI games and add what is flagged. Branch h-1942, worktree D:\code\anchor-demo-h1942.
+
+## AI slop flagged in the old game
+- [x] Planet: muddy AI texture on a ball with random floating cubes and chrome hoops. Replaced by lit islands, reefs, surf, clouds.
+- [x] Ground units were untextured boxes. Removed.
+- [x] Camera changed itself mid-game (flyby, crawl, overhead). Fixed top-down.
+- [x] A bomb crosshair followed the ship after bombs were removed.
+- [x] Giant glowing hint text printed over the play.
+- [x] Developer "Look" knobs panel shown to players; "1988 - 8-bit" era label.
+- [x] Purple-to-blue gradient button and title; emoji as control icons.
+- [x] Resume text as glowing letter cards nobody could read while playing. Now one plain card per job.
+- [x] Two back buttons drawn on top of PAUSE.
+
+## Open, in order
+1. [ ] Meshy player plane -> assets/1942/player.webp (add the name to window.ART)
+2. [ ] Meshy fighter, ace, bomber
+3. [ ] Meshy gun turret (ground), and the boss "The Deadline"
+4. [ ] Boss: separate wing turrets that blow off; a splash and sinking wreck at the end
+5. [ ] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris
+6. [ ] Bullets are blurred dots (slop): tracers with a hard core, muzzle flash
+7. [ ] Ground guns float on open water: place them on land, or make those ones gunboats
+8. [ ] Terrain: trees, an airstrip, docks and ships so the islands look inhabited
+9. [ ] Propeller discs, banking when turning, damage smoke on the player
+10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines
+11. [ ] Phone: play it on a real phone; check the job card does not cover the plane
+12. [ ] Update test/breakout_*_check.py for the new game; arcade cabinet art, index cards and thumbnails still say Galaga
