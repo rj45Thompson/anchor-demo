@@ -1,0 +1,178 @@
+// The arcade: the parent page of every game on the site. The hall is lobby.js (players, chat, parties) with the machines of machines.js.
+// Boss Ripper is one machine among the others and opens its own page (void-titan/); every other game opens in a frame over the hall on a
+// desktop, and on a phone on a page of its own (play.html), so a phone never holds two 3D renderers.
+//   keys: WASD / arrows walk, E play (or wave), Esc menu. ?at=<cabinet> stands in front of it.
+import {createView} from '../void-titan/view.js';
+import * as net from '../void-titan/net.js';
+import {sfx} from '../void-titan/sfx.js';
+import {save} from '../void-titan/save.js';
+import {ROSTER} from '../void-titan/sim.js';
+import {netMode} from '../void-titan/records.js';
+import {DETAIL, chooseDetail} from '../void-titan/detail.js';
+import {createBackGuard} from '../void-titan/backkey.js';
+import {createAmbience} from '../void-titan/ambience.js';
+import {createLobby} from './lobby.js';
+import {createMachines} from './machines.js';
+import {createGameOverlay} from './overlay.js';
+import {PLACED, BOSS_ID, START} from './places.js';
+
+const $ = (s) => document.querySelector(s);
+const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
+// pages are named from this file: the document's <base> is the game's folder, where its models and sounds are
+const GAME = new URL('../void-titan/', import.meta.url).href, HERE = new URL('./', import.meta.url).href;
+const q = new URLSearchParams(location.search), keep = new URLSearchParams();   // ?server= and ?offline travel with the player
+for (const k of ['server', 'offline']) if (q.has(k)) keep.set(k, q.get(k));
+const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.searchParams.set(k, v); return u.href; };
+// links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
+const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
+const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('at')] || q.get('at');
+const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want : null;
+if (away) location.replace(carry(away)); else start();
+
+function start() {
+  let view;
+  // a player whose browser cannot draw 3D is told so, never left on LOADING; the games themselves are still one tap away
+  try { view = createView($('#view'), {stage: false}); } catch (e) {
+    $('#load').innerHTML = '<div><p>The arcade hall needs 3D graphics (WebGL), and this browser would not start them. Try another browser, or turn on hardware acceleration.</p><p>The games are still here:</p><ul id="noGl"></ul></div>';
+    import('./room.js').then(({CABINETS}) => { for (const c of CABINETS) { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = c.title; a.href = c.id === 'bossripper' ? new URL('../void-titan/?play', import.meta.url).href : new URL(c.url, import.meta.url).href; li.appendChild(a); $('#noGl').appendChild(li); } });
+    throw e;
+  }
+  view.loaded.then(() => $('#load').remove()).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
+  const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
+  const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
+  const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
+  const sound = () => { view.audio.muted = save.data.settings.sound === false; };
+  sound();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
+
+  const mode = netMode(location.search, !!navigator.webdriver), timing = {enter: performance.now(), ms: null};
+  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null;
+  const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+  const lobby = createLobby({view, net, sfx, status: (m) => m && lobby.note(m),
+    // a found fight is Boss Ripper's page: the whole party goes to the same room
+    onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
+    hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
+      onInvite: () => { if (game.cab) game.close(); else menu(false); },
+      onLost: (w) => { setNet('offline', w); lobby.note('Offline: ' + w); }}});
+  const game = createGameOverlay({
+    // the hall stands still and silent under a game, and comes back as it was
+    onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
+    onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+  const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
+
+  /* ---------------- playing a machine ---------------- */
+  function play(s) {
+    if (leaving) return;
+    auto = null; lobby.halt(); sfx.play('ui_confirm');
+    if (s === boss) {   // its own page: a short fade, then this one unloads
+      leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
+    } else if (coarse) { leaving = true; location.assign(carry(HERE + 'play.html?g=' + s.cab.id)); }
+    else game.open(s.cab);
+  }
+  function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
+  // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
+  function prompt() {
+    const b = $('#hubAct');
+    if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
+  }
+  $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
+
+  // every machine by name (an upright phone sees only the near ones): a press walks there and plays
+  for (const s of [...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
+    el.onclick = () => { menu(false); goCabinet(s); }; $('#amList').appendChild(el);
+  }
+
+  /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
+  const tp = new view.showcase.THREE.Vector3();
+  function drawLabels() {
+    const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [];
+    for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
+    const hits = (r) => placed.some((p) => p.l < r.right + 2 && p.r > r.left - 2 && p.t < r.bottom + 2 && p.b > r.top - 2);
+    for (const L of labels) {
+      tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
+      const on = tp.z < 1 && Math.abs(tp.x) < 1.05 && Math.abs(tp.y) < 1.05;
+      L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s);
+      if (!on) continue;
+      const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
+      let y = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h));
+      for (const p of placed) if (p.l < x + w / 2 && p.r > x - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      L.el.style.transform = `translate(${x - w / 2}px,${y}px)`; placed.push({l: x - w / 2, t: y, r: x + w / 2, b: y + h});
+    }
+    const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
+    for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((a, b) => rank(a) - rank(b))) {
+      const r = tag.getBoundingClientRect(), hide = hits(r) || !!cab && tag.classList.contains('me');   // at a machine your own tag would cover its screen
+      tag.style.visibility = hide ? 'hidden' : ''; if (!hide) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
+    }
+  }
+
+  function onFrame(dt, a) {
+    machines.tick(dt);
+    if (a) {
+      if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
+      if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
+      if (last1) { const d = Math.hypot(a.x - last1.x, a.z - last1.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }   // (a jump to a machine is not a step)
+      last1 = {x: a.x, z: a.z};
+      const c = machines.at(a.x, a.z);
+      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
+      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab) play(cab); } }
+    }
+    drawLabels();
+  }
+
+  /* ---------------- the menu ---------------- */
+  function menu(open) {
+    $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
+    for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
+    for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
+  }
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
+  for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
+  for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
+  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
+  addEventListener('popstate', () => back.pop());
+  new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
+  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving) lobby.key(e, down); };
+  addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
+
+  /* ---------------- online or not ---------------- */
+  function setNet(state, reason = '') {
+    netState = state; const on = state === 'online';
+    $('#lobby').classList.toggle('offline', !on);
+    const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
+    chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'On your own: ' + (reason || 'the lobby server is not reached from here.');
+  }
+
+  /* ---------------- the frame, and the gamepad ---------------- */
+  const pad = {a: false, s: false, mv: false};
+  function pads() {
+    if (game.cab) return;
+    for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
+      if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
+      else if (st && !pad.s || B(1)) menu(false);
+      pad.a = a; pad.s = st;
+    }
+  }
+  let last = performance.now();
+  const frame = (now) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; pads(); amb.frame(game.cab || leaving ? null : 'amb_town'); view.titleSpin(dt); };
+  addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
+
+  /* ---------------- in ---------------- */
+  labels = [boss].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = '★ BOSS RIPPER'; el.dataset.cab = s.cab.id; el.dataset.sub = 'UP TO 5 PLAYERS'; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + 0.12}; });
+  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
+  const at = PLACED.find((s) => s.cab.id === want);
+  lobby.enterLocal(hero(), at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START);
+  if (q.has('at')) { q.delete('at'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
+  prompt(); requestAnimationFrame(frame);
+  if (mode === 'off') setNet('off', 'offline mode');
+  else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
+  // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  window.__arcade = {view, lobby, game, timing, mode, get hall() { return machines.state; }, get near() { return cab && cab.cab.id; }, get net() { return netState; }};
+}

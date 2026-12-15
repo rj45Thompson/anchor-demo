@@ -2,16 +2,20 @@
 // Floor units are metres; x runs left to right, z toward the camera. main.js draws it, arcade.test.mjs checks it.
 
 export const CAB_SIZE = {w: 1.7, d: 1.2};
-// every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"); House of Cars appears as its drag race only
-// (RJ 12-13). Left to right they stand newest first by `released` (RJ 12-14): the game's first release, or for the site's own the day
+// every game in the site's Games section (RJ 12-14 "put all the games to each cabinet"), Ember Reach and the House of Cars lot with them.
+// Left to right they stand newest first by `released` (RJ 12-14): the game's first release, or for the site's own the day
 // its page first went in. The order written here does not matter.
 // keepEsc: the game may use Escape itself (pause, menus), so only CLOSE leaves it.
 export const GAP = 2.6;
 export const CABINETS = [
-  // Boss Ripper (one-lobby): its cabinet opens its own menu inside the lobby page. In the street it stands in the middle, whatever its date
+  // Boss Ripper is one game among the others: its cabinet opens its own page. In the hall it stands in the middle, whatever its date
   {id: 'bossripper', released: '2026-12-09', title: 'BOSS RIPPER', url: '../void-titan/?play', keepEsc: true, color: 0xf0b429, body: 0x3a160a},
   {id: 'starfighter', released: '2026-07-02', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
   {id: 'shatterbelt', released: '2026-11-10', title: 'SHATTERBELT', url: '../shatterbelt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10},
+  // the newer space game (the Star Fighter repo's remix/ page)
+  {id: 'emberreach', released: '2026-12-14', title: 'EMBER REACH', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
+  // the 3D car lot; the drag race has its own cabinet beside it
+  {id: 'houseofcars', released: '2026-11-05', title: 'HOUSE OF CARS', url: '../houseofcars/', keepEsc: true, color: 0xe11d48, body: 0x36101a},
   {id: 'tidewall', released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
   {id: 'breakout', released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'dragrace', released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},

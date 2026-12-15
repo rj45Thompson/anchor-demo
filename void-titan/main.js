@@ -13,8 +13,8 @@ import {createMenus} from './menus.js';   // UC-SBF19: pause menu, settings, aft
 import {applyMod,validateMod,compileMod} from './mods.js';   // BossRipperPro mods: the format, its check, applyMod
 import {createBackGuard} from './backkey.js';
 import {createModsUI} from './mods_ui.js';   // BUILD WITH US: suggest a change, fork the game, saved and shared mods
-import {createLobby,recordKill} from './lobby.js';
-import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels   // the lobby hub: walk the Rift Walk with other players, party up, find a match (polish/LOBBY.md)
+import {recordKill} from './records.js';
+import {addXp,fightXp,titleFor,xpToNext,ringFor,LEVEL_CAP,profileRows} from './progress.js';   // player-levels
 import {save,wallet,fastestStore,nextOf} from './save.js';   // one versioned save for everything kept on this device (save.js)
 import {createWallet} from './wallet.js';   // the pit's wallet adapter over save.js's wallet
 import {createHall} from './hallui.js';   // pit-hall: coin games and the trainer in the lobby hub
@@ -23,9 +23,8 @@ import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, mat
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
+import {createHub,hubHero,arcadeUrl} from './hub.js';   // Boss Ripper's menu; the arcade (../arcade/) is the parent page
 import {createAmbience,ambienceFor} from './ambience.js';
-import {createHub} from './hub.js';   // one-lobby: the night street is the arcade and the home screen; Boss Ripper is one of its cabinets
-import {PLACED} from './hubcabs.js';
 import {byId as STATION_BY_ID} from './hubstations.js';
 import * as loadout from './loadout.js';   // UC-SBF32 5: the Armory's loadout for the next fight, bought with coins
 import {registerBackdrop} from './backdrops.js';   // UC-SBF32 4/6: the dioramas behind the bets card, the coin games and the trainer
@@ -48,8 +47,8 @@ function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]){S.n=
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(app.role==='lobby'&&lobby.key(e,true))return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
-addEventListener('keyup',e=>{if(app.role==='lobby'&&lobby.key(e,false))return;const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
+addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}],padMem=[{},{}],wpPrev=[false,false];
 function pollPads(){if(menus.open)return;const g=navigator.getGamepads?navigator.getGamepads():[];for(let i=0;i<2;i++){const q=g[i];if(!q)continue;const s=app.local.length>1?i:0;const B=n=>!!(q.buttons[n]&&q.buttons[n].pressed);
@@ -105,7 +104,7 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){hub.home();return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();lobby.screen(id);document.body.classList.toggle('incard',!!id);for(const c of ['#gamemenu','#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet','#hubpause'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();document.body.classList.toggle('incard',!!id);for(const c of ['#gamemenu','#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
@@ -115,12 +114,11 @@ function goFull(){const el=document.documentElement;try{const r=el.requestFullsc
 function toMenu(msg){shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';history.replaceState(null,'',location.pathname);
  home(msg)}   // one-lobby: every way out of a fight (and a matched fight) lands on Boss Ripper's menu
-// one-lobby: closing a screen of the game goes back to its menu (over the street); from a fight the street opens with the menu up
-function home(msg){if(app.role==='lobby'&&lobby.open){hub.home(msg||'');return}hub.enter({at:'game',msg:msg||''})}
+// closing a screen of the game, or a fight, goes back to its menu
+function home(msg){hub.enter({at:'game',msg:msg||''})}
 
-/* ---------------- the lobby hub (lobby.js): walk, party up, find a match; a match joins a room like a room code ---------------- */
-// UC-HUB 2: what each direct station opens (the sheet stations' buttons are the old title buttons in index.html #hubsheet)
-const hub=createHub({view,show,app,sfx,usable,actions:{
+/* ---------------- the menu (hub.js) and its screens ---------------- */
+const hub=createHub({view,show,app,sfx,actions:{
  armory(){show('#shop');shop.browse(()=>hub.home(),lobbyShop)},   // the real armory scene and keeper, and (UC-SBF32 5) the loadout for sale
  mirror(){heroMirror()},
  notice(){$('#bProfile').click()},
@@ -129,21 +127,15 @@ const hub=createHub({view,show,app,sfx,usable,actions:{
  shrine(){show('#settings');menus.openSettings()}},
  chips:()=>({bet:bets.chipText(),loadout:loadout.loadoutChip(nextOf(save.data)),note:'The loadout goes on your hero in a solo or couch fight; an online room keeps it for later.'}),   // UC-SBF32 1/5
  intro:{due:()=>view.introDue(),play:()=>view.replayIntro()},   // Boss Ripper's title flight, the first time its cabinet is used
- onNear(id){if(id==='gate')warmHero()},   // the hero ring's next model loads while the player stands at Boss Ripper's cabinet
- onModels(id){if(id==='armory')shop.warm().catch(e=>console.error('shop scene preload',e))}});   // the shop scene is ready before the first walk-in
-function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');lobby.setHero(c);hub.home()},lobby.me?lobby.me.heroCh:null)}
-const lobby=createLobby({view,net,sfx,status,hub:hub.hooks,
- onMatch(room,ch){hub.suspend();app.role='menu';wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(room,ch,true)},
- onExit(why){hub.toTitle();status(why||'')},
- onHero(){heroMirror()}});
-hub.bind(lobby);
-// the old entry (align_sweep2 and the tools call __sbf.enterLobby): the hub with this hero
+ onNear(id){if(id==='gate')warmHero()}});   // the hero ring's next model loads while the player stands at Boss Ripper's cabinet
+function heroMirror(){pickHero('CHANGE HERO',c=>{save.data.picks.lobbyHero=c;save.save('lobby hero');hub.home()},hubHeroSafe())}
+// the old entry (the tools call __sbf.enterLobby): the menu with this hero
 function enterLobby(ch,msg){hub.enter({ch,msg:msg||''})}
 {const c0=hubHeroSafe();if(c0!=null&&!ROSTER[c0].stick)view.loaded.then(()=>view.loadHero(c0)).catch(e=>console.error('hub hero preload',e))}   // UC-HUB 1: the hub hero's model loads while the title is up
 function hubHeroSafe(){const p=save.data.picks;for(const c of [p.lobbyHero,p.hero])if(Number.isInteger(c)&&ROSTER[c]&&usable(c))return c;const i=ROSTER.findIndex((_,k)=>usable(k));return i<0?null:i}
 
 /* ---------------- local + host fights ---------------- */
-function startLocal(picks,cpus,boss=null){hub.suspend();app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
+function startLocal(picks,cpus,boss=null){app.S=newState();if(app.mod)applyMod(app.S,app.mod.mod,app.mod.id);app.local=[];app.myIds=[];
  picks.forEach((ch,i)=>{const h=addHero(app.S,{owner:'local'+i,ch});app.local.push({slot:i,heroId:h.id,ch});app.myIds.push(h.id)});
  const taken=new Set(picks);for(let i=0;i<cpus;i++){const ch=cpuHero(taken,usable);taken.add(ch);addHero(app.S,{owner:'cpu',ch,cpu:true,name:'CPU '+heroName(ch)})}
  if(boss&&!pickBoss(app.S,boss))throw new Error('could not start the fight on '+boss);   // a fight that skips boss select picks before the first screen is drawn (the training room flashed boss select for a frame)
@@ -159,7 +151,7 @@ const guestHandlers={
 async function startGuest(roomId,ch,create=false){status((create?'Opening room ':'Joining room ')+roomId+'…');
  try{const link=await net.join(roomId,{ch,create,mod:create?app.mod:null,name:save.data.name||''},guestHandlers);becomeGuest(link,ch);return true}
  catch(e){setMod(null);home(e.message==='full'?'Room '+roomId+' is full (5/5). Try Quick Play.':e.message==='no-room'?'No fight with code '+roomId+'.':'Could not join: '+e.message);return false}}
-function becomeGuest(link,ch){hub.suspend();app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
+function becomeGuest(link,ch){app.link=link;app.role='guest';app.screen=undefined;app.local=[{slot:0,heroId:app.pendingId,ch}];app.myIds=[app.pendingId];
  $('#room').hidden=false;$('#roomCode').textContent=link.room.startsWith('PUB')?'PUBLIC FIGHT':'ROOM '+link.room;$('#invite').hidden=link.room.startsWith('PUB');if(!link.room.startsWith('PUB'))history.replaceState(null,'',location.pathname+'?room='+link.room);buildControls();landScreen();goFull();status('')}
 
 /* ---------------- menu buttons ---------------- */
@@ -172,7 +164,6 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
  L.push('<h3>Heroes</h3><ul>'+c.heroes.map(h=>'<li><b>'+esc(h.hero)+'</b>: '+(h.via?'"'+esc(h.model)+'" '+who(h.author)+' <i>('+esc(h.licence)+', '+esc(h.via)+')</i>':'<i>'+esc(h.model)+'</i>')+'</li>').join('')+'</ul>');
  L.push('<h3>Bosses</h3><ul>'+c.bosses.map(b=>'<li><b>'+esc(b.boss)+'</b> '+who(b.author)+' <i>('+esc(b.licence)+', '+esc(b.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+' '+esc(c.dioramas)+'</p>');
- if(c.town)L.push('<h3>Town buildings</h3><ul>'+c.town.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
  L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul><p>'+c.sound.also.map(a=>esc(a.what)+' by <b>'+esc(a.author)+'</b> <i>('+esc(a.licence)+')</i>').join('; ')+'</p>');
  L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
@@ -202,9 +193,8 @@ $('#bPrBack').onclick=()=>home();
  addEventListener('keydown',e=>{if(e.target===inp&&e.key==='Backspace')e.stopPropagation()},true)}
 addEventListener('keydown',e=>{if(!$('#profile').hidden&&e.target.tagName!=='INPUT'&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
 $('#bCrBack').onclick=()=>home();
-$('#bIntro').onclick=()=>{hub.toTitle('game');view.replayIntro()};   // plays the title flight again (cinema.js) over the title card; a press after it walks back into the hub
+$('#bIntro').onclick=()=>{hub.toTitle();view.replayIntro()};   // plays the title flight again (cinema.js) over the title card; a press after it walks back into the hub
 addEventListener('keydown',e=>{if(!$('#credits').hidden&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();home()}});
-$('#bLobby').onclick=()=>hub.enter();
 // training room: the normal fight on the first boss with a dummy that never attacks (learn.js keeps it still); no XP, no end
 $('#bTrain').onclick=()=>pickHero('PICK YOUR HERO · TRAINING',ch=>{app.role='local';app.mode='training';app.training=true;startLocal([ch],0,BOSSES[0].id);learn.trainStart(app.S)});
 $('#bSolo').onclick=()=>pickHero('PICK YOUR HERO',ch=>{app.role='local';app.mode='solo';startLocal([ch],0)});   // UC-PACE 4: no CPU allies
@@ -289,7 +279,7 @@ showLevel();   // player-levels: the title card shows your level from the start
 const betWallet=createWallet({save,wallet});betWallet.grantStarter();   // one wallet: save.js's; the 100-coin starter purse is granted once and recorded in the save
 const saveProfile=p=>{save.data.profile=p;save.save('trainer')};
 const bets=createBets({app,$,view,sfx,show,loadProfile,wallet:betWallet,ROSTER,BOSSES,next:()=>nextOf(save.data),onSaved:why=>save.save(why)});
-app.note=m=>lobby.note(m);
+app.note=m=>{$('#gmMsg').textContent=m};
 // the casino's BOSS BET: the floor closes for the bet slip and opens again when the slip does (no walk-out in between)
 let slipUp=false;
 const hall=createHall({$,sfx,loadProfile,saveProfile,wallet:betWallet,showLevel,onBets(){slipUp=true;hall.close();bets.openSlip({onClose:()=>{hub.showInside('#lobby');hall.open('games');if($('#hall').hidden)hub.leftStation()}})}});
@@ -300,7 +290,7 @@ $('#bTrainer').onclick=()=>{hub.showInside('#lobby');hall.open('trainer');if($('
 registerBackdrop('bets',()=>{const s=mountBets(view,$('#bets'),bets.boss);return {dispose:()=>s.hide()}});
 // the coin games and the trainer are panels inside the hub card, so the hub is still attached under them: its ring is hidden while their diorama
 // draws (its lights would add to the diorama's, a light set no material was compiled for, and every program would relink on the spot)
-const inHub=mount=>()=>{lobby.root.visible=false;const s=mount();return {dispose(){s.hide();if(lobby.open&&!$('#lobby').hidden)lobby.root.visible=true}}};
+const inHub=mount=>()=>{const s=mount();return {dispose(){s.hide()}}};
 registerBackdrop('hall',inHub(()=>mountHall(view,$('#hall'))));
 registerBackdrop('trainer',inHub(()=>mountTrainer(view,$('#hall'))));
 hub.registerVersus(()=>$('#bVersus').click());
@@ -413,7 +403,7 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
- amb.frame(ambienceFor(app.role,app.role==='guest'?app.snap?.ph:app.S?.phase),app.paused?.4:1);
+ amb.frame(ambienceFor(app.role==='lobby'?'menu':app.role,app.role==='guest'?app.snap?.ph:app.S?.phase),app.paused?.4:1);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
  const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
@@ -426,14 +416,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('#gamemenu button
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
-window.__sbf={bets,hall,betWallet,save,wallet,learn,app,view,slots,press,ROSTER,net,startLocal,lobby,enterLobby,hub,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
+window.__sbf={bets,hall,betWallet,save,wallet,learn,app,view,slots,press,ROSTER,net,startLocal,enterLobby,hub,stepN(n){for(let i=0;i<n;i++){const S=app.S,inputs={};app.local.forEach(p=>{const sl=slots[p.slot];inputs[p.heroId]={l:sl.held.l,r:sl.held.r,a:sl.held.a,pc:{...sl.pc}}});for(const id in app.remoteIn)inputs[id]=app.remoteIn[id];for(const h of S.heroes)if(h.cpu)inputs[h.id]=cpuInput(S,h,DT);step(S,DT,inputs);S.fx.length=0}}};
 
 /* UC-SBF23 dev flag: ?scene=hall|bets|trainer shows one shop-family backdrop alone (scenes_dev.js) */
 if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSceneDev(view)).catch(e=>console.error("scene dev",e));
-// one-lobby: deep links, no title press. ?play or ?at=game: Boss Ripper's menu. ?at=<cabinet>: stand in front of it. ?at=<screen>: that screen
-// of Boss Ripper. ?at=arcade (the old arcade room): the street. Duet Night is part of Juke Box Legend now, so its links go there.
-{const q=new URLSearchParams(location.search),want=q.has('play')?'game':q.get('at'),at=want==='arcade'?'start':want==='duetnight'||want==='karaoke'?'jukebox':want;
- if(want!=null&&!q.has('room')&&(at==='game'||at==='start'||STATION_BY_ID[at]||PLACED.some(s=>s.cab.id===at))){q.delete('at');q.delete('play');history.replaceState(null,'',location.pathname+(q.size?'?'+q:''));hub.enter({at})}}
+// links. ?play or ?at=game (the arcade's cabinet): the menu. ?at=<screen>: that screen. ?match=CODE&ch=N: a party the arcade matched joins its
+// room. ?room=CODE (above): a friend's invite. Every other ?at= is a place in the arcade (old links): sent there.
+{const q=new URLSearchParams(location.search),want=q.has('play')?'game':q.get('at'),at=want==='bossripper'?'game':want,match=q.get('match');
+ const tidy=()=>{for(const k of ['at','play','match','ch'])q.delete(k);history.replaceState(null,'',location.pathname+(q.size?'?'+q:''))};
+ if(match){const ch=hubHero({lobbyHero:+(q.get('ch')??NaN),hero:save.data.picks.hero},usable);tidy();wait('MATCH FOUND: JOINING THE FIGHT…');app.mode='match';startGuest(match,ch,true)}
+ else if(want!=null&&!q.has('room')){if(at==='game'){tidy();hub.start()}else if(STATION_BY_ID[at]){tidy();hub.enter({at})}else location.replace(arcadeUrl(undefined,at))}}
 // going back out (RJ 12-14). Escape on the screens that had no way out of their own: the mirror's hero select (it went back AND opened the
 // pause sheet), the Armory and the Versus setup. Capture phase, so nothing else acts on the same press.
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
@@ -444,5 +436,3 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
  const g=createBackGuard({isOpen:open,hist:history,close:()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
  addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
-// the town menu reaches the settings too, not only the shrine at the end of the street
-$('#hpSettings').onclick=()=>{show('#settings');menus.openSettings()};

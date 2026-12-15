@@ -32,9 +32,7 @@ with sync_playwright() as p:
     pg = c.new_page()
     pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/void-titan/?offline')
     pg.wait_for_function('window.__sbf&&window.__sbfHub', timeout=90000); pg.wait_for_timeout(600)
-    pg.keyboard.press('Enter'); pg.wait_for_function('__sbf.lobby.me', timeout=30000); pg.wait_for_timeout(800)
-    pg.evaluate("__sbfHub.openGame()")
-    pg.wait_for_function('!document.querySelector("#gamemenu").hidden&&!__sbfHub.anim', timeout=30000)
+    pg.keyboard.press('Enter'); pg.wait_for_function('!document.querySelector("#gamemenu").hidden', timeout=30000); pg.wait_for_timeout(800)
     for screen in ('shrine', 'notice', 'versus'):
         pg.evaluate("s=>__sbfHub.open(s)", screen); pg.wait_for_timeout(1000)
         was = pg.evaluate(CARDS)
@@ -43,7 +41,7 @@ with sync_playwright() as p:
         ok = now == 'gamemenu'
         bad += not ok
         print(('ok   ' if ok else 'FAIL ') + f'Back from {screen} ({was}) lands on the menu: {now}', flush=True)
-        if not ok: pg.evaluate("__sbfHub.openGame()"); pg.wait_for_timeout(1500)
+        if not ok: pg.evaluate("__sbfHub.home()"); pg.wait_for_timeout(1500)
     br.close()
 srv.shutdown()
 print('all pass' if not bad else f'{bad} FAIL')

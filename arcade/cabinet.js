@@ -1,6 +1,5 @@
-// The cabinets themselves: what stands in the arcade room (main.js) and, since RJ 12-14 "put the arcade machines outside the arcade, just
-// in the lobby", in the town street (void-titan/hubarcade.js). Both draw from this file. THREE is passed in, so node can load it too.
-import {CAB_SIZE} from './room.js';
+// What a cabinet shows: its attract picture on the screen and its name board, drawn in code. The bodies are models (models/, machines.js).
+// THREE is passed in, so node can load it too.
 
 export function canvasTex(THREE, w, h, draw) {
   const c = document.createElement('canvas');
@@ -103,6 +102,29 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // a dead ember world, a ship over it (our own drawing)
+  emberreach(g, t) {
+    g.fillStyle = '#0a0610'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffd9b0'; for (let i = 0; i < 40; i++) g.fillRect((i * 101 - t * (6 + i % 3 * 9)) % 256 + 256 & 255, (i * 47) % 130, 2, 2);
+    const r = g.createRadialGradient(178, 236, 20, 178, 236, 160); r.addColorStop(0, '#ffcf6b'); r.addColorStop(0.45, '#e2561b'); r.addColorStop(1, '#3a0d06');
+    g.fillStyle = r; g.beginPath(); g.arc(178, 236, 130, 0, 7); g.fill();
+    const x = 40 + (t * 26) % 190, y = 96 + Math.sin(t * 2) * 8;
+    g.fillStyle = '#e8f4ff'; g.beginPath(); g.moveTo(x + 26, y); g.lineTo(x - 14, y - 12); g.lineTo(x - 6, y); g.lineTo(x - 14, y + 12); g.fill();
+    g.fillStyle = '#59e6ff'; g.fillRect(x - 24 - Math.sin(t * 20) * 4, y - 2, 12, 4);
+    label(g, 'EMBER REACH', 128, 32, 34, '#ffb347');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a car on the lot under its string lights
+  houseofcars(g, t) {
+    g.fillStyle = '#10131f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2b2f3c'; g.fillRect(0, 132, 256, 60);
+    for (let i = 0; i < 12; i++) { g.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#ffe9a8' : '#ff6f61'; g.beginPath(); g.arc(12 + i * 21, 62 + Math.sin(i / 11 * Math.PI) * 14, 4, 0, 7); g.fill(); }
+    g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(48, 130); g.lineTo(54, 110); g.lineTo(92, 104); g.lineTo(114, 86); g.lineTo(166, 86); g.lineTo(192, 106); g.lineTo(212, 112); g.lineTo(212, 130); g.fill();
+    g.fillStyle = '#9fd8ff'; g.beginPath(); g.moveTo(102, 104); g.lineTo(118, 91); g.lineTo(138, 91); g.lineTo(138, 104); g.fill(); g.beginPath(); g.moveTo(144, 91); g.lineTo(163, 91); g.lineTo(178, 104); g.lineTo(144, 104); g.fill();
+    for (const x of [80, 182]) { g.fillStyle = '#05060a'; g.beginPath(); g.arc(x, 132, 17, 0, 7); g.fill(); g.strokeStyle = '#c9cfe0'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 5; k++) { const a = t * 3 + k * 1.2566; g.moveTo(x, 132); g.lineTo(x + Math.cos(a) * 9, 132 + Math.sin(a) * 9); } g.stroke(); }
+    label(g, 'HOUSE OF CARS', 128, 30, 29, '#ffd166');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   // the classics' attract pictures are our own drawings, not the games' art
   doom(g, t) {
     g.fillStyle = '#180404'; g.fillRect(0, 0, 256, 192);
@@ -202,97 +224,19 @@ export const SCREENS = {
   },
 };
 
-// One maker per scene: cabinets of the same colour share a material, so a street of them can be merged into a few draw calls.
-// make(c) -> {group (at the origin, front to +z), screen: {tex, draw(g, t)}, live: the meshes whose picture is their own}
-export function cabinetMaker(THREE) {
-  const mats = new Map();
-  const shared = (key, build) => { let m = mats.get(key); if (!m) mats.set(key, m = build()); return m; };
-  const lambert = (color) => shared('l' + color, () => new THREE.MeshLambertMaterial({color}));
-  const basic = (opts) => opts.map ? new THREE.MeshBasicMaterial(opts) : shared('b' + opts.color, () => new THREE.MeshBasicMaterial(opts));
-  function mesh(geo, mat, x, y, z, parent) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  }
-  const box = (w, h, d, mat, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
-  function make(c) {
-    const group = new THREE.Group();
-    group.userData.cab = c;
-    const W = CAB_SIZE.w, D = CAB_SIZE.d, half = D / 2;
-    const body = lambert(c.body);
-    const trim = lambert(c.color), dark = lambert(0x0d0a18), steel = lambert(0xc9c6da);
-    // side panels: our own profile, drawn in (depth, height) and extruded across the width
-    const prof = new THREE.Shape();
-    [[-half, 0], [half - 0.12, 0], [half - 0.12, 0.95], [half + 0.12, 1.1], [half - 0.3, 1.35], [0.02, 2.4], [half - 0.15, 2.55], [half - 0.15, 3.0], [-half, 3.0]]
-      .forEach(([d, y], i) => i ? prof.lineTo(d, y) : prof.moveTo(d, y));
-    const side = new THREE.ExtrudeGeometry(prof, {depth: 0.12, bevelEnabled: false});
-    side.rotateY(-Math.PI / 2);   // shape x -> +z, extrusion -> -x
-    for (const x of [-W / 2 + 0.12, W / 2]) mesh(side, trim, x, 0, 0, group);
-    const iw = W - 0.24;
-    box(iw, 0.98, D - 0.2, body, 0, 0.49, -0.1, group);      // base
-    box(iw, 2.0, 0.3, body, 0, 1.95, -half + 0.15, group);   // back
-    box(iw, 0.5, D - 0.15, dark, 0, 2.75, -0.08, group);     // head
-    box(0.5, 0.45, 0.04, dark, 0, 0.45, half - 0.18, group); // coin door
-    for (const x of [-0.1, 0.1]) box(0.05, 0.14, 0.02, basic({color: 0xffd166}), x, 0.52, half - 0.155, group);
-    const deck = new THREE.Group();
-    deck.position.set(0, 1.1, half - 0.14);
-    deck.rotation.x = 0.28;
-    group.add(deck);
-    box(iw, 0.1, 0.5, steel, 0, 0, 0, deck);
-    const knob = (x, col, h) => {
-      mesh(new THREE.CylinderGeometry(0.025, 0.025, h, 8), dark, x, 0.05 + h / 2, 0, deck);
-      mesh(new THREE.SphereGeometry(0.075, 12, 8), lambert(col), x, 0.06 + h, 0, deck);
-    };
-    const button = (x, z, col) => mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 14), basic({color: col}), x, 0.08, z, deck);
-    if (c.id === 'bossripper') {
-      knob(-0.4, 0xef4444, 0.22);
-      button(0.1, 0.02, 0xffd166); button(0.32, -0.03, 0xef4444); button(0.54, 0.02, 0x59e6ff);
-      // two horns and a row of bulbs on the roof
-      for (const s of [-1, 1]) { const horn = mesh(new THREE.ConeGeometry(0.17, 0.75, 10), trim, s * 0.62, 3.32, half - 0.34, group); horn.rotation.z = -s * 0.45; }
-      for (let i = -2; i <= 2; i++) mesh(new THREE.SphereGeometry(0.08, 10, 8), basic({color: 0xfff2c4}), i * 0.2, 3.1, half - 0.2, group);
-    } else if (c.id === 'tidewall') {
-      knob(-0.4, 0xff6f91, 0.2);
-      button(0.12, 0.05, 0xffd166); button(0.33, -0.03, 0x2fd3c6); button(0.54, 0.05, 0xff6f91);
-      // battlements on the roof
-      for (let i = 0; i < 5; i++) box(0.22, 0.24, 0.3, trim, -0.68 + i * 0.34, 3.12, half - 0.32, group);
-    } else if (c.id === 'breakout') {
-      knob(-0.4, 0x59e6ff, 0.2);
-      button(0.2, 0.02, 0xff6f91); button(0.45, 0.02, 0x39e75f);
-      // a row of bricks on the roof
-      for (let i = 0; i < 4; i++) box(0.36, 0.17, 0.3, i % 2 ? trim : lambert(0xffd166), -0.6 + i * 0.4, 3.09, half - 0.32, group);
-    } else if (c.id !== 'dragrace') {
-      knob(-0.4, c.color, 0.2);
-      button(0.15, 0.02, 0xffd166); button(0.36, -0.03, 0xff6f91); button(0.57, 0.02, 0x39e75f);
-      // a lit crest with three bulbs on the roof
-      box(W - 0.3, 0.16, 0.26, trim, 0, 3.08, half - 0.34, group);
-      for (const x of [-0.45, 0, 0.45]) mesh(new THREE.SphereGeometry(0.08, 10, 8), basic({color: 0xfff2c4}), x, 3.22, half - 0.34, group);
-    } else {
-      knob(0.45, 0xffd166, 0.28);
-      const wheel = mesh(new THREE.TorusGeometry(0.2, 0.038, 8, 24), dark, -0.2, 0.24, 0.02, deck);
-      wheel.rotation.x = -0.6;
-      box(0.36, 0.035, 0.035, steel, -0.2, 0.24, 0.02, deck);
-      button(0.68, 0.06, 0x39e75f);
-      // a rear wing on the roof
-      for (const x of [-0.55, 0.55]) box(0.08, 0.3, 0.16, dark, x, 3.14, 0.1, group);
-      const wing = box(W + 0.25, 0.07, 0.4, trim, 0, 3.3, 0.08, group);
-      wing.rotation.x = -0.12;
-    }
-    const tex = canvasTex(THREE, 256, 192, (g) => SCREENS[c.id](g, 0));
-    const scr = mesh(new THREE.PlaneGeometry(iw - 0.08, 1.1), basic({map: tex, fog: false}), 0, 1.86, 0.02, group);
-    scr.rotation.x = -0.29;
-    // an early build says so on its own screen, over the attract picture
-    const draw = c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
-    draw(tex.userData.g, 0);
-    const mq = canvasTex(THREE, 512, 128, (g, w, h) => {
-      g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
-      g.fillStyle = '#120d2a'; g.fillRect(8, 8, w - 16, h - 16);
-      g.fillStyle = hex(c.color);
-      for (let x = 30; x < w; x += 45) { g.beginPath(); g.arc(x, 18, 4, 0, 7); g.arc(x, h - 18, 4, 0, 7); g.fill(); }
-      label(g, c.title, w / 2, h / 2 + 2, 70, '#fff', w - 50);
-    });
-    const mqm = mesh(new THREE.PlaneGeometry(iw, 0.42), basic({map: mq, fog: false}), 0, 2.76, half - 0.14, group);
-    return {group, screen: {tex, draw}, live: [scr, mqm]};
-  }
-  return {make};
+// what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
+export function screenDraw(c) {
+  return c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
+}
+// a cabinet's name board. A long name takes two lines, so the letters stay big (the arcade hall is read from across the room)
+export function marqueeTex(THREE, c) {
+  return canvasTex(THREE, 512, 160, (g, w, h) => {
+    g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0d0920'; g.fillRect(9, 9, w - 18, h - 18);
+    const words = c.title.split(' ');
+    let lines = [c.title];
+    if (c.title.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
+    const size = lines.length > 1 ? 68 : 92;
+    lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
+  });
 }

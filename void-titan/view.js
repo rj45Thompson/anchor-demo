@@ -48,7 +48,7 @@ const hdr=(hex,k=3)=>new THREE.Color(hex).multiplyScalar(k);
 function rimShell(geo,color,opacity){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:color},op:{value:opacity}},vertexShader:'varying vec3 vN,vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'uniform vec3 c;uniform float op;varying vec3 vN,vV;void main(){float e=1.-abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(c,op*smoothstep(.35,.92,e));}'});
  m.color=color;m.opacity=opacity;const s=new THREE.Mesh(geo,m);s.onBeforeRender=()=>{m.uniforms.op.value=m.opacity;m.uniformsNeedUpdate=true};return s}
 
-export function createView(canvas){
+export function createView(canvas,{stage=true}={}){   // stage:false (the arcade hall): no boss and no minions are downloaded
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
  // three.js checks every new shader with getProgramInfoLog, which waits for the compile on the main thread (1.9-2.5 s freezes at each screen change, measured). Players skip it; the test tools load with ?shadercheck so a broken shader still fails them.
  renderer.debug.checkShaderErrors=/[?&]shadercheck/.test(location.search);
@@ -406,7 +406,7 @@ export function createView(canvas){
    bodyRig.ready.then(()=>{models[id].m=m;models[id].mats=mats;res(models[id])},rej)},undefined,e=>{done();rej(e)}));M.job=job;if(urgent)bossQ.unshift(job);else bossQ.push(job);pumpBoss()});return M.p}
  function setBoss(id){if(id===curId)return;const M=models[id];if(!M||!M.m){loadBoss(id,true);return}
   if(curId&&models[curId]&&models[curId].m)boss.pivot.remove(models[curId].m);boss.pivot.add(M.m);boss.mats=M.mats;curId=id;markDirty();bodyRig.bind(id,M.m);const def=bossDef(id);curGlow=def.glow??1;boss.headLocal.set(0,def.h*.41,0);boss.ready=true}
- const loaded=loadBoss('colossus').then(()=>setBoss('colossus'));
+ const loaded=stage?loadBoss('colossus').then(()=>setBoss('colossus')):Promise.resolve();
  // Shader warm-up. three.js links a material's shader the first time it is drawn and waits for it on the main thread (getProgramParameter):
  // 15 new programs at boss select -> fight cost 2 s, 7 at hero -> boss select 2.5 s (measured, d3d11). compile() gathers every mesh in a
  // tree, hidden ones too, and compileAsync() lets the driver link them in parallel without blocking, so a screen's first frame finds them ready.
@@ -466,7 +466,7 @@ export function createView(canvas){
   if(whole)lens.warm();   // UC-SBF24: the screen blood's own shaders, so the first splat of the finale does not link them
   return Promise.all(jobs)}   // each call compiles what is new now; a model that arrives while an earlier one is still linking is not skipped
  // every boss model is needed by boss select anyway; load them behind the title and warm their shaders while it is idle
- loaded.then(()=>Promise.all(BOSSES.map(b=>loadBoss(b.id)))).then(()=>new Promise(r=>(globalThis.requestIdleCallback||setTimeout)(r,{timeout:2000}))).then(()=>prewarm()).then(()=>{globalThis.__sbfWarm=performance.now()}).catch(e=>console.error('boss preload / shader warm-up failed',e));
+ if(stage)loaded.then(()=>Promise.all(BOSSES.map(b=>loadBoss(b.id)))).then(()=>new Promise(r=>(globalThis.requestIdleCallback||setTimeout)(r,{timeout:2000}))).then(()=>prewarm()).then(()=>{globalThis.__sbfWarm=performance.now()}).catch(e=>console.error('boss preload / shader warm-up failed',e));
  let beamCol=null;const sweepBeam=makeBeam('#ff2d75',1,'laser.red'),teleLine=makeBeam('#ff2d75',.2,'laser.red'),novaBeam=makeBeam('#c026d3',1,'laser.magic');
  // UC-SBF13: a second beam of each kind for the second eye, and a second eye glow (bosses with one source hide them)
  const sweep2=makeBeam('#ff2d75',1,'laser.red'),tele2=makeBeam('#ff2d75',.2,'laser.red'),nova2=makeBeam('#c026d3',1,'laser.magic'),eyeBeams2=[sweep2,tele2,nova2];
@@ -840,7 +840,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
  const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
  // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
- for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
+  if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
    Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
      idle:retargetClip(g.scene,st,'idle'),strike:retargetClip(g.scene,sl,'strike'),hit:retargetClip(g.scene,hi,'hit')}})).catch(e=>console.error('minion clips failed',e))},
    undefined,e=>console.error('minion model failed to load: '+k,e));

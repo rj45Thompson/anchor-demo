@@ -251,58 +251,6 @@
    "read": "NIGHT 23:20"
   }
  ],
- "town": [
-  {
-   "what": "Stylized Red Brick Schoolhouse",
-   "author": "rusty_magpie53",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Stylized Fantasy Potion Shop",
-   "author": "Esme Ferris",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Simple Fantasy Tavern with Two Stories",
-   "author": "wired_lynx327",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Modern Medieval City",
-   "author": "UmberFern",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Stylized Fantasy Medieval Inn",
-   "author": "Marble & Co",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Stylized Medieval Gamer Shop",
-   "author": "Anya Calloway",
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13"
-  },
-  {
-   "what": "Crystal banner gateway",
-   "author": null,
-   "licence": "CC0",
-   "via": "Meshy community",
-   "read": "2026-12-13",
-   "why": "author not recorded when the model was taken (CC0, Meshy community)"
-  }
- ],
  "minions": [
   {
    "what": "Brood grunt",

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Arcade</title>
+<link rel="icon" href="data:,">
+<script src="quiet.js"></script>
+<style>body{margin:0;background:#000}</style>
+</head>
+<body>
+<!-- a phone plays a game here, on a page of its own: the arcade hall is unloaded, so there is one 3D renderer at a time -->
+<script type="module">
+import {createGameOverlay} from './overlay.js';
+import {CABINETS} from './room.js';
+const q = new URLSearchParams(location.search), c = CABINETS.find((x) => x.id === q.get('g'));
+q.delete('g'); if (c) q.set('at', c.id);
+const back = () => location.replace('./?' + q);
+if (!c || c.id === 'bossripper') back(); else createGameOverlay({onClose: back}).open(c);
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ class S(socketserver.ThreadingTCPServer):
 
 def boss(pg):
     pg.wait_for_function('window.__sbf&&window.__sbfHub', timeout=60000); pg.wait_for_timeout(600)
-    pg.keyboard.press('Enter'); pg.wait_for_function('__sbf.lobby.me', timeout=30000)
+    pg.keyboard.press('Enter'); pg.wait_for_function('!document.querySelector("#gamemenu").hidden', timeout=30000)
     pg.evaluate("__sbfHub.open('gate')"); pg.wait_for_timeout(500)
     pg.locator('#bSolo').tap(); pg.wait_for_function('!document.querySelector("#select").hidden', timeout=20000)
     pg.locator('#bFight').tap(); pg.locator('#bsFight').tap(timeout=60000); pg.wait_for_function("__sbf.app.S&&__sbf.app.S.phase==='play'&&__sbf.app.S.t>2", timeout=90000)
