@@ -57,5 +57,5 @@ for (const n of MODELS) {
   ok(size(lo) && size(hi) && tris(lo) >= 4000 && tris(hi) >= tris(lo) * 2, n + ': PC has at least twice the triangles, and the phone one is not crumpled');
 }
 ok(/from '\.\/cabinet\.js'/.test(readFileSync(new URL('machines.js', here), 'utf8')), 'the hall draws its screens from cabinet.js');
-for (const id of ['emberreach', 'houseofcars', 'bossripper']) ok(CABINETS.some((c) => c.id === id), id + ': has a cabinet');
+for (const id of ['emberreach', 'dragrace', 'bossripper']) ok(CABINETS.some((c) => c.id === id), id + ': has a cabinet');
 console.log(bad ? `FAIL arcade hall layout (${bad})` : `ok   arcade hall layout: ${list.length} cabinets, ${MODELS.length} models in two qualities`); process.exit(bad ? 1 : 0);
