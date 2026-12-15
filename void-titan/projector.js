@@ -14,6 +14,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sstep=(a,b,x)=>{const t=clamp
 // the timeline, in seconds of the boss intro (the sim's own intro timer, 3.2 s) and then on its own clock
 const T_DESC=1.0,T_SW0=.85,T_SW1=3.1,T_RISE0=3.3,T_RISE1=4.7,FADE=1.4;
 const SK=.32,ZC=-.5;   // the line is slanted: x + SK*(z-ZC) = sweep position
+const CAP_W=.24;   // portal-ring-fills-third-of-screen-800: the disc's widest share of the screen width
 const DISC_Z=1.6,R=2.3,RIM=2.66;   // RIM: the radius of the outermost lugs, for the screen box
 const BIG=.6;          // an impact counts as big from this 'k' strength (sim.js: big hits .6, slams 1.2, the grab throw 1)
 
@@ -121,7 +122,8 @@ export function createProjector(c){
   let headTop=-1,left=1;
    for(const h of heroes){vw.set(h.x,h.y+2.6,0).project(camera);headTop=Math.max(headTop,vw.y);   // 2.6: the head and the name tag over it
     vw.set(h.x-.8,h.y+1,0).project(camera);left=Math.min(left,vw.x)}
-   const over=(top-headTop-.08)/(2*halfH),beside=(left+1-.1)/(2*halfW),want=clamp(Math.max(over,beside),.4,1);
+   // portal-ring-fills-third-of-screen-800: the disc is a landmark, never the biggest object - at most CAP_W of the screen width (halfW is a share of it)
+   const over=(top-headTop-.08)/(2*halfH),beside=(left+1-.1)/(2*halfW),want=Math.min(clamp(Math.max(over,beside),.4,1),Math.max(.3,CAP_W/halfW));
    size=size?size+(want-size)*Math.min(1,dt*8):want;rig.scale.setScalar(size*away);halfW*=size*away;halfH*=size*away;
    const cy=Math.max(-.2,top-halfH),parkX=-1+halfW+.02+drift,offX=-1-halfW-.15;
   let cx=offX+(parkX-offX)*inK*(1-Math.max(outK,.7*up));
