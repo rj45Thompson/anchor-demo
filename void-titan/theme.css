@@ -161,7 +161,7 @@ body .card button.mx{min-width:3.2em;padding-left:6px;padding-right:6px}
 /* ui-touch-pad (UI_REVIEW Boss Ripper 11): the move stick is a visible ring (about 45% drawn) and each special carries its short name under it */
 body .stick{border:2px solid #c4b5fd99;opacity:.75;background:radial-gradient(circle,#4c2f9a33,#1c1140aa 72%)}
 body .stick.held{opacity:1}
-body .stick b{color:#fffc;font-size:10px}
+body .stick b{color:#fff;font-size:10px;width:fit-content;margin:0 auto;padding:2px 7px;border-radius:999px;background:#0b0618d9;box-shadow:0 0 0 1px #c4b5fd66}/* jump-label-ghost-on-thumb-pad: dark plate so the label reads over bright scenery */
 body .sp{overflow:visible}
 body .sp .nm{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:calc(100% + 18px);font:700 9px var(--body);font-style:normal;letter-spacing:0;color:#fffe;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 body .ctl.one.R,body .ctl.two{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 13px)}
