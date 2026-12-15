@@ -24,6 +24,10 @@
 <canvas id="view"></canvas>
 <div id="ui"></div>
 <div id="boot" aria-live="polite">LOADING</div>
-<script type="module" src="app/main.js"></script>
+<script>
+// UC-PL11 step 3: a file the game needs that never arrives is said, never an endless LOADING
+function bootFail() { var e = document.getElementById('boot'); if (e && document.body.classList.contains('booting')) e.textContent = 'Tidewall did not load: a file it needs could not be fetched. Check the connection and reload the page.'; }
+</script>
+<script type="module" src="app/main.js" onerror="bootFail()"></script>
 </body>
 </html>
