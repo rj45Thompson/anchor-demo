@@ -108,7 +108,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   function prompt() {
     const b = $('#hubAct');
     if (near) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>' + near.verb + '</span>' + (near.id === 'gate' ? chipHtml('hc') : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = near.id; }
-    else if (cab) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse() ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse(); b.classList.remove('st'); delete b.dataset.st; }
   }
   // lobby-cabs: start a machine's game over the town
