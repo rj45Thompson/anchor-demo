@@ -55,6 +55,8 @@ export const PHASE_HINTS = Object.freeze({
   // BOMBER_UC.md step 1: the RAID's strip says what to do there
   Raid: { say: 'Bomb the raiders', touch: 'stick walks, A drops a bomb, B grabs one (hold: defuse)',
           desk: (k) => k('up') + k('left') + k('down') + k('right') + ' walk, ' + k('confirm') + ' drops a bomb, ' + k('grab') + ' grabs one (hold: defuse)' },
+  // VOXEL_UC.md UC-V4 step 4: the RAID with no raider left, only thrown blocks
+  Clear: { say: 'Bomb the fallen blocks', touch: 'stick walks, A drops a bomb', desk: (k) => k('up') + k('left') + k('down') + k('right') + ' walk, ' + k('confirm') + ' drops a bomb' },
   Repair: { say: 'Close the ring with pieces', touch: 'drag a piece, lift to place', desk: (k) => 'click to place, ' + k('rotate') + ' turns; 1-4 shop' },
 });
 

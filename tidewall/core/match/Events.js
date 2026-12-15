@@ -106,6 +106,11 @@ export class WallBroken extends MatchEvent {
   constructor(t, at) { super(t); this.at = at; }
 }
 
+/** VOXEL_UC.md UC-V4 step 1: a shot wall square threw blocks from `from` to `cells`. */
+export class BlocksThrown extends MatchEvent {
+  constructor(t, from, cells) { super(t); this.from = from; this.cells = cells; }
+}
+
 export class CannonDamaged extends MatchEvent {
   constructor(t, id, health) { super(t); this.cannonId = id; this.health = health; }
 }

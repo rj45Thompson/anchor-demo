@@ -653,6 +653,7 @@ class Game {
     }
     // UC-PL9 step 2: on foot the strip's gun-view words are wrong, and in phone landscape it covered the ON FOOT banner
     const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
+    if (phaseName === 'Raid' && this.model.blocksLie() > 0 && !this.model.grunts.some((g) => g.alive)) phaseName = 'Clear';
     this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
