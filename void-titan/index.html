@@ -366,6 +366,7 @@ body:has(#end:not([hidden])) #hud>:not(#warn,#warn2),body:has(#vres:not([hidden]
 .vsic{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--c);background:#120d24;font-size:15px;flex:none}
 .vsdev{font:700 9px var(--body);letter-spacing:.08em;color:#cbd5e1;opacity:.8;min-width:54px;text-align:right}.vsempty{opacity:.4;font-size:12px;padding:8px}
 .vsadd,.vsopts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.vsopts div{display:flex;align-items:center;gap:4px;font:700 11px var(--disp);letter-spacing:.06em}.vsopts b{min-width:62px;text-align:center;color:#ffe08a}
+.vsteam{container-type:inline-size}@container (max-width:400px){.vsrow{flex-wrap:wrap}.vsnm{order:-1;flex:1 0 100%;white-space:normal;line-height:1.2}}/* a narrow team card: the name gets its own line above the controls */
 #vsMsg{min-height:16px;margin-top:6px;font:700 12px var(--body);color:#fda4af}
 @media (max-height:470px){#vsset .in{padding:6px 12px}#vsset h2{margin:0}.vsteam{min-height:60px;max-height:30vh}.vsadd,.vsopts{margin-top:4px}#vsset .row{margin-top:4px!important}#vsset button{min-height:32px}}
 #vshud{position:absolute;inset:0;display:none;pointer-events:none}body.vs #vshud{display:block}
@@ -586,7 +587,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
   <div id="stTest" hidden></div>
   <div class="mnote" id="stKeys"></div>
   <div class="mlist"><button id="pmMoves" hidden>MOVE LIST</button><button class="go" id="stBack" data-back>BACK</button></div></div></div>
-<div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p><p id="rotNote" hidden>Online: the fight keeps going while you turn.</p></div></div>
+<div class="card" id="rot"><div class="in"><h1 style="font-size:34px">TURN SIDEWAYS</h1><p>Hold the phone in landscape to fight.</p><p id="rotNote" hidden>Online: the fight keeps going while you turn.</p><button id="rotLeave" style="margin-top:18px;min-height:48px">LEAVE FIGHT</button></div></div>
 <div id="load">Loading…</div>
 <script type="module" src="main.js"></script>
 </body>

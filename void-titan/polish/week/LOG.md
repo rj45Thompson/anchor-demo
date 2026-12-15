@@ -31,3 +31,6 @@
 - 2026-12-14 queue: town items obsolete (arcade hall replaces the town); pc-ultra and models-shatterbelt wait for RJ; jukebox, duet, tidewall models left to their helpers.
 2026-12-15 breakout-tanks-shootable - bullets now chip ground tanks (3 hits kill), fixing 'bombs are the only answer'; measured in headless Chrome: aimed 40 shots at one tank, alive 6 -> 5, hp 0
 - 2026-12-15 review-bossripper: fresh-eyes play on phone and desktop, 10 findings queued as br-* items; next copy is review-bossripper-2.
+- 2026-12-15 br-select-mannequin: the 'mannequin' is Sketch, a stick hero by design and the carousel's wrap-around neighbour of Storm; Doodle and Sketch are now drawn only when they are the hero in the middle. models-breakout-ground blocked (Meshy credits need RJ). Check: checks/select_mannequin.py.
+- 2026-12-15 br-rotate-dead-end: LEAVE FIGHT button on the TURN SIDEWAYS card (hint kept, fight stays paused); leaving a fight mid boss intro no longer leaves the name card over the menu. Check: checks/rotate_leave.py.
+- 2026-12-15 br-versus-phone-name: in a narrow Versus team card the hero's name takes its own line above the arrows and buttons (container query in index.html); every roster name shows in full at 412x800 and 844x390. Check: checks/versus_name.py; check.py run all pass.

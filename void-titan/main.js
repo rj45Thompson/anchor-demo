@@ -111,7 +111,7 @@ const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
 // the card between two screens while something is awaited (a room, a match, the lobby): never the title or a half-built screen
 function wait(t){$('#lcT').textContent=t;$('#lcS').textContent='';show('#loadcard')}
 function goFull(){const el=document.documentElement;try{const r=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;if(r&&r.then)r.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
-function toMenu(msg){shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
+function toMenu(msg){view.endIntro();shop.close();delete document.body.dataset.room;$('#bsRoom').hidden=true;if(app.link)try{app.link.close()}catch(_){}menus.reset();document.body.classList.remove('vs');app.vsPad=0;Object.assign(app,{training:false,role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},paused:false,screen:undefined});setMod(null);
  $('#room').hidden=true;$('#pause').hidden=true;$('#controls').innerHTML='';history.replaceState(null,'',location.pathname);
  home(msg)}   // one-lobby: every way out of a fight (and a matched fight) lands on Boss Ripper's menu
 // closing a screen of the game, or a fight, goes back to its menu

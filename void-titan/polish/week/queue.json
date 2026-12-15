@@ -446,33 +446,39 @@
    "id": "models-breakout-ground",
    "title": "Resume Breakout: Meshy models for the ground layer (tank, flak, launcher) and a better ship; the tanks are boxes now (RJ 12-15). Credits need RJ's word",
    "check": "",
-   "state": "open",
+   "state": "blocked",
    "kind": "quality",
-   "why": "RJ 12-15: add Breakout to what Meshy can upgrade"
+   "why": "Meshy credits need RJ's word"
   },
   {
    "id": "br-select-mannequin",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/select_mannequin.py",
    "title": "Hero select shows a gold stick mannequin as the neighbouring hero, still there after 15 s: show the real model, or nothing until it has loaded",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png",
+   "red_at": "2026-12-15 15:17",
+   "done_at": "2026-12-15 15:22"
   },
   {
    "id": "br-rotate-dead-end",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/rotate_leave.py",
    "title": "A fight in portrait is a bare TURN SIDEWAYS card with no button (rotation lock = stuck): pause the fight under it and add LEAVE FIGHT",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-05-fight.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-05-fight.png",
+   "red_at": "2026-12-15 15:45",
+   "done_at": "2026-12-15 15:47"
   },
   {
    "id": "br-versus-phone-name",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/versus_name.py",
    "title": "Versus team card at 412 px hides the hero name, only the two arrows show: give the name its own line above the controls",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-04-versus.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-04-versus.png",
+   "red_at": "2026-12-15 16:15",
+   "done_at": "2026-12-15 16:17"
   },
   {
    "id": "br-champion-mace",

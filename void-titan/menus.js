@@ -93,6 +93,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   };
   $('#mlBack').onclick = () => { hideCard('#movelist'); openFightSettings(); };
   $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
+  $('#rotLeave').onclick = () => $('#pmLeave').click();   // br-rotate-dead-end: a phone with rotation locked must still get out
   $('#pause').onclick = togglePause;
   // coming back from Change Hero (or its Back button) in the pause menu
   function afterHeroPick() { if (app.pickFrom === 'pause') { app.pickFrom = null; app.screen = undefined; show(null); app.menuOpen = true; showCard('#pausemenu'); return true; } return false; }
