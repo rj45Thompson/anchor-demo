@@ -272,9 +272,10 @@
   {
    "id": "bloom",
    "title": "Shop and some heroes burn out white: lower the glow and spotlight",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/bloom.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:28"
   },
   {
    "id": "art-vs-text",

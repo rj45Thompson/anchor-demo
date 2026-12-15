@@ -707,7 +707,7 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
  const STICK_REACH=[['hip','f1','k1'],['hip','f2','k2'],['ch','n1','e1'],['ch','n2','e2']];   // real-ragdoll: knees and elbows keep a minimum reach
  const STICK_LINKS=[['hip','k1'],['k1','f1'],['hip','k2'],['k2','f2'],['hip','ch'],['ch','hd'],['ch','e1'],['e1','n1'],['ch','e2'],['e2','n2'],['hd','hip'],['k1','k2']];
  const cyl=new THREE.CylinderGeometry(1,1,1,10),sph=new THREE.SphereGeometry(1,14,10);
- function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:r.col,roughness:.42,metalness:.08}),g=new THREE.Group();
+ function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).multiplyScalar(new THREE.Color(r.col).getHSL({}).l>.8?.45:1),roughness:.55,metalness:.08}),g=new THREE.Group();   // bloom: a near-white stickman keeps its shading
   const seg={};for(const n of ['to','ne','ua1','fa1','ua2','fa2','th1','sh1','th2','sh2']){const m=new THREE.Mesh(cyl,mat);m.castShadow=true;g.add(m);seg[n]=m}
   const joints=[];for(let k=0;k<8;k++){const s=new THREE.Mesh(sph,mat);s.castShadow=true;g.add(s);joints.push(s)}
   const head=new THREE.Group(),hm=new THREE.Mesh(new THREE.SphereGeometry(LEN.hr,20,14),mat);hm.castShadow=true;head.add(hm);
