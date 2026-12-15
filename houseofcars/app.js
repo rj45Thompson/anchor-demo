@@ -766,7 +766,7 @@ function saleCard(s, card) {
 // each opens the details page's gallery
 function photoStrip(key) {
   const p = PHOTOS.cars[key];
-  if (!p) return '';
+  if (!p || !p.photos.length) return '';
   return '<p class="kick" style="margin-top:12px">This car&#39;s photos</p><div class="pstrip">' +
     p.photos.slice(0, 8).map((x, i) => '<a href="details.html#car=' + key + '" title="Listing photo ' + (i + 1) + ' of ' + p.count + '"><img loading="lazy" src="' + esc(x.thumb) + '" alt="Listing photo ' + (i + 1) + ' of ' + p.count + '"></a>').join('') +
     '</div><p class="pcred"><a href="details.html#car=' + key + '">All ' + p.count + ' photos</a> · <a href="' + esc(p.listing) + '" target="_blank" rel="noopener">' + esc(p.credit) + '</a></p>';

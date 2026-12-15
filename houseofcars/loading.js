@@ -55,8 +55,8 @@ class LoadingScreen {
     if (this.bare) return;
     let P, L;
     try { [P, L] = await this.data; } catch (e) { $('lcap').textContent = 'Photo not loaded: ' + e.message; return; }
-    const keys = Object.keys(P.cars);
-    const own = key && P.cars[key];
+    const keys = Object.keys(P.cars).filter((x) => P.cars[x].photos.length);
+    const own = keys.includes(key);
     const k = own ? key : keys[Math.floor(Math.random() * keys.length)];
     const car = L.cars.find((c) => c.key === k), ph = P.cars[k].photos[0];
     const img = new Image();
