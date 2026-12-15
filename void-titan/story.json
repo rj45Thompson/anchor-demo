@@ -122,13 +122,13 @@
   "bosses": {
     "champion": {
       "title": "The Opening Champion",
-      "backstory": "The first boss. He has a gold mace and he hits hard.",
+      "backstory": "The first boss. He has a star staff and he hits hard.",
       "intro": [
         "Nobody gets past my gate.",
         "Show me what you can do.",
         "Come on, then."
       ],
-      "phaseLine": "Now you get the mace.",
+      "phaseLine": "Now you get the staff.",
       "defeatLine": "Good fight. Go on through.",
       "winLine": "Come back when you are stronger."
     },

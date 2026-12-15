@@ -1,4 +1,4 @@
-// UC-SBF13: the bosses attack with their bodies. Headless checks of the sim side: the hand slams (Shock, Mace Slam) land where
+// UC-SBF13: the bosses attack with their bodies. Headless checks of the sim side: the hand slams (Shock, Star Slam) land where
 // the sim says and their rings start there; the Grab (3-5 star bosses) has a tell, holds its victim, is freed by damage on the hand
 // (melee under it, shots aimed at it, CPU allies doing both), otherwise throws, and pauses while the boss is frozen or time-stopped.
 //   node void-titan/sim.body.test.mjs   (also run at the end of sim.test.mjs)
@@ -92,8 +92,8 @@ for(const st of ['freeze','tstop']){const S=arena('colossus',[[STORM,3]]);const 
  ok(body&&body[0]==='slam'&&body[1]===-1&&Math.abs(body[4]-b.tx)<.01&&b.tx<0,'Shock: the arm does not name its hand and landing point: '+JSON.stringify(body));
  let ring=null;stepFor(S,1.1,()=>({}),S=>{const w=S.projs.filter(p=>p.k==='wave');if(!ring&&w.length)ring=w.map(p=>p.x)});
  ok(ring&&ring.every(x=>Math.abs(Math.abs(x-b.tx)-1.5)<.5),`Shock rings do not start at the hand (${b.tx}): ${ring}`);ok(lost(h)>0,'the slam did not hurt the hero under the hand')}
-{const S=arena('champion',[[STORM,5]]);forceAttack(S,'maceslam');step(S,DT,{});const body=snapshot(S).b.body;ok(body&&body[0]==='slam'&&body[1]===1&&body[4]===S.boss.tx,'Mace Slam arm: '+JSON.stringify(body));
- stepFor(S,1.75);ok(snapshot(S).b.body[2]>=1,'Mace Slam arm never strikes');stepFor(S,1.5);ok(!S.boss.body,'the arm stays out after the slam')}
+{const S=arena('champion',[[STORM,5]]);forceAttack(S,'maceslam');step(S,DT,{});const body=snapshot(S).b.body;ok(body&&body[0]==='slam'&&body[1]===1&&body[4]===S.boss.tx,'Star Slam arm: '+JSON.stringify(body));
+ stepFor(S,1.75);ok(snapshot(S).b.body[2]>=1,'Star Slam arm never strikes');stepFor(S,1.5);ok(!S.boss.body,'the arm stays out after the slam')}
 
 if(fails===f0)console.log('PASS UC-SBF13 body attacks: Grab (tell, hold, dodge, free by melee/shots/CPU, throw, freeze, release) and hand slams');
 if(import.meta.url===`file:///${process.argv[1].replace(/\\/g,'/')}`||process.argv[1].endsWith('sim.body.test.mjs')){console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)}

@@ -538,7 +538,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   Titan:{file:'heroes/titan.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Basic_Jump'}},
   // Storm: "Shaolin man" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
-  Storm:{file:'heroes/storm.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+  Storm:{file:'heroes/storm.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,unweld:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Punch_Combo',punch:'Punch_Combo',shoot:'Punch_Forward_with_Both_Fists',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Jumping_Punch',super:'Charged_Spell_Cast'}},
   // Volt: "Dark Hooded Assassin Figure" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09 (glowing cyan daggers are part of the model)
   Volt:{file:'heroes/volt.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
@@ -584,10 +584,15 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const heroFile=ch=>modelUrl(artOf(ch).file);
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
   const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
-  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
+  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.unweld)unweldHands(g.scene);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
    if(!art.clipFiles)return res(g);
    Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
+ // the mesh was made in a pose with a hand against the chest, so hand and vest share triangles; any clip that moves the hand away stretches them into a slab (Storm "held a gun"). Drop the triangles that join a hand or forearm to the body
+function unweldHands(scene){scene.traverse(m=>{if(!m.isSkinnedMesh)return;const g=m.geometry,I=g.index,W=g.attributes.skinWeight,J=g.attributes.skinIndex,side=new Int8Array(W.count);
+ for(let i=0;i<W.count;i++){let arm=0,body=0;for(let j=0;j<4;j++){const n=m.skeleton.bones[J.getComponent(i,j)].name,w=W.getComponent(i,j);if(/ForeArm|Hand/.test(n))arm+=w;else if(!/Arm/.test(n))body+=w}side[i]=arm>.5?1:body>.5?-1:0}
+ const keep=[];for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),c=I.getX(t+2),s=[side[a],side[b],side[c]];if(!(s.includes(1)&&s.includes(-1)))keep.push(a,b,c)}
+ g.setIndex(keep)})}
  // an airborne clip keeps its hips and legs; spine, head and arms come from the idle stance. The library jump throws the arms out, which stretched Storm's vest into a cone
 function stanceArms(g,idleName){const idle=g.animations.find(c=>c.name===idleName),LEGS=/(Hips|UpLeg|Leg|Foot|ToeBase(_End)?)\./;
   for(const c of g.animations)if(AIR[c.name]){if(!idle)throw new Error('hero model has no idle clip '+idleName+' to hold its arms in a jump');c.tracks=[...c.tracks.filter(t=>LEGS.test(t.name)),...idle.tracks.filter(t=>!LEGS.test(t.name))]}}
@@ -1022,7 +1027,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    if(k==='shard'){const r=pooled('shardRing',()=>ringMesh('#ff7a1a',1.15));r.position.set(x,.04,0);r.visible=t>-.05;r.material.opacity=.4+.4*Math.sin(S.t*25);
     if(t>-.05)fx.attach('pr'+p[12],'circle.fire',x,.1,0,{scale:2.2});if(t>1.25-.45)fx.attach('p'+p[12],projFx(p),x,y,0,{scale:3,noDecals:1});continue}   // UC-SBF11: Hovl Meteor falling onto a Hovl fire circle
    if(k==='wave'&&vy===0&&y<1){const m=pooled('shock',()=>new THREE.Mesh(projGeo.shock,new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,.8,4),toneMapped:false,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})));m.position.set(x,.55,0);m.scale.y=1+.15*Math.sin(S.t*30);m.visible=true;
-    // polish shockring-colour: a ring wears the colour its attack sends (Mace Slam gold, Event Horizon orange); purple stays the default shock wave
+    // polish shockring-colour: a ring wears the colour its attack sends (Star Slam gold, Event Horizon orange); purple stays the default shock wave
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
    fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
