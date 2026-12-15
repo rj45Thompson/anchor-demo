@@ -12,7 +12,6 @@ export const CABINETS = [
   {id: 'breakout', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'dragrace', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, color: 0xec4899, body: 0x3b1030},
-  {id: 'duetnight', title: 'DUET NIGHT', preAlpha: true, url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
   // free classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
   {id: 'doom', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
   {id: '2048', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},

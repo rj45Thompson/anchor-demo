@@ -30,7 +30,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","karaoke","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -391,7 +391,6 @@ h3 a:hover{color:var(--accent)}
         <ul>
           <li class="leaf"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
           <li class="leaf"><a class="row" href="#phonepad"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">PhonePad</span></a></li>
-          <li class="leaf"><a class="row" href="#karaoke"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Duet Night (co-op singing)</span></a></li>
           <li class="leaf"><a class="row" href="#gga"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Game Agent Montage</span></a></li>
           <li class="leaf"><a class="row" href="#memsentinel"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Memory Sentinel</span></a></li>
         </ul></li>
@@ -704,9 +703,9 @@ h3 a:hover{color:var(--accent)}
       <a class="shot" href="jukebox/" tabindex="-1" aria-hidden="true"><img src="thumbs/jukebox.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">
         <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
-        <h3><a href="jukebox/">Juke Box Legend</a></h3>
-        <p class="line">A five-fret rock band game on a neon highway, with a 3D band and a crowd on stage. Ride Song Road on your own music, where the road climbs and drops with the song, sing into the mic, play solo, or bring friends in on their phones.</p>
-        <p class="more">Everything is drawn with WebGPU (WebGL 2 where there is none): the highway, the band, bloom, spark bursts and star-power waves. Easy, Medium and Hard are thinned from one chart so every level lands on the beat; there is a pause, Early/Late timing hints, a graded results screen and a personal best per level. Scan the code and a phone becomes a guitar for up to four players, and one player can sing instead: the pitch check is the karaoke page's, scored an octave either way. The backing track is synthesised from the chart, so the music never drifts from the gems.</p>
+        <h3 id="karaoke"><a href="jukebox/">Juke Box Legend</a></h3>
+        <p class="line">A five-fret rock band game on a neon highway, with a 3D band and a crowd on stage. Ride Song Road on your own music, where the road climbs and drops with the song, sing a duet of songs everybody knows, play solo, or bring friends in on their phones.</p>
+        <p class="more">Everything is drawn with WebGPU (WebGL 2 where there is none): the highway, the band, bloom, spark bursts and star-power waves. Easy, Medium and Hard are thinned from one chart so every level lands on the beat; there is a pause, Early/Late timing hints, a graded results screen and a personal best per level. Scan the code and a phone becomes a guitar for up to four players, and one player can sing instead. The songs are real recordings. Duet Night puts two singers on stage, draws each voice against the note to sing and scores the pair as a team.</p>
         <ul class="tags"><li>WebGPU</li><li>three.js</li><li>Couch multiplayer</li><li>Web Audio</li><li>Microphone</li></ul>
         <p class="links"><a class="go" href="jukebox/">Play Juke Box Legend</a><a href="phonepad/">About PhonePad</a></p>
       </div>
@@ -720,17 +719,6 @@ h3 a:hover{color:var(--accent)}
         <p class="more">Every shot is from a real run through the competition's own game harness. The background is a WebGPU shader that pulses with the music (canvas 2D where there is no WebGPU). On 13 of 42 unseen games in one offline run, the agent matched the human baseline.</p>
         <ul class="tags"><li>WebGPU</li><li>Web Audio</li><li>Game AI</li></ul>
         <p class="links"><a class="go" href="gga/">Watch the montage</a></p>
-      </div>
-    </article>
-    <article id="karaoke" class="card" data-node="Duet Night (co-op singing)">
-      <a class="shot" href="karaoke/" tabindex="-1" aria-hidden="true"><img src="thumbs/karaoke.svg" width="640" height="400" loading="lazy" alt=""></a>
-      <div class="body">
-        <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
-        <h3><a href="karaoke/">Duet Night</a></h3>
-        <p class="line">A co-op singing game for two: take turns or sing together on original songs, with notes scrolling toward you, a backing band, a team combo and a star rating.</p>
-        <p class="more">One microphone works, and two (one each) give separate scores and Sync bonuses. Every note is judged for pitch, a full hype bar starts Harmony time for double points, and Watch a demo shows a whole song with no microphone. Headphones keep the band out of the mic.</p>
-        <ul class="tags"><li>Co-op</li><li>Microphone</li><li>Runs in the browser</li></ul>
-        <p class="links"><a class="go" href="karaoke/">Play Duet Night</a></p>
       </div>
     </article>
     <article id="houseofcars" class="card" data-node="House of Cars 3D lot">

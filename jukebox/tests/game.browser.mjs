@@ -44,13 +44,13 @@ page.on("console", (m) => {
 });
 
 await page.goto(`${base}/jukebox/`, { waitUntil: "networkidle" });
-await page.waitForFunction(() => window.jukebox && window.jukebox.song && window.jukebox.backend, null, { timeout: 20000, polling: 250 });
+await page.waitForFunction(() => window.jukebox && window.jukebox.bundle && window.jukebox.backend, null, { timeout: 20000, polling: 250 });
 const backend = await page.evaluate(() => window.jukebox.backend.name);
 
 // Take the keyboard seat and start.
 await page.keyboard.press("KeyK");
 await page.waitForFunction(() => !document.getElementById("play").disabled, null, { timeout: 5000, polling: 250 });
-await page.click("#play");
+await page.evaluate(() => document.getElementById("play").click()); // the old button, kept hidden behind the 3D menu
 await page.waitForFunction(() => window.jukebox.running === true, null, { timeout: 10000, polling: 250 });
 
 // A scripted player: presses each gem's lane on the beat, off the audio clock, and

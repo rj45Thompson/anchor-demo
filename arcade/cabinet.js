@@ -86,12 +86,6 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  duetnight(g, t) {
-    g.fillStyle = '#04180f'; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 24; i++) { const h = 12 + Math.abs(Math.sin(t * 4 + i * 0.7)) * (30 + (i % 5) * 12); g.fillStyle = i % 2 ? '#22c55e' : '#59e6ff'; g.fillRect(8 + i * 10, 130 - h / 2, 6, h); }
-    for (const [x, c] of [[80, '#ff6f91'], [176, '#ffd166']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 44 + Math.sin(t * 3 + x) * 4, 16, 0, 7); g.fill(); g.fillRect(x - 4, 58, 8, 24); }
-    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
-  },
   // the classics' attract pictures are our own drawings, not the games' art
   doom(g, t) {
     g.fillStyle = '#180404'; g.fillRect(0, 0, 256, 192);

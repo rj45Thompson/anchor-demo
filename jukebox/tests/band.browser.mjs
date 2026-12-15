@@ -58,7 +58,7 @@ if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, "band_join.png") });
 // The keyboard seat plays guitar; start the song.
 await page.keyboard.press("KeyK");
 await page.waitForFunction(() => !document.getElementById("play").disabled, null, { timeout: 5000, polling: 250 });
-await page.click("#play");
+await page.evaluate(() => document.getElementById("play").click()); // the old button, kept hidden behind the 3D menu
 await page.waitForFunction(() => window.jukebox.running === true && window.jukebox.audio.now() > 0.5, null, { timeout: 20000, polling: 250 });
 
 // The same scripted player as game.browser.mjs: each gem's lane on the beat.

@@ -11,7 +11,7 @@ in the source name the step a piece of code serves).
 | Step | What happens | What you can see |
 |---|---|---|
 | B1 | The page loads. | The band plays behind the join screen in time with the song's tempo, dimly lit. |
-| B2 | Players take seats and the song starts. | The first guitar seat is the guitarist (front right), the second the bassist (front left), the third the keys robot (right stage); the singer seat is the singer (mid left); the drummer always plays (left stage). Each played character wears its player's name. |
+| B2 | Players take seats and the song starts. | The first guitar seat is the guitarist (front right), the second the bassist (front left), the third the keys robot (right stage); the singer seat is the singer (mid left). Each played character wears its player's name and holds its instrument: the bass is placed in the bassist's own two hands (js/instrument.js). The drummer stays off stage until there is a drum kit to sit at. |
 | B3 | The song runs. | Every character's loop lands on the song's beat, every frame, with no drift (band.js `loopClock`). Lights pulse on the beat. |
 | B4 | A player builds a combo. | Their character's light climbs with the multiplier; a caught note flashes it in their colour. |
 | B5 | A player misses. | Their light dips red for a moment. |
@@ -77,7 +77,7 @@ the band, ends by itself).
 - F2: the camera breathes on the beat and punches in on the lead player's hits; the band moves with it (same camera).
 - F3: a new multiplier sweeps a bar across the hit line, star power sends a gold wave down the road and tints the screen edges; both, and 25/50/100+ streaks and a lost streak of 20+, get a callout.
 - F4: the band layer is bloomed (colour only, alpha kept), so the glow adds over the road and never covers it.
-- F5: a crowd in front of the side stages bounces on the beat, jumps higher as the combo climbs, and holds up lighters.
+- F5: a crowd in front of the side stages (the band's own casual models, posed) bounces on the beat and jumps higher as the combo climbs.
 **Checks:** `node jukebox/tests/scene.test.mjs`; in a browser, `stage.coverage()` still reads 0 over the road and the pitch band with the crowd and bloom on.
 
 ## Anyone can play (solo, phones, demo, levels)
@@ -107,7 +107,7 @@ the band, ends by itself).
 
 ## Pick your part
 - P1: Guitar, Bass, Drums or Vocals, picked up top and remembered (js/parts.js). The part decides which chart comes down the lanes and which character on stage is you (castBand honours a seat's part); Vocals is the singing mode.
-- P2: the built-in song's bass and drums are read off the backing track it plays (kick, snare, hi-hat, a crash every fourth bar, a tom fill every eighth). A song file's are heard in the recording: every hit is named by which bands jumped against their own loudest hits (lows a kick, mids a snare, highs alone a hat, highs with a big kick a crash, low-mids alone a tom), and the bass is its low onsets with their pitch (autocorrelation at an eighth of the rate), laid out by the bass line's shape.
+- P2: the built-in songs are real recordings, charted once (tools/chart_recordings.py). Their bass and drums, like a song file's, are heard in the recording: every hit is named by which bands jumped against their own loudest hits (lows a kick, mids a snare, highs alone a hat, highs with a big kick a crash, low-mids alone a tom), and the bass is its low onsets with their pitch (autocorrelation at an eighth of the rate), laid out by the bass line's shape.
 - P3: drums thin by pads, not lanes: Easy kick and snare, Medium adds hi-hat and crash, Hard the kit. The pads' names sit under the circles.
 - P4: an instrumental song still has a line to sing: its lead melody moved into a singing range (songfile.js vocalsFromMelody).
 **Checks:** `node jukebox/tests/parts.test.mjs`; in a browser each part plays with its own chart and character.
@@ -119,3 +119,27 @@ the band, ends by itself).
 - L4: Song Road takes a synced-lyrics .lrc file (a button on its card, or dropped with the song): line stamps, several stamps on a line, enhanced word stamps and [offset:].
 - L5: the small singer's band is only drawn when someone is singing.
 **Checks:** `node jukebox/tests/lyrics.test.mjs`; in a browser the karaoke line and the words on the band follow the song, and a word-stamped .lrc lights on its stamps.
+
+## UC-D: Duet Night
+
+**Actor:** one or two singers. **Goal:** sing a song everybody knows, see your own voice against it, and score together.
+
+| Step | What happens | What you can see |
+|---|---|---|
+| D1 | A singer picks Duet Night on the menu (or follows an old Duet Night link, `?mode=duet`). | Two singers on stage, a song and mode picker, and the song's first notes waiting on the lane. |
+| D2 | Start singing. The browser asks for the microphone. | "MIC ON" and a level meter over the lane. |
+| D3 | The singer sings. | A large dot on the now line at the pitch being sung, with the note's name and "up" or "down" to the target; green on target. |
+| D4 | Lines go by. | The words light syllable by syllable; whose turn it is shows above the lane; score, combo and hype climb. |
+| D5 | The song ends. | Stars, score and each singer's share on pitch. |
+
+**Alternate paths**
+
+- D2a: the microphone is blocked or missing. A plain message over the lane says so and what to do.
+- D3a: nothing is heard for three seconds, or sound with no clear note. The page says which.
+- D1a: the song has no recording yet. It is sung unaccompanied after a one-bar count-in.
+
+**Songs** (songs/duet/, made by tools/make_duet_songs.py): charts in beats. A chart names its recording and says where
+beats fall in it; `?tap` turns taps on each line start into those anchors.
+
+**Checks:** `node jukebox/tests/duet.test.mjs`; `py jukebox/tests/duet_check.py` (headless Chrome with a fake microphone,
+844 x 390, direct and from the arcade cabinet).
