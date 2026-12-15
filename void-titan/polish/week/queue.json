@@ -249,9 +249,10 @@
   {
    "id": "ui-frames",
    "title": "Every button wears a heavy ornate frame: calm the UI down to one clean style",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/ui_frames.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:13"
   },
   {
    "id": "boss-intro",
@@ -323,9 +324,10 @@
   {
    "id": "casino-style",
    "title": "Casino buttons and coin look like a different app from the rest",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/casino_style.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:13"
   },
   {
    "id": "confusing-words",

@@ -17,3 +17,5 @@
 - 2026-12-14 art-vs-text: Knight and Aegis bios no longer promise props the models do not show. Check: checks/art_vs_text.mjs.
 - 2026-12-14 party-after-leave: not a bug (party stays together after its fight). menu_flow --lobby updated and passes all 164 steps against a local room server.
 - 2026-12-14 low-pixel-ratio: the Low setting stayed sharp on phones because a second line reset it. Check: checks/low_pixel_ratio.mjs.
+- 2026-12-14 ui-frames: painted frames gone; panels, cards and buttons are one plain plate and line, gold only for the start button. Check: checks/ui_frames.mjs.
+- 2026-12-14 casino-style: casino, betting card and versus setup use the same plates; flat coin, bronze table rim. Check: checks/casino_style.mjs.

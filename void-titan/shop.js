@@ -69,7 +69,7 @@ export function createShop({app,slots,press,$,view}){
  const bar=document.createElement('div');bar.id='mbbar';document.body.appendChild(bar);
  const ibar=document.createElement('div');ibar.id='mbitems';document.body.appendChild(ibar);
  // the button on the boss-select card
- const open=document.createElement('button');open.id='bShop';open.className='go';open.textContent='SHOP & TALENTS';
+ const open=document.createElement('button');open.id='bShop';open.className='';open.textContent='SHOP & TALENTS';
  const row=document.querySelector('#bosssel .row');if(row)row.insertBefore(open,row.firstChild);
  const scene3d=view&&view.showcase?createShop3d({view}):null;
  let snap=null,tab=0,keyShop='',keyBar='',keyItems='',t10=0,isOpen=false,browsing=null;   // browsing: UC-HUB 2, the hub's Armory shows the list with no fight (the callback runs on close)
