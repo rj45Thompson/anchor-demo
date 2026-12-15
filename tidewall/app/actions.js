@@ -126,6 +126,7 @@ export class ActionBar {
       b.classList.toggle('on', state.on);
       b.setAttribute('aria-pressed', state.on ? 'true' : 'false');
     }
+    this.el.classList.toggle('battle', !!ctx.battle && !!ctx.bombs);   // POLISH_UC.md UC-PL8 steps 1, 4
     const showScore = !!ctx.bombs;
     this.score.hidden = !showScore;
     if (showScore) this.score.textContent = 'Score ' + ctx.score;

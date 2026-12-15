@@ -661,7 +661,7 @@ class Game {
     if (this.touchpad.takeShop()) this.shopOpen = !this.shopOpen;
     if (!(playing && bombs && repair && touch)) this.shopOpen = false;
     this.touchpad.setShop(playing && bombs && repair && touch && this.menu.screen === Screen.Playing, this.shopOpen);
-    const bar = playing && inPlay && (!touch || this.shopOpen);
+    const bar = playing && inPlay && (!touch || this.shopOpen || (bombs && this.model.phase === core.Phase.Battle));   // POLISH_UC.md UC-PL8 step 1
     this.bar.show(bar);
     this.touchpad.setBombs(bombs);
     const mp = playing ? this.model.player(this.mouseSlot) : null;

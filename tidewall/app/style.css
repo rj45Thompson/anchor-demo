@@ -139,6 +139,10 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
 .ab[data-action="defuse"].down { background: #b3261e; }
 /* touch: the shop row alone, small, above the stick and the A / B / Y buttons */
 .abar.compact .abr0 { display: none; }
+/* POLISH_UC.md UC-PL8: a touch screen's BATTLE gets Leave castle / Man the guns alone */
+.abar.compact.battle .abr0 { display: flex; }
+.abar.compact.battle .abr0 .ab:not([data-action="swap"]), .abar.compact.battle .abscore, .abar.compact.battle .abr0 .ak { display: none; }
+.abar.compact.battle .abr0 .ab { min-width: 120px; min-height: 44px; }
 .abar.compact .abr1 .ab { min-width: 56px; min-height: 44px; padding: 3px 5px; font-size: 12px; }
 .abar.compact .abr1 .ab .ak { display: none; }
 .abar.compact .abr1 .ab .at { font-size: 9px; }
