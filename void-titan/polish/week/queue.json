@@ -12,8 +12,9 @@
    "id": "hub-tour-stale",
    "title": "polish hub_tour.py out of date with the wider shop row (shrine label, standing spots, Casino and Arcade)",
    "check": "",
-   "state": "open",
-   "kind": "bug"
+   "state": "obsolete",
+   "kind": "bug",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "low-pixel-ratio",
@@ -188,8 +189,9 @@
    "id": "pc-ultra",
    "title": "RJ: PC players say models, animation and textures are low quality. An ULTRA setting for PC with the best models and textures we have (and better animation), separate from the phone download limit, without dropping frame rate",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "HIGH already draws the best models and textures in the repo; better ones need Meshy credits or downloads, RJ to decide"
   },
   {
    "id": "gpu-suggest",
@@ -222,22 +224,25 @@
    "id": "town-buildings",
    "title": "Shrunken town buildings look blurry or melted (the school most), and the same houses repeat",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "stroller-pose",
    "title": "Town strollers walk and stand crouched in a fighting pose: give them a relaxed stand and walk",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "arcade-walk",
    "title": "Arcade hero stands in a fighting crouch",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "hero-emoji",
@@ -350,8 +355,9 @@
    "id": "town-lines",
    "title": "Two hairlines across the plaza look like seams; labels float before buildings appear",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "arcade-odds",
@@ -374,50 +380,59 @@
    "id": "models-arcade",
    "title": "Arcade room: Meshy models for cabinets and props, with phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "obsolete",
+   "kind": "quality",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "models-breakout",
    "title": "Resume Breakout: Meshy models for ships and enemies, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "done",
+   "kind": "quality",
+   "why": "done on h-models, 0e9c944 (in h-solo)",
+   "done_at": "2026-12-14 22:43"
   },
   {
    "id": "models-shatterbelt",
    "title": "Shatterbelt: Meshy models for ship and rocks, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "needs a Meshy download: wants RJ's own yes in chat; the ship and rocks today are the Star Fighter models"
   },
   {
    "id": "models-tidewall",
    "title": "Tidewall: Meshy models for boats, cannons and castles that fit its voxel look, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "Tidewall already draws Meshy ship, cannon, castle and tower models; its own sessions are changing its look"
   },
   {
    "id": "models-drag",
    "title": "Drag race: better car and strip models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "done",
+   "kind": "quality",
+   "why": "done on h-drag (in h-solo)",
+   "done_at": "2026-12-14 22:43"
   },
   {
    "id": "models-jukebox",
    "title": "Juke Box Legend: Meshy band and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "held by the guitar game helper"
   },
   {
    "id": "models-duet",
    "title": "Duet Night: Meshy singer and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "Duet Night is now a Juke Box mode, held by the guitar game helper"
   },
   {
    "id": "emulator-cabinet",

@@ -28,3 +28,4 @@
 - 2026-12-14 arena-props: the first stage's platforms are floating broken stone, not a colonnade table; the training room has its own straw practice dummy (dummy.js). Check: checks/arena_props.mjs.
 - 2026-12-14 versus-ghost: the respawn perch is a piece of stone with a team ring (the white hero flash was already fixed earlier). Check: checks/versus_ghost.mjs.
 - 2026-12-14 arcade-odds: Shatterbelt on a phone lists no keys and PLAY is on the first screen. Drag race, Duet Night and the Star Fighter tab are held by their own helpers. Check: checks/arcade_odds.py.
+- 2026-12-14 queue: town items obsolete (arcade hall replaces the town); pc-ultra and models-shatterbelt wait for RJ; jukebox, duet, tidewall models left to their helpers.
