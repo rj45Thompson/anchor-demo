@@ -27,6 +27,7 @@ let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(15.5 / (2 * t), 17.5 / (camera.aspect * 2 * t)) * 1.04, pitch = THREE.MathUtils.degToRad(60);
+  scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   camera.userData.base = new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d + 0.6); camera.userData.look = new THREE.Vector3(0, 0, 0.5); camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -303,7 +304,7 @@ async function joinRoom(code) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
-    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); } });
+    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
     setTimeout(() => { if (!done && net) { msg.textContent = 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
@@ -319,7 +320,7 @@ function frame(nowMs) {
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 36 + Math.sin(now * 3) * 4;
-  post.render(); requestAnimationFrame(frame);
+  if (!window.__bbNoDraw) post.render(); requestAnimationFrame(frame);   // the online test runs three games at once and skips the drawing
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
