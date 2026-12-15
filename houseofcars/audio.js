@@ -1,4 +1,4 @@
-// audio.js - the drive's sound, synthesised in Web Audio (no recordings are shipped). The engine note's pitch follows the ported
+// audio.js - the drive's sound, the engine, tyres and wind synthesised in Web Audio, the stick, UI and grind sounds recorded. The engine note's pitch follows the ported
 // engine RPM (chaos_vehicle.js v.engineRPM, from the READ torque curve and gearbox) and its weight follows the throttle; the tyre
 // noise follows Unreal's own IsSlipping / IsSkidding (v.wheels[i].slipping / .skidding, WheelSystem.h). The harmonics, filters,
 // levels and the UI sounds are the page's own (AUTHORED: Unreal's template sounds are not ported). Serves UC-7.4, UC-7.4a.
@@ -104,6 +104,14 @@ function build(A) {
   for (const o of [eng, pulse, intake, whine, sq1, sq2, wob1, wob2, tyre, wind]) o.start();
   A.nodes = { master, engineBus, eng, drive, lp, bp, pulse, intakeG, whine, whineG, sq1, sq2, sqToneG, sqG, scrubG, windG, noise };   // noise: the crack's too (UC-44.4)
   applyVoice(A);
+  loadUi(A);
+}
+// the UI's sounds and the gear grind are recordings (data/sfx/CREDITS.json); one that is not loaded yet stays silent
+const UI = ['ui_click_1', 'ui_confirm_1', 'victory_1', 'defeat_1', 'saw_cut_1'];
+function loadUi(A) {
+  A.ui = {};
+  for (const n of UI) fetch(new URL('data/sfx/' + n + '.mp3', import.meta.url)).then((r) => { if (!r.ok) throw new Error(n + '.mp3: ' + r.status); return r.arrayBuffer(); })
+    .then((b) => A.ctx.decodeAudioData(b)).then((b) => { A.ui[n] = b; }).catch((e) => console.warn('audio.js:', e));
 }
 // UC-50.2 the car's voice on the engine's oscillator (a race calls setVoice with engine_voice.js engineOf of its listing's engine line)
 function applyVoice(A) {
@@ -159,56 +167,35 @@ export function sfx(A, name, gain = 0.8, rate = 1) {
   const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain;
   s.connect(g).connect(A.nodes.master); s.start();
 }
-// UC-55.1 a gear the synchromesh refuses (the owner 11-10: "Make the gear scrapping much louder to show you messed up"): no free
-// recording of one was found, so the page's own (AUTHORED, every number here): the engine's own noise through two narrow metal bands,
-// chopped at a ragged 38-62 Hz (the dog teeth skipping over each other), three detuned square partials for the ring of the metal, at
-// driven into a soft clip (a noise burst loud enough by its peaks alone clipped the output: a peak of 1.5 for twice the gear clip's
-// level, measured offline), full level for 0.35 s then fading by 0.7 s, the engine ducked under it. UC-55.2 one at a time: a new grind cuts the last one off
-export const GRIND = { PEAK: 0.8, DRIVE: 4, HOLD_S: 0.35, END_S: 0.7, BANDS: [[1700, 2.5], [3300, 4]], CHOP_HZ: [38, 62], CHOP_STEP_S: 0.035, RING_HZ: [1131, 1597, 2389], RING_GAIN: 0.05 };
-let SOFT = null;
-const softClip = () => SOFT || (SOFT = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(3 * (i / 512 - 1)) / Math.tanh(3)));   // -1..1 onto -1..1, rounded off
+// UC-55.1 a gear the synchromesh refuses (the owner 11-10: "Make the gear scrapping much louder to show you messed up"): a recording of
+// a toothed blade cutting, slowed down, full level for 0.35 s then fading by 0.7 s, the engine ducked under it. UC-55.2 one at a time:
+// a new grind cuts the last one off
+export const GRIND = { PEAK: 1.3, RATE: 0.72, HOLD_S: 0.35, END_S: 0.7 };
 export function grind(A) {
-  if (!A.ctx || !A.nodes) return;
+  if (!A.ctx || !A.nodes || !A.ui.saw_cut_1) return;
   const c = A.ctx, t = c.currentTime, G = GRIND;
   if (A.grindVoice) A.grindVoice.cut(t);
-  const out = c.createGain(), chop = c.createGain(), lfo = c.createOscillator(), depth = c.createGain(), src = c.createBufferSource(), stops = [src, lfo];
+  const out = c.createGain(), src = c.createBufferSource();
   out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(G.PEAK, t + 0.01); out.gain.setValueAtTime(G.PEAK, t + G.HOLD_S);
   out.gain.exponentialRampToValueAtTime(0.001, t + G.END_S);
-  lfo.type = 'sawtooth'; depth.gain.value = 0.5; chop.gain.value = 0.5;      // the chop: 0..1 under a sawtooth, a tooth's hit then its drag
-  for (let k = 0, at = t; at < t + G.END_S; k++, at += G.CHOP_STEP_S) lfo.frequency.setValueAtTime(G.CHOP_HZ[0] + Math.random() * (G.CHOP_HZ[1] - G.CHOP_HZ[0]), at);
-  lfo.connect(depth).connect(chop.gain);
-  src.buffer = A.nodes.noise;                                                // the engine's own noise, made when the sound started
-  for (const [f, q] of G.BANDS) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; src.connect(bp).connect(chop); }
-  for (const f of G.RING_HZ) {
-    const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.97, t + G.END_S);
-    g.gain.value = G.RING_GAIN; o.connect(g).connect(chop); stops.push(o);
-  }
-  const drive = c.createGain(), clip = c.createWaveShaper(); drive.gain.value = G.DRIVE; clip.curve = softClip(); clip.oversample = '2x';
-  chop.connect(drive).connect(clip).connect(out).connect(A.nodes.master);
-  for (const n of stops) { n.start(t, n === src ? Math.random() * 1.2 : undefined); n.stop(t + G.END_S + 0.02); }
+  src.buffer = A.ui.saw_cut_1; src.loop = true; src.playbackRate.value = G.RATE;
+  src.connect(out).connect(A.nodes.master);
+  src.start(t); src.stop(t + G.END_S + 0.02);
   A.duckUntil = t + G.END_S;                                                 // the engine under it (driveSound)
-  const voice = { cut(at) { out.gain.cancelScheduledValues(at); out.gain.setTargetAtTime(0, at, 0.005); for (const n of stops) n.stop(at + 0.03); if (A.grindVoice === voice) A.grindVoice = null; } };
+  const voice = { cut(at) { out.gain.cancelScheduledValues(at); out.gain.setTargetAtTime(0, at, 0.005); src.stop(at + 0.03); if (A.grindVoice === voice) A.grindVoice = null; } };
   A.grindVoice = voice;
   src.onended = () => { if (A.grindVoice === voice) A.grindVoice = null; };
 }
 
-// short UI sounds: the countdown's beeps (a higher one on GO), a gate tick, the lap chime
+// short UI sounds: the countdown's beep (the confirm on GO), a gate tick, the lap, a best or a win, a loss. [recording, gain, rate]
+const BLIPS = { count: ['ui_click_1', 0.6, 0.8], go: ['ui_confirm_1', 0.55, 1], gate: ['ui_click_1', 0.35, 1.3], lap: ['ui_confirm_1', 0.45, 1.12], best: ['victory_1', 0.5, 1], lose: ['defeat_1', 0.55, 1] };
 export function blip(A, kind) {
+  if (!BLIPS[kind]) throw new Error('audio.js: no sound called ' + kind);
   if (!A.ctx || !A.nodes) return;
-  const c = A.ctx, t = c.currentTime;
-  const tone = (freq, dur, vol, type = 'sine', at = 0) => {
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
-    o.connect(g).connect(A.nodes.master); o.start(t + at); o.stop(t + at + dur + 0.02);
-  };
-  if (kind === 'count') tone(660, 0.18, 0.35, 'triangle');
-  else if (kind === 'go') { tone(990, 0.45, 0.4, 'triangle'); tone(1485, 0.35, 0.15, 'sine'); }
-  else if (kind === 'gate') tone(1320, 0.12, 0.18, 'sine');
-  else if (kind === 'lap') { tone(784, 0.25, 0.3, 'triangle'); tone(988, 0.25, 0.3, 'triangle', 0.12); tone(1319, 0.5, 0.3, 'triangle', 0.24); }
-  else if (kind === 'best') { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.4, 0.28, 'triangle', i * 0.1)); }
-  else if (kind === 'lose') { tone(523, 0.3, 0.26, 'triangle'); tone(392, 0.55, 0.26, 'triangle', 0.18); }   // UC-44.4 crossed second: two falling notes (AUTHORED)
-  else throw new Error('audio.js: no sound called ' + kind);
+  const [name, gain, rate] = BLIPS[kind], b = A.ui[name];
+  if (!b) return;
+  const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain;
+  s.connect(g).connect(A.nodes.master); s.start();
 }
 // UC-44.4 an upshift's exhaust crack: a short burst of low noise as the drive is cut and comes back, louder the higher the revs it left
 // (k 0..1, the shift's rpm over the redline). AUTHORED voicing, like the engine's; no recording
