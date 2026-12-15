@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tyrian (shareware)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../dos/player.css">
+</head>
+<body>
+<script type="module">
+import {cabinet, zipFiles, KEY} from '../dos/player.js';
+// Epic MegaGames' shareware release, byte for byte: the licence asks for the whole package, unaltered
+const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+// what the game's own SETUP writes for a Sound Blaster (FM music, digital effects); it goes on the in-memory drive, not into the package
+const files = async () => [...await zipFiles('tyrsw20.zip'), {path: 'TYRIAN.CFG', contents: bytes('0104000100030202000001040505f0008000000048504b4d391c1d38')}];
+cabinet({
+  id: 'tyrian', title: 'TYRIAN',
+  credit: 'Shareware version 2.0, episode 1. © 1995-1996 Epic MegaGames, developed by Eclipse Software. Shareware is try-before-you-buy software, not free software; this is Epic’s own package, unaltered.',
+  licence: {text: 'Epic shareware licence', href: 'LICENCE.txt'}, source: {text: 'original tyrsw20.zip', href: 'tyrsw20.zip'},
+  keysHelp: 'Arrows fly · Space fire · Enter change rear fire · Ctrl left sidekick · Alt right sidekick · Esc menu',
+  exe: 'TYRIAN.EXE', cycles: 'max', files, saves: /^TYRIAN\.(SAV|CFG)$/i,
+  pad: {
+    buttons: [{label: 'FIRE', keys: [KEY.space], cls: 'big'}, {label: 'MODE', keys: [KEY.enter]}, {label: 'LEFT GUN', keys: [KEY.ctrl]}, {label: 'RIGHT GUN', keys: [KEY.alt]},
+      {label: 'AUTO', keys: [KEY.space], toggle: true}],
+    menu: [{label: 'MENU', keys: [KEY.esc]}, {label: 'OK', keys: [KEY.enter]}],
+  },
+});
+</script>
+</body>
+</html>

@@ -206,7 +206,7 @@ export function cabinet(g) {
       const tree = await ci.fsTree(), keep = stored();
       let changed = false;
       for (const n of tree.nodes || []) {
-        if (n.nodes || !SAVE_FILES.test(n.name)) continue;
+        if (n.nodes || !(g.saves || SAVE_FILES).test(n.name)) continue;
         const data = b64(await ci.fsReadFile(n.name));
         if (keep[n.name] !== data) { keep[n.name] = data; changed = true; }
         sizes.set(n.name, n.size);

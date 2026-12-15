@@ -110,6 +110,45 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  tyrian(g, t) {
+    g.fillStyle = '#04101f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2b4a63';
+    for (let i = 0; i < 18; i++) { const y = (i * 61 + t * 45) % 220 - 14; g.fillRect((i * 83) % 248, y, 8 + i % 3 * 6, 6); }
+    const x = 128 + Math.sin(t * 1.6) * 70;
+    g.fillStyle = '#cfe3ff'; g.beginPath(); g.moveTo(x, 110); g.lineTo(x + 8, 134); g.lineTo(x + 24, 150); g.lineTo(x - 24, 150); g.lineTo(x - 8, 134); g.fill();
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 4; i++) { const y = 100 - ((t * 190 + i * 24) % 96); g.fillRect(x - 12, y, 4, 10); g.fillRect(x + 8, y, 4, 10); }
+    g.fillStyle = '#ff5a7a'; for (let i = 0; i < 4; i++) g.fillRect(30 + i * 56 + Math.sin(t * 2 + i) * 14, 58 + Math.cos(t * 2 + i) * 6, 22, 12);
+    label(g, 'TYRIAN', 128, 28, 42, '#59e6ff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  jazz(g, t) {
+    g.fillStyle = '#3b2a86'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2f9e44'; g.fillRect(0, 142, 256, 50);
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc((i * 64 - t * 70 % 64) + 20, 96, 6, 0, 7); g.fill(); }
+    const y = 118 - Math.abs(Math.sin(t * 3.2)) * 38;
+    g.fillStyle = '#4ade80'; g.beginPath(); g.ellipse(92, y + 8, 14, 17, 0, 0, 7); g.fill(); g.beginPath(); g.arc(98, y - 14, 11, 0, 7); g.fill();
+    g.fillRect(89, y - 45, 6, 28); g.fillRect(100, y - 42, 6, 26);
+    g.fillStyle = '#ef4444'; g.fillRect(87, y - 25, 24, 5);
+    g.fillStyle = '#60a5fa'; g.fillRect(100, y + 2, 26, 8);
+    label(g, 'JAZZ', 190, 56, 44, '#a3e635');
+    label(g, 'SHAREWARE', 190, 88, 15, '#fff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  omf(g, t) {
+    g.fillStyle = '#16082a'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#3a2259'; g.fillRect(0, 148, 256, 44);
+    const robot = (x, col, way, reach) => {
+      g.fillStyle = col;
+      g.fillRect(x - 12, 76, 24, 40); g.fillRect(x - 8, 60, 16, 14); g.fillRect(x - 12, 116, 8, 34); g.fillRect(x + 4, 116, 8, 34);
+      g.fillRect(way > 0 ? x + 12 : x - 12 - reach, 84, reach, 8);
+    };
+    const hit = Math.max(0, Math.sin(t * 4));
+    robot(84 + Math.sin(t * 1.4) * 10, '#59e6ff', 1, 16 + hit * 30);
+    robot(176 - Math.sin(t * 1.4) * 10, '#ff6f91', -1, 16 + Math.max(0, -Math.sin(t * 4)) * 30);
+    if (hit > 0.9) { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(132, 88, 9, 0, 7); g.fill(); }
+    label(g, 'OMF 2097', 128, 32, 36, '#c084fc');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   dragrace(g, t) {
     g.fillStyle = '#1a0d22'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#35303f'; g.fillRect(0, 70, 256, 100);
