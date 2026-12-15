@@ -3,7 +3,7 @@
  "credit": "When the Saints Go Marching In: traditional American spiritual. Public domain.",
  "bpm": 144,
  "beats": 4,
- "recording": null,
+ "recording": {"file": "songs/duet/audio/saints.mp3", "sync": [], "credit": "United States Air Force Band of the West, Gateway Brass (public domain)"},
  "lines": [
   {
    "part": 1,

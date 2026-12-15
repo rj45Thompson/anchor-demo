@@ -96,14 +96,16 @@ void main() { gl_Position = vec4(q[gl_VertexID], 0.0, 1.0); }`;
 
 const PRESENT_FS = `#version 300 es
 precision highp float;
-uniform sampler2D hdr; uniform float exposure;
+uniform sampler2D hdr; uniform float exposure; uniform float overlay;
 out vec4 outColour;
 void main() {
   vec3 c = texelFetch(hdr, ivec2(gl_FragCoord.xy), 0).rgb;
   vec3 mapped = vec3(1.0) - exp(-c * exposure);
   // A touch of dither, so a dark sky does not band.
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  outColour = vec4(mapped + vec3(n / 255.0), 1.0);
+  // Over the stage the canvas is see-through: black is clear, and light lays over what is behind it.
+  float a = mix(1.0, max(mapped.r, max(mapped.g, mapped.b)), overlay);
+  outColour = vec4(overlay > 0.5 ? mapped : mapped + vec3(n / 255.0), a);
 }`;
 
 function compile(gl, type, src, what) {
@@ -153,7 +155,7 @@ function upload(gl, target, floats) {
 }
 
 export async function createGlBackend(canvas) {
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, depth: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("this browser has no WebGL 2");
   // The float target is what lets the glow add up; without it the neon clips.
   const float = gl.getExtension("EXT_color_buffer_float");
@@ -171,6 +173,7 @@ export async function createGlBackend(canvas) {
     lineRes: gl.getUniformLocation(lineProg, "res"),
     hdr: gl.getUniformLocation(presentProg, "hdr"),
     exposure: gl.getUniformLocation(presentProg, "exposure"),
+    overlay: gl.getUniformLocation(presentProg, "overlay"),
   };
   const emptyVao = gl.createVertexArray();
 
@@ -201,13 +204,13 @@ export async function createGlBackend(canvas) {
     info: gl.getExtension("WEBGL_debug_renderer_info")
       ? gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL)
       : "WebGL 2",
-    draw(scene, vp, width, height) {
+    draw(scene, vp, width, height, overlay = false) {
       if (backend.lost) return;
       sizeTarget(width, height);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.viewport(0, 0, width, height);
       gl.disable(gl.DEPTH_TEST);
-      gl.clearColor(0.004, 0.006, 0.016, 1);
+      if (overlay) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.004, 0.006, 0.016, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       // Additive: every shape only ever brightens what is under it.
       gl.enable(gl.BLEND);
@@ -238,6 +241,7 @@ export async function createGlBackend(canvas) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(u.hdr, 0);
       gl.uniform1f(u.exposure, EXPOSURE);
+      gl.uniform1f(u.overlay, overlay ? 1 : 0);
       gl.bindVertexArray(emptyVao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);

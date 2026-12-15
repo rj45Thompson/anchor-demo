@@ -466,9 +466,16 @@ export function addStarMeter(scene, song, seat, now) {
 // Builds the whole frame. `state` is what the game already holds, so the renderer
 // keeps no copy of the game.
 export function build(scene, state) {
-  const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false, bend = null, bassAt = null } = state;
+  const { song, gems, now, held, settled, effects, vocalState, seat, singOnly = false, bend = null, bassAt = null,
+    overlay = false } = state;
   const starLit = !!(seat && seat.starUntil > now);
   scene.reset();
+  // Over the 3D stage only the singer's pitch band is drawn here: the stage draws the road itself (track3d.js).
+  if (overlay) {
+    scene.bend = null;
+    addVocalRibbon(scene, song, vocalState, now, singOnly ? SING_PANEL : VOCAL_PANEL);
+    return scene;
+  }
   scene.bend = bend;
   if (bassAt) addMountains(scene, now, bassAt, { lanes: song.lanes, starLit });
   else addCity(scene, now, { lanes: song.lanes, starLit });

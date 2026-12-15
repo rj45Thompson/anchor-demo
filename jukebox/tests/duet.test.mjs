@@ -24,6 +24,9 @@ t.near("unaccompanied: a bar before the first note", plain.notes[0].start, (3 * 
 t.near("fitted: the first note is where the anchor says", fitted.notes[0].start, 20, 1e-9);
 t.eq("fitted: in the recording's key", fitted.notes[0].midi, plain.notes[0].midi - 2);
 t.check("fitted: the recording is credited", fitted.credit.includes("Recording: Band"));
+const pending = loadChart({ ...json, recording: { file: "x.mp3", sync: [], credit: "Band" } });
+t.eq("a recording with no sync points yet is not played", pending.recording, null);
+t.check("and is not credited", !pending.credit.includes("Recording:"));
 t.throws("anchors must rise", () => loadChart({ ...json, recording: { file: "x", sync: [[4, 9], [2, 12]] } }), "rising");
 
 // each tune's first notes, as semitone steps from the first, pin it to the tune everybody knows

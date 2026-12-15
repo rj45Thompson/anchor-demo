@@ -3,7 +3,7 @@
  "credit": "Amazing Grace: words by John Newton (1779), tune New Britain (Southern Harmony, 1835). Public domain.",
  "bpm": 88,
  "beats": 3,
- "recording": null,
+ "recording": {"file": "songs/duet/audio/amazing-grace.ogg", "sync": [], "credit": "United States Marine Band (public domain)"},
  "lines": [
   {
    "part": 1,

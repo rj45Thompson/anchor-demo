@@ -34,5 +34,11 @@
   "license": "CC BY 4.0",
   "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
   "read_from": "https://opengameart.org/content/classic-fuzz-rock, 2026-12-01: License(s): CC-BY 4.0"
- }
+ },
+ {"id": "rock4", "file": "rock4_0.mp3", "title": "Rock 4", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"},
+ {"id": "steel-commander", "file": "steel_commander_0.mp3", "title": "Steel Commander", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"},
+ {"id": "rock-city-ransom", "file": "01_-_rock_city_ransom.ogg", "title": "Rock City Ransom", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"},
+ {"id": "poison-the-sultan", "file": "02_-_poison_the_sultan_with_saltpeter.ogg", "title": "Poison the Sultan with Saltpeter", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"},
+ {"id": "hammer-of-the-berserker", "file": "03_-_hammer_of_the_berserker.ogg", "title": "Hammer of the Berserker", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"},
+ {"id": "artificial-devil", "file": "04_-_artificial_devil.ogg", "title": "Artificial Devil", "waiting": true, "charted": false, "blurb": "Rock", "author": "fill in from its opengameart page", "authorUrl": "https://opengameart.org/", "source": "https://opengameart.org/", "license": "CC0 (check its page before adding)", "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"}
 ]

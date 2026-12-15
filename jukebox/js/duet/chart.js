@@ -25,7 +25,9 @@ function checkSync(sync) {
 // The chart as the page plays it: lines and notes in seconds. With no recording the song starts one bar of count-in
 // before its first note.
 export function loadChart(json) {
-  const { title, credit = "", bpm, beats = 4, recording = null, lines } = json;
+  const { title, credit = "", bpm, beats = 4, lines } = json;
+  // A recording is played once its sync points are written; until then the song is sung unaccompanied.
+  const recording = json.recording?.sync?.length ? json.recording : null;
   if (!title || !(bpm > 0) || !Array.isArray(lines) || !lines.length) {
     throw new Error("a chart needs a title, a bpm and lines");
   }

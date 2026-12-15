@@ -11,7 +11,8 @@ in the source name the step a piece of code serves).
 | Step | What happens | What you can see |
 |---|---|---|
 | B1 | The page loads. | The band plays behind the join screen in time with the song's tempo, dimly lit. |
-| B2 | Players take seats and the song starts. | The first guitar seat is the guitarist (front right), the second the bassist (front left), the third the keys robot (right stage); the singer seat is the singer (mid left). Each played character wears its player's name and holds its instrument: the bass is placed in the bassist's own two hands (js/instrument.js). The drummer stays off stage until there is a drum kit to sit at. |
+| B2 | Players take seats and the song starts. | The first guitar seat is the guitarist (front right), the second the bassist (front left), the third the keys robot (right stage); the singer seat is the singer (mid left). Each played character wears its player's name and holds its instrument: the bass is placed in the bassist's own two hands (js/instrument.js). The drummer sits at the drum kit on its riser. |
+| B2c | The song has a written drum part. | The drummer's sticks land on the snare, hi-hat, toms and cymbals on those hits, and the right foot works the kick pedal (js/drumplan.js, js/drummer.js). With no written part, a plain rock beat at the song's tempo. |
 | B3 | The song runs. | Every character's loop lands on the song's beat, every frame, with no drift (band.js `loopClock`). Lights pulse on the beat. |
 | B4 | A player builds a combo. | Their character's light climbs with the multiplier; a caught note flashes it in their colour. |
 | B5 | A player misses. | Their light dips red for a moment. |
@@ -24,13 +25,15 @@ in the source name the step a piece of code serves).
 - B1a: three.js or a model cannot load. The song plays without the band and the page says why (`#bandnote`).
 - B3a: a browser without WebGPU draws the highway with WebGL 2; the band layer follows: WebGPU with the highway, WebGL 2 with it.
 
+- B1b: a browser with no graphics acceleration, or a machine too slow even with bloom, shadows and crowd shed, gets the flat highway and the page says so.
+- B2d: a phone held upright cannot see the side decks: the band moves to a high riser at the back.
+
 **Constraints the steps rely on**
 
-- Nothing in the band layer covers the road or the singer's pitch band (measured by
-  `tests/band.browser.mjs`: 0% of either is covered). Lights only add colour.
-- Models are CC-BY from Sketchfab, original characters only, textures shrunk to 1024 px.
+- The stage is drawn in 3D under a see-through flat canvas (the singer's pitch band). Nothing in the venue stands over the fretboard (`stage.intrusions()`).
+- Band models are CC-BY from Sketchfab; venue models (main stage, drum kit, amps, crowd) are CC0 from Meshy's community. All are listed in models/credits.json.
 
-**Checks:** `node jukebox/tests/band.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
+**Checks:** `node jukebox/tests/band.test.mjs`, `node jukebox/tests/drummer.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
 
 ## UC-Y: Play along to YouTube Music
 
@@ -73,12 +76,12 @@ the band, ends by itself).
   been played through it yet; that is the first thing to try.
 
 ## Feel (stage polish)
-- F1: a hit throws white-hot sparks and a ring in the lane's colour; a miss shows a dull bar and shakes the camera.
-- F2: the camera breathes on the beat and punches in on the lead player's hits; the band moves with it (same camera).
-- F3: a new multiplier sweeps a bar across the hit line, star power sends a gold wave down the road and tints the screen edges; both, and 25/50/100+ streaks and a lost streak of 20+, get a callout.
-- F4: the band layer is bloomed (colour only, alpha kept), so the glow adds over the road and never covers it.
-- F5: a crowd in front of the side stages (the band's own casual models, posed) bounces on the beat and jumps higher as the combo climbs.
-**Checks:** `node jukebox/tests/scene.test.mjs`; in a browser, `stage.coverage()` still reads 0 over the road and the pitch band with the crowd and bloom on.
+- F1: a hit throws sparks and a ring in the lane's colour; a miss shows a red ring and shakes the camera.
+- F2: the camera breathes on the beat and punches in on the lead player's hits.
+- F3: a new multiplier flashes across the hit line, star power sends a gold wave down the fretboard, turns gems gold and tints the screen edges; both, and 25/50/100+ streaks and a lost streak of 20+, get a callout.
+- F4: the fretboard, rails, domed gems and receptors are lit 3D objects (js/track3d.js).
+- F5: a crowd of CC0 fans on the ground round the decks bounces on the beat and jumps higher as the combo climbs.
+**Checks:** `node jukebox/tests/scene.test.mjs` (the flat fallback renderer), `node jukebox/tests/band.browser.mjs`.
 
 ## Anyone can play (solo, phones, demo, levels)
 - S1: with nobody joined, Start reads "Play solo" and starts one player on the keyboard; nothing starts before the renderer is ready.
@@ -91,14 +94,14 @@ the band, ends by itself).
 - S7: Esc or P, the Pause button, or leaving the tab pauses: the audio clock is suspended, so song time freezes exactly; Resume, Restart and Quit to results. A shared-tab song cannot pause.
 
 ## The menu and singing
-- M1: the first screen is a ring of glowing 3D panels in the band's WebGPU scene (js/menu3d.js), one per mode: Play guitar, Sing, Band party, Watch a demo, YouTube Music (desktop only). Arrow keys / the arrows / a swipe turn it; Enter, the big button or a click on the front panel starts the mode. The info card beside it explains the mode; the party card holds the phones' code and seats, the YouTube card its two steps.
+- M1: the first screen has one button per mode down the left (two rows of three on an upright phone), a card saying what it does, and one big button that starts it. Arrow keys, the arrows or a swipe step through; Enter starts.
 - M2: Sing starts one player on this device's microphone. With only a voice playing, the guitar lanes give way to a big karaoke pitch track across the road (SING_PANEL): rails, a guide every two semitones, notes coming in from the right, a bright now-line, and the voice's marker on it.
-**Checks:** in a browser with a fake microphone, the arrows turn the ring, a click on a side panel selects it, Enter on Sing starts sing-only with the mic open.
+**Checks:** `node jukebox/tests/menu.browser.mjs` (four screen sizes: nothing overlaps or leaves the screen, no dead button).
 
 ## Song Road (your own music)
 - R1: "Song Road" on the menu, or a song file dropped anywhere on the page: the browser decodes it on the device (never uploaded), js/songfile.js runs the live charter over the whole song (halved sample rate: a 4-minute song in ~2.5 s) for notes on its own beats and its tempo, and js/roadmap.js reads loudness, bass and treble every 50 ms.
 - R2: the road follows the music the way Audiosurf's does: quiet parts climb, loud parts descend, a sudden surge plunges, the treble/bass balance leans it into gentle curves. The whole world bends with it (Scene.bend cuts long pieces so they follow the hills); the camera looks up a climb and down a drop and leans a little into curves.
-- R3: either side, wireframe mountain ridges stand for moments of the song and are as high as its bass then; the stages and crowd stand aside, the guitarist and bassist ride along.
+- R3: either side, low-poly hills stand for moments of the song and are as high as its bass then; the decks, drum kit and crowd stand aside, the guitarist and bassist ride along.
 - R4: an altitude strip shows the whole song's road, the part ridden lit, and where you are.
 - R5: all three levels, pause, results and "ride again" work on your song.
 **Checks:** `node jukebox/tests/road.test.mjs`, `node jukebox/tests/songfile.test.mjs`; in a browser, a structured test song is read in ~2-3 s at its real tempo and its intro climbs, its drop plunges and its breakdown climbs again.
@@ -119,6 +122,13 @@ the band, ends by itself).
 - L4: Song Road takes a synced-lyrics .lrc file (a button on its card, or dropped with the song): line stamps, several stamps on a line, enhanced word stamps and [offset:].
 - L5: the small singer's band is only drawn when someone is singing.
 **Checks:** `node jukebox/tests/lyrics.test.mjs`; in a browser the karaoke line and the words on the band follow the song, and a word-stamped .lrc lights on its stamps.
+
+## Adding a recording
+
+No recording is made up: a song without one is left out (band game) or says "(no recording yet)" (Duet).
+
+- **Duet song:** put the file at the path its chart names (`songs/duet/*.json`, `recording.file`, under songs/duet/audio/), open `?mode=duet&tap`, sing through pressing "Tap: line starts now", and paste the printed `sync` pairs into the chart. It plays once `sync` is not empty; its `credit` then shows.
+- **Band song:** put the file in songs/music/, fill in its entry in songs/music/credits.json (author, page, licence) and remove `"waiting": true`. Its notes are written from the audio in the browser (`"charted": false`), so it needs no sync points.
 
 ## UC-D: Duet Night
 

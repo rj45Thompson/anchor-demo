@@ -3,7 +3,7 @@
  "credit": "Oh! Susanna: words and music by Stephen Foster (1848). Public domain.",
  "bpm": 108,
  "beats": 4,
- "recording": null,
+ "recording": {"file": "songs/duet/audio/oh-susanna.ogg", "sync": [], "credit": "Wikimedia Commons recording (public domain; check the performer on its file page)"},
  "lines": [
   {
    "part": 1,
