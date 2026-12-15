@@ -221,10 +221,10 @@ export function cabinet(g) {
   // ---------- saved games: the DOS drive lives in memory, so save files are copied to this browser ----------
   const stored = () => { try { return JSON.parse(localStorage.getItem(saveKey)) || {}; } catch { return {}; } };
   const sizes = new Map();
-  let saving = false;
-  async function save() {
-    if (!ci || saving || ended) return;
-    saving = true;
+  let saving = Promise.resolve();
+  const save = () => (saving = saving.then(writeSaves));   // one at a time, and a later call still reads the drive again
+  async function writeSaves() {
+    if (!ci || ended) return;
     try {
       const tree = await ci.fsTree(), keep = stored();
       let changed = false;
@@ -236,9 +236,10 @@ export function cabinet(g) {
       }
       if (changed) localStorage.setItem(saveKey, JSON.stringify(keep));
     } catch (e) { console.warn('save', e); }
-    saving = false;
   }
   addEventListener('pagehide', save);
+  // the arcade's CLOSE unloads this page: it waits for this first, or a game saved a moment ago is lost
+  window.arcadeLeave = () => { ac?.suspend(); return save(); };
 
   // ---------- boot ----------
   async function boot(network) {   // network: see netplay.js
