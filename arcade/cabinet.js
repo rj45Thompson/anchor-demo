@@ -100,6 +100,24 @@ export const SCREENS = {
     label(g, 'SHAREWARE · VIOLENT', 128, 86, 16, '#fff');
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
+  quake(g, t) {
+    g.fillStyle = '#0f0b08'; g.fillRect(0, 0, 256, 192);
+    for (let row = 0; row < 6; row++) for (let i = -1; i < 6; i++) {
+      const k = (i * 7 + row * 13 + 40) % 5;
+      g.fillStyle = ['#3a2c1c', '#4a3822', '#2f2417', '#43311f', '#36281a'][k];
+      g.fillRect(i * 52 + (row % 2) * 26 + 1, row * 32 + 1, 50, 30);
+    }
+    for (const x of [30, 226]) {
+      const h = 18 + Math.sin(t * 11 + x) * 4;
+      g.fillStyle = '#f97316'; g.beginPath(); g.ellipse(x, 104 - h / 2, 8, h, 0, 0, 7); g.fill();
+      g.fillStyle = '#ffd166'; g.beginPath(); g.ellipse(x, 108 - h / 3, 4, h / 2, 0, 0, 7); g.fill();
+      g.fillStyle = '#1b1208'; g.fillRect(x - 4, 108, 8, 34);
+    }
+    label(g, 'QUAKE', 128, 66, 46, '#d8b98a', 160);
+    label(g, 'SHAREWARE · VIOLENT', 128, 106, 15, '#fff', 170);
+    label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   2048(g, t) {
     g.fillStyle = '#bbada0'; g.fillRect(0, 0, 256, 192);
     const cols = ['#eee4da', '#ede0c8', '#f2b179', '#f59563', '#f67c5f', '#edc22e'], step = Math.floor(t * 1.5);

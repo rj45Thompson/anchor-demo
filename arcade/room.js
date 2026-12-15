@@ -15,6 +15,7 @@ export const CABINETS = [
   {id: 'duetnight', title: 'DUET NIGHT', preAlpha: true, url: '../karaoke/', keepEsc: true, color: 0x22c55e, body: 0x10331f},
   // free classics (RJ 12-14): each games/<name>/ carries its own licence file. about: said on the prompt before playing.
   {id: 'doom', title: 'DOOM', url: '../games/doom/', keepEsc: true, color: 0xdc2626, body: 0x2b0d0d, about: 'id Software shareware · violent'},
+  {id: 'quake', title: 'QUAKE', url: '../games/quake/', keepEsc: true, color: 0xa16207, body: 0x231a10, about: 'id Software shareware · violent'},
   {id: '2048', title: '2048', url: '../games/2048/', keepEsc: true, color: 0xedc22e, body: 0x3a3012, about: 'by Gabriele Cirulli'},
 ].map((c, i, all) => ({...c, x: +((i - (all.length - 1) / 2) * GAP).toFixed(2), z: -3}));
 // the walk area stops in front of the cabinets, so there is nothing to collide with
