@@ -61,7 +61,7 @@ const learn=createLearn({app,slots,view,$,coarse});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
- const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${ic(a.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
+ const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${ic(a.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div><em class="nm">${esc(a.n)}</em></div>`};
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
    el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
