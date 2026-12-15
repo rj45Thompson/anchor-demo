@@ -173,7 +173,7 @@ export const SCREENS = {
     const x = 40 + (t * 26) % 190, y = 96 + Math.sin(t * 2) * 8;
     g.fillStyle = '#e8f4ff'; g.beginPath(); g.moveTo(x + 26, y); g.lineTo(x - 14, y - 12); g.lineTo(x - 6, y); g.lineTo(x - 14, y + 12); g.fill();
     g.fillStyle = '#59e6ff'; g.fillRect(x - 24 - Math.sin(t * 20) * 4, y - 2, 12, 4);
-    label(g, 'EMBER REACH', 128, 32, 34, '#ffb347');
+    label(g, 'BROKE ASTRO MINER', 128, 32, 22, '#ffb347');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   // the classics' attract pictures are our own drawings, not the games' art

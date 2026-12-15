@@ -12,7 +12,7 @@ export const CABINETS = [
   {id: 'bossripper', released: '2026-12-09', title: 'BOSS RIPPER', url: '../void-titan/?play', keepEsc: true, color: 0xf0b429, body: 0x3a160a},
   {id: 'starfighter', released: '2026-07-02', title: 'STAR FIGHTER', preAlpha: true, url: 'https://rj45thompson.github.io/starfighter/', keepEsc: true, color: 0x3b82f6, body: 0x14224a},
   // the newer space game (the Star Fighter repo's remix/ page)
-  {id: 'emberreach', released: '2026-12-14', title: 'EMBER REACH', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
+  {id: 'emberreach', released: '2026-12-14', title: 'BROKE ASTRO MINER', url: 'https://rj45thompson.github.io/starfighter/remix/', keepEsc: true, color: 0xff7a2f, body: 0x3a1608},
   {id: 'tidewall', released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
   {id: 'breakout', released: '2026-08-26', title: 'RÉSUMÉ BREAKOUT', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'bomber', released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
