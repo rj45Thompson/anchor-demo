@@ -13,3 +13,6 @@ Never, without RJ saying so in chat: push, publish or deploy; post anything anyw
 Blocked on RJ (art direction, money, taste)? `driver.py block ID "why"` and take the next.
 Stop the loop and say so after three ticks in a row that finish nothing, or when 15 finished items wait unpublished.
 Once a day: tell RJ in a few lines what was done, what waits for him, with one screenshot, and ask to publish.
+
+## Never run dry (RJ 12-15)
+When the next open item has kind `review`, that is the tick: start a fresh-eyes reviewer subagent (see the item's `why`), turn every finding into its own open fix item with a check, mark the review done, and append a NEW copy of the same review item (id with a `-2`, `-3`... suffix) at the end of the queue so the queue never empties. Fix items always come before review items.
