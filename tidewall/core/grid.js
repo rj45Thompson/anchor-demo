@@ -11,7 +11,7 @@ export const Terrain = Object.freeze({ Water: 0, Land: 1, Swamp: 2, Lake: 3 });
  *  emplacement (the full rules). A Mortar stands on Cannon squares. */
 export const Occupant = Object.freeze({
   Empty: 0, Wall: 1, Castle: 2, Cannon: 3, Rubble: 4,
-  RockSmall: 5, RockLarge: 6, Tree: 7, House: 8, Graveyard: 9, Pit: 10, Kite: 11,
+  RockSmall: 5, RockLarge: 6, Tree: 7, House: 8, Graveyard: 9, Pit: 10, Kite: 11, Block: 12,
 });
 
 /** A castle: the cells it covers. Found from the map once, at build time; ids are 1.. in row-major discovery order. */
@@ -141,6 +141,12 @@ export class GridModel {
   setCastleRuined(c, ruined) {
     c.ruined = ruined;
     for (const cell of c.cells) this._occupant[this._i(cell.x, cell.y)] = ruined ? Occupant.Graveyard : Occupant.Castle;
+  }
+
+  /** VOXEL_UC.md UC-V4 step 2: a block thrown off a shot wall lies on the square until a blast breaks it. */
+  setBlock(x, y) {
+    const i = this._i(x, y);
+    this._occupant[i] = Occupant.Block; this._owner[i] = GridModel.NoOwner; this._health[i] = 0;
   }
 
   /** A broken wall or cannon square: debris that is drawn and open ground - a wall may be built straight back on it. */

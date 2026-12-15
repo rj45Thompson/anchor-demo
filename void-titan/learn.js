@@ -167,8 +167,9 @@ export function createLearn({app, slots, view, $, coarse}) {
       const {any, at: m} = hintBearer(snap.mb);
       if (m && !app.menuOpen) {
         mobKey = m[0]; mobT += dt; mobEl.hidden = false; markEl.hidden = false; placeHint();
-        const [px, py] = view.mobScreen(m[2], m[3] + 2.6);
-        markEl.style.transform = `translate(${px}px,${py}px) translate(-50%,-100%)`;
+        const tip = view.guardScreen(m[0]);   // guard-arrow-on-pips: above the pips; no pips drawn yet = no arrow yet
+        markEl.hidden = !tip;
+        if (tip) markEl.style.transform = `translate(${tip[0]}px,${tip[1] - 3}px) translate(-50%,-100%)`;
         if (mobT > 6) { mark('mob'); hideHint(); }
       } else if (mobKey != null && !any) { mark('mob'); mobKey = null; hideHint(); }   // the guard broke or the shield-bearer fell: it has been shown
       else hideHint();

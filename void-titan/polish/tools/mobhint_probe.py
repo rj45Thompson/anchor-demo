@@ -29,11 +29,17 @@ MEASURE = """() => {
   const mk = document.querySelector('#mobmark'), mr = mk && !mk.hidden ? mk.getBoundingClientRect() : null;
   const parts = mr ? [r, mr] : [r], hit = [];
   // the words must cover nothing; the small arrow sits at the guard by design, so only its overlap is reported (arrowPx), not failed
-  let arrowPx = 0;
+  let arrowPx = 0, pipPx = 0;
+  // guard-arrow-on-pips: the arrow covers none of the pips it points at. Each visible pip's own screen box, from the drawn scene
+  const cam = v.showcase.camera, at = (p, dy) => { const q = p.clone(); q.y += dy; q.project(cam); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; };
+  const pips = [...__sbfMinions.debug.objs.values()].flatMap((o) => o.pips.filter((p) => p.visible).map((p) => { const c = at(p.position, 0), r2 = Math.abs(c[1] - at(p.position, .15)[1]); return {x0: c[0] - r2, y0: c[1] - r2, x1: c[0] + r2, y1: c[1] + r2}; }));
+  if (mr) for (const b of pips) pipPx += area(mr, b);
+  if (mr && !pips.length) hit.push({name: 'no-pips-to-measure', px: 1});
   for (const b of [...bodies, ...hud]) { const px = area(r, b); if (px > 0) hit.push({name: b.name, px, box: [b.x0, b.y0, b.x1, b.y1].map(Math.round)}); if (mr && b.name[0] !== '#') arrowPx += area(mr, b); }
   if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) hit.push({name: 'offscreen', px: 1});
-  // the arrow points at a guarded shield-bearer: its tip is within 40 px of that bearer's head (the bearer may be walking between frames)
-  if (mr) { const near = (S.mobs || []).filter((m) => m.k === 'shield' && m.guard > 0).some((m) => { const a = v.mobScreen(m.x, m.y + 2.6); return Math.hypot((mr.left + mr.right) / 2 - a[0], mr.bottom - a[1]) < 40; });
+  if (pipPx > 0) hit.push({name: 'arrow-on-pips', px: pipPx});
+  // the arrow points at a guarded shield-bearer: its tip is within 40 px of that bearer's highest pip (the bearer may be walking between frames)
+  if (mr) { const near = [...__sbfMinions.debug.objs.values()].filter((o) => o.pips.length && o.pips[0].visible).some((o) => { const a = at(o.pips[1].position, .15); return Math.hypot((mr.left + mr.right) / 2 - a[0], mr.bottom - a[1]) < 40; });
     if (!near) hit.push({name: 'arrow-adrift', px: 1}); }
   return {hint: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], arrow: !!mr, vw: innerWidth, vh: innerHeight, bodies: bodies.length, hit};
 }"""
