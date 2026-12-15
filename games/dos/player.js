@@ -38,6 +38,7 @@ export function cabinet(g) {
   const start = el('div', {id: 'intro'},
     el('h1', {}, g.title),
     el('p', {class: 'credit'}, g.credit),
+    el('p', {class: 'tip'}, 'Turn your phone sideways for a bigger picture.'),
     ...(g.note ? [el('p', {class: 'note'}, g.note)] : []),
     playBtn,
     el('p', {class: 'keys'}, g.keysHelp),
@@ -50,10 +51,14 @@ export function cabinet(g) {
   const top = el('div', {id: 'top'});
   const pauseBtn = el('button', {type: 'button', id: 'pause'}, 'PAUSE');
   const muteBtn = el('button', {type: 'button', id: 'mute'}, 'SOUND ON');
-  top.append(pauseBtn, muteBtn);
+  const fullBtn = el('button', {type: 'button', id: 'full', class: 'key'}, 'FULL SCREEN');
+  const closeBtn = el('button', {type: 'button', id: 'close', class: 'key', hidden: ''}, '✕ CLOSE');   // for when the arcade's own bar is put away
+  fullBtn.hidden = !document.fullscreenEnabled;
+  top.append(pauseBtn, muteBtn, fullBtn, closeBtn);
+  const turn = el('div', {id: 'turn'}, 'Turn your phone sideways for a bigger picture');
   const paused = el('div', {id: 'paused', hidden: ''}, el('b', {}, 'PAUSED'), el('span', {}, 'tap or press a key to resume'));
   const pad = el('div', {id: 'pad', hidden: ''}, dpad, buttons, menu);
-  document.body.append(stage, pad, top, status, paused, start);
+  document.body.append(stage, pad, top, turn, status, paused, start);
   top.hidden = true;
 
   let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false;
@@ -151,15 +156,33 @@ export function cabinet(g) {
   function fit() {
     // DOS pictures were shown 4:3 whatever their pixel count; on touch the controls take the sides (landscape) or the bottom (portrait)
     const touch = !pad.hidden, w = innerWidth, h = innerHeight, portrait = h > w;
-    const side = touch && !portrait ? (w < 700 ? 140 : 166) : 0;   // the width of the controls in player.css
-    const maxW = w - side * 2, maxH = touch && portrait ? h * 0.5 : h;
-    const cw = Math.floor(Math.min(maxW, maxH * 4 / 3));
+    // FULL SCREEN and CLOSE: sideways they join the left-hand menu keys, otherwise the row at the top
+    (touch && !portrait ? menu : top).append(fullBtn, closeBtn);
+    // where the controls really are (player.css and a notch decide), so the picture gets all the rest
+    let side = 0, maxH = h;
+    if (touch && !portrait) side = Math.max(menu.getBoundingClientRect().right, w - buttons.getBoundingClientRect().left) + 2;
+    if (touch && portrait) maxH = Math.min(menu.getBoundingClientRect().top, buttons.getBoundingClientRect().top) - 44 - 22;   // 44: the top row, 22: the hint
+    const cw = Math.floor(Math.min(w - side * 2, maxH * 4 / 3));
     canvas.style.width = cw + 'px';
     canvas.style.height = Math.floor(cw * 3 / 4) + 'px';
+    turn.style.top = 44 + Math.floor(cw * 3 / 4) + 3 + 'px';
   }
   addEventListener('resize', fit);
   if (matchMedia('(pointer: coarse)').matches) showPad();
   fit();
+
+  // ---------- full screen: Android hides its bars; only there can a page also ask to be turned sideways ----------
+  async function goFull() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+      await screen.orientation.lock('landscape');
+    } catch { /* refused, or a browser without it: the page fits whatever it has */ }
+  }
+  fullBtn.addEventListener('click', () => { fullBtn.blur(); if (document.fullscreenElement) document.exitFullscreen(); else goFull(); });
+  document.addEventListener('fullscreenchange', () => { fullBtn.textContent = document.fullscreenElement ? 'EXIT FULL' : 'FULL SCREEN'; });
+  // inside the arcade's frame: ask it to put its title bar away, and show CLOSE here only once it says it has
+  closeBtn.addEventListener('click', () => parent.postMessage({arcade: 'close'}, location.origin));
+  addEventListener('message', (e) => { if (e.source === parent && e.origin === location.origin && e.data?.arcade === 'ownbar') closeBtn.hidden = false; });
 
   // ---------- pause, sound ----------
   function setPaused(p) {
@@ -256,6 +279,7 @@ export function cabinet(g) {
     // DOS prints to the console once the game has quit to its prompt
     ci.events().onStdout((m) => { if (/C:\\>\s*$/.test(m) && frames > 100) over(); });
     top.hidden = false;
+    if (!pad.hidden && parent !== window) parent.postMessage({arcade: 'ownbar'}, location.origin);
     canvas.focus();
     setInterval(save, 4000);
     setInterval(async () => { if (ci && !ended && !isPaused && await ci.getRunningProgram?.() === 'DOSBOX') over(); }, 2000);
@@ -272,6 +296,7 @@ export function cabinet(g) {
   }
   playBtn.addEventListener('click', () => {
     boot().catch((e) => { console.error(e); status.hidden = false; status.textContent = 'This game did not start: ' + e.message; });
+    if (matchMedia('(pointer: coarse)').matches) goFull();
   });
 
   // for the browser check

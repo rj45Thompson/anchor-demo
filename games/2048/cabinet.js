@@ -34,6 +34,15 @@
   }
   button.addEventListener('click', function () { muted = !muted; button.textContent = muted ? 'Sound off' : 'Sound on'; button.blur(); });
 
+  // full screen, for phones: the browser's own bars go away (hidden where a browser cannot)
+  var full = document.getElementById('full');
+  full.hidden = !document.fullscreenEnabled;
+  full.addEventListener('click', function () {
+    full.blur();
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen({navigationUI: 'hide'}).catch(function () {});
+  });
+
   document.querySelectorAll('.arrows button').forEach(function (b) {
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); window.game2048.move(+b.dataset.dir); });
   });

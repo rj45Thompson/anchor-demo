@@ -11,7 +11,9 @@ const CSS = `
 #arcSplash{position:absolute;left:50%;top:52px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
 #arcSplash small{display:block;font-weight:600;font-size:12px;letter-spacing:.02em}
 @keyframes arcSplash{0%,80%{opacity:1}100%{opacity:0}}
-#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}`;
+#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}
+#arcGame.ownbar{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#arcGame.ownbar #arcBar{display:none}`;
 const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA PROTOTYPE</b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
 export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) {
@@ -34,6 +36,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
     f.src = new URL(c.url, import.meta.url).href;   // the list's addresses are from the arcade's own folder, whoever opens them
     f.addEventListener('load', () => {
+      root.classList.remove('ownbar');   // a reloaded game has to ask again
       // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
       if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) close(); }, true);
       f.focus();
@@ -46,12 +49,20 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     if (!cab) return;
     root.querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it
     root.hidden = true;
+    root.classList.remove('ownbar');
     el('arcSplash').hidden = true; clearTimeout(splashT);
     const c = cab; cab = null;
     window.focus();
     onClose(c);
   }
   el('arcClose').addEventListener('click', close);
+  // a game with a CLOSE of its own (the DOS player on a touch screen) may have this bar's room for its picture
+  addEventListener('message', (e) => {
+    const f = root.querySelector('iframe');
+    if (!cab || !f || e.source !== f.contentWindow || e.origin !== location.origin) return;
+    if (e.data?.arcade === 'close') close();
+    if (e.data?.arcade === 'ownbar') { root.classList.add('ownbar'); f.contentWindow.postMessage({arcade: 'ownbar'}, location.origin); }
+  });
   // while a game is up, the keys are the game's: nothing under it hears them
   addEventListener('keydown', (e) => {
     if (!cab) return;
