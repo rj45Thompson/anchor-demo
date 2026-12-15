@@ -50,6 +50,12 @@ html, body, #view { touch-action: none; overscroll-behavior: none; -webkit-user-
   border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 32px; }
 #ui .ctl button.on { background: #1957ff; border-color: var(--gold); color: #fff; }
 /* player 1's touch controls: a stick on the left, A B Y on the right, sized for thumbs, above the player cards */
+.coach { position: fixed; z-index: 4; pointer-events: none; transform: translate(-50%, -100%); text-align: center; display: flex; flex-direction: column; align-items: center; }
+.coach.below { transform: translate(-50%, 0); flex-direction: column-reverse; }
+.coach[hidden] { display: none; }
+.coach .csay { display: block; padding: 4px 12px; border: 3px solid var(--gold); border-radius: 10px; background: var(--panel); color: var(--gold); font: 900 15px/1.2 var(--font); box-shadow: 0 3px 0 var(--stone-dark); }
+.coach .carrow { display: block; font-size: 30px; line-height: 1; color: var(--gold); text-shadow: 0 2px 0 var(--inkline); animation: coachbob 0.9s ease-in-out infinite; }
+@keyframes coachbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
 .tpad { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
 .tpad[hidden] { display: none; }
 .tstick, .tb, .tpause, .tframe { pointer-events: auto; touch-action: none; }

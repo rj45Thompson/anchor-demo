@@ -16,7 +16,7 @@
 import { GAME_TITLE } from './title.js';
 import { readHost } from './host.js';
 import { InputHub, SEATS, tickMoments, PointerSquare } from './input.js';
-import { Overlay, HintStrip } from './overlay.js';
+import { Overlay, HintStrip, CoachArrow } from './overlay.js';
 import { SoundPlayer, SoundLoadError } from './sound.js';
 import { SOUNDS, musicFor, duckFor, bedFor } from './soundbank.js';
 import { DefaultLoadingManager } from 'three';
@@ -114,7 +114,7 @@ class Game {
     this.who = Object.freeze({ get demo() { return game.demo || game.sw.attract; }, isHuman: (slot) => !game.controller.isBot(slot) });
     this.touchpad = new TouchPad(document.body);
     // the first match's hint strip (overlay.js HintStrip): the match and the round it speaks in, set when a player's first match starts
-    this.hint = new HintStrip(document.body); this.hintMatch = null; this.hintRound = 0; this.guide = null;
+    this.hint = new HintStrip(document.body); this.coach = new CoachArrow(document.body); this.hintMatch = null; this.hintRound = 0; this.guide = null;
     this.input.attachTouch(this.touchpad);
     // the action bar: labelled buttons for the mouse and keyboard player (touch has its own on-screen buttons)
     this.bar = new ActionBar(document.body, ACTIONS);
@@ -657,6 +657,7 @@ class Game {
     const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
     if (phaseName === 'Raid' && this.model.blocksLie() > 0 && !this.model.grunts.some((g) => g.alive)) phaseName = 'Clear';
     this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
+    this.coach.set(hinting && !afoot && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
@@ -750,6 +751,35 @@ class Game {
       settingsButton: this.settingsOffered, settings: this.settingsView(),
       infoButton: this.infoOffered, info: this.menu.infoOpen && !this.sw.attract ? { page: this.menu.infoPage } : null,
     });
+  }
+
+  /** UC-PL15: where the first round's arrow stands, for the first goal of the phase not yet done: { x, y, say } or null. */
+  coachTarget(phase) {
+    const goal = this.guide.goals(phase).find((q) => !q.done);
+    if (!goal) return null;
+    const m = this.model, grid = m.grid, me = m.player(0);
+    const mid = (cells) => ({ x: cells.reduce((a, c) => a + c.x, 0) / cells.length, y: cells.reduce((a, c) => a + c.y, 0) / cells.length });
+    const at = (c, say) => { const p = this.renderer.screenOfCell(c.x, c.y); return { x: p.x, y: p.y - 18, say }; };
+    const home = grid.castles.find((k) => k.id === me.claimedCastle);
+    switch (goal.id) {
+      case 'claim': {
+        const claimed = new Set(); for (let s = 0; s < m.playerCount; s++) if (m.player(s).claimedCastle) claimed.add(m.player(s).claimedCastle);
+        const cur = this.controller.cursorExact(0), free = grid.castles.filter((k) => !claimed.has(k.id));
+        if (!free.length) return null;
+        const d = (k) => { const c = mid(k.cells); return Math.hypot(c.x - cur.x, c.y - cur.y); };
+        return at(mid(free.sort((a, b) => d(a) - d(b))[0].cells), 'Pick this castle');
+      }
+      case 'cannons': return home ? at(mid(home.cells), 'Place a cannon inside your walls') : null;
+      case 'fire': case 'sink': {
+        if (!home) return null;
+        const c = mid(home.cells), ships = m.ships.filter((s) => s.alive && grid.in(s.at.x, s.at.y));
+        if (!ships.length) return null;
+        const d = (s) => Math.hypot(s.at.x - c.x, s.at.y - c.y), s = ships.sort((a, b) => d(a) - d(b))[0];
+        return at({ x: s.at.x + (s.size - 1) / 2, y: s.at.y + (s.size - 1) / 2 }, 'Aim at this ship');
+      }
+      case 'piece': case 'ring': return home ? at(mid(home.cells), 'Close the ring with pieces') : null;
+      default: return null;
+    }
   }
 
   /** What the settings panel shows (overlay.js settingsPanel), read from the menu model; null while it is shut. */
