@@ -6,7 +6,7 @@ Every name is READ from where the project recorded it (the source is named per e
   heroes   view.js HERO_ART comments, polish/hero_queue.json, NIGHT_2026-12-09.md (hero-upgrade entries)
   bosses   index.html title card ("Boss model by zdenekzak04"), commit eed8611 (five CC0 Meshy community bosses)
   shop     NIGHT_2026-12-09.md 23:20 (armory by bitstyler, keeper "Dieselpunk Workshop Robot" by MintFern)
-  sound    sfx/SOURCES.md (the publisher of every pack a game sound was cut from)
+  sound    sfx/SOURCES.md (the publisher of every pack a game sound was cut from, and Kenney's CC0 cards and chips)
   fonts    ui/fonts/LICENSE.txt
 An author the project never recorded is written as null with the reason, and the card says "Meshy community"; nothing is filled in.
 """
@@ -70,10 +70,6 @@ def main():
         "bosses": [{"boss": b, "author": a, "licence": "CC0", "via": "Meshy community", "read": r, **({} if a else {"why": NOT_RECORDED})} for b, a, r in BOSSES],
         "shop": [{"what": "Weapon shop (cutaway bullet armory)", "author": "bitstyler", "licence": "CC0", "via": "Meshy community", "read": "NIGHT 23:20"},
                  {"what": "Shopkeeper: Dieselpunk Workshop Robot", "author": "MintFern", "licence": "CC0", "via": "Meshy community", "read": "NIGHT 23:20"}],
-        # the town lobby (2026-12-13): CC0 community buildings, as read on each model's page
-        "town": [{"what": w, "author": a, "licence": "CC0", "via": "Meshy community", "read": "2026-12-13", **({} if a else {"why": NOT_RECORDED})} for w, a in
-                 [("Stylized Red Brick Schoolhouse", "rusty_magpie53"), ("Stylized Fantasy Potion Shop", "Esme Ferris"), ("Simple Fantasy Tavern with Two Stories", "wired_lynx327"),
-                  ("Modern Medieval City", "UmberFern"), ("Stylized Fantasy Medieval Inn", "Marble & Co"), ("Stylized Medieval Gamer Shop", "Anya Calloway"), ("Crystal banner gateway", None)]],
         # UC-SBF31: the minions are the game's own geometry (Meshy was planned, 0 credits spent: the session had no Meshy key)
         "minions": [{"what": k, "model": "drawn by the game (armoured parts on the ragdoll skeleton)", "author": None, "licence": None, "via": None, "read": "minions.js KINDS", "why": "no model file"} for k in ("Brood grunt", "Brood shield-bearer")],
         "animation": "Rigging and animation clips: Meshy (Meshy's own Animate clips and its public animation clip library), retargeted in the game.",
@@ -81,7 +77,8 @@ def main():
         # UC-SBF32 4/6: read from the h-shops3d headers (diorama3d.js: "this account's own generations, text -> concept image -> image-to-3D -> remesh 30k;
         # the character rigged Humanoid"; bets3d.js, hall3d.js, trainer3d.js name the files)
         "dioramas": "The Pit's betting booth, the game hall and its bookie, the training yard and its coach: generated for this game with Meshy (concept image, image-to-3D, remeshed; the bookie and the coach rigged).",
-        "sound": {"bundle": "Sonniss #GameAudioGDC 2019 Game Audio Bundle", "licence": "royalty-free, no attribution required (credited anyway)", "publishers": sound_publishers()},
+        "sound": {"bundle": "Sonniss #GameAudioGDC 2019 Game Audio Bundle", "licence": "royalty-free, no attribution required (credited anyway)", "publishers": sound_publishers(),
+                  "also": [{"author": "Kenney", "what": "Casino Audio (cards and chips)", "licence": "CC0"}]},
         "vfx": [{"publisher": "Hovl Studio", "packs": ["AAA Projectiles Vol 1", "3D Lasers Pack", "AOE Magic spells Vol.1", "Magic circles", "RPG VFX Bundle"]},
                 {"publisher": "Piloto Studio", "packs": ["Elemental VFX Mega Bundle"]},
                 {"publisher": "Vefects", "packs": ["Pixel Craft VFX URP"]}],

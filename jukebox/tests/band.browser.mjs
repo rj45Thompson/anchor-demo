@@ -45,7 +45,7 @@ page.on("console", (m) => {
   }
 });
 
-await page.goto(`${base}/jukebox/?backend=gl`, { waitUntil: "load" });
+await page.goto(`${base}/jukebox/?backend=gl&stage=keep`, { waitUntil: "load" });
 const where = () => page.evaluate(() => ({ note: document.getElementById("bandnote").textContent,
   render: document.getElementById("rendernote").textContent, song: document.getElementById("songline").textContent }));
 await page.waitForFunction(() => window.jukebox && (window.jukebox.stage || /could not load/.test(document.getElementById("bandnote").textContent)), null, { timeout: 90000, polling: 250 });
@@ -58,7 +58,7 @@ if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, "band_join.png") });
 // The keyboard seat plays guitar; start the song.
 await page.keyboard.press("KeyK");
 await page.waitForFunction(() => !document.getElementById("play").disabled, null, { timeout: 5000, polling: 250 });
-await page.click("#play");
+await page.evaluate(() => document.getElementById("play").click()); // the old button, kept hidden behind the 3D menu
 await page.waitForFunction(() => window.jukebox.running === true && window.jukebox.audio.now() > 0.5, null, { timeout: 20000, polling: 250 });
 
 // The same scripted player as game.browser.mjs: each gem's lane on the beat.
@@ -93,21 +93,32 @@ const sample = () => page.evaluate(() => {
 await page.waitForTimeout(6000);
 const a = await sample();
 await page.waitForTimeout(1300);
+// in software a frame can take longer than that: wait for a new one to have been drawn
+await page.waitForFunction((at) => window.jukebox.stage.stats().drawnAt > at + 0.3, a.stats.drawnAt, { timeout: 30000, polling: 250 });
 const b = await sample();
 
-// What the band canvas covers of the road and of the singer's pitch band, read from its
-// own alpha in one frame (the screenshots below are a moment apart while the song moves,
-// so they cannot answer this). Corners come from scene.js, the highway's own numbers.
-const cover = await page.evaluate(async () => {
-  const S = await import("./js/scene.js");
-  const j = window.jukebox, t = j.audio.now(), canvas = document.getElementById("band");
-  const halfW = (j.song.lanes * S.LANE_WIDTH) / 2, P = S.VOCAL_PANEL;
-  return j.stage.coverage(t, j.play, S.camera(j.song, t), canvas.width, canvas.height, {
-    road: [[-halfW, 0, S.NEAR_Z], [halfW, 0, S.NEAR_Z], [halfW, 0, S.FAR_Z], [-halfW, 0, S.FAR_Z]],
-    pitch: [[-P.halfX - 0.25, P.yLow - 0.22, P.z], [P.halfX + 0.25, P.yLow - 0.22, P.z],
-            [P.halfX + 0.25, P.yHigh + 0.22, P.z], [-P.halfX - 0.25, P.yHigh + 0.22, P.z]],
-  });
+// The venue never stands over the fretboard, and the drummer's sticks land on the drums on the written hits.
+const clear = await page.evaluate(() => (window.jukebox.stage.intrusions ? window.jukebox.stage.intrusions() : ["no intrusions()"]));
+const drums = await page.evaluate(async () => {
+  const j = window.jukebox, d = j.stage.drummer;
+  if (!d) return null;
+  const { limbPlan } = await import("./js/drumplan.js");
+  const plan = limbPlan(j.written.parts.drums), canvas = document.getElementById("band");
+  const { camera } = await import("./js/scene.js");
+  let worst = 0, hits = 0;
+  for (const [i, side] of [[0, "left"], [1, "right"]]) {
+    for (let k = 4; k < plan[side].length && k < 124; k += 8) {
+      const t = plan[side][k].t;
+      j.stage.draw(t, j.play, camera(j.song, t), canvas.width, canvas.height, null, null);
+      const c = d.check()[i];
+      worst = Math.max(worst, c.miss + c.lift);
+      hits++;
+    }
+  }
+  return { worst, hits, written: d.playsWritten, seen: j.stage.members.drums.holder.visible };
 });
+const loadedFiles = await page.evaluate(() => performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.endsWith(".glb")).map((n) => n.split("/").pop()));
+const credited = await page.evaluate(async () => (await (await fetch("models/credits.json")).json()).map((c) => c.file));
 
 // The picture with and without the band canvas, at the same moment as near as a frame.
 const withBand = await page.screenshot({ type: "png" });
@@ -147,7 +158,7 @@ const lockErr = Math.max(...parts.map((p) => {
   const d = Math.abs(b.stats.parts[p].time - expect(b, p));
   return Math.min(d, b.stats.parts[p].clip - d);
 }));
-const guitarTag = b.tag.find((t) => /keyboard/i.test(t.text));
+const guitarTag = b.tag.find((t) => /you|keyboard/i.test(t.text));
 
 const checks = [
   ["the page had no errors", errors.length === 0, errors.join(" | ")],
@@ -162,8 +173,10 @@ const checks = [
   ["the played character burns brighter than the backing band", b.stats.parts.guitar.light > b.stats.parts.keys.light, `guitar ${b.stats.parts.guitar.light.toFixed(0)} vs keys ${b.stats.parts.keys.light.toFixed(0)}`],
   ["the band shows on the left of the screen", changed.left / third > 0.02, `${(100 * changed.left / third).toFixed(1)}% of the left third`],
   ["the band shows on the right of the screen", changed.right / third > 0.02, `${(100 * changed.right / third).toFixed(1)}% of the right third`],
-  ["the band covers none of the road", cover.road.pixels > 10000 && cover.road.share < 0.002, JSON.stringify(cover.road)],
-  ["the band covers none of the singer's pitch band", cover.pitch.pixels > 10000 && cover.pitch.share < 0.002, JSON.stringify(cover.pitch)],
+  ["nothing in the venue stands on the fretboard", clear.length === 0, clear.join("; ")],
+  ["the drummer is on stage, playing the written drums", !!drums && drums.seen && drums.written, JSON.stringify(drums)],
+  ["a stick is on its drum at each written hit", !!drums && drums.hits > 20 && drums.worst < 0.12, JSON.stringify(drums)],
+  ["every model loaded is credited", loadedFiles.length >= 10 && loadedFiles.every((f) => credited.includes(f)), `${loadedFiles.join(",")}`],
 ];
 let failed = 0;
 for (const [name, ok, detail] of checks) {
@@ -172,7 +185,6 @@ for (const [name, ok, detail] of checks) {
 }
 if (notFound.length) console.log(`not found on the test server: ${notFound.join(", ")}`);
 console.log(`band pixels changed: left ${(100 * changed.left / third).toFixed(1)}%, middle ${(100 * changed.middle / third).toFixed(1)}%, right ${(100 * changed.right / third).toFixed(1)}%`);
-console.log(`covered: road ${(100 * cover.road.share).toFixed(2)}% of ${cover.road.pixels} px, pitch band ${(100 * cover.pitch.share).toFixed(2)}% of ${cover.pitch.pixels} px`);
 console.log(`draw: ${b.stats.calls} calls, ${b.stats.triangles} triangles; combo at sample ${b.combo}`);
 console.log(`${checks.length} checks, ${failed} failed.`);
 process.exit(failed ? 1 : 0);

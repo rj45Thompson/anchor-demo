@@ -3,6 +3,7 @@
 //
 // Setup rows: {kind:'human'|'cpu'|'remote', ch, team, id?}.  human = a player on THIS device (the first on WASD, the second on the arrow keys / pad 2;
 // touch has one), cpu = a computer fighter, remote = a person already in the online room (the host only picks their team).
+import {ic} from './icons.js';
 import {putReward} from './reward.js';
 import {ROSTER, BOSSES, MAX_VS} from './sim.js';
 import {TEAMS, vsStages, pctColor, MIN_PLAYERS, vsResults} from './versus.js';
@@ -56,7 +57,7 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
   function rowHtml(r, i) {
     const c = ROSTER[r.ch], dev = r.kind === 'cpu' ? 'CPU' : r.kind === 'remote' ? (r.me ? 'YOU' : 'ONLINE') : (coarse ? 'TOUCH' : humans().indexOf(r) ? 'P2 ARROWS' : 'P1 WASD');
     const cyc = r.kind !== 'remote';
-    return `<div class="vsrow" style="--c:${TEAMS[r.team].col}"><i class="vsic">${c.ic}</i>`
+    return `<div class="vsrow" style="--c:${TEAMS[r.team].col}"><i class="vsic">${ic(c.ic)}</i>`
       + (cyc ? `<button data-act="prev" data-i="${i}" aria-label="Previous hero">&#8249;</button>` : '')
       + `<b class="vsnm">${esc(r.name || c.n)}</b>` + (cyc ? `<button data-act="next" data-i="${i}" aria-label="Next hero">&#8250;</button>` : '')
       + `<span class="vsdev">${dev}</span><button data-act="swap" data-i="${i}" aria-label="Move to the other team" title="Swap team">&#8644;</button>`
@@ -140,7 +141,7 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
       // the card is rebuilt every 80 ms, so the pip's animation is resumed where it was (negative delay)
       const since = popAt.has(r.id) ? performance.now() - popAt.get(r.id) : 1e9, lost = V.s0 - r.stocks;
       const gonePips = Array.from({length: Math.max(0, lost)}, (_, i) => i === 0 && since < 900 ? `<u class="x pop" style="animation-delay:-${Math.round(since)}ms"></u>` : '<u class="x"></u>').join('');
-      return `<div class="vsc${r.out ? ' out' : ''}${r.gone && !r.out ? ' gone' : ''}${me ? ' me' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${c.ic}</i><div class="vsi"><span class="vsn">${r.hero.cpu ? 'CPU ' : ''}${esc(r.hero.dn || c.n)}</span><b class="vsp" style="color:${pctColor(r.pct)}">${r.out ? 'OUT' : Math.floor(r.pct) + '<small>%</small>'}</b><span class="vss">${'<u></u>'.repeat(Math.max(0, r.stocks))}${gonePips}</span></div></div>`;
+      return `<div class="vsc${r.out ? ' out' : ''}${r.gone && !r.out ? ' gone' : ''}${me ? ' me' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${ic(c.ic)}</i><div class="vsi"><span class="vsn">${r.hero.cpu ? 'CPU ' : ''}${esc(r.hero.dn || c.n)}</span><b class="vsp" style="color:${pctColor(r.pct)}">${r.out ? 'OUT' : Math.floor(r.pct) + '<small>%</small>'}</b><span class="vss">${'<u></u>'.repeat(Math.max(0, r.stocks))}${gonePips}</span></div></div>`;
     }).join('');
   }
 
@@ -150,7 +151,7 @@ export function createVersusUI({$, usable, coarse, onStart, onBack, onRoomStart,
     const w = V.w, col = w >= 0 ? TEAMS[w].col : '#c4b5fd';
     $('#vrT').textContent = w >= 0 ? TEAMS[w].n + ' TEAM WINS' : 'DRAW'; $('#vrT').style.color = col; $('#vres').style.setProperty('--c', col);
     $('#vrS').textContent = (V.bt2 ? 'Time ran out: most stocks wins. ' : 'Last team standing. ') + Math.floor(V.t / 60) + ' min ' + Math.floor(V.t % 60) + ' s.';
-    $('#vrRows').innerHTML = '<div class="vrh"><span></span><span>FIGHTER</span><span>KOs</span><span>FALLS</span><span>DAMAGE</span></div>' + R.map(r => `<div class="vrr${r.won ? ' won' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${ROSTER[r.ch].ic}</i><span>${r.cpu ? 'CPU ' : ''}${esc(r.name)}</span><b>${r.kos}</b><b>${r.falls}</b><b>${r.dealt}%</b></div>`).join('');
+    $('#vrRows').innerHTML = '<div class="vrh"><span></span><span>FIGHTER</span><span>KOs</span><span>FALLS</span><span>DAMAGE</span></div>' + R.map(r => `<div class="vrr${r.won ? ' won' : ''}" style="--c:${TEAMS[r.team].col}"><i class="vsic">${ic(ROSTER[r.ch].ic)}</i><span>${r.cpu ? 'CPU ' : ''}${esc(r.name)}</span><b>${r.kos}</b><b>${r.falls}</b><b>${r.dealt}%</b></div>`).join('');
     putReward($('#vrXp'), awardFor(s, R));
     $('#vrAgain').hidden = !(host === 'local' || host === true); $('#vrSetup').hidden = host !== 'local'; $('#vrWait').hidden = host !== false;
   }

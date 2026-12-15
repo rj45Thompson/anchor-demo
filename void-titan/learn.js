@@ -1,6 +1,7 @@
 // Learn the game: the first-fight tutorial, the first shield-bearer hint, the move list in the pause menu and the training room.
 // Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
+import {ic} from './icons.js';
 import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
 import {save} from './save.js';
 import {lowHpLevel} from './heartbeat.js';
@@ -68,8 +69,8 @@ export function moveListHtml(ch, slot = 0) {
     const k = x.w === 0 ? 'a' : x.w === 1 ? 'm' : 'hv';
     return `<tr><th>${x.n}</th><td>${x.alt ? 'second light of a chain' : esc(btn(slot, k))}</td><td>${fdText(x)}</td><td>${x.dmg}</td></tr>`;
   }).join('');
-  const sp = r.ab.map((a, i) => `<tr><th>${esc(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
-  return `<div class="mlh" style="--c:${r.col}"><b>${esc(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
+  const sp = r.ab.map((a, i) => `<tr><th>${ic(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
+  return `<div class="mlh" style="--c:${r.col}"><b>${ic(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
     + `<div class="mlt">${esc(r.tip)}</div>`
     + `<table class="ml"><caption>ATTACKS <small>${r.melee ? 'frames: startup / active / recovery' : ''}</small></caption><thead><tr><th></th><th>button</th><th>${r.melee ? 'frames' : 'speed'}</th><th>damage</th></tr></thead><tbody>${basic}</tbody></table>`
     + `<table class="ml"><caption>SPECIALS</caption><thead><tr><th></th><th>button</th><th>cooldown</th><th>does</th></tr></thead><tbody>${sp}</tbody></table>`

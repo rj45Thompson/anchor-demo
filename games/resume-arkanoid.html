@@ -4,6 +4,7 @@
      emulated Pixel 8, innerWidth came back 785 on a 375-wide screen and every control was
      unreadable. This is half of "does not work on Android"; the other half is touch input. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="../arcade/quiet.js"></script>
 <title>Résumé Breakout - R.J. Thompson</title>
 <style>
   :root{
@@ -29,33 +30,61 @@
   canvas{display:block;width:100%;height:100%}
 
   .hud{position:absolute;pointer-events:none;user-select:none}
-  #top{top:0;left:0;right:0;padding:14px 18px;display:flex;justify-content:space-between;
-    align-items:flex-start;gap:16px;
-    background:linear-gradient(180deg,rgba(7,11,16,.92),rgba(7,11,16,0))}
-  #title{font-weight:700;letter-spacing:.5px;font-size:15px;margin-left:122px}   /* clear of the Sound button */
-  #stats{margin-right:128px}                                                     /* clear of "All projects" */
-  .embedded #stats{margin-right:0}
+  /* THE HUD STRIP (UI review: the résumé ran through the title, counters, hull bar and camera message).
+     One OPAQUE bar across the top owns pause, sound and every counter; the crawl slides in underneath it
+     and is hidden there, so no letter can ever sit behind a number. --hud-h is measured by script and
+     places the camera message and the job readout just below the bar. */
+  :root{--hud-h:48px}
+  #top{top:0;left:0;right:0;z-index:12;min-height:48px;padding:6px 12px 6px 12px;pointer-events:none;
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
+    background:#0a1018;border-bottom:1px solid #1f3a52;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+  #top{padding-right:128px}                                      /* clear of "All projects" */
+  .embedded #top{padding-right:12px}
   .embedded a[href="../"]{display:none !important}   /* in a cabinet or an embed, CLOSE is the way out */
-  @media (max-width:700px){                                                      /* portrait: stack, under the buttons */
-    #top{flex-direction:column;align-items:flex-start;gap:2px}
-    #title{margin:38px 0 0;font-size:13px} #title small{display:none}
-    #stats{margin-right:0;text-align:left} #lifewrap{justify-content:flex-start} #shieldbar{margin-left:0}
-    #banner{top:128px !important}
+  .tbtn{pointer-events:auto;background:#12202c;border:1px solid #2f6d99;color:#e3f0fa;border-radius:8px;
+    padding:0 12px;min-height:34px;min-width:34px;font-weight:700;font-size:12px;line-height:1;font-family:inherit;letter-spacing:.6px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .tbtn:hover{border-color:#6cc4f5;background:#17303f}
+  .tbtn:active{transform:translateY(1px)}
+  .tbtn:focus-visible,.btn:focus-visible,.knob:focus-visible{outline:2px solid #ffd7a8;outline-offset:2px}
+  #title{font-weight:800;letter-spacing:1.5px;font-size:13px;color:#eaf3fb;white-space:nowrap}
+  #title small{display:none}
+  #stats{margin-left:auto;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;
+    text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;letter-spacing:.6px;color:#a9bccd}
+  #stats b{color:var(--accent);font-size:17px;font-weight:800;display:inline-block}
+  #stats b.pop{animation:pop .28s ease-out}
+  @keyframes pop{0%{transform:scale(1.5);color:#fff}100%{transform:scale(1)}}
+  @media (max-width:1000px){ #title{display:none} }                              /* the buttons and counters need the room */
+  @media (max-width:760px){                                                       /* portrait: two rows, counters under the buttons */
+    #stats{margin-left:0;width:100%;justify-content:space-between}
+    #readout{bottom:auto;top:calc(var(--hud-h) + 52px)}
   }
   @media (pointer:coarse){ #power{left:auto !important;right:14px} }           /* SHIELD owns the bottom left */
-  #title small{display:block;font-weight:400;font-size:11px;color:#8fa3b5;letter-spacing:.3px}
-  #stats{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:#8fa3b5}
-  #stats b{color:var(--accent);font-size:16px}
-  #lifewrap{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px}
-  #lifelbl{font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.5px;color:#7d8fa1}
+  #lifewrap{display:flex;align-items:center;gap:8px}
+  #lifelbl{font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.5px;color:#a9bccd}
   #lives{display:flex;gap:5px}
   #lives i{width:15px;height:15px;border-radius:3px;background:#ff4d5e;display:block;
     box-shadow:0 0 10px rgba(255,77,94,.85);transition:background .2s,box-shadow .2s}
   #lives i.gone{background:#2b3440;box-shadow:none}
-  #shieldbar{width:92px;height:5px;border-radius:3px;background:#22303c;overflow:hidden;
-    margin-top:5px;margin-left:auto}
+  #shieldbar{width:70px;height:6px;border-radius:3px;background:#22303c;overflow:hidden}
   #shieldfill{height:100%;width:100%;background:#8fe8ff;box-shadow:0 0 8px rgba(143,232,255,.8)}
+  #stats .shl{display:flex;align-items:center;gap:6px}
+  /* hit feedback: the screen edge flushes red when the hull is hit */
+  #hurt{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
+    background:radial-gradient(ellipse at center,rgba(255,40,60,0) 45%,rgba(255,40,60,.55) 100%)}
+  #hurt.on{animation:hurt .5s ease-out}
+  @keyframes hurt{0%{opacity:1}100%{opacity:0}}
+  /* which screens show which parts */
+  body[data-s="menu"] #top,body[data-s="over"] #top,body[data-s="intro"] #top,
+  body[data-s="menu"] #lookPanel,body[data-s="over"] #lookPanel,body[data-s="intro"] #lookPanel,body[data-s="paused"] #lookPanel,
+  body[data-s="menu"] #bottom,body[data-s="over"] #bottom,body[data-s="paused"] #bottom,body[data-s="intro"] #bottom,
+  body[data-s="menu"] #shieldBtn,body[data-s="over"] #shieldBtn,body[data-s="paused"] #shieldBtn,
+  body[data-s="paused"] #banner,body[data-s="paused"] #readout,body[data-s="paused"] #bigHint,body[data-s="menu"] #banner,body[data-s="over"] #banner,body[data-s="over"] #readout,body[data-s="over"] #bigHint{display:none !important}
+  body[data-s="menu"] #era,body[data-s="over"] #era,body[data-s="menu"] #power,body[data-s="over"] #power{display:none !important}
 
+  #banner{left:50% !important;right:auto !important;top:calc(var(--hud-h) + 10px) !important;transform:translateX(-50%);
+    width:max-content;max-width:92vw;text-align:center;padding:7px 16px;border-radius:10px;font-size:14px !important;
+    background:rgba(10,16,24,.92);border:1px solid rgba(255,183,77,.45);z-index:9}
   #readout{position:absolute;left:50%;transform:translateX(-50%);bottom:74px;
     max-width:min(720px,92vw);text-align:center;font-size:13px;color:#cfe3f2;
     background:rgba(10,16,24,.82);border:1px solid rgba(79,195,247,.25);
@@ -64,12 +93,11 @@
   #readout.on{opacity:1}
   #readout .co{color:var(--accent);font-weight:600}
 
-  #bottom{bottom:0;left:0;right:0;padding:12px 18px 14px;text-align:center;font-size:11px;
-    color:#7d8fa1;background:linear-gradient(0deg,rgba(7,11,16,.92),rgba(7,11,16,0))}
+  #bottom{bottom:0;left:0;right:0;padding:12px 18px 14px;text-align:center;font-size:12px;
+    color:#9db0c2;background:linear-gradient(0deg,rgba(7,11,16,.92),rgba(7,11,16,0))}
   /* a short screen keeps the ship in the bottom third: the job readout goes up top, not over the player */
   @media (max-height:500px){
-    #readout{bottom:auto;top:78px;font-size:11px;padding:6px 12px;max-width:min(560px,66vw);width:max-content}
-    #banner{top:128px !important}
+    #readout{bottom:auto;top:calc(var(--hud-h) + 52px);font-size:12px;padding:6px 12px;max-width:min(560px,66vw);width:max-content}
   }
   kbd{background:#16202c;border:1px solid #2a3a4a;border-bottom-width:2px;border-radius:4px;
     padding:1px 6px;font:inherit;font-size:10px;color:#b9cbdb}
@@ -83,21 +111,42 @@
   .card h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));
     -webkit-background-clip:text;background-clip:text;color:transparent}
   .card p{margin:10px 0 0;color:#9fb3c6;font-size:13px}
-  .btn{margin-top:20px;display:inline-block;cursor:pointer;pointer-events:auto;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04070b;
-    font-weight:700;font-size:13px;letter-spacing:.4px;border:0;border-radius:8px;
-    padding:11px 26px}
+  .btn{margin-top:20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;pointer-events:auto;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04070b;font-family:inherit;
+    font-weight:800;font-size:16px;letter-spacing:1.5px;border:0;border-radius:10px;
+    padding:0 34px;min-height:50px;min-width:190px}
   .btn:hover{filter:brightness(1.12)}
-  .muted{font-size:11px;color:#6d8093;margin-top:14px}
+  .btn.ghost{background:#12202c;color:#e3f0fa;border:1px solid #2f6d99;font-size:13px;letter-spacing:.8px;min-height:40px;min-width:0;padding:0 18px;margin-top:0}
+  .btn.ghost:hover{border-color:#6cc4f5;background:#17303f;filter:none}
+  .row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+  .muted{font-size:12px;color:#8ea2b4;margin-top:14px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:2px;color:#8fe8ff;text-transform:uppercase;margin-bottom:8px}
+  .chips{display:flex;justify-content:center;gap:10px;margin:16px 0 4px}
+  .chip{background:#0f1a24;border:1px solid #234359;border-radius:10px;padding:9px 12px;min-width:92px;text-align:center}
+  .chip i{display:block;font-style:normal;font-size:20px;line-height:1.1}
+  .chip b{display:block;font-size:12px;letter-spacing:1px;color:#eaf3fb;margin-top:4px}
+  .chip small{display:block;font-size:11px;color:#8ea2b4}
+  .kb-only{display:inline}.touch-only{display:none}
+  @media (pointer:coarse){.kb-only{display:none}.touch-only{display:inline}}
+  .stats3{display:flex;justify-content:center;gap:10px;margin:14px 0 2px}
+  .stat{background:#0f1a24;border:1px solid #234359;border-radius:10px;padding:8px 14px;min-width:96px}
+  .stat b{display:block;font-size:24px;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.15}
+  .stat small{font-size:11px;letter-spacing:1px;color:#8ea2b4;text-transform:uppercase}
+  #about .card,#pause .card{max-width:min(520px,92vw)}
+  #about .bio{font-size:13px;line-height:1.55;color:#b9cbdb;text-align:left}
   a{color:var(--accent)}
   .card .lead{font-size:16px;color:#eaf3fb;font-weight:600;margin:0 0 8px;line-height:1.45}
   @media (max-height:460px){
-    .card{max-width:min(640px,76vw);padding:12px 10px}
-    .card h1{font-size:20px;margin-bottom:2px}
-    .card .lead{font-size:13px;margin-bottom:2px}
-    .card p{font-size:11px;line-height:1.4;margin-top:5px}
-    .btn{margin-top:8px;padding:10px 30px}
-    .muted{margin-top:6px;font-size:10px}
+    .card{max-width:min(660px,88vw);padding:8px 10px}
+    .card h1{font-size:22px;margin-bottom:0}
+    .card .lead{font-size:14px;margin-bottom:0}
+    .card p{font-size:12px;line-height:1.4;margin-top:4px}
+    .eyebrow{margin-bottom:2px}
+    .chips{margin:8px 0 0}.chip{padding:5px 10px}.chip i{font-size:16px}
+    .stats3{margin:8px 0 0}.stat{padding:4px 12px}.stat b{font-size:20px}
+    .btn{margin-top:10px;min-height:44px}
+    .row{margin-top:8px}
+    .muted{margin-top:6px}
   }
 
   /* THE KNOBS (RJ 2026-09-07: the left pane is "larger than required on a droid, a fair bit").
@@ -116,32 +165,36 @@
     column-gap:6px;align-items:center;line-height:1.15}
   .knob:hover{border-color:#4d9ed0}
   .knob .ic{grid-row:1/3;font-size:13px;line-height:1}
-  .knob .nm{font-size:8px;letter-spacing:.9px;opacity:.5;text-transform:uppercase}
-  .knob .vl{font-size:11px;font-weight:700;white-space:nowrap}
+  .knob .nm{font-size:11px;letter-spacing:.6px;opacity:.7;text-transform:uppercase}
+  .knob .vl{font-size:12px;font-weight:700;white-space:nowrap}
   .knob .hint{font-weight:400;opacity:.5}
   /* the gear is one row, so it opts out of the two-row grid */
   #knobsBtn{grid-template-rows:auto;min-width:0;padding:5px 9px;font-size:12px}
   #lookPanel.shut .knob:not(#knobsBtn){display:none}
   @media (max-width:560px){
     .knob{padding:3px 7px;min-width:80px}
-    .knob .vl{font-size:10px}
+    .knob .vl{font-size:11px}
   }
 </style>
 
 <!--home-link--><a href="../" title="All projects: back to the front page" style="position:fixed;z-index:2147483000;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));padding:7px 12px;border-radius:999px;background:rgba(18,20,26,.84);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.3)">&larr; All projects</a><!--/home-link--><div id="wrap">
   <canvas id="c"></canvas>
 
+  <div id="hurt"></div>
   <div class="hud" id="top">
-    <div id="title">RÉSUMÉ BREAKOUT
-      <small>R.J. Thompson &nbsp;·&nbsp; senior C++ / C# engineer &nbsp;·&nbsp; 30 years shipping</small></div>
-    <div id="stats">CLEARED <b id="score">0</b>/<span id="total">0</span> &nbsp;·&nbsp; GROUND <b id="ground">0</b>
-      <div id="lifewrap"><span id="lifelbl">HULL</span><span id="lives"></span></div>
-      <div id="shieldbar"><div id="shieldfill"></div></div></div>
+    <button class="tbtn" id="pauseBtn" title="Pause (Esc or P)" aria-label="Pause">&#10074;&#10074; PAUSE</button>
+    <button class="tbtn" id="sndBtn"></button>
+    <div id="title">RÉSUMÉ BREAKOUT</div>
+    <div id="stats">
+      <span>CLEARED <b id="score">0</b>/<span id="total">0</span></span>
+      <span>GROUND <b id="ground">0</b></span>
+      <span id="lifewrap"><span id="lifelbl">HULL</span><span id="lives"></span></span>
+      <span class="shl"><span id="lifelbl2" style="font:700 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.5px">SHIELD</span><span id="shieldbar"><span id="shieldfill" style="display:block"></span></span></span>
+    </div>
   </div>
 
   <div class="hud" id="readout"></div>
   <button id="shieldBtn" hidden style="position:fixed;left:14px;bottom:54px;z-index:40;background:#12202c;border:1px solid #2f6d99;color:#cfe3f2;border-radius:9px;padding:12px 18px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:none">&#128737; SHIELD</button>
-  <button id="sndBtn" style="position:fixed;left:14px;top:12px;z-index:40;background:#12202c;border:1px solid #2f6d99;color:#cfe3f2;border-radius:7px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer">&#128263; Sound off</button>
   <!-- The gear is the LAST child on purpose: the panel is anchored at its bottom and grows
        upward, so collapsing the stack leaves the gear exactly where it was. A toggle that moves
        when you press it is a toggle you press twice. -->
@@ -171,25 +224,58 @@
 
   <div class="screen" id="start">
     <div class="card">
+      <div class="eyebrow">R.J. Thompson &middot; senior C++ / C# engineer</div>
       <h1>RÉSUMÉ <span>BREAKOUT</span></h1>
-      <p class="lead">My CV is being printed at you, a line at a time. Cut a line to read that job.</p>
-      <p>I am R.J. Thompson, a senior C++/C# engineer, and I am looking for my next role.
-         The whole résumé is up there, every role with its real dates, and every letter of it
-         breaks. Shoot your way down and you will have read the lot. What you let past flies back
-         up and comes for you. The army printing it at you is on the ground below: line the sight up and bomb it.
+      <p class="lead">My CV is printed at you, a line at a time. Shoot it to read it.</p>
+      <div class="chips">
+        <div class="chip"><i>&#128377;&#65039;</i><b><span class="kb-only">WASD / ARROWS</span><span class="touch-only">DRAG</span></b><small>move</small></div>
+        <div class="chip"><i>&#10022;</i><b><span class="kb-only">CLICK / SPACE</span><span class="touch-only">HOLD</span></b><small>shoot</small></div>
+        <div class="chip"><i>&#128165;</i><b><span class="kb-only">RIGHT-CLICK</span><span class="touch-only">2ND FINGER</span></b><small>bomb the ground</small></div>
+      </div>
+      <button class="btn" id="go">&#9654; START</button>
+      <div class="row">
+        <button class="btn ghost" id="sndBtn2"></button>
+        <button class="btn ghost" id="aboutBtn">About</button>
+        <a class="btn ghost" href="./RJ_Thompson_Resume.pdf" target="_blank" rel="noopener" style="text-decoration:none">PDF résumé</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen hide" id="about">
+    <div class="card">
+      <div class="eyebrow">About</div>
+      <p class="bio">I am R.J. Thompson, a senior C++/C# engineer with 30 years shipping real-time systems, and I am looking for my
+         next role. The whole résumé is up there, every role with its real dates, and every letter of it breaks. What you let
+         past flies back up and comes for you; the army printing it is on the ground below, so line the sight up and bomb it.
          Only shots can hurt you, from either plane.</p>
-      <p class="muted">WASD to move &middot; left mouse to shoot &middot; right mouse to bomb the ground
-         &middot; Shift for shields &middot; mouse wheel for flame &middot; C for camera &middot; F for fullscreen</p>
-      <button class="btn" id="go">START</button>
-      <div class="muted">Would rather just read it? <a href="./RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">Open the PDF résumé</a>.</div>
+      <p class="muted" style="text-align:left">Keys: WASD move &middot; left mouse shoot &middot; right mouse bomb &middot; Shift shield &middot;
+        wheel flame &middot; C camera &middot; F fullscreen &middot; Esc or P pause &middot; M sound</p>
+      <p class="muted" style="text-align:left">Ship: CC0 Meshy model
+        <a href="https://www.meshy.ai/posts/small-spaceship-01a22425-ad40-7137-b87c-591f6eeb4a6d" target="_blank" rel="noopener">Small spaceship</a> by ogaitsorrab.
+        Sound and music: CC0 recordings by Kenney, rubberduck, thimras, xcvg and celestialghost8 (kenney.nl, opengameart.org).</p>
+      <button class="btn" id="aboutBack">BACK</button>
+    </div>
+  </div>
+
+  <div class="screen hide" id="pause" style="z-index:7">
+    <div class="card">
+      <h1>PAUSED</h1>
+      <p class="muted" style="margin-top:6px"><span class="kb-only">Esc or P to resume</span><span class="touch-only">The game is stopped</span></p>
+      <button class="btn" id="resume">&#9654; RESUME</button>
+      <div class="row">
+        <button class="btn ghost" id="restart">&#8635; RESTART</button>
+        <button class="btn ghost" id="sndBtn3"></button>
+      </div>
+      <div class="muted" id="pauseExit"><a href="../">Back to all projects</a></div>
     </div>
   </div>
 
   <div class="screen hide" id="end">
     <div class="card">
       <h1 id="endTitle"></h1>
+      <div class="stats3" id="endStats"></div>
       <p id="endMsg"></p>
-      <button class="btn" id="again">PLAY AGAIN</button>
+      <button class="btn" id="again">&#8635; PLAY AGAIN</button>
       <div class="muted" id="endLink"></div>
     </div>
   </div>
@@ -576,35 +662,44 @@ let crawl = 0;         // how far the CV has scrolled
 let brokenCount = 0, totalGlyphs = 0, linesRead = new Set();
 
 
-/* ================= AUDIO - RJ 2026-09-06: "fix music and effects in resume breakout" ==================
-   There was NONE. Not thin, not harsh: the game ran in total silence, so every "the audio is terrible"
-   judgement about it was really about an absence. This is the whole layer, in one place.
-
-   Two rules it is built on, both of which are what usually goes wrong:
-     * EFFECTS ARE ENVELOPED, never raw oscillators. A square wave switched on and off clicks and fatigues;
-       every voice here has an attack and an exponential tail, and lives on its own gain node.
-     * THE MUSIC DUCKS. A bed and a burst of effects at the same level simply add up and turn to mud. Anything
-       loud pulls the bed down for a moment and lets it back.
-   The bed itself is generated (MusicGen, assets/audio/arcade.ogg) rather than synthesised, because a chiptune
-   loop from oscillators is exactly the thing that gets called terrible. */
+/* ================= AUDIO - recorded, never synthesised (RJ 2026-12-15: sound and music from the CC0 recordings
+   already in the repo, no synthesized music).
+   Every effect and both pieces of music are .ogg files in assets/audio/, cut from the CC0 set Tidewall and
+   Shatterbelt use (Kenney, rubberduck, thimras, xcvg, celestialghost8; see the About card). There is no oscillator
+   left in this file. Rules kept from the first version:
+     * SOUND IS OFF UNTIL THE VISITOR TURNS IT ON (RJ 2026-09-07), and a muted game builds nothing and fetches nothing.
+     * Effects pitch-wobble a little and are rate-limited, so a flame that breaks forty letters is a crackle, not a wall.
+     * The bed ducks under anything loud. */
 const AUDIO = (function(){
-  const CFG = { MUSIC_VOL:0.30, SFX_VOL:0.42, MUSIC:'assets/audio/arcade.ogg' };
-  let ctx=null, master=null, musicGain=null, sfxGain=null, el=null, src=null, on=false;
-  // SOUND OFF BY DEFAULT (RJ 2026-09-07). A portfolio page that starts making noise at a visitor
-  // is a page they close. The gate is at the TOP of play() and startMusic() rather than a zeroed
-  // gain, so a muted game does no audio work at all - no oscillators built, no music element
-  // fetched. The choice is remembered per visitor; a browser that refuses storage just stays off,
-  // which is the safe direction to fail in.
+  const DIR = 'assets/audio/';
+  const CFG = { MUSIC_VOL:0.30, SFX_VOL:0.55, MUSIC:DIR + 'musicBattle.ogg' };
+  let ctx=null, master=null, musicGain=null, sfxGain=null, el=null, src=null, on=false, held=false;
+  // name -> file, level, pitch spread (+-), playback rate, least seconds between two plays, music duck [amount, secs]
+  const BANK = {
+    shoot:  { f:'shot.ogg',          vol:0.40, spread:0.10, gap:0.05 },
+    hit:    { f:'hitWall.ogg',       vol:0.40, spread:0.20, rate:1.3, gap:0.07 },
+    breakL: { f:'wallBroken-1.ogg',  vol:0.70, spread:0.25, gap:0.05, duck:[0.18, 0.22] },
+    bomb:   { f:'bigBombBlast.ogg',  vol:1.00, gap:0.2,  duck:[0.55, 0.7] },
+    hurt:   { f:'ship.ogg',          vol:0.90, gap:0.2,  duck:[0.60, 0.8] },
+    power:  { f:'itemBought.ogg',    vol:0.80, gap:0.1 },
+    online: { f:'extra.ogg',         vol:0.80, gap:0.3 },
+    click:  { f:'menuPick.ogg',      vol:0.55, gap:0.05 },
+    pause:  { f:'warp.ogg',          vol:0.45, gap:0.1,  rate:1.2 },
+    win:    { f:'musicVictory.ogg',  vol:0.85, gap:1, stopsMusic:true },
+    lose:   { f:'gameOver.ogg',      vol:0.85, gap:1, stopsMusic:true },
+  };
+  const bufs = {}, lastAt = {};
+  // SOUND OFF BY DEFAULT: a portfolio page that starts making noise at a visitor is a page they close. The gate is
+  // at the TOP of play() and startMusic(), so a muted game does no audio work at all. The choice is remembered.
   let muted = true;
   try{ const v = localStorage.getItem('BX_SOUND'); if(v === 'on') muted = false; }catch(e){}
   function setMuted(m){
     muted = !!m;
     try{ localStorage.setItem('BX_SOUND', muted ? 'off' : 'on'); }catch(e){}
     if(muted){ if(el){ try{ el.pause(); }catch(e){} } on = false; }
-    else { init(); startMusic(); }
+    else { init(); load(); if(!held) startMusic(); }
     return muted;
   }
-
   function init(){
     if(ctx) return true;
     try{
@@ -616,15 +711,36 @@ const AUDIO = (function(){
       return true;
     }catch(e){ ctx=null; return false; }
   }
+  // fetch + decode every effect once, after the visitor has opted in
+  function load(){
+    if(muted || !init()) return;
+    Object.keys(BANK).forEach(function(n){
+      const f = BANK[n].f; if(bufs[f] !== undefined) return;
+      bufs[f] = null;
+      fetch(DIR + f).then(function(r){ return r.arrayBuffer(); })
+        .then(function(ab){ return new Promise(function(ok, no){ ctx.decodeAudioData(ab, ok, no); }); })
+        .then(function(b){ bufs[f] = b; }).catch(function(){ bufs[f] = undefined; });
+    });
+  }
   function startMusic(){
     if(muted) return;                       // no fetch, no decode, no element while muted
-    if(!init() || el) return;
+    if(!init()) return;
+    if(ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(function(){});
     try{
-      el = new Audio(CFG.MUSIC); el.loop = true; el.crossOrigin='anonymous';
-      src = ctx.createMediaElementSource(el); src.connect(musicGain);
+      if(!el){
+        el = new Audio(CFG.MUSIC); el.loop = true; el.crossOrigin='anonymous';
+        src = ctx.createMediaElementSource(el); src.connect(musicGain);
+      }
       const pr = el.play(); if(pr && pr.catch) pr.catch(function(){});
       on = true;
     }catch(e){ el=null; }
+  }
+  function stopMusic(){ if(el){ try{ el.pause(); el.currentTime = 0; }catch(e){} } on = false; }
+  // pause screen: the bed stops where it is and carries on from there
+  function hold(h){
+    held = !!h;
+    if(!el || muted) return;
+    try{ if(held) el.pause(); else { const pr = el.play(); if(pr && pr.catch) pr.catch(function(){}); } }catch(e){}
   }
   function duck(amount, secs){
     if(!musicGain) return;
@@ -635,39 +751,25 @@ const AUDIO = (function(){
       musicGain.gain.setTargetAtTime(CFG.MUSIC_VOL, t + (secs||0.45), 0.22);
     }catch(e){}
   }
-  // one enveloped voice: wave, start/end pitch, length, level, and an optional noise bed for impacts
-  function voice(o){
-    if(!init()) return;
-    const t = ctx.currentTime, dur = o.dur||0.18;
-    const g = ctx.createGain(); g.connect(sfxGain);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.vol==null?0.5:o.vol), t + (o.att||0.008));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    if(o.noise){
-      const n = ctx.createBufferSource();
-      const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-      for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
-      n.buffer = buf;
-      const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value = o.f0||600; f.Q.value = o.q||1.2;
-      n.connect(f); f.connect(g); n.start(t); n.stop(t+dur);
-    } else {
-      const osc = ctx.createOscillator(); osc.type = o.wave||'triangle';
-      osc.frequency.setValueAtTime(o.f0||440, t);
-      if(o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f1), t+dur);
-      osc.connect(g); osc.start(t); osc.stop(t+dur);
-    }
+  function play(n){
+    if(muted) return;                       // gated here, so a muted game builds nothing at all
+    const d = BANK[n]; if(!d || !init()) return;
+    const b = bufs[d.f]; if(!b){ load(); return; }
+    const t = ctx.currentTime;
+    if(t - (lastAt[n] || -9) < (d.gap || 0)) return;
+    lastAt[n] = t;
+    try{
+      if(d.stopsMusic) stopMusic();
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = b; s.playbackRate.value = (d.rate || 1) * (1 + (Math.random()*2-1) * (d.spread || 0));
+      g.gain.value = d.vol == null ? 0.6 : d.vol;
+      s.connect(g); g.connect(d.stopsMusic ? musicGain : sfxGain);
+      if(d.stopsMusic) musicGain.gain.cancelScheduledValues(t), musicGain.gain.setValueAtTime(CFG.MUSIC_VOL, t);
+      s.start(t);
+      if(d.duck) duck(d.duck[0], d.duck[1]);
+    }catch(e){}
   }
-  const BANK = {
-    shoot:   function(){ voice({wave:'square',   f0:880,  f1:340, dur:0.10, vol:0.30}); },
-    hit:     function(){ voice({noise:true, f0:1500, q:1.0, dur:0.09, vol:0.38}); },
-    breakL:  function(){ voice({noise:true, f0:520,  q:0.8, dur:0.26, vol:0.55}); duck(0.18,0.22); },
-    bomb:    function(){ voice({noise:true, f0:150,  q:0.6, dur:0.55, vol:0.85}); duck(0.55,0.7); },
-    hurt:    function(){ voice({wave:'sawtooth', f0:260, f1:70,  dur:0.42, vol:0.6}); duck(0.6,0.8); },
-    power:   function(){ voice({wave:'triangle', f0:520, f1:1320,dur:0.24, vol:0.4}); },
-  };
-  function play(n){ if(muted) return; const f = BANK[n]; if(f){ try{ f(); }catch(e){} } }   // gated here, so a muted game builds no oscillators at all
-  return { init, startMusic, play, duck,
+  return { init, startMusic, stopMusic, hold, play, duck, load,
            setMusicVolume(v){ CFG.MUSIC_VOL=v; if(musicGain) musicGain.gain.value=v; },
            setSfxVolume(v){ CFG.SFX_VOL=v; if(sfxGain) sfxGain.gain.value=v; },
            playing(){ return on; }, names(){ return Object.keys(BANK); },
@@ -811,8 +913,8 @@ window.AUDIO = AUDIO;
     // a phone either way up starts shut: sideways it is 800+ wide, so width alone left it open over the game
     const small = innerWidth < 560 || innerHeight < 500;
     try { const v = localStorage.getItem('bx_knobs');
-          shut = (v === null) ? small : (v === 'shut'); }
-    catch(e){ shut = small; }
+          shut = (v === 'open') ? false : true; }   // closed unless the visitor opened it
+    catch(e){ shut = true; }
     const applyShut = () => {
       panel.classList.toggle('shut', shut);
       kb.innerHTML = (shut ? '&#9881;&#65039; Look' : '&#10005; Close');
@@ -863,13 +965,14 @@ window.AUDIO = AUDIO;
 // state rather than the action - a button that says 'Sound off' when sound is off is readable at a
 // glance; one that says 'Mute' makes you work out which way round it is.
 (function(){
-  const b = document.getElementById('sndBtn'); if(!b) return;
+  const bs = ['sndBtn', 'sndBtn2', 'sndBtn3'].map(i => document.getElementById(i)).filter(Boolean);
   const paint = () => { const m = AUDIO.muted();
-    b.innerHTML = m ? '&#128263; Sound off' : '&#128266; Sound on';
-    b.setAttribute('aria-pressed', String(!m));
-    b.title = m ? 'Sound is off - click to turn it on' : 'Sound is on - click to turn it off'; };
-  b.addEventListener('click', e => { e.stopPropagation(); AUDIO.toggle(); paint(); });
-  addEventListener('keydown', e => { if(e.key === 'm' || e.key === 'M'){ AUDIO.toggle(); paint(); } });
+    bs.forEach(b => {
+      b.innerHTML = m ? '&#128263; Sound: OFF' : '&#128266; Sound: ON';
+      b.setAttribute('aria-pressed', String(!m));
+      b.title = m ? 'Sound is off - click to turn it on (M)' : 'Sound is on - click to turn it off (M)'; }); };
+  bs.forEach(b => b.addEventListener('click', e => { e.stopPropagation(); AUDIO.toggle(); AUDIO.play('click'); paint(); }));
+  addEventListener('keydown', e => { if((e.key === 'm' || e.key === 'M') && !e.repeat){ AUDIO.toggle(); paint(); } });
   paint();
 })();
 
@@ -1790,6 +1893,7 @@ function takeDamage(pos, colour, shakeAmt){
   if(!shieldHintShown){ shieldHintShown = true; banner(COARSE ? "HOLD A SECOND FINGER FOR SHIELD" : "HOLD SHIFT FOR SHIELD"); }
   if(pos) spark(pos, colour || 0xff5470, 24);
   lives--; drawLives(); if(window.AUDIO) AUDIO.play('hurt');
+  { const h = document.getElementById('hurt'); if(h){ h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); } }   // the screen edge flushes red
   // RJ: "if the user gets hit it forces a camera change and screen shake as well"
   shake = Math.max(shake, 1.0);
   nextCamera();
@@ -2242,6 +2346,7 @@ function burnCone(scale){
 
 function givePower(key){
   power = key; powerT = POWERS[key].dur;
+  if(window.AUDIO) AUDIO.play(poweredOnce ? 'power' : 'online');
   if(!poweredOnce){
     // THE TURN. Everything the opening withheld arrives at once, and loudly.
     poweredOnce = true;
@@ -3755,6 +3860,8 @@ function buildShip(){
       emissiveIntensity:0.85, roughness:0.18, metalness:0.2}));
   cock.position.set(0, 0.55, 0.22); g.add(cock);
 
+  g.userData.toys = [fus, nose, wL, wR, ...g.children.filter(m => m.geometry === podGeo), core, cock];
+
   // two plumes, one per pod, alpha falling off along their length
   const plumeMat = ()=> new THREE.ShaderMaterial({
     uniforms:{ uTime:{value:0}, uThrust:{value:0} },
@@ -3936,13 +4043,57 @@ function hideOverlays(){
   bigHintT = 0;
 }
 
+function popStat(e){ e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+
+/* PAUSE (UI review: Esc and P did nothing and the hull kept dropping). Only a running game can pause; the loop
+   above draws the same frame and moves nothing while state is 'paused', so the crawl, the raids, the bolts and the
+   clock all stand still. Esc, P, the PAUSE button and a hidden tab all come through setPause. */
+function setPause(on){
+  const el = document.getElementById('pause');
+  if(on){
+    if(state !== 'play') return;
+    state = 'paused'; releaseInput();
+    el.classList.remove('hide');
+    if(window.AUDIO){ AUDIO.hold(true); AUDIO.play('pause'); }
+    document.getElementById('resume').focus({preventScroll:true});
+  } else {
+    if(state !== 'paused') return;
+    state = 'play'; last = performance.now();
+    el.classList.add('hide');
+    if(window.AUDIO){ AUDIO.hold(false); AUDIO.play('pause'); }
+  }
+  const pb = document.getElementById('pauseBtn');
+  if(pb){ pb.innerHTML = state === 'paused' ? '&#9654; RESUME' : '&#10074;&#10074; PAUSE'; pb.title = state === 'paused' ? 'Resume (Esc or P)' : 'Pause (Esc or P)'; }
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) setPause(true); });
+addEventListener('pagehide', () => setPause(true));
+document.getElementById('pauseBtn').addEventListener('click', e => { e.stopPropagation(); if(window.AUDIO) AUDIO.play('click'); setPause(state === 'play'); });
+document.getElementById('resume').addEventListener('click', () => setPause(false));
+document.getElementById('restart').addEventListener('click', () => {
+  if(state !== 'paused') return;
+  setPause(false); document.getElementById('pause').classList.add('hide');
+  reset(); if(window.AUDIO){ AUDIO.stopMusic(); AUDIO.startMusic(); }
+  showBigHint(...BOMB_HINT(), 3.0);
+});
+// the HUD strip's real height places the messages below it, on every screen size
+(function(){ const bar = document.getElementById('top'), set = () => document.documentElement.style.setProperty('--hud-h', Math.ceil(bar.getBoundingClientRect().height) + 'px');
+  set(); if(window.ResizeObserver) new ResizeObserver(set).observe(bar); addEventListener('resize', set); })();
+document.getElementById('aboutBtn').addEventListener('click', () => document.getElementById('about').classList.remove('hide'));
+document.getElementById('aboutBack').addEventListener('click', () => document.getElementById('about').classList.add('hide'));
+
 function endGame(win){
   state = 'over';
   hideOverlays(); releaseInput();
+  { const p = document.getElementById('pause'); if(p) p.classList.add('hide'); }
+  if(window.AUDIO) AUDIO.play(win ? 'win' : 'lose');
   document.getElementById('end').classList.remove('hide');
   document.getElementById('endTitle').innerHTML = win
     ? 'RÉSUMÉ <span>CLEARED</span>'
     : 'THE RÉSUMÉ <span>WON</span>';
+  document.getElementById('endStats').innerHTML =
+      `<div class="stat"><b>${brokenCount}</b><small>of ${totalGlyphs} letters</small></div>`
+    + `<div class="stat"><b>${linesRead.size}</b><small>roles read</small></div>`
+    + `<div class="stat"><b>${groundKills}</b><small>ground army</small></div>`;
   document.getElementById('endMsg').textContent = win
     ? `The whole CV went past. You broke ${brokenCount} of ${totalGlyphs} characters and `
       + `read ${linesRead.size} of the roles along the way. `
@@ -3959,8 +4110,25 @@ function endGame(win){
 
 // ---------------------------------------------------------------- loop
 let last = performance.now();
+let shownScore = -1, shownGround = -1;
 function tick(now){
+  if(document.body.dataset.s !== state) document.body.dataset.s = state;   // CSS decides what each screen shows from this
+  if(state === 'paused'){            // frozen: no time, no movement, no timers - the last frame is simply drawn again
+    last = now; requestAnimationFrame(tick);
+    if(composer) composer.render(); else renderer.render(scene, camera);
+    return;
+  }
   const dt = Math.max(0, Math.min((now-last)/1000, .05)); last = now; t += dt;
+  if(shownScore !== brokenCount){          // the counter follows the real number, and bumps when it climbs
+    const e = document.getElementById('score');
+    if(e){ e.textContent = brokenCount; if(shownScore >= 0 && brokenCount > shownScore) popStat(e); }
+    shownScore = brokenCount;
+  }
+  if(shownGround !== groundKills){
+    const e = document.getElementById('ground');
+    if(e){ e.textContent = groundKills; if(shownGround >= 0 && groundKills > shownGround) popStat(e); }
+    shownGround = groundKills;
+  }
   frameDt = dt;
   if(window.__bx && window.__bx._hold){ const h = window.__bx._hold; window.__bx.pose(h.az, h.el, h.dist); }
   requestAnimationFrame(tick);
@@ -4176,6 +4344,7 @@ function tick(now){
         // bite where the shot actually MET material, not where it entered the letter's box
         const dead = biteLetter(hit, ly, bl.position.x, hitY, bl.userData.bite || BITE.R.base);
         spark(new THREE.Vector3(bl.position.x, hitY, cylZ(bl.position.x)), TONES[hitLine.tone] || 0x9fd8ff, BITE.SPARKS);
+        if(!dead && window.AUDIO) AUDIO.play('hit');
         if(dead){
           hit.dissolve = 0.01;                   // finished: the shader spins what is left of it away
           brokenCount++;
@@ -4250,6 +4419,8 @@ addEventListener('keydown', e=>{
   // letters are stored lower case: Shift is the shield, and "a" down then "A" up left the ship drifting
   const k = keyName(e);
   if(k === 'l'){ if(!e.repeat) cycleLetterStyle(); return; }
+  if(k === 'Escape' || k === 'p'){ if(!e.repeat && (state === 'play' || state === 'paused')) setPause(state === 'play'); return; }
+  if(state==='paused') return;                  // a paused game takes no controls
   if(state==='intro'){ skipIntro(); return; }   // any key skips the cutscene
   if(k === 'f'){ if(!e.repeat) goFullscreen(); return; }
   keys[k]=true;
@@ -4402,6 +4573,32 @@ function resize(){
 }
 addEventListener('resize', resize);
 
+/* CC0 Meshy community models as top-down renders: phones fetch the small set, everything else the
+   sharp one, and only after START. Until a picture arrives (or if it never does) the built shapes stay.
+   Pictures only: every hit test reads positions and its own numbers, never these meshes. */
+const MODEL_DIR = './assets/models-cc0/' + (COARSE ? 'phone' : 'pc') + '/';
+// `size(image)` is world units per picture pixel; `turn` swings a right-facing render round.
+function dressModel(host, name, size, turn, y){
+  new THREE.TextureLoader().load(MODEL_DIR + name + '.webp', tex => {
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+    const k = size(tex.image), geo = new THREE.PlaneGeometry(tex.image.width * k, tex.image.height * k);
+    const hull = new THREE.Group();
+    // two darker copies underneath give the flat render some thickness from the low cameras
+    [[-0.3, 0x39424f], [-0.15, 0x6b7686], [0, 0xffffff]].forEach(([z, tone]) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map:tex, color:tone, transparent:true,
+        alphaTest:0.3, toneMapped:false, side:THREE.DoubleSide }));
+      m.position.z = z; hull.add(m);
+    });
+    hull.rotation.z = turn; hull.position.y = y; host.add(hull);
+    host.userData.hull = hull;
+    host.userData.toys.forEach(m => m.visible = false);
+  });
+}
+function dressModels(){
+  dressModel(ship, 'cinder', img => 4.3 / img.height, Math.PI / 2, 0.15);   // as wide as the old wings
+  ship.userData.plumes.forEach(pl => pl.position.x = Math.sign(pl.position.x) * 0.45);  // under its engines
+}
+
 ship = buildShip();
 buildBoard();
 buildPress();
@@ -4410,9 +4607,10 @@ buildArmy();
 resize();
 
 document.getElementById('go').onclick = ()=>{
+  if(!ship.userData.hull) dressModels();
   document.getElementById('start').classList.add('hide');
   // START is a real click, so the audio policy is satisfied here and nowhere earlier
-  if(window.AUDIO && !AUDIO.muted()){ AUDIO.init(); AUDIO.startMusic(); }   // only when the visitor has opted in
+  if(window.AUDIO && !AUDIO.muted()){ AUDIO.init(); AUDIO.load(); AUDIO.startMusic(); AUDIO.play('click'); }   // only when the visitor has opted in
   reset();
   if(introSeen()){ state='play'; showBigHint(...BOMB_HINT(), 4.0); }
   else { startIntro(); showBigHint("A RÉSUMÉ IN ORBIT", "ANY KEY TO SKIP", 2.6); }
@@ -4420,6 +4618,7 @@ document.getElementById('go').onclick = ()=>{
 document.getElementById('again').onclick = ()=>{
   document.getElementById('end').classList.add('hide');
   reset(); state='play';
+  if(window.AUDIO){ AUDIO.play('click'); AUDIO.stopMusic(); AUDIO.startMusic(); }
   showBigHint(...BOMB_HINT(), 3.0);
 };
 

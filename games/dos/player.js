@@ -38,6 +38,7 @@ export function cabinet(g) {
   const start = el('div', {id: 'intro'},
     el('h1', {}, g.title),
     el('p', {class: 'credit'}, g.credit),
+    el('p', {class: 'tip'}, 'Turn your phone sideways for a bigger picture.'),
     ...(g.note ? [el('p', {class: 'note'}, g.note)] : []),
     playBtn,
     el('p', {class: 'keys'}, g.keysHelp),
@@ -50,13 +51,17 @@ export function cabinet(g) {
   const top = el('div', {id: 'top'});
   const pauseBtn = el('button', {type: 'button', id: 'pause'}, 'PAUSE');
   const muteBtn = el('button', {type: 'button', id: 'mute'}, 'SOUND ON');
-  top.append(pauseBtn, muteBtn);
+  const fullBtn = el('button', {type: 'button', id: 'full', class: 'key'}, 'FULL SCREEN');
+  const closeBtn = el('button', {type: 'button', id: 'close', class: 'key', hidden: ''}, '✕ CLOSE');   // for when the arcade's own bar is put away
+  fullBtn.hidden = !document.fullscreenEnabled;
+  top.append(pauseBtn, muteBtn, fullBtn, closeBtn);
+  const turn = el('div', {id: 'turn'}, 'Turn your phone sideways for a bigger picture');
   const paused = el('div', {id: 'paused', hidden: ''}, el('b', {}, 'PAUSED'), el('span', {}, 'tap or press a key to resume'));
   const pad = el('div', {id: 'pad', hidden: ''}, dpad, buttons, menu);
-  document.body.append(stage, pad, top, status, paused, start);
+  document.body.append(stage, pad, top, turn, status, paused, start);
   top.hidden = true;
 
-  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false;
+  let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false, net = null;
   const down = new Map();   // key number -> how many sources hold it
   const log = [];           // the last keys sent, for the browser check
 
@@ -151,19 +156,37 @@ export function cabinet(g) {
   function fit() {
     // DOS pictures were shown 4:3 whatever their pixel count; on touch the controls take the sides (landscape) or the bottom (portrait)
     const touch = !pad.hidden, w = innerWidth, h = innerHeight, portrait = h > w;
-    const side = touch && !portrait ? (w < 700 ? 140 : 166) : 0;   // the width of the controls in player.css
-    const maxW = w - side * 2, maxH = touch && portrait ? h * 0.5 : h;
-    const cw = Math.floor(Math.min(maxW, maxH * 4 / 3));
+    // FULL SCREEN and CLOSE: sideways they join the left-hand menu keys, otherwise the row at the top
+    (touch && !portrait ? menu : top).append(fullBtn, closeBtn);
+    // where the controls really are (player.css and a notch decide), so the picture gets all the rest
+    let side = 0, maxH = h;
+    if (touch && !portrait) side = Math.max(menu.getBoundingClientRect().right, w - buttons.getBoundingClientRect().left) + 2;
+    if (touch && portrait) maxH = Math.min(menu.getBoundingClientRect().top, buttons.getBoundingClientRect().top) - 44 - 22;   // 44: the top row, 22: the hint
+    const cw = Math.floor(Math.min(w - side * 2, maxH * 4 / 3));
     canvas.style.width = cw + 'px';
     canvas.style.height = Math.floor(cw * 3 / 4) + 'px';
+    turn.style.top = 44 + Math.floor(cw * 3 / 4) + 3 + 'px';
   }
   addEventListener('resize', fit);
   if (matchMedia('(pointer: coarse)').matches) showPad();
   fit();
 
+  // ---------- full screen: Android hides its bars; only there can a page also ask to be turned sideways ----------
+  async function goFull() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({navigationUI: 'hide'});
+      await screen.orientation.lock('landscape');
+    } catch { /* refused, or a browser without it: the page fits whatever it has */ }
+  }
+  fullBtn.addEventListener('click', () => { fullBtn.blur(); if (document.fullscreenElement) document.exitFullscreen(); else goFull(); });
+  document.addEventListener('fullscreenchange', () => { fullBtn.textContent = document.fullscreenElement ? 'EXIT FULL' : 'FULL SCREEN'; });
+  // inside the arcade's frame: ask it to put its title bar away, and show CLOSE here only once it says it has
+  closeBtn.addEventListener('click', () => parent.postMessage({arcade: 'close'}, location.origin));
+  addEventListener('message', (e) => { if (e.source === parent && e.origin === location.origin && e.data?.arcade === 'ownbar') closeBtn.hidden = false; });
+
   // ---------- pause, sound ----------
   function setPaused(p) {
-    if (!ci || p === isPaused || ended) return;
+    if (!ci || p === isPaused || ended || net) return;   // a network game cannot stop for one player
     isPaused = p;
     releaseAll(); setPad([]);
     if (p) { ci.pause(); ac?.suspend(); save(); } else { ci.resume(); ac?.resume(); }
@@ -198,27 +221,30 @@ export function cabinet(g) {
   // ---------- saved games: the DOS drive lives in memory, so save files are copied to this browser ----------
   const stored = () => { try { return JSON.parse(localStorage.getItem(saveKey)) || {}; } catch { return {}; } };
   const sizes = new Map();
-  let saving = false;
-  async function save() {
-    if (!ci || saving || ended) return;
-    saving = true;
+  let saving = Promise.resolve();
+  const save = () => (saving = saving.then(writeSaves));   // one at a time, and a later call still reads the drive again
+  async function writeSaves() {
+    if (!ci || ended) return;
     try {
       const tree = await ci.fsTree(), keep = stored();
       let changed = false;
       for (const n of tree.nodes || []) {
-        if (n.nodes || !SAVE_FILES.test(n.name)) continue;
+        if (n.nodes || !(g.saves || SAVE_FILES).test(n.name)) continue;
         const data = b64(await ci.fsReadFile(n.name));
         if (keep[n.name] !== data) { keep[n.name] = data; changed = true; }
         sizes.set(n.name, n.size);
       }
       if (changed) localStorage.setItem(saveKey, JSON.stringify(keep));
     } catch (e) { console.warn('save', e); }
-    saving = false;
   }
   addEventListener('pagehide', save);
+  // the arcade's CLOSE unloads this page: it waits for this first, or a game saved a moment ago is lost
+  window.arcadeLeave = () => { ac?.suspend(); return save(); };
 
   // ---------- boot ----------
-  async function boot() {
+  async function boot(network) {   // network: see netplay.js
+    net = network || null;
+    if (net) pauseBtn.hidden = true;
     start.hidden = true;
     status.hidden = false;
     status.textContent = 'LOADING';
@@ -235,8 +261,9 @@ export function cabinet(g) {
     for (const [path, data] of Object.entries(keep)) files = [...files.filter((f) => f.path.toUpperCase() !== path.toUpperCase()), {path, contents: unb64(data)}];
     const conf = ['[dosbox]', 'machine=svga_s3', 'memsize=' + (g.memsize || 16), '[cpu]', 'core=auto', 'cycles=' + g.cycles,
       '[sblaster]', 'sbtype=sb16', 'sbbase=220', 'irq=7', 'dma=1', 'hdma=5', '[speaker]', 'pcspeaker=true',
-      '[autoexec]', '@echo off', 'mount c .', 'c:', g.exe, ''].join('\n');
-    ci = await window.emulators.dosboxWorker([{dosboxConf: conf, jsdosConf: {version: '8'}}, ...files]);
+      ...(net ? net.conf : []), '[autoexec]', '@echo off', 'mount c .', 'c:', net ? net.exe : g.exe, ''].join('\n');
+    ci = await window.emulators.dosboxWorker([{dosboxConf: conf, jsdosConf: {version: '8'}}, ...files], net ? {net: net.transport} : undefined);
+    net?.started(ci);
     const ctx = canvas.getContext('2d');
     let image = null;
     const size = (w, h) => { if (w && h) { canvas.width = w; canvas.height = h; image = ctx.createImageData(w, h); image.data.fill(255); } };
@@ -256,9 +283,11 @@ export function cabinet(g) {
     // DOS prints to the console once the game has quit to its prompt
     ci.events().onStdout((m) => { if (/C:\\>\s*$/.test(m) && frames > 100) over(); });
     top.hidden = false;
+    if (!pad.hidden && parent !== window) parent.postMessage({arcade: 'ownbar'}, location.origin);
     canvas.focus();
     setInterval(save, 4000);
-    setInterval(async () => { if (ci && !ended && !isPaused && await ci.getRunningProgram?.() === 'DOSBOX') over(); }, 2000);
+    let ran = false;   // DOSBox's prompt is also what runs while a network game is still connecting
+    setInterval(async () => { if (!ci || ended || isPaused) return; const at = await ci.getRunningProgram?.(); if (at !== 'DOSBOX') ran = true; else if (!net || ran) over(); }, 2000);
   }
   async function over() {
     if (ended) return;
@@ -272,7 +301,10 @@ export function cabinet(g) {
   }
   playBtn.addEventListener('click', () => {
     boot().catch((e) => { console.error(e); status.hidden = false; status.textContent = 'This game did not start: ' + e.message; });
+    if (matchMedia('(pointer: coarse)').matches) goFull();
   });
+
+  if (g.id === 'doom') import('./netplay.js').then((m) => m.netplay({intro: start, playBtn, boot}));
 
   // for the browser check
   window.__dos = {state: () => ({running: !!ci && !ended, ended, paused: isPaused, muted, frames, soundSamples, soundPeak, audio: ac?.state || null,

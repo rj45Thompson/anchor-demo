@@ -91,6 +91,7 @@ struct LO {
 
 const PRESENT_WGSL = `
 @group(0) @binding(0) var hdr: texture_2d<f32>;
+override OVERLAY: f32 = 0.0;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   var q = array<vec2f, 3>(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
   return vec4f(q[i], 0.0, 1.0);
@@ -99,6 +100,8 @@ const PRESENT_WGSL = `
   let c = textureLoad(hdr, vec2i(p.xy), 0).rgb;
   let mapped = vec3f(1.0) - exp(-c * ${EXPOSURE.toFixed(3)});
   let n = fract(sin(dot(p.xy, vec2f(12.9898, 78.233))) * 43758.5453) - 0.5;
+  // Over the stage the canvas is see-through: black is clear, and light lays over what is behind it.
+  if (OVERLAY > 0.5) { return vec4f(mapped, max(mapped.r, max(mapped.g, mapped.b))); }
   return vec4f(mapped + vec3f(n / 255.0), 1.0);
 }`;
 
@@ -115,7 +118,7 @@ export async function createGpuBackend(canvas) {
   const context = canvas.getContext("webgpu");
   if (!context) throw new Error("this canvas gave no webgpu context");
   const format = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: "opaque" });
+  context.configure({ device, format, alphaMode: "premultiplied" });
 
   const quadModule = device.createShaderModule({ code: QUAD_WGSL, label: "jukebox quads" });
   const lineModule = device.createShaderModule({ code: LINE_WGSL, label: "jukebox lines" });
@@ -168,12 +171,13 @@ export async function createGpuBackend(canvas) {
     fragment: { module: lineModule, entryPoint: "fs", targets: [{ format: HDR_FORMAT, blend: ADD }] },
     primitive: { topology: "triangle-strip" },
   });
-  const presentPipeline = device.createRenderPipeline({
+  const present_ = (OVERLAY) => device.createRenderPipeline({
     layout: device.createPipelineLayout({ bindGroupLayouts: [presentLayout] }),
     vertex: { module: presentModule, entryPoint: "vs" },
-    fragment: { module: presentModule, entryPoint: "fs", targets: [{ format }] },
+    fragment: { module: presentModule, entryPoint: "fs", targets: [{ format }], constants: { OVERLAY } },
     primitive: { topology: "triangle-list" },
   });
+  const presentSolid = present_(0), presentOver = present_(1);
 
   // Instance buffers that grow with the busiest frame so far.
   function growable(usage) {
@@ -213,7 +217,7 @@ export async function createGpuBackend(canvas) {
     lost: null,
     info: [adapter.info?.vendor, adapter.info?.architecture, adapter.info?.description]
       .filter(Boolean).join(" ") || "WebGPU",
-    draw(scene, vp, width, height) {
+    draw(scene, vp, width, height, overlay = false) {
       if (backend.lost) return;
       sizeTarget(width, height);
       scratch.set(vp, 0);
@@ -228,7 +232,7 @@ export async function createGpuBackend(canvas) {
       const pass = encoder.beginRenderPass({
         colorAttachments: [{
           view: hdrView, loadOp: "clear", storeOp: "store",
-          clearValue: { r: 0.004, g: 0.006, b: 0.016, a: 1 },
+          clearValue: overlay ? { r: 0, g: 0, b: 0, a: 0 } : { r: 0.004, g: 0.006, b: 0.016, a: 1 },
         }],
       });
       pass.setBindGroup(0, sceneBind);
@@ -247,10 +251,10 @@ export async function createGpuBackend(canvas) {
       const present = encoder.beginRenderPass({
         colorAttachments: [{
           view: context.getCurrentTexture().createView(),
-          loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 },
+          loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: overlay ? 0 : 1 },
         }],
       });
-      present.setPipeline(presentPipeline);
+      present.setPipeline(overlay ? presentOver : presentSolid);
       present.setBindGroup(0, hdrBind);
       present.draw(3);
       present.end();

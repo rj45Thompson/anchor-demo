@@ -106,7 +106,7 @@ def main():
                     # the fight's own coin pickups are banked too (bankCoins): the payout and pouches must account for the rest exactly
                     picked = pg.evaluate("(()=>{const A=__sbf.app;return A.S.heroes.filter(h=>A.myIds.includes(h.id)).reduce((a,h)=>a+(h.cn||0),0)})()")
                     need(last and last["staked"] == 40 and fin == a2 + picked + last["payout"] + last["pouch"] and last["after"] == last["before"] + last["payout"] + last["pouch"], f"settlement: wallet {a2} -> {fin}, pickups {picked}, {last}")
-                    need(pg.evaluate("document.querySelector('#bLeave').textContent") == "BACK TO TOWN" and pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"), "the results' main button is not BACK TO TOWN")
+                    need(pg.evaluate("document.querySelector('#bLeave').textContent") == "BACK TO MENU" and pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"), "the results' main button is not BACK TO MENU")
                     print(f"{name}: OK  stake {w0}->{w1} (40 on {boss}), armory buy {a0}->{a1} (sword {pr['sword']} + tele {pr['tele']}), sell tele {a1}->{a2} (+{pr['back']}), "
                           f"fight: items {st['items']} gold {st['gold']}, settled {last['rows']} payout {last['payout']} pouch {last['pouch']} pickups {picked}, wallet {fin}", flush=True)
                 except Fail as e:

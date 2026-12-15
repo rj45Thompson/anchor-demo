@@ -9,6 +9,7 @@
 //
 // view.js hands this file the frame (view.showcase.setHook) while a select screen is up: the stage, the boss model, the hero builder (dressHero
 // through showcaseHero) and the bloom/grade stack are the fight's own, so a boss is shown at scale against its own stage set.
+import {ic} from './icons.js';
 import {ROSTER, BOSSES, BOSS_ATTACKS, BOSS_Z, REST} from './sim.js';
 
 const $ = (s) => document.querySelector(s);
@@ -54,7 +55,7 @@ export function createSelect3d({ view, sfx, usable }) {
   });
   // The spot stays in the scene at intensity 0 off the hero screen: three.js keys every material's shader on the number of lights,
   // so hiding it rebuilt every shader in the scene at each screen change (a 2 s freeze, measured).
-  const SPOT_I = 900, spot = new T.SpotLight(0xffffff, 0, 26, 0.5, 0.7, 2); scene.add(spot, spot.target);
+  const SPOT_I = 260, spot = new T.SpotLight(0xffffff, 0, 26, 0.5, 0.7, 2); scene.add(spot, spot.target);
   const cone = new T.Mesh(new T.CylinderGeometry(0.6, 1.9, 9, 28, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.035, depthWrite: false, blending: T.AdditiveBlending, forceSinglePass: true, side: T.DoubleSide, toneMapped: false }));
   cone.visible = false; scene.add(cone);
   let hTo = 0, hAt = 0, hSel = 0, hDrag = null;
@@ -124,25 +125,25 @@ export function createSelect3d({ view, sfx, usable }) {
 
   function heroText() {
     const r = ROSTER[hSel], open = usable(hSel), st = story && story.heroes && story.heroes[r.n];
-    $('#dname').textContent = r.ic + ' ' + r.n; $('#dname').style.color = r.col;
+    $('#dname').innerHTML = ic(r.ic) + ' ' + esc(r.n); $('#dname').style.color = r.col;
     const rl = $('#drole'); rl.textContent = ROLE_NAME[r.role]; rl.style.color = rl.style.borderColor = ROLE_COL[r.role];
     $('#dtag').textContent = st ? st.tagline : '';
     $('#dstory').textContent = st && open ? st.backstory : '';
     const tip = $('#dtip');
-    tip.textContent = !open ? '🔒 ' + (st && st.unlockLine ? st.unlockLine : 'Beat the Mega Boss, the Void Colossus, to unlock ' + r.n + '.')
+    tip.textContent = !open ? (st && st.unlockLine ? st.unlockLine : 'Beat the Mega Boss, the Void Colossus, to unlock ' + r.n + '.')
       : st ? 'Team play: ' + st.teamHook : 'Team play: ' + r.tip;
     tip.classList.toggle('lockmsg', !open);
     $('#bFight').disabled = !open;
     // super-badge: the super gets a gold edge and a SUPER tag instead of the word "SUPER:" inside its text
-    $('#detail').innerHTML = open ? r.ab.map((a) => `<div${a.sup ? ' class="su"' : ''}><strong>${a.ic} ${esc(a.n)} <span>· ${a.cd}s</span>${a.sup ? '<em class="sutag">SUPER</em>' : ''}</strong>${esc(a.sup ? a.d.replace(/^SUPER:\s*(.)/, (m, c) => c.toUpperCase()) : a.d)}</div>`).join('')
-      : r.ab.map(() => `<div class="lk"><strong>🔒 ???</strong>Locked</div>`).join('');
+    $('#detail').innerHTML = open ? r.ab.map((a) => `<div${a.sup ? ' class="su"' : ''}><strong>${ic(a.ic)} ${esc(a.n)} <span>· ${a.cd}s</span>${a.sup ? '<em class="sutag">SUPER</em>' : ''}</strong>${esc(a.sup ? a.d.replace(/^SUPER:\s*(.)/, (m, c) => c.toUpperCase()) : a.d)}</div>`).join('')
+      : r.ab.map(() => `<div class="lk"><strong>${ic('🔒')} ???</strong>Locked</div>`).join('');
     $('#dmore').scrollTop = 0; requestAnimationFrame(storyFade);   // card-phone-overflow: a new hero's text starts at its top
     $('#select').style.setProperty('--c', r.col);
     const dots = $('#hdots').children; for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === hSel);
   }
   function buildDots() {
     const box = $('#hdots'); box.innerHTML = '';
-    ROSTER.forEach((r, i) => { const b = document.createElement('button'); b.tabIndex = -1; b.title = usable(i) ? r.n : '🔒'; b.style.setProperty('--c', r.col); b.className = usable(i) ? '' : 'lk'; b.onclick = () => heroGo(i); box.appendChild(b); });
+    ROSTER.forEach((r, i) => { const b = document.createElement('button'); b.tabIndex = -1; b.title = usable(i) ? r.n : 'Locked'; b.style.setProperty('--c', r.col); b.className = usable(i) ? '' : 'lk'; b.onclick = () => heroGo(i); box.appendChild(b); });
   }
   function heroGo(i, quiet) {
     i = mod(i, ROSTER.length);
@@ -171,7 +172,7 @@ export function createSelect3d({ view, sfx, usable }) {
     $('#bsel').style.setProperty('--c', d.laser);
     $('#bstamp').hidden = !beaten; $('#bchain').hidden = !lockd;
     $('#bsFight').disabled = beaten || lockd;
-    $('#bsFight').textContent = beaten ? 'DEFEATED' : lockd ? '🔒 BEAT THE FIVE FIRST' : 'FIGHT ' + (d.n.includes(' the ') ? d.n.split(' ')[0] : d.n.split(' ').slice(-1)[0]).toUpperCase();   // "Vharaxis the World Eater" is VHARAXIS
+    $('#bsFight').textContent = beaten ? 'DEFEATED' : lockd ? 'BEAT THE FIVE FIRST' : 'FIGHT ' + (d.n.includes(' the ') ? d.n.split(' ')[0] : d.n.split(' ').slice(-1)[0]).toUpperCase();   // "Vharaxis the World Eater" is VHARAXIS
     [...$('#bthumbs').children].forEach((b, i) => b.classList.toggle('sel', i === bSel));
   }
   function bossGo(i, quiet) {
@@ -211,7 +212,7 @@ export function createSelect3d({ view, sfx, usable }) {
       const b = document.createElement('button'), beaten = info.done.includes(d.id), lockd = d.mega && info.n < 5;
       b.className = 'bt' + (beaten ? ' done' : '') + (lockd ? ' lock' : '') + (d.mega ? ' mega' : '');
       b.style.setProperty('--c', d.laser); b.title = d.n; b.tabIndex = -1;
-      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? '🔒' : '★'.repeat(d.stars)}</i>`;
+      b.innerHTML = `<img src="bosses/${d.id}.webp" alt=""><i>${beaten ? '✓' : lockd ? ic('🔒') : '★'.repeat(d.stars)}</i>`;
       b.onclick = () => bossGo(i); box.appendChild(b);
     });
   }
@@ -292,7 +293,7 @@ export function createSelect3d({ view, sfx, usable }) {
     if (!px.init) { eye.copy(eyeT); look.copy(lookT); px.init = true; }
     eye.lerp(eyeT, f); look.lerp(lookT, f);
     cam.position.copy(eye); cam.lookAt(look); cam.updateProjectionMatrix();
-    V.bloom.strength += (0.35 - V.bloom.strength) * ease(dt, 4);
+    V.bloom.strength += (0.1 - V.bloom.strength) * ease(dt, 4);
     V.heroLight.position.set(0, 6, 6);
     V.tickFx(dt);
     V.draw();

@@ -1,6 +1,6 @@
 // save.js: migration from each old key, wallet maths and overspend, rev / newer-wins between tabs, export/import round trip, bad codes refused, storage errors shown.
 import {Save, newSave, migrate, validate, encodeCode, decodeCode, fastestStore, SAVE_KEY, OLD_KEYS} from './save.js';
-import {recordKill, fastestToday} from './lobby.js';
+import {recordKill, fastestToday} from './records.js';
 export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL save:',m)}};
 const throws=(f)=>{try{f()}catch(e){return e.message}return null};
 // a fake localStorage that two "tabs" can share
@@ -80,7 +80,7 @@ ok(decodeCode(encodeCode(newSave())).v===1,'decodeCode of a good code');
 {const full=mem();full.setItem=()=>{throw new Error('QuotaExceededError')};const s=mk(full),e=[];s.on('error',x=>e.push(x.message));s.data.picks.hero=2;ok(s.save('p')===false&&/QuotaExceeded/.test(s.error)&&e.length===1,'full storage: save returns false, error shown');ok(s.data.picks.hero===2,'full: the value stays in memory')}
 {const s=new Save(null);s.load();ok(s.save('x')===false&&/no storage/.test(s.error),'null storage is reported')}
 
-// 8. the fastest-kill board keeps working through the adapter (lobby.js speaks getItem/setItem)
+// 8. the fastest-kill board keeps working through the adapter (records.js speaks getItem/setItem)
 {const st=mem(),s=mk(st),fs=fastestStore(s),d=new Date(2026,11,10);recordKill(fs,'Knight',61.23,d);recordKill(fs,'Champion',44.5,d);s.save('results');
  const rows=fastestToday(fs,d);ok(rows.length===2&&rows[0].boss==='Champion','board through the adapter');ok(JSON.parse(st.m.get(SAVE_KEY)).records.fastest.rows.length===2,'board is in the save');ok(mk(st).data.records.fastest.rows[0].s===44.5,'board survives reload')}
 // 9. toJSON is a copy (the sync seam): changing it does not change the save, fromJSON takes it back

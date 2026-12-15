@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Juke Box Legend</title>
-<meta name="description" content="A five-fret rock band game on a neon WebGPU highway, with a 3D band and a crowd. Play solo in the browser, bring friends in on their phones, or watch a demo.">
+<meta name="description" content="A five-fret rock band game on a festival stage, with a 3D band, a drummer and a crowd. Play solo in the browser, bring friends in on their phones, or watch a demo.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Juke Box Legend - a rock band game in your browser">
-<meta property="og:description" content="A five-fret rock band game on a neon WebGPU highway, with a 3D band and a crowd. Play solo, bring friends in on their phones, or watch a demo.">
+<meta property="og:description" content="A five-fret rock band game on a festival stage, with a 3D band, a drummer and a crowd. Play solo, bring friends in on their phones, or watch a demo.">
 <meta property="og:url" content="https://rj45thompson.github.io/anchor-demo/jukebox/">
 <meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/thumbs/share-jukebox.jpg">
 <meta property="og:image:width" content="1200">
@@ -15,6 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#04060f">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="duet.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230b0d1a%22/%3E%3Cpath d=%22M32 10l20 22-20 22-20-22z%22 fill=%22%236ad7ff%22/%3E%3C/svg%3E">
 <!-- three.js draws the band with its WebGPU build (WebGL 2 where there is no WebGPU);
      "three" points at the same file so the loaders share one copy. -->
@@ -27,14 +28,14 @@
 }}
 </script>
 <style>.embedded a[href='../']{display:none}
-@media (max-height:500px){.infocard{top:128px;max-height:calc(100vh - 210px)}}</style>
+</style>
 <script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
 </head>
 <body>
 <!--home-link--><p class="home"><a href="../">Anchor demo</a></p><!--/home-link-->
 
 <canvas id="stage" aria-label="The note highway"></canvas>
-<!-- The band, drawn over the highway on a see-through canvas, with a name over each
+<!-- The stage, band and highway in 3D, under the canvas above, with a name over each
      character someone is playing. -->
 <canvas id="band" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
@@ -59,9 +60,20 @@
           <button type="button" data-level="medium" aria-pressed="true">Medium</button>
           <button type="button" data-level="hard" aria-pressed="false">Hard</button>
         </div>
+        <select class="pill" id="songsel" aria-label="Song"></select>
         <span class="pill song" id="songline"></span>
+        <details class="credits">
+          <summary class="pill">Credits</summary>
+          <div class="sheet" role="dialog" aria-label="Credits">
+            <h2>Models and music</h2>
+            <ul id="creditlist"></ul>
+            <button type="button" class="close big" id="creditclose">Close</button>
+          </div>
+        </details>
       </div>
     </header>
+
+    <nav class="modes" id="modes" aria-label="Choose a mode"></nav>
 
     <aside class="infocard" id="infocard" aria-live="polite">
       <p class="kicker" id="mkicker"></p>
@@ -78,10 +90,6 @@
     </nav>
 
     <footer class="menufoot">
-      <details class="how credits">
-      <summary>Credits: the band's models and the music</summary>
-      <ul id="creditlist"></ul>
-    </details>
       <p class="small"><a href="../">RJ Thompson's projects</a></p>
       <p class="small dim" id="rendernote"></p>
       <p class="small dim" id="bandnote"></p>
@@ -159,6 +167,8 @@
       <p class="small">Esc or P to pause and resume</p>
     </div>
   </section>
+
+  <section id="duet" hidden aria-label="Duet Night"></section>
 
   <section id="results" class="panel" hidden>
     <h1>How that went</h1>

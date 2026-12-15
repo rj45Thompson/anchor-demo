@@ -2,39 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Arcade Room</title>
-<meta name="description" content="A little walk-around arcade: step up to a cabinet and play.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Arcade - R.J. Thompson's games</title>
+<meta name="description" content="Walk an arcade hall and play any of the games from its cabinet.">
 <link rel="icon" href="data:,">
+<script src="../arcade/quiet.js"></script>
+<!-- the hall draws with the game's renderer and heroes: their models, clips and sounds are named from the game's folder -->
+<base href="../void-titan/">
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
 }}
 </script>
-<style>
-[hidden]{display:none!important}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#0a0716;color:#f4f1ff;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#view{display:block;width:100%;height:100%}
-.btn{font:800 15px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#1d1640e6;border:2px solid #8b7bd8;border-radius:10px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block}
-#back{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}
-#prompt{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;align-items:center;white-space:nowrap;background:#120d2aee;border:2px solid #ffd166;border-radius:14px;padding:8px 8px 8px 18px;font-weight:800;letter-spacing:.06em}
-#prompt small{display:block;font-weight:600;color:#c9c2ee;letter-spacing:.02em}
-#play{background:#ffd166;border-color:#ffd166;color:#1b1230;font-size:18px;padding:12px 26px}
-#help{position:fixed;right:12px;top:max(14px,env(safe-area-inset-top));font-size:13px;color:#c9c2ee;text-shadow:0 1px 3px #000}
-#stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff44;touch-action:none}
-#knob{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#ffffffaa}
-#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;letter-spacing:.1em;text-align:center}
-</style>
+<link rel="stylesheet" href="../arcade/style.css"><link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<canvas id="view"></canvas>
-<a id="back" class="btn" href="../void-titan/?at=arcade">&#8592; BACK</a>
-<div id="help">WASD / arrows or click to walk &middot; E to play</div>
-<div id="status">LOADING</div>
-<div id="stick" hidden><div id="knob"></div></div>
-<div id="prompt" hidden><div><span id="pname"></span><small id="pabout" hidden></small><small id="psub">press E or tap PLAY</small></div><button id="play" class="btn">PLAY</button></div>
-<script type="module" src="main.js"></script>
+<canvas id="view" aria-label="The arcade hall"></canvas>
+<!-- what the game's renderer writes to in a fight; the hall has none -->
+<div hidden><div id="bossbar"><div id="bossname"></div></div><div id="party"></div><div id="coinhud"></div><div id="warn"></div><div id="warn2"></div></div>
+<div id="hubFade"></div>
+<div class="card lobby offline" id="lobby"><div id="lStick" aria-label="walk"><i></i></div>
+  <div id="lTags" hidden></div><div id="hubLabels"></div>
+  <div class="lp ltop"><!--home-link--><a id="home" href="../" title="All projects: back to the front page">&larr; All projects</a><!--/home-link--><b id="lShard">ARCADE</b><span id="hubChip" class="off">OFFLINE</span><span id="lCount"></span><input id="lName" maxlength="14" placeholder="Your name" autocomplete="off" aria-label="Your name"><button id="hubGames" aria-label="All games">GAMES</button><button id="hubMenu" aria-label="Menu">MENU</button></div>
+  <button id="hubAct" hidden></button>
+  <div class="lp lparty"><h3>PARTY <span id="lPartyN"></span></h3><ul id="lMembers"></ul><p id="lSearch"></p>
+    <button class="go" id="lFind">FIND MATCH</button><button id="lNow">PLAY NOW</button><button id="lLeaveP" hidden>LEAVE PARTY</button></div>
+  <div class="lp" id="lChat"><button id="lChatHead" type="button">CHAT <kbd>Enter</kbd></button><ul id="lChatLog" aria-live="polite"></ul><form id="lChatForm"><input id="lChatIn" maxlength="140" placeholder="Say something" autocomplete="off" aria-label="chat message"><button type="submit">SEND</button></form></div>
+  <div class="lp lbar"><button id="lEmote">WAVE <kbd>E</kbd></button><button id="lInvite">INVITE <kbd>F</kbd></button></div>
+  <div class="lp linv" id="lInviteBox" hidden><span id="lInviteWho"></span><button class="go" id="lAccept">JOIN <kbd>Y</kbd></button><button id="lDecline">NO</button></div>
+  <div id="lNote"></div>
+  <div class="lhelp"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or click the floor to walk · walk to a machine and press <kbd>E</kbd> · <kbd>F</kbd> invite a player · <kbd>Esc</kbd> menu</div>
+</div>
+<div class="card menu" id="arcMenu" hidden><div class="in mpanel panel">
+  <div class="kick">THE ARCADE</div><h2>MENU</h2>
+  <div class="row"><button class="go" id="amResume">RESUME</button></div>
+  <details id="amAll"><summary>ALL GAMES</summary><div id="amList"></div></details>
+  <div class="row" id="stChat"><span>CHAT</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
+  <div class="row" id="amSound"><span>SOUND</span><button data-v="1">ON</button><button data-v="0">OFF</button></div>
+  <div class="row" id="amGfx"><span>GRAPHICS</span><button data-d="low">LOW</button><button data-d="high">HIGH</button></div>
+  <details><summary>Credits: the machines</summary><ul><li>Retro Arcade Cabinet Machine by static.kelp23 (CC0, Meshy community)</li><li>Retro Neon Arcade Fighter Cabinet by EmberMallow557 (CC0, Meshy community)</li><li>Iron Dungeonstone Arcade by Lena Boone (CC0, Meshy community)</li><li>Arcade Air Hockey Table by Cole Harper (CC0, Meshy community)</li><li>Candy machine (claw game) by clemenceshoulta71252 (CC0, Meshy community)</li><li>Gothic Dragon Castle Pinball Machine by Talia Nix (CC0, Meshy community)</li></ul></details>
+  <p><a href="../">R.J. Thompson's site</a></p>
+</div></div>
+<div id="load">Loading…</div>
+<script type="module" src="../arcade/main.js"></script>
 </body>
 </html>

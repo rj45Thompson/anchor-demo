@@ -55,14 +55,69 @@
   "read_from": "https://api.sketchfab.com/v3/models/1510292849ab4f5d9de37a01645c47a7"
  },
  {
-  "part": "stage",
-  "file": "band_stage.glb",
-  "title": "Simple Concert Stage",
-  "author": "gluttonia",
-  "authorUrl": "https://sketchfab.com/gluttonia",
-  "source": "https://sketchfab.com/3d-models/simple-concert-stage-d5c7733d06d24947bf60b3a0fe203f69",
-  "license": "CC Attribution",
-  "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-  "read_from": "https://api.sketchfab.com/v3/models/d5c7733d06d24947bf60b3a0fe203f69"
+  "part": "drum kit",
+  "file": "venue_drumkit.glb",
+  "title": "Sleek Black Drum Kit with Gold Cymbals",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/sleek-black-drum-kit-with-gold-cymbals-01a24b7a-c790-7677-b89b-e40d3a4e2fc8",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/sleek-black-drum-kit-with-gold-cymbals-01a24b7a-c790-7677-b89b-e40d3a4e2fc8, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "main stage",
+  "file": "venue_stage.glb",
+  "title": "Sunset Beach Party Stage",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/sunset-beach-party-stage-01a239e4-5ec1-70ec-a35f-81a48dd9fd10",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/sunset-beach-party-stage-01a239e4-5ec1-70ec-a35f-81a48dd9fd10, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "amplifiers",
+  "file": "venue_amp.glb",
+  "title": "Meshy Amplifier Stack",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/meshy-amplifier-stack-01a2344e-fcd5-7573-8a60-f1bebf0ad1ce",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/meshy-amplifier-stack-01a2344e-fcd5-7573-8a60-f1bebf0ad1ce, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "crowd",
+  "file": "venue_fan1.glb",
+  "title": "Crowd fan, hands up (yellow shirt)",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/019d9bd4-6161-73eb-ba26-010e69f4ec51",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/019d9bd4-6161-73eb-ba26-010e69f4ec51, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "crowd",
+  "file": "venue_fan2.glb",
+  "title": "Crowd fan, blue cap",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/019e3f11-fa3e-76ce-b84e-245a5d07a036",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/019e3f11-fa3e-76ce-b84e-245a5d07a036, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
+ },
+ {
+  "part": "crowd",
+  "file": "venue_fan3.glb",
+  "title": "Cheering Woman Joyful Leap",
+  "author": "Meshy community",
+  "authorUrl": "https://www.meshy.ai/discover",
+  "source": "https://www.meshy.ai/posts/cheering-woman-joyful-leap-01a23271-d50d-7525-aefd-9feea42933f6",
+  "license": "CC0 (public domain)",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "read_from": "https://www.meshy.ai/posts/cheering-woman-joyful-leap-01a23271-d50d-7525-aefd-9feea42933f6, 2026-12-14: CC0 on the model page; mesh simplified and textures shrunk here"
  }
 ]

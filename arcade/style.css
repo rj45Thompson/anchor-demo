@@ -1,0 +1,102 @@
+/* the arcade hall's panels and labels (the game's own look: theme.css, linked beside this file) */
+:root{--bg:#05030f;--fg:#f2efff;--mut:#a9a3d6;--vio:#a855f7;--line:#3b2c7a;--disp:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--body);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;display:block;width:100vw;height:100dvh}
+.card.lobby{background:none!important;display:block;pointer-events:none;overflow:hidden}
+.card{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#0b0620aa,#05030fee);pointer-events:auto;z-index:5;overflow:auto}
+.card .in{text-align:center;padding:16px;max-width:860px;width:100%}
+.card h1{font:700 clamp(26px,min(7vw,12vh),72px) var(--disp);margin:0;line-height:1;background:linear-gradient(180deg,#fff,#c4b5fd 55%,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #7c3aed)}
+.card h2{font:700 clamp(18px,3vw,28px) var(--disp);margin:0 0 8px}
+.card p{color:var(--mut);margin:8px auto 14px;max-width:60ch;font-size:clamp(12px,1.7vw,15px);line-height:1.5}
+.card button{font:700 clamp(13px,1.9vw,17px) var(--disp);letter-spacing:.05em;padding:12px 20px;border-radius:12px;border:2px solid #c4b5fd;background:#1b1140;color:#fff;cursor:pointer;min-height:48px}
+.card button.go{background:linear-gradient(180deg,#8b5cf6,#5b21b6);border-color:#e9d5ff}
+.card button:disabled{opacity:.4;cursor:default}
+.card input{font:700 18px var(--disp);letter-spacing:.3em;text-transform:uppercase;width:6.5em;padding:11px;border-radius:12px;border:2px solid #4b3a8a;background:#0f0a24;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
+.card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
+.card button{transition:transform .12s,border-color .15s,box-shadow .15s,background .15s}.card button:hover:not(:disabled){border-color:#fff;transform:translateY(-1px)}.card button:active:not(:disabled){transform:scale(.97)}
+.card.lobby .lp{position:absolute;pointer-events:auto;background:linear-gradient(180deg,#120d1ee6,#07050cee);border:1px solid #6b5326;box-shadow:0 0 18px #000a,inset 0 0 14px #59e6ff14;border-radius:4px;padding:8px 12px;color:#e8dcc0;font:600 13px var(--disp)}
+.card.lobby .ltop{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center}
+.card.lobby .ltop b{color:var(--gold,#f0cd7a);letter-spacing:.12em}.card.lobby #lCount{opacity:.75}
+.card.lobby #lName{width:11em;padding:4px 6px 4px 24px;font:600 13px var(--disp);letter-spacing:.02em;text-transform:none;text-align:left;border:0;border-bottom:1px dashed #f0cd7a88;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 14l1-4 8-8 3 3-8 8z' fill='none' stroke='%23f0cd7a' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 4px 50%/15px #0000;color:#e8dcc0}.card.lobby #lName:hover,.card.lobby #lName:focus{background-color:#ffffff12;border-bottom-style:solid}
+.card.lobby .lparty{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:220px;display:flex;flex-direction:column;gap:6px}
+.card.lobby .lparty h3{margin:0;font-size:14px;color:var(--gold,#f0cd7a);letter-spacing:.1em}
+.card.lobby #lMembers{list-style:none;margin:0;padding:0}.card.lobby #lMembers li{padding:3px 0 3px 8px;border-left:3px solid var(--c);margin:2px 0}
+.card.lobby #lMembers small{display:block;opacity:.7;font-size:11px}.card.lobby #lSearch{margin:2px 0;font-size:12px;color:#bfe9f5}
+.card.lobby .lbar{bottom:max(28px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.card.lobby .linv{bottom:96px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;border-color:#59e6ff}
+.card.lobby .ltop,.card.lobby .lbar,.card.lobby .linv{width:max-content;max-width:calc(100vw - 20px)}.card.lobby .linv{flex-wrap:wrap;justify-content:center}
+.card.lobby #lNote{position:absolute;top:64px;left:50%;transform:translateX(-50%);color:#fff3d0;text-shadow:0 1px 3px #000,0 0 10px #000;font:600 14px var(--disp);text-align:center;white-space:normal;max-width:calc(100vw - 500px)}
+.card.lobby .lhelp{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:#cbbfa6;white-space:nowrap;text-shadow:0 1px 2px #000}
+#lTags{position:absolute;inset:0;pointer-events:none}
+.ltag{position:absolute;left:0;top:0;padding:2px 8px;border-radius:3px;background:#07050ccc;border:1px solid #5a4a7a;color:#f2ead6;font:700 12px var(--disp);white-space:nowrap;text-align:center}
+.ltag.me{border-color:#f0cd7a;color:#ffe9b0}.ltag.party{border-color:#38bdf8;color:#c9f1ff}
+.ltag b{display:block;font-size:10px;color:#59e6ff;letter-spacing:.08em}.ltag i{font-style:normal;margin-left:4px}
+@media (max-width:900px){.card.lobby .lparty{width:170px;font-size:11px}.card.lobby .lhelp{display:none}.card.lobby .lbar button{padding:4px 7px;font-size:11px}.card.lobby #lNote{left:200px;right:10px;transform:none;white-space:normal;max-width:none;font-size:12px}.card.lobby .ltop{left:auto;right:10px;transform:none}}
+@media (max-height:500px){.card.lobby .lp{padding:4px 8px}.card.lobby .lparty{width:236px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px}.card.lobby .lparty h3{flex-basis:100%;font-size:12px;cursor:pointer}.card.lobby .lparty h3::after{content:" \25BE";opacity:.7}.card.lobby .lparty.open h3::after{content:" \25B4"}.card.lobby .lparty:not(.open) #lMembers,.card.lobby .lparty:not(.open):not(.q) #lSearch{display:none}.card.lobby #lSearch{flex-basis:100%}body .card.lobby button{min-height:30px;padding:3px 6px;font-size:11px;white-space:nowrap;--bwid:14px}.card.lobby .lbar{gap:4px;bottom:max(8px,env(safe-area-inset-bottom))}.card.lobby .ltop{padding:3px 8px;gap:8px;font-size:11px}.card.lobby #lName{width:10.4em;font-size:11px;padding:2px 4px 2px 20px;background-size:12px}.card.lobby #lNote{left:256px}}
+@media (max-width:560px){.card.lobby .lparty{top:calc(max(10px,env(safe-area-inset-top)) + 50px)}body:not(.desk) .card.lobby .lbar{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 12px)}body:not(.desk) .card.lobby .linv{bottom:calc(max(18px,env(safe-area-inset-bottom)) + clamp(96px,18vh,140px) + 66px)}.card.lobby .lbar{width:calc(100vw - 20px)}.card.lobby .lbar button{flex:1 1 0;min-width:0;padding:4px 3px;font-size:10px;--bwid:12px}}
+body:not(.desk) .card.lobby kbd{display:none}
+#lStick{display:none;pointer-events:auto;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(96px,18vh,140px);height:clamp(96px,18vh,140px);border-radius:50%;border:2px solid #fff2;background:#140c2b44;opacity:.6;touch-action:none;z-index:7}
+#lStick i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9d5ff,#7c3aed);box-shadow:0 0 10px #7c3aed88}
+body:not(.desk) #lobby:not([hidden]) #lStick{display:block}
+#hubLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hlabel{position:absolute;left:0;top:0;padding:3px 10px;border-radius:3px;background:#07050cd9;border:1px solid #f0cd7a88;color:#f0cd7a;font:800 13px var(--disp);letter-spacing:.1em;white-space:nowrap;text-shadow:0 1px 2px #000;transition:border-color .2s,box-shadow .2s}
+#hubFade{position:fixed;inset:0;background:#05030f;opacity:0;pointer-events:none;z-index:30}
+.hlabel{pointer-events:auto;cursor:pointer}
+.hlabel[data-sub]:not([data-sub=""])::after{content:attr(data-sub);display:block;font:600 10px var(--disp);letter-spacing:.04em;color:#e8dcc0;text-align:center}   /* aaa-hub-labels */.hlabel[data-sub]:not([data-sub=""]){text-align:center}
+.hlabel.on{border-color:#fff3c4;color:#fff3c4;box-shadow:0 0 14px #f0cd7a88}
+#lobby #hubChip{font:800 10px var(--disp);letter-spacing:.14em;padding:2px 7px;border-radius:3px;border:1px solid #6b5326;color:#cbbfa6}
+#lobby #hubChip.online{border-color:#4ade80;color:#86efac}#lobby #hubChip.connecting{border-color:#59e6ff;color:#bfe9f5}#lobby #hubChip.off,#lobby #hubChip.offline{border-color:#f59e0b;color:#fcd34d}
+#lobby.offline .lparty,#lobby.offline #lInvite,#lobby.offline #lCount{display:none}
+body:not(.desk) #lobby #lEmote{display:none}   /* touch: the big action button waves */
+body:not(.desk) #lobby.offline .lbar{display:none}   /* UC-SBF32 3: with HERO gone from the bar, a touch screen offline has nothing left in it (WAVE is the big button, INVITE needs the server) */
+.card.lobby #lChat{position:absolute;pointer-events:auto;left:max(10px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:min(300px,32vw);padding:6px 8px;display:flex;flex-direction:column;gap:4px;z-index:3}
+#lChatHead{all:unset;cursor:pointer;font:800 12px var(--disp);letter-spacing:.14em;color:#f0cd7a}
+#lChatLog{list-style:none;margin:0;padding:0;height:104px;overflow-y:auto;font:500 12px var(--body,sans-serif);color:#e8dcc0;overflow-wrap:anywhere}
+#lChatLog b{color:#59e6ff}#lChatLog li.me b{color:#f0cd7a}#lChatLog li.sys{color:#a89bd6;font-style:italic}
+#lChatForm{display:flex;gap:4px}#lChatIn{flex:1;min-width:0;font:500 14px var(--body,sans-serif);padding:4px 6px;background:#0b0620;color:#fff;border:1px solid #6d5bd0;border-radius:6px}
+body .card #lChatForm button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
+#lobby.offline #lChat{display:none}
+body:not(.desk) .card.lobby #lChat{left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 46px);bottom:auto;width:auto;max-width:min(280px,70vw)}
+body:not(.desk) .card.lobby #lChat:not(.open) :is(#lChatLog,#lChatForm){display:none}
+body:not(.desk) .card.lobby #lChat.open{width:min(280px,70vw)}
+body:not(.desk) #lChat kbd{display:none}
+body:not(.desk) #lChat.fresh #lChatHead{color:#fff;text-shadow:0 0 8px #59e6ff}
+@media (max-height:500px){#lChatLog{height:64px}}
+.hschips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 8px}.hschips span,#hubAct .hc{display:inline-block;padding:2px 8px;border-radius:10px;border:1px solid #f0cd7a;background:#2a1a0acc;color:#fde68a;font:700 11px var(--disp);letter-spacing:.04em}
+.hschips span.lo,#hubAct .hc.lo{border-color:#59e6ff;color:#bfe9f5;background:#0a1e2acc}#hubAct .hc{margin-left:6px;font-size:10px}
+.card.lobby #hubMenu{min-height:30px;padding:3px 12px;font-size:12px}
+#hubAct{position:absolute;pointer-events:auto;left:50%;bottom:calc(max(28px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);min-height:48px;padding:6px 20px;font:800 16px var(--disp);letter-spacing:.1em;border:2px solid #f0cd7a;background:#120d1ef2;color:#fff3c4;border-radius:6px;box-shadow:0 0 22px #f0cd7a66;cursor:pointer;animation:hubin .25s ease-out both}
+#hubAct[hidden]{display:none}#hubAct kbd{display:inline-block;min-width:1.4em;margin-right:8px;padding:1px 5px;border:1px solid #f0cd7a;border-radius:3px;font-size:13px;opacity:1}
+@keyframes hubin{from{opacity:0;transform:translate(-50%,8px)}}
+body:not(.desk) #hubAct{left:auto;transform:none;animation:none;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:clamp(84px,20vh,112px);height:clamp(84px,20vh,112px);border-radius:50%;padding:6px;font-size:12px;line-height:1.15;white-space:normal;display:grid;place-items:center;text-align:center;background:#140c2bd9;border-color:#a78bfa}
+body:not(.desk) #hubAct.st{border-color:#f0cd7a;background:#2a1a08e6;box-shadow:0 0 22px #f0cd7a88}
+@media (max-width:560px),(max-height:470px){.hlabel{font-size:11px;padding:2px 7px;letter-spacing:.06em}#hubAct{font-size:14px;min-height:44px}}
+@media (max-width:1100px){.card.lobby .ltop{left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}   /* align-sweep-2 920x1000: the wider hub bar (chip, MENU) met the party card */
+@media (max-width:560px){.card.lobby .ltop{gap:6px}.card.lobby #lShard,.card.lobby #lCount{display:none}.card.lobby .ltop{left:max(10px,env(safe-area-inset-left));width:auto}.card.lobby #lName{flex:1;width:auto;min-width:0}}   /* 390x844: the name was clipped; the bar takes the full width and the name the rest of it */
+#lobby.nochat #lChat{display:none}
+.ltag.npc{opacity:.6}.ltag.npc small{font:800 9px var(--disp,sans-serif);letter-spacing:.1em;color:#0b0620;background:#9aa4b8;border-radius:3px;padding:0 3px}
+.hlabel.boss{font-size:19px;padding:5px 16px;border:2px solid #ffd86b;color:#ffd86b;background:#2a0d06ee;box-shadow:0 0 22px #f0a029cc;text-align:center}
+@media (max-width:900px),(max-height:470px){.hlabel.boss{font-size:13px;padding:3px 10px}}
+#home{color:#cbbfa6;font:600 12px var(--disp);text-decoration:none;white-space:nowrap}#home:hover{color:#fff}
+@media (max-width:560px){#home{font-size:0}#home::after{content:'\2302';font-size:18px}}
+/* the play prompt: a pill that grows with its words, the credit on a second line (UI review: a round button could not hold them) */
+#hubAct .hc,body:not(.desk) #hubAct .hc{display:block;width:max-content;max-width:100%;margin:3px auto 0}
+body:not(.desk) #hubAct{width:auto;height:auto;min-width:96px;min-height:56px;max-width:min(250px,58vw);border-radius:28px;padding:10px 18px;display:block;line-height:1.25}
+body:not(.desk) #hubAct[hidden]{display:none}
+.card.lobby .lhelp{font-size:13px;padding:3px 12px;border-radius:8px;background:#07050cd9;color:#e8dcc0;transition:opacity 1.2s}.card.lobby .lhelp.gone{opacity:0}
+.card.lobby #hubGames{min-height:30px;padding:3px 12px;font-size:12px}
+#amAll summary{cursor:pointer;font:800 13px var(--disp);letter-spacing:.14em;color:#f0cd7a;margin:6px 0}#amList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body #amList button{min-height:36px;padding:4px 6px;font-size:12px}
+#arcMenu .in{max-height:calc(100dvh - 12px);overflow-y:auto}
+body:not(.desk) .card.lobby .lbar{z-index:1}
+body.desk #hubAct{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 78px)}
+/* targets a thumb can hit (UI review): the strip's buttons and the name field */
+.card.lobby .ltop button{min-height:40px;padding:4px 14px}.card.lobby #lName{min-height:34px;padding-top:6px;padding-bottom:6px}
+body:not(.desk) .card.lobby .ltop button{min-height:44px}body:not(.desk) .card.lobby #lName{min-height:40px}
+/* an upright phone's top strip: small plain buttons, so the player's name keeps its room */
+@media (max-width:560px){body .card.lobby .ltop button{border-image:none;border:1px solid #6b5326;border-radius:6px;background:#1d1824;padding:3px 7px;min-width:0;letter-spacing:.04em}.card.lobby .ltop{right:max(10px,env(safe-area-inset-right))}.card.lobby #lName{min-width:70px}}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:700 18px var(--disp);z-index:40;background:#05030f;text-align:center;padding:20px}#load a{color:#ffd166}#load ul{list-style:none;padding:0;columns:2;font-size:15px}
+#arcMenu{z-index:20}#arcMenu .in{max-width:420px}#arcMenu .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:8px 0}#arcMenu .row>span{font:700 12px var(--disp);letter-spacing:.14em;color:#a9a3d6;min-width:84px;text-align:right}
+#arcMenu button[aria-pressed=true]{background:#8b5cf6;border-color:#fff}#arcMenu a{color:#ffd166;font:700 14px var(--disp)}#arcMenu details{color:#a9a3d6;font:500 12px var(--body)}#arcMenu details ul{max-height:30vh;overflow:auto;list-style:none;padding:0;margin:6px 0}

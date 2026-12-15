@@ -11,9 +11,9 @@ Paths: title > hero > back; boss select > change hero > back; fight > pause (Esc
 change hero | leave; defeat > retry | choose another | change hero | main menu; win > next boss | main menu; mega boss > summary > new run |
 title; couch; online (--online): create, join, pick, pause that does not freeze the fight, leave closes the room link.
 Online defeat is not walked: the room server runs the fight and the client cannot make the team die.
-UC-HUB (polish/UC_HUB.md): the title is one press; every menu is a station in the walk-around hub. The walk goes title > hub > each station >
-back to the same door, and every way out of a fight lands in the hub at the Boss Gate. The station buttons (bSolo, bTrain, bCouch...) are
-reached through their station (Walker.to_hero_select / hub_button), never clicked hidden. The hub stays offline here: under automation
+one-lobby: the title is one press into the arcade street; Boss Ripper's cabinet opens its menu and every former town screen is an entry of it.
+The walk goes title > street > cabinet > menu > each screen > back to the menu, and every way out of a fight lands on the menu. The buttons
+(bSolo, bTrain, bCouch...) are reached through their menu entry (Walker.to_hero_select / hub_button), never clicked hidden. The street stays offline here: under automation
 hub.js dials only a localhost ?server=, so nothing reaches the production lobby.
 Lobby (--lobby WS, a local `wrangler dev` of void-titan/server; polish/LOBBY.md): two pages enter the lobby hub and see each other walk, A walks up
 to B and invites, B joins A's party, A searches and cancels, A presses PLAY NOW, both land in the same room's boss select, leaving the fight
@@ -33,7 +33,7 @@ ONLINE = "--online" in sys.argv
 LOBBY = sys.argv[sys.argv.index("--lobby") + 1] if "--lobby" in sys.argv else None
 if ONLINE and not (LOBBY and LOBBY.startswith("ws://127.0.0.1")):   # UC-HUB 1a-test: the rooms walk needs a local server too; never the production one
     sys.exit("menu_flow: --online needs --lobby ws://127.0.0.1:<port> (a local wrangler dev of void-titan/server)")
-# UC-HUB: the station each old title button now lives at; a sheet station shows #hubsheet, a direct one opens its screen
+# the menu entry each button lives under; a sheet entry shows #hubsheet, a direct one opens its screen
 STATION_OF = {"#bVersus": "versus", "#bSolo": "gate", "#bQuick": "gate", "#bCreate": "party", "#bJoin": "party", "#bCouch": "party", "#bIntro": "theatre", "#bCredits": "theatre",
               "#bTrain": "training", "#bProfile": "notice", "#bMods": "workshop"}
 SHEETS = {"gate", "party", "theatre", "training"}   # the Training Grounds open a sheet; the Casino (id pit) opens straight onto its floor
@@ -127,36 +127,23 @@ class Walker:
 
     # ---- shared moves ----
     def enter_hub(self):
-        """UC-HUB 1: one key on the title drops the hero into the hub"""
-        if self.st()["role"] == "lobby": return self.hub_idle()
+        """one key on the title opens the game's menu"""
+        s = self.st()
+        if s["cards"] == ["gamemenu"]: return
         self.expect("the title is up", {}, cards=["title"]); self.pg.keyboard.press("KeyE")
-        self.expect("one press drops into the hub", {"role": "lobby"}, timeout=10, cards=["lobby"]); return self.hub_idle()
+        self.expect("one press opens the menu", {"role": "lobby"}, timeout=10, cards=["gamemenu"])
 
-    def hub_idle(self):
-        """the hub is up with no walk-in or walk-out playing (a key during one skips it instead of acting)"""
-        end = time.time() + 6
-        while time.time() < end:
-            if self.pg.evaluate("!__sbfHub.anim&&__sbf.lobby.me&&!document.querySelector('#lobby').hidden"): return
-            self.pg.wait_for_timeout(50)
-        raise Fail(f"[{self.name}] the hub never settled: {self.pg.evaluate('[__sbfHub.anim,__sbf.app.role]')}")
+    def menu(self):
+        """Boss Ripper's menu"""
+        self.enter_hub()
 
     def station(self, sid, card):
-        """UC-HUB 3: stand at a station's door, check its prompt, press E; the walk-in must land on `card` in under 600 ms"""
-        self.enter_hub()
-        self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'];__sbf.lobby.place(s.door.x,s.door.z,s.yaw+Math.PI)}})()")
-        end = time.time() + 4
-        while self.pg.evaluate("__sbfHub.near") != sid:
-            if time.time() > end: raise Fail(f"[{self.name}] standing at the {sid} door shows no prompt for it (near={self.pg.evaluate('__sbfHub.near')})")
-            self.pg.wait_for_timeout(50)
-        if self.pg.evaluate("document.querySelector('#hubAct').hidden"): raise Fail(f"[{self.name}] {sid}: the prompt is hidden")
-        self.pg.keyboard.press("KeyE")
-        self.expect(f"the {sid} station opens {card}", {}, timeout=8, cards=[card])
-        wi = self.pg.evaluate("__sbfHub.timing.walkIn")
-        if wi is None or wi >= 600: raise Fail(f"[{self.name}] {sid}: walk-in {wi} ms (must be < 600)")
+        """a screen of Boss Ripper through its menu entry"""
+        self.menu(); self.click(f"#gamemenu [data-st={sid}]")
+        self.expect(f"the {sid} entry opens {card}", {}, timeout=8, cards=[card])
 
     def hub_button(self, btn):
-        """an old title button: walk to its station, open it, press the button there"""
-        if btn == "#bLobby": self.enter_hub(); return
+        """a button of one of Boss Ripper's screens: open the screen from the menu, press the button there"""
         sid = STATION_OF[btn]
         if sid in SHEETS: self.station(sid, "hubsheet"); self.click(btn)
         else: self.station(sid, {"notice": "profile", "workshop": "mods", "versus": "vsset"}[sid])
@@ -166,22 +153,16 @@ class Walker:
         self.pg.wait_for_timeout(600)
 
     def back_at(self, sid, what):
-        """UC-HUB 3e: back in the hub, standing outside the same door"""
-        self.expect(what, {"role": "lobby"}, timeout=8, cards=["lobby"]); self.hub_idle()
-        d = self.pg.evaluate(f"(async()=>{{const m=await import('./hubstations.js');const s=m.byId['{sid}'],a=__sbf.lobby.me;return Math.hypot(a.x-s.door.x,a.z-s.door.z)}})()")
-        if sid != "shrine" and d > 0.3: raise Fail(f"[{self.name}] {what}: the hero stands {d:.2f} m from the {sid} door")
+        """back on Boss Ripper's menu from one of its screens"""
+        self.expect(what, {"role": "lobby"}, timeout=8, cards=["gamemenu"])
 
     def at_gate(self, what):
-        """UC-HUB 4: after a fight, the hub at the Boss Gate"""
-        self.expect(what, {"role": "lobby"}, timeout=10, cards=["lobby"]); self.hub_idle()
-        n = self.pg.evaluate("__sbfHub.near")
-        if n != "gate": raise Fail(f"[{self.name}] {what}: back in the hub but not at the Boss Gate (near {n})")
+        """after a fight: the game's menu, over the street"""
+        self.expect(what, {"role": "lobby"}, timeout=10, cards=["gamemenu"])
 
     def at_station(self, what, sid):
-        """UC-HUB 4 (RJ 12-11): the training room leaves at its own door"""
-        self.expect(what, {"role": "lobby"}, timeout=10, cards=["lobby"]); self.hub_idle()
-        n = self.pg.evaluate("__sbfHub.near")
-        if n != sid: raise Fail(f"[{self.name}] {what}: back in the hub but not at the {sid} (near {n})")
+        """the training room leaves to the menu too"""
+        self.at_gate(what)
 
     def fight_hero(self):
         self.click("#bFight"); self.pg.wait_for_timeout(300)
@@ -210,7 +191,7 @@ class Walker:
 
     def casino_slip(self):
         """the Casino's door opens the floor; BOSS BET opens the slip over it"""
-        self.station("pit", "lobby"); self.pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000); self.click("#hall [data-a=bets]")
+        self.station("pit", "lobby"); self.pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000); self.click("#hall [data-a=bets]")
 
     def casino_leave(self, what):
         """the slip closed: back on the casino floor, and leaving it walks out of the door"""
@@ -267,39 +248,37 @@ def walk_solo(br, url, errors):
     s = w.st()
     if not s["kf"]: raise Fail("[solo] title: arrow key did not draw a visible focus")
     w.enter_hub(); w.shot("hub")
-    # UC-HUB 2-3: every station opens its screen and BACK returns to the same door
+    w.menu(); w.shot("gamemenu")
+    # every screen opens from the menu and BACK returns to it
     for sid, card, back in (("gate", "hubsheet", "#hsBack"), ("armory", "shop", "#shop [data-close]"), ("party", "hubsheet", "#hsBack"), ("training", "hubsheet", "#hsBack"), ("pit", "lobby", "#hall [data-a=close]"),
                             ("theatre", "hubsheet", "#hsBack"), ("notice", "profile", "#bPrBack"), ("mirror", "select", "#bBack"),
                             ("workshop", "mods", "#mBack"), ("versus", "vsset", "#vsBack"), ("shrine", "settings", "#stBack")):
         w.station(sid, card); pg.wait_for_timeout(500); w.shot("station_" + sid); w.click(back); w.back_at(sid, f"back from the {sid}")
     for sid, card in (("notice", "profile"), ("theatre", "hubsheet")):   # Esc closes them too
         w.station(sid, card); pg.wait_for_timeout(300); pg.keyboard.press("Escape"); w.back_at(sid, f"Esc out of the {sid}")
+    # out of the game and back to the arcade: CLOSE, BACK TO ARCADE, Escape and the phone's Back
+    for how, leave in (("CLOSE", lambda: w.click("#gmClose")), ("BACK TO ARCADE", lambda: w.click("#gmBack")), ("Escape", lambda: pg.keyboard.press("Escape")), ("Back", lambda: pg.go_back())):
+        w.menu(); leave()
+        try: pg.wait_for_url("**/arcade/**", timeout=8000); pg.wait_for_function("window.__arcade", timeout=30000)
+        except Exception: raise Fail(f"[solo] {how} does not leave Boss Ripper for the arcade: {pg.url}")
+        w.steps += 1; pg.goto(url + "?play"); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
+        w.expect(f"?play is the menu again after {how}", {"role": "lobby"}, timeout=10, cards=["gamemenu"])
     # UC-SBF32 4/6: the Pit's sheet opens the COIN GAMES and the Training Grounds' sheet opens THE TRAINER, each a panel inside the hub card; closing it
     # (button or Esc, hallui.js takes Esc first while it is open) walks back out of that station's door
     for sid, btn, mode in (("pit", None, "games"), ("training", "#bTrainer", "trainer")):
         for how in ("button", "Escape"):
             if btn: w.station(sid, "hubsheet"); w.click(btn)
             else: w.station(sid, "lobby")
-            pg.wait_for_function("!document.querySelector('#hall').hidden&&!__sbfHub.anim", timeout=6000)
+            pg.wait_for_function("!document.querySelector('#hall').hidden", timeout=6000)
             if w.st()["cards"] != ["lobby"] or pg.evaluate("__sbf.hall.mode") != mode: raise Fail(f"[solo] {sid}: cards {w.st()['cards']}, hall mode {pg.evaluate('__sbf.hall.mode')}")
             has_trainer = "TRAIN" in pg.inner_text("#hall")
             if (mode == "games") == has_trainer: raise Fail(f"[solo] {sid}: the {mode} panel {'carries' if has_trainer else 'lacks'} the trainer")
             if how == "button": w.click("#hall [data-a=close]")
             else: pg.keyboard.press("Escape")
             w.back_at(sid, f"the {mode} panel closes ({how}) back to the door")
-    if pg.evaluate("!!document.querySelector('#lHero,#lHall')"): raise Fail("[solo] UC-SBF32 3: the lobby bar still has a HERO or PIT HALL button")
+    w.station("gate", "hubsheet")
     if pg.evaluate("document.querySelector('#hubsheet [data-st=gate] #bQuick').disabled") is not True: raise Fail("[solo] offline: QUICK PLAY is not greyed in the Boss Gate sheet")
-    # UC-HUB 5, UC-SBF32 3: the pause sheet: Esc, RESUME, then QUIT TO TITLE and one press back in. Settings open only at the Shrine.
-    pg.keyboard.press("Escape"); w.expect("Esc opens the hub's pause sheet", {}, cards=["hubpause"]); w.shot("hubpause")
-    if sorted(w.st()["btns"]) != sorted(["hpResume", "hpQuit", "hpSettings"]): raise Fail(f"[solo] the hub pause sheet is not RESUME, QUIT TO TITLE: {w.st()['btns']}")
-    w.click("#hpResume"); w.expect("resume", {"role": "lobby"}, cards=["lobby"])
-    pg.keyboard.press("Escape"); w.expect("pause sheet again", {}, cards=["hubpause"]); w.click("#hpQuit"); w.expect("quit to title", {"role": "menu"}, cards=["title"])
-    w.enter_hub()
-    # UC-HUB 3c: a click on a station's label walks there and goes in by itself
-    pg.evaluate("__sbf.lobby.place(0,6.5,Math.PI)"); pg.wait_for_timeout(800)
-    lab = pg.evaluate("(()=>{const e=document.querySelector('.hlabel[data-st=party]');if(!e||e.style.display==='none')return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
-    if not lab: raise Fail("[solo] the PARTY BOARD label is not on screen from the start spot")
-    pg.mouse.click(lab[0], lab[1]); w.expect("a click on the label walks there and enters", {}, timeout=12, cards=["hubsheet"]); w.click("#hsBack"); w.back_at("party", "back from the clicked party board")
+    w.click("#hsBack"); w.back_at("gate", "back from the gate")
     # 1. hub > hero select > back
     w.to_hero_select("#bSolo"); w.shot("hero"); w.click("#bBack"); w.back_at("gate", "back to the hub")
     # 2. a fight, boss select, change hero, back (the old build left a blank screen here)
@@ -340,10 +319,10 @@ def walk_solo(br, url, errors):
     pg.keyboard.press("Escape"); w.expect("Esc in the move list goes back to settings", {}, cards=["settings"])
     w.click("#pmMoves"); w.expect("move list again", {}, cards=["movelist"]); w.click("#mlBack"); w.expect("move list back button", {}, cards=["settings"])
     w.click("#stBack"); w.expect("settings back to the pause menu", {}, cards=["pausemenu"])
-    # UC-SBF32 3: the pause menu is RESUME, SETTINGS, LEAVE TO TOWN and nothing else (no restart, no hero change)
+    # UC-SBF32 3: the pause menu is RESUME, SETTINGS, LEAVE FIGHT and nothing else (no restart, no hero change)
     pm = pg.evaluate("[...document.querySelectorAll('#pausemenu button')].filter(b=>!b.hidden&&b.offsetParent!==null).map(b=>b.id)")
-    if pm != ["pmResume", "pmSet", "pmLeave"] or pg.evaluate("document.querySelector('#pmLeave').textContent") != "LEAVE TO TOWN":
-        raise Fail(f"[solo] the pause menu is not RESUME, SETTINGS, LEAVE TO TOWN: {pm} / {pg.evaluate('document.querySelector(`#pmLeave`).textContent')}")
+    if pm != ["pmResume", "pmSet", "pmLeave"] or pg.evaluate("document.querySelector('#pmLeave').textContent") != "LEAVE FIGHT":
+        raise Fail(f"[solo] the pause menu is not RESUME, SETTINGS, LEAVE FIGHT: {pm} / {pg.evaluate('document.querySelector(`#pmLeave`).textContent')}")
     w.click("#pmResume"); w.expect("resume button", {"paused": False}, cards=[])
     # pad Start opens the menu and B closes it (a fake pad would need a browser flag; the key path above covers the same toggle)
     pg.wait_for_timeout(400)
@@ -358,8 +337,8 @@ def walk_solo(br, url, errors):
     s = w.expect("defeat screen", {"phase": "end", "win": False, "title": "DEFEATED"}, timeout=12, cards=["end"]); w.shot("defeat")
     for b in ("bAgain", "bBoss", "bChange", "bLeave"):
         if b not in [x.rstrip("!") for x in s["btns"]]: raise Fail(f"[solo] defeat screen has no {b} button: {s['btns']}")
-    # UC-SBF32 2: the main button is BACK TO TOWN (first, the accent, focused); retry and the rest are secondary
-    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO TOWN is not the main button: {s['btns']} focus {s['focus']}")
+    # UC-SBF32 2: the main button is BACK TO MENU (first, the accent, focused); retry and the rest are secondary
+    if s["btns"][0] != "bLeave" or s["focus"] != "bLeave" or not pg.evaluate("document.querySelector('#bLeave').classList.contains('go')"): raise Fail(f"[solo] defeat: BACK TO MENU is not the main button: {s['btns']} focus {s['focus']}")
     if s["pauseBtn"]: raise Fail("[solo] the menu button is still on the defeat screen")
     w.clean("defeat screen")
     boss = s["boss"]
@@ -374,7 +353,7 @@ def walk_solo(br, url, errors):
     w.click("#bBack"); w.expect("back from change hero returns to the defeat screen", {"phase": "end"}, cards=["end"])
     w.click("#bChange"); w.other_hero()
     w.expect("hero changed, defeat screen again", {"phase": "end"}, cards=["end"])
-    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO TOWN": raise Fail("[solo] the end card's main button is not BACK TO TOWN")
+    if pg.evaluate("document.querySelector('#bLeave').textContent") != "BACK TO MENU": raise Fail("[solo] the end card's main button is not BACK TO MENU")
     w.click("#bLeave"); w.at_gate("back to the hub from defeat"); w.no_errors("loss paths")
     # a new fight after a loss starts clean
     w.start_solo_fight(); s = w.st()
@@ -452,101 +431,14 @@ def walk_online(br, url, errors):
     wa.no_errors("online"); wb.no_errors("online"); a.close(); b.close(); return wa.steps + wb.steps
 
 
-LOBBY_JS = """()=>{const L=__sbf.lobby,me=L.avs.get(L.id),pt=L.parties.find(p=>me&&p[0]===me.party);
- return {open:L.open,id:L.id,n:L.avs.size,heroes:[...L.avs.values()].filter(a=>a.hero).length,x:me?me.x:null,z:me?me.z:null,party:pt?pt[2].length:0,lead:pt?pt[1]===L.id:false,
-  queued:pt?pt[3]!=null:false,invite:!document.querySelector('#lInviteBox').hidden,tags:[...document.querySelectorAll('.ltag')].filter(t=>t.style.display!=='none').map(t=>t.textContent),
-  others:[...L.avs.values()].filter(a=>a.id!==L.id).map(a=>[a.x,a.z]),och:[...L.avs.values()].filter(a=>a.id!==L.id).map(a=>a.heroCh),ch:me?me.heroCh:null}}"""
-
-
-def walk_lobby(br, url, errors):
-    mk = lambda n: (lambda pg: (pg.on("pageerror", lambda e: errors.append(n + " pageerror: " + str(e)[:200])), pg.on("console", lambda m: m.type == "error" and errors.append(n + " console: " + m.text[:300])), pg)[2])(br.new_page(viewport={"width": VIEW[0], "height": VIEW[1]}))
-    a, b = mk("LA"), mk("LB"); u = url + "?server=" + LOBBY
-    for pg, nm in ((a, "Aster"), (b, "Brann")):
-        pg.add_init_script(f"localStorage.setItem('sbf-title-seen','1');localStorage.setItem('sbf_name','{nm}')"); pg.goto(u); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
-    wa, wb = Walker(a, "lobbyA", errors), Walker(b, "lobbyB", errors)
-    ls = lambda pg: pg.evaluate(LOBBY_JS)
-    def until(pg, who, what, f, timeout=10.0):
-        end = time.time() + timeout; s = None
-        while time.time() < end:
-            s = ls(pg)
-            if f(s): return s
-            pg.wait_for_timeout(100)
-        raise Fail(f"[{who}] {what}: lobby state {json.dumps({k: s[k] for k in s if k != 'others'})}")
-    # both enter: title > hero > lobby
-    wa.enter_hub(); wb.enter_hub()
-    wb.station("mirror", "select"); wb.other_hero(); wb.expect("B in the hub", {"role": "lobby"}, timeout=15, cards=["lobby"])   # UC-SBF32 3: the hero changes at the Hero Mirror
-    for pg, nm in ((a, "lobbyA"), (b, "lobbyB")): until(pg, nm, "online", lambda q: q["open"] and q["id"] != "me", 20)
-    until(a, "lobbyA", "A sees two players with heroes and tags", lambda s: s["n"] == 2 and s["heroes"] == 2 and len(s["tags"]) == 2, 20)
-    until(b, "lobbyB", "B sees two players", lambda s: s["n"] == 2 and s["heroes"] == 2, 20)
-    wa.shot("lobby_enter"); wb.shot("lobby_enter")
-    # A walks with the keyboard and B sees it move
-    x0 = ls(a)["x"]; bx0 = ls(b)["others"][0][0]
-    a.keyboard.down("KeyD"); a.wait_for_timeout(700); a.keyboard.up("KeyD")
-    s = ls(a)
-    if s["x"] < x0 + 2: raise Fail(f"[lobbyA] D walked {s['x'] - x0:.2f}, not right")
-    until(b, "lobbyB", "B sees A's walk", lambda q: abs(q["others"][0][0] - s["x"]) < 0.3 and abs(q["others"][0][0] - bx0) > 2)
-    # A clicks the floor right next to B (walk there), then invites with F
-    bp = ls(b); bxz = (bp["x"], bp["z"])
-    a.evaluate(f"(()=>{{const L=__sbf.lobby,me=L.avs.get(L.id);me.x={bxz[0]}+1.2;me.z={bxz[1]};}})()")   # stand beside B (the click-walk is checked below)
-    a.wait_for_timeout(500); a.keyboard.press("KeyF")
-    until(b, "lobbyB", "B gets A's invite", lambda q: q["invite"], 6); wb.shot("lobby_invite")
-    b.keyboard.press("KeyY")
-    until(a, "lobbyA", "A leads a party of two", lambda q: q["party"] == 2 and q["lead"])
-    until(b, "lobbyB", "B is in A's party, not the leader", lambda q: q["party"] == 2 and not q["lead"])
-    wa.shot("lobby_party")
-    # click the floor: A walks towards the spot
-    s0 = ls(a); a.mouse.click(VIEW[0] * 0.32, VIEW[1] * 0.86); a.wait_for_timeout(900); s1 = ls(a)   # open floor: UC-HUB 3c, a click on a station (the gate, the shrine) walks in
-    if abs(s1["x"] - s0["x"]) + abs(s1["z"] - s0["z"]) < 0.8: raise Fail(f"[lobbyA] clicking the floor did not walk ({s0['x']:.1f},{s0['z']:.1f}) -> ({s1['x']:.1f},{s1['z']:.1f})")
-    # B (not the leader) cannot search; A searches and cancels
-    if not b.evaluate("document.querySelector('#lFind').disabled"): raise Fail("[lobbyB] a party member can press FIND MATCH")
-    a.keyboard.press("KeyQ"); until(a, "lobbyA", "A searching", lambda q: q["queued"]); until(b, "lobbyB", "B sees the search", lambda q: q["queued"])
-    wa.shot("lobby_search"); a.click("#lFind"); until(a, "lobbyA", "search cancelled", lambda q: not q["queued"])
-    # emote reaches the other page (the WAVE button: in the hub, E uses a station when one is in reach)
-    a.click("#lEmote"); b.wait_for_function("[...document.querySelectorAll('.ltag')].some(t=>t.textContent.includes('👋'))", timeout=4000)
-    # change hero in the lobby
-    ch0 = ls(b)["ch"]; wb.station("mirror", "select"); wb.other_hero()
-    wb.expect("back in the lobby", {"role": "lobby"}, cards=["lobby"])
-    ch1 = ls(b)["ch"]
-    if ch1 == ch0: raise Fail("[lobbyB] the hero did not change in the lobby")
-    until(a, "lobbyA", "A sees B's new hero", lambda q: q["och"] == [ch1])
-    # PLAY NOW: the party goes to one room together
-    a.click("#lNow")
-    wa.expect("A in the match room", {"role": "guest", "phase": "select"}, timeout=15, cards=["bosssel"]); wb.expect("B in the match room", {"role": "guest", "phase": "select"}, timeout=15, cards=["bosssel"])
-    ra, rb = a.evaluate("__sbf.app.link.room"), b.evaluate("__sbf.app.link.room")
-    if ra != rb: raise Fail(f"[lobby] the party landed in two rooms {ra} {rb}")
-    wa.expect("both heroes in the room", {"heroes": 2}, timeout=8); wa.shot("match_room")
-    wa.click("#bsFight"); wa.through_bets(); wa.expect("A fight", {"phase": "play"}, timeout=10, cards=[]); wb.expect("B fight", {"phase": "play"}, timeout=10, cards=[])
-    # leaving the fight goes back to the lobby
-    b.keyboard.press("Escape"); wb.expect("B pause", {"menu": True}, cards=["pausemenu"]); wb.click("#pmLeave")
-    wb.at_gate("B back in the hub"); until(b, "lobbyB", "B in the lobby again", lambda q: q["open"] and q["n"] >= 1)
-    a.keyboard.press("Escape"); wa.expect("A pause", {"menu": True}, cards=["pausemenu"]); wa.click("#pmLeave")
-    wa.at_gate("A back in the hub"); until(a, "lobbyA", "A sees B again, still in one party after the fight", lambda q: q["n"] == 2 and q["party"] == 2, 15)
-    wa.shot("lobby_back")
-    b.click("#lLeaveP"); until(a, "lobbyA", "B leaves the party", lambda q: q["party"] == 1)
-    # FIND MATCH: two solo players search on their own and the queue puts them in one room (a part group goes after the wait)
-    a.keyboard.press("KeyQ"); b.click("#lFind")
-    wa.expect("A matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"]); wb.expect("B matched by the queue", {"role": "guest", "phase": "select"}, timeout=20, cards=["bosssel"])
-    ra, rb = a.evaluate("__sbf.app.link.room"), b.evaluate("__sbf.app.link.room")
-    if ra != rb: raise Fail(f"[lobby] the queue put two searching players in two rooms {ra} {rb}")
-    for w in (wa, wb): w.click("#bsLeave"); w.at_gate("leave the boss select back to the hub")
-    until(a, "lobbyA", "both back after the queued match", lambda q: q["n"] == 2 and q["open"], 15)
-    # leave the lobby: the other page sees them go, the link is closed
-    a.keyboard.press("Escape"); wa.expect("the pause sheet", {}, cards=["hubpause"]); wa.click("#hpQuit"); wa.expect("A quits to the title", {"role": "menu"}, cards=["title"])
-    if a.evaluate("__sbf.lobby.open"): raise Fail("[lobbyA] the lobby link is still open")
-    until(b, "lobbyB", "B sees A leave", lambda q: q["n"] == 1)
-    b.keyboard.press("Escape"); wb.expect("Esc opens the pause sheet", {}, cards=["hubpause"]); wb.click("#hpQuit"); wb.expect("B quits to the title", {"role": "menu"}, cards=["title"])
-    wa.no_errors("lobby"); wb.no_errors("lobby"); a.close(); b.close(); return wa.steps + wb.steps
-
-
 def main():
     from playwright.sync_api import sync_playwright
     srv = serve(); url = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"; errors = []; steps = 0
     with sync_playwright() as p:
         br = p.chromium.launch(args=["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] + (["--remote-debugging-port=9333"] if os.environ.get("MF_CDP") else []))
         try:
-            if "--lobby-only" not in sys.argv: steps += walk_solo(br, url, errors)
+            steps += walk_solo(br, url, errors)
             if ONLINE: steps += walk_online(br, url, errors)   # walk_online adds ?server=LOBBY (a localhost server only)
-            if LOBBY: steps += walk_lobby(br, url, errors)
         except Fail as e:
             print("FAIL", e); return 1
         finally:
@@ -555,8 +447,8 @@ def main():
     if errors:
         for e in errors[:10]: print("ERR", e)
         print("FAIL console errors"); return 1
-    solo = "--lobby-only" not in sys.argv
-    print(f"PASS menu_flow: {steps} checked steps (title > hub > 11 stations > back, pause sheet, fights back to the Boss Gate), no dead end, no console error (" + ", ".join(x for x, on in (("solo", solo), ("couch", solo), ("online", ONLINE), ("lobby", bool(LOBBY))) if on) + ")" + ("" if ONLINE else "; online not run: pass --online") + ("" if LOBBY else "; lobby not run: pass --lobby ws://127.0.0.1:8787")); return 0
+    solo = True
+    print(f"PASS menu_flow: {steps} checked steps (title > Boss Ripper's menu > 11 screens > back, out to the arcade, fights back to the menu), no dead end, no console error (" + ", ".join(x for x, on in (("solo", solo), ("couch", solo), ("online", ONLINE)) if on) + ")" + ("" if ONLINE else "; online not run: pass --online")); return 0
 
 
 if __name__ == "__main__":

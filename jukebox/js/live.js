@@ -12,7 +12,7 @@
 //   - a steady pitch held long enough becomes a note for the singer;
 //   - the tempo is read from the gaps between notes.
 // It never invents: no sound, no gem. Pure functions, no browser APIs (tests/live.test.mjs).
-import { detectPitch, hzToMidi } from "../../karaoke/js/pitch.js";
+import { detectPitch, hzToMidi } from "./pitch.js";
 
 export const LIVE = {
   frame: 2048,          // samples analysed at once

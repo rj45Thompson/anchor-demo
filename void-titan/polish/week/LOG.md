@@ -16,3 +16,16 @@
 - 2026-12-14 confusing-words: Settings in the town menu; defeat and victory lines match solo play; the Armory is called the Armory. Check: checks/confusing_words.mjs.
 - 2026-12-14 art-vs-text: Knight and Aegis bios no longer promise props the models do not show. Check: checks/art_vs_text.mjs.
 - 2026-12-14 party-after-leave: not a bug (party stays together after its fight). menu_flow --lobby updated and passes all 164 steps against a local room server.
+- 2026-12-14 low-pixel-ratio: the Low setting stayed sharp on phones because a second line reset it. Check: checks/low_pixel_ratio.mjs.
+- 2026-12-14 ui-frames: painted frames gone; panels, cards and buttons are one plain plate and line, gold only for the start button. Check: checks/ui_frames.mjs.
+- 2026-12-14 casino-style: casino, betting card and versus setup use the same plates; flat coin, bronze table rim. Check: checks/casino_style.mjs.
+- 2026-12-14 hero-emoji: 87 hero, ability and item icons drawn in code (icons.js), one line style. The lobby rows (lobby.js) still print the emoji: lobby files are held by another helper. Check: checks/hero_emoji.mjs.
+- 2026-12-14 shop-cut: in one column the items come first (6 on screen at once) and a list that goes on fades at its edge. Check: checks/shop_cut.py.
+- 2026-12-14 profile-back: on a short screen the profile scrolls above its buttons instead of under them. Check: checks/profile_back.py.
+- 2026-12-14 bloom: hero spotlight and shop lamps turned down, a near-white stickman is shaded grey; white heroes keep their detail (worst 1.9% blown, was 7%). Check: checks/bloom.py.
+- 2026-12-14 keeper-sign: the two lettered plates on the keeper are painted blank (colour and normal map). Check: checks/keeper_sign.py.
+- 2026-12-14 boss-intro: all boss lines, the title story and two tips rewritten short and plain. Check: checks/boss_intro.mjs.
+- 2026-12-14 arena-props: the first stage's platforms are floating broken stone, not a colonnade table; the training room has its own straw practice dummy (dummy.js). Check: checks/arena_props.mjs.
+- 2026-12-14 versus-ghost: the respawn perch is a piece of stone with a team ring (the white hero flash was already fixed earlier). Check: checks/versus_ghost.mjs.
+- 2026-12-14 arcade-odds: Shatterbelt on a phone lists no keys and PLAY is on the first screen. Drag race, Duet Night and the Star Fighter tab are held by their own helpers. Check: checks/arcade_odds.py.
+- 2026-12-14 queue: town items obsolete (arcade hall replaces the town); pc-ultra and models-shatterbelt wait for RJ; jukebox, duet, tidewall models left to their helpers.

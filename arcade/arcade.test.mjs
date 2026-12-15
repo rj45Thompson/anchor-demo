@@ -2,6 +2,7 @@
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {unzip} from '../games/dos/unzip.js';
+import {unlha} from '../games/quake/lha.js';
 import {CABINETS, CAB_SIZE, BOUNDS, START, REACH, SPEED, clampToRoom, frontSpot, cabinetInReach, inputDir, step} from './room.js';
 
 let bad = 0;
@@ -9,9 +10,11 @@ const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') 
 const near = (a, b) => Math.abs(a - b) < 1e-6;
 const inside = (p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ;
 
-check(CABINETS.map((c) => c.id).join(' ') === 'starfighter shatterbelt tidewall breakout dragrace jukebox duetnight doom 2048', 'a cabinet for every game in the Games section and the free classics');
+check(CABINETS.map((c) => c.id).join(' ') === 'emberreach dragrace bossripper jukebox shatterbelt tidewall houseofcars breakout starfighter 2048 quake tyrian omf jazz doom', 'Boss Ripper and a cabinet for every game in the Games section (Duet Night is part of Juke Box Legend) and the classics, newest first');
+check(CABINETS.every((c) => /^\d{4}-\d\d-\d\d$/.test(c.released)) && CABINETS.every((c, i) => !i || (CABINETS[i - 1].released >= c.released && CABINETS[i - 1].x < c.x)), 'every cabinet has its release date and stands newest at the left to oldest at the right');
+for (const c of CABINETS) check(new RegExp(`^  (${c.id}|'${c.id}')\\(g, t\\) \\{`, 'm').test(readFileSync(new URL('./cabinet.js', import.meta.url), 'utf8').replaceAll('\r', '')), c.title + ': it has an attract picture');
 for (const c of CABINETS) if (c.url.startsWith('../')) check(existsSync(new URL(c.url.endsWith('/') ? c.url + 'index.html' : c.url, new URL('./', import.meta.url))), c.title + ': the page it opens exists');
-check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'starfighter,jukebox,duetnight', 'Star Fighter, Juke Box Legend and Duet Night say they are pre-alpha');
+check(CABINETS.filter((c) => c.preAlpha).map((c) => c.id).join() === 'jukebox,starfighter', 'Star Fighter and Juke Box Legend say they are pre-alpha');
 check(CABINETS.filter((c) => !c.keepEsc).map((c) => c.id).join() === 'dragrace', 'Escape is left to every game but the drag race');
 for (const c of CABINETS) {
   const s = frontSpot(c);
@@ -66,8 +69,60 @@ for (const dir of ['doom']) check(/note: 'Content note: violent/.test(text(dir +
 check(!CABINETS.some((c) => /cave/i.test(c.id + c.title)) && !existsSync(new URL('cavestory/', games)), 'Cave Story stays out until its author allows redistribution');
 check(/GNU GENERAL PUBLIC LICENSE/.test(text('dos/LICENSE-GPL-2.0.txt')) && existsSync(new URL('dos/emulators-8.5.3-source.tar.gz', games)) && /emulators-8.5.3-source/.test(text('dos/README.txt')), 'the GPL emulator ships its licence and its source');
 const size = (u) => statSync(u).isDirectory() ? readdirSync(u).reduce((n, f) => n + size(new URL(f, u.href.replace(/\/?$/, '/'))), 0) : statSync(u).size;
+// Quake: id's licence (SLICNSE.TXT) lets the package be given away whole, compressed, free, with the agreement beside it, and nothing changed
+const quakeSum = '8cee4d03ee092909fdb6a4f84f0c1357';
+check(existsSync(new URL('quake/quake106.zip', games)) && md5(read('quake/quake106.zip')) === quakeSum, "quake/quake106.zip is id's package, unchanged");
+const resource = (await entries('quake/quake106.zip'))['RESOURCE.1'], installed = Object.fromEntries(unlha(resource).map((f) => [f.path, f.contents]));
+check(md5(installed['ID1/PAK0.PAK']) === '5906e5998fc3d896ddaf5e6a62e03abb', 'the browser installs the 1.06 shareware pak from it, byte for byte');
+check(!installed['ID1/PAK1.PAK'], 'no registered Quake data');
+check(Buffer.from(installed['SLICNSE.TXT']).equals(read('quake/SLICNSE.TXT')), 'quake: the licence beside the package is the one inside it');
+const files = (u) => readdirSync(u, {withFileTypes: true}).flatMap((e) => e.isDirectory() ? files(new URL(e.name + '/', u)) : [e.name]);
+const served = files(new URL('quake/', games));
+check(!served.some((n) => /\.(pak|bsp|mdl|wad|lmp|wav|ogg|mp3|exe|dem|spr|png|jpg|gif)$|^resource/i.test(n)), 'quake: no unpacked game file, art or sound is served');
+const page = text('quake/index.html'), app = text('quake/app.js');
+check(page.includes('href="SLICNSE.TXT"') && /shareware licence/.test(page), 'quake: the page shows the licence line');
+check(/class="note">Content note: violent/.test(page) && /violent/.test(CABINETS.find((c) => c.id === 'quake').about), 'quake: says it is violent, on the cabinet and the page');
+check(!/<script[^>]+src="engine|quake106\.zip['"]\s*\)/.test(page) && /\$\('start'\)\.addEventListener\('click', \(\) => boot\(\)/.test(app), 'quake: engine and package load only after PLAY');
+const q = CABINETS.find((c) => c.id === 'quake');
+check(q.keepEsc === true && q.url === '../games/quake/', 'quake: its cabinet opens it and leaves it Escape');
+check(/GNU GENERAL PUBLIC LICENSE/.test(text('quake/engine/LICENSE-GPL-2.0.txt')) && /WebQuake[\s\S]*commit 917617f/.test(text('quake/engine/README.txt')), 'the GPL engine ships its licence and says where its source comes from');
+const names = app.match(/const ENGINE = \[([^\]]+)\]/)[1].match(/\w+/g);
+check(names.length === 36 && names.every((n) => existsSync(new URL(`quake/engine/${n}.js`, games))), 'every engine file the page loads is there');
+const quakeSize = size(new URL('quake/', games));
+check(quakeSize > 9e6 && quakeSize < 10.5e6, `quake stays near the size of its package: ${(quakeSize / 1e6).toFixed(1)} MB`);
+
 const added = ['doom/', '2048/', 'dos/'].reduce((n, d) => n + size(new URL(d, games)), 0);
 check(added < 9e6, `the classics stay modest: ${(added / 1e6).toFixed(1)} MB`);
+
+// ---------- One Must Fall (freeware), Tyrian and Jazz Jackrabbit (Epic shareware): each package is the publisher's own, unaltered ----------
+const sha1b32 = (u8) => [...createHash('sha1').update(u8).digest()].map((b) => b.toString(2).padStart(8, '0')).join('').match(/.{5}/g).map((q) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[parseInt(q, 2)]).join('');
+// SHA-1 as the Wayback Machine lists the file at the address it was published from (LICENCE.txt names it)
+const packages = {omf: ['omf21cd.zip', 'JAX45FW2GNXPIHROSPT7UKLHCFYTOZZN'], tyrian: ['tyrsw20.zip', 'R2DRDBXTE3GFW3KOBXO2GL7MR6XFDXRT'], jazz: ['1jazz13.zip', 'CH7CRPIGBWO35L6LOLSUDYEYKKKR45SL']};
+for (const [dir, [zip, sum]] of Object.entries(packages)) {
+  const page = text(dir + '/index.html'), cab = CABINETS.find((c) => c.id === dir);
+  check(existsSync(new URL(`${dir}/${zip}`, games)) && sha1b32(read(`${dir}/${zip}`)) === sum, `${dir}/${zip} is the publisher's package, unchanged`);
+  check(cab?.keepEsc === true && cab.url === `../games/${dir}/`, `${dir}: its cabinet opens it and leaves it Escape`);
+  check(page.includes("href: 'LICENCE.txt'") && page.includes(`href: '${zip}'`), `${dir}: the page links the licence and the package`);
+  check(text(dir + '/.gitattributes').includes('* -text'), `${dir}: git may not rewrite its bytes`);
+}
+for (const [dir, zip, chain] of [['tyrian', 'tyrsw20.zip', []], ['jazz', '1jazz13.zip', ['JAZZ1X.EXE']]]) {
+  let files = await entries(`${dir}/${zip}`);
+  for (const n of chain) files = Object.fromEntries((await unzip(files[n])).map((f) => [f.path.toUpperCase(), f.contents]));
+  const own = new TextDecoder('latin1').decode(files['LICENSE.DOC']).replace(/\s+/g, ' ');
+  check(/allows and encourages bulletin board systems and online services to distribute the Program by modem/.test(own), `${dir}: the package's own licence lets an online service pass it on`);
+  check(/allows and encourages bulletin board systems and online services/.test(text(dir + '/LICENCE.txt').replace(/\s+/g, ' ')), `${dir}: a copy of that licence sits beside it`);
+  const page = text(dir + '/index.html'), about = CABINETS.find((c) => c.id === dir).about;
+  check(/shareware/i.test(about) && /Epic MegaGames/.test(about), `${dir}: the cabinet says shareware and credits Epic`);
+  check(/try-before-you-buy/.test(page) && /Epic MegaGames/.test(page) && !/freeware|free to play/i.test(page), `${dir}: the page says shareware, explains it, and never calls it free`);
+  check(!Object.keys(files).some((n) => /^(TYRIAN\.(CFG|SAV)|SOUNDCRD\.INF|CONFIG\.\d+)$/.test(n)), `${dir}: nothing was added to the package`);
+}
+check(!existsSync(new URL('tyrian/tyrian21.zip', games)), 'the full Tyrian 2.1 stays off: its own licence forbids copies and no permission to host it was found');
+const omfTerms = text('omf/LICENCE.txt').replace(/\s+/g, ' ');
+check(/made freeware/.test(omfTerms) && /as long as they do not charge for it/.test(omfTerms), 'omf: the freeware release and its no-charge condition are written beside it');
+check(/SETUP\.INI/.test(text('omf/index.html')), 'omf: the language file a match needs goes on the drive');
+check(!CABINETS.some((c) => /supertux/i.test(c.id + c.title)) && !existsSync(new URL('supertux/', games)), 'SuperTux stays off: its web build is too heavy for the site');
+const epic = ['omf/', 'tyrian/', 'jazz/'].reduce((n, d) => n + size(new URL(d, games)), 0);
+check(epic < 11.5e6, `the three added games stay modest: ${(epic / 1e6).toFixed(1)} MB`);
 
 check(!['wolf3d', 'keen'].some((d) => existsSync(new URL(d + '/', games)) || CABINETS.some((c) => c.id === d)), 'the Apogee games stay off the site (RJ chose Doom and 2048)');
 

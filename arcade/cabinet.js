@@ -1,6 +1,5 @@
-// The cabinets themselves: what stands in the arcade room (main.js) and, since RJ 12-14 "put the arcade machines outside the arcade, just
-// in the lobby", in the town street (void-titan/hubarcade.js). Both draw from this file. THREE is passed in, so node can load it too.
-import {CAB_SIZE} from './room.js';
+// What a cabinet shows: its attract picture on the screen and its name board, drawn in code. The bodies are models (models/, machines.js).
+// THREE is passed in, so node can load it too.
 
 export function canvasTex(THREE, w, h, draw) {
   const c = document.createElement('canvas');
@@ -22,6 +21,23 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 // the attract pictures, 256x192, t in seconds
 export const SCREENS = {
+  // our own drawing: a horned boss, its health bar, and five small heroes under it
+  bossripper(g, t) {
+    g.fillStyle = '#1a0508'; g.fillRect(0, 0, 256, 192);
+    const bob = Math.sin(t * 2) * 4;
+    g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(70, 132); g.lineTo(84, 72 + bob); g.lineTo(62, 30 + bob); g.lineTo(104, 58 + bob); g.lineTo(152, 58 + bob); g.lineTo(194, 30 + bob); g.lineTo(172, 72 + bob); g.lineTo(186, 132); g.fill();
+    g.fillStyle = Math.floor(t * 3) % 5 ? '#ffd166' : '#fff';
+    g.fillRect(100, 78 + bob, 18, 9); g.fillRect(138, 78 + bob, 18, 9);
+    g.fillStyle = '#000'; g.fillRect(104, 104 + bob, 48, 8);
+    g.fillStyle = '#3b0d0d'; g.fillRect(28, 8, 200, 12);
+    g.fillStyle = '#ef4444'; g.fillRect(30, 10, 196 * (1 - (t * 0.08) % 1), 8);
+    const cols = ['#59e6ff', '#39e75f', '#ffd166', '#ff6f91', '#c084fc'];
+    for (let i = 0; i < 5; i++) {
+      const x = 40 + i * 44, y = 140 - Math.abs(Math.sin(t * 5 + i * 1.3)) * 10;
+      g.strokeStyle = cols[i]; g.lineWidth = 5; g.beginPath(); g.arc(x, y - 6, 6, 0, 7); g.moveTo(x, y); g.lineTo(x, y + 16); g.moveTo(x - 8, y + 26); g.lineTo(x, y + 16); g.lineTo(x + 8, y + 26); g.moveTo(x, y + 6); g.lineTo(x + 12, y - 6); g.stroke();
+    }
+    label(g, 'PRESS PLAY', 128, 180, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   tidewall(g, t) {
     g.fillStyle = '#0b2350'; g.fillRect(0, 0, 256, 192);
     for (let row = 0; row < 5; row++) {
@@ -86,10 +102,27 @@ export const SCREENS = {
     }
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
-  duetnight(g, t) {
-    g.fillStyle = '#04180f'; g.fillRect(0, 0, 256, 192);
-    for (let i = 0; i < 24; i++) { const h = 12 + Math.abs(Math.sin(t * 4 + i * 0.7)) * (30 + (i % 5) * 12); g.fillStyle = i % 2 ? '#22c55e' : '#59e6ff'; g.fillRect(8 + i * 10, 130 - h / 2, 6, h); }
-    for (const [x, c] of [[80, '#ff6f91'], [176, '#ffd166']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 44 + Math.sin(t * 3 + x) * 4, 16, 0, 7); g.fill(); g.fillRect(x - 4, 58, 8, 24); }
+  // a dead ember world, a ship over it (our own drawing)
+  emberreach(g, t) {
+    g.fillStyle = '#0a0610'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffd9b0'; for (let i = 0; i < 40; i++) g.fillRect((i * 101 - t * (6 + i % 3 * 9)) % 256 + 256 & 255, (i * 47) % 130, 2, 2);
+    const r = g.createRadialGradient(178, 236, 20, 178, 236, 160); r.addColorStop(0, '#ffcf6b'); r.addColorStop(0.45, '#e2561b'); r.addColorStop(1, '#3a0d06');
+    g.fillStyle = r; g.beginPath(); g.arc(178, 236, 130, 0, 7); g.fill();
+    const x = 40 + (t * 26) % 190, y = 96 + Math.sin(t * 2) * 8;
+    g.fillStyle = '#e8f4ff'; g.beginPath(); g.moveTo(x + 26, y); g.lineTo(x - 14, y - 12); g.lineTo(x - 6, y); g.lineTo(x - 14, y + 12); g.fill();
+    g.fillStyle = '#59e6ff'; g.fillRect(x - 24 - Math.sin(t * 20) * 4, y - 2, 12, 4);
+    label(g, 'EMBER REACH', 128, 32, 34, '#ffb347');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // a car on the lot under its string lights
+  houseofcars(g, t) {
+    g.fillStyle = '#10131f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2b2f3c'; g.fillRect(0, 132, 256, 60);
+    for (let i = 0; i < 12; i++) { g.fillStyle = (i + Math.floor(t * 3)) % 3 ? '#ffe9a8' : '#ff6f61'; g.beginPath(); g.arc(12 + i * 21, 62 + Math.sin(i / 11 * Math.PI) * 14, 4, 0, 7); g.fill(); }
+    g.fillStyle = '#d7263d'; g.beginPath(); g.moveTo(48, 130); g.lineTo(54, 110); g.lineTo(92, 104); g.lineTo(114, 86); g.lineTo(166, 86); g.lineTo(192, 106); g.lineTo(212, 112); g.lineTo(212, 130); g.fill();
+    g.fillStyle = '#9fd8ff'; g.beginPath(); g.moveTo(102, 104); g.lineTo(118, 91); g.lineTo(138, 91); g.lineTo(138, 104); g.fill(); g.beginPath(); g.moveTo(144, 91); g.lineTo(163, 91); g.lineTo(178, 104); g.lineTo(144, 104); g.fill();
+    for (const x of [80, 182]) { g.fillStyle = '#05060a'; g.beginPath(); g.arc(x, 132, 17, 0, 7); g.fill(); g.strokeStyle = '#c9cfe0'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k < 5; k++) { const a = t * 3 + k * 1.2566; g.moveTo(x, 132); g.lineTo(x + Math.cos(a) * 9, 132 + Math.sin(a) * 9); } g.stroke(); }
+    label(g, 'HOUSE OF CARS', 128, 30, 29, '#ffd166');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   // the classics' attract pictures are our own drawings, not the games' art
@@ -100,6 +133,24 @@ export const SCREENS = {
     label(g, 'SHAREWARE · VIOLENT', 128, 86, 16, '#fff');
     label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // no id logo or game art here: Quake's licence keeps those inside the game, so this is stone blocks, a torch and plain lettering
+  quake(g, t) {
+    g.fillStyle = '#0f0b08'; g.fillRect(0, 0, 256, 192);
+    for (let row = 0; row < 6; row++) for (let i = -1; i < 6; i++) {
+      const k = (i * 7 + row * 13 + 40) % 5;
+      g.fillStyle = ['#3a2c1c', '#4a3822', '#2f2417', '#43311f', '#36281a'][k];
+      g.fillRect(i * 52 + (row % 2) * 26 + 1, row * 32 + 1, 50, 30);
+    }
+    for (const x of [30, 226]) {
+      const h = 18 + Math.sin(t * 11 + x) * 4;
+      g.fillStyle = '#f97316'; g.beginPath(); g.ellipse(x, 104 - h / 2, 8, h, 0, 0, 7); g.fill();
+      g.fillStyle = '#ffd166'; g.beginPath(); g.ellipse(x, 108 - h / 3, 4, h / 2, 0, 0, 7); g.fill();
+      g.fillStyle = '#1b1208'; g.fillRect(x - 4, 108, 8, 34);
+    }
+    label(g, 'QUAKE', 128, 66, 46, '#d8b98a', 160);
+    label(g, 'SHAREWARE · VIOLENT', 128, 106, 15, '#fff', 170);
+    label(g, 'PRESS PLAY', 128, 178, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   2048(g, t) {
     g.fillStyle = '#bbada0'; g.fillRect(0, 0, 256, 192);
     const cols = ['#eee4da', '#ede0c8', '#f2b179', '#f59563', '#f67c5f', '#edc22e'], step = Math.floor(t * 1.5);
@@ -108,6 +159,45 @@ export const SCREENS = {
       g.fillStyle = k < 6 ? cols[k] : '#cdc1b4'; g.fillRect(x, y, 53, 46);
       if (k < 6) { g.fillStyle = k < 2 ? '#776e65' : '#fff'; g.font = '900 22px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(2 << k), x + 26, y + 24); }
     }
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  tyrian(g, t) {
+    g.fillStyle = '#04101f'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2b4a63';
+    for (let i = 0; i < 18; i++) { const y = (i * 61 + t * 45) % 220 - 14; g.fillRect((i * 83) % 248, y, 8 + i % 3 * 6, 6); }
+    const x = 128 + Math.sin(t * 1.6) * 70;
+    g.fillStyle = '#cfe3ff'; g.beginPath(); g.moveTo(x, 110); g.lineTo(x + 8, 134); g.lineTo(x + 24, 150); g.lineTo(x - 24, 150); g.lineTo(x - 8, 134); g.fill();
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 4; i++) { const y = 100 - ((t * 190 + i * 24) % 96); g.fillRect(x - 12, y, 4, 10); g.fillRect(x + 8, y, 4, 10); }
+    g.fillStyle = '#ff5a7a'; for (let i = 0; i < 4; i++) g.fillRect(30 + i * 56 + Math.sin(t * 2 + i) * 14, 58 + Math.cos(t * 2 + i) * 6, 22, 12);
+    label(g, 'TYRIAN', 128, 28, 42, '#59e6ff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  jazz(g, t) {
+    g.fillStyle = '#3b2a86'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2f9e44'; g.fillRect(0, 142, 256, 50);
+    g.fillStyle = '#ffd166'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc((i * 64 - t * 70 % 64) + 20, 96, 6, 0, 7); g.fill(); }
+    const y = 118 - Math.abs(Math.sin(t * 3.2)) * 38;
+    g.fillStyle = '#4ade80'; g.beginPath(); g.ellipse(92, y + 8, 14, 17, 0, 0, 7); g.fill(); g.beginPath(); g.arc(98, y - 14, 11, 0, 7); g.fill();
+    g.fillRect(89, y - 45, 6, 28); g.fillRect(100, y - 42, 6, 26);
+    g.fillStyle = '#ef4444'; g.fillRect(87, y - 25, 24, 5);
+    g.fillStyle = '#60a5fa'; g.fillRect(100, y + 2, 26, 8);
+    label(g, 'JAZZ', 190, 56, 44, '#a3e635');
+    label(g, 'SHAREWARE', 190, 88, 15, '#fff');
+    label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  omf(g, t) {
+    g.fillStyle = '#16082a'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#3a2259'; g.fillRect(0, 148, 256, 44);
+    const robot = (x, col, way, reach) => {
+      g.fillStyle = col;
+      g.fillRect(x - 12, 76, 24, 40); g.fillRect(x - 8, 60, 16, 14); g.fillRect(x - 12, 116, 8, 34); g.fillRect(x + 4, 116, 8, 34);
+      g.fillRect(way > 0 ? x + 12 : x - 12 - reach, 84, reach, 8);
+    };
+    const hit = Math.max(0, Math.sin(t * 4));
+    robot(84 + Math.sin(t * 1.4) * 10, '#59e6ff', 1, 16 + hit * 30);
+    robot(176 - Math.sin(t * 1.4) * 10, '#ff6f91', -1, 16 + Math.max(0, -Math.sin(t * 4)) * 30);
+    if (hit > 0.9) { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(132, 88, 9, 0, 7); g.fill(); }
+    label(g, 'OMF 2097', 128, 32, 36, '#c084fc');
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   dragrace(g, t) {
@@ -134,91 +224,19 @@ export const SCREENS = {
   },
 };
 
-// One maker per scene: cabinets of the same colour share a material, so a street of them can be merged into a few draw calls.
-// make(c) -> {group (at the origin, front to +z), screen: {tex, draw(g, t)}, live: the meshes whose picture is their own}
-export function cabinetMaker(THREE) {
-  const mats = new Map();
-  const shared = (key, build) => { let m = mats.get(key); if (!m) mats.set(key, m = build()); return m; };
-  const lambert = (color) => shared('l' + color, () => new THREE.MeshLambertMaterial({color}));
-  const basic = (opts) => opts.map ? new THREE.MeshBasicMaterial(opts) : shared('b' + opts.color, () => new THREE.MeshBasicMaterial(opts));
-  function mesh(geo, mat, x, y, z, parent) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    parent.add(m);
-    return m;
-  }
-  const box = (w, h, d, mat, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
-  function make(c) {
-    const group = new THREE.Group();
-    group.userData.cab = c;
-    const W = CAB_SIZE.w, D = CAB_SIZE.d, half = D / 2;
-    const body = lambert(c.body);
-    const trim = lambert(c.color), dark = lambert(0x0d0a18), steel = lambert(0xc9c6da);
-    // side panels: our own profile, drawn in (depth, height) and extruded across the width
-    const prof = new THREE.Shape();
-    [[-half, 0], [half - 0.12, 0], [half - 0.12, 0.95], [half + 0.12, 1.1], [half - 0.3, 1.35], [0.02, 2.4], [half - 0.15, 2.55], [half - 0.15, 3.0], [-half, 3.0]]
-      .forEach(([d, y], i) => i ? prof.lineTo(d, y) : prof.moveTo(d, y));
-    const side = new THREE.ExtrudeGeometry(prof, {depth: 0.12, bevelEnabled: false});
-    side.rotateY(-Math.PI / 2);   // shape x -> +z, extrusion -> -x
-    for (const x of [-W / 2 + 0.12, W / 2]) mesh(side, trim, x, 0, 0, group);
-    const iw = W - 0.24;
-    box(iw, 0.98, D - 0.2, body, 0, 0.49, -0.1, group);      // base
-    box(iw, 2.0, 0.3, body, 0, 1.95, -half + 0.15, group);   // back
-    box(iw, 0.5, D - 0.15, dark, 0, 2.75, -0.08, group);     // head
-    box(0.5, 0.45, 0.04, dark, 0, 0.45, half - 0.18, group); // coin door
-    for (const x of [-0.1, 0.1]) box(0.05, 0.14, 0.02, basic({color: 0xffd166}), x, 0.52, half - 0.155, group);
-    const deck = new THREE.Group();
-    deck.position.set(0, 1.1, half - 0.14);
-    deck.rotation.x = 0.28;
-    group.add(deck);
-    box(iw, 0.1, 0.5, steel, 0, 0, 0, deck);
-    const knob = (x, col, h) => {
-      mesh(new THREE.CylinderGeometry(0.025, 0.025, h, 8), dark, x, 0.05 + h / 2, 0, deck);
-      mesh(new THREE.SphereGeometry(0.075, 12, 8), lambert(col), x, 0.06 + h, 0, deck);
-    };
-    const button = (x, z, col) => mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.06, 14), basic({color: col}), x, 0.08, z, deck);
-    if (c.id === 'tidewall') {
-      knob(-0.4, 0xff6f91, 0.2);
-      button(0.12, 0.05, 0xffd166); button(0.33, -0.03, 0x2fd3c6); button(0.54, 0.05, 0xff6f91);
-      // battlements on the roof
-      for (let i = 0; i < 5; i++) box(0.22, 0.24, 0.3, trim, -0.68 + i * 0.34, 3.12, half - 0.32, group);
-    } else if (c.id === 'breakout') {
-      knob(-0.4, 0x59e6ff, 0.2);
-      button(0.2, 0.02, 0xff6f91); button(0.45, 0.02, 0x39e75f);
-      // a row of bricks on the roof
-      for (let i = 0; i < 4; i++) box(0.36, 0.17, 0.3, i % 2 ? trim : lambert(0xffd166), -0.6 + i * 0.4, 3.09, half - 0.32, group);
-    } else if (c.id !== 'dragrace') {
-      knob(-0.4, c.color, 0.2);
-      button(0.15, 0.02, 0xffd166); button(0.36, -0.03, 0xff6f91); button(0.57, 0.02, 0x39e75f);
-      // a lit crest with three bulbs on the roof
-      box(W - 0.3, 0.16, 0.26, trim, 0, 3.08, half - 0.34, group);
-      for (const x of [-0.45, 0, 0.45]) mesh(new THREE.SphereGeometry(0.08, 10, 8), basic({color: 0xfff2c4}), x, 3.22, half - 0.34, group);
-    } else {
-      knob(0.45, 0xffd166, 0.28);
-      const wheel = mesh(new THREE.TorusGeometry(0.2, 0.038, 8, 24), dark, -0.2, 0.24, 0.02, deck);
-      wheel.rotation.x = -0.6;
-      box(0.36, 0.035, 0.035, steel, -0.2, 0.24, 0.02, deck);
-      button(0.68, 0.06, 0x39e75f);
-      // a rear wing on the roof
-      for (const x of [-0.55, 0.55]) box(0.08, 0.3, 0.16, dark, x, 3.14, 0.1, group);
-      const wing = box(W + 0.25, 0.07, 0.4, trim, 0, 3.3, 0.08, group);
-      wing.rotation.x = -0.12;
-    }
-    const tex = canvasTex(THREE, 256, 192, (g) => SCREENS[c.id](g, 0));
-    const scr = mesh(new THREE.PlaneGeometry(iw - 0.08, 1.1), basic({map: tex, fog: false}), 0, 1.86, 0.02, group);
-    scr.rotation.x = -0.29;
-    // an early build says so on its own screen, over the attract picture
-    const draw = c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
-    draw(tex.userData.g, 0);
-    const mq = canvasTex(THREE, 512, 128, (g, w, h) => {
-      g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
-      g.fillStyle = '#120d2a'; g.fillRect(8, 8, w - 16, h - 16);
-      g.fillStyle = hex(c.color);
-      for (let x = 30; x < w; x += 45) { g.beginPath(); g.arc(x, 18, 4, 0, 7); g.arc(x, h - 18, 4, 0, 7); g.fill(); }
-      label(g, c.title, w / 2, h / 2 + 2, 70, '#fff', w - 50);
-    });
-    const mqm = mesh(new THREE.PlaneGeometry(iw, 0.42), basic({map: mq, fog: false}), 0, 2.76, half - 0.14, group);
-    return {group, screen: {tex, draw}, live: [scr, mqm]};
-  }
-  return {make};
+// what a cabinet's screen shows (256x192): its attract picture, and on an early build the words saying so
+export function screenDraw(c) {
+  return c.preAlpha ? (g, t) => { SCREENS[c.id](g, t); g.fillStyle = '#ffd166'; g.fillRect(0, 0, 256, 30); g.fillStyle = '#1b1230'; g.font = '900 19px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PRE-ALPHA PROTOTYPE', 128, 16, 246); } : SCREENS[c.id];
+}
+// a cabinet's name board. A long name takes two lines, so the letters stay big (the arcade hall is read from across the room)
+export function marqueeTex(THREE, c) {
+  return canvasTex(THREE, 512, 160, (g, w, h) => {
+    g.fillStyle = hex(c.color); g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0d0920'; g.fillRect(9, 9, w - 18, h - 18);
+    const words = c.title.split(' ');
+    let lines = [c.title];
+    if (c.title.length > 10 && words.length > 1) { const k = Math.ceil(words.length / 2); lines = [words.slice(0, k).join(' '), words.slice(k).join(' ')]; }
+    const size = lines.length > 1 ? 68 : 92;
+    lines.forEach((ln, i) => label(g, ln, w / 2, h / 2 + 4 + (i - (lines.length - 1) / 2) * 66, size, '#fff', w - 36));
+  });
 }

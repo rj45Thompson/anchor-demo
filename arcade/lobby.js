@@ -1,0 +1,307 @@
+// The ARCADE LOBBY: the hall players walk before playing. Every player in the same lobby shard walks their picked hero, sees the others
+// move live, waves, chats, gathers a party by walking up to someone, and searches for a fight together (the fight itself is Boss Ripper's
+// page, void-titan/). The rules live on the server (void-titan/server/lobby.js, Lobby Durable Object); this file draws and sends.
+// It draws inside the game's renderer and scene (void-titan/view.js) through view.showcase.setHook.
+//   keys: WASD / arrows walk (or click the floor), E play or wave, F invite the nearest player, Y join an invite, Q search, Esc menu
+import {ROSTER, MAX_HEROES} from '../void-titan/sim.js';
+import {SHARD_CAP, STREET} from '../void-titan/server/lobby.js';
+import {save, fastestStore} from '../void-titan/save.js';   // the player's name and the fastest-kill board live in the save
+import {fastestToday} from '../void-titan/records.js';
+import {DETAIL} from '../void-titan/detail.js';
+import {makeCrowd} from './crowd.js';
+import {walkRound, PLACED, WALK} from './places.js';   // where the machines stand and where players may walk
+import {buildHall, createMood} from './hall.js';
+
+// lobby-run-anim: walk speed follows how far the stick is pushed (keys and a floor tap are a full push)
+export const walkSpeed = (push) => SPEED * Math.min(1, Math.max(0, push));
+// lobby-camera-phone: a short or narrow screen pulls the camera back, 1 at a desktop size up to 1.45 on a phone
+export const camPull = (w, h) => 1 + 0.45 * Math.max(Math.min(1, (560 - h) / 160), Math.min(1, (900 - w) / 300), 0);
+
+const ORG = [0, 0, -170];
+const SPEED = 6.5, INVITE_NEAR = 3.5, SEND_DT = 0.1;
+export const P = {yawOff: 0, tagY: 3.05};   // tuned from screenshots (window.__sbfLobby.P)
+
+// The player walks a LOCAL hero at once (enterLocal); the server is dialled after (goOnline) and a lost link drops back to the local hero.
+// hub = the page's callbacks {onEsc, onAct, onFrame, onInvite, onLost, pick}: onEsc/onAct take Esc and E; onFrame(dt, me, t) runs after the
+// walk every frame.
+export const LOCAL_ID = 'me';
+export function createLobby({view, net, sfx, onMatch, status, hub}) {
+  const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera, $ = (s) => document.querySelector(s);
+  const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
+  const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
+  let built = false, open = false, board = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null;
+  let pendId = null, carry = null, dialing = null, dialTok = 0;
+  // our party's way back after a matched fight: the fight is another page, so the ticket waits in this tab
+  const PARTY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY)); } catch (_) {}
+  const keepTicket = (v) => { ticket = v; try { sessionStorage.setItem(PARTY, JSON.stringify(v)); } catch (_) {} };   // UC-HUB 1a: the server id we wait to see in a state, and where the local hero stood
+  const held = {};
+
+  /* ---------------- the hub ---------------- */
+  let hall = null, mood = null, paused = false;
+  // the high-score board on the back wall: a lit canvas of centred lines
+  function signBoard(w, h, x, y, z) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const g = cv.getContext('2d'), tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false})); mesh.position.set(x, y, z);
+    return {mesh, set(lines) {
+      g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#05030ee6'; g.fillRect(0, 0, cv.width, cv.height); g.strokeStyle = '#22e4ff'; g.lineWidth = 6; g.shadowColor = '#22e4ff'; g.shadowBlur = 18; g.strokeRect(10, 10, cv.width - 20, cv.height - 20); g.shadowBlur = 0;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; const step = cv.height / (lines.length + 1);
+      lines.forEach((ln, i) => { g.fillStyle = i === 0 ? '#ffd23f' : '#7df3ff'; g.font = (i === 0 ? '700 40px' : '600 32px') + ' monospace'; g.fillText(ln, cv.width / 2, step * (i + 1), cv.width - 40); });
+      tex.needsUpdate = true;
+    }};
+  }
+  function build() {
+    if (built) return; built = true;
+    hall = buildHall(V, root, {high: DETAIL === 'high'}); mood = createMood(V, ORG);
+    board = signBoard(3.4, 2.1, -6.4, 5.0, -6.4); root.add(board.mesh); board.refresh = () => { const r = fastestToday(fastestStore(save)); board.set(["TODAY'S FASTEST KILLS", ...(r.length ? r.map((x, i) => (i + 1) + '. ' + x.s + ' s  ' + x.boss) : ['none yet today', 'be the first'])]); }; board.refresh();
+    const warm = new T.PointLight(0x22e4ff, 45, 30, 1.4), cool = new T.PointLight(0xff2fb3, 45, 26, 1.4);   // neon from both wings
+    warm.position.set(-6, 5, -1); cool.position.set(6, 5, -1); root.add(warm, cool);
+  }
+
+  /* ---------------- players ---------------- */
+  function avatar(id) {
+    let a = avs.get(id); if (a) return a;
+    const holder = new T.Group(); root.add(holder);
+    const ring = new T.Mesh(new T.RingGeometry(0.75, 0.92, 40), new T.MeshBasicMaterial({color: 0x38bdf8, transparent: true, opacity: 0.85, depthWrite: false}));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.visible = false; holder.add(ring);
+    const tag = document.createElement('div'); tag.className = 'ltag'; $('#lTags').appendChild(tag);
+    a = {id, holder, ring, tag, hero: null, heroCh: -1, x: 0, z: 0, tx: 0, tz: 0, f: 0, tf: 0, m: 0, party: 0, name: ''}; avs.set(id, a); return a;
+  }
+  function dress(a, c) {
+    if (a.heroCh === c) return; a.heroCh = c; const want = c;
+    V.showcaseHero(c).then((h) => {
+      if (!avs.has(a.id) || a.heroCh !== want) { h.dispose && h.dispose(); return; }
+      if (a.hero) { a.holder.remove(a.hero.group); a.hero.dispose && a.hero.dispose(); }
+      a.hero = h; a.holder.add(h.group);
+    }).catch((e) => console.error('lobby hero ' + ROSTER[c].n, e));
+  }
+  function drop(id) { const a = avs.get(id); if (!a) return; root.remove(a.holder); a.tag.remove(); if (a.hero && a.hero.dispose) a.hero.dispose(); avs.delete(id); }
+
+  /* ---------------- the strollers (crowd.js): scenery, drawn like players, never counted, invited or chatting ---------------- */
+  let crowd = null;
+  function strollers(dt) {
+    if (!crowd) crowd = makeCrowd({n: 2, doors: PLACED.map((x) => ({x: x.front.x, z: x.front.z + 1.2})), street: {x: WALK.x, z0: WALK.z0, z1: 4.5}, way: walkRound, heroes: ROSTER.map((r, i) => r.stick || i === ch ? -1 : i).filter((i) => i >= 0)});
+    crowd.step(dt);
+    for (const b of crowd.list) {
+      let o = b.o;
+      if (!o) {
+        const holder = new T.Group(); root.add(holder); const tag = document.createElement('div'); tag.className = 'ltag npc'; tag.textContent = b.name + ' '; const mk = document.createElement('small'); mk.textContent = 'BOT'; tag.appendChild(mk); $('#lTags').appendChild(tag);
+        o = b.o = {holder, tag, hero: null, f: b.f};
+        V.showcaseHero(b.ch).then((h) => { o.hero = h; holder.add(h.group); }).catch((e) => console.error('lobby stroller', e));
+      }
+      let df = b.f - o.f; df = Math.atan2(Math.sin(df), Math.cos(df)); o.f += df * Math.min(1, dt * 10);
+      o.holder.position.set(b.x, 0, b.z); if (o.hero) { o.hero.group.rotation.y = o.f + P.yawOff; o.hero.update(dt, t, !!b.m); if (b.wave > 1.55 && o.hero.emote) o.hero.emote(); }
+      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
+      o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
+    }
+  }
+
+  /* ---------------- chat ---------------- */
+  // Settings > Town chat (RJ 12-14, the post went public and his boys play): off hides the box and shows nobody's lines
+  let chatOn = true; try { chatOn = localStorage.getItem('brp-chat') !== '0'; } catch (_) {}
+  function paintChat() { $('#lobby').classList.toggle('nochat', !chatOn); document.querySelectorAll('#stChat button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v === '1') === chatOn))); }
+  document.querySelectorAll('#stChat button').forEach((b) => { b.onclick = () => { chatOn = b.dataset.v === '1'; try { localStorage.setItem('brp-chat', chatOn ? '1' : '0'); } catch (_) {} if (!chatOn) $('#lChatLog').textContent = ''; paintChat(); }; });
+  paintChat();
+  const chatLog = $('#lChatLog'), chatIn = $('#lChatIn');
+  function chatLine(name, text, cls = '') {
+    const li = document.createElement('li'); if (cls) li.className = cls;
+    if (name) { const b = document.createElement('b'); b.textContent = name + ': '; li.appendChild(b); }
+    li.appendChild(document.createTextNode(text)); chatLog.appendChild(li); while (chatLog.children.length > 40) chatLog.firstChild.remove(); chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  $('#lChatForm').onsubmit = (e) => { e.preventDefault(); const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; } if (!link) { chatLine('', 'Chat needs the online lobby; this hub is offline.', 'sys'); return; } send({t: 'chat', text: v}); chatIn.value = ''; chatIn.blur(); };   // and walking works again at once
+  chatIn.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') chatIn.blur(); };
+  chatIn.onfocus = () => { for (const k in held) held[k] = false; $('#lChat').classList.add('open'); };
+  $('#lChatHead').onclick = () => $('#lChat').classList.toggle('open');
+
+  /* ---------------- network ---------------- */
+  function onMsg(m) {
+    if (m.t === 'state') {
+      const seen = new Set();
+      // UC-HUB 1a: the first state that lists our server id takes over from the local hero, which stays where it stood (carry)
+      if (pendId != null && m.p.some((p) => p[0] === pendId)) { const l = avs.get(LOCAL_ID); carry = l ? {x: l.x, z: l.z, f: l.tf} : null; myId = pendId; pendId = null; lastKey = ''; }
+      for (const [id, name, c, x, z, f, mv, party] of m.p) {
+        seen.add(id); const fresh = !avs.has(id), a = avatar(id); a.name = name; a.party = party; dress(a, c);
+        if (id === myId && fresh && carry) { a.x = a.tx = carry.x; a.z = a.tz = carry.z; a.f = a.tf = carry.f; carry = null; continue; }
+        if (id !== myId || fresh) { a.tx = x; a.tz = z; a.tf = f; a.m = mv; if (fresh) { a.x = x; a.z = z; a.f = f; } }
+      }
+      if (pendId != null) seen.add(LOCAL_ID);   // UC-HUB 1a: the local hero stays until its server twin shows
+      for (const id of [...avs.keys()]) if (!seen.has(id)) drop(id);
+      parties = m.pt; ui();
+    } else if (m.t === 'chat') { if (!chatOn) return; chatLine(m.name, m.text, m.id === myId ? 'me' : ''); $('#lChat').classList.add('fresh'); setTimeout(() => $('#lChat').classList.remove('fresh'), 1500);
+    } else if (m.t === 'emote') { const a = avs.get(m.id); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; }
+    else if (m.t === 'invite') { invite = {from: m.from, name: m.name, until: t + 20}; ui(); sfx.play('ui_click'); hub.onInvite(); }   // or it lapses unseen behind a menu
+    else if (m.t === 'note') note(m.msg);
+    else if (m.t === 'match') { const room = m.room; keepTicket(m.ticket || null); note('MATCH FOUND: ' + m.names.join(', ')); sfx.play('ui_confirm'); leave(); onMatch(room, ch, m.names); }
+  }
+  // UC-HUB 1: the hub's own hero, at once and with no server: walking starts the moment the hero model is in (it is preloaded on the title)
+  function enterLocal(c, at) {
+    build(); if (board) board.refresh(); ch = c; if (link) { link.close(); link = null; } pendId = null; carry = null; dialing = null; dialTok++;
+    avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
+    const nm = $('#lName').value || save.data.name || ('Hunter' + Math.floor(100 + Math.random() * 900));
+    $('#lName').value = nm; if (save.data.name !== nm.slice(0, 14)) { save.data.name = nm.slice(0, 14); save.save('name'); }
+    const a = avatar(LOCAL_ID); a.name = nm; a.party = 0; dress(a, c); a.x = a.tx = at.x; a.z = a.tz = at.z; a.f = a.tf = at.f || 0;
+    $('#lShard').textContent = 'ARCADE'; open = true; attach(); ui();
+    return a;
+  }
+  // UC-HUB 1a: dial the lobby server; the local hero keeps walking meanwhile. Resolves the link, or throws (the hub stays local).
+  async function goOnline() {
+    if (!open) throw new Error('the hub is not open');
+    if (link) return link; if (dialing) return dialing;
+    const nm = $('#lName').value || save.data.name, a = me();
+    const tok = ++dialTok;
+    dialing = net.enterLobby({name: nm, ch, party: ticket}, {onMsg, onBye: lost}, status).then((l) => {
+      if (!open || tok !== dialTok) { l.close(); throw new Error('left the hub while dialling'); }
+      dialing = null; link = l; pendId = l.id; $('#lShard').textContent = 'LOBBY ' + l.shard.slice(1);
+      if (a && avs.get(LOCAL_ID)) send({t: 'pos', x: +avs.get(LOCAL_ID).x.toFixed(2), z: +avs.get(LOCAL_ID).z.toFixed(2), f: +avs.get(LOCAL_ID).tf.toFixed(2), m: 0});
+      ui(); return l;
+    }, (e) => { if (tok === dialTok) dialing = null; throw e; });
+    return dialing;
+  }
+  // a link that drops: the hall falls back to its local hero where ours stood (UC-HUB 1a)
+  function lost(why) {
+    link = null;
+    const a = me(), at = a ? {x: a.x, z: a.z, f: a.tf} : {x: 0, z: 0, f: 0}; pendId = null; carry = null;
+    avs.forEach((_, id) => drop(id)); parties = []; invite = null; myId = LOCAL_ID;
+    const l = avatar(LOCAL_ID); l.name = $('#lName').value; dress(l, ch); l.x = l.tx = at.x; l.z = l.tz = at.z; l.f = l.tf = at.f;
+    $('#lShard').textContent = 'ARCADE'; ui(); hub.onLost(why);
+  }
+  function leave() { $('#lNote').textContent = ''; noteT = 0; open = false; dialing = null; dialTok++; pendId = null; if (link) { link.close(); link = null; } detach(); for (const k in held) held[k] = false; target = null; avs.forEach((_, id) => drop(id)); }
+  const send = (m) => link && link.send(m);
+
+  /* ---------------- the screen ---------------- */
+  const me = () => avs.get(myId);
+  const myParty = () => { const a = me(); return a && parties.find((p) => p[0] === a.party); };
+  function nearest() {
+    const a = me(); if (!a) return null; let best = null, bd = INVITE_NEAR;
+    for (const b of avs.values()) { if (b === a || b.party === a.party) continue; const d = Math.hypot(b.x - a.x, b.z - a.z); if (d < bd) { bd = d; best = b; } }
+    return best;
+  }
+  function note(msg) { $('#lNote').textContent = msg; noteT = /could not|no fight|is full|lost|offline/i.test(msg) ? 9 : 4; }   // bad news stays long enough to read
+  function ui() {
+    const pt = myParty(), lead = pt && pt[1] === myId, q = pt && pt[3] != null;
+    $('#lCount').textContent = avs.size <= 1 ? 'only you here' : avs.size + '/' + SHARD_CAP + ' players';   // the walkers marked BOT are not counted
+    $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = ROSTER[a.heroCh] || ROSTER[0];
+      return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic} ${r.n}</small></li>`; }).join('') : '';
+    $('#lPartyN').textContent = pt ? pt[2].length + '/' + MAX_HEROES : '';
+    const find = $('#lFind'); find.textContent = q ? 'CANCEL SEARCH' : 'FIND MATCH'; find.disabled = !lead; $('#lNow').disabled = !lead;
+    $('#lSearch').textContent = q ? 'Searching for players… ' + pt[3] + ' s' : lead ? (pt[2].length > 1 ? 'You lead this party.' : 'Find a match, or play now alone.') : 'Your party leader starts the search.';
+    $('#lLeaveP').hidden = !pt || pt[2].length < 2;
+    $('#lobby .lparty').classList.toggle('q', !!q);   // lobby-buttons-phone: a folded party panel still shows the search line
+    $('#lInviteBox').hidden = !invite; if (invite) $('#lInviteWho').textContent = invite.name + ' invites you to their party';
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const act = {
+    emote() { if (link) { send({t: 'emote'}); return; } const a = me(); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; },   // UC-HUB 1a: offline, the wave plays here
+    invite() { if (!link) { note('Inviting needs the lobby server, and this hub is offline.'); return; } const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
+    accept() { if (!invite) return; send({t: 'accept', from: invite.from}); invite = null; ui(); },
+    decline() { invite = null; ui(); },
+    find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
+    now() { send({t: 'now'}); },
+    leaveParty() { keepTicket(null); send({t: 'leaveParty'}); },
+
+  };
+  $('#lEmote').onclick = act.emote; $('#lInvite').onclick = act.invite; $('#lAccept').onclick = act.accept; $('#lDecline').onclick = act.decline;
+  $('#lFind').onclick = act.find; $('#lNow').onclick = act.now; $('#lLeaveP').onclick = act.leaveParty;
+  $('#lobby .lparty h3').onclick = () => $('#lobby .lparty').classList.toggle('open');   // lobby-buttons-phone: tap PARTY to unfold the members on a phone
+  $('#lName').onchange = () => { const v = $('#lName').value.trim().slice(0, 14); if (!v) return; save.data.name = v; save.save('name'); send({t: 'name', name: v}); $('#lName').blur(); };
+  const MOVE = {KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r'};
+  function key(e, down) {
+    if (paused) return true;   // a game is up over the town
+    if (!open || $('#lobby').hidden || e.target.tagName === 'INPUT') return false;
+    if (MOVE[e.code]) { held[MOVE[e.code]] = down; if (down) target = null; e.preventDefault(); return true; }
+    if (!down || e.repeat) return true;
+    if (e.code === 'Enter' && link && chatOn) { e.preventDefault(); chatIn.focus(); return true; }
+    if (e.code === 'Escape') { e.preventDefault(); hub.onEsc(); return true; }   // the arcade's menu
+    if (e.code === 'KeyE' && hub.onAct()) { e.preventDefault(); return true; }   // E plays the machine in reach (else it waves)
+    const k = {KeyE: 'emote', KeyF: 'invite', KeyY: 'accept', KeyQ: 'find'}[e.code]; if (k) { e.preventDefault(); act[k](); }
+    return true;
+  }
+  // lobby-phone: a touch stick (index.html #lStick, shown only on touch screens): its direction walks like the keys, analog
+  const padV = {x: 0, z: 0}, focus = {x: 0, z: 0, k: 0};   // UC-HUB 3b: the gamepad's left stick (hub.js setPad), analog like the touch stick
+  const stickV = {x: 0, z: 0}, stickEl = $('#lStick'), knob = stickEl && stickEl.querySelector('i');let stickId = null;
+  if (stickEl) {
+    const set = (e) => {const r = stickEl.getBoundingClientRect(), R = r.width / 2;let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;const L = Math.hypot(dx, dy);if (L > 1) {dx /= L;dy /= L}
+      stickV.x = Math.abs(dx) > .15 ? dx : 0;stickV.z = Math.abs(dy) > .15 ? dy : 0;target = null;knob.style.transform = `translate(${dx * R * .55}px,${dy * R * .55}px)`};
+    const off = () => {stickId = null;stickV.x = stickV.z = 0;knob.style.transform = ''};
+    stickEl.addEventListener('pointerdown', (e) => {e.preventDefault();stickId = e.pointerId;try {stickEl.setPointerCapture(stickId)} catch (_) {}set(e)});
+    stickEl.addEventListener('pointermove', (e) => {if (e.pointerId === stickId) set(e)});
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) stickEl.addEventListener(ev, off);
+  }
+  // click / tap the floor to walk there
+  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), ndc = new T.Vector2();
+  addEventListener('pointerdown', (e) => {
+    if (paused || !open || $('#lobby').hidden || e.target.id !== 'view') return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
+    if (hub.pick(ray)) return;   // a click on a machine walks there and plays it
+    if (ray.ray.intersectPlane(plane, hit)) { const to = {x: hit.x - ORG[0], z: hit.z - ORG[2]}; target = walkRound(me() || to, to); }
+  });
+
+  /* ---------------- the frame ---------------- */
+  const eye = new T.Vector3(), look = new T.Vector3(), tp = new T.Vector3();
+  function frame(dt) {
+    if (paused) return;   // lobby-cabs: a game covers the town, so nothing under it is drawn or walked
+    dt = Math.min(dt, 0.1); t += dt; V.setStage('void'); V.boss.pivot.visible = false;
+    const a = me();
+    if (a) {   // walk this player's hero: keys, or towards the clicked spot
+      let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
+      if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
+      const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
+      if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
+      a.tx = a.x; a.tz = a.z;
+      sendT -= dt; const k = [a.x.toFixed(2), a.z.toFixed(2), a.tf.toFixed(2), a.m].join();
+      if (k !== lastKey && sendT <= 0) { send({t: 'pos', x: +a.x.toFixed(2), z: +a.z.toFixed(2), f: +a.tf.toFixed(2), m: a.m}); lastKey = k; sendT = SEND_DT; }
+    }
+    strollers(dt);
+    hub.onFrame(dt, a, t);   // the machines, their labels and the prompt
+    const near = nearest(), pt = myParty();
+    for (const b of avs.values()) {
+      if (b !== a) { const k = Math.min(1, dt * 10); b.x += (b.tx - b.x) * k; b.z += (b.tz - b.z) * k; }
+      let df = b.tf - b.f; df = Math.atan2(Math.sin(df), Math.cos(df)); b.f += df * Math.min(1, dt * 12);
+      b.holder.position.set(b.x, 0, b.z); if (b.hero) { b.hero.group.rotation.y = b.f + P.yawOff; b.hero.update(dt, t, !!b.m && (b === a || Math.hypot(b.tx - b.x, b.tz - b.z) > 0.05 || b.m)); }
+      const mine = pt && pt[2].includes(b.id); b.ring.visible = b === a || !!mine; b.ring.material.color.set(b === a ? 0xf0cd7a : 0x38bdf8);
+      // name tag over the head
+      tp.set(b.x + ORG[0], P.tagY, b.z + ORG[2]).project(cam); const on = tp.z < 1 && Math.abs(tp.x) < 1.1 && Math.abs(tp.y) < 1.1;
+      b.tag.style.display = on ? '' : 'none';
+      if (on) {
+        b.tag.style.transform = `translate(${(tp.x + 1) / 2 * innerWidth}px,${(1 - tp.y) / 2 * innerHeight}px) translate(-50%,-100%)`;
+        const lead = parties.some((p) => p[1] === b.id && p[2].length > 1);
+        const html = (lead ? '★ ' : '') + esc(b.name) + (b === near ? '<b>' + (document.body.classList.contains('desk') ? 'F: INVITE' : 'NEARBY') + '</b>' : '') + (b.waveT > 0 ? '<i>👋</i>' : '');
+        if (b.tag._h !== html) { b.tag.innerHTML = html; b.tag._h = html; }
+        b.tag.classList.toggle('me', b === a); b.tag.classList.toggle('party', !!mine && b !== a);
+      }
+      if (b.waveT > 0) b.waveT -= dt;
+    }
+    if (invite && t > invite.until) { invite = null; ui(); }
+    if (noteT > 0) { noteT -= dt; if (noteT <= 0) $('#lNote').textContent = ''; }
+    if (pt && pt[3] != null && Math.floor(t) !== Math.floor(t - dt)) { pt[3]++; ui(); }   // the search clock ticks between server states
+    mood.wear();
+    // camera: behind and above this player's hero, easing after it
+    // UC-HUB 3b/3c: during a walk-in (or out) the camera leans towards the machine by focus.k (0..1)
+    const fk = focus.k, mix = (u, v) => u + (v - u) * fk;
+    cam.aspect = innerWidth / innerHeight;
+    // the whole horseshoe from the door on a wide screen; higher and close behind the player on an upright one
+    const up = Math.max(0, Math.min(1, (1.5 - cam.aspect) / 0.9)), short = innerHeight < 500 ? 1 - up : 0;
+    const px = a ? a.x : 0, dz = a ? (a.z - 2.6) * (0.35 + 0.45 * up) : 0, fx = px * (0.3 + 0.55 * up);
+    const C = {y: 8.3 + 3.3 * up - 1.4 * short, z: 15 - 3.8 * up - 2.2 * short, ly: 2.35 - 1.3 * up, lz: -2 - 1.6 * up};
+    cam.fov = 42 + 20 * up;
+    if (board) board.mesh.visible = up < 0.5;   // an upright screen would cut the score board in half
+    eye.set(ORG[0] + mix(fx, focus.x), mix(C.y, 4.2), ORG[2] + mix(C.z + dz, focus.z + 6.5)); look.set(ORG[0] + mix(fx, focus.x), mix(C.ly, 1.9), ORG[2] + mix(C.lz + dz, focus.z - 2));
+    cam.position.lerp(eye, Math.min(1, dt * 6)); if (cam.position.distanceTo(eye) > 30) cam.position.copy(eye);
+    cam.lookAt(look); cam.updateProjectionMatrix();
+    V.bloom.strength += (0.3 - V.bloom.strength) * Math.min(1, dt * 4);
+    V.tickFx(dt); V.draw();
+  }
+  function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; if (V.hook !== frame) V.setHook(frame); }
+  function detach() { if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; if (V.hook === frame) V.setHook(null); }
+  function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
+  function setHero(c) { ch = c; if (link) send({t: 'hero', ch: c}); else { const a = me(); if (a) dress(a, c); } }
+  const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
+  // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
+  const walkTo = (x, z) => { target = {x, z}; };
+  function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
+  const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
+  // lobby-cabs: stop walking and drawing while a game covers the town
+  const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
+  const api = {get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  window.__sbfLobby = api;
+  return api;
+}

@@ -1,0 +1,152 @@
+// arcade-hall: the room round the machines: the carpet, the walls, the neon, the signs, the props and the light worn while the hall is on
+// screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
+import {HALL, PLACED, BOSS_ID} from './places.js';
+import {DETAIL} from '../void-titan/detail.js';
+
+// CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
+export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
+// the props: model, height, place, turn. Only arcade machines; they stand against the walls, outside where players walk
+export const PROPS = [
+  ['claw', 3.1, -6.3, -5.5, 0.35], ['claw', 3.1, 6.3, -5.5, -0.35],
+  ['claw', 3.1, -9.4, -4.2, 1.25], ['pinball', 2.5, -9.3, -1.3, Math.PI], ['pinball', 2.5, -9.3, 1.0, Math.PI],
+  ['claw', 3.1, 9.4, -4.2, -1.25], ['pinball', 2.5, 9.3, -1.3, 0], ['pinball', 2.5, 9.3, 1.0, 0],
+  ['hockey', 2.4, -9.2, 4.8, 0.2], ['hockey', 2.4, 9.2, 4.8, -0.2],
+];
+
+// one download and one parse a file, with the game's own loader (meshopt); no import of three here: node tests load lobby.js, which loads this
+const files = new Map();
+export function loadOnce(V, url) { if (!files.has(url)) files.set(url, V.loader.loadAsync(url)); return files.get(url); }
+export const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+// the classic arcade carpet: neon shapes scattered on deep blue, drawn so the tile repeats without a seam
+function carpet(size) {
+  return canvas(size, size, (g) => {
+    const k = size / 1024, rnd = seeded(77), cols = ['#ff2fb3', '#22e4ff', '#ffd23f', '#7c5cff', '#2bffa0'];
+    g.fillStyle = '#100a28'; g.fillRect(0, 0, size, size);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? '#1b1340' : '#0a0620'; g.fillRect(rnd() * size, rnd() * size, 5 * k, 5 * k); }
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let gy = 0; gy < 6; gy++) for (let gx = 0; gx < 6; gx++) {
+      const x = (gx + 0.2 + rnd() * 0.6) * size / 6, y = (gy + 0.2 + rnd() * 0.6) * size / 6, a = rnd() * 6.28, kind = Math.floor(rnd() * 5), col = cols[Math.floor(rnd() * cols.length)], r = (26 + rnd() * 26) * k;
+      for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+        g.save(); g.translate(x + dx, y + dy); g.rotate(a); g.strokeStyle = g.fillStyle = col; g.lineWidth = 9 * k; g.beginPath();
+        if (kind === 0) { g.moveTo(-r, 0); g.quadraticCurveTo(-r / 2, -r, 0, 0); g.quadraticCurveTo(r / 2, r, r, 0); g.stroke(); }
+        else if (kind === 1) { g.moveTo(0, -r * 0.7); g.lineTo(r * 0.65, r * 0.45); g.lineTo(-r * 0.65, r * 0.45); g.closePath(); g.stroke(); }
+        else if (kind === 2) { g.arc(0, 0, r * 0.45, 0, 7); g.stroke(); g.beginPath(); g.ellipse(0, 0, r, r * 0.28, 0, 0, 7); g.lineWidth = 4 * k; g.stroke(); }
+        else if (kind === 3) { for (let n = 0; n < 4; n++) { g.rotate(Math.PI / 2); g.moveTo(r * 0.18, 0); g.lineTo(r * 0.7, 0); } g.stroke(); }
+        else { for (let n = 0; n < 4; n++) g.fillRect(-r + n * r * 0.6, (n % 2) * r * 0.35, 11 * k, 11 * k); }
+        g.restore();
+      }
+    }
+  });
+}
+
+// V: view.showcase; root: the lobby's hub group. Returns {group, tick(t)}
+export function buildHall(V, root, {high}) {
+  const T = V.THREE, group = new T.Group(); group.name = 'arcade-hall'; root.add(group);
+  const aniso = high ? V.composer.renderer.capabilities.getMaxAnisotropy() : 2;
+  const tex = (cv, repeat) => { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...repeat); } return t; };
+  const add = (geo, mat, x, y, z, ry = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; group.add(m); return m; };
+  const W = HALL.x * 2, D = HALL.front - HALL.back, midZ = (HALL.front + HALL.back) / 2, TALL = 16;
+
+  /* the floor: carpet that glows a little, as under black light */
+  const ct = tex(carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
+  const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.1, roughness: 0.95, color: 0xb4aed0}), 0, 0, midZ);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
+
+  /* the walls: dark upright panels, a skirting, a chrome rail */
+  const panel = canvas(256, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#07050f'); gr.addColorStop(1, '#1d1438'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#0004'; g.fillRect(0, 0, 10, h); g.fillStyle = '#ffffff12'; g.fillRect(10, 0, 3, h);
+  });
+  const wall = (len) => new T.MeshStandardMaterial({map: tex(panel, [len / 2.2, 1]), roughness: 0.7, metalness: 0.15});
+  add(new T.PlaneGeometry(W, TALL), wall(W), 0, TALL / 2, HALL.back);
+  add(new T.PlaneGeometry(D, TALL), wall(D), -HALL.x, TALL / 2, midZ, Math.PI / 2);
+  add(new T.PlaneGeometry(D, TALL), wall(D), HALL.x, TALL / 2, midZ, -Math.PI / 2);
+  const chrome = new T.MeshStandardMaterial({color: 0x8d86b8, roughness: 0.25, metalness: 0.9});
+  for (const y of [0.08, 1.25]) {
+    add(new T.BoxGeometry(W, y < 1 ? 0.16 : 0.07, 0.08), chrome, 0, y, HALL.back + 0.05);
+    for (const s of [-1, 1]) add(new T.BoxGeometry(0.08, y < 1 ? 0.16 : 0.07, D), chrome, s * (HALL.x - 0.05), y, midZ);
+  }
+
+  /* neon: a lit tube and the light it spills on the wall behind it */
+  const soft = tex(canvas(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fff6'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
+  const lit = (c) => new T.MeshBasicMaterial({color: new T.Color(c).multiplyScalar(1.5), fog: false});
+  const spill = (w, h, c, x, y, z, ry = 0, o = 0.35) => add(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: soft, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false}), x, y, z, ry);
+  const PINK = '#ff2fb3', CYAN = '#22e4ff', GOLD = '#ffc53d', VIO = '#8b5cff';
+  for (const [y, c] of [[1.42, VIO], [7.9, PINK], [8.25, CYAN]]) {
+    add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
+    for (const s of [-1, 1]) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 7; i++) { const z = HALL.back + 2.2 + i * 3, c = i % 2 ? CYAN : PINK; add(new T.BoxGeometry(0.07, 5.4, 0.07), lit(c), s * (HALL.x - 0.1), 4.4, z); spill(1.7, 6.4, c, s * (HALL.x - 0.06), 4.4, z, -s * Math.PI / 2, 0.28); }
+    for (const x of [3.3, 6.5, 9.7]) { const c = x === 6.5 ? CYAN : VIO; add(new T.BoxGeometry(0.07, 4.6, 0.07), lit(c), s * x, 4, HALL.back + 0.1); spill(1.9, 5.6, c, s * x, 4, HALL.back + 0.06, 0, 0.3); }
+  }
+
+  /* signs: neon lettering */
+  const sign = (text, c, w, h, size) => new T.MeshBasicMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, map: tex(canvas(1024, Math.round(1024 * h / w), (g, cw, ch) => {
+    g.font = `italic 900 ${size}px "Space Grotesk", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.shadowColor = c; g.shadowBlur = 46; g.strokeStyle = c; g.lineWidth = 16; for (let i = 0; i < 2; i++) g.strokeText(text, cw / 2, ch / 2, cw - 90);
+    g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(text, cw / 2, ch / 2, cw - 90);
+  }))});
+  spill(13, 5, VIO, 0, 6.3, HALL.back + 0.14, 0, 0.3);
+  add(new T.PlaneGeometry(8.4, 2.1), sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
+
+  /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
+  const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
+  const stone = new T.MeshStandardMaterial({color: 0x1b1326, roughness: 0.35, metalness: 0.6});
+  for (const [r, y] of [[2.05, 0.05], [1.7, 0.12]]) {
+    add(new T.CylinderGeometry(r, r + 0.06, y > 0.1 ? 0.24 : 0.1, 48), stone, boss.x, y, boss.z);
+    const ring = add(new T.TorusGeometry(r, 0.03, 6, 64), lit(GOLD), boss.x, y > 0.1 ? 0.25 : 0.11, boss.z); ring.rotation.x = Math.PI / 2;
+  }
+  spill(7, 7, '#ff5a1f', boss.x, 3, HALL.back + 0.16, 0, 0.4);
+  const beam = tex(canvas(64, 256, (g) => { for (let x = 0; x < 64; x++) { const v = Math.sin(x / 63 * Math.PI) ** 2, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, `rgba(255,255,255,${0.7 * v})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, 0, 1, 256); } }));
+  const beams = [];
+  if (high) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; beams.push(b); }
+
+  /* the edge of the floor players walk on: a thin lit strip in the carpet */
+  for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
+
+  return {group, sign, spill, lit, tick(t) { beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
+}
+
+// the props load after the machines; the same model is one download and shared geometry. -> the group
+export async function loadProps(V, group, high) {
+  const T = V.THREE, names = [...new Set(PROPS.map((p) => p[0]))];
+  const got = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await loadOnce(V, MODEL(n))).scene])));
+  for (const [n, h, x, z, yaw] of PROPS) group.add(stand(T, got[n], h, x, z, yaw, high));
+}
+// a model stood on the floor: h metres high, its footprint centred on (x, z), turned by yaw
+export function stand(T, src, h, x, z, yaw, high) {
+  const m = src.clone(true); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(m), k = h / (b.max.y - b.min.y);
+  m.scale.setScalar(k); m.position.set(-(b.max.x + b.min.x) / 2 * k, -b.min.y * k, -(b.max.z + b.min.z) / 2 * k);
+  m.traverse((n) => { if (n.isMesh) { n.castShadow = high; n.receiveShadow = high; } });
+  const hold = new T.Group(); hold.position.set(x, 0, z); hold.rotation.y = yaw; hold.add(m); return hold;
+}
+
+/* ---------------- the hall's light, worn while it is on screen and handed back after ---------------- */
+export function createMood(V, ORG) {
+  const {scene, hemi, key} = V;
+  let fill = null; scene.traverse((o) => { if (!fill && o.isDirectionalLight && o !== key) fill = o; });
+  if (!fill) throw new Error('arcade hall: the fill light is gone');
+  const lamps = [hemi, key, fill];
+  let saved = null;
+  const snap = () => ({lamps: lamps.map((l) => ({color: l.color.clone(), ground: l.groundColor && l.groundColor.clone(), i: l.intensity, p: l.position.clone(), t: l.target && l.target.position.clone()})), fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far]});
+  return {
+    wear() {
+      if (!saved) saved = snap();
+      hemi.color.set(0x9d8cff); hemi.groundColor.set(0x35123a); hemi.intensity = 1.0;
+      key.color.set(0xfff0e0); key.intensity = 1.5;
+      fill.color.set(0xff6ad5); fill.intensity = 0.8;
+      key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
+      scene.fog.color.set(0x0b0718); scene.fog.near = 30; scene.fog.far = 90;
+    },
+    off() {
+      if (!saved) return;
+      lamps.forEach((l, i) => { const s = saved.lamps[i]; l.color.copy(s.color); if (s.ground) l.groundColor.copy(s.ground); l.intensity = s.i; l.position.copy(s.p); if (s.t) { l.target.position.copy(s.t); l.target.updateMatrixWorld(); } });
+      scene.fog.color.copy(saved.fog[0]); scene.fog.near = saved.fog[1]; scene.fog.far = saved.fog[2];
+      saved = null;
+    },
+  };
+}

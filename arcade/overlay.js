@@ -6,13 +6,19 @@ const CSS = `
 #arcGame{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:60;color:#f4f1ff;font-family:system-ui,sans-serif;touch-action:none}
 #arcGame[hidden],#arcSplash[hidden],#arcStage[hidden]{display:none}
 #arcBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));background:#120d2a;font-weight:800;letter-spacing:.1em;font-size:13px}
-#arcClose{font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#1d1640;border:2px solid #8b7bd8;border-radius:10px;padding:5px 14px;min-height:32px;cursor:pointer}
+#arcClose{font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#1d1640;border:2px solid #8b7bd8;border-radius:10px;padding:5px 14px;min-height:32px;cursor:pointer;white-space:nowrap}
+#arcStage{white-space:nowrap}
+@media (max-width:500px){#arcStage i{display:none}#arcBar{letter-spacing:.02em}}
 #arcStage{color:#1b1230;background:#ffd166;border-radius:6px;padding:2px 8px;font-size:11px;margin-left:6px}
 #arcSplash{position:absolute;left:50%;top:52px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
 #arcSplash small{display:block;font-weight:600;font-size:12px;letter-spacing:.02em}
 @keyframes arcSplash{0%,80%{opacity:1}100%{opacity:0}}
-#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}`;
-const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA PROTOTYPE</b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}
+#arcGame.ownbar{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#arcGame.ownbar #arcBar{display:none}`;
+const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA<i style="font-style:normal"> PROTOTYPE</i></b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+
+const LEAVE_MS = 1500;
 
 export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
@@ -34,6 +40,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     f.allow = 'fullscreen; gamepad; autoplay; clipboard-write; microphone; camera';   // Duet Night and Juke Box listen when the player says yes
     f.src = new URL(c.url, import.meta.url).href;   // the list's addresses are from the arcade's own folder, whoever opens them
     f.addEventListener('load', () => {
+      root.classList.remove('ownbar');   // a reloaded game has to ask again
       // Escape pressed inside a game without its own use for it (same site) closes it too; other games keep the key
       if (!c.keepEsc) f.contentWindow.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat) close(); }, true);
       f.focus();
@@ -44,14 +51,31 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   }
   function close() {
     if (!cab) return;
-    root.querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it
+    unload(root.querySelector('iframe:not([data-leaving])'));
     root.hidden = true;
+    root.classList.remove('ownbar');
     el('arcSplash').hidden = true; clearTimeout(splashT);
     const c = cab; cab = null;
     window.focus();
     onClose(c);
   }
+  // unloading stops the game's loop and sound. A game of this site with something to write first (arcadeLeave) is
+  // given up to LEAVE_MS for it, out of sight
+  function unload(f) {
+    let done = null;
+    try { done = f.contentWindow.arcadeLeave?.(); } catch { /* another site's game: nothing to ask */ }
+    if (!done) { f.remove(); return; }
+    f.dataset.leaving = '1'; f.style.display = 'none';
+    Promise.race([done, new Promise((r) => setTimeout(r, LEAVE_MS))]).catch((e) => console.warn('leave', e)).then(() => f.remove());
+  }
   el('arcClose').addEventListener('click', close);
+  // a game with a CLOSE of its own (the DOS player on a touch screen) may have this bar's room for its picture
+  addEventListener('message', (e) => {
+    const f = root.querySelector('iframe:not([data-leaving])');
+    if (!cab || !f || e.source !== f.contentWindow || e.origin !== location.origin) return;
+    if (e.data?.arcade === 'close') close();
+    if (e.data?.arcade === 'ownbar') { root.classList.add('ownbar'); f.contentWindow.postMessage({arcade: 'ownbar'}, location.origin); }
+  });
   // while a game is up, the keys are the game's: nothing under it hears them
   addEventListener('keydown', (e) => {
     if (!cab) return;

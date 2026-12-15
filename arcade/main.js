@@ -1,272 +1,178 @@
-// arcade room: the 3D lobby. Rules are in room.js; everything drawn here is built in code, except the player model.
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
-import {cabinetMaker, canvasTex, label} from './cabinet.js';
+// The arcade: the parent page of every game on the site. The hall is lobby.js (players, chat, parties) with the machines of machines.js.
+// Boss Ripper is one machine among the others and opens its own page (void-titan/); every other game opens in a frame over the hall on a
+// desktop, and on a phone on a page of its own (play.html), so a phone never holds two 3D renderers.
+//   keys: WASD / arrows walk, E play (or wave), Esc menu. ?at=<cabinet> stands in front of it.
+import {createView} from '../void-titan/view.js';
+import * as net from '../void-titan/net.js';
+import {sfx} from '../void-titan/sfx.js';
+import {save} from '../void-titan/save.js';
+import {ROSTER} from '../void-titan/sim.js';
+import {netMode} from '../void-titan/records.js';
+import {DETAIL, chooseDetail} from '../void-titan/detail.js';
+import {createBackGuard} from '../void-titan/backkey.js';
+import {createAmbience} from '../void-titan/ambience.js';
+import {createLobby} from './lobby.js';
+import {createMachines} from './machines.js';
 import {createGameOverlay} from './overlay.js';
-import {CABINETS, BOUNDS, START, SPEED, clampToRoom, frontSpot, cabinetInReach, inputDir, step} from './room.js';
+import {PLACED, BOSS_ID, START} from './places.js';
 
-const $ = (id) => document.getElementById(id);
-const canvas = $('view');
-// a player whose browser cannot draw 3D is told so, never left on LOADING
-let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); }
-catch (e) { $('status').textContent = 'The arcade needs 3D graphics (WebGL), and this browser would not start them. Try another browser, or turn on hardware acceleration.'; throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0716);
-scene.fog = new THREE.Fog(0x0a0716, 14, 28);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
-scene.add(new THREE.HemisphereLight(0xcfd6ff, 0x3a2350, 2.0));
-const sun = new THREE.DirectionalLight(0xfff0dd, 1.6);
-sun.position.set(2, 6, 5);
-scene.add(sun);
+const $ = (s) => document.querySelector(s);
+const coarse = matchMedia('(pointer:coarse)').matches; if (!coarse) document.body.classList.add('desk');
+// pages are named from this file: the document's <base> is the game's folder, where its models and sounds are
+const GAME = new URL('../void-titan/', import.meta.url).href, HERE = new URL('./', import.meta.url).href;
+const q = new URLSearchParams(location.search), keep = new URLSearchParams();   // ?server= and ?offline travel with the player
+for (const k of ['server', 'offline']) if (q.has(k)) keep.set(k, q.get(k));
+const carry = (url) => { const u = new URL(url); for (const [k, v] of keep) u.searchParams.set(k, v); return u.href; };
+// links that are Boss Ripper's, not the hall's: a room invite, or one of its screens
+const SCREENS = ['gate', 'party', 'training', 'theatre', 'versus', 'armory', 'pit', 'mirror', 'notice', 'workshop', 'shrine'];
+const want = {duetnight: 'jukebox', karaoke: 'jukebox', arcade: 'start'}[q.get('at')] || q.get('at');
+const away = q.has('room') ? GAME + '?room=' + encodeURIComponent(q.get('room')) : SCREENS.includes(want) ? GAME + '?at=' + want : null;
+if (away) location.replace(carry(away)); else start();
 
-// ---------- helpers ----------
-const lambert = (color) => new THREE.MeshLambertMaterial({color});
-const basic = (opts) => new THREE.MeshBasicMaterial(opts);
-function mesh(geo, mat, x, y, z, parent = scene) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  parent.add(m);
-  return m;
-}
-const box = (w, h, d, mat, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
-
-// ---------- the room ----------
-const carpet = canvasTex(THREE, 256, 256, (g) => {
-  g.fillStyle = '#1b1238'; g.fillRect(0, 0, 256, 256);
-  const cols = ['#2fd3c6', '#ff6f91', '#ffd166', '#7c6cf0'];
-  let s = 7;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  g.lineWidth = 5; g.lineCap = 'round'; g.globalAlpha = 0.45;
-  for (let i = 0; i < 44; i++) {
-    const x = 20 + rnd() * 216, y = 20 + rnd() * 216, k = i % 3;
-    g.strokeStyle = cols[i % 4]; g.beginPath();
-    if (k === 0) g.arc(x, y, 8, 0, Math.PI * 1.2);
-    else if (k === 1) { g.moveTo(x - 9, y); g.lineTo(x, y - 9); g.lineTo(x + 9, y); }
-    else { g.moveTo(x - 7, y - 7); g.lineTo(x + 7, y + 7); }
-    g.stroke();
+function start() {
+  let view;
+  // a player whose browser cannot draw 3D is told so, never left on LOADING; the games themselves are still one tap away
+  try { view = createView($('#view'), {stage: false}); } catch (e) {
+    $('#load').innerHTML = '<div><p>The arcade hall needs 3D graphics (WebGL), and this browser would not start them. Try another browser, or turn on hardware acceleration.</p><p>The games are still here:</p><ul id="noGl"></ul></div>';
+    import('./room.js').then(({CABINETS}) => { for (const c of CABINETS) { const li = document.createElement('li'), a = document.createElement('a'); a.textContent = c.title; a.href = c.id === 'bossripper' ? new URL('../void-titan/?play', import.meta.url).href : new URL(c.url, import.meta.url).href; li.appendChild(a); $('#noGl').appendChild(li); } });
+    throw e;
   }
-});
-carpet.wrapS = carpet.wrapT = THREE.RepeatWrapping;
-const ROOM_W = BOUNDS.maxX * 2 + 4;   // the walls stand off the walk area
-carpet.repeat.set(Math.round(ROOM_W / 3), 3);
-const floor = mesh(new THREE.PlaneGeometry(ROOM_W, 9), lambert(0xffffff), 0, 0, 0.4);
-floor.material.map = carpet;
-floor.rotation.x = -Math.PI / 2;
-const WALL_Z = -3.75;
-box(ROOM_W, 6, 0.2, lambert(0x2a1d55), 0, 3, WALL_Z - 0.1);
-for (const s of [-1, 1]) {
-  box(0.2, 1.1, 9, lambert(0x32235f), s * ROOM_W / 2, 0.55, 0.4);
-  box(0.08, 0.06, 9, basic({color: s < 0 ? 0x2fd3c6 : 0xff6f91}), s * (ROOM_W / 2 - 0.14), 1.13, 0.4);
-}
-box(ROOM_W, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 0.2, WALL_Z + 0.03);
-box(ROOM_W, 0.07, 0.05, basic({color: 0x7c6cf0}), 0, 4.55, WALL_Z + 0.03);
-const sign = canvasTex(THREE, 512, 128, (g, w, h) => {
-  g.shadowColor = '#ff6f91'; g.shadowBlur = 22;
-  label(g, 'ARCADE', w / 2, h / 2, 88, '#ffd9e2');
-});
-mesh(new THREE.PlaneGeometry(3.2, 0.8), basic({map: sign, transparent: true}), 0, 3.95, WALL_Z + 0.04);
-// wall posters and stools: plain shapes
-for (const [x, col] of [[-(ROOM_W / 2 - 1), '#2fd3c6'], [ROOM_W / 2 - 1, '#ffd166']]) {
-  const t = canvasTex(THREE, 128, 192, (g) => {
-    g.fillStyle = '#120d2a'; g.fillRect(0, 0, 128, 192);
-    g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(6, 6, 116, 180);
-    for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(64, 80, 12 + i * 11, 0, Math.PI * 2); g.stroke(); }
-    label(g, 'HIGH SCORE', 64, 164, 17, col);
-  });
-  mesh(new THREE.PlaneGeometry(1.2, 1.8), basic({map: t}), x, 2.3, WALL_Z + 0.04);
-  mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 16), lambert(0xd9486e), x, 0.75, -2.7);
-  mesh(new THREE.CylinderGeometry(0.06, 0.2, 0.7, 10), lambert(0x8d87ab), x, 0.35, -2.7);
-}
+  view.loaded.then(() => $('#load').remove()).catch((e) => { $('#load').textContent = 'The arcade failed to load: ' + e.message; });
+  const amb = createAmbience({sfx}); let walked = 0;   // the hall's recorded bed, and a footstep every 1.15 m walked
+  const usable = (i) => !ROSTER[i].lock || save.data.unlocks.heroes;
+  const hero = () => { const p = save.data.picks; for (const c of [p.lobbyHero, p.hero]) if (Number.isInteger(c) && ROSTER[c] && usable(c)) return c; return ROSTER.findIndex((_, k) => usable(k)); };
+  const sound = () => { view.audio.muted = save.data.settings.sound === false; };
+  sound();
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => view.AC(), {once: true, capture: true});
 
-// ---------- cabinets ----------
-const glowTex = canvasTex(THREE, 128, 128, (g) => {
-  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  gr.addColorStop(0, '#ffffffcc'); gr.addColorStop(1, '#ffffff00');
-  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-});
+  const mode = netMode(location.search, !!navigator.webdriver), timing = {enter: performance.now(), ms: null};
+  let cab = null, auto = null, muted = false, netState = 'off', leaving = false, labels = [], panels = [], helped = 0, last1 = null;
+  const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
-const make = cabinetMaker(THREE).make;
-const screens = [], cabMeshes = [];
-for (const c of CABINETS) {
-  const built = make(c);
-  built.group.position.set(c.x, 0, c.z);
-  scene.add(built.group);
-  screens.push(built.screen);
-  cabMeshes.push(built.group);
-  const pool = mesh(new THREE.PlaneGeometry(3, 2), basic({map: glowTex, color: c.color, transparent: true, opacity: 0.45, depthWrite: false}), c.x, 0.01, c.z + 1.1);
-  pool.rotation.x = -Math.PI / 2;
-}
+  const lobby = createLobby({view, net, sfx, status: (m) => m && lobby.note(m),
+    // a found fight is Boss Ripper's page: the whole party goes to the same room
+    onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
+    hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
+      onInvite: () => { if (game.cab) game.close(); else menu(false); },
+      onLost: (w) => { setNet('offline', w); lobby.note('Offline: ' + w); }}});
+  const game = createGameOverlay({
+    // the hall stands still and silent under a game, and comes back as it was
+    onOpen() { lobby.pause(true); muted = view.audio.muted; view.audio.muted = true; const ac = view.AC(); if (ac) ac.suspend(); },
+    onClose() { lobby.pause(false); view.audio.muted = muted; const ac = view.AC(); if (ac) ac.resume(); cab = null; prompt(); }});
+  const machines = createMachines(view.showcase.THREE, lobby.root, {V: view.showcase, hall: lobby.hall, high: DETAIL === 'high'});
 
-// ---------- the player ----------
-const player = new THREE.Group();
-player.position.set(START.x, 0, START.z);
-scene.add(player);
-const ring = mesh(new THREE.RingGeometry(0.36, 0.45, 28), basic({color: 0xffd166}), 0, 0.02, 0, player);
-ring.rotation.x = -Math.PI / 2;
-const marker = mesh(new THREE.RingGeometry(0.14, 0.22, 20), basic({color: 0xffffff}), 0, 0.025, 0);
-marker.rotation.x = -Math.PI / 2;
-marker.visible = false;
-let mixer = null, actions = null, current = null;
-const PLAYER_H = 1.75;
-// the hero you were wearing in town (?hero=Name, void-titan main.js); Storm when there is none or its file is missing
-const wanted = (new URLSearchParams(location.search).get('hero') || '').toLowerCase(), HERO = /^[a-z]{2,16}$/.test(wanted) ? wanted : 'storm';
-function loadHero(name) { new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('../void-titan/low/heroes/' + name + '.meshy.glb', (g) => {
-  // some heroes carry no walk of their own (the game lends them clips): those stand in as Storm here
-  const has = (n) => g.animations.some((c) => c.name === n), still = has('Combat_Stance') ? 'Combat_Stance' : 'Idle';
-  if (name !== 'storm' && !(has(still) && has('Walking') && has('Running'))) { loadHero('storm'); return; }
-  // hold the hips over the model's own spot, so the clips walk in place and room.js alone moves the player
-  const hipsName = THREE.PropertyBinding.sanitizeNodeName('mixamorig:Hips'), hips = g.scene.getObjectByName(hipsName);
-  if (!hips) throw new Error('player model has no hips node');
-  for (const clip of g.animations) for (const tr of clip.tracks) if (tr.name === hipsName + '.position')
-    for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = hips.position.x; tr.values[i + 2] = hips.position.z; }
-  const b = new THREE.Box3().setFromObject(g.scene), k = PLAYER_H / (b.max.y - b.min.y);
-  g.scene.scale.multiplyScalar(k);
-  g.scene.position.y -= b.min.y * k;
-  g.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; });
-  player.add(g.scene);
-  mixer = new THREE.AnimationMixer(g.scene);
-  actions = {};
-  for (const [as, from] of [['Combat_Stance', still], ['Walking', 'Walking'], ['Running', 'Running']]) {
-    const clip = g.animations.find((c) => c.name === from);
-    if (!clip) throw new Error('player model has no clip ' + from);
-    actions[as] = mixer.clipAction(clip);
+  /* ---------------- playing a machine ---------------- */
+  function play(s) {
+    if (leaving) return;
+    auto = null; lobby.halt(); sfx.play('ui_confirm');
+    if (s === boss) {   // its own page: a short fade, then this one unloads
+      leaving = true; $('#hubFade').style.opacity = 1; setTimeout(() => location.assign(carry(GAME + '?play')), 260);
+    } else if (coarse) { leaving = true; location.assign(carry(HERE + 'play.html?g=' + s.cab.id)); }
+    else game.open(s.cab);
   }
-  play('Combat_Stance');
-  $('status').hidden = true;
-}, undefined, name === 'storm' ? (e) => { console.error(e); $('status').textContent = 'The player model failed to load'; } : () => loadHero('storm')); }
-loadHero(HERO);
-function play(name) {
-  if (!actions || current === name) return;
-  actions[name].reset().fadeIn(0.18).play();
-  if (current) actions[current].fadeOut(0.18);
-  current = name;
-}
-
-// ---------- input ----------
-const held = new Set();
-const stick = {x: 0, y: 0};
-let target = null, near = null;
-function walkTo(p) { target = clampToRoom(p.x, p.z); }
-
-addEventListener('keydown', (e) => {
-  if (game.cab) return;
-  if (/^(Key[WASD]|Arrow)/.test(e.code)) { held.add(e.code); e.preventDefault(); }
-  if (e.code === 'KeyE' && !e.repeat && near) openGame(near);
-});
-addEventListener('keyup', (e) => held.delete(e.code));
-addEventListener('blur', () => { held.clear(); endStick(); });
-
-const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-let dragging = null;
-function pointWalk(e) {
-  ray.setFromCamera({x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2}, camera);
-  const cab = ray.intersectObjects(cabMeshes, true)[0];
-  if (cab) {
-    let o = cab.object;
-    while (!o.userData.cab) o = o.parent;
-    walkTo(frontSpot(o.userData.cab));
-  } else if (ray.ray.intersectPlane(ground, hit)) walkTo(hit);
-}
-canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) { dragging = e.pointerId; canvas.setPointerCapture(e.pointerId); pointWalk(e); } });
-canvas.addEventListener('pointermove', (e) => { if (dragging === e.pointerId) pointWalk(e); });
-for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, () => { dragging = null; });
-
-let stickId = null;
-function moveStick(e) {
-  const r = $('stick').getBoundingClientRect();
-  let x = (e.clientX - r.left - r.width / 2) / (r.width / 2 - 14), y = (e.clientY - r.top - r.height / 2) / (r.height / 2 - 14);
-  const len = Math.hypot(x, y);
-  if (len > 1) { x /= len; y /= len; }
-  stick.x = x; stick.y = y;
-  $('knob').style.transform = `translate(${x * 36}px,${y * 36}px)`;
-}
-function endStick() { stickId = null; stick.x = stick.y = 0; $('knob').style.transform = ''; }
-$('stick').addEventListener('pointerdown', (e) => { stickId = e.pointerId; $('stick').setPointerCapture(e.pointerId); moveStick(e); });
-$('stick').addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
-for (const ev of ['pointerup', 'pointercancel']) $('stick').addEventListener(ev, endStick);
-function touchMode() {
-  $('stick').hidden = false;
-  $('help').textContent = 'Stick or tap the floor to walk';
-  $('psub').textContent = 'tap PLAY';
-}
-if (matchMedia('(pointer: coarse)').matches) touchMode();
-addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchMode(); });
-
-// ---------- the game overlay (overlay.js, shared with the town) ----------
-const game = createGameOverlay({
-  onOpen() {
-    renderer.setAnimationLoop(null);
-    held.clear(); endStick(); target = null; dragging = null; marker.visible = false;
-    $('prompt').hidden = true;
-  },
-  onClose() {
-    near = null;
-    clock.getDelta();
-    renderer.setAnimationLoop(frame);
-  },
-});
-const openGame = (c) => game.open(c);
-$('play').addEventListener('click', () => { if (near) openGame(near); });
-
-// ---------- loop ----------
-let camDist = 1;
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  camDist = Math.max(1, Math.min(2.2, 1.55 / camera.aspect));   // a tall screen stands further back
-}
-addEventListener('resize', resize);
-resize();
-
-const clock = new THREE.Clock();
-let t = 0, screenWait = 0, camX = 0, camZ = 0, frames = 0;
-function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  t += dt; frames++;
-  const dir = inputDir(held, stick);
-  const r = step({x: player.position.x, z: player.position.z}, target, dir, dt);
-  target = r.target;
-  player.position.set(r.pos.x, 0, r.pos.z);
-  if (r.heading !== null) {
-    const d = Math.atan2(Math.sin(r.heading - player.rotation.y), Math.cos(r.heading - player.rotation.y));
-    player.rotation.y += d * Math.min(1, dt * 14);
+  function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
+  function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
+  // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
+  function prompt() {
+    const b = $('#hubAct');
+    if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>PLAY ' + escH(cab.cab.title) + '</span>' + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
-  const pace = dt ? r.moved / dt / SPEED : 0;
-  play(pace > 0.7 ? 'Running' : pace > 0.05 ? 'Walking' : 'Combat_Stance');
-  mixer?.update(dt);
-  marker.visible = !!target;
-  if (target) marker.position.set(target.x, 0.025, target.z);
+  $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
 
-  const c = actions ? cabinetInReach(r.pos.x, r.pos.z) : null;
-  if (c !== near) {
-    near = c;
-    $('prompt').hidden = !c;
-    if (c) {
-      $('pname').textContent = c.title + (c.preAlpha ? ' · PRE-ALPHA' : '');
-      $('pabout').textContent = c.about || '';
-      $('pabout').hidden = !c.about;
+  // every machine by name (an upright phone sees only the near ones): a press walks there and plays
+  for (const s of [...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
+    const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
+    el.onclick = () => { menu(false); goCabinet(s); }; $('#amList').appendChild(el);
+  }
+
+  /* ---------------- Boss Ripper's sign, and name tags that do not cover things ---------------- */
+  const tp = new view.showcase.THREE.Vector3();
+  function drawLabels() {
+    const W = innerWidth, H = innerHeight, cam = view.showcase.camera, O = lobby.ORG, placed = [];
+    for (const el of panels) { if (el.hidden || !el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; const r = el.getBoundingClientRect(); if (r.width && r.height) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom}); }
+    const hits = (r) => placed.some((p) => p.l < r.right + 2 && p.r > r.left - 2 && p.t < r.bottom + 2 && p.b > r.top - 2);
+    for (const L of labels) {
+      tp.set(L.s.x + O[0], L.y, L.s.z + O[2]).project(cam);
+      const on = tp.z < 1 && Math.abs(tp.x) < 1.05 && Math.abs(tp.y) < 1.05;
+      L.el.style.display = on ? '' : 'none'; L.el.classList.toggle('on', cab === L.s);
+      if (!on) continue;
+      const w = L.el.offsetWidth, h = L.el.offsetHeight, x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, (tp.x + 1) / 2 * W));
+      let y = Math.max(4, Math.min(H - h - 4, (1 - tp.y) / 2 * H - h));
+      for (const p of placed) if (p.l < x + w / 2 && p.r > x - w / 2 && p.t < y + h && p.b > y) y = p.b + 3;   // under the top strip, never beneath it
+      L.el.style.transform = `translate(${x - w / 2}px,${y}px)`; placed.push({l: x - w / 2, t: y, r: x + w / 2, b: y + h});
+    }
+    const rank = (el) => el.classList.contains('me') ? 0 : el.classList.contains('npc') ? 2 : 1;
+    for (const tag of [...document.querySelectorAll('#lTags .ltag')].filter((el) => el.style.display !== 'none').sort((a, b) => rank(a) - rank(b))) {
+      const r = tag.getBoundingClientRect(), hide = hits(r) || !!cab && tag.classList.contains('me');   // at a machine your own tag would cover its screen
+      tag.style.visibility = hide ? 'hidden' : ''; if (!hide) placed.push({l: r.left, t: r.top, r: r.right, b: r.bottom});
     }
   }
-  screenWait -= dt;
-  if (screenWait <= 0) {
-    screenWait = 1 / 15;
-    for (const s of screens) { s.draw(s.tex.userData.g, t); s.tex.needsUpdate = true; }
-  }
-  // follow the player along the row, a little short of all the way so the neighbours stay in the picture
-  const follow = camera.aspect < 1 ? 0.92 : 0.75, ease = Math.min(1, dt * 4);
-  camX += (player.position.x * follow - camX) * ease;
-  camZ += ((player.position.z - START.z) * 0.3 - camZ) * ease;
-  camera.position.set(camX, 1.4 + 3.1 * camDist, -1.4 + camZ + 8.4 * camDist);
-  camera.lookAt(camX, 1.45, -1.4 + camZ);
-  renderer.render(scene, camera);
-}
-renderer.setAnimationLoop(frame);
 
-// for the browser check
-window.__arcade = {
-  state: () => ({x: player.position.x, z: player.position.z, near: near?.id || null, open: game.cab?.id || null, clip: current, frames, bounds: BOUNDS}),
-};
+  function onFrame(dt, a) {
+    machines.tick(dt);
+    if (a) {
+      if (a.hero && timing.ms === null) timing.ms = Math.round(performance.now() - timing.enter);
+      if (a.m && !helped) helped = setTimeout(() => $('#lobby .lhelp').classList.add('gone'), 5000);   // the walking help fades after the first walk
+      if (last1) { const d = Math.hypot(a.x - last1.x, a.z - last1.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }   // (a jump to a machine is not a step)
+      last1 = {x: a.x, z: a.z};
+      const c = machines.at(a.x, a.z);
+      if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
+      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab) play(cab); } }
+    }
+    drawLabels();
+  }
+
+  /* ---------------- the menu ---------------- */
+  function menu(open) {
+    $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
+    for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
+    for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
+  }
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
+  for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
+  for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
+  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
+  addEventListener('popstate', () => back.pop());
+  new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
+  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving) lobby.key(e, down); };
+  addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
+
+  /* ---------------- online or not ---------------- */
+  function setNet(state, reason = '') {
+    netState = state; const on = state === 'online';
+    $('#lobby').classList.toggle('offline', !on);
+    const chip = $('#hubChip'); chip.textContent = {online: 'ONLINE', connecting: 'CONNECTING…', offline: 'OFFLINE', off: 'OFFLINE'}[state]; chip.className = state;
+    chip.title = on ? 'Other players walk here with you.' : state === 'connecting' ? 'Dialling the lobby server.' : 'On your own: ' + (reason || 'the lobby server is not reached from here.');
+  }
+
+  /* ---------------- the frame, and the gamepad ---------------- */
+  const pad = {a: false, s: false, mv: false};
+  function pads() {
+    if (game.cab) return;
+    for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
+      const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
+      if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
+      else if (st && !pad.s || B(1)) menu(false);
+      pad.a = a; pad.s = st;
+    }
+  }
+  let last = performance.now();
+  const frame = (now) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; pads(); amb.frame(game.cab || leaving ? null : 'amb_town'); view.titleSpin(dt); };
+  addEventListener('visibilitychange', () => { if (document.hidden) amb.frame(null); });   // no frames while hidden, so the loop is let go here
+
+  /* ---------------- in ---------------- */
+  labels = [boss].map((s) => { const el = document.createElement('div'); el.className = 'hlabel boss'; el.textContent = '★ BOSS RIPPER'; el.dataset.cab = s.cab.id; el.dataset.sub = 'UP TO 5 PLAYERS'; el.onclick = () => goCabinet(s); $('#hubLabels').appendChild(el); return {s, el, y: s.h + 0.12}; });
+  panels = [...document.querySelectorAll('#lobby .lp, #hubAct, #lStick')];
+  const at = PLACED.find((s) => s.cab.id === want);
+  lobby.enterLocal(hero(), at ? {x: at.front.x, z: at.front.z, f: Math.PI} : START);
+  if (q.has('at')) { q.delete('at'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
+  prompt(); requestAnimationFrame(frame);
+  if (mode === 'off') setNet('off', 'offline mode');
+  else { setNet('connecting'); lobby.goOnline().then(() => setNet('online'), (e) => { setNet('offline', e.message); lobby.note('Offline: ' + e.message); }); }
+  // Back from a game's page may bring this one out of the browser's cache with a dead link and a faded screen: start it afresh
+  addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  window.__arcade = {view, lobby, game, timing, mode, get hall() { return machines.state; }, get near() { return cab && cab.cab.id; }, get net() { return netState; }};
+}
