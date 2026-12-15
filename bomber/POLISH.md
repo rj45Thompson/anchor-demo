@@ -27,3 +27,9 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [ ] Phone layout check (touch pad over the board, HUD wrap).
 - [ ] Online: show "waiting for host" state, reconnect message, ping.
 - [ ] Review pass after each polish loop: play 3 rounds solo, 1 couch, 1 online; read the console.
+
+## Loop 2 (12-15)
+- Done: renderer is now three.js WebGPURenderer (WebGL 2 fallback, named in the menu footer), TSL bloom replaces EffectComposer, particles are instanced billboards (WebGPU draws points 1px). Checked in real Chrome on WebGPU and headless on the WebGL 2 path.
+- Done: UI pass: glass menu panel, charm legend, keycaps, fighter badges on HUD cards, "you" pulse ring, safe-area phone pad.
+- Arcade: already a cabinet in the arcade room (opens in the arcade overlay like Tidewall).
+- Still open: WebGPU path only seen on one GPU; phone layout not tested on a device.
