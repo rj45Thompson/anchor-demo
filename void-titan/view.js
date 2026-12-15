@@ -117,6 +117,9 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  deck.position.set(0,-.6,(D_FRONT+D_BACK)/2);deck.receiveShadow=true;scene.add(deck);
  const trimMats=[],glowMat=c=>{const m=new THREE.MeshBasicMaterial({color:hdr(c,1.1),toneMapped:false});trimMats.push(m);return m};
  const trim=(z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(W,.07,.07),glowMat(c));m.position.set(0,.02,z);scene.add(m)};trim(D_FRONT,'#7c3aed');trim(D_BACK+.15,'#c084fc');
+ // ledge-posts-too-thin: the rail post and its glowing cap, shared by the walkway and the per-stage inner posts
+ const arenaGlow=glowMat('#38bdf8');
+ const railPostMat=new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3});function railPost(x,parent=scene){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),railPostMat);post.position.set(x,.7,D_BACK);parent.add(post);const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);parent.add(cap)}
  // the platform-fighter stages (sim.js PLATS): a slab per platform, built for every boss up front so the warm-up compiles them; the fight shows its
  // boss's set. The tops reuse the walkway's grid at the walkway's scale (a cloned texture, repeat by size) and its stage colours; a glowing front edge.
  const platGlow=glowMat('#c084fc'),platTops=[],platSlabs=[],platSets={},platFace=new THREE.MeshStandardMaterial({color:0x2a1c52,emissive:0x5b3fa8,emissiveIntensity:.55,metalness:.5,roughness:.5});
@@ -150,7 +153,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
    const lip=platGlow.clone(),trim=platGlow.clone();for(const q of [lip,trim])q.transparent=true;platSlabs.push({g,x0,x1,y,mats:[side,face,top],lip,trim,a:1});
    const edge=new THREE.Mesh(new THREE.BoxGeometry(w+.1,.1,.1),lip);edge.position.set((x0+x1)/2,y+.02,dz/2);g.add(edge);
    // both end lips and the under strip are one mesh (one draw per platform)
-   const parts=[x0,x1].map(ex=>new THREE.BoxGeometry(.1,.1,dz).translate(ex,y+.02,0));parts.push(new THREE.BoxGeometry(w*.8,.05,.05).translate((x0+x1)/2,y-T-.03,dz/2-.15));g.add(new THREE.Mesh(mergeGeometries(parts,false),trim))}freezeStatic(g);return g}
+   const parts=[x0,x1].map(ex=>new THREE.BoxGeometry(.1,.1,dz).translate(ex,y+.02,0));parts.push(new THREE.BoxGeometry(w*.8,.05,.05).translate((x0+x1)/2,y-T-.03,dz/2-.15));g.add(new THREE.Mesh(mergeGeometries(parts,false),trim))}// ledge-posts-too-thin: the inner rail posts stand only where no ledge of this stage is within .9 of them
+  for(const x of [-ARENA/3,ARENA/3])if(!list.some(([x0,x1])=>x>x0-.9&&x<x1+.9))railPost(x,g);freezeStatic(g);return g}
  for(const id in PLATS)platSets[id]=buildPlats(PLATS[id],id);
  // a BossRipperPro mod's own stage (snapshot pl, mods.js): built the first time it is seen, keyed by its layout, then shown like a boss's set
  let platId=null;function showPlats(id,list){if(list){id='mod:'+JSON.stringify(list);if(!platSets[id])platSets[id]=buildPlats(list)}if(id===platId)return;platId=id;for(const k in platSets)platSets[k].visible=k===id}
@@ -165,11 +169,11 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=over&&!under?1:.5+.5*f;p.lip.depthWrite=p.a>.95;
   // a stone ledge keeps its own colours; only the plain platforms take the stage's trim colour
   if(p.stone)continue;p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.trim.opacity=f;p.trim.depthWrite=p.a>.95}}
- const arena0=scene.children.length,arenaGlow=glowMat('#38bdf8');   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
+ const arena0=scene.children.length;   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
  const parapet=new THREE.Mesh(new THREE.BoxGeometry(W,.45,.3),new THREE.MeshStandardMaterial({color:0x1a1036,metalness:.7,roughness:.4}));parapet.position.set(0,.22,D_BACK);scene.add(parapet);
  const ptop=new THREE.Mesh(new THREE.BoxGeometry(W,.05,.05),arenaGlow);ptop.position.set(0,.47,D_BACK);scene.add(ptop);
- for(let x=-ARENA;x<=ARENA+.01;x+=ARENA/3){const post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));post.position.set(x,.7,D_BACK);scene.add(post);
-  const cap=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),arenaGlow);cap.position.set(x,1.5,D_BACK);scene.add(cap)}
+  // ledge-posts-too-thin: only the two end posts are shared by every stage; the two inner ones are built per stage (buildPlats) so none ends under a ledge
+ for(const x of [-ARENA,ARENA])railPost(x);
  // knight-end-posts: the two end pylons stand on the back rail, never on the fight line, so they cannot cover a hero at the walkway's end
  for(const [x,c] of [[-ARENA-.9,'#ff4d5e'],[ARENA+.9,'#ffd23f']]){const py=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,3.4,8),new THREE.MeshStandardMaterial({color:0x221544,metalness:.8,roughness:.3}));py.position.set(x,1.7,D_BACK);scene.add(py);
   const cr=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),glowMat(c));cr.position.set(x,3.8,D_BACK);cr.scale.y=1.6;scene.add(cr);cr.userData.spin=1;scene.userData.spinners=(scene.userData.spinners||[]).concat(cr)}
