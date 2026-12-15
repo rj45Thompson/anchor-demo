@@ -8,7 +8,10 @@ import {CABINETS, BOUNDS, START, SPEED, clampToRoom, frontSpot, cabinetInReach, 
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+// a player whose browser cannot draw 3D is told so, never left on LOADING
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); }
+catch (e) { $('status').textContent = 'The arcade needs 3D graphics (WebGL), and this browser would not start them. Try another browser, or turn on hardware acceleration.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0716);

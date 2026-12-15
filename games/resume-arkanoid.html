@@ -251,7 +251,18 @@ const TONES = [0x4fc3f7, 0x7c4dff, 0x5ee6a8, 0xffb74d];
 // ---------------------------------------------------------------- three setup
 const canvas = document.getElementById('c');
 if(window.self !== window.top) document.documentElement.classList.add('embedded');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+// a player whose browser cannot draw 3D is told so on the start screen, never offered a START that does nothing
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false}); }
+catch(e){
+  const go = document.getElementById('go'), why = document.createElement('p');
+  why.setAttribute('role','alert');
+  why.textContent = 'This game needs 3D graphics (WebGL), and this browser would not start them. Try another browser or turn on hardware acceleration. The PDF résumé below has everything in it.';
+  go.replaceWith(why);
+  const look = document.getElementById('lookPanel');   // its buttons are never labelled without a renderer
+  look.remove();
+  throw e;
+}
 // A phone is a touch screen with a 3x display: cap the pixel ratio lower there, or a 375-wide
 // screen renders 1125 columns of a full 3D scene and the frame rate is what suffers.
 const COARSE = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
