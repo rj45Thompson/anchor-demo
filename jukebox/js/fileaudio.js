@@ -1,9 +1,21 @@
 // Song Road: plays the chosen song file, with the same clock and controls as the
 // built-in song's audio (audio.js): now() is song time from the audio clock, start()
 // can begin in the count-in (negative time), and pause freezes the clock.
+// The songs were mastered 9 dB apart. Play each at about -17 dBFS RMS, without pushing its peak past full scale.
+export function levelGain(buffer) {
+  let sq = 0, n = 0, peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const d = buffer.getChannelData(c);
+    for (let i = 0; i < d.length; i += 4) {
+      const a = Math.abs(d[i]); if (a > peak) peak = a; sq += a * a; n++;
+    }
+  }
+  if (!n || !sq) return 1;
+  return Math.min(Math.pow(10, -17 / 20) / Math.sqrt(sq / n), 1.08 / peak, 1.6);
+}
 export function createFileAudio(ctx, buffer) {
   const master = ctx.createGain();
-  master.gain.value = 0.9;
+  master.gain.value = 0.9 * levelGain(buffer);
   master.connect(ctx.destination);
   let src = null, startedAt = null;
   // A short burst of noise for the crowd and the dead-string clunk.
