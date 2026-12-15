@@ -647,11 +647,13 @@ class Game {
     // UC-T2: a phase whose goals were all done stays on the strip, ticked, for GUIDE_HOLD s into the next (a lone player's claim ends
     // CLAIM on the tick it is made, and its tick would never be seen)
     if (hinting && this.guide) {
-      if (this.guidePhase && this.guidePhase !== phaseName && this.guide.phaseDone(this.guidePhase)) this.guideHeld = { phase: this.guidePhase, until: seconds + GUIDE_HOLD };
+      if (this.guidePhase && this.guidePhase !== 'Battle' && this.guidePhase !== phaseName && this.guide.phaseDone(this.guidePhase)) this.guideHeld = { phase: this.guidePhase, until: seconds + GUIDE_HOLD };
       this.guidePhase = phaseName;
       if (this.guideHeld && seconds < this.guideHeld.until) phaseName = this.guideHeld.phase; else this.guideHeld = null;
     }
-    this.hint.set(hinting ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
+    // UC-PL9 step 2: on foot the strip's gun-view words are wrong, and in phone landscape it covered the ON FOOT banner
+    const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
+    this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
