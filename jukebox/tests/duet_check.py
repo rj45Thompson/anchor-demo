@@ -109,16 +109,16 @@ def run(p, label, mic=None, arcade=False, size=(844, 390), path="jukebox/?mode=d
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     if arcade:
+        # one-lobby: the arcade's address leads to the night street; go in, stand at the cabinet, press PLAY
+        page.add_init_script("localStorage.setItem('sbf-title-seen','1')")
         page.goto(BASE + "arcade/")
-        page.wait_for_function("window.__arcade && window.__arcade.state().clip", timeout=60000)
-        # walk to the cabinet wherever the room puts it: across to its column, then up to it
-        x = page.evaluate("async () => (await import('./room.js')).CABINETS.find((c) => c.id === 'jukebox').x")
-        across = ("ArrowRight", f"window.__arcade.state().x >= {x - 0.1}") if x > 0 else ("ArrowLeft", f"window.__arcade.state().x <= {x + 0.1}")
-        for key, done in (across, ("ArrowUp", "window.__arcade.state().near === 'jukebox'")):
-            page.keyboard.down(key)
-            page.wait_for_function(done, timeout=60000, polling=30)
-            page.keyboard.up(key)
-        page.tap("#play")
+        page.wait_for_function("window.__sbf && window.__sbfHub", timeout=60000)
+        page.wait_for_timeout(600)
+        page.locator("#bContinue:visible, #bEnter:visible").first.tap()
+        page.wait_for_function("!__sbfHub.anim && __sbf.lobby.me && !document.querySelector('#lobby').hidden", timeout=30000)
+        page.evaluate("async () => { const s = (await import('./hubcabs.js')).PLACED.find((s) => s.cab.id === 'jukebox'); __sbf.lobby.place(s.front.x, s.front.z, Math.PI); }")
+        page.wait_for_function("__sbfHub.near === 'jukebox'", timeout=15000)
+        page.tap("#hubAct")
         frame = page.wait_for_selector("#arcGame iframe").content_frame()
         # in the cabinet: turn the menu to Duet Night and go
         frame.wait_for_function("window.jukebox && window.jukebox.duet", timeout=90000)
