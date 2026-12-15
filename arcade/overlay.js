@@ -3,20 +3,22 @@
 import {createBackGuard} from '../void-titan/backkey.js';
 
 const CSS = `
-#arcGame{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:60;color:#f4f1ff;font-family:system-ui,sans-serif;touch-action:none}
+#arcGame{position:fixed;left:0;top:0;width:100%;height:100dvh;height:var(--fs-h,100dvh);background:#000;z-index:60;color:#f4f1ff;font-family:system-ui,sans-serif;touch-action:none}
 #arcGame[hidden],#arcSplash[hidden],#arcStage[hidden]{display:none}
-#arcBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));background:#120d2a;font-weight:800;letter-spacing:.1em;font-size:13px}
-#arcClose{font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#1d1640;border:2px solid #8b7bd8;border-radius:10px;padding:5px 14px;min-height:32px;cursor:pointer;white-space:nowrap}
-#arcStage{white-space:nowrap}
+#arcBar{position:absolute;z-index:3;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;gap:6px;align-items:center;pointer-events:none;font-weight:800;letter-spacing:.1em;font-size:13px}
+#arcName{display:none}
+#arcClose{pointer-events:auto;font:800 13px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;padding:0 14px;min-width:44px;height:44px;opacity:.45;transition:opacity .12s;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+#arcClose:hover,#arcClose:active,#arcClose:focus-visible{opacity:1}
+#arcStage{display:none!important}
 @media (max-width:500px){#arcStage i{display:none}#arcBar{letter-spacing:.02em}}
 #arcStage{color:#1b1230;background:#ffd166;border-radius:6px;padding:2px 8px;font-size:11px;margin-left:6px}
-#arcSplash{position:absolute;left:50%;top:52px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
+#arcSplash{position:absolute;left:50%;top:60px;transform:translateX(-50%);pointer-events:none;z-index:2;background:#ffd166;color:#1b1230;border-radius:12px;padding:10px 20px;font:900 17px system-ui,sans-serif;letter-spacing:.08em;text-align:center;white-space:nowrap;box-shadow:0 6px 30px #000a;animation:arcSplash 3.5s forwards}
 #arcSplash small{display:block;font-weight:600;font-size:12px;letter-spacing:.02em}
 @keyframes arcSplash{0%,80%{opacity:1}100%{opacity:0}}
-#arcGame iframe{flex:1;width:100%;min-height:0;border:0;display:block}
-#arcGame.ownbar{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#arcGame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block}
+#arcGame.ownbar iframe{left:env(safe-area-inset-left);top:env(safe-area-inset-top);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #arcGame.ownbar #arcBar{display:none}`;
-const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA<i style="font-style:normal"> PROTOTYPE</i></b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
+const HTML = `<div id="arcBar"><button type="button" id="arcClose">&#10005; CLOSE</button><span><span id="arcName"></span><b id="arcStage" hidden>PRE-ALPHA</b></span></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
 const LEAVE_MS = 1500;
 
@@ -47,12 +49,15 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     });
     root.appendChild(f);
     root.hidden = false;
+    // opened by a tap: the game takes the whole screen, address bar and all (a refusal changes nothing)
+    try { (window.arcFit ? window.arcFit.full(root) : root.requestFullscreen?.({navigationUI: 'hide'})?.catch(() => {})); } catch { /* no full screen here */ }
     back.sync();
   }
   function close() {
     if (!cab) return;
     unload(root.querySelector('iframe:not([data-leaving])'));
     root.hidden = true;
+    try { if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {}); } catch { /* not full screen */ }
     root.classList.remove('ownbar');
     el('arcSplash').hidden = true; clearTimeout(splashT);
     const c = cab; cab = null;
