@@ -26,21 +26,27 @@ export function createMachines(T, root, {V, hall, high}) {
       const m = new T.Mesh(new T.PlaneGeometry(w * h, hh * h), new T.MeshBasicMaterial({map, fog: false})); m.position.set(0, y * h, z * h + 0.012); m.rotation.x = lean; g.add(m); return m;
     };
     // the live screen keeps its 4:3 picture: a taller glass gets the game's name above and below it
-    const paint = screenDraw(s.cab), tall = Math.round(256 * F.screen[1] / F.screen[0]), H = Math.max(192, tall);
+    const art = screenDraw(s.cab), paint = !s.cab.broken ? art : (c) => {
+      c.fillStyle = '#05040a'; c.fillRect(0, 0, 256, 192); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#b45309'; c.font = '900 40px system-ui, sans-serif'; c.fillText('OUT OF', 128, 56, 236); c.fillText('ORDER', 128, 100, 236);
+      c.fillStyle = '#9ca3af'; c.font = '800 28px system-ui, sans-serif'; c.fillText('PC ONLY', 128, 156, 236);
+    }, tall = Math.round(256 * F.screen[1] / F.screen[0]), H = Math.max(192, tall);
     const draw = (c, t) => {
       if (H === 192) return paint(c, t);
+      if (s.cab.broken) { c.fillStyle = '#05040a'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); paint(c, t); c.restore(); return; }
       c.fillStyle = '#07040f'; c.fillRect(0, 0, 256, H); c.save(); c.translate(0, (H - 192) / 2); c.beginPath(); c.rect(0, 0, 256, 192); c.clip(); paint(c, t); c.restore();
       c.fillStyle = hex(s.cab.color); c.font = '900 30px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('INSERT COIN', 128, (H - 192) / 4, 236); c.fillText('1 UP', 128, H - (H - 192) / 4, 236);
     };
     const tex = canvasTex(T, 256, H, (c) => draw(c, 0));
     const scr = face(F.screen, tex, 0.07), name = face(F.name, marqueeTex(T, s.cab), 0.05);
     // the machine's own colour: lit edges down the front and a pool of light on the carpet
-    const edge = new T.MeshBasicMaterial({color: new T.Color(s.cab.color).multiplyScalar(1.4), fog: false});
+    const edge = new T.MeshBasicMaterial({color: new T.Color(s.cab.color).multiplyScalar(s.cab.broken ? 0.18 : 1.4), fog: false});
+    if (s.cab.broken) name.material.color.setScalar(0.4);
     for (const k of [-1, 1]) { const e = new T.Mesh(new T.BoxGeometry(0.035, h * 0.36, 0.035), edge); e.position.set(k * (boss ? 0.268 : 0.236) * h, h * 0.22, (kind === 'retro' ? 0.2 : 0.21) * h); g.add(e); }
-    const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: boss ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
+    const pool = new T.Mesh(new T.PlaneGeometry(h * 0.85, h * 0.65), new T.MeshBasicMaterial({map: glow, color: s.cab.color, transparent: true, opacity: s.cab.broken ? 0.06 : boss ? 0.6 : 0.5, blending: T.AdditiveBlending, depthWrite: false}));
     pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02 - (boss ? -0.015 : 0), h * 0.36); pool.renderOrder = 2; g.add(pool);
     const hit = new T.Mesh(new T.BoxGeometry(h * 0.5, h, h * 0.55), pickMat); hit.position.set(0, h / 2, 0); hit.userData.cab = s; g.add(hit); picks.push(hit);
-    screens.push({id: s.cab.id, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
+    screens.push({id: s.cab.id, dim: !!s.cab.broken, name: name.material.map.image.width > 0, pos: null, mesh: scr, draw, tex, x: s.x, kind, g, h});
   }
   // the door: a click or tap on its frame walks there and goes through
   const dh = new T.Mesh(new T.BoxGeometry(2.2, DOOR.h, 0.9), pickMat); dh.position.set(DOOR.x, DOOR.h / 2, DOOR.z); dh.rotation.y = DOOR.yaw; dh.userData.cab = DOOR; picks.push(dh); root.add(dh);
@@ -50,6 +56,7 @@ export function createMachines(T, root, {V, hall, high}) {
     const body = stand(T, src, m.h, 0, 0, 0, high);
     // the hall is dark: the paint gives off a little of itself, so the art reads from the door
     body.traverse((n) => { if (n.isMesh && n.material.map && !n.material.emissiveMap) { n.material.emissiveMap = n.material.map; n.material.emissive.set(0xffffff); n.material.emissiveIntensity = m.kind === 'boss' ? 0.34 : 0.16; n.material.needsUpdate = true; } });
+    if (m.dim) body.traverse((n) => { if (n.isMesh) { n.material = n.material.clone(); n.material.color.multiplyScalar(0.28); if (n.material.emissive) n.material.emissiveIntensity = 0; } });
     m.g.add(body); models.push(m.id);
   }));
   let ready = false;
@@ -57,7 +64,7 @@ export function createMachines(T, root, {V, hall, high}) {
   let wait = 0, clock = 0;
   return {
     picks, at: cabinetAt,
-    state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
+    state: {get ready() { return ready; }, models, get screens() { return screens.map((s) => ({id: s.id, dim: s.dim, name: s.name, pos: s.mesh.getWorldPosition(new T.Vector3())})); }},
     // the attract pictures move
     tick(dt) {
       clock += dt; wait -= dt; hall.tick(clock); if (wait > 0) return; wait = high ? 1 / 12 : 1 / 8;

@@ -138,3 +138,8 @@ body:not(.desk) .card.lobby .lp.linv{left:50%;right:auto;transform:translateX(-5
 body:not(.desk) .card.lobby .lp.linv #lInviteWho{grid-column:1/-1}
 body:not(.desk) .card.lobby .lp.linv button{min-height:44px;padding:4px 12px}
 @media (max-height:500px){body:not(.desk) .card.lobby .lp.linv{bottom:max(12px,env(safe-area-inset-bottom))}}
+
+/* out of order: its own short list under the games */
+#amBrokenHead{font:800 11px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#f59e0b;margin:14px 0 6px}
+#amBroken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body #amBroken button{min-height:36px;padding:4px 6px;font-size:12px;opacity:.55}

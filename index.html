@@ -31,7 +31,7 @@
    OWN is checked against the page's real ids by test/home_page_check.py (every id here exists,
    and every section id is here). */
 (function(){
-  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","starfighter","houseofcars","jukebox","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
+  var OWN = ["top","main","arcadelobby","proof","u2ue","u2ue-kit","u2ue-chapters","blueprint","tools","fly","phonepad","memsentinel","games","broken","starfighter","houseofcars","jukebox","gga","tidewall","shatterbelt","voidtitan","breakout","bpgames",
              "research","engine","gatefly","headhunt","arena","vecscope","priorgpt","bossbench","warship","snipershot","apps","casement","options-bot","docs","docs-u2ue","docs-blueprint","docs-loop",
              "docs-research","repos","contact","about"];
   var ALIAS = { projects:"u2ue", resume:"breakout", space:"starfighter", bench:"bossbench", manual:"u2ue-chapters", documentation:"docs" };
@@ -387,7 +387,6 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf also"><a class="row" href="#u2ue-kit"><span class="g dot" style="--c:var(--c-u2ue)"></span><span class="l">u2ue: Unity to Unreal</span></a></li>
           <li class="leaf also"><a class="row" href="#fly"><span class="g dot" style="--c:var(--c-tools)"></span><span class="l">Closed loop fly-through</span></a></li>
           <li class="leaf also"><a class="row" href="#blueprint"><span class="g dot" style="--c:var(--c-u2ue)"></span><span class="l">Blueprint View</span></a></li>
-          <li class="leaf also"><a class="row" href="#starfighter"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Star Fighter</span></a></li>
         </ul></li>
       <li class="gr lead" data-sec="u2ue"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide u2ue"><span>&#9656;</span></button><a class="row" href="#u2ue"><span class="g" style="--c:var(--c-u2ue)"></span><span class="l">u2ue: Unity to Unreal</span><span class="pill">Main</span></a></div>
         <ul>
@@ -406,13 +405,16 @@ h3 a:hover{color:var(--accent)}
         <ul>
           <li class="leaf"><a class="row" href="arcade/" data-card="arcadelobby"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Arcade lobby: play here</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=jukebox" data-card="jukebox"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Juke Box Legend</span></a></li>
-          <li class="leaf"><a class="row" href="arcade/?at=starfighter" data-card="starfighter"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Star Fighter</span></a></li>
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="school/?at=blueprint" data-card="shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bossripper" data-card="voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">BossRipperPro</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Breakout</span></a></li>
           <li class="leaf"><a class="row" href="arcade/play.html?g=pong" data-card="bpgames"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Blueprint games</span></a></li>
+        </ul></li>
+      <li class="gr" data-sec="broken"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Broken games"><span>&#9656;</span></button><a class="row" href="#broken"><span class="g" style="--c:var(--c-games)"></span><span class="l">Broken games</span><span class="n"></span></a></div>
+        <ul>
+          <li class="leaf"><a class="row" href="arcade/?at=starfighter" data-card="starfighter"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Star Fighter</span></a></li>
         </ul></li>
       <li class="gr" data-sec="research"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide AI research"><span>&#9656;</span></button><a class="row" href="#research"><span class="g" style="--c:var(--c-research)"></span><span class="l">AI research</span><span class="n"></span></a></div>
         <ul>
@@ -708,17 +710,6 @@ h3 a:hover{color:var(--accent)}
         <p class="links"><a class="go" href="arcade/">Walk into the arcade</a></p>
       </div>
     </article>
-    <article id="starfighter" class="card feature" data-node="Star Fighter">
-      <a class="shot" href="arcade/?at=starfighter" tabindex="-1" aria-hidden="true"><img src="thumbs/starfighter.jpg" width="640" height="400" loading="lazy" alt=""></a>
-      <div class="body">
-        <p class="meta"><span class="state s-play">Playable</span><span>Opens its own site</span></p>
-        <h3><a href="arcade/?at=starfighter">Star Fighter</a></h3>
-        <p class="line">A 3D space game where AI pilots fly, trade, fight and talk, over a knowledge store you can watch reason.</p>
-        <p class="more">The game shows its controls before you fly; type help in its terminal for the rest.</p>
-        <ul class="tags"><li>WebGL</li><li>Game AI</li><li>3D</li></ul>
-        <p class="links"><a class="go" href="arcade/?at=starfighter">Play Star Fighter</a><a href="https://github.com/rj45Thompson/starfighter" rel="noopener">Source</a></p>
-      </div>
-    </article>
     <article id="jukebox" class="card" data-node="Juke Box Legend">
       <a class="shot" href="arcade/?at=jukebox" tabindex="-1" aria-hidden="true"><img src="thumbs/jukebox.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">
@@ -805,6 +796,26 @@ h3 a:hover{color:var(--accent)}
         <p class="more">In Pong, take a paddle with W and S or the arrow keys. And Shatterbelt, my answer to an interview&rsquo;s asteroid question, with its rules in JavaScript and again in C++. Its Blueprint-style graph is read from the rules file and lights up as the game runs.</p>
         <ul class="tags"><li>Unreal Blueprints</li><li>Live code view</li></ul>
         <p class="links"><a class="go" href="arcade/play.html?g=pong">Play Pong</a><a href="arcade/play.html?g=bpasteroids">Play the asteroid shooter</a><a href="school/?at=blueprint">Play Shatterbelt beside its Blueprint</a></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="broken" class="group" data-map="Broken games" style="--c:var(--c-games)" aria-labelledby="h-broken">
+  <header class="ghead">
+    <h2 id="h-broken">Broken games</h2>
+    <p class="gsub">Out of order, PC only: these do not play on a phone yet.</p>
+  </header>
+  <div class="cards">
+    <article id="starfighter" class="card" data-node="Star Fighter">
+      <a class="shot" href="arcade/?at=starfighter" tabindex="-1" aria-hidden="true"><img src="thumbs/starfighter.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <div class="body">
+        <p class="meta"><span class="state s-proto">Out of order</span><span>PC only</span></p>
+        <h3><a href="arcade/?at=starfighter">Star Fighter</a></h3>
+        <p class="line">A 3D space game where AI pilots fly, trade, fight and talk, over a knowledge store you can watch reason.</p>
+        <p class="more">The game shows its controls before you fly; type help in its terminal for the rest.</p>
+        <ul class="tags"><li>WebGL</li><li>Game AI</li><li>3D</li></ul>
+        <p class="links"><a class="go" href="arcade/?at=starfighter">Play Star Fighter</a><a href="https://github.com/rj45Thompson/starfighter" rel="noopener">Source</a></p>
       </div>
     </article>
   </div>

@@ -26,7 +26,12 @@ const c = (school ? SCHOOL : [...CABINETS, ...EXTRA]).find((x) => x.id === id);
 q.delete('g'); q.delete('room'); if (c && !EXTRA.includes(c)) q.set('at', c.id);
 const back = () => location.replace((school ? '../school/?' : './?') + q);
 if (id === 'shatterbelt') location.replace('../school/?at=blueprint');   // Shatterbelt is the school's Blueprint machine now: an old link lands there
-else if (!c || c.id === 'bossripper') back(); else createGameOverlay({onClose: back}).open(c);
+else if (!c || c.id === 'bossripper') back();
+else if (c.broken && matchMedia('(pointer:coarse)').matches) {
+  document.body.innerHTML = '<div style="color:#f4f1ff;font:700 18px system-ui,sans-serif;text-align:center;padding:30vh 24px 0"><p></p><button type="button" style="margin-top:12px;min-height:48px;padding:0 20px;font:800 14px system-ui,sans-serif;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px">&larr; BACK TO THE ARCADE</button></div>';
+  document.querySelector('p').textContent = c.title + ' is out of order: PC only.';
+  document.querySelector('button').onclick = back;
+} else createGameOverlay({onClose: back}).open(c);
 </script>
 </body>
 </html>
