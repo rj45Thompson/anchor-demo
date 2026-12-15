@@ -15,7 +15,8 @@ export const Difficulty = Object.freeze({ Easy: 0, Medium: 1, Tough: 2 });
 export class GameOptions {
   /** The C#'s default type is the full rules; this game's default stays Normal (the public game it already plays), so a caller who
    *  wants the full rules says so: new GameOptions({ type: GameType.Full }). */
-  constructor({ type = GameType.Normal, field = Battlefield.Recruit, level = Difficulty.Easy, startRound = 0, bombs = false } = {}) {
+  constructor({ type = GameType.Normal, field = Battlefield.Recruit, level = Difficulty.Easy, startRound = 0, bombs = false, islands = 4 } = {}) {
+    if (!Number.isInteger(islands) || islands < 4 || islands > 13) throw new RangeError('GameOptions.islands is 4..13 (UC-PL20), got ' + islands);
     if (typeof bombs !== 'boolean') throw new TypeError('GameOptions.bombs is true or false, got ' + bombs);
     if (type !== GameType.Normal && type !== GameType.Full) throw new Error('GameOptions.type is a GameType (0 Normal, 1 Full), got ' + type);
     this.type = type;
@@ -26,6 +27,8 @@ export class GameOptions {
     /** The bomb rule set (BOMBS_SPEC.md): bombs are the only ground attack, heroes carry, throw and defuse them, a shop, longer
      *  rounds. false = the ported base rules exactly (the parity traces). Not part of hashInto: the match hashes its bomb state itself. */
     this.bombs = bombs;
+    /** UC-PL20 (bomb rules only): how many islands the voyage visits, two waves each. 4 = the short run (the table below, unchanged). Not hashed. */
+    this.islands = islands;
   }
 
   /** The full rules are on (GameType.Full). */
@@ -74,8 +77,17 @@ export const Campaign = Object.freeze({
    *  out (the game it published has none), and the parity traces record the private table with that count set to zero. Putting them
    *  back is RJ's call: it is a table change only (RoundSpec.fireships), the fireship itself is ported. */
   normal(maps, bombs = false) {
-    if (!Array.isArray(maps) || maps.length !== 4 || maps.some(m => typeof m !== 'string' || m.length === 0))
-      throw new Error('the normal campaign is fought on four maps: pass their four names, got ' + JSON.stringify(maps));
+    if (!Array.isArray(maps) || maps.length < 4 || maps.some(m => typeof m !== 'string' || m.length === 0) || (maps.length !== 4 && !bombs))
+      throw new Error('the normal campaign is fought on four maps (the bomb rules take 4..13, UC-PL20): pass their names, got ' + JSON.stringify(maps));
+    if (maps.length > 4) {                                   // UC-PL20: the long voyage, a fixed monotone ramp over the islands
+      const n = maps.length, rounds = [];
+      maps.forEach((m, k) => {
+        const t = k / (n - 1), g = Math.round(2 * t);
+        rounds.push(wave(m, 20 + Math.round(8 * t), 3 + Math.round(2 * t), g, bombs));
+        rounds.push(wave(m, 22 + Math.round(8 * t), 3 + Math.round(3 * t), Math.min(3, g + 1), bombs, true));
+      });
+      return new RoundTable(rounds, false);
+    }
     const [a, b, c, d] = maps;
     return new RoundTable([
       // UC-B1: each map's second wave is its boss round (bomb rules only)
@@ -111,7 +123,7 @@ export const Campaign = Object.freeze({
   for(o, maps) { return o.full ? Campaign.full(maps, o.bombs) : Campaign.normal(maps, o.bombs); },
 
   /** How many map names Campaign.for(o, names) takes. */
-  mapCount(o) { return o.full ? 6 : 4; },
+  mapCount(o) { return o.full ? 6 : o.bombs ? o.islands : 4; },
 
   /** Veteran starts at level 2: the first round on the table's second map. */
   firstRound(t, o) {

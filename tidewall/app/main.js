@@ -25,7 +25,7 @@ import { Phones } from './phones.js';
 import { ControlsChoice, TouchPad } from './controls.js';
 import { ActionBar, ACTIONS } from './actions.js';
 const PLACE_ACTION = ACTIONS.find((a) => a.id === 'place');   // its label is the touch A button's caption too
-import { MapSource, CAMPAIGN_ISLANDS, campaignNames } from './maps.js';
+import { MapSource, CAMPAIGN_ISLANDS, VOYAGE_ORDER, campaignNames } from './maps.js';
 import * as core from '../core/index.js';
 import { createRenderer, NoWebGpuError, PLAYER_TEXT_CSS } from '../render/renderer.js';
 
@@ -342,11 +342,11 @@ class Game {
 
   /** A new match: the demo (all four seats bots) or a game for the seats that joined. */
   startMatch(demo, joined) {
-    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs });
+    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs, islands: this.sw.bombs && !this.sw.full ? this.menu.options.islands : 4 });
     const seatOf = [];
     for (let s = 0; s < SEATS; s++) if (demo || joined[s]) seatOf.push(s);
     const seed = demo && !this.sw.attract ? (this.seed ^ (this.ticks & 0xffff)) : this.seed;
-    const names = campaignNames(this.menu.map.name, CAMPAIGN_ISLANDS, Campaign.mapCount(options));   // 4 islands, 6 with the full rules' Challenge rounds
+    const names = options.islands > 4 ? VOYAGE_ORDER.slice(0, options.islands) : campaignNames(this.menu.map.name, CAMPAIGN_ISLANDS, Campaign.mapCount(options));   // 4 islands, 6 with the full rules' Challenge rounds
     const maps = this.maps.forPlayers(seatOf.length);   // UC-S1: the island's size follows the player count (1-2 small, 3 medium, 4 large)
     const levels = { names, load: (name, rules, challenge) => MapCheck.loadChecked(maps.byName(name), rules, challenge) };
     const first = GridModel.fromAscii(maps.byName(MatchModel.firstMapName(options, names)));

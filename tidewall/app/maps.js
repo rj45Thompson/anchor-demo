@@ -392,6 +392,9 @@ export const CAMPAIGN_ISLANDS = Object.freeze([
   Object.freeze({ name: 'CormorantSound', seed: 70098 }),        // UC-PL16: five castle sites on the small size, a broad land (60 % of its box)
 ]);
 
+/** UC-PL20: the long voyage's order, easiest first: shore squares per castle (tools/island_order.mjs), the more shore a castle has to hold the harder the island. */
+export const VOYAGE_ORDER = Object.freeze(['KelpmoorBay', 'LanternShoals', 'PetrelStrand', 'TernhavenCrown', 'WrackAtoll', 'DriftwoodAtoll', 'MarrowSound', 'OspreyCrescent', 'CormorantSound', 'CinderwakeIsle', 'GullrockIsle', 'BrineholmFork', 'SaltspireReach']);
+
 /** The normal campaign is fought on this many maps (Campaign.normal; the full rules' is Campaign.mapCount's 6). */
 export const CAMPAIGN_MAPS = 4;
 

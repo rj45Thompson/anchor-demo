@@ -77,10 +77,10 @@ export class MenuModel {
   static Seats = MatchModel.MaxPlayers;
   static TitleIdleTicks = 30 * GameRules.TicksPerSecond;      // AUTHORED in the private model: an untouched title plays the demo
 
-  static SetupRows = Object.freeze(['MAP', 'BATTLEFIELD', 'DIFFICULTY', 'START', 'HIGH SCORES', 'QUIT']);
+  static SetupRows = Object.freeze(['MAP', 'BATTLEFIELD', 'DIFFICULTY', 'VOYAGE', 'START', 'HIGH SCORES', 'QUIT']);
   static PauseRows = Object.freeze(['RESUME', 'RESTART', 'SETTINGS', 'QUIT TO TITLE']);
   static DecideRows = Object.freeze(['CONTINUE', 'GIVE UP']);
-  static RowMap = 0; static RowField = 1; static RowDifficulty = 2; static RowStart = 3; static RowScores = 4; static RowQuit = 5;
+  static RowMap = 0; static RowField = 1; static RowDifficulty = 2; static RowVoyage = 3; static RowStart = 4; static RowScores = 5; static RowQuit = 6;
   static PauseRowSettings = 2;
   static InfoPages = Object.freeze(['CONTROLS', 'CREDITS']);
   static SettingsRows = Object.freeze(['MUSIC', 'EFFECTS', 'AMBIENCE', 'MUTE', 'GRAPHICS', 'MOTION', 'TEXT SIZE', 'KEYS', 'BACK']);
@@ -187,6 +187,7 @@ export class MenuModel {
       case MenuModel.RowMap: return this.map.name;
       case MenuModel.RowField: return this.options.field === Battlefield.Recruit ? 'RECRUIT' : 'VETERAN';
       case MenuModel.RowDifficulty: return this.options.level === Difficulty.Easy ? 'EASY' : this.options.level === Difficulty.Medium ? 'MEDIUM' : 'TOUGH';
+      case MenuModel.RowVoyage: return this.options.islands === 4 ? 'SHORT 4' : 'LONG ' + this.options.islands;
       default: return '';
     }
   }
@@ -378,6 +379,7 @@ export class MenuModel {
     if (row === MenuModel.RowMap) { const n = this.maps.length; this.mapIndex = (this.mapIndex + dir + n) % n; }
     else if (row === MenuModel.RowField) this.options.field = this.options.field === Battlefield.Recruit ? Battlefield.Veteran : Battlefield.Recruit;
     else if (row === MenuModel.RowDifficulty) this.options.level = (this.options.level + dir + 3) % 3;
+    else if (row === MenuModel.RowVoyage) this.options.islands = this.options.islands === 4 ? this.maps.length : 4;   // UC-PL20
   }
 
   _initial(seats, acts) {

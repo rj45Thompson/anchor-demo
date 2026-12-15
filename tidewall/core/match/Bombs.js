@@ -523,7 +523,17 @@ export class BombWorld {
   _land(b) {
     const m = this.m;
     b.at = b.flightTo;
-    if (m.grid.terrainAt(b.at.x, b.at.y) === Terrain.Water) { b.alive = false; m._events.push(new BombSank(m.tick, b.id, b.at)); return; }
+    if (m.grid.terrainAt(b.at.x, b.at.y) === Terrain.Water) {
+      b.alive = false; m._events.push(new BombSank(m.tick, b.id, b.at));
+      // UC-PL21: a depth charge - a hostile ship on or beside the splash takes one hit, paid to the thrower (a grunt's bomb, owner -1, pays no one)
+      for (const s of m._ships) {
+        if (!s.alive || s.allied) continue;
+        if (s.covers(b.at.x, b.at.y) || s.covers(b.at.x + 1, b.at.y) || s.covers(b.at.x - 1, b.at.y) || s.covers(b.at.x, b.at.y + 1) || s.covers(b.at.x, b.at.y - 1)) {
+          m._hitShip(s, b.at.x, b.at.y, 1, b.owner); break;
+        }
+      }
+      return;
+    }
     m._events.push(new BombLanded(m.tick, b.id, b.at));
   }
 
