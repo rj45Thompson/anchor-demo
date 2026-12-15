@@ -389,6 +389,7 @@ export const CAMPAIGN_ISLANDS = Object.freeze([
   Object.freeze({ name: 'CinderwakeIsle', seed: 6203 }),
   Object.freeze({ name: 'PetrelStrand', seed: 70273 }),        // UC-PL16: a long, ragged strand of land (aspect 1.7, four castle sites at the small size)
   Object.freeze({ name: 'WrackAtoll', seed: 70070 }),            // UC-PL16: the most ragged shore found (land fills 46 % of its box; three castle sites at the small size)
+  Object.freeze({ name: 'CormorantSound', seed: 70098 }),        // UC-PL16: five castle sites on the small size, a broad land (60 % of its box)
 ]);
 
 /** The normal campaign is fought on this many maps (Campaign.normal; the full rules' is Campaign.mapCount's 6). */
