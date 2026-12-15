@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../arcade/quiet.js"></script>
 <title>Shatterbelt</title>
 <meta name="description" content="Shatterbelt, a 3D asteroid-belt shooter that runs in the browser, built as an answer to an interview question: design the classes and the main loop. The rules, the tests and the class diagram are all on the page.">
 <meta property="og:type" content="website">
@@ -49,6 +50,9 @@ p{margin:0 0 12px;max-width:780px}
 section{min-width:0}
 
 /* ---- the game ---- */
+/* arcade-odds: a touch screen lists no keys; a phone held sideways puts the game, and PLAY, on the first screen */
+@media (pointer:coarse){.gamebar .hint,.card.kb,#paused .small{display:none}}
+@media (max-height:500px){.intro{margin:0 0 4px}.intro h1{font-size:20px}.intro .lede{display:none}#stage{min-height:0;max-height:calc(100svh - 104px)}#title h2{font-size:30px;margin:0 0 4px}#title p{margin:0 0 6px;font-size:13px}}
 #stage{position:relative;width:100%;aspect-ratio:16/10;max-height:calc(100svh - 168px);min-height:300px;background:#02040a;border:1px solid var(--line);border-radius:14px;overflow:hidden;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #stage:fullscreen{max-height:none;border-radius:0;border:0}
 #canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -225,7 +229,7 @@ footer{max-width:1180px;margin:40px auto 0;padding:18px 16px 40px;border-top:1px
 <section id="controls">
   <h2><span class="n">CONTROLS</span>How to fly</h2>
   <div class="keys">
-    <div class="card"><h3>Keyboard</h3><dl class="k">
+    <div class="card kb"><h3>Keyboard</h3><dl class="k">
       <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>Turn</dd>
       <dt><kbd>&uarr;</kbd> or <kbd>W</kbd></dt><dd>Thrust. You keep drifting after you let go.</dd>
       <dt><kbd>Space</kbd></dt><dd>Fire. Hold it to keep firing. Five shots can be in flight at once.</dd>

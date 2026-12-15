@@ -5,6 +5,7 @@ import {openingHero,cpuHero} from './heroes.js';
 import {createView} from './view.js';
 import * as net from './net.js';
 import {sfx} from './sfx.js';
+import {ic} from './icons.js';
 import {createShop} from './shop.js';   // UC-SBF16: the shop, talents, item buttons and buyback
 import {createSelect3d} from './select3d.js';
 import {createGoreUI} from './goreui.js';   // UC-SBF23: the GORE meter on the fight HUD and the windshield wiper
@@ -22,6 +23,7 @@ import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, mat
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
+import {createAmbience,ambienceFor} from './ambience.js';
 import {createHub} from './hub.js';   // one-lobby: the night street is the arcade and the home screen; Boss Ripper is one of its cabinets
 import {PLACED} from './hubcabs.js';
 import {byId as STATION_BY_ID} from './hubstations.js';
@@ -60,7 +62,7 @@ const learn=createLearn({app,slots,view,$,coarse});
 
 /* ---------------- touch controls, built for 1 or 2 players on this device ---------------- */
 function buildControls(){const box=$('#controls');box.innerHTML='';const two=app.local.length>1;
- const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${a.ic}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
+ const spHtml=(r,s,key)=>{const a=kitAb(r,s);return `<div class="sp${s===2?' super':''}" data-k="s${s}" title="${esc(a.n)}"><span>${ic(a.ic)}</span><div class="cd"></div><div class="t"></div><div class="k">${key}</div></div>`};
  app.local.forEach((p,i)=>{const r=ROSTER[p.ch],keys=i?['.',';',"'"]:['G','H','J'];
   if(two){const el=document.createElement('div');el.className='ctl two '+(i?'R':'L');el.dataset.slot=i;el.style.setProperty('--c',r.col);
    el.innerHTML=[0,1,2].map(s=>spHtml(r,s,keys[s])).join('')+`<div class="stick"><i></i><b>JUMP ▲</b></div><div class="btn atk" data-k="a">LIGHT</div><div class="btn atk med" data-k="m">MED</div><div class="btn atk hvy" data-k="hv">HEAVY</div>`;box.appendChild(el)}
@@ -172,7 +174,7 @@ function renderCredits(c){const who=a=>a?'by <b>'+esc(a)+'</b>':'',L=[];   // an
  L.push('<h3>Shop</h3><ul>'+c.shop.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul><p>'+esc(c.animation)+' '+esc(c.uiArt)+' '+esc(c.dioramas)+'</p>');
  if(c.town)L.push('<h3>Town buildings</h3><ul>'+c.town.map(s=>'<li>'+esc(s.what)+' '+who(s.author)+' <i>('+esc(s.licence)+', '+esc(s.via)+')</i></li>').join('')+'</ul>');
  L.push('<h3>Visual effects</h3><ul>'+c.vfx.map(v=>'<li><b>'+esc(v.publisher)+'</b>: '+v.packs.map(esc).join(', ')+'</li>').join('')+'</ul>');
- L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul>');
+ L.push('<h3>Sound</h3><p>'+esc(c.sound.bundle)+' <i>('+esc(c.sound.licence)+')</i>. Sounds cut from packs by:</p><ul>'+c.sound.publishers.map(p=>'<li><b>'+esc(p.publisher)+'</b> <i>'+p.packs.map(esc).join(', ')+'</i></li>').join('')+'</ul><p>'+c.sound.also.map(a=>esc(a.what)+' by <b>'+esc(a.author)+'</b> <i>('+esc(a.licence)+')</i>').join('; ')+'</p>');
  L.push('<h3>Fonts and code</h3><ul>'+c.fonts.map(f=>'<li><b>'+esc(f.font)+'</b> by '+esc(f.author)+' <i>('+esc(f.licence)+')</i></li>').join('')+c.code.map(x=>'<li><b>'+esc(x.what)+'</b> <i>('+esc(x.licence)+')</i></li>').join('')+'</ul>');
  $('#crList').innerHTML=L.join('')}
 $('#bCredits').onclick=()=>{show('#credits');$('#crList').scrollTop=0;if(credits)return;
@@ -320,7 +322,7 @@ function showEnd(s){const b=s.b,def0=BOSSES.find(x=>x.id===b.id)||BOSSES[5],def=
   :`Everyone is down. ${def.n} had ${Math.ceil(b.hp/b.max*100)}% left. Progress kept: ${n} of 5 beaten.`;
  const xpLine=awardXp(s,def)||'';bets.heroBars(s);const settled=bets.settleFight(s);putReward($('#endXp'),!settled&&!save.broken?[xpLine,`You have ${wallet.get()} gold`].filter(Boolean).join('\n'):xpLine);   // aaa-money-one-name: one total per card
  if(app.mod){const t=app.mod.mod.text||{},line=s.win||s.complete?t.win:t.lose;$('#endS').textContent+=(line?' '+line:'')+' (mod: '+app.mod.mod.name+')'}
- if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.ic+' '+r.n).join('  ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
+ if(s.complete&&unlockAll()){const names=ROSTER.filter(r=>r.lock).map(r=>r.n).join(', ');$('#endS').innerHTML+=`<br><b class="unlock">NEW HEROES UNLOCKED: ${names}</b>`;view.warn('NEW HEROES UNLOCKED',names)}
  menus.endScreen(s,s.complete?'complete':s.win?'win':'loss',{boss:def});show('#end')}
 /* boss select: pick any boss still standing; the mega boss opens after the other five */
 function buildBossGrid(s){$('#bsVersus').hidden=!(app.role==='guest'&&hostOf(s));const done=s.done||[];const n=done.filter(id=>id!=='colossus').length;
@@ -352,7 +354,7 @@ const qRoom=new URLSearchParams(location.search).get('room');
 if(qRoom){$('#code').value=qRoom.toUpperCase();status('Invited to room '+qRoom.toUpperCase()+': pick a hero');pickHero('PICK YOUR HERO',async ch=>{wait('JOINING ROOM '+qRoom.toUpperCase()+'…');app.mode='room';await startGuest(qRoom.toUpperCase(),ch)})}
 
 /* ---------------- HUD ---------------- */
-const EFF={shock:'⚡ SHOCK',chill:'❄️ CHILL',freeze:'🧊 FROZEN',burn:'🔥 BURN',weaken:'💀 WEAK',root:'🌿 ROOT',tstop:'⏱️ TIME STOP',mark:'🎯 MARK',corrode:'🧪 CORRODE'};
+const EFF={shock:ic('⚡')+' SHOCK',chill:ic('❄️')+' CHILL',freeze:ic('🧊')+' FROZEN',burn:ic('🔥')+' BURN',weaken:ic('💀')+' WEAK',root:ic('🌿')+' ROOT',tstop:ic('⏱️')+' TIME STOP',mark:ic('🎯')+' MARK',corrode:ic('🧪')+' CORRODE'};
 let bossLag=1,hudT=0;
 // aaa-low-hp-feedback: danger at the edge of vision. Your lowest living hero under 30 % -> a red edge that grows toward 0 % and beats faster
 import {gainWords} from './bets.js';
@@ -376,7 +378,7 @@ function hud(s,dt){if(s.vs){document.body.classList.add('vs');vsui.hud(s,dt);ctl
  $('#party').style.setProperty('--lowd',-(performance.now()%800)+'ms');
  // levelup-on-card: remember when each hero's level went up; the first sight of a hero, a lower level and a boss intro are a new start, not a level up
  const nowL=performance.now();for(const h of s.h){const p=lvSeen.get(h.id);if(!p||h.lv<p.lv||b.state==='intro')lvSeen.set(h.id,{lv:h.lv,at:-1e9,mh:h.maxHp,mm:h.mm});else if(h.lv>p.lv)lvSeen.set(h.id,{lv:h.lv,at:nowL,mh:h.maxHp,mm:h.mm,from:nowL-p.at<2000?p.from:{lv:p.lv,mh:p.mh,mm:p.mm}});else{p.mh=h.maxHp;p.mm=h.mm}}
- $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${r.ic}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar"><i style="transform:scaleX(${h.hp/h.maxHp});background:${r.col}"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
+ $('#party').innerHTML=s.h.map(h=>{const r=ROSTER[h.ch],me=app.myIds.includes(h.id);const seen=lvSeen.get(h.id),up=nowL-seen.at,gain=up<2000?lvGain(h,seen.from,me):'';return `<div class="pf${me?' me':''}${me&&!h.down&&h.hp/h.maxHp<LOW_HP?' low':''}${up<2000?' lvup':''}${h.down?' down':''}${h.cpu?' cpuc':''}" style="--c:${r.col}${up<2000?';--lvd:-'+Math.round(up)+'ms':''}"><div class="pt">${ic(r.ic)}</div><div class="bars"><div class="nm"><span style="color:${r.col}">${gain?'':(h.cpu?'CPU ':'')+esc(h.dn||r.n)}<small>L${h.lv}</small>${gain?`<b class="lvg">${gain}</b>`:me?`<span class="g">${Math.floor(h.gold)}g</span>`:''}</span><span class="hpn">${h.down?'DOWN':Math.ceil(h.hp)}</span></div><div class="bar hp${h.hp/h.maxHp<LOW_HP?' warn':''}"><i style="transform:scaleX(${h.hp/h.maxHp})"></i></div><div class="bar mana"><i style="transform:scaleX(${h.mana/h.mm})"></i></div></div></div>`}).join('');
  if(app.role!=='local'&&app.link){const n=s.h.length;$('#roomCode').textContent=($('#roomCode').textContent.split(' · ')[0])+' · '+n+'/'+MAX_HEROES}
  ctlSync(s)}
 function ctlSync(s){ document.querySelectorAll('#controls .ctl').forEach(el=>{const slot=+el.dataset.slot,p=app.local[slot];if(!p)return;const h=s.h.find(x=>x.id===p.heroId);if(!h)return;
@@ -411,14 +413,16 @@ function simTick(){const now=performance.now(),dt=Math.min(.25,(now-lastSim)/100
  }
 const ticker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'],{type:'text/javascript'})));ticker.onmessage=simTick;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;simTick();menus.tick(dt,sfx);hub.tick(dt);
+ amb.frame(ambienceFor(app.role,app.role==='guest'?app.snap?.ph:app.S?.phase),app.paused?.4:1);
  if(app.role==='menu'||app.role==='lobby'){learn.tick(dt,null);view.titleSpin(dt);return}
  if(app.role==='guest'){if(app.snap){view.render(app.snap,dt,{myIds:app.myIds,client:true,press:{[app.myIds[0]]:slots[0].n}});hud(app.snap,dt);if(!app.snap.vs)bets.feed(app.snap,dt);syncScreens(app.snap);learn.tick(dt,app.snap.vs?null:app.snap)}else view.titleSpin(dt);return}   // bets ride boss fights only, not team versus
  const snap=tweenSnap(snapshot(app.S),app.paused?0:app.acc/DT);if(!snap.vs)bets.fx(app.fxLocal);for(const ev of app.fxLocal)view.play(ev);app.fxLocal.length=0;
  view.render(snap,dt,{myIds:app.myIds,press:Object.fromEntries(app.local.map(p=>[p.heroId,slots[p.slot].n]))});hud(snap,dt);if(!snap.vs)bets.feed(snap,dt);syncScreens(snap);learn.tick(dt,snap.vs?null:snap)}
 requestAnimationFrame(frame);
+const amb=createAmbience({sfx});addEventListener('visibilitychange',()=>{if(document.hidden)amb.frame(null)});   // no frames while hidden, so the loop is let go here
 // UC-SBF11 menu sounds: a confirm on the buttons that start or pick something, a click on the rest (not the fight controls or pause)
 document.addEventListener('click',e=>{const b=e.target.closest('#gamemenu button,#lobby button,#title button,#credits button,#select button,#bosssel button,#end button,#pausemenu button,#settings button,#invite');if(!b||b.disabled)return;
- sfx.play(/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
+ sfx.play(b.matches('[data-back],#bBack,#bsLeave,#bPrBack,#bCrBack')?'ui_back':/^(bFight|bsFight|bSolo|bCouch|bCouch2|bCreate|bJoin|bQuick|bAgain)$/.test(b.id)?'ui_confirm':'ui_click')});
 addEventListener('beforeunload',()=>{if(app.link)try{app.link.close()}catch(_){}});
 
 /* test hook: lets a script drive and read the fight (no effect on play) */
@@ -435,9 +439,10 @@ if(/[?&]scene=/.test(location.search))import("./scenes_dev.js").then(m=>m.runSce
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.target.tagName==='INPUT')return;
  const b=!$('#select').hidden?'#bBack':!$('#vsset').hidden?'#vsBack':!$('#shop').hidden?'#shop [data-close]':!$('#end').hidden?'#bLeave':!$('#vres').hidden?'#vrLeave':null,el=b&&document.querySelector(b);
  if(el&&el.offsetParent!==null&&!el.disabled){e.preventDefault();e.stopImmediatePropagation();el.click()}},true);
-// the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu
+// the phone's Back button closes what is open (backkey.js): a menu, the casino, or (in a fight) opens the pause menu.
+// The Escape starts at the body, as a real key does: a handler that takes it stops the rest (sent to window, all of them ran)
 {const open=()=>$('#title').hidden&&(!!document.querySelector('.card:not([hidden]):not(.ghost):not(#lobby):not(#rot):not(#title)')||!$('#hall').hidden||!$('#hud').hidden);
- const g=createBackGuard({isOpen:open,hist:history,close:()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
+ const g=createBackGuard({isOpen:open,hist:history,close:()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}))});
  addEventListener('popstate',()=>g.pop());new MutationObserver(()=>g.sync()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']})}
 // the town menu reaches the settings too, not only the shrine at the end of the street
 $('#hpSettings').onclick=()=>{show('#settings');menus.openSettings()};

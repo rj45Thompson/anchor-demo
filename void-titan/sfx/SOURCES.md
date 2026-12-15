@@ -1,8 +1,10 @@
 # Sound sources (internal provenance)
 
-Every file here is cut from sounds in the Sonniss #GameAudioGDC 2019 bundle (official mirror listed on sonniss.com/gameaudiogdc, ftpmirror.your.org/pub/misc/sonniss2019/). Licence: the bundle's License.pdf, royalty-free for commercial games, no attribution required; the sounds may not be sold or redistributed as is (for example as a sound library).
+Every file here but card_deal_* and chip_* is cut from sounds in the Sonniss #GameAudioGDC 2019 bundle (official mirror listed on sonniss.com/gameaudiogdc, ftpmirror.your.org/pub/misc/sonniss2019/). Licence: the bundle's License.pdf, royalty-free for commercial games, no attribution required; the sounds may not be sold or redistributed as is (for example as a sound library). card_deal_* and chip_* are from Kenney's Casino Audio 1.1 (https://kenney.nl/assets/casino-audio), CC0.
 
 Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integrated, peak under -1 dBTP (transients pass a look-ahead limiter with at most 9 dB of reduction; a cut that still peaks over is turned down, so it reads quieter than -16). The ab_<Hero>_<slot> files are layered composites, one per hero special (UC-SBF12). Each name has a .ogg (Vorbis) and a .mp3 (Safari).
+
+What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) and the low-health heartbeat are synthesized in the browser.
 
 | game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |
 |---|---|---|---|---|
@@ -22,9 +24,12 @@ Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integr
 | jump_3 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/Airborne Sound - Airy Whooshes/Whoosh,Sound Design,Airy,Full,Forceful,Soft.wav [0.22 + 0.42] | 0.42 | -16.2 | -1.2 limited |
 | land_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Red Libraries - Bodyfall/RL_bodyfall_Concrete_Generic_Feet_Mid_Mono_Med_Impact_02.wav [0.08 + 0.50] | 0.50 | -22.0 | -1.0 limited |
 | land_2 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Red Libraries - Bodyfall/RL_bodyfall_Wood_Rustic_M2_Distant_Mono_Soft_Impact_07.wav [0.00 + 0.50] | 0.50 | -16.2 | -1.3 limited |
-| step_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 3of8/PMSFX - STEPS Dirt & Gravel/PM_SDNG_Single_Step_Footstep_46.wav [0.00 + 0.40] | 0.40 | -17.2 | -1.0 limited |
-| step_2 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 3of8/PMSFX - STEPS Dirt & Gravel/PM_SDNG_Single_Step_Footstep_19.wav [0.00 + 0.45] | 0.45 | -16.5 | -1.2 limited |
-| step_3 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Soundopolis - Icy Snow 2 HD/Footsteps_Icy_Normal_Single_Fienup_006_SIS2.wav [0.00 + 0.45] | 0.45 | -19.2 | -1.0 limited |
+| step_1 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [1.12 + 0.38] | 0.38 | -26.8 | -1.0 limited |
+| step_2 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [2.21 + 0.38] | 0.38 | -20.3 | -1.0 limited |
+| step_3 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [3.38 + 0.38] | 0.38 | -25.4 | -1.0 limited |
+| step_4 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [4.43 + 0.38] | 0.38 | -22.9 | -1.0 limited |
+| step_5 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [6.09 + 0.38] | 0.38 | -20.3 | -1.0 limited |
+| step_6 | steps/Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Studio 23 - Ultimate Footstep Collection/S23_SFX_Footsteps_Gravel_Loafers_Loops_Walk_Normal.wav [7.67 + 0.38] | 0.38 | -22.0 | -1.0 limited |
 | hurt_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/Articulated Sounds - Fight Vocalizations/EMOTE Joshua, Man, Pain Hurt Grunt Big 03.wav [0.02 + 0.35] | 0.35 | -16.2 | -1.3 limited |
 | hurt_2 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/Articulated Sounds - Fight Vocalizations/EMOTE Ashley, Woman, Anger Fight Grunt Big 02.wav [0.02 + 0.60] | 0.60 | -16.0 | -4.3 |
 | hurt_3 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/AudioDesire - Voice Pack One - Emma/VO_001_Female_Pain_20.wav [0.00 + 0.55] | 0.55 | -16.0 | -5.8 |
@@ -92,6 +97,24 @@ Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integr
 | hit_acid_2 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/Gage Freeman - Bathroom Sounds/Aerosol Spray Short.wav [0.00 + 0.60] | 0.60 | -16.0 | -5.4 |
 | hit_acid_3 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/Eiravaein Works - Unfathomed/Unfathomed,hydrophone,submerged,largeplastic,water,foam,gurgling,gentle.wav [0.02 + 1.00] | 1.00 | -16.2 | -1.3 limited |
 | ui_click_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/The Chris Alan - Analog Synthesized UI & SFX/Analog Synthesized UI - Button Click Tone 1.wav [0.00 + 0.10] | 0.10 | -19.6 | -1.0 limited |
+| coin_1 | coins/Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Shapeforms - The Mint – Coins and Money/Coins_In_Sack_Held_By_Drawstring_06.wav [0.19 + 0.27] | 0.27 | -21.1 | -1.0 limited |
+| coin_2 | coins/Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Shapeforms - The Mint – Coins and Money/Coins_Drop_Carpet_06.wav [0.09 + 0.42] | 0.42 | -16.0 | -5.6 |
+| coin_3 | coins/Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Shapeforms - The Mint – Coins and Money/Coin_Slide_Carpet.wav [0.02 + 0.39] | 0.39 | -16.0 | -1.4 |
+| coin_4 | coins/Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/Shapeforms - The Mint – Coins and Money/Coins_Bottlecaps_Drop.wav [0.15 + 0.45] | 0.45 | -18.8 | -1.0 limited |
+| card_deal_1 | Kenney - Casino Audio (CC0)/card-slide-1.ogg [0.00 + 0.60] | 0.60 | -24.6 | -1.0 limited |
+| card_deal_2 | Kenney - Casino Audio (CC0)/card-slide-2.ogg [0.00 + 0.58] | 0.58 | -25.0 | -1.0 limited |
+| card_deal_3 | Kenney - Casino Audio (CC0)/card-slide-4.ogg [0.00 + 0.46] | 0.46 | -24.1 | -1.0 limited |
+| card_deal_4 | Kenney - Casino Audio (CC0)/card-place-1.ogg [0.00 + 0.69] | 0.69 | -23.7 | -1.0 limited |
+| card_deal_5 | Kenney - Casino Audio (CC0)/card-place-2.ogg [0.00 + 0.46] | 0.46 | -28.4 | -1.0 limited |
+| card_deal_6 | Kenney - Casino Audio (CC0)/card-place-3.ogg [0.00 + 0.88] | 0.88 | -28.4 | -1.0 limited |
+| chip_1 | Kenney - Casino Audio (CC0)/chips-collide-1.ogg [0.00 + 0.26] | 0.26 | -27.0 | -1.0 limited |
+| chip_2 | Kenney - Casino Audio (CC0)/chips-collide-2.ogg [0.00 + 0.23] | 0.23 | -28.7 | -1.0 limited |
+| chip_3 | Kenney - Casino Audio (CC0)/chips-collide-3.ogg [0.00 + 0.26] | 0.26 | -29.6 | -1.0 limited |
+| chip_4 | Kenney - Casino Audio (CC0)/chip-lay-1.ogg [0.00 + 0.17] | 0.17 | -25.8 | -1.0 limited |
+| chip_5 | Kenney - Casino Audio (CC0)/chip-lay-2.ogg [0.00 + 0.23] | 0.23 | -30.2 | -1.0 limited |
+| chip_6 | Kenney - Casino Audio (CC0)/chip-lay-3.ogg [0.00 + 0.24] | 0.24 | -26.3 | -1.0 limited |
+| amb_town_1 | town/Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/InspectorJ - Ambience - Banaue Rice Terraces/Amb_BRT_Batad_A02_Village_LOOP.wav [30.50 + 28.00] (seamless loop) | 28.20 | -16.1 | -1.0 limited |
+| amb_arena_1 | arena/Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/Articulated Sounds - Ghosts Return/ATMO EERIE Cave, Water Drips, Emptyness, Howling Interior Wind, Oppressive, LOOP.wav [2.00 + 28.00] (seamless loop) | 28.20 | -16.1 | -1.3 limited |
 | ui_confirm_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/Chris Logsdon - Ambient Puzzle SFX Pack/Menu Confirm.wav [0.02 + 0.50] | 0.50 | -16.4 | -1.0 limited |
 | ui_unlock_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/Impact Soundworks - Super FX 8 and 16-bit Video Game SFX/UI_Level_Up.wav [0.02 + 2.40] | 2.40 | -16.0 | -1.4 |
 | victory_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 2of8/Chris Logsdon - Ambient Puzzle SFX Pack/Success 2a.wav [0.00 + 1.65] | 1.65 | -16.1 | -1.1 limited |

@@ -12,8 +12,9 @@
    "id": "hub-tour-stale",
    "title": "polish hub_tour.py out of date with the wider shop row (shrine label, standing spots, Casino and Arcade)",
    "check": "",
-   "state": "open",
-   "kind": "bug"
+   "state": "obsolete",
+   "kind": "bug",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "low-pixel-ratio",
@@ -188,8 +189,9 @@
    "id": "pc-ultra",
    "title": "RJ: PC players say models, animation and textures are low quality. An ULTRA setting for PC with the best models and textures we have (and better animation), separate from the phone download limit, without dropping frame rate",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "HIGH already draws the best models and textures in the repo; better ones need Meshy credits or downloads, RJ to decide"
   },
   {
    "id": "gpu-suggest",
@@ -222,57 +224,65 @@
    "id": "town-buildings",
    "title": "Shrunken town buildings look blurry or melted (the school most), and the same houses repeat",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "stroller-pose",
    "title": "Town strollers walk and stand crouched in a fighting pose: give them a relaxed stand and walk",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "arcade-walk",
    "title": "Arcade hero stands in a fighting crouch",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "hero-emoji",
    "title": "Hero and ability icons are emoji: draw one plain icon set in code",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/hero_emoji.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:19"
   },
   {
    "id": "ui-frames",
    "title": "Every button wears a heavy ornate frame: calm the UI down to one clean style",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/ui_frames.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:13"
   },
   {
    "id": "boss-intro",
    "title": "Boss intro lines and tips read as AI prose: short and plain",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/boss_intro.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:30"
   },
   {
    "id": "keeper-sign",
    "title": "Shopkeeper has a Spanish sign baked into the chest",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/keeper_sign.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:30"
   },
   {
    "id": "bloom",
    "title": "Shop and some heroes burn out white: lower the glow and spotlight",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/bloom.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:28"
   },
   {
    "id": "art-vs-text",
@@ -286,16 +296,18 @@
   {
    "id": "arena-props",
    "title": "Fight platforms look like toy tables; training dummy is just the first boss",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/arena_props.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:33"
   },
   {
    "id": "versus-ghost",
    "title": "Versus respawn is a flat white ghost and there are flat blue discs",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/versus_ghost.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:38"
   },
   {
    "id": "talent-names",
@@ -309,23 +321,26 @@
   {
    "id": "shop-cut",
    "title": "Shop lists are sliced mid-row; phone in-run shop shows no item at first",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/shop_cut.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:23"
   },
   {
    "id": "profile-back",
    "title": "Phone profile: BACK floats over the stats",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/profile_back.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:24"
   },
   {
    "id": "casino-style",
    "title": "Casino buttons and coin look like a different app from the rest",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "node polish/week/checks/casino_style.mjs",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:13"
   },
   {
    "id": "confusing-words",
@@ -340,15 +355,18 @@
    "id": "town-lines",
    "title": "Two hairlines across the plaza look like seams; labels float before buildings appear",
    "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "state": "obsolete",
+   "kind": "sloppy",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "arcade-odds",
    "title": "Drag race title cut off; Shatterbelt lists keys on a phone; Duet Night start off screen; Star Fighter tab called BROKEN",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/arcade_odds.py",
+   "state": "done",
+   "kind": "sloppy",
+   "why": "Shatterbelt fixed here; Drag race title belongs to h-drag (not seen cut in h-solo), Duet Night is now inside Juke Box (guitar helper), Star Fighter BROKEN tab is in the starfighter repo (space game helper)",
+   "done_at": "2026-12-14 22:41"
   },
   {
    "id": "fake-players",
@@ -362,50 +380,59 @@
    "id": "models-arcade",
    "title": "Arcade room: Meshy models for cabinets and props, with phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "obsolete",
+   "kind": "quality",
+   "why": "the town is being replaced by the arcade hall (another helper)"
   },
   {
    "id": "models-breakout",
    "title": "Resume Breakout: Meshy models for ships and enemies, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "done",
+   "kind": "quality",
+   "why": "done on h-models, 0e9c944 (in h-solo)",
+   "done_at": "2026-12-14 22:43"
   },
   {
    "id": "models-shatterbelt",
    "title": "Shatterbelt: Meshy models for ship and rocks, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "needs a Meshy download: wants RJ's own yes in chat; the ship and rocks today are the Star Fighter models"
   },
   {
    "id": "models-tidewall",
    "title": "Tidewall: Meshy models for boats, cannons and castles that fit its voxel look, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "Tidewall already draws Meshy ship, cannon, castle and tower models; its own sessions are changing its look"
   },
   {
    "id": "models-drag",
    "title": "Drag race: better car and strip models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "done",
+   "kind": "quality",
+   "why": "done on h-drag (in h-solo)",
+   "done_at": "2026-12-14 22:43"
   },
   {
    "id": "models-jukebox",
    "title": "Juke Box Legend: Meshy band and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "held by the guitar game helper"
   },
   {
    "id": "models-duet",
    "title": "Duet Night: Meshy singer and stage models, phone and PC versions (free CC0 community models; generating new ones costs credits, ask first)",
    "check": "",
-   "state": "open",
-   "kind": "quality"
+   "state": "blocked",
+   "kind": "quality",
+   "why": "Duet Night is now a Juke Box mode, held by the guitar game helper"
   },
   {
    "id": "emulator-cabinet",

@@ -13,3 +13,8 @@ player.js, unzip.js, player.css
   This site's own controls around the emulator. player.js is GPL-2.0-or-later.
 
 The games are not covered by the GPL. Each has its own licence beside it (LICENCE.txt).
+
+netplay.js, relay/
+  2-4 player Doom over DOSBox's IPX tunnel (the shareware's own IPXSETUP.EXE). relay/worker.js is a Cloudflare Worker
+  that passes the packets between players. After "wrangler deploy", put its wss address in netplay.js (PUBLIC_RELAY).
+  Check: node relay/test.mjs

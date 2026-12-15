@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../arcade/quiet.js"></script>
 <title>House of Cars 3D Lot</title>
 <!-- ?drag=only (drag_only.js, dragrace/): the strip alone -->
 <script>if (new URLSearchParams(location.search).get('drag') === 'only') { document.documentElement.classList.add('dragonly'); document.title = 'Drag race'; }</script>
@@ -228,9 +229,7 @@ body.dragmode #dtrac.on{opacity:1}
 body.dragmode.hascluster #dcluster{display:block;position:fixed;left:50%;bottom:38px;transform:translateX(-50%);width:min(calc(100vw - 460px),1060px);filter:drop-shadow(0 10px 28px rgba(0,0,0,.6))}
 #dcluster svg{display:block;width:100%;height:auto}
 @media (pointer:fine) and (orientation:landscape){body.dragmode.clutchmode.hascluster #dcluster{width:min(calc(100vw - 2 * (var(--gate) + 44px)),1060px)}}
-body.dragmode.hascluster #dpanel{bottom:calc(var(--clh,300px) + 44px)}
-@media (orientation:landscape){body.dragmode.hascluster #dgrade{bottom:calc(var(--clh,300px) + 46px)}}
-@media (pointer:coarse) and (orientation:landscape){body.dragmode.hascluster #dcluster{bottom:12px;width:calc(100vw - 2 * (16px + clamp(84px,24vmin,150px) + 12px + clamp(54px,12vmin,90px) + 14px))}body.dragmode.hascluster #dpanel{bottom:auto}
+@media (pointer:coarse) and (orientation:landscape){body.dragmode.hascluster #dcluster{bottom:12px;width:calc(100vw - 2 * (16px + clamp(84px,24vmin,150px) + 12px + clamp(54px,12vmin,90px) + 14px))}
   /* with the clutch: between the slider and gas on the left and the gate on the right, whichever side is wider */
   body.dragmode.clutchmode.hascluster #dcluster{transform:none;left:calc(16px + clamp(72px,17vmin,116px) + 14px);right:calc(16px + var(--gate) + 12px + clamp(84px,24vmin,150px) + 14px);width:auto}}   /* UC-50.1 between the clutch and the gas, not centred (the gas beside the gate made the right side the wider) */
 @media (orientation:portrait){body.dragmode.hascluster #dcluster{width:calc(100vw - 24px);bottom:calc(clamp(84px,24vmin,150px) + clamp(46px,11vmin,80px) + 40px)}body.dragmode.clutchmode.hascluster #dcluster{bottom:calc(clamp(180px,48vmin,360px) + 30px)}body.dragmode.hascluster #dpanel{bottom:auto}}
@@ -300,8 +299,6 @@ body.clutchmode #dpedal{display:block;position:fixed;left:110px;top:96px;width:c
 /* the gate's size, in one place: every layout that keeps clear of it reads --gate (UC-34.1; the owner 11-08: "a bit larger") */
 body{--gate:clamp(210px,33vmin,330px)}
 @media (pointer:coarse){body{--gate:clamp(170px,48vmin,320px)}}
-/* on its side the gate sits under the times panel, which ends at 182 px (54 px down, 128 px tall: measured 11-08 on the 915, 844
-   and 740 px phones, scratchpad layout9): the gate keeps 8 px under it and 16 px off the bottom */
 @media (pointer:coarse) and (orientation:landscape){body{--gate:min(clamp(170px,48vmin,320px),calc(100vh - 216px))}}   /* UC-50.5 10 px less: the gate raised, the times panel above it kept clear */
 @media (pointer:coarse) and (orientation:portrait){body{--gate:min(clamp(170px,48vmin,320px),calc(100vw - 16px - (16px + clamp(72px,17vmin,116px) + 12px + clamp(84px,24vmin,150px)) - 10px))}}
 body.clutchmode #dgate{display:block;position:fixed;left:14px;bottom:44px;width:var(--gate);height:var(--gate);border-radius:16px;background:rgba(10,10,10,.28);border:1px solid var(--line);touch-action:none}
@@ -335,8 +332,6 @@ body.dragover #dkeys,body.dragover #dsay,body.dragover #dpedalk,body.dragover #d
 @media (max-width:1000px){body.dragmode header #renderer,body.dragmode header #quality{display:none}}
 /* a phone on its side: the times top right beside a shorter shift-light bar, clear of the buttons and of the car's band */
 @media (pointer:coarse) and (orientation:landscape){body.clutchmode #dslider{height:clamp(84px,24vmin,150px)}#dpanel{top:54px;bottom:auto;min-width:150px;max-width:210px;padding:8px 12px}#dcar{margin-bottom:3px}#dleds{width:min(46vw,820px,calc(100vw - 480px))}#dtrac{width:min(46vw,640px,calc(100vw - 480px))}#dtimes div{line-height:1.15}}
-/* the grade just above the tach on a screen on its side, where the car is not */
-@media (orientation:landscape){#dgrade{top:auto;bottom:calc(clamp(200px,46vmin,500px) + 16px);font-size:clamp(28px,6vmin,72px)}}   /* the strip's header: room for the dials */
 /* upright: the tach above the buttons, the grade below the times */
 @media (orientation:portrait){body.dragmode #hud-speed{bottom:calc(clamp(84px,24vmin,150px) + clamp(46px,11vmin,80px) + 40px)}body.dragmode.clutchmode #hud-speed{bottom:calc(clamp(180px,48vmin,360px) + 30px)}#dgrade{top:34%}#dpanel{top:calc(54px + clamp(14px,3.6vmin,34px) + 10px + clamp(20px,3.2vmin,30px) + 30px);bottom:auto;left:96px;max-width:none;min-width:0}}
 /* UC-20 the loading screen: a car for sale in its own listing photo (loading.js), and a shooter to play while it loads */
@@ -483,6 +478,69 @@ button,.pill{white-space:nowrap}
 html.dragonly header h1,html.dragonly header #renderer,html.dragonly header #quality,html.dragonly header>span.pill:not([id]),html.dragonly header #donlinebtn{display:none!important}
 html.dragonly #showroom,html.dragonly #salechat,html.dragonly #back,html.dragonly #lhome,html.dragonly #rotate a,html.dragonly #loading .brand,html.dragonly #loading .tag{display:none!important}
 html.dragonly #dhelplot{display:none}html.dragonly #auto{left:16px}html.dragonly #dhow{left:92px}
+/* the strip on a screen on its side (RJ 12-14: "you can't really see anything because the gauges are right over the whole screen"):
+   the middle is the road and the two cars. The times are one row at the top right, beside the pills; the shift lights and the traction
+   bar are thin under them; the car's cluster is small on the bottom edge (--clar: its width over height, app.js buildCluster), on a
+   short screen only its rev counter and speed (gauges.js compactSpec). dragrace/hud_check.py holds it */
+@media (orientation:landscape){
+  body.dragmode #dpanel{display:flex;align-items:center;gap:14px;top:6px;right:10px;left:auto;bottom:auto;min-width:0;max-width:calc(100vw - 650px);padding:3px 12px;background:rgba(10,10,10,.5)}
+  body.dragmode #dcar{margin:0;font-size:12px;min-width:0;flex:0 1 auto}
+  body.dragmode #dtimes{display:flex;gap:12px}
+  body.dragmode #dtimes div{flex-direction:column;align-items:center;gap:0;line-height:1.15;white-space:nowrap}
+  body.dragmode #dtimes span{font-size:10px}body.dragmode #dtimes b{font-size:14px}
+  body.dragmode #dleds{top:46px;width:min(44vw,640px)}body.dragmode #dleds i{height:clamp(8px,2vmin,14px)}
+  body.dragmode #dtrac{top:calc(46px + clamp(8px,2vmin,14px) + 5px);height:clamp(13px,2.2vmin,18px);width:min(36vw,520px)}
+  body.dragmode #dtrac b{top:50%;transform:translate(-50%,-50%);font-size:clamp(10px,1.5vmin,13px)}
+  body.dragmode #dtrac span{font-size:clamp(8px,1.2vmin,10px)}
+  body.dragmode #dgrade{top:calc(46px + clamp(8px,2vmin,14px) + 3px);bottom:auto;font-size:clamp(15px,3.2vmin,30px);z-index:2}
+  /* while the run is on the pills but Sound leave the top row (their keys still work), AUTO takes it with the lights and the bar,
+     and the tree goes once the car has left: the other car is up there, down the far lane */
+  body.dragmode:has(#dstart[hidden]):not(.dragover) header>.pill:not(#mute){display:none}
+  body.dragmode:has(#dstart[hidden]) #auto{top:6px;left:110px;padding:5px 10px}
+  body.dragmode:has(#dstart[hidden]) #dhow{display:none}
+  body.dragmode:has(#dstart[hidden]) #dcar{display:none}   /* who you race was read at the line; the lights have the top */
+  body.dragmode:has(#dstart[hidden]) #dleds{top:7px}
+  body.dragmode:has(#dstart[hidden]) #dtrac{top:calc(7px + clamp(8px,2vmin,14px) + 4px)}
+  body.dragmode:has(#dstart[hidden]) #dgrade{top:calc(7px + clamp(8px,2vmin,14px) + 4px + clamp(13px,2.2vmin,18px) + 3px);line-height:1.15}
+  body.dragmode #drag.running #dtree{opacity:0;transition:opacity .5s 1s}
+  body.dragmode #dtree{background:rgba(10,10,10,.45)}
+  body.dragmode.hascluster #dcluster{bottom:38px;left:50%;right:auto;transform:translateX(-50%);width:min(calc(100vw - 460px),calc(22vh * var(--clar,3.2)));opacity:.92}
+  body.dragmode.clutchmode.hascluster #dcluster{width:min(calc(100vw - 2 * (var(--gate) + 44px)),calc(22vh * var(--clar,3.2)))}
+  body.dragmode:not(.hascluster) #hud-speed{width:clamp(110px,26vmin,240px);height:clamp(110px,26vmin,240px)}
+  body.dragmode #dgrade{top:calc(46px + clamp(8px,2vmin,16px) + 3px);bottom:auto;font-size:clamp(15px,3.4vmin,32px);z-index:2}
+  /* once START is pressed the controls' line and the launch coach take the bottom edge (no times yet at the launch) */
+  body.dragmode:has(#dstart[hidden]) #dkeys{top:auto;bottom:3px;width:max-content;max-width:calc(100vw - 24px);padding:2px 10px;font-size:11px}
+  body.dragmode:has(#dstart[hidden]):has(#dkeys:not([hidden])) #dpanel,body.dragmode:has(#dstart[hidden]):has(#dkeys:not([hidden])) #dhelp{visibility:hidden}
+}
+@media (pointer:fine) and (orientation:landscape){
+  body.dragmode.clutchmode #dpedal,body.dragmode.clutchmode #dgasm{top:auto;bottom:80px;height:clamp(100px,17vmin,180px);opacity:.85}
+  body.dragmode.clutchmode #dpedal,body.dragmode.clutchmode #dpedalk{left:calc(var(--gate) + 26px)}
+  body.dragmode.clutchmode #dgasm,body.dragmode.clutchmode #dgasmk{left:calc(var(--gate) + 26px + clamp(44px,6vmin,64px) + 8px)}
+  body.dragmode.clutchmode #dpedalk,body.dragmode.clutchmode #dgasmk{top:auto;bottom:40px}
+}
+@media (pointer:coarse) and (orientation:landscape){
+  body.dragmode.hascluster #dcluster{bottom:8px;left:calc(16px + clamp(84px,24vmin,150px) + 14px);right:calc(16px + clamp(84px,24vmin,150px) + 14px);margin:0 auto;transform:none;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(27vh * var(--clar,1.6)))}
+  body.dragmode.clutchmode.hascluster #dcluster{left:calc(16px + clamp(72px,17vmin,116px) + 14px);right:calc(8px + var(--gate) + 10px + clamp(84px,24vmin,150px) + 14px);width:min(calc(100vw - 16px - clamp(72px,17vmin,116px) - 14px - 8px - var(--gate) - 10px - clamp(84px,24vmin,150px) - 14px),calc(27vh * var(--clar,1.6)))}
+  body.dragmode.clutchmode #dgate{right:8px;background:rgba(10,10,10,.2)}
+  body.dragmode.clutchmode #dgas{right:calc(8px + var(--gate) + 10px);height:clamp(74px,21vmin,150px);opacity:.88}
+  body.dragmode #dgas{opacity:.88}
+  body.dragmode #dtouch button[data-d]{background:rgba(16,16,16,.55)}
+  body.dragmode.clutchmode #dslider{background:rgba(10,10,10,.45)}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  body{--gate:clamp(130px,38vmin,190px)}
+  body.dragmode:has(#dstart[hidden]) #dgrade{top:calc(7px + clamp(8px,2vmin,14px) + 3px)}   /* in the bar's own place: lower it sat on the other car */
+  body.dragmode:has(#dstart[hidden]) #dtrac{width:27vw;height:12px}body.dragmode:has(#dstart[hidden]) #dtrac span{display:none}body.dragmode #dgrade{font-size:13px}   /* short and slim: the other car passes under them */
+  /* the times along the very bottom, under the cluster: at the top they sat on the other car */
+  body.dragmode #dcar{display:none}
+  body.dragmode #dpanel{top:auto;bottom:2px;left:calc(16px + clamp(84px,24vmin,150px) + 14px);right:calc(16px + clamp(84px,24vmin,150px) + 14px);width:max-content;margin:0 auto;max-width:none;padding:1px 10px}
+  body.dragmode.clutchmode #dpanel{left:calc(16px + clamp(72px,17vmin,116px) + 14px);right:calc(8px + var(--gate) + 10px + clamp(84px,24vmin,150px) + 14px)}
+  body.dragmode #dtimes{gap:9px}body.dragmode #dtimes div{flex-direction:row;gap:4px;align-items:baseline}
+  body.dragmode #dtimes span{font-size:9px}body.dragmode #dtimes b{font-size:11px}
+  body.dragmode #dtimes [data-k="kmh100"]{display:none}
+  body.dragmode.hascluster #dcluster{bottom:22px;width:min(calc(100vw - 2 * (30px + clamp(84px,24vmin,150px))),calc(26.5vh * var(--clar,1.6)))}
+  body.dragmode.clutchmode.hascluster #dcluster{width:min(calc(100vw - 16px - clamp(72px,17vmin,116px) - 14px - 8px - var(--gate) - 10px - clamp(84px,24vmin,150px) - 14px),calc(26.5vh * var(--clar,1.6)))}
+}
 </style>
 <script type="importmap">
 {"imports":{

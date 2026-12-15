@@ -14,6 +14,7 @@
  *   POST /suggest       {text, name?}         -> {ok:true, id, kept} | {ok:false, kind, say}      (suggest.js: the SUGGEST box)
  *   GET  /suggestions?ids=1,2                 -> {ok:true, tickets:[{id, status}]}                 status only, never the text
  *   GET  /admin/<id>/<action>?sig=            a page with one button (RJ, from the Discord #review links); POST does the action
+ *   cron every 30 min                         updates.js: new game changes -> Discord #deployments (when UPDATES_POST is "on")
  *
  * WHAT GUARDS THE MONEY, in order of how much it matters
  *   1 the caps in ModHub (one Durable Object, so every count is exact): per player per minute and per day, and the whole site per day,
@@ -27,6 +28,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import {DurableObject} from 'cloudflare:workers';
 import * as R from './rules.js';
 import * as SG from './suggest.js';
+import * as UP from './updates.js';
 
 const SYSTEM = R.buildSystem();   // once per isolate, byte-stable, so the cached prefix keeps hitting
 const MAX_TOKENS = 16000;         // a mod is ~2-4K characters; the rest is room for adaptive thinking
@@ -40,8 +42,12 @@ export class ModHub extends DurableObject {
     const sql = ctx.storage.sql;
     sql.exec('CREATE TABLE IF NOT EXISTS used (day TEXT NOT NULL, kind TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, kind, who))');
     sql.exec('CREATE TABLE IF NOT EXISTS mods (id TEXT PRIMARY KEY, json TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL, author TEXT NOT NULL, created INTEGER NOT NULL)');
+    sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     sql.exec('CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, name TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL, screened INTEGER NOT NULL, summary TEXT NOT NULL, reason TEXT NOT NULL)');
   }
+  /* small remembered values: 'updates.last' = the newest game commit the updates loop has seen (updates.js) */
+  getMeta(k) { const row = this.ctx.storage.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray()[0]; return row ? row.v : ''; }
+  setMeta(k, v) { this.ctx.storage.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, v); }
   /* the SUGGEST box (suggest.js): a ticket per suggestion. status: review | dropped | approved | declined | live */
   addSuggestion(text, name) {
     const sql = this.ctx.storage.sql;
@@ -223,7 +229,21 @@ async function admin(req, env, id, action) {
   return html(200, SG.adminPage(s, action, sig, note));
 }
 
+/* ------------------------------------------------------------------- the updates loop (updates.js), on the cron trigger */
+async function updates(env) {
+  if (env.UPDATES_POST !== 'on') return {event: 'updates', outcome: 'off'};
+  const r = await fetch(UP.commitsUrl(), {headers: {'User-Agent': 'brp-mods-relay', Accept: 'application/vnd.github+json'}}).catch((e) => ({ok: false, status: e.message}));
+  if (!r.ok) return {event: 'updates', outcome: 'github', status: r.status};
+  const hub = hubOf(env), last = await hub.getMeta('updates.last');
+  const p = UP.pick(await r.json(), last, Date.now());
+  if (!p.head || p.head === last) return {event: 'updates', outcome: 'nothing new'};
+  if (p.post.length && !(await post(env.DEPLOY_WEBHOOK, UP.message(p.post, p.more)))) return {event: 'updates', outcome: 'webhook failed'};   // retried next run
+  await hub.setMeta('updates.last', p.head);
+  return {event: 'updates', outcome: last ? 'posted' : 'started', lines: p.post.length + p.more, head: p.head.slice(0, 7)};
+}
+
 export default {
+  async scheduled(event, env, ctx) { console.log(JSON.stringify(await updates(env))); },
   async fetch(req, env) {
     const url = new URL(req.url);
     const allowed = R.allowedOrigins(env.ALLOWED_ORIGINS);

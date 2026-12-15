@@ -34,7 +34,7 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
   let auto = null, anim = null, inside = null, panels = [];   // UC-HUB 3a: the station a click is walking to; 3b/3c: the walk-in or walk-out playing; the menu screen we are in
   let inGame = false, panel = false, titleAt = 'last';   // one-lobby: Boss Ripper's menu is up (or a screen of it); a panel inside the hub card is being shown; where the title press goes
   const boss = PLACED.find((s) => s.cab.id === BOSS_ID);
-  let arcade = null, cab = null, muted = false;   // lobby-cabs: the machines in the street, the one in reach, the sound before a game
+  let arcade = null, cab = null, muted = false, walked = 0;   // lobby-cabs: the machines in the street, the one in reach, the sound before a game
   const fadeEl = document.createElement('div'); fadeEl.id = 'hubFade'; document.body.appendChild(fadeEl);
   const timing = {press: 0, enter: 0, hero: 0, ms: null};   // UC-HUB 1: press to the hero standing in the hub, measured (hub_tour.py reads it)
 
@@ -96,11 +96,13 @@ export function createHub({view, show, app, sfx, usable, actions, chips = () => 
     if (!built) return;
     built.tick(dt, t); h3d.tick(dt); arcade.tick(dt, a ? a.x : 0);
     if (a) {
+      // a footstep every 1.15 m walked (a jump to a station is not a step)
+      if (last) { const d = Math.hypot(a.x - last.x, a.z - last.z); if (d < 2) { walked += d; if (walked >= 1.15) { walked = 0; sfx.play('town_step'); } } }
       last = {x: a.x, z: a.z, f: a.tf};
       if (a.hero && !timing.hero) { timing.hero = performance.now(); timing.ms = timing.press ? Math.round(timing.hero - timing.press) : null; }
       if (a.hero) h3d.pump(a.x, a.z);   // UC-HUB perf: model stations load only after the hero stands, nearest first
       const c = arcade.at(a.x, a.z);   // lobby-cabs: a machine in reach
-      if (c !== cab) { cab = c; prompt(); if (c) { sfx.play('ui_click'); if (c === boss) onNear('gate'); } }
+      if (c !== cab) { cab = c; prompt(); if (c) { sfx.play('station'); if (c === boss) onNear('gate'); } }
       // UC-HUB 3a: a clicked machine is played on arrival; a key, stick or new click on the floor takes the walk back
       if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { const g = auto; auto = null; if (cab) play(g); } }
     }

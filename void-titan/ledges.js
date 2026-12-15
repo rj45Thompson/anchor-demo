@@ -6,7 +6,7 @@
 export function underLedge(p,S){const under=(x,y)=>x>p.x0-.7&&x<p.x1+.7&&y<p.y-.2;
  return (S.h||[]).some(h=>under(h.x,h.y))||(S.mb||[]).some(m=>under(m[2],m[3]))}
 export const LEDGES={
- champion:{shape:'columns',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
+ champion:{shape:'masonry',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
  seraph:{shape:'pendants',tex:'marble',body:['#e9e6f2','#a9a3c4'],cap:['#f0c25a','#a9761f'],rough:.45,metal:.35},
  sovereign:{shape:'shards',tex:'facets',body:['#241640','#090512'],cap:['#8a5cf0','#3b1d78'],rough:.25,metal:.55},
  vharaxis:{shape:'rock',tex:'cracks',body:['#2b1a1a','#ff6a1f'],cap:['#4a2a24','#ff8a2a'],rough:.95,metal:0},
@@ -32,7 +32,10 @@ function paint(THREE,kind,[base,line]){const cv=document.createElement('canvas')
 function under(THREE,shape,x0,x1,y,uvBox){const w=x1-x0,cx=(x0+x1)/2,b=y-.44,parts=[];
  const box=(bw,bh,bd,x,yy,z,turn)=>{const g=new THREE.BoxGeometry(bw,bh,bd);if(turn)g.rotateZ(turn);parts.push(uvBox(g.translate(x,yy,z)))};
  const round=(rt,rb,h,sides,x,yy,z)=>parts.push(new THREE.CylinderGeometry(rt,rb,h,sides).translate(x,yy,z));
- if(shape==='columns'){for(let i=0,n=Math.floor(w/.42);i<n;i++)box(.2,.14,.2,x0+(i+.5)*w/n,b-.07,.9);   // dentils under the front edge
+ if(shape==='masonry'){   // arena-props: three courses of broken stone, each narrower and off centre - a floating ruin, nothing that reads as legs
+  [[.9,.3,1.9,.02],[.66,.28,1.6,-.07],[.36,.26,1.2,.08]].reduce((yy,[k,h,d,off])=>{const n=Math.max(2,Math.round(w*k/.75)),bw=w*k/n;
+   for(let i=0;i<n;i++){const jag=((i*7+n)%3)*.06;box(bw-.05,h+jag,d,cx+w*off-w*k/2+(i+.5)*bw,yy-(h+jag)/2,-.15)}return yy-h-.03},b)}
+ else if(shape==='columns'){for(let i=0,n=Math.floor(w/.42);i<n;i++)box(.2,.14,.2,x0+(i+.5)*w/n,b-.07,.9);   // dentils under the front edge
   box(w-.1,.2,.7,cx,b-.1,-.75);   // a lintel over three columns: a colonnade, not a table
   for(const px of [x0+.4,cx,x1-.4]){box(.66,.18,.6,px,.09,-.75);round(.2,.25,b-.5,10,px,(b-.5)/2+.18,-.75);box(.56,.11,.54,px,b-.26,-.75)}}
  else if(shape==='pendants'){box(w*.74,.14,1.5,cx,b-.07,-.2);box(w*.42,.14,1,cx,b-.21,-.3);

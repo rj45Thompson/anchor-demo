@@ -16,6 +16,8 @@ const CSS = `
 #arcGame.ownbar #arcBar{display:none}`;
 const HTML = `<div id="arcBar"><span><span id="arcName"></span> <b id="arcStage" hidden>PRE-ALPHA PROTOTYPE</b></span><button type="button" id="arcClose">&#10005; CLOSE</button></div><div id="arcSplash" hidden>PRE-ALPHA PROTOTYPE<small>Early build. Expect bugs and rough edges.</small></div>`;
 
+const LEAVE_MS = 1500;
+
 export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = document.createElement('div'); root.id = 'arcGame'; root.hidden = true; root.innerHTML = HTML; document.body.appendChild(root);
@@ -47,7 +49,7 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
   }
   function close() {
     if (!cab) return;
-    root.querySelector('iframe').remove();   // unloads the game: its loop and sound stop with it
+    unload(root.querySelector('iframe:not([data-leaving])'));
     root.hidden = true;
     root.classList.remove('ownbar');
     el('arcSplash').hidden = true; clearTimeout(splashT);
@@ -55,10 +57,19 @@ export function createGameOverlay({onOpen = () => {}, onClose = () => {}} = {}) 
     window.focus();
     onClose(c);
   }
+  // unloading stops the game's loop and sound. A game of this site with something to write first (arcadeLeave) is
+  // given up to LEAVE_MS for it, out of sight
+  function unload(f) {
+    let done = null;
+    try { done = f.contentWindow.arcadeLeave?.(); } catch { /* another site's game: nothing to ask */ }
+    if (!done) { f.remove(); return; }
+    f.dataset.leaving = '1'; f.style.display = 'none';
+    Promise.race([done, new Promise((r) => setTimeout(r, LEAVE_MS))]).catch((e) => console.warn('leave', e)).then(() => f.remove());
+  }
   el('arcClose').addEventListener('click', close);
   // a game with a CLOSE of its own (the DOS player on a touch screen) may have this bar's room for its picture
   addEventListener('message', (e) => {
-    const f = root.querySelector('iframe');
+    const f = root.querySelector('iframe:not([data-leaving])');
     if (!cab || !f || e.source !== f.contentWindow || e.origin !== location.origin) return;
     if (e.data?.arcade === 'close') close();
     if (e.data?.arcade === 'ownbar') { root.classList.add('ownbar'); f.contentWindow.postMessage({arcade: 'ownbar'}, location.origin); }

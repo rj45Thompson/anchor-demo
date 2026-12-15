@@ -35,6 +35,7 @@ import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): th
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
+import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
 import {prepareBossDamage,BossDamage,setBossLeakPoints} from './bossblood.js';   // UC-SBF30: five damage levels on the boss's own surface   // UC-SBF29: the boss is never still; every attack winds up, strikes and recovers   // UC-SBF13: the boss rigs are posed (breath, head, rear, slams, grabs); lasers start at the measured eyes
@@ -380,6 +381,9 @@ export function createView(canvas){
  let shake=0,flashT=0;
  /* boss */
  const boss={pivot:new THREE.Group(),mats:[],ready:false,headLocal:new THREE.Vector3(0,HEAD_Y,0)};
+ // arena-props: in the training room the pivot holds the practice dummy instead of the boss model
+ let dummy=null;function showDummy(on,b){if(!on&&!dummy)return;if(!dummy){dummy=buildDummy(THREE,bossDef(b.id).h*.41);boss.pivot.add(dummy);markDirty()}
+  const M=models[curId];if(M&&M.m)M.m.visible=!on;dummy.visible=on;if(on)dummy.rotation.z=Math.sin(clock*34)*(b.flash||0)*.06}
  const bossRoot=new THREE.Group();bossRoot.position.set(0,0,BOSS_Z);bossRoot.renderOrder=0;bossRoot.add(boss.pivot);scene.add(bossRoot);
  const aura=new THREE.PointLight(0xa855f7,0,40);aura.position.set(0,10,-12);scene.add(aura);
  const eyeGlow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:new THREE.Color(2,1,4),toneMapped:false,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(eyeGlow);
@@ -707,7 +711,7 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
  const STICK_REACH=[['hip','f1','k1'],['hip','f2','k2'],['ch','n1','e1'],['ch','n2','e2']];   // real-ragdoll: knees and elbows keep a minimum reach
  const STICK_LINKS=[['hip','k1'],['k1','f1'],['hip','k2'],['k2','f2'],['hip','ch'],['ch','hd'],['ch','e1'],['e1','n1'],['ch','e2'],['e2','n2'],['hd','hip'],['k1','k2']];
  const cyl=new THREE.CylinderGeometry(1,1,1,10),sph=new THREE.SphereGeometry(1,14,10);
- function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:r.col,roughness:.42,metalness:.08}),g=new THREE.Group();
+ function makeStick(r){const mat=new THREE.MeshStandardMaterial({color:new THREE.Color(r.col).multiplyScalar(new THREE.Color(r.col).getHSL({}).l>.8?.45:1),roughness:.55,metalness:.08}),g=new THREE.Group();   // bloom: a near-white stickman keeps its shading
   const seg={};for(const n of ['to','ne','ua1','fa1','ua2','fa2','th1','sh1','th2','sh2']){const m=new THREE.Mesh(cyl,mat);m.castShadow=true;g.add(m);seg[n]=m}
   const joints=[];for(let k=0;k<8;k++){const s=new THREE.Mesh(sph,mat);s.castShadow=true;g.add(s);joints.push(s)}
   const head=new THREE.Group(),hm=new THREE.Mesh(new THREE.SphereGeometry(LEN.hr,20,14),mat);hm.castShadow=true;head.add(hm);
@@ -860,8 +864,12 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   for(const id of vsHid)if(!gone.has(id)){const o=heroes.get(id);if(o){o.g.visible=true;o.shadow.visible=true;o.tag.style.display=''}}
   for(const id of gone){const o=heroes.get(id);if(o){o.g.visible=false;o.shadow.visible=false;o.tag.style.display='none'}}
   vsHid=gone;
-  const pads=V?V.pads:[];while(vsPads.length<pads.length){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,24),new THREE.MeshBasicMaterial({color:hdr('#7dd3fc',1.2),toneMapped:false,transparent:true,opacity:.85}));scene.add(m);vsPads.push(m)}
-  vsPads.forEach((m,i)=>{m.visible=i<pads.length;if(m.visible)m.position.set(pads[i][0],pads[i][1]-.08,0)})}
+  // versus-ghost: the respawn perch is a piece of broken stone like the ledges, with a thin ring in the team's colour - not a flat blue disc
+  const pads=V?V.pads:[];while(vsPads.length<pads.length){const g=new THREE.Group(),rock=new THREE.MeshStandardMaterial({color:0x6d6478,roughness:.9,flatShading:true}),ring=new THREE.MeshBasicMaterial({toneMapped:false,transparent:true,opacity:.9});
+   const top=new THREE.Mesh(new THREE.CylinderGeometry(.92,.8,.16,9),rock),under=new THREE.Mesh(new THREE.ConeGeometry(.74,.75,7),rock),rim=new THREE.Mesh(new THREE.TorusGeometry(.93,.035,6,36),ring);
+   top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
+  vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
+   const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
  function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
@@ -1097,10 +1105,10 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
   else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?18:24,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
-  else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;sfx.play(n)}}
+  else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
   else if(k==='vo'){const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!h)return;const n=ROSTER[h.ch].n,v=VOICE[n];if(!v)throw new Error('voices.js has no voice for '+n);
-   const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p});if(a[2])setTimeout(go,a[2]*1000);else go()}
+   const key=voiceKey(v.g,a[1]);if(!BANK[key])return;const go=()=>sfx.play(key,{rate:v.p,who:n});if(a[2])setTimeout(go,a[2]*1000);else go()}
   else if(k==='k'){shake=Math.max(shake,(reduce?.3:1)*a[0]);if(a[2]!=null)bodyRig.flinch(a[2])}   // boss-hitreact: a third arg is the weight of a hit on the boss
   else if(k==='f'){flashT=Math.max(flashT,a[0]);const H=headW();fx.spawn('flare',H.x,H.y-4,H.z+5,{scale:fx.doc?fx.doc.map.scale.boss:5})}
   else if(k==='r')fx.spawn('ring',a[0],.15,0,{tint:a[1],scale:Math.max(1,a[2])})}   // Hovl Hit 19 circle bomb, in the attack's colour
@@ -1169,7 +1177,8 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const bloomTo=Math.min(b.state==='nova'||(b.hole||0)>0||S.h.some(h=>h.sup)?.4:burning?.15:0,(STAGES[b.id]&&STAGES[b.id].bloomCap)??1);
   bloom.strength+=(bloomTo-bloom.strength)*Math.min(1,dt*4);
   if(b.id)setBoss(b.id);setStage(S.ph==='select'||!b.id?'void':b.id);tickStage(dt);boss.pivot.visible=S.ph!=='select'&&curId===b.id&&!S.vs;
-  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1.5:frozen?1.6:1)}
+  showDummy(b.n==='TRAINING DUMMY',b);
+  for(const m of boss.mats){m.emissiveIntensity=b.flash>0?1.5:frozen?.4:glow*Math.min(1,curGlow);m.color.setScalar(b.flash>0?1:frozen?1.6:1)}
   if(b.col&&b.col!==beamCol){beamCol=b.col;sweepBeam.setColor(b.col);teleLine.setColor(b.col);novaBeam.setColor(b.col);eyeBeams2.forEach(x=>x.setColor(b.col))}
   aura.intensity=(b.phase>2?110:b.phase>1?70:40)*(1+.2*br);
   // UC-SBF13: pose the rig from the sim (bossbody.js), then every boss laser starts at the measured eyes / beam source
@@ -1225,4 +1234,4 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;for(const k in mark)mark[k].visible=false;cStar.visible=false;cueEl.style.display='none';bossWas='';cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
+ return {lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */

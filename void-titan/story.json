@@ -124,80 +124,80 @@
       "title": "The Opening Champion",
       "backstory": "The first boss. He has a gold mace and he hits hard.",
       "intro": [
-        "I have held this gate longer than you have lived.",
-        "Show me what you carry. Then I will decide.",
-        "Come. The sunset is on my side."
+        "Nobody gets past my gate.",
+        "Show me what you can do.",
+        "Come on, then."
       ],
-      "phaseLine": "Enough. Now you see what the mace is for.",
-      "defeatLine": "Well struck. Go on. The rest will not be so kind.",
-      "winLine": "Not yet. Come back when you are ready."
+      "phaseLine": "Now you get the mace.",
+      "defeatLine": "Good fight. Go on through.",
+      "winLine": "Come back when you are stronger."
     },
     "knight": {
       "title": "The Shield of the Citadel",
       "backstory": "A knight in heavy armour. He sends your shots back.",
       "intro": [
-        "Halt. The citadel is closed to you.",
-        "My shield returns what you throw. Throw carefully.",
-        "This lance has ended better companies than yours."
+        "Stop. The citadel is closed.",
+        "My shield throws your shots back.",
+        "Last warning."
       ],
-      "phaseLine": "My shield is not a wall. It is an answer.",
-      "defeatLine": "The shield breaks. The citadel remains.",
-      "winLine": "Another company turned back at the gate."
+      "phaseLine": "Enough blocking. Now I charge.",
+      "defeatLine": "You broke my shield.",
+      "winLine": "The gate stays shut."
     },
     "seraph": {
       "title": "The Gilded Gatekeeper",
       "backstory": "Too many wings. His falling feathers cut.",
       "intro": [
         "You are not on the list.",
-        "Heaven's Gate is closed. Turn back while you can.",
-        "My feathers are gold. My patience is not."
+        "Turn around.",
+        "I will not ask twice."
       ],
-      "phaseLine": "You have angered the gate. Feathers, rise.",
-      "defeatLine": "The gate falls. Heaven will remember this.",
-      "winLine": "Denied entry. Take your fallen with you."
+      "phaseLine": "Look what you did to my wings.",
+      "defeatLine": "Fine. Go in.",
+      "winLine": "Entry denied."
     },
     "sovereign": {
       "title": "The Throne of Nothing",
       "backstory": "He makes copies of himself. He pulls you around with gravity.",
       "intro": [
-        "Kneel. Or float. Gravity is mine here.",
-        "I sit on a throne of nothing. It is enough.",
-        "Every copy of me agrees. That is my strength."
+        "Kneel.",
+        "Down here, I decide what falls.",
+        "You cannot hit all of me."
       ],
-      "phaseLine": "There are more of me. Come and meet them.",
-      "defeatLine": "The throne was never mine. It returns to the Void.",
-      "winLine": "The Void remembers your names."
+      "phaseLine": "Now there are more of me.",
+      "defeatLine": "Keep the throne.",
+      "winLine": "Stay down."
     },
     "vharaxis": {
       "title": "The World Eater",
       "backstory": "Mostly teeth. He eats things to heal, so keep moving.",
       "intro": [
-        "I am Vharaxis, the World Eater. All of it.",
-        "That world was a mouthful. You look smaller.",
-        "The Dying World is my table. You are the course."
+        "More food.",
+        "I have eaten bigger than you.",
+        "Hold still."
       ],
-      "phaseLine": "Now I am hungry. Before was only the first bite.",
-      "defeatLine": "I ate a world. You ended me. It was a fair trade.",
-      "winLine": "Delicious. Send the next company."
+      "phaseLine": "Now I am hungry.",
+      "defeatLine": "Too much to chew.",
+      "winLine": "Send the next ones."
     },
     "colossus": {
       "title": "The Final Debt",
       "backstory": "As big as a city. It wants everything.",
       "intro": [
-        "I am the Void Colossus. This universe is owed to me.",
-        "You took your time. I waited.",
-        "This is the last gate. Pay what is due."
+        "You took your time.",
+        "Everything here belongs to me.",
+        "I have come to collect."
       ],
-      "phaseLine": "The debt is overdue. The stars will pay it.",
-      "defeatLine": "Paid in full. Nothing remains owed.",
-      "winLine": "Payment received. The universe is mine."
+      "phaseLine": "I will take it all now.",
+      "defeatLine": "Keep it, then.",
+      "winLine": "Mine."
     }
   },
   "loadingTips": [
     "Fire on a chilled boss shatters it for 150. Pair Frost with Ember.",
     "Aegis's Taunt pulls every laser onto him. Stand behind him and dodge the rest.",
     "Hawk's Mark doubles the next six hits from anyone. Hit fast right after it.",
-    "Sketch's Erase wipes every boss shot off the screen. Save it for Starfall.",
+    "Sketch's Erase clears every boss shot. Save it for Starfall.",
     "Storm's Sky Bolt cancels a charging laser.",
     "Brew's corrode stacks make the boss take more from everyone. Stack, then burst.",
     "Titan's Earth Wall blocks shockwaves and lasers for everyone behind it.",
@@ -207,23 +207,23 @@
     "Zen's Chi Transfer revives a downed ally. Pick them up before the next sweep.",
     "Frost's Nova freezes the boss. Use the free hits.",
     "Heroes take turns drawing the boss's attention. Share the hits.",
-    "Stay off the edges. The walkway has no rail and the Void is patient.",
+    "Stay off the edges. The walkway has no rail.",
     "Health items are worth buying early. A fallen hero cannot spend gold.",
     "Watch the boss's eyes. Every big attack starts there.",
     "Blood is a setting. Turn it up or down at the Settings Shrine.",
     "Beat all five bosses to open the Void Colossus.",
     "A fallen hero can be revived if someone is close. Stay together.",
-    "Doodle has no face and no past. He still lands the kick."
+    "Doodle's kicks launch you. Use them to jump the sweeps."
   ],
   "titleIntro": [
-    "The Void grows things at the edge of the world.",
-    "Every few years it grows one that cannot be ignored.",
-    "A company of heroes walks out over the dark to meet it.",
-    "Nobody remembers how many have gone before.",
-    "The last of them is owed an entire universe."
+    "Monsters grow at the edge of the world.",
+    "Some get big enough to be a problem.",
+    "Heroes walk out to knock them down.",
+    "Five of them guard the walkway.",
+    "The sixth is the biggest."
   ],
   "ui": {
-    "titleSubtitle": "Five bosses. One walkway. The Void waits.",
+    "titleSubtitle": "Five bosses, and a sixth behind them.",
     "quickPlay": "Quick Play Online",
     "createRoom": "Create Room",
     "join": "Join a Room",

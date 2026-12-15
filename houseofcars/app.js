@@ -30,12 +30,12 @@ import { loadHoles, withHoles } from './ground_holes.js';
 import * as AI from './ai_driver.js';
 import { lotCars, leadsFor, compareHTML, priceVsPace } from './sale.js';
 import { loadingShow, loadingDone } from './loading.js';
-import { dragOnly, pickCar } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
+import { dragOnly, pickCar, CLEAN_CARS, STORY_RIVALS } from './drag_only.js';                           // ?drag=only: the strip alone (dragrace/)
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
-import { clusterSVG, bindCluster, powerReserve } from './gauges.js';                          // UC-36: each car's own cluster
+import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
 import { knowHTML, knownSpecsHTML } from './know.js';                                                   // UC-14: Know this car (know.js)                  // the page's own driver (UC-9.2): the sim's ghosts, and the page check's lap
@@ -766,7 +766,7 @@ function saleCard(s, card) {
 // each opens the details page's gallery
 function photoStrip(key) {
   const p = PHOTOS.cars[key];
-  if (!p) return '';
+  if (!p || !p.photos.length) return '';
   return '<p class="kick" style="margin-top:12px">This car&#39;s photos</p><div class="pstrip">' +
     p.photos.slice(0, 8).map((x, i) => '<a href="details.html#car=' + key + '" title="Listing photo ' + (i + 1) + ' of ' + p.count + '"><img loading="lazy" src="' + esc(x.thumb) + '" alt="Listing photo ' + (i + 1) + ' of ' + p.count + '"></a>').join('') +
     '</div><p class="pcred"><a href="details.html#car=' + key + '">All ' + p.count + ' photos</a> · <a href="' + esc(p.listing) + '" target="_blank" rel="noopener">' + esc(p.credit) + '</a></p>';
@@ -1621,6 +1621,10 @@ const dragTimeRows = [['rt', 'Reaction'], ['sixty', '60 ft'], ['kmh100', '0-100 
 // UC-38 the rivals' cars, in the lot's order (rivals.js DRIVERS has one for each), and how many strips have been entered from the lot
 const RIVAL_CARS = LISTINGS.cars.map((c) => c.key).filter((k) => DRIVERS[k]);
 let rivalN = 0;
+// dragstory/ UC-DS step 4: the chapter's rival, leaving its reaction after the green, the same jitter as the lot's rivals
+function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, driver: d, name: d.name, reaction: d.reaction + (Math.random() * 2 - 1) * JITTER }; }
+// UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
+function tellStory(r) { if (ONLY.story && window.parent !== window) window.parent.postMessage({ type: 'hoc-drag', run: Object.assign({ auto: !!r.selfDrive }, lastDrag) }, location.origin); }
 async function startDrag(entry, o = {}) {
   onLot = false; if (window.HOC_SALES) window.HOC_SALES.hide();                      // not over the strip's dials
   if (entry.sim) wantModel(entry.name);                  // UC-32.3
@@ -1651,7 +1655,7 @@ async function startDrag(entry, o = {}) {
   // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
   // the next one
   const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
-  const rival = entry.sim && !o.online ? kept || pickRival(entry.name, RIVAL_CARS, rivalN++) : null;
+  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : pickRival(entry.name, ONLY.on ? RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)) : RIVAL_CARS, rivalN++)) : null;
   const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null;   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
@@ -1864,11 +1868,11 @@ function tyreOpen(r) {
   const el = $('dtyre'); r.tyre = null;
   const i = tyreWheel(r);
   if (i === null) { r.tyre = { off: 'no driven wheel' }; return; }
+  if (SHORT_SCREEN.matches) { r.tyre = { off: 'short screen' }; return; }   // a phone on its side: no corner that is not on the road or a car
   const W = innerWidth, w = Math.round(Math.max(TYRE_CAM.W_MIN, Math.min(TYRE_CAM.W_MAX, W * TYRE_CAM.W_VW))), h = Math.round(w * 9 / 16);
-  const boxes = hudBoxes(), tr = $('dtrac').getBoundingClientRect(), tw = $('dtracw').getBoundingClientRect(), tree = $('dtree').getBoundingClientRect();
-  const top = Math.round((tr.height ? Math.max(tr.bottom, tw.height ? tw.bottom : 0) : 96) + 8);   // under the bar and its word (TRACTION hangs below the bar's box)
-  const x = [W / 2 - w / 2, (tree.width ? tree.right : 16) + 14, W * 0.72 - w / 2].map(Math.round).find((x0) => clearOf(boxes, x0, top, x0 + w, top + h));
-  if (x === undefined) { r.tyre = { off: 'no room on this screen' }; $('dgrade').textContent = 'Tyre camera: no room on this screen'; return; }
+  const boxes = hudBoxes(), x = W - w - 14;
+  const top = [innerHeight - h - 40, 52].find((t0) => clearOf(boxes, x, t0, x + w, t0 + h));   // the bottom right corner, else under the times
+  if (top === undefined) { r.tyre = { off: 'no room on this screen' }; $('dgrade').textContent = 'Tyre camera: no room on this screen'; return; }
   r.tyre = { i, cam: tyreCamFor(w, h), inset: tyreInsetFor(w, h), rect: { x, y: top, w, h }, ms: 0, frames: 0, firstMs: null };
   Object.assign(el.style, { left: x + 'px', top: top + 'px', width: w + 'px', height: h + 'px' }); el.hidden = false;
 }
@@ -1910,6 +1914,7 @@ function showFail(r, why) {
   const o = r.opp, line = o && o.rival ? rivalSay(r, why === 'Stalled' ? 'stall' : 'red') : null;   // UC-38.4 the rival has a word
   $('dfailq').hidden = !line; $('dfailq').textContent = line ? o.rival.name + ': "' + line + '"' : '';
   lastDrag = { car: r.entry.name, foul: !!r.run.foul, stalled: why === 'Stalled', result: 'none', rival: o && o.rival ? { name: o.rival.name, car: o.rival.key } : null };   // UC-41 for the chat
+  tellStory(r);
 }   // the page check: gas on the green, every shift at its derived point, through the same presses
 window.HOC.dragTick = (dt) => tickDrag(dt);                                      // the page check steps frames itself (a background page draws few)
 function dragPress(dir, bot = false) {
@@ -2304,17 +2309,21 @@ function saySpot(r, el) {
 // UC-36 the car's own cluster (data/clusters.json: its facts READ, its drawing the page's): built at the start, its red band from the car's
 // own derived shift points where its redline was not read, the Power Reserve the share of the power not in use (gauges.js)
 let CLUSTERS = null;
-const TACH_BIG = 1.3;                                                 // AUTHORED: UC-51.3 how much bigger the rev counter is drawn
+const TACH_BIG = 1.2;                                                 // AUTHORED: UC-51.3 how much bigger the rev counter is drawn (1.3 reached into the middle of the screen)
+const SHORT_SCREEN = matchMedia('(max-height:500px) and (orientation:landscape)');   // a phone on its side: the cluster's rev counter and speed only
 const COARSE = matchMedia('(pointer:coarse)');
 async function buildCluster(entry, v, pts) {
   if (!CLUSTERS) CLUSTERS = (await fetchJson('clusters.json')).cars;
   const src = entry.sim && CLUSTERS[entry.name], el = $('dcluster');
   document.body.classList.toggle('hascluster', !!src);
   if (!src) { el.innerHTML = ''; return null; }
-  const spec = JSON.parse(JSON.stringify(src));
-  for (const d of spec.dials) if (d.red_from === 'derived') d.red_from = Math.min(...pts);
+  const full = JSON.parse(JSON.stringify(src));
+  for (const d of full.dials) if (d.red_from === 'derived') d.red_from = Math.min(...pts);
+  const small = SHORT_SCREEN.matches, spec = small ? compactSpec(full) : full;
+  const [, , vw, vh] = spec.view || [0, 0, spec.w, spec.h];
+  document.body.style.setProperty('--clar', (vw / vh).toFixed(3));
   el.innerHTML = clusterSVG(spec, 'c' + entry.name.length);
-  const rd = spec.dials.find((d) => d.id === 'rpm'), tach = rd && el.querySelector('[data-id="rpm"]');   // UC-51.3 (the Rolls-Royces have none: a power reserve)
+  const rd = spec.dials.find((d) => d.id === 'rpm'), tach = !small && rd && el.querySelector('[data-id="rpm"]');   // UC-51.3 (the Rolls-Royces have none: a power reserve)
   if (tach) { tach.id = 'dtach'; tach.style.transformOrigin = rd.x + 'px ' + (rd.y + rd.r) + 'px'; tach.style.setProperty('--big', TACH_BIG);
     spec.authored.push('the rev counter drawn ' + TACH_BIG + ' times its size against the photo on the strip, grown from its foot (the owner 11-09: bigger rpm)'); }
   el.title = 'Drawn after this car\'s own cluster. Read from: ' + spec.read_from.join(' ; ') + '. The page\'s own: ' + spec.authored.join(' ; ');
@@ -2571,6 +2580,7 @@ function rivalBlock(r, s) {
   const res = dragResult(r, s), won = res.kind === 'win', rs = o.slip, rt = rs.reaction_s === null ? null : rs.reaction_s + o.rival.reaction;
   const line = rivalSay(r, won ? 'lose' : 'win');
   lastDrag.result = won ? 'win' : 'lose'; lastDrag.rival = { name: o.rival.name, car: o.rival.key, quarter: rs.quarter_s };
+  tellStory(r);
   return '<div class="rival ' + (won ? 'won' : res.kind === 'tie' ? '' : 'lost') + '"><p class="kick">' + (won ? 'You beat ' : res.kind === 'tie' ? 'A dead heat with ' : 'Beaten by ') + esc(o.rival.name) + ' in the ' + esc(SHORT[o.rival.key]) + '</p>' +
     '<p>' + esc(o.rival.name) + ': reaction ' + (rt === null ? '--' : fmt(rt)) + ' s · 1/4 mile ' + (rs.quarter_s === null ? '--' : fmt(rs.quarter_s)) + ' s</p>' +
     '<p class="q">' + esc(o.rival.name) + ': "' + esc(line) + '"</p></div>';
@@ -2817,4 +2827,5 @@ renderer.setAnimationLoop(() => {
   adapt(dt);
 });
 // ?drag=only: straight onto the strip (after the loop starts: the strip's warm-up counts frames)
+if (ONLY.story) document.head.insertAdjacentHTML('beforeend', '<style>#dslip button[data-dragto],#dslip #dboard,#dslip .dimp{display:none}</style>');
 if (ONLY.on) startDrag({ name: pickCar(ONLY.car, (k) => SIMS.has(k) && !!modelOf(k)), sim: true, drivable: true }).catch((e) => reportError(e));

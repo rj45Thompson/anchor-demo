@@ -34,7 +34,7 @@ const POWER_KINDS = [PowerKind.Fire, PowerKind.Bomb, PowerKind.Speed];
 
 /** A soft block (BOMBER_UC.md step 8): a blast breaks it, and it stops the arm. */
 // BOMBER_UC.md step 8, R19 (UC-L9): a broken wall's rubble is a soft block in the RAID - a blast breaks it, nothing walks over it
-function soft(o) { return o === Occupant.Tree || o === Occupant.RockSmall || o === Occupant.House || o === Occupant.Rubble; }
+function soft(o) { return o === Occupant.Tree || o === Occupant.RockSmall || o === Occupant.House || o === Occupant.Rubble || o === Occupant.Block; }
 /** What stops a blast arm (and takes its hit): a brick, a cannon, a castle, a large rock, or a soft block. */
 function stopsBlast(o) {
   return o === Occupant.Wall || o === Occupant.Cannon || o === Occupant.Castle || o === Occupant.RockLarge || soft(o);
@@ -115,6 +115,7 @@ export class BombWorld {
     if (this.m.phaseTicksLeft === 0) return true;
     if (this.m._sortie) return false;                          // UC-W1: out on foot by choice, bombs need no raider
     for (const g of this.m._grunts) if (g.alive) return false;
+    if (this.m.phase === Phase.Raid && this.m.blocksLie()) return false;   // VOXEL_UC.md UC-V4 step 4: the RAID stays to clear them
     return true;
   }
   /** The raid is done: over, and nothing lit or burning is left (a lit bomb always burns down: at most bombFuse ticks). */

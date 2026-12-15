@@ -107,12 +107,13 @@ const TOAST_SECONDS = 2.4;                 // AUTHORED: how long "Castle secured
 const DRIFT_SCREENS = new Set([Screen.Title, Screen.Setup, Screen.HighScores, Screen.Results, Screen.Initials]);
 export async function createRenderer(canvas, opts = {}) {
   if (!(canvas instanceof HTMLCanvasElement)) throw new RenderContractError('createRenderer needs a <canvas>');
-  if (!navigator.gpu) throw new NoWebGpuError('this browser has no navigator.gpu (Chrome or Edge 113+ on Windows, macOS or ChromeOS have it)');
-  const adapter = await navigator.gpu.requestAdapter();
-  if (!adapter) throw new NoWebGpuError('the browser gave the page no graphics adapter (see chrome://gpu)');
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
-  await renderer.init();
-  if (!renderer.backend.isWebGPUBackend) throw new NoWebGpuError('three.js started its WebGL 2 backend, not WebGPU');
+  // UC-PL11: no WebGPU is not the end. The same scene is drawn by three.js's WebGL 2 backend at low quality, and the page says so.
+  const adapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null;
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL: !adapter });
+  try { await renderer.init(); }
+  catch (e) { throw new NoWebGpuError('neither WebGPU nor WebGL 2 could start: ' + (e && e.message ? e.message : e)); }
+  const webgl = !renderer.backend.isWebGPUBackend;
+  if (webgl) opts = { ...opts, quality: 'low' };
   renderer.toneMapping = THREE.ACESFilmicToneMapping;                     // applied in the post chain (renderOutput), then the grade
   // (the exposure is the level's: Renderer's constructor and buildLevel set it from render/mood.js)
   renderer.shadowMap.enabled = true;
@@ -123,14 +124,16 @@ export async function createRenderer(canvas, opts = {}) {
   const weatherTex = await Weather.loadTextures();                       // the storm's bolt and glow (a store VFX pack's textures, UC-L6)
   const r = new Renderer(canvas, renderer, { ...opts, weatherTex }, models);
   // CHECK_UC.md: what this device's graphics are (the ?check=1 page shows it; a phone where the game misbehaves can be read off it)
-  const lim = adapter.limits, info = adapter.info || {};
+  const lim = adapter ? adapter.limits : {}, info = adapter ? adapter.info || {} : { description: 'WebGL 2 fallback' };
   r.device = { vendor: info.vendor || '', architecture: info.architecture || '', device: info.device || '', description: info.description || '',
     limits: { maxTextureDimension2D: lim.maxTextureDimension2D, maxColorAttachmentBytesPerSample: lim.maxColorAttachmentBytesPerSample,
       maxStorageBuffersPerShaderStage: lim.maxStorageBuffersPerShaderStage, maxSampledTexturesPerShaderStage: lim.maxSampledTexturesPerShaderStage,
       maxBufferSize: lim.maxBufferSize },
-    features: [...adapter.features].filter((f) => /texture-compression|float32|shader-f16|rg11b10/.test(f)).sort() };
+    features: [...(adapter ? adapter.features : [])].filter((f) => /texture-compression|float32|shader-f16|rg11b10/.test(f)).sort() };
+  r.webgl = webgl;
+  r.gpuDone = () => webgl ? new Promise((res) => requestAnimationFrame(() => res())) : renderer.backend.device.queue.onSubmittedWorkDone();
   r.warmUp();
-  await renderer.backend.device.queue.onSubmittedWorkDone();             // the GPU has built what the warm-up asked for before play starts
+  await r.gpuDone();                                                      // the GPU has built what the warm-up asked for before play starts
   return r;
 }
 
@@ -375,7 +378,7 @@ class Renderer {
     this.scene.visible = shown;
     undo();
     this.sun.shadow.needsUpdate = true;                                      // the map is drawn again with what is really there
-    await this.renderer.backend.device.queue.onSubmittedWorkDone();
+    await this.gpuDone();
   }
 
   /** TASKS WARMUP-FX (11-11): the things a match draws only LATER, put in view for settle's one draw, so their pipelines are built

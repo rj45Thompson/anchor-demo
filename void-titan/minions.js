@@ -242,4 +242,6 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
   // where the newest dead body lies, and its dropped shield (for framing a strip)
   last() {const d = dead[dead.length - 1]; if (!d) return null; const r = d.rag.p, S = d.shieldBody && d.shieldBody.pose(); return {pel: [r[J.pel * 3], r[J.pel * 3 + 1]], shield: S ? [S.c[0], S.c[1], S.n[1]] : null, asleep: d.rag.asleep}},
   energy() {return dead.map(d => d.rag.energy())}, asleep() {return dead.map(d => d.rag.asleep)}};
- return {draw, event, clear, debug, setSkin}}
+ // guard-arrow-on-pips: the world point just above a guarded minion's middle pip, so a pointer can sit over the pips and not on them
+  const pipTop = id => {const o = objs.get(id); if (!o || !o.pips.length || !o.pips[0].visible) return null; const p = o.pips[1].position; return [p.x, p.y + pipGeo.parameters.radius, p.z]};
+  return {draw, event, clear, debug, setSkin, pipTop}}
