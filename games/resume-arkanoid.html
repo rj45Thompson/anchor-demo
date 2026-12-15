@@ -40,7 +40,8 @@
     display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
     background:#0a1018;border-bottom:1px solid #1f3a52;box-shadow:0 4px 14px rgba(0,0,0,.55)}
   #top{padding-right:128px}                                      /* clear of "All projects" */
-  .embedded #top{padding-right:12px}
+  #top{padding-left:max(70px,calc(env(safe-area-inset-left,0px) + 66px))}   /* clear of the small Back button (arcade/fit.js) */
+  .embedded #top{padding-right:12px;padding-left:12px}
   .embedded a[href="../"]{display:none !important}   /* in a cabinet or an embed, CLOSE is the way out */
   .tbtn{pointer-events:auto;background:#12202c;border:1px solid #2f6d99;color:#e3f0fa;border-radius:8px;
     padding:0 12px;min-height:34px;min-width:34px;font-weight:700;font-size:12px;line-height:1;font-family:inherit;letter-spacing:.6px;cursor:pointer;

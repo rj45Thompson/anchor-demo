@@ -36,7 +36,7 @@ CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='ro
 # ---------- the files ----------
 room = (ROOT / 'arcade/room.js').read_text(encoding='utf-8')
 ids = re.findall(r"\{id: '([^']+)'", room)
-for want in ('bossripper', 'emberreach', 'houseofcars', 'starfighter', 'jukebox', 'tidewall', 'breakout', 'dragrace', 'doom', '2048', 'tyrian', 'jazz', 'omf'):
+for want in ('bossripper', 'emberreach', 'starfighter', 'jukebox', 'tidewall', 'breakout', 'dragrace', 'doom', '2048', 'tyrian', 'jazz', 'omf'):
     ok(want in ids, f'the arcade has no cabinet for {want}')
 home = (ROOT / 'index.html').read_text(encoding='utf-8')
 main = home[home.index('<main'):]
@@ -125,7 +125,7 @@ with sync_playwright() as p:
                 except Exception: ok(False, f'{tag}: {how} does not return to the arcade: {pg.url}'); continue
                 hall(pg, f'{tag}: {how} returns to the arcade', 'bossripper' if how != 'the phone Back button' else None)
             # another game: a frame over the hall on a desktop, a page of its own on a phone; CLOSE and Back return
-            for k, gid in enumerate(('2048', 'houseofcars', 'emberreach')):
+            for k, gid in enumerate(('2048', 'dragrace', 'emberreach')):
                 if gid != '2048' and tag != 'desk' and gid == 'emberreach': continue
                 d = next(s for s in cabs if s['id'] == gid)
                 hall(pg, f'{tag}: before {gid}'); pg.wait_for_timeout(500); at(d); pg.wait_for_function(f"__arcade.near==='{gid}'", timeout=5000)
@@ -133,7 +133,7 @@ with sync_playwright() as p:
                 if touch: pg.wait_for_url(f'**/arcade/play.html?*g={gid}*', timeout=10000)
                 pg.wait_for_selector('#arcGame iframe', state='attached', timeout=10000)
                 src = pg.get_attribute('#arcGame iframe', 'src')
-                want_src = {'2048': '/games/2048/', 'houseofcars': '/houseofcars/', 'emberreach': 'rj45thompson.github.io/starfighter/remix/'}[gid]
+                want_src = {'2048': '/games/2048/', 'dragrace': '/dragrace/', 'emberreach': 'rj45thompson.github.io/starfighter/remix/'}[gid]
                 ok(want_src in src, f'{tag}: {gid} opens {src}')
                 if touch: ok(pg.evaluate("document.querySelectorAll('canvas').length") == 0, f'{tag}: the phone keeps the hall\'s renderer under {gid}')
                 pg.wait_for_timeout(700); press('#arcClose')
@@ -141,7 +141,7 @@ with sync_playwright() as p:
                 hall(pg, f'{tag}: CLOSE leaves {gid} for the hall', gid)
                 ok(pg.evaluate("!document.querySelector('#arcGame iframe')"), f'{tag}: {gid} is still up after CLOSE')
         except Exception as e:
-            ok(False, f'{tag}: {str(e).splitlines()[0][:300]}')
+            ok(False, f'{tag}: {(str(e).splitlines() or [repr(e)])[0][:300]}')
         ok(not errs, f'{tag}: page errors {errs[:3]}')
         c.close()
 

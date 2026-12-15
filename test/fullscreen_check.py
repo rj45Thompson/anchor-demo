@@ -85,11 +85,11 @@ with sync_playwright() as p:
                 check(False, f'{tag}: {str(e).splitlines()[0]}')
             c.close()
         # the arcade's own frame: the game fills the whole window, one CLOSE, the whole screen asked for on the tap that opened it
-        for g in ('games/doom/', 'games/2048/', 'shatterbelt/'):
+        for g in ('games/doom/', 'games/2048/', 'dragrace/'):
             tag = f'overlay {g} {w}x{h}'
             c, page = new()
             try:
-                page.goto(BASE + 'arcade/play.html?g=' + {'games/doom/': 'doom', 'games/2048/': '2048', 'shatterbelt/': 'shatterbelt'}[g]); page.wait_for_timeout(1200)
+                page.goto(BASE + 'arcade/play.html?g=' + {'games/doom/': 'doom', 'games/2048/': '2048', 'dragrace/': 'dragrace'}[g]); page.wait_for_timeout(1200)
                 fr = page.locator('#arcGame iframe').bounding_box()
                 check(fr and fr['y'] <= 0.5 and fr['x'] <= 0.5 and abs(fr['height'] - h) < 1.5 and abs(fr['width'] - w) < 1.5, f'{tag}: the game is {fr}, not the whole window')
                 button(page, '#arcClose', tag)
