@@ -190,6 +190,24 @@ export class Effects {
     }
   }
 
+  /** UC-PL21: a bomb going off in the sea beside a ship: a tall column of spray (about 4 squares), a big glowing disc and a ring on the
+   *  water in the thrower's `colour`, sparks of it, so the hit reads at a glance from the gun view and on a phone. */
+  depthCharge(at, colour) {
+    const { flat, smoke, glow } = this.fx, now = this.fx.uTime.value, sea = { x: at.x, y: 0.05, z: at.z }, hot = colour.clone().multiplyScalar(3);
+    this.splash(at, 1.6);
+    flat.emit({ at: sea, life: 0.8, size: [0.5, 4.2], color: hot, alpha: 0.85, shape: Shape.Ring, fadeIn: 0 });
+    flat.emit({ at: sea, born: now + 0.12, life: 0.9, size: [0.4, 3.0], color: WHITE, alpha: 0.7, shape: Shape.Ring, fadeIn: 0 });
+    glow.emit({ at: { x: at.x, y: 0.9, z: at.z }, life: 0.5, size: [1.6, 4.4], color: hot, fadeIn: 0 });
+    for (let i = 0; i < 12; i++) {
+      const s = this.spread(0.5, 0);
+      smoke.emit({ at: sea, vel: [s[0], 5.5 + this.rnd() * 3.5, s[2]], drag: 0.4, gravity: 9, life: 0.95, size: [0.55, 1.1 + this.rnd() * 0.5], color: SPRAY, alpha: 0.9, fadeIn: 0 });
+    }
+    for (let i = 0; i < 10; i++) {
+      const s = this.spread(2.8, 3.2);
+      glow.emit({ at: sea, vel: s, drag: 2.5, gravity: 6, life: 0.55, size: [0.16, 0.04], color: hot, shape: Shape.Spark, fadeIn: 0 });
+    }
+  }
+
   /** Something blown apart at `at`: a flash, a fireball, sparks, rising soot and chunks of `debris` colour that tumble and fall.
    *  k scales it. */
   explosion(at, debris, k = 1) {

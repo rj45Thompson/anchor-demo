@@ -283,8 +283,7 @@ export class BombsView {
     } else if (e instanceof BombSank) {
       fxs.splash(cellAt(e.at, 0), 0.7);
     } else if (e instanceof DepthChargeHit) {                       // UC-PL21 step 2: a tall column of water and a flash in the thrower's colour, so a hit reads as a hit
-      fxs.splash(cellAt(e.at, 0), 1.7);
-      fxs.flash(cellAt(e.at, 0.8), e.slot >= 0 ? u.colours[e.slot] : GOLD, 0.9);
+      fxs.depthCharge(cellAt(e.at, 0), e.slot >= 0 ? u.colours[e.slot] : GOLD);
     } else if (e instanceof BombDefused) {
       const b = this.bombs.get(e.id);
       fxs.puff(b ? b.g.position.clone().add(new THREE.Vector3(0, 0.3, 0)) : hero(e.slot).at.clone().add(new THREE.Vector3(0, 0.4, 0)));
