@@ -346,6 +346,7 @@ function downFoe(f, i){
 function startBoss(){
   boss = { m: sprite(TEX.boss, 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
   boss.s = sprite(TEX.boss, 4, 2, 0x000000); boss.s.material.opacity = .35;
+  boss.parts = [[-.36, .1], [-.21, .02], [.21, .02], [.36, .1]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
   $('warn').classList.add('on'); play('warp', .5); setMusic('musicBattle');
 }
 function runBoss(dt){
@@ -360,13 +361,18 @@ function runBoss(dt){
   b.m.position.set(x, y, 7); b.m.scale.set(sc, sc, 1);
   b.m.rotation.z = Math.PI + (b.dying ? b.dying * .08 : 0);
   b.s.position.set(x + 2.5 * e + 1, y - 4 * e, 2); b.s.scale.copy(b.m.scale); b.s.rotation.z = b.m.rotation.z;
+  for(const q of b.parts){
+    q.m.position.set(x + q.ox * sc, y + q.oy * sc, 8); q.m.scale.setScalar(sc * .11);
+    q.m.rotation.z = aim(q.m.position.x, q.m.position.y) - Math.PI / 2;
+    q.flash = Math.max(0, q.flash - dt); q.m.material.color.setScalar(q.flash > 0 ? 2.2 : 1);
+  }
   if(b.t > 5.5) $('warn').classList.remove('on');
   if(rise < 1) return;
   $('bossbar').classList.add('on'); $('bossfill').style.width = (100 * b.hp / b.max) + '%';
   if(b.dying){
     if(Math.random() < .35) boom(x + (Math.random() - .5) * sc * .8, y + (Math.random() - .5) * sc * .6, 1.5 + Math.random() * 2.5);
     if(b.dying > 4.6){ for(let i = 0; i < 9; i++) boom(x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 4.5);
-      $('flash').classList.add('on'); kill(b); boss = null; slow = 1; $('bossbar').classList.remove('on');
+      $('flash').classList.add('on'); crash(x, y, sc, b.m.rotation.z); b.parts.forEach(kill); kill(b); boss = null; slow = 1; $('bossbar').classList.remove('on');
       state = 'won'; setTimeout(() => { $('flash').classList.remove('on'); end(true); }, 1800); }
     return;
   }
@@ -376,8 +382,9 @@ function runBoss(dt){
   b.m.material.color.setRGB(1, 1 - ph * .18, 1 - ph * .22);
   b.fire += dt;
   if(ph === 0 && b.fire > 1.15){ b.fire = 0;
-    for(const ox of [-.32, .32]){ const gx = x + ox * size, a = aim(gx, y - 2);
-      for(let k = -2; k <= 2; k++) bullet(gx, y - 2, a + k * .2, 10, 1.15); } }
+    const guns = b.parts.length ? b.parts.map(q => q.m.position) : [{ x, y: y - 2 }];
+    for(const g of guns){ const a = aim(g.x, g.y), n = b.parts.length > 2 ? 1 : 2;
+      for(let k = -n; k <= n; k++) bullet(g.x, g.y, a + k * .2, 10, 1.15); } }
   if(ph === 1 && b.fire > .16){ b.fire = 0;
     for(let k = 0; k < 2; k++) bullet(x, y - 3, -Math.PI / 2 + Math.sin(b.t * 1.7) * 1.15 + k * .35 - .17, 11, 1.1, 0xff4fa0);
     if(Math.random() < .035) spawn('fighter', u => [x + (Math.random() < .5 ? -1 : 1) * u * 3, y - u * 7], 0); }
@@ -386,6 +393,16 @@ function runBoss(dt){
     for(let k = 0; k < 15; k++){ const a = Math.PI + k * Math.PI / 14 + off; bullet(x, y - 2, a, 8.5, 1.2, 0xffd23c); }
     bullet(x, y - 4, aim(x, y - 4), 16, 1.9, 0xff3030); }
   if(Math.abs(ship.m.position.x - x) < size * .38 && Math.abs(ship.m.position.y - y) < size * .28) hurt();
+}
+/* the end of the boss: a charred wreck that settles under the water while the surf rings spread */
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(235,250,255,.9)'; g.lineWidth = 10; g.filter = 'blur(4px)'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke(); return new THREE.CanvasTexture(c); })();
+function crash(x, y, size, rot){
+  const w = sprite(TEX.boss, size, 5, 0x2a1c18); w.position.set(x, y, 5); w.rotation.z = rot;
+  fx.push({ m: w, vx: 0, vy: 0, life: 6, max: 9 });
+  for(let i = 0; i < 4; i++){ const m = sprite(ringTex, size * .4, 6); m.position.set(x, y, 6);
+    fx.push({ m, vx: 0, vy: 0, life: 2.2 + i * .7, max: 2.6 + i * .7, grow: size * (.75 - i * .1) }); }
+  shake = 1.6;
 }
 function banner(text){
   const el = $('banner'); el.textContent = text;
@@ -496,9 +513,18 @@ function step(dt){
         hit = true; f.flash = .07; if(--f.hp <= 0) downFoe(f, j);
       }
     }
+    if(!hit && boss && boss.t > 6 && !boss.dying) for(let j = boss.parts.length - 1; j >= 0 && !hit; j--){
+      const g = boss.parts[j], r = g.m.scale.x * .5;
+      if(Math.abs(q.x - g.m.position.x) < r && Math.abs(q.y - g.m.position.y) < r){
+        hit = true; g.flash = .07;
+        if(--g.hp <= 0){ boom(g.m.position.x, g.m.position.y, 3); kill(g); boss.parts.splice(j, 1);
+          boss.hp = Math.max(1, boss.hp - 60); banner('GUN DESTROYED'); }
+      }
+    }
     if(!hit && boss && boss.t > 6 && !boss.dying){
       const s = boss.m.scale.x;
-      if(Math.abs(q.x - boss.m.position.x) < s * .42 && q.y > boss.m.position.y - s * .28 && q.y < boss.m.position.y + s * .4){
+      if(!boss.parts.some(g => Math.abs(q.x - g.m.position.x) < g.m.scale.x * .5 && q.y < g.m.position.y) &&   // a live gun above takes the shot
+         Math.abs(q.x - boss.m.position.x) < s * .42 && q.y > boss.m.position.y - s * .28 && q.y < boss.m.position.y + s * .4){
         hit = true; boss.hp -= 1;
         const m = sprite(glowTex, 1.4, 13, 0xffc070, true); m.position.set(q.x, q.y, 13); fx.push({ m, vx: 0, vy: -4, life: .18, max: .18 });
         if(boss.hp <= 0){ boss.hp = 0; boss.dying = .001; slow = .45; enemyShots.forEach(kill); enemyShots.length = 0; if(music) music.pause(); }
@@ -550,7 +576,7 @@ function tick(now){
     }
     for(let i = fx.length - 1; i >= 0; i--){
       const f = fx[i]; f.life -= dt; f.m.position.x += f.vx * dt; f.m.position.y += (f.vy - 2.5) * dt;
-      f.vx *= 1 - 2.5 * dt; f.vy *= 1 - 2.5 * dt; f.m.material.opacity = Math.max(0, f.life / f.max);
+      if(f.grow) f.m.scale.x = f.m.scale.y = f.m.scale.x + f.grow * dt; f.vx *= 1 - 2.5 * dt; f.vy *= 1 - 2.5 * dt; f.m.material.opacity = Math.max(0, f.life / f.max);
       if(f.life <= 0){ kill(f); fx.splice(i, 1); }
     }
   }
@@ -576,6 +602,7 @@ $('aboutBack').onclick = () => { $('about').classList.add('hide'); $('start').cl
 soundLabels(); requestAnimationFrame(tick);
 window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
+  breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
