@@ -9,7 +9,8 @@ export const LEDGES={
  champion:{shape:'columns',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
  seraph:{shape:'pendants',tex:'marble',body:['#e9e6f2','#a9a3c4'],cap:['#f0c25a','#a9761f'],rough:.45,metal:.35},
  sovereign:{shape:'shards',tex:'facets',body:['#241640','#090512'],cap:['#8a5cf0','#3b1d78'],rough:.25,metal:.55},
- vharaxis:{shape:'rock',tex:'cracks',body:['#2b1a1a','#ff6a1f'],cap:['#4a2a24','#ff8a2a'],rough:.95,metal:0},
+ // vharaxis-ledge-blend: the titan is dark warm rock, so its ledge is cool slate under a pale ash top (the old brown read as part of its body)
+ vharaxis:{shape:'rock',tex:'cracks',body:['#2e3a52','#c85a26'],cap:['#9fb0cc','#52617d'],rough:.95,metal:0},
  colossus:{shape:'truss',tex:'plates',body:['#6b4a2a','#2a1b10'],cap:['#c89a4e','#5d4020'],rough:.4,metal:.75}};
 
 function paint(THREE,kind,[base,line]){const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');

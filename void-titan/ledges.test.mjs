@@ -15,4 +15,8 @@ assert.equal(new Set(ids.map(id=>LEDGES[id].body[0])).size,ids.length,'two stage
  assert.equal(underLedge(p,mob(-1,0)),false,'a minion away from the ledge');
  assert.equal(underLedge(p,{h:[{x:3,y:0}]}),true,'a hero under the ledge, as before');
  assert.equal(underLedge(p,{h:[{x:3,y:2.4}]}),false,'a hero on the ledge')}
+// vharaxis-ledge-blend: on the warm titan's stage the ledge is cool stone, and its top is clearly lighter than its rock
+{const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),L=LEDGES.vharaxis,[cr,,cb]=rgb(L.cap[0]),[br,,bb]=rgb(L.body[0]),sum=h=>rgb(h).reduce((a,b)=>a+b);
+ assert.ok(cb>cr&&bb>br,'the Vharaxis ledge is warm again and reads as part of the boss');
+ assert.ok(sum(L.cap[0])>2*sum(L.body[0]),'the Vharaxis ledge top does not stand out from its rock')}
 console.log('ledges: ALL PASS',ids.length,'stages');
