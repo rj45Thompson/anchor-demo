@@ -311,9 +311,10 @@
   {
    "id": "shop-cut",
    "title": "Shop lists are sliced mid-row; phone in-run shop shows no item at first",
-   "check": "",
-   "state": "open",
-   "kind": "sloppy"
+   "check": "py -3 polish/week/checks/shop_cut.py",
+   "state": "done",
+   "kind": "sloppy",
+   "done_at": "2026-12-14 22:23"
   },
   {
    "id": "profile-back",

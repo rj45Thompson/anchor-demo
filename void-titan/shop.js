@@ -35,6 +35,8 @@ const CSS=`
 #shop .tabs{display:flex;gap:6px}#shop .tabs button{min-height:0;padding:6px 12px;font-size:12px}#shop .tabs button.sel{border-color:#fde047;box-shadow:inset 0 0 0 1px #fde047}
 #shop .cols{display:grid;grid-template-columns:minmax(220px,270px) 1fr;gap:12px;flex:0 1 auto;min-height:0;overflow-y:auto;align-content:start}
 @media (max-width:760px){#shop .cols{grid-template-columns:1fr}}
+/* shop-cut: a list that goes on fades out at its edge, so a row never looks sliced */
+#shop .cols.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
 #shop .pan{background:#120b2acc;border:1px solid #3b2c7a;border-radius:12px;padding:8px}
 #shop .pan h3{margin:0 0 6px;font:700 12px var(--disp);letter-spacing:.12em;color:#c4b5fd}
 #shop .stats{display:flex;gap:3px 10px;flex-wrap:wrap;font:700 11px var(--disp);color:#e9e4ff;margin-bottom:6px}#shop .stats span i{font-style:normal;color:#fde047}
@@ -59,6 +61,8 @@ const CSS=`
 #shop .row2{display:flex;justify-content:flex-end;margin-top:8px;gap:8px;flex:none}
 /* a narrow landscape screen keeps the scene on the left: the panel takes 64vw and stacks its two columns; a portrait phone gets the panel over the scene */
 @media (max-width:900px) and (min-width:641px){#shop .in{max-width:64vw}#shop .cols{grid-template-columns:1fr}}
+/* shop-cut: in one column the things for sale come first */
+@media (max-width:900px),(max-height:470px){#shop .cols>.mine{order:2}}
 @media (max-height:470px){#shop .sub{display:none}#shop .top{margin-bottom:4px;gap:6px}#shop h2{font-size:16px}}
 @media (max-width:640px){#shop{background:#05030f66}#shop .in{max-width:none;margin:0 auto}#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* STACK layout (tall or square window, aspect <= 5:4; shop3d.js frames the keeper in the band above): the panel is a scrolling card along the bottom */
@@ -104,7 +108,7 @@ export function createShop({app,slots,press,$,view}){
     <div class="tabs">${m.length>1?m.map((x,i)=>`<button class="${i===tab?'sel':''}" data-tab="${i}">${ic(ROSTER[x.h.ch].ic)} ${esc(ROSTER[x.h.ch].n)}</button>`).join(''):''}</div>
     <div class="gold">${ic('🪙')} ${gold}</div></div>
    <div class="cols">
-    <div><div class="pan"><h3>${ic(r.ic)} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
+    <div class="mine"><div class="pan"><h3>${ic(r.ic)} ${esc(r.n)} · LEVEL ${h.lv}${h.lv>=LV_MAX?' (MAX)':''}</h3>
       <div class="stats"><span>HP <i>${h.maxHp}</i></span><span>MANA <i>${h.mm}</i></span>${bonusList(sumMods(h.items,h.tal,role)).map(([n,v])=>`<span class="bonus">${n} <i>${v}</i></span>`).join('')}</div>
        <div class="bbline">Buyback <i>${h.bbc}g</i>: if you go down in a fight, pay it to get straight back up. Once per fight.</div>
       <div class="xpb"><i style="width:${pct}%"></i></div>
@@ -131,6 +135,8 @@ export function createShop({app,slots,press,$,view}){
  function setOpen(v){isOpen=v;el.hidden=!v;if(v){keyShop='';tickShop()}document.body.classList.toggle('inshop',v);if(scene3d){if(v)scene3d.show().catch(e=>console.error('shop scene',e));else scene3d.hide()}if(!v&&browsing){const cb=browsing;browsing=null;cb()}}   // the hub's callback after the scene hands the frame back
  function tickShop(){if(!isOpen||browsing)return;const m=mine();const k=JSON.stringify([tab,m.map(x=>[x.h.id,x.h.ch,x.h.lv,Math.floor(x.h.gold),x.h.items,x.h.tal,x.h.maxHp,x.h.mm,Math.round(x.h.xp)])]);
   if(k!==keyShop){keyShop=k;const sy=el.scrollTop;renderShop();el.scrollTop=sy}}
+ const fade=()=>{const c=el.querySelector('.cols');if(c)c.classList.toggle('more',c.scrollHeight-c.clientHeight-c.scrollTop>6)};
+ el.addEventListener('scroll',fade,true);new MutationObserver(()=>requestAnimationFrame(fade)).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});addEventListener('resize',fade);
  open.onclick=()=>setOpen(true);
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const m=mine()[tab];
   if(b.dataset.close){setOpen(false);return}
