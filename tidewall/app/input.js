@@ -37,8 +37,10 @@ export class PointerSquare {
   constructor() { this.cell = null; }
   /** p: the pointer since the last tick (InputHub.takePointer); pick(x, y): the board square under page point (x, y), or null.
    *  Returns the square the pointer names now, or null (none yet, or it last moved off the board). */
-  at(p, pick) {
-    if ((p.moved || p.click) && !Number.isNaN(p.x)) this.cell = pick(p.x, p.y);
+  at(p, pick, follow = false) {
+    // follow: the camera does not follow the player's hero (the guns, the building), so the crosshair must stay under the pointer as the
+    // camera eases (11-13's latch is for the hero on foot, whose camera follows it); 12-15 the aim sat 2 squares off the pointer
+    if ((p.moved || p.click || follow) && !Number.isNaN(p.x)) this.cell = pick(p.x, p.y);
     return this.cell;
   }
 }
@@ -121,7 +123,11 @@ export class InputHub {
       this.sample(performance.now());
     });
     target.addEventListener('keyup', (e) => { this.down.delete(e.code); this.released.add(e.code); this.sample(performance.now()); });
-    target.addEventListener('blur', () => { this.down.clear(); this.sample(performance.now()); });   // a key held while the window lost focus must not stick
+    target.addEventListener('blur', () => {
+      this.down.clear(); this.sample(performance.now());
+      this.right = null; this.fingers.clear(); this.fingerAt.clear(); this.twoFinger = false;   // a button or finger let go outside the window never sends its up
+      this.pointer.moved = this.pointer.click = this.pointer.confirm = false; this.blurred = true;   // main.js: the pointer lets go of the hero and the aim
+    });   // a key held while the window lost focus must not stick
     // the pointer (a mouse, a pen or a finger) for the menus: where it is, and whether it moved or pressed since the last take. A
     // press on a link or a control of the page (the credits, the front-page link) belongs to that control, not to the game.
     // confirm / rotate / ready: the buttons pressed since the last take, for play (a left click is BOTH a menu click and a play
@@ -144,6 +150,7 @@ export class InputHub {
     this.bombMode = false;          // main.js: the match plays the bomb rule set (B grabs and defuses, a right click grabs instead of turning)
     this.playing = false;           // main.js says whether a match is being played, each tick
     this.enterReadies = false;      // main.js: in a match without player 2, Enter is player 1's READY
+    this.blurred = false;           // the window lost focus since main.js last looked (takeBlur)
     this.bar = null;                // the on-screen action bar (app/actions.js), player 1's like the touch controls
     const lift = (e) => {
       if (e.pointerType !== 'touch') {
@@ -220,6 +227,9 @@ export class InputHub {
     if (this._ownFrom !== cl) { this._ownFrom = cl; this._own = new Set(cl.flatMap(clusterKeys)); }
     return this._own;
   }
+
+  /** The window lost focus since the last call (cleared). */
+  takeBlur() { const b = this.blurred; this.blurred = false; return b; }
 
   /** The player's camera input since the last call (render/camera.js userInput's fields); clears it. */
   takeCamera() { const c = this.cam; this.cam = { wheel: 0, panX: 0, panY: 0, pinch: 1, toggle: false }; return c; }
