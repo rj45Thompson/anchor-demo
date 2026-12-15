@@ -20,11 +20,11 @@
   #c{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     -webkit-tap-highlight-color:transparent}
   /* RJ: "in big text: right click to bomb" */
-  .bighint{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  .bighint{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:15vh !important;
     pointer-events:none;z-index:35;opacity:0;transition:opacity .45s;text-align:center;padding:0 4vw}
-  .bighint b{font-size:clamp(40px,9vw,112px);font-weight:900;letter-spacing:.06em;line-height:1;color:#fff;
-    text-shadow:0 0 18px rgba(255,120,90,.9),0 0 60px rgba(255,80,60,.6)}
-  .bighint small{font-size:clamp(14px,2.4vw,26px);font-weight:700;letter-spacing:.3em;margin-top:.6em;color:#ffd7a8;
+  .bighint b{font-size:clamp(18px,2.6vw,34px);font-weight:900;letter-spacing:.08em;line-height:1;color:#fff;
+    text-shadow:0 0 10px rgba(255,120,90,.9),0 2px 6px rgba(0,0,0,.8)}
+  .bighint small{font-size:clamp(10px,1.3vw,15px);font-weight:700;letter-spacing:.2em;margin-top:.5em;color:#ffd7a8;
     text-shadow:0 0 14px rgba(255,150,100,.8)}
   .bighint.on{opacity:1}
   canvas{display:block;width:100%;height:100%}
@@ -1255,12 +1255,12 @@ const CARD_VERT = `
    which is what makes the weapons feel different rather than just faster. */
 const BITE = {
   CHUNK: 22, MAX: 14, ASPECT: 1.34/1.02,      // ASPECT = SY/S, the card's own height over its width
-  KILL_FRAC: 0.14,
+  KILL_FRAC: 0.06,   // was 0.14 - RJ 12-15: too hard to destroy the letters
   /* Measured per bolt against the 68-chunk kill: base 20 (4 triggers), energy 16 x2 barrels = 32 (3),
      ballistic 27 x2 = 54 (2), missile 116 (1), flame 12 (6, but it fires three times as fast). Ballistic
      was 0.165, which put it at 72 a trigger - a ONE-shot kill, indistinguishable from the seeker. The
      autocannon should out-hit the base gun without becoming the missile. */
-  R: { base:0.135, energy:0.115, ballistic:0.145, missile:0.32, flame:0.10 },
+  R: { base:0.19, energy:0.165, ballistic:0.205, missile:0.38, flame:0.15 },
   SPARKS: 5
 };
 
@@ -2828,6 +2828,10 @@ const ARMY_SLOTS = [
   { kind:"launcher", dx:-26, dy: 22 }, { kind:"launcher", dx: 26, dy: 22 },
   { kind:"flak",     dx:-11, dy:  0 }, { kind:"flak",     dx: 11, dy:  0 },
   { kind:"flak",     dx:-18, dy:-10 }, { kind:"flak",     dx: 18, dy:-10 },
+  /* THE GROUND LAYER (RJ 12-15: "a bottom layer where tanks and other stuff come and shoot you, like 1942"):
+     tanks that crawl across the surface under the letters and shell you. Bomb them. */
+  { kind:"tank", dx:-20, dy: 14 }, { kind:"tank", dx: 20, dy: 16 }, { kind:"tank", dx: -8, dy: 22 },
+  { kind:"tank", dx:  9, dy: 30 }, { kind:"tank", dx:-24, dy: -2 }, { kind:"tank", dx: 24, dy: -4 },
 ];
 const LAUNCH_COOL = 3.4;    // seconds between drones from one launcher
 let planet = null, army = [], bombs = [], fx = [], groundKills = 0, bombCool = 0, reinforceT = 0;
@@ -2841,7 +2845,7 @@ const RING_GEO = new THREE.RingGeometry(0.86, 1.0, 48), DISC_GEO = new THREE.Cir
 const HIVE_COOL       = 5;      // seconds between drones from one hive
 // darkened with the ground and the surface structures (RJ: "make the planet darker") - the
 // army sits ON the world, so leaving it pale made the units read as pasted-on rather than built.
-const ARMY_MAT = new THREE.MeshStandardMaterial({ color:0x22303f, map:HULL, emissive:0x0e1622,
+const ARMY_MAT = new THREE.MeshStandardMaterial({ color:0x2c3b50, map:HULL, emissive:0x0a1420,
   roughness:0.6, metalness:0.55, flatShading:true, fog:false });
 const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _q = new THREE.Quaternion(), Z_AXIS = new THREE.Vector3(0, 0, 1);
 
@@ -3025,7 +3029,7 @@ function buildPlanet(){
       uMap: { value: null }, uNorm: { value: null }, uEnv: { value: sky },
       uLight: { value: new THREE.Vector3(6, -4, 14).normalize() },   // the key light, world space
       uCam: { value: new THREE.Vector3() },
-      uTint: { value: new THREE.Color(WORLDS[WORLD]) },   // the chosen world's own metal (was one steel for all six)
+      uTint: { value: new THREE.Color(WORLDS[WORLD]).multiplyScalar(0.62) },   // darker ground so the air layer (letters, drones) reads over it   // the chosen world's own metal (was one steel for all six)
       uTime: { value: 0 }, uBump: { value: 0.30 },
       // THE LITTLE LIGHTS (RJ 2026-09-07). Twinkling city lights and the lit seam strips are added
       // AFTER the lighting term, so they read on the night side and feed bloom - which is also why
@@ -3204,6 +3208,20 @@ function flakMesh(){
   return g;
 }
 
+const TANK_MAT = new THREE.MeshStandardMaterial({ color:0x1c2a12, emissive:0x050a03, roughness:0.8, metalness:0.4, flatShading:true, fog:false });
+function tankMesh(){
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(4.6, 6.4, 1.5), TANK_MAT); hull.position.z = 0.8; g.add(hull);
+  for(const sx of [-2.6, 2.6]){
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(1.0, 7.0, 1.2), ARMY_MAT); tr.position.set(sx, 0, 0.6); g.add(tr);
+  }
+  const tur = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, 1.3, 10), TANK_MAT); tur.rotation.x = Math.PI / 2; tur.position.z = 2.0; g.add(tur);
+  const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 4.6, 8), ARMY_MAT); gun.position.set(0, 3.4, 2.3); gun.rotation.x = Math.PI / 2; g.add(gun);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, color:0xff8a3d,
+    blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0.55, fog:false }));
+  glow.scale.set(3.6, 3.6, 1); glow.position.set(0, 0, 3.4); g.add(glow); g.userData.glow = glow;
+  return g;
+}
 function hiveMesh(){
   const g = new THREE.Group();
   const base = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 2.2, 8), ARMY_MAT); base.rotation.x = Math.PI / 2; base.position.z = 1.1; g.add(base);
@@ -3213,11 +3231,11 @@ function hiveMesh(){
   return g;
 }
 function makeUnit(slot, i, dir){
-  const m = slot.kind === "flak" ? flakMesh() : slot.kind === "hive" ? hiveMesh() : launcherMesh();
-  m.scale.setScalar(0.8);      // the surface is eight units under the ship; at 1.35 they towered over it
+  const m = slot.kind === "flak" ? flakMesh() : slot.kind === "tank" ? tankMesh() : slot.kind === "hive" ? hiveMesh() : launcherMesh();
+  m.scale.setScalar(slot.kind === 'tank' ? 1.4 : 0.9);      // the surface is eight units under the ship; at 1.35 they towered over it
   planet.add(m);
   const u = { kind: slot.kind, slot, m, alive: true, pulse: 0, phase: i * 1.3,
-              cool: slot.kind === "flak" ? FLAK_COOL * (0.4 + (i % 4) * 0.25)
+              cool: (slot.kind === "flak" || slot.kind === "tank") ? FLAK_COOL * (0.4 + (i % 4) * 0.25)
                   : (slot.kind === "hive" ? HIVE_COOL : LAUNCH_COOL) * (0.3 + (i % 5) * 0.2), dir };
   placeUnit(u);
   return u;
@@ -3292,11 +3310,12 @@ function runArmy(dt){
         launchRaider(cvChar(), unitBoardPos(u, 4));     // a drone, straight up out of the muzzle
       }
     }
+    if(u.kind === "tank"){ u.dir.applyAxisAngle(fr.ey, Math.sin(t * 0.5 + u.phase) * 0.03 * dt * 6).normalize(); placeUnit(u); }
     u.pulse = Math.max(0, u.pulse - dt * 2);
-    u.m.userData.glow.material.opacity = (u.kind === "flak" ? 0.45 : 0.5) + u.pulse * 0.5;
-    if(u.kind === "flak" && t > FLAK_WARMUP && ang < VIEW_ANGLE){
+    u.m.userData.glow.material.opacity = (u.kind === "launcher" ? 0.5 : 0.45) + u.pulse * 0.5;
+    if((u.kind === "flak" || u.kind === "tank") && t > FLAK_WARMUP * (u.kind === "tank" ? 0.6 : 1) && ang < VIEW_ANGLE){
       u.cool -= dt;
-      if(u.cool <= 0 && bolts.length < TURRET_MAX){ u.cool = FLAK_COOL; fireFlak(u); }
+      if(u.cool <= 0 && bolts.length < TURRET_MAX){ u.cool = u.kind === "tank" ? FLAK_COOL * 0.8 : FLAK_COOL; fireFlak(u); }
     }
   }
 }
@@ -3485,7 +3504,7 @@ function runFX(dt){
       if(u.m.parent) u.m.parent.remove(u.m);
       blast(u.dir, 4.5, false);
       groundKills++;
-      banner(u.kind === "flak" ? "FLAK DOWN" : "LAUNCHER DOWN");
+      banner(u.kind === "flak" ? "FLAK DOWN" : u.kind === "tank" ? "TANK DOWN" : "LAUNCHER DOWN");
       const gEl = document.getElementById("ground"); if(gEl) gEl.textContent = groundKills;
       fx.splice(i, 1); continue;
     }
@@ -4600,6 +4619,10 @@ function dressModels(){
 }
 
 ship = buildShip();
+{ // the ship's shadow on the ground layer: the only cue that the ground is a different depth
+  const sh = new THREE.Sprite(new THREE.SpriteMaterial({ map:GLOW, color:0x000000, transparent:true, opacity:0.5, depthWrite:false, depthTest:false, fog:false }));
+  sh.scale.set(5.5, 3.2, 1); sh.position.set(1.6, -2.2, -5); sh.renderOrder = -1; ship.add(sh);
+}
 buildBoard();
 buildPress();
 buildPlanet();

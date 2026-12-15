@@ -6,6 +6,7 @@ For posting where AI work is not allowed, everything marked AI would have to be 
 |---|---|---|---|
 | All the code (game, server, arcade) | AI-written | not visible | cannot be done in practice: groups that ban "AI tools" are out |
 | 20 hero models, 6 bosses, minions | AI-generated (Meshy) | heroes medium, bosses low | a human-made low-poly pack (CC0, e.g. Quaternius) |
+| Resume Breakout: ground tanks, batteries and the ship's look (box-built in code now) | code-built shapes + one CC0 Meshy ship | high (tanks and batteries are plain boxes) | Meshy upgrade: rigged tank, flak and launcher models, phone and PC versions (RJ 12-15) |
 | Doodle and Sketch | stick figures drawn by code; the idea is the family's | no | keep |
 | Town buildings (7) | AI-generated (Meshy community) | high (blurry) | human-made CC0 kit (Kenney, Quaternius) |
 | Armory, casino booth, training yard and their keepers | AI-generated (Meshy) | medium | same |

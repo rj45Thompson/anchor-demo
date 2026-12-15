@@ -441,6 +441,14 @@
    "state": "blocked",
    "kind": "quality",
    "why": "which games did you mean, and are homebrew ones enough?"
+  },
+  {
+   "id": "models-breakout-ground",
+   "title": "Resume Breakout: Meshy models for the ground layer (tank, flak, launcher) and a better ship; the tanks are boxes now (RJ 12-15). Credits need RJ's word",
+   "check": "",
+   "state": "open",
+   "kind": "quality",
+   "why": "RJ 12-15: add Breakout to what Meshy can upgrade"
   }
  ]
 }
