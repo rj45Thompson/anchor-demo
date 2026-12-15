@@ -294,7 +294,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function attach() { if (!open) return; root.visible = true; $('#lTags').hidden = false; if (V.hook !== frame) V.setHook(frame); }
   function detach() { if (mood) mood.off(); root.visible = false; $('#lTags').hidden = true; if (V.hook === frame) V.setHook(null); }
   function stop() { for (const k in held) held[k] = false; target = null; stickV.x = stickV.z = padV.x = padV.z = 0; }
-  function setHero(c) { ch = c; if (link) send({t: 'hero', ch: c}); else { const a = me(); if (a) dress(a, c); } }
+  function setHero(c) { ch = c; const a = me(); if (a) dress(a, c); if (link) send({t: 'hero', ch: c}); }
   const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
   // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
   const walkTo = (x, z) => { target = {x, z}; };

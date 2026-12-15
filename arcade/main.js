@@ -129,6 +129,30 @@ function start() {
     drawLabels();
   }
 
+  /* ---------------- AVATAR: who you walk as. The pick is the save's lobbyHero; the lobby server already takes {t:'hero'} ---------------- */
+  const avBtn = document.createElement('button'), avBox = document.createElement('div');
+  avBtn.type = 'button'; avBtn.id = 'hubAvatar'; avBtn.className = 'lp'; avBtn.textContent = 'AVATAR'; $('#lobby').appendChild(avBtn);
+  avBox.id = 'avPick'; avBox.className = 'card menu'; avBox.hidden = true;
+  avBox.innerHTML = '<div class="in mpanel panel"><div class="avhead"><h2>CHOOSE YOUR AVATAR</h2><button type="button" id="avClose" aria-label="Close">✕</button></div><div id="avList"></div></div>';
+  document.body.appendChild(avBox);
+  function avatars(open) {
+    avBox.hidden = !open; if (!open) return;
+    lobby.halt();
+    const list = $('#avList');
+    if (!list.childElementCount) ROSTER.forEach((r, i) => {
+      if (!usable(i)) return;
+      const b = document.createElement('button'), img = document.createElement('img'), n = document.createElement('span');
+      b.type = 'button'; b.dataset.ch = i; b.style.setProperty('--c', r.col); img.alt = ''; n.textContent = r.n; b.append(img, n);
+      b.onclick = () => { save.data.picks.lobbyHero = i; save.save('lobby hero'); lobby.setHero(i); sfx.play('ui_confirm'); avatars(false); };
+      list.appendChild(b);
+      view.heroPortrait(i).then((u) => { img.src = u; }, (e) => console.error('avatar portrait ' + r.n, e));
+    });
+    for (const b of list.children) b.setAttribute('aria-pressed', String(+b.dataset.ch === hero()));
+  }
+  avBtn.onclick = () => avatars(true);
+  $('#avClose').onclick = () => avatars(false);
+  avBox.onclick = (e) => { if (e.target === avBox) avatars(false); };
+
   /* ---------------- the menu ---------------- */
   function menu(open) {
     $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
@@ -138,11 +162,12 @@ function start() {
   $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
-  addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
-  const back = createBackGuard({isOpen: () => !$('#arcMenu').hidden, close: () => menu(false), hist: history});
+  const shut = () => { menu(false); avatars(false); }, over = () => !$('#arcMenu').hidden || !avBox.hidden;
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && over()) { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
+  const back = createBackGuard({isOpen: over, close: shut, hist: history});
   addEventListener('popstate', () => back.pop());
-  new MutationObserver(() => back.sync()).observe($('#arcMenu'), {attributes: true, attributeFilter: ['hidden']});
-  const key = (down) => (e) => { if ($('#arcMenu').hidden && !leaving && !introOpen()) lobby.key(e, down); };
+  for (const el of [$('#arcMenu'), avBox]) new MutationObserver(() => back.sync()).observe(el, {attributes: true, attributeFilter: ['hidden']});
+  const key = (down) => (e) => { if (!over() && !leaving && !introOpen()) lobby.key(e, down); };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
 
   /* ---------------- the school's welcome card: what is known, what is not, what is here ---------------- */

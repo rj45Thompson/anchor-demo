@@ -116,3 +116,16 @@ body .card.lobby .linv button{min-height:44px;min-width:44px;padding:4px 12px}
   #lobby:has(#lChat.open) .lparty{display:none}
 }
 @media (max-height:500px){body:not(.desk) .card.lobby #lChat{top:calc(max(10px,env(safe-area-inset-top)) + 54px)}}
+
+/* AVATAR: the button in the right-hand stack (chat above it, invite below it), and the hero picker */
+body .card.lobby #hubAvatar{position:absolute;pointer-events:auto;left:auto;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 112px);min-height:44px;height:44px;padding:0 12px;border-image:none;border:2px solid #f0cd7a;border-radius:12px;background:#120d1ee6;color:#fff3c4;font:800 12px var(--disp);letter-spacing:.1em;cursor:pointer}
+@media (max-height:500px){body .card.lobby #hubAvatar{top:calc(max(10px,env(safe-area-inset-top)) + 102px)}}
+#avPick{z-index:20}#avPick .in{max-width:640px;padding:10px;max-height:calc(100dvh - 12px);overflow-y:auto}
+#avPick .avhead{display:flex;align-items:center;gap:8px;justify-content:space-between;position:sticky;top:-10px;z-index:1;background:#0b0620f2;padding:4px 0}
+#avPick .avhead h2{font-size:16px;margin:0;text-align:left}
+body #avPick #avClose{min-height:44px;min-width:44px;padding:0;border-image:none}
+#avList{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+body #avList button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:4px 2px 6px;border-image:none;border:2px solid var(--c);border-radius:12px;background:#140c2b;font:700 12px var(--disp);letter-spacing:.04em}
+body #avList button[aria-pressed=true]{background:#3b1f7a;box-shadow:0 0 12px var(--c)}
+#avList img{width:100%;max-width:96px;aspect-ratio:1;object-fit:contain;display:block}
+#avList img:not([src]){visibility:hidden}
