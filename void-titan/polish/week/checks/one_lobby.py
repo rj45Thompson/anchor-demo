@@ -36,7 +36,7 @@ CARDS = "[...document.querySelectorAll('.card')].filter(c=>!c.hidden&&c.id!=='ro
 # ---------- the files ----------
 room = (ROOT / 'arcade/room.js').read_text(encoding='utf-8')
 ids = re.findall(r"\{id: '([^']+)'", room)
-ok(ids[:1] == ['bossripper'], f'arcade/room.js lists Boss Ripper first: {ids[:2]}')
+ok('bossripper' in ids and 'duetnight' not in ids, f'arcade/room.js lists Boss Ripper and no Duet Night cabinet: {ids}')
 ok(re.search(r'href="arcade/"', (ROOT / 'index.html').read_text(encoding='utf-8')), "the site's Games section points at the lobby (arcade/)")
 
 srv = S(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -84,6 +84,8 @@ with sync_playwright() as p:
             boss = next((s for s in cabs if s['id'] == 'bossripper'), None)
             ok(boss and boss['x'] == 0 and all(boss['scale'] > s['scale'] for s in cabs if s is not boss), f'{tag}: Boss Ripper is the biggest cabinet, in the middle')
             if not boss: raise RuntimeError('no Boss Ripper cabinet')
+            dates = pg.evaluate("import('../arcade/room.js').then(async m=>{const h=await import('./hubcabs.js');return h.PLACED.filter(s=>s.cab.id!==h.BOSS_ID).sort((a,b)=>a.x-b.x).map(s=>s.cab.released)})")
+            ok(dates == sorted(dates, reverse=True), f'{tag}: the machines do not stand newest first, left to right: {dates}')
             at_boss = lambda: pg.evaluate(f"__sbf.lobby.place({boss['front']['x']},{boss['front']['z']},Math.PI)")
 
             def open_boss():

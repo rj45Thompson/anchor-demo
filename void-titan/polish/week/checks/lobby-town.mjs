@@ -20,6 +20,8 @@ for (const s of list) {
 for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) ok(Math.abs(list[i].x - list[j].x) >= 1.7 * (list[i].scale + list[j].scale) / 2, 'cabinets do not touch: ' + list[i].cab.id + '/' + list[j].cab.id);
 const boss = list.find((s) => s.cab.id === BOSS_ID);
 ok(boss && boss.x === 0 && list.every((s) => s === boss || s.scale < boss.scale), 'Boss Ripper stands in the middle and is the biggest');
+const row = list.filter((s) => s !== boss).sort((a, b) => a.x - b.x);
+ok(row.every((s, i) => !i || row[i - 1].cab.released >= s.cab.released), 'the others stand newest first, left to right');
 // a straight walk (what a click does) from the spawn to every cabinet arrives, and never passes through a machine
 for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
   let p = {x: SPAWN.start.x, z: SPAWN.start.z}, inside = 0;

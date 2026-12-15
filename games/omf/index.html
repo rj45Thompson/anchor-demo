@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>One Must Fall 2097</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../dos/player.css">
+</head>
+<body>
+<script type="module">
+import {cabinet, zipFiles, unzip, KEY} from '../dos/player.js';
+// Diversions Entertainment's freeware package, byte for byte: omf21cd.zip holds the game as a self-extracting zip, OMF/OMF21.EXE
+const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+// what the game's own SETUP does for a Sound Blaster 16, done to the in-memory drive only (the package stays as it is): it writes
+// SOUNDCRD.INF and SETUP.INI (the language; without it a match never starts), and stores the card's port, IRQ and DMA inside the
+// sound driver MDRV004R.MUS
+const CARD = {562: 1, 579: 66, 587: 32, 588: 2, 591: 7, 603: 1, 607: 1, 611: 132, 612: 78, 624: 112};
+async function files() {
+  const out = await unzip((await zipFiles('omf21cd.zip')).find((f) => f.path === 'OMF/OMF21.EXE').contents);
+  const driver = out.find((f) => f.path === 'MDRV004R.MUS').contents;
+  for (const [at, v] of Object.entries(CARD)) driver[at] = v;
+  return [...out, {path: 'SETUP.INI', contents: new TextEncoder().encode('[INFO]\r\nLANGUAGE="English"\r\nLANG="1"\r\nLNG="INT"\r\n')},
+    {path: 'SOUNDCRD.INF', contents: bytes('fe5245414c3136fe4d41534953425345524945531a0100200c4d445256303034522e4d555300')}];
+}
+cabinet({
+  id: 'omf', title: 'ONE MUST FALL 2097',
+  credit: 'Version 2.1. © 1994 Diversions Entertainment, published by Epic MegaGames; freeware since 1999. The package is their own, unaltered.',
+  licence: {text: 'freeware terms', href: 'LICENCE.txt'}, source: {text: 'original omf21cd.zip', href: 'omf21cd.zip'},
+  keysHelp: 'Arrows move, jump and duck · Enter punch · Shift kick · Esc menu',
+  exe: 'OMF.EXE', cycles: 'max', files, saves: /(\.CHR|^SCORES\.DAT|^SETUP\.CFG)$/i,
+  pad: {
+    buttons: [{label: 'PUNCH', keys: [KEY.enter], cls: 'half'}, {label: 'KICK', keys: [344], cls: 'half'}],
+    menu: [{label: 'MENU', keys: [KEY.esc]}, {label: 'OK', keys: [KEY.enter]}],
+  },
+});
+</script>
+</body>
+</html>

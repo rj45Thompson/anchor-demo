@@ -1,11 +1,11 @@
 // one-lobby (RJ 12-14 "one lobby that's an arcade ... it's all just arcade games"): where the machines of arcade/room.js stand in the night
 // street, which one is in reach, and how far a walker may go. One row in front of the town (scenery now): Boss Ripper in the middle and
-// bigger, the others to its left and right in the list's order. No THREE, no DOM: node checks it (polish/week/checks/lobby-town.mjs).
+// bigger, the others to its left and right in the list's order (newest first, left to right). No THREE, no DOM: node checks it (polish/week/checks/lobby-town.mjs).
 // The list is read from the arcade, never copied: a cabinet added there stands in the street too.
 import {CABINETS, CAB_SIZE} from '../arcade/room.js';
 
 export const BOSS_ID = 'bossripper', CAB_SCALE = 0.95, BOSS_SCALE = 1.4, CAB_Z = -2.6, REACH = 1.2;
-const GAP = 2.3, BOSS_GAP = 3.1;
+const GAP = 1.9, BOSS_GAP = 2.7;   // about a dozen machines fit a wide screen; a narrow one walks along the row
 
 export function streetCabinets(list = CABINETS) {
   const boss = list.find((c) => c.id === BOSS_ID);
