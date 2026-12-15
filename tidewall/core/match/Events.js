@@ -318,6 +318,10 @@ export class BombLanded extends MatchEvent {
 export class BombSank extends MatchEvent {
   constructor(t, id, at) { super(t); this.id = id; this.at = at; }
 }
+/** UC-PL21: a thrown bomb sank beside a hostile ship and hurt it (the ShipDamaged / ShipSunk of the same tick says how much). `slot` is the thrower (-1 none). */
+export class DepthChargeHit extends MatchEvent {
+  constructor(t, shipId, at, slot) { super(t); this.shipId = shipId; this.at = at; this.slot = slot; }
+}
 export class BombDefused extends MatchEvent {
   constructor(t, id, slot) { super(t); this.id = id; this.slot = slot; }
 }

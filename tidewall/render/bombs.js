@@ -11,7 +11,7 @@
 // token over a ring in its kind's colour and shape (FIRE a flame, BOMB a bomb, SPEED a double chevron), shown once its fire is out;
 // a broken soft block bursts into chunks of what it was (SoftBlockBroken).
 import * as THREE from 'three/webgpu';
-import { BombExploded, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombFumbled, PlayerStunned, ItemBought,
+import { DepthChargeHit, BombExploded, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombFumbled, PlayerStunned, ItemBought,
          TrapPlaced, TrapSprung, TrapRemoved, MetalPlaced, PowerUpRevealed, PowerUpTaken, PowerUpBurned, SoftBlockBroken, PowerKind,
          Occupant } from '../core/index.js';
 import { C, STEEL, mats, glow, trapGeometry, HERO_HEIGHT } from './look.js';
@@ -282,6 +282,9 @@ export class BombsView {
       fxs.dust(cellAt(e.at, 0), 0.7);
     } else if (e instanceof BombSank) {
       fxs.splash(cellAt(e.at, 0), 0.7);
+    } else if (e instanceof DepthChargeHit) {                       // UC-PL21 step 2: a tall column of water and a flash in the thrower's colour, so a hit reads as a hit
+      fxs.splash(cellAt(e.at, 0), 1.7);
+      fxs.flash(cellAt(e.at, 0.8), e.slot >= 0 ? u.colours[e.slot] : GOLD, 0.9);
     } else if (e instanceof BombDefused) {
       const b = this.bombs.get(e.id);
       fxs.puff(b ? b.g.position.clone().add(new THREE.Vector3(0, 0.3, 0)) : hero(e.slot).at.clone().add(new THREE.Vector3(0, 0.4, 0)));

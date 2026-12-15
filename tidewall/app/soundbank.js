@@ -10,7 +10,7 @@
 // - MISSING (generated): what the staged library does not have. It is said, never substituted.
 import {
   ShotFired, ShotLanded, ShipSunk, WallsPlaced, WallBroken, LoopClosed, LastPieceGrace, PhaseChanged,
-  BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned, BombFumbled,
+  DepthChargeHit, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned, BombFumbled,
   ItemBought, MetalPlaced, TrapPlaced, TrapSprung, PowerUpTaken, SoftBlockBroken,
 } from '../core/match/Events.js';
 import { Phase } from '../core/match/Entities.js';
@@ -42,6 +42,7 @@ export const EVENT_SOUNDS = Object.freeze([
   { event: BombThrown, sound: 'bombThrown' },
   { event: BombLanded, sound: 'bombLanded' },
   { event: BombSank, sound: 'splash' },
+  { event: DepthChargeHit, sound: 'bigBombBlast' },          // UC-PL21 step 2: the hit thumps, over the splash
   { event: BombDefused, sound: 'bombDefused' },
   { event: BombExploded, when: (e) => e.big, sound: 'bigBombBlast' },
   { event: BombExploded, when: (e) => !e.big, sound: 'bombBlast' },

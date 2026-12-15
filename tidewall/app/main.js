@@ -71,7 +71,7 @@ function readSwitches() {
   const rules = q.get('rules') ?? 'full';
   if (rules !== 'full' && rules !== 'classic') throw new Error('?rules=' + rules + ' is not full or classic');
   const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
-  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', bombs: bombs !== 0, full: rules === 'full',
+  return { check: q.get('check') === '1', attract: q.get('attract') === '1', seed: int('seed', 0, 2147483647), speed: int('speed', 1, 16) ?? 1, quality: quality ?? 'high', round: int('round', 1, 40), bombs: bombs !== 0, full: rules === 'full',
            dev: dev === null ? local : dev === 1 };
 }
 
@@ -140,6 +140,7 @@ class Game {
     this.maps = new MapSource(GameRules.default());
     this.scoresNote = '';
     this.menu = new MenuModel(this.loadScores(), CAMPAIGN_ISLANDS, settings, this.keyBindings);
+    this.menu.voyageStart = VOYAGE_ORDER[0];
     if (!this.host) this.menu.quitLabel = 'BACK TO TITLE';                  // UC-PL13 step 5: a web page cannot close itself
     const kb = this.keyBindings;
     this.overlay = new Overlay(document.getElementById('ui'), PLAYER_TEXT_CSS, Screen, () => [0, 1].map((s) => 'P' + (s + 1) + ': ' + kb.help(s)), MenuModel.InfoPages);
@@ -342,7 +343,7 @@ class Game {
 
   /** A new match: the demo (all four seats bots) or a game for the seats that joined. */
   startMatch(demo, joined) {
-    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs, islands: this.sw.bombs && !this.sw.full ? this.menu.options.islands : 4 });
+    const options = new GameOptions({ type: this.sw.full ? GameType.Full : GameType.Normal, field: this.menu.options.field, level: this.menu.options.level, bombs: this.sw.bombs, startRound: this.sw.round ?? 0, islands: this.sw.bombs ? this.menu.options.islands : 4 });
     const seatOf = [];
     for (let s = 0; s < SEATS; s++) if (demo || joined[s]) seatOf.push(s);
     const seed = demo && !this.sw.attract ? (this.seed ^ (this.ticks & 0xffff)) : this.seed;

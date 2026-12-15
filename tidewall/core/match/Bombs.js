@@ -21,7 +21,7 @@ import { Phase, BombModel, TrapModel, PowerKind, PowerUpModel, FireModel } from 
 import { CommandKind } from './Commands.js';
 import { Streams } from './PieceDealer.js';
 import {
-  RejectReason, ThingCause, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned,
+  RejectReason, ThingCause, DepthChargeHit, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombExploded, PlayerStunned,
   BombFumbled, ItemBought, TrapPlaced, TrapSprung, TrapRemoved, GruntKilled, GruntMoved, CastleBitten, CastleRuined, ThingChanged,
   HeroEntered, PowerUpRevealed, PowerUpTaken, PowerUpBurned, SoftBlockBroken,
 } from './Events.js';
@@ -529,6 +529,7 @@ export class BombWorld {
       for (const s of m._ships) {
         if (!s.alive || s.allied) continue;
         if (s.covers(b.at.x, b.at.y) || s.covers(b.at.x + 1, b.at.y) || s.covers(b.at.x - 1, b.at.y) || s.covers(b.at.x, b.at.y + 1) || s.covers(b.at.x, b.at.y - 1)) {
+          m._events.push(new DepthChargeHit(m.tick, s.id, b.at, b.owner));
           m._hitShip(s, b.at.x, b.at.y, 1, b.owner); break;
         }
       }

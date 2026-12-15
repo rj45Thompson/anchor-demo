@@ -555,12 +555,13 @@ export class Hud {
       // CONTROLS_SMOOTH_UC.md UC-C2 step 1: START pressed, the island being got ready (MenuModel.holding): START says so, picked
       const held = menu.holding && i === MenuModel.RowStart;
       const sel = menu.holding ? held : i === menu.row, yy = top + i * rh, raw = menu.valueOfRow(i);
-      const val = i === MenuModel.RowMap ? HudViewModel.pretty(raw) : raw;   // "GullrockIsle" -> "GULLROCK ISLE", as the match's top bar says it
+      const locked = i === MenuModel.RowMap && menu.mapLocked;   // UC-PL20: LONG begins on the chart's first island: shown, greyed, no arrows
+      const val = locked ? 'STARTS AT ' + HudViewModel.pretty(raw) : i === MenuModel.RowMap ? HudViewModel.pretty(raw) : raw;   // "GullrockIsle" -> "GULLROCK ISLE", as the match's top bar says it
       if (sel) this.woodPanel(cx - half, yy - rh * 0.5, half * 2, rh, rh * 0.4, { rim: UI.gold });
       this.text(held ? 'STARTING...' : i === MenuModel.RowQuit ? menu.quitLabel : rows[i], val ? cx - lab : cx, yy, rh * 0.5, sel ? '#fff' : 'rgba(255,255,255,0.75)', val ? 'left' : 'center');
-      if (val) this.text((sel ? '◀ ' : '') + val + (sel ? ' ▶' : ''), cx + lab, yy, rh * 0.5, sel ? UI.gold : 'rgba(255,210,74,0.8)', 'right');
+      if (val) this.text((sel && !locked ? '◀ ' : '') + val + (sel && !locked ? ' ▶' : ''), cx + lab, yy, rh * 0.5, locked ? 'rgba(200,200,200,0.55)' : sel ? UI.gold : 'rgba(255,210,74,0.8)', 'right');
       const y0 = yy - rh * 0.45, y1 = yy + rh * 0.45;
-      if (sel && val) {                                       // the arrows, measured in the font they were drawn in
+      if (sel && val && !locked) {                            // the arrows, measured in the font they were drawn in
         this.font(rh * 0.5); const all = this.ctx.measureText('◀ ' + val + ' ▶').width, arrow = this.ctx.measureText('◀ ').width;
         const xr = cx + lab, xl = xr - all;
         this.hit({ kind: 'step', row: i, dir: -1 }, xl - 8, y0, xl + arrow, y1);

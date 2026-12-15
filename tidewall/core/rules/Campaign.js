@@ -102,6 +102,7 @@ export const Campaign = Object.freeze({
    *  lengths and ship counts exactly as Campaign.normal's do (the Challenge rounds keep theirs, see challenge()); the bomb rules' own
    *  boss ship sails in no round here: this campaign's boss is the dreadnought, wave 8. */
   full(maps, bombs = false) {
+    if (Array.isArray(maps) && maps.length === 13 && bombs && maps.every(m => typeof m === 'string' && m.length > 0) && new Set(maps).size === 13) return Campaign._fullLong(maps);
     if (!Array.isArray(maps) || maps.length !== 6 || maps.some(m => typeof m !== 'string' || m.length === 0) || new Set(maps).size !== 6)
       throw new Error('the full campaign is fought on six different maps (level 1, challenge 1, level 2, challenge 2, level 3, level 4): pass their six names, got ' + JSON.stringify(maps));
     const [a, ca, b, cb, c, d] = maps;
@@ -119,11 +120,32 @@ export const Campaign = Object.freeze({
     ], false);
   },
 
+  /** UC-PL20: the long voyage under the full rules (bomb rules only): all 13 islands in the order reached - eleven levels of two waves
+   *  and a Challenge field after the second and the fifth level (positions 2 and 6). The wave extras ramp through the short campaign's
+   *  four stages (Campaign.full's waves 1-8) by position, and the last level ends in the dreadnought. */
+  _fullLong(maps) {
+    const STAGE = [                                  // [seconds, white, grey, extras] for a stage's two waves, from Campaign.full
+      [[20, 3, 0, {}], [22, 3, 1, {}]],
+      [[24, 3, 1, { fireships: 1 }], [26, 3, 2, { fireships: 1, gunboats: 1 }]],
+      [[28, 4, 2, { fireships: 1, serpent: true, ironclad: true }], [30, 4, 2, { fireships: 2, gunboats: 1, ironclad: true }]],
+      [[32, 5, 2, { fireships: 2, gunboats: 1, ironclad: true }], [32, 5, 2, { fireships: 2, gunboats: 1, ironclad: true }]],
+    ];
+    const rounds = []; let level = 0;
+    maps.forEach((m, i) => {
+      if (i === 2 || i === 6) { rounds.push(challenge(m)); return; }
+      const t = level / 10, st = STAGE[Math.min(3, Math.floor(t * 4))], last = level === 10;
+      rounds.push(wave(m, st[0][0], st[0][1], st[0][2], true, false, st[0][3]));
+      rounds.push(last ? wave(m, 60, 2, 0, true, false, { fireships: 1, dreadnought: true, ironclad: true }) : wave(m, st[1][0], st[1][1], st[1][2], true, false, st[1][3]));
+      level++;
+    });
+    return new RoundTable(rounds, false);
+  },
+
   /** The table for these options (C# Campaign.For): the full campaign on six maps, or the normal one on four. */
   for(o, maps) { return o.full ? Campaign.full(maps, o.bombs) : Campaign.normal(maps, o.bombs); },
 
   /** How many map names Campaign.for(o, names) takes. */
-  mapCount(o) { return o.full ? 6 : o.bombs ? o.islands : 4; },
+  mapCount(o) { return o.full ? (o.bombs && o.islands > 4 ? 13 : 6) : o.bombs ? o.islands : 4; },
 
   /** Veteran starts at level 2: the first round on the table's second map. */
   firstRound(t, o) {

@@ -103,6 +103,8 @@ export class MenuModel {
     this.row = 0;
     this.quitLabel = 'QUIT';    // UC-PL13 step 5: the page says what the QUIT row does when it cannot close itself
     this.options = new GameOptions();
+    /** The island a LONG voyage starts on (the host sets it from the chart's order); null = the host has no voyage. */
+    this.voyageStart = null;
     this.options.type = GameType.Normal;             // the public build plays the normal rules only
     this.joined = new Array(MenuModel.Seats).fill(false);
     this.highScores = scores === null || scores === undefined ? new HighScoreTable() : scores;
@@ -176,6 +178,9 @@ export class MenuModel {
 
   get settingsOpen() { return this.settingsOver !== null; }
 
+  /** UC-PL20 alternate: on LONG the voyage always begins on the first island of its chart, so the MAP row is shown greyed with that island and cannot be changed. */
+  get mapLocked() { return this.options.islands > 4 && this.voyageStart !== null; }
+
   /** The chosen map entry {name, seed}. */
   get map() { return this.maps[this.mapIndex]; }
 
@@ -184,7 +189,7 @@ export class MenuModel {
   /** The value shown beside a setup row (C# ValueOf; renamed so it does not replace Object.prototype.valueOf). */
   valueOfRow(row) {
     switch (row) {
-      case MenuModel.RowMap: return this.map.name;
+      case MenuModel.RowMap: return this.mapLocked ? this.voyageStart : this.map.name;
       case MenuModel.RowField: return this.options.field === Battlefield.Recruit ? 'RECRUIT' : 'VETERAN';
       case MenuModel.RowDifficulty: return this.options.level === Difficulty.Easy ? 'EASY' : this.options.level === Difficulty.Medium ? 'MEDIUM' : 'TOUGH';
       case MenuModel.RowVoyage: return this.options.islands === 4 ? 'SHORT 4' : 'LONG ' + this.options.islands;
@@ -376,7 +381,7 @@ export class MenuModel {
   }
 
   _change(row, dir) {
-    if (row === MenuModel.RowMap) { const n = this.maps.length; this.mapIndex = (this.mapIndex + dir + n) % n; }
+    if (row === MenuModel.RowMap) { if (this.mapLocked) return; const n = this.maps.length; this.mapIndex = (this.mapIndex + dir + n) % n; }
     else if (row === MenuModel.RowField) this.options.field = this.options.field === Battlefield.Recruit ? Battlefield.Veteran : Battlefield.Recruit;
     else if (row === MenuModel.RowDifficulty) this.options.level = (this.options.level + dir + 3) % 3;
     else if (row === MenuModel.RowVoyage) this.options.islands = this.options.islands === 4 ? this.maps.length : 4;   // UC-PL20
