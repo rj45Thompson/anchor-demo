@@ -33,3 +33,4 @@
 - 2026-12-15 review-bossripper: fresh-eyes play on phone and desktop, 10 findings queued as br-* items; next copy is review-bossripper-2.
 - 2026-12-15 br-select-mannequin: the 'mannequin' is Sketch, a stick hero by design and the carousel's wrap-around neighbour of Storm; Doodle and Sketch are now drawn only when they are the hero in the middle. models-breakout-ground blocked (Meshy credits need RJ). Check: checks/select_mannequin.py.
 - 2026-12-15 br-rotate-dead-end: LEAVE FIGHT button on the TURN SIDEWAYS card (hint kept, fight stays paused); leaving a fight mid boss intro no longer leaves the name card over the menu. Check: checks/rotate_leave.py.
+- 2026-12-15 br-versus-phone-name: in a narrow Versus team card the hero's name takes its own line above the arrows and buttons (container query in index.html); every roster name shows in full at 412x800 and 844x390. Check: checks/versus_name.py; check.py run all pass.
