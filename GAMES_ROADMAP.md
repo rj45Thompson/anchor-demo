@@ -28,7 +28,7 @@ management system." This file is that system. One board, one owner per game, one
 3. Which lanes may push to the live site without asking each time? (Today: Boss Ripper's AAA loop and Bakudan Bash do; the rest ask.)
 4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
    let the all-games review lane carry them one at a time?
-5. Meshy credits: Bakudan Bash wants 6 more models (about 50 credits each). OK to spend?
+5. (closed 12-16) Bakudan Bash Meshy models 2-7 are done and live, about 38 credits each; about 845 credits left.
 6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
 
 ## The board (12-16)
@@ -38,7 +38,7 @@ management system." This file is that system. One board, one owner per game, one
 | Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | top: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
-| Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; art half Meshy | Meshy models 2-7, explosion depth, phone layout, online waiting/reconnect states | RJ: credits (Q5) |
+| Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; all 7 Meshy models live (loop 15); draw calls 522 -> 122 | explosion depth, phone layout, online waiting/reconnect states | - |
 | Drag Race | none | loads that fail hang with no message (`dragrace/LOAD_FAILURE_NOTE.md`) | error + Try again; low-quality note on the strip | owner (Q4) |
 | Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE (main 8fd321f): couch split-screen, 2-4 phone guitars, phone frets fixed, TV delay setting for casting, Start waits for the stage; live couch test 25/25, 58 fps; RJ emailed the link | DOING (RJ 12-16, full go): a setup wizard as the first screen (solo / two head to head / co-op, then screen: this one or cast to the TV with delay, and controllers: phone, gamepad, keys); the phone pad and gamepads drive every menu, not only the highway; random chicken noises (varied, never grating); a custom phone guitar pad with Meshy art baked to static images; try a real iPhone; one test-only commit waits on `h-jukebox` | 5-fret screen needs a relay worker deploy (RJ) |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
