@@ -904,12 +904,13 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
   vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
    const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
- function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
+ function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
   // move); online guests and everyone else keep the smoothing that hides network and step jitter
   const k=mine&&!asClient?1:1-Math.exp(-dt*(mine?30:18)),px=o.x;o.x+=(h.x-o.x)*k;o.y+=(h.y-o.y)*k;if(Math.abs(h.x-o.x)>3)o.x=h.x;
   const vx=(o.x-px)/Math.max(dt,1e-3),acc=(vx-o.vx)/Math.max(dt,1e-3);o.vx+=(vx-o.vx)*Math.min(1,dt*12);
+  /* allies-stack-one-body: allies standing on one spot are drawn side by side (around your hero when you are on it); view only, taken off o.x again at the end */let st=0;if(!mine&&h.ground&&!h.down&&!h.sup&&Math.abs(h.vx)<1){const near=all.filter(b=>!b.down&&Math.abs(b.x-h.x)<.6&&Math.abs(b.y-h.y)<.6).sort((a,b)=>ids.includes(b.id)-ids.includes(a.id)||a.id-b.id);if(near.length>1){const i=near.findIndex(b=>b.id===h.id),slot=ids.includes(near[0].id)?(i%2?-1:1)*Math.ceil(i/2):i-(near.length-1)/2;st=near[0].x+slot*.95-h.x}}o.sx=(o.sx||0)+(st-(o.sx||0))*(1-Math.exp(-dt*8));o.x+=o.sx;
   const f=h.face||1,zt=mine&&!h.down?1.2+(h.id%5)*.06:((h.id%5)-2)*.22,z=o.z=o.z==null?zt:o.z+(zt-o.z)*(1-Math.exp(-dt*10)),/* own-hero-behind-ally: a standing hero of yours is drawn in front of every ally's lane, so a body on your spot never hides it */floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
   // new action / new hit: counters the animation keys and the hit jolt read
   const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
@@ -961,7 +962,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.35+o.y,z);const bw=1+.04*Math.sin(clock*12);o.bubble.scale.set(.62*bw,1.02*bw,.62*bw);o.bubble.material.opacity=mine?.45:.18;/* clear-view: a close faint outline, fainter on the party */o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
-  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine)}
+  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine);o.x-=o.sx}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
@@ -1184,7 +1185,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
-  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id),S.h,myIds)}
   contact=-1;updContactStar(rdt);
   vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
