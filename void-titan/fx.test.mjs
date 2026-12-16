@@ -69,6 +69,9 @@ export function check(doc) {
  try {const d = tuneFx(JSON.parse(JSON.stringify(doc))).effects.dust.layers.find(L => L.emitter === 'Dust');
   if (d.tex !== 'T_VFX_Dust_01_puff.webp' || d.nearest) bad.push(`dust is not the smooth pale puff (${d.tex}, nearest ${d.nearest})`);
   else if (!readFileSync(new URL('fx/' + d.tex, here)).length) bad.push(`texture ${d.tex} is empty`)} catch (e) {bad.push(e.message)}
+ // knight-black-specks: a fire hit scatters no black dots. The pack's GlowBlack layer drew hard black points all over a bright sky.
+ try {const g = tuneFx(JSON.parse(JSON.stringify(doc))).effects['fire.hit'].layers.find(L => L.emitter === 'GlowBlack');
+  if (g.size.some(v => v !== 0)) bad.push(`fire.hit still draws black specks (size ${g.size})`)} catch (e) {bad.push(e.message)}
  // red-flat-teardrop: rock chips from an earth hit are stone coloured. The pack's layer is pure red and read as blobs of blood in the air.
  try {const c = tuneFx(JSON.parse(JSON.stringify(doc))).effects['earth.hit'].layers.find(L => L.emitter === 'Debris').color.color;
   if (!(c[1] > c[0] * .6 && c[2] > c[0] * .35)) bad.push(`earth.hit debris is red (${c.join(', ')})`)} catch (e) {bad.push(e.message)}
