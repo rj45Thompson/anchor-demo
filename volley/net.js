@@ -7,8 +7,9 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)
 // two tabs on one machine, for tests/online.py: the same messages over a BroadcastChannel
 function localRoom(code) {
   const ch = new BroadcastChannel('slam-' + code), me = Math.random().toString(36).slice(2), on = {}, seen = new Set();
-  const room = {onPeerJoin: null, onPeerLeave: null, leave() { ch.postMessage({kind: 'bye', from: me}); ch.close(); },
-    makeAction(name) { return {set onMessage(fn) { on[name] = fn; }, send(data, opt) { ch.postMessage({kind: 'msg', name, data, from: me, to: opt?.target}); return Promise.resolve(); }}; }};
+  let closed = false;
+  const room = {onPeerJoin: null, onPeerLeave: null, leave() { if (closed) return; closed = true; ch.postMessage({kind: 'bye', from: me}); ch.close(); },
+    makeAction(name) { return {set onMessage(fn) { on[name] = fn; }, send(data, opt) { if (!closed) ch.postMessage({kind: 'msg', name, data, from: me, to: opt?.target}); return Promise.resolve(); }}; }};
   ch.onmessage = ({data: m}) => {
     if (m.to && m.to !== me) return;
     if (m.kind === 'bye') { seen.delete(m.from); room.onPeerLeave?.(m.from); return; }
@@ -56,8 +57,8 @@ const PLAYER = ['x', 'y', 'z', 'vx', 'vz', 'state', 'st', 'pose', 'poseT'];
 const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'held', 'tossed', 'perfect', 'sup', 'hot', 'spin'];
 const MATCH = ['phase', 'phaseT', 'score', 'touches', 'poss', 'last', 'server', 'winner', 'wonBy', 'rally', 'serving'];
 const take = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
-export function encode(m, id, teams, events) {
-  return {id, teams, ev: events, m: take(m, MATCH), b: take(m.ball, BALL), p: m.players.map((q) => take(q, PLAYER))};
+export function encode(m, id, seat, teams, events) {
+  return {id, seat, teams, ev: events, m: take(m, MATCH), b: take(m.ball, BALL), p: m.players.map((q) => take(q, PLAYER))};
 }
 // puts a snapshot into the guest's copy of the match; places are eased to by ease()
 export function decode(m, s) {

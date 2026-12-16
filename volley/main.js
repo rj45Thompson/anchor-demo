@@ -100,9 +100,10 @@ const LEVELS = [
   {label: 'NORMAL', foe: 2, skill: 0.6},
   {label: 'HARD', foe: 5, skill: 0.88},
 ];
-const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null]};
+const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null], onlineVs: [0, null, 1, null]};
 let mode = 'solo';
-const oneHere = () => mode === 'solo' || mode === 'online';   // one person at this screen
+const isOnline = () => mode === 'online' || mode === 'onlineVs';
+const oneHere = () => mode === 'solo' || isOnline();   // one person at this screen
 
 // ---------- playing with a friend online (ONLINE.md) ----------
 let net = null;   // {N, room, host, code, say, friend, id, input, out, snap, sent}
@@ -113,11 +114,11 @@ function leaveRoom() {
 }
 function toTitle() { leaveRoom(); m = null; versus = null; setTune('menu'); open('title'); }
 function startOnline() {
-  startMatch({foe: 2, mine: 1, skill: 0.6, mode: 'online'});
+  startMatch({foe: 2, mine: 1, skill: 0.6, mode: net.kind});
   net.id++; net.out = []; net.input = {mx: 0, mz: 0, a: false, b: false};
 }
-async function hostOnline() {
-  open('online'); net = {host: true, say: 'OPENING A ROOM...', id: 0, sent: 0};
+async function hostOnline(kind) {
+  open('online'); net = {host: true, kind, seat: kind === 'onlineVs' ? 2 : 1, say: 'OPENING A ROOM...', id: 0, sent: 0};
   const mine = net;
   try {
     mine.N = await import('./net.js');
@@ -126,7 +127,7 @@ async function hostOnline() {
       onGuest() { mine.friend = true; startOnline(); },
       onGuestGone() {
         mine.friend = false;
-        if (m && mode === 'online') { m.players[1].human = null; word('YOUR FRIEND LEFT', m.players[1].x, 3.4, m.players[1].z, 'coral', 0.6); }
+        if (m && isOnline()) { const q = m.players[mine.seat]; q.human = null; word('YOUR FRIEND LEFT', q.x, 3.4, q.z, 'coral', 0.6); }
       },
       onInput(d) { const i = mine.input; if (!i) return; i.mx = +d.mx || 0; i.mz = +d.mz || 0; i.a = i.a || !!d.a; i.b = i.b || !!d.b; },
     });
@@ -158,9 +159,9 @@ async function connectOnline() {
 function guestFrame(dt, pads) {
   for (const s of net.snaps || []) {
     if (s.id !== net.id || !m) {
-      net.id = s.id; mode = 'online'; setTune('match');
-      m = newMatch({teams: s.teams.map((i) => TEAMS[i]), humans: HUMANS.online});
-      m.me = 1; m.events.length = 0; fx.length = 0; trail.length = 0; call = null; did = null;
+      net.id = s.id; mode = s.seat === 2 ? 'onlineVs' : 'online'; setTune('match');
+      m = newMatch({teams: s.teams.map((i) => TEAMS[i]), humans: HUMANS[mode]});
+      m.me = s.seat; m.events.length = 0; fx.length = 0; trail.length = 0; call = null; did = null;
       if (screen !== 'pause') open('play');
     }
     net.N.decode(m, s);
@@ -442,7 +443,7 @@ function menuItems() {
   const guest = net && !net.host;
   switch (screen) {
     case 'online': return net && net.typing ? [{label: 'JOIN', fn: connectOnline}, {label: 'BACK', fn: home}] : [{label: 'BACK', fn: home}];
-    case 'friend': return [{label: 'HOST A GAME', fn: hostOnline}, {label: 'JOIN A GAME', fn: joinOnline}, {label: 'BACK', fn() { open('modes'); }}];
+    case 'friend': return [{label: 'HOST: TEAM UP', fn() { hostOnline('online'); }}, {label: 'HOST: VERSUS', fn() { hostOnline('onlineVs'); }}, {label: 'JOIN A GAME', fn: joinOnline}, {label: 'BACK', fn() { open('modes'); }}];
     case 'modes': return [{label: 'TOURNAMENT', fn() { open(cup ? 'ladder' : 'team'); }}, {label: 'QUICK MATCH', fn() { pending = 'solo'; open('level'); }},
       // two people on one screen need keys or gamepads
       {label: 'PLAY WITH A FRIEND', fn() { open('friend'); }},
@@ -458,8 +459,8 @@ function menuItems() {
       ...(window.parent === window ? [{label: 'TO THE ARCADE', fn() { location.href = new URL('../arcade/', import.meta.url).href; }}] : [])];
     case 'level': return [...LEVELS.map((l) => ({label: l.label, fn() { startMatch({...l, mode: pending}); }})), {label: 'BACK', fn() { open('modes'); }}];
     case 'how': return [{label: 'GOT IT', fn() { open('title'); }}];
-    case 'pause': return [{label: 'RESUME', fn() { open('play'); }}, ...(guest ? [] : [{label: 'START OVER', fn() { if (mode === 'online') startOnline(); else startMatch(cfg); }}]), snd, mus, {label: 'QUIT', fn: home}];
-    case 'over': if (mode === 'online') return guest ? [{label: 'LEAVE', fn: home}] : [{label: 'REMATCH', fn: startOnline}, {label: 'MAIN MENU', fn: home}];
+    case 'pause': return [{label: 'RESUME', fn() { open('play'); }}, ...(guest ? [] : [{label: 'START OVER', fn() { if (isOnline()) startOnline(); else startMatch(cfg); }}]), snd, mus, {label: 'QUIT', fn: home}];
+    case 'over': if (isOnline()) return guest ? [{label: 'LEAVE', fn: home}] : [{label: 'REMATCH', fn: startOnline}, {label: 'MAIN MENU', fn: home}];
       return cfg.cup
       ? [m.winner === 0 ? {label: 'CONTINUE', fn() { m = null; setTune('menu'); open('ladder'); }} : {label: 'TRY AGAIN', fn: playRound}, {label: 'MAIN MENU', fn: home}]
       : [{label: 'REMATCH', fn() { startMatch(cfg); }}, {label: 'MAIN MENU', fn: home}];
@@ -541,8 +542,8 @@ function drawMarks() {
   // the timing ring for the player you hold: it closes on the ball as the ball comes into reach
   if (b.held || b.tossed || m.phase !== 'rally') return;
   const me = m.players[m.me || 0];
-  if (me.human !== null && !(m.poss === 0 && m.last === me.i) && claimant(m, 0) === me.i) {
-    const spike = m.poss === 0 && m.touches === 2;
+  if (me.human !== null && !(m.poss === me.team && m.last === me.i) && claimant(m, me.team) === me.i) {
+    const spike = m.poss === me.team && m.touches === 2;
     const at = whenAt(b, spike ? 3.9 : 2.0);
     if (at && at.t < 1.1) {
       const now = canReach(me, b) >= 0;
@@ -556,7 +557,8 @@ function drawMarks() {
 function drawServeAim() {
   const p = m.players[m.server];
   if (screen !== 'play' || m.phase !== 'serve' || !m.ball.tossed || p.human === null) return;
-  const inp = humanInputs(lastPads)[p.human], t = serveTarget(p.team, inp.mx, inp.mz);
+  if (isOnline() && p.i !== (m.me || 0)) return;   // only your own serve: the other person's aim is theirs
+  const inp = humanInputs(lastPads)[isOnline() ? 0 : p.human], t = serveTarget(p.team, inp.mx, inp.mz);
   const [px, py] = project(t.x, 0.05, t.z);
   g.strokeStyle = '#ffcc33'; g.lineWidth = S * 0.09;
   if (px > 24 && px < W - 24) {
@@ -570,7 +572,7 @@ function drawServeAim() {
 }
 
 function hint() {
-  if (mode === 'online') return m.phase === 'serve' && m.server === (m.me || 0) ? (m.ball.tossed ? 'AGAIN AS IT DROPS' : 'YOUR SERVE: HIT TO TOSS') : '';
+  if (isOnline()) return m.phase === 'serve' && m.server === (m.me || 0) ? (m.ball.tossed ? 'AGAIN AS IT DROPS' : 'YOUR SERVE: HIT TO TOSS') : '';
   if (mode !== 'solo') return m.phase === 'serve' && m.rally === 0 && m.score[0] + m.score[1] === 0 ? 'P1: WASD + J K     P2: ARROWS + . / OR A GAMEPAD' : '';
   const me = m.players[0], b = m.ball, hitKey = touchy ? 'RED BUOY' : 'J', jumpKey = touchy ? 'BLUE BUOY' : 'K';
   if (m.phase === 'serve') {
@@ -715,8 +717,8 @@ function drawMenus() {
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
     let t = screen === 'friend' ? 'PLAY WITH A FRIEND' : screen === 'online' ? (net && net.host && net.code ? net.code : 'ONLINE') : champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
-      : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === 0 ? 'YOU WIN!' : 'THEY TAKE IT';
-    text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && m.winner === 1 && mode !== 'versus' ? 'coral' : 'gold', 'center', bw * 0.84);
+      : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === m.players[m.me || 0].team ? 'YOU WIN!' : 'THEY TAKE IT';
+    text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && mode !== 'versus' && m.winner !== m.players[m.me || 0].team ? 'coral' : 'gold', 'center', bw * 0.84);
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');
     if (screen === 'online' && net) text(net.say, W / 2, r0.y - r0.h * 0.22, r0.h * 0.3, 'aqua', 'center', bw * 0.86);
     if (screen === 'over' && m.winner === 1 && did && mode === 'solo') {
@@ -734,7 +736,7 @@ let last = performance.now(), acc = 0, demo = null, lastPads = [{mx: 0, mz: 0}, 
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
   const pads = lastPads = readPads();
-  const online = net && m && mode === 'online';
+  const online = net && m && isOnline();
   if (net && !net.host && net.room) { acc = 0; guestFrame(dt, pads); }
   else if (versus && screen === 'play') { acc = 0; clearPresses(); }   // the match waits behind the card
   else if (screen === 'play' || screen === 'over' || (online && screen === 'pause')) {
@@ -766,7 +768,7 @@ function frame(now) {
     for (let t = 0; t < dt; t += DT) { step(demo, []); const e = demo.events.find((x) => x.type === 'point'); if (e) demo.wonBy = e.team; demo.events.length = 0; }
   }
   if (online && net.host && net.friend && clock - net.sent > 0.033) {
-    net.room.sendSnap(net.N.encode(m, net.id, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
+    net.room.sendSnap(net.N.encode(m, net.id, net.seat, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
     net.sent = clock;
   }
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);
