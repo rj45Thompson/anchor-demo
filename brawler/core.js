@@ -129,7 +129,7 @@ export function enterArea(g, id, x) {
   // a partner who was knocked out is helped up on the way to the next street
   if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.hold = null; }
   g.players.forEach((p, i) => {
-    p.x = x ?? 3; p.z = 2.2 + i * 0.9; p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
+    p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9;   // side by side, the second one further into the street p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));

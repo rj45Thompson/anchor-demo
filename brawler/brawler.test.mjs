@@ -221,6 +221,17 @@ for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, '
   check(up.hp === C.maxHp(up), `${C.KINDS[up.kind].name}'s own health is not touched`);
 }
 
+// two players arrive side by side, both faces showing, coming from either end
+for (const [to, x] of [['market', 2], ['spin', C.AREAS.spin.length - 2], ['spin', undefined]]) {
+  const g = C.newGame(); C.addPlayer(g, 'dez'); C.enterArea(g, to, x);
+  const [a, b] = g.players, where = `${to} at ${x ?? 'the start'}`;
+  check(Math.abs(a.x - b.x) >= 1.2, `${where}: a body and a half apart along the street (${Math.abs(a.x - b.x).toFixed(2)} m)`);
+  check(Math.abs(a.z - b.z) >= 0.8, `${where}: and a step apart in depth`);
+  check([a, b].every((p) => p.x >= 0.6 && p.x <= C.AREAS[to].length - 0.6), `${where}: both on the street`);
+  for (let i = 0; i < 60; i++) C.step(g, DT, [{}, {}]);
+  check(g.area === to, `${where}: standing still does not walk them back out`);
+}
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
