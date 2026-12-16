@@ -1,6 +1,7 @@
 // The place, in three.js: one level at a time, built from the level's `path`, lit by a flashlight and very little else.
 import * as THREE from 'three';
 import { Interior } from './interior.js';
+import { Water } from './wet.js';
 
 const CELL = 4, WALL_H = 3, EYE = 1.6;
 
@@ -99,6 +100,7 @@ export class World {
     this.scene = scene; this.camera = camera; this.max = max;
     this.interior = new Interior(scene, max);
     this.mat = materials();
+    this.water = new Water(scene, max, this.interior.time);
     this.group = null;
     this.doors = [];
     this.fixtures = []; this.solids = [];
@@ -262,6 +264,7 @@ export class World {
     const want = Math.min(1, Math.max(0.045, Math.pow(this.near / 4.6, 1.75)));
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
     this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
+    this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
     this.spill.intensity = 4.5 * this.flashLevel * Math.max(0.2, this.clamp);
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
