@@ -28,11 +28,17 @@ with sync_playwright() as p:
         pg.wait_for_function("__arcade.near==='engine'", timeout=8000); pg.wait_for_timeout(400)
         return pg.inner_text('#hubAct')
     ok('FINISHED' not in prompt(), 'a lesson not yet done says nothing at its machine')
+    pg.evaluate("document.querySelector('#schoolIntro').hidden=false"); pg.locator('#siStart').click(); pg.wait_for_url('**/school/lessons/priorgpt/', timeout=15000)
+    ok(True, 'the welcome card starts lesson 1 in one press')
     pg.goto(BASE + 'school/lessons/engine/')
     for n, need in enumerate(([0, 3], [1, 4], [2, 3])):
         for i in need: pg.locator('#facts button').nth(i).click()
         if n < 2: pg.locator('#next').click()
     pg.wait_for_timeout(300)
+    on = pg.inner_text('#onward') if pg.locator('#onward').count() else ''
+    ok('1 of 8 lessons done' in on and 'Next lesson: Teach the robot' in on, f'a finished lesson offers the next one and says how far along you are: {on!r}')
+    pg.locator('#onward a').click()
+    ok('/school/lessons/arena/' in pg.url, f'the press opens it: {pg.url}')
     ok('FINISHED' in prompt(), 'after the three answers the machine says FINISHED')
     br.close()
 sys.exit(1 if bad else 0)

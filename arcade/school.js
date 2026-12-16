@@ -25,8 +25,8 @@ export const SCHOOL = [
 // the sign on the wall and the card at the door: plain words, what is known, what is not, what is here
 export const INTRO = {
   title: 'WELCOME TO THE SCHOOL',
-  known: 'A chatbot writes by guessing the next token (a word, or a chunk of one), over and over. We know how to teach a computer to do that.',
+  known: 'A chatbot writes by guessing the next token (a word, or a chunk of one), over and over. We know how to teach a computer that.',
   unknown: 'We do not know what it is thinking while it does it. It is a young science: even the people who build these cannot explain them yet.',
-  here: 'Machines you can play with. Each one gives you a tiny challenge first, then lets you peek inside a real piece of AI.',
+  here: 'Machines you can play with. Each one gives you a tiny challenge first, then lets you peek inside real AI.',
 };
 export const BOARD = ['READ ME', 'AI guesses the next word', 'Nobody knows what it thinks', 'Pick a machine and play'];
