@@ -169,14 +169,14 @@ function drawWarn(v, now) {
   const seen = new Set();
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
   if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
-    let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3) continue; seen.add(y * W + x); if (++n === 3) break; }
+    let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3 || v.grid[y][x] === 1) continue; seen.add(y * W + x); if (++n === 3) break; }
   }
   let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
   warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
 }
 // The name of a charm, popping up over whoever just took it.
-const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Survive one blast', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const pops = [], charmTex = {};
 function popCharm(id, type) {
   const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
@@ -418,10 +418,12 @@ function showStandings(v) {
 const kos = [0, 0, 0, 0];   // knockouts of others, this tournament
 function koLine(e) {
   if (e.by >= 0 && e.by !== e.id) kos[e.by]++;
-  const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]), feed = $('kofeed');
+  const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]);
   const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[e.id]} blew themself up`) : e.id === me ? `${NAMES[e.by]}'s bomb got you` : e.by === me ? `You got ${NAMES[e.id]}!` : `${NAMES[e.by]} got ${NAMES[e.id]}`;
-  if (!text) return;
-  const line = document.createElement('div'); line.textContent = text; line.style.color = e.id === me ? '#ff5a7a' : '#ffd166';
+  if (text) feedLine(text, e.id === me ? '#ff5a7a' : '#ffd166');
+}
+function feedLine(text, color) {
+  const feed = $('kofeed'), line = document.createElement('div'); line.textContent = text; line.style.color = color;
   feed.appendChild(line); while (feed.children.length > 3) feed.firstChild.remove(); setTimeout(() => line.remove(), 3500);
 }
 function handleEvents(evs) {
@@ -429,7 +431,7 @@ function handleEvents(evs) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
     else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
-    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
+    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') { sfx.shield(); feedLine(e.id === (cfg.online ? mySlot : 0) ? 'Your shield saved you' : `${NAMES[e.id]}'s shield broke`, '#ffe08a'); } else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
 }
 const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),

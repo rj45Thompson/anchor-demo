@@ -32,7 +32,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button> <button id="partyBtn" style="background:#1c7a3e;font-size:15px;padding:9px 20px" hidden></button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -425,16 +425,23 @@ function readInput(p, pads) {
 }
 
 /* ---- online co-op (net.js) ---- */
-let net = null, netT = 0, fid = 0;
+let net = null, netT = 0, fid = 0, party = null;
+// set by the arcade lobby while you are in a party of two or more
+function readParty() {
+  try { const v = JSON.parse(localStorage.getItem('arcade-party-room')); return v && /^[A-Z]{4}$/.test(v.code) && Date.now() - v.at < 6e5 ? v : null; } catch (_) { return null; }
+}
+$('#partyBtn').onclick = () => { party = readParty(); if (party) goOnline(party.code, party.lead).catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; }); };
 const ghosts = new Map(), ghostShots = [], ghostItems = new Map();
 const PREFIX = new URL('../swarmbreak/', document.baseURI).href;
-async function goOnline(code) {
+async function goOnline(code, host = !code) {
   const N = await import(PREFIX + 'net.js');
-  const host = !code; code = code || N.newCode();
+  code = code || N.newCode();
+  $('#partyBtn').hidden = true;
   net = await N.openRoom(code, host);
   window.__net = net;
   $('#online').hidden = true;
-  if (host) {
+  if (host && party) $('#link').textContent = 'Your party can join now. Start the show when they are in.';
+  else if (host) {
     const u = new URL(location.href); u.searchParams.set('join', code);
     $('#link').textContent = 'Send your friends this link, then start the show: ' + u.href;
     navigator.clipboard?.writeText(u.href).catch(() => {});
@@ -643,6 +650,7 @@ jumbo('SMASHED TV', 'live tonight');
   for (const [ch, x] of [[8, -10.6], [9, 10.6]]) { const a = await makeActor(ch, 1.35); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
+  { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
   { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
   window.__swarm = {mines, players, foes, items, start, join, ROOMS, T, cam, get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });

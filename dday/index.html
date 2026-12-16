@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="../arcade/fit.js" data-back="none"></script>
 <title>D-Day: Gunner</title>
-<meta name="description" content="D-Day: one bomb run over Normandy from the gun turrets of a B-17 Flying Fortress. PC only, drawn with WebGPU.">
+<meta name="description" content="D-Day: one night bomb run over France from the gun turrets of a B-17 Flying Fortress. PC only, drawn with WebGPU.">
 <meta property="og:title" content="D-Day: Gunner">
-<meta property="og:description" content="6 June 1944. One bomb run from the turrets of a B-17. PC only.">
+<meta property="og:description" content="5/6 June 1944. One night raid from the turrets of a B-17. PC only.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Special+Elite&display=swap">
@@ -65,9 +65,9 @@
 
 <div id="title" class="screen">
   <div class="card">
-    <p class="date">6 June 1944 · 05:56 · English Channel</p>
+    <p class="date">5/6 June 1944 · 23:40 · English Channel</p>
     <h1>D-DAY</h1>
-    <p class="sub">One bomb run. You have the guns of a B-17 Flying Fortress.</p>
+    <p class="sub">One night raid. You have the guns of a B-17 Flying Fortress. Something is out there in the dark.</p>
     <button class="btn" id="go">Man the guns</button>
     <button class="btn" id="two">Two gunners</button>
     <div class="pair"><button class="btn" id="mute">Sound on</button><button class="btn" id="volume">Volume: normal</button></div>
@@ -96,7 +96,7 @@
 
 <div id="results" class="screen">
   <div class="card small">
-    <p class="date">6 June 1944 · After action report</p>
+    <p class="date">5/6 June 1944 · After action report</p>
     <h2 id="resTitle"></h2>
     <p class="sub" id="resLine"></p>
     <dl id="resRows"></dl>
@@ -117,12 +117,20 @@
 <div id="boot">Warming the engines</div>
 <script type="module">
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+const load = async () => {
+  // before the game makes any texture: make sure this browser can put pictures on the GPU
+  const {ensureImageUploads} = await import('./js/images.js');
+  const uploads = await ensureImageUploads();
+  document.body.dataset.uploads = uploads;
+  if (uploads === 'failed') throw new Error('this browser is blocking the pictures the game draws with. In Brave, click the lion icon and turn Shields off for this page, then reload');
+  await import('./js/main.js');
+};
 const run = () => {
   document.getElementById('pcOnly').hidden = true;
   document.body.classList.add('booting');
   document.body.dataset.mode = 'boot';
   // without WebGPU three.js draws with WebGL 2 by itself; if that fails too, the card says why
-  import('./js/main.js').catch((e) => { console.error(e); block('D-Day could not start here: ' + e.message, false); });
+  load().catch((e) => { console.error(e); block('D-Day could not start here: ' + e.message, false); });
 };
 document.getElementById('anyway').onclick = run;
 const block = (why, anyway = true) => {
@@ -135,7 +143,7 @@ const block = (why, anyway = true) => {
 };
 if (phone) block();
 else if (!navigator.gpu || !await navigator.gpu.requestAdapter().catch(() => null)) block('D-Day draws with WebGPU, and this browser is not offering it. Use an up to date Chrome or Edge on a PC, with graphics acceleration switched on in the browser settings.');
-else import('./js/main.js').catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '. Check your connection and reload.', false); });
+else load().catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '.', false); });
 </script>
 </body>
 </html>

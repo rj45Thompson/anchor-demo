@@ -140,31 +140,56 @@ export function makeMount(camera) {
   };
 }
 
-// rounds in the air, in the bomber's frame
-export function makeRounds(scene, max = 700) {
-  const geo = new THREE.BoxGeometry(0.09, 0.09, 9);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(6, 2.6, 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), max);
-  mesh.frustumCulled = false; mesh.count = 0;
-  scene.add(mesh);
-  const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
+export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+
+// rounds in the air, in the bomber's frame. A tracer is drawn the way the eye sees one: a white-hot core inside a red-orange
+// burn, stretched along its flight, with a bright head. It widens a little with distance so it can be followed all the way out.
+// more than 1000 instances on purpose: at or under that, three r175 puts instance matrices in a uniform buffer and they stop updating
+export function makeRounds(scene, max = 1024) {
+  const layer = (radius, length, color, opacity, blending) => {
+    const geo = new THREE.CylinderGeometry(radius, radius * 0.15, length, 7, 1);
+    geo.rotateX(-Math.PI / 2); geo.translate(0, 0, length / 2);
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color, opacity, transparent: true, blending, depthWrite: false, fog: false}), max);
+    mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(mesh);
+    // every instance is drawn always, the idle ones at zero size
+    for (let i = 0; i < max; i++) mesh.setMatrixAt(i, HIDDEN);
+    return mesh;
+  };
+  const layers = [
+    layer(0.75, 58, new THREE.Color(2.2, 0.16, 0.01), 0.42, THREE.NormalBlending),
+    layer(0.34, 48, new THREE.Color(3.4, 0.55, 0.03), 0.97, THREE.NormalBlending),
+    layer(0.13, 32, new THREE.Color(10, 6, 2), 1, THREE.AdditiveBlending),
+  ];
+  const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tail = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
   return {
     live,
     spawn(origin, dir, tracer, owner = 0) {
       if (live.length >= max) live.shift();
-      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, tracer, owner});
+      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, age: 0, tracer, owner});
     },
     update(dt, hit) {
       let n = 0;
+      const before = this.drawn || 0;
       for (let i = live.length - 1; i >= 0; i--) {
         const b = live[i];
-        b.prev.copy(b.p); b.p.addScaledVector(b.d, GUN.speed * dt); b.life -= dt;
+        b.prev.copy(b.p); b.p.addScaledVector(b.d, GUN.speed * dt); b.life -= dt; b.age += dt;
         if (b.life <= 0 || (hit && hit(b))) { live.splice(i, 1); continue; }
       }
       for (const b of live) {
         if (!b.tracer) continue;
-        q.setFromUnitVectors(fwd, b.d); m.compose(b.p, q, one); mesh.setMatrixAt(n++, m);
+        const flown = b.age * GUN.speed, wide = 1 + Math.min(3.2, flown / 260);
+        q.setFromUnitVectors(fwd, b.d);
+        // the streak trails behind the bullet, and never reaches back past the muzzle
+        s.set(wide, wide, Math.min(1, Math.max(0.08, flown / 34)));
+        m.compose(tail.copy(b.p), q, s);
+        for (const l of layers) l.setMatrixAt(n, m);
+        n++;
       }
-      mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+      for (const l of layers) {
+        for (let i = n; i < before; i++) l.setMatrixAt(i, HIDDEN);
+        l.instanceMatrix.needsUpdate = true;
+      }
+      this.drawn = n;
     },
   };
 }

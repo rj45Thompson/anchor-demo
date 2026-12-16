@@ -1,0 +1,73 @@
+// The newsreel: real 1944 combat film, shown once between "Man the guns" and the run. Any way it ends, the run starts.
+const SRC = new URL('../video/raid.mp4', import.meta.url).href;
+const VOL = {quiet: 0.4, normal: 0.7, loud: 1};
+
+export function makeNewsreel({S, sound, lock, start, pause}) {
+  if (new URLSearchParams(location.search).has('noclip')) return {play: start, skip() {}};
+  const css = document.createElement('style');
+  css.textContent = `#reel { position: fixed; inset: 0; z-index: 60; background: #000; display: none; }
+    body[data-mode=clip] #reel { display: block; }
+    #reel video { position: absolute; left: 0; top: 7vh; width: 100%; height: 82vh; object-fit: contain; }
+    #reel p { position: absolute; left: 0; right: 0; bottom: 3vh; margin: 0; text-align: center; font: 12px "Special Elite", monospace; letter-spacing: .06em; color: #8d897b; }
+    #reel .btn { position: absolute; right: 2vw; bottom: 2vh; font-size: 16px; }`;
+  const box = document.createElement('div');
+  box.id = 'reel';
+  box.innerHTML = '<video playsinline preload="auto"></video><p>Real combat film, 1943: “The Memphis Belle: A Story of a Flying Fortress” (USAAF, 1944) · US National Archives · public domain</p><button class="btn" type="button">Skip</button>';
+  document.head.append(css);
+  document.body.append(box);
+  const v = box.querySelector('video');
+  v.src = SRC;
+  let t0 = 0, watchdog = 0;
+  const on = () => S.mode === 'clip';
+  const armed = () => on() && performance.now() - t0 > 400;
+  function finish(gesture) {
+    if (!on()) return;
+    clearTimeout(watchdog);
+    v.pause();
+    S.mode = 'title';
+    start();
+    // pointer lock needs a click or a key: without one the run waits on the standing-by card
+    if (!gesture) setTimeout(() => { if (S.mode === 'play' && !document.pointerLockElement && !document.body.classList.contains('touch')) pause(); }, 500);
+  }
+  function fail(e) {
+    if (!on()) return;
+    console.error('D-Day: the newsreel did not play, starting the run', e);
+    finish(false);
+  }
+  function play() {
+    if (on()) return;
+    document.activeElement?.blur?.();
+    S.mode = 'clip';
+    document.body.dataset.mode = 'clip';
+    t0 = performance.now();
+    sound.wake(); sound.mood('paused');
+    // the mouse is taken now, on the click, so it is already held when the film runs out
+    lock();
+    if (v.error) return fail(v.error);
+    v.currentTime = 0;
+    v.muted = sound.muted; v.volume = VOL[sound.volume] ?? 0.7;
+    v.play().catch((e) => {
+      if (!on()) return;
+      if (e.name !== 'NotAllowedError') return fail(e);
+      v.muted = true;
+      v.play().catch(fail);
+    });
+    watchdog = setTimeout(() => { if (v.currentTime < 0.2) fail('no picture after 8 s'); }, 8000);
+  }
+  v.addEventListener('ended', () => finish(false));
+  v.addEventListener('error', () => fail(v.error));
+  v.addEventListener('timeupdate', () => { if (!sound.muted !== !v.muted) v.muted = sound.muted; });
+  addEventListener('mousedown', (e) => {
+    if (!on()) return;
+    e.stopImmediatePropagation();
+    if (armed()) finish(true);
+  }, true);
+  addEventListener('keydown', (e) => {
+    if (!on() || !['Space', 'Enter', 'NumpadEnter', 'Escape'].includes(e.code)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (armed() && !e.repeat) finish(e.code !== 'Escape');
+  }, true);
+  // under pointer lock the browser keeps Esc for itself: losing the lock is the Esc
+  document.addEventListener('pointerlockchange', () => { if (on() && !document.pointerLockElement) finish(false); });
+  return {play, skip() { if (armed()) finish(false); }};
+}

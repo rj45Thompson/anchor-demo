@@ -7,6 +7,7 @@ import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
 import {makeCoop, SEATS} from './coop.js';
+import {makeNewsreel} from './newsreel.js';
 const sound = makeSound();
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
@@ -136,6 +137,8 @@ function start() {
   sound.wake(); sound.mood('fly');
   lock();
 }
+const reel = makeNewsreel({S, sound, lock, start, pause});
+const manTheGuns = () => (S.mode === 'title' ? reel.play() : start());
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
@@ -207,7 +210,7 @@ $('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.
 $('#coopBack').onclick = () => { coop.close(); toTitle(); };
 $('#again').onclick = start;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
-$('#go').onclick = start;
+$('#go').onclick = manTheGuns;
 $('#resume').onclick = start;
 $('#quit').onclick = toTitle;
 $('#back').onclick = leave;
@@ -260,7 +263,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
     if (e.code === 'KeyN' && !e.repeat) skip();
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
-  } else if ((S.mode === 'title' || S.mode === 'results') && e.code === 'Enter' && !e.repeat) start();
+  } else if ((S.mode === 'title' || S.mode === 'results') && e.code === 'Enter' && !e.repeat) manTheGuns();
 });
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') S.firing = false; });
 
@@ -278,7 +281,7 @@ function gamepad(dt) {
     if (hit(5)) moveTo(ORDER[(i + 1) % 3]);
     if (hit(9)) pause();
     if (hit(3)) skip();
-  } else if (hit(0) || hit(9)) start();
+  } else if (hit(0) || hit(9)) (S.mode === 'clip' ? reel.skip() : manTheGuns());
   const fire = S.mode === 'play' && down(7) && S.moving <= 0;
   padBtn = p.buttons.map((b) => b.pressed);
   return fire;

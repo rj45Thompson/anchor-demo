@@ -460,6 +460,22 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 67 (12-16)
 - Done when: you can tell you just blew up a charm, and you know how to use the kick. Done: a charm caught in a blast burns into flecks; the kick pickup says "Walk into a bomb to kick it". Browser check. Not re-run: multiplayer (drawing only).
-- [ ] The shield charm does not explain itself either ("survive one blast").
-- [ ] When a shield saves you there is a sound but nothing on screen says so.
-- [ ] CPUs walk past charms that are one tile away while chasing a rival.
+- [x] The shield charm does not explain itself either ("survive one blast").
+- [x] When a shield saves you there is a sound but nothing on screen says so.
+- [x] CPUs walk past charms that are one tile away while chasing a rival.
+
+## Tick 68 (12-16)
+- Done when: a shield is not a mystery. Done: the pickup says "Survive one blast" and when it goes off the feed says "Your shield saved you" (or whose broke). Browser check. Not re-run: multiplayer (one extra field on an existing event).
+- [x] CPUs walk past charms one tile away while chasing a rival; take adjacent charms first.
+- [ ] The feed lines and the how-to panel can overlap on a short desktop window.
+- [ ] Mega flame has no special look; its blast should read as bigger.
+
+## Tick 69 (12-16)
+- Done when: the CPUs look like they want the charms. Done: a CPU takes a charm within two safe steps before bombing or chasing. Core test fails on the old rules. Not re-run: multiplayer (CPU rules only).
+- [ ] CPUs never kick bombs away from themselves even with the kick charm.
+- [ ] CPUs idle for a moment at round start in a way that looks synchronised; stagger them.
+- [ ] A CPU stuck with nothing to do paces between two tiles; make it wait instead.
+
+## Tick 70 (12-16) - loop upgrade
+- Loop upgrade: the last five ticks were small self-generated rows that browser checks could not fail on. Added a soak test to core.test.mjs: 40 whole CPU matches (5 maps x free-for-all and co-op) asserting nobody is inside stone or a crate, no NaN, every round ends. About 8 s.
+- Fixed, found by it on the first run: sudden death never dropped stones on even/even tiles, which are open on Bamboo Crossroads and Moon Courtyard, so a round could last forever there. Not re-run: multiplayer (rules only, host-side).

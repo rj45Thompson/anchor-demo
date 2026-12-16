@@ -111,4 +111,24 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   for (let i = 0; i < 90; i++) step(s, {});
   const b = s.bombs.find((q) => q.id === 60);
   assert.deepEqual([b.x, b.y, b.moving], [8, 1, null], 'it rests on the tile in front of them'); }
+// 21. a CPU picks up a charm lying next to it before it goes after anyone
+{ const s = makeGame(5, 2); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  const q = s.players[0]; q.x = 5; q.y = 1; s.players[1].x = 7; s.players[1].y = 1;
+  assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'with no charm about it bombs the rival');
+  s.items.push({ x: 5, y: 2, type: 'speed', born: 0 });
+  assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1 }), { u: 0, d: 1, l: 0, r: 0, b: 0 }, 'with a charm one step below, it takes the charm'); }
+// 22. soak: whole CPU matches on every map and mode, checking the things that must never happen
+{ const bad = []; let games = 0;
+  for (let map = 0; map < MAPS.length; map++) for (const teams of [[0, 1, 2, 3], [0, 0, 1, 1]]) for (let seed = 1; seed <= 4; seed++) {
+    const s = makeGame(seed * 31 + map, 4, { map, teams }), memo = [0, 1, 2, 3].map((i) => ({ cool: i / 10, hunt: (seed + i) % 2 }));
+    const tag = `${MAPS[map].name} seed ${seed} teams ${teams}`; games++;
+    while (s.winner === null && s.t < ROUND + 90 && bad.length < 5) {
+      const inp = {}; for (const q of s.players) { memo[q.id].cool -= DT; inp[q.id] = botInput(s, q, memo[q.id]); } step(s, inp);
+      for (const q of s.players) if (q.alive) {
+        if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) { bad.push(tag + ': NaN position'); break; }
+        const c = s.grid[Math.round(q.y)][Math.round(q.x)]; if (c === 1 || c === 2) { bad.push(`${tag}: ${q.name} is inside ${c === 1 ? 'stone' : 'a crate'} at t=${s.t.toFixed(1)}`); break; } }
+    }
+    if (s.winner === null && !bad.length) bad.push(tag + ': round never ended');
+  }
+  assert.deepEqual(bad, [], 'soak over ' + games + ' matches'); }
 console.log('core ok');
