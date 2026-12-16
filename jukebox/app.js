@@ -1043,7 +1043,7 @@ function renderMenu() {
   els.mkicker.textContent = item.kicker;
   els.mkicker.style.color = item.color;
   els.mtitle.textContent = item.title;
-  els.mbody.replaceChildren(...item.body.map((t) => { const p = document.createElement("p"); p.textContent = t; return p; }));
+  els.mbody.replaceChildren(...item.body.map((t) => { if (coarse) t = t.replace(/press the matching key(.*?), 1 to 5 \(or A S D F G\), and Space for star power\. On a touch screen, tap the circles\./, "tap its circle$1."); const p = document.createElement("p"); p.textContent = t; return p; }));
   const slot = item.slot ? item.slot() : null;
   if (app.wizard && app.wizard.isOpen) { /* the wizard holds the join box while it is open */ }
   else if (slot && slot.parentElement !== els.mslot) els.mslot.replaceChildren(slot);
