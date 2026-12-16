@@ -490,3 +490,17 @@ body:not(.split) .callout.side { display: none; }
 .wdots i { border-radius: 0; height: 6px; transform: skewX(-24deg); }
 .wdots i.on { background: #6ad7ff; box-shadow: 0 0 8px #6ad7ff; }
 .padring, .padtag { border-radius: 0; }
+
+/* ---- UI plates: Pause, Stop and the pause menu. ---- */
+.hudbtns button, .pausemenu button { border-radius: 0; box-shadow: none; opacity: 1; animation: none; border-style: solid; border-color: transparent;
+  border-width: 14px; border-image: url(ui/btn.png) 32 fill / 14px; background: #10152a padding-box; color: #e8ecff; padding: 2px 16px; min-height: 52px;
+  font: 400 18px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.hudbtns button { min-width: 116px; }
+.hudbtns button:hover, .hudbtns button:focus-visible, .pausemenu button:hover, .pausemenu button:focus-visible {
+  border-color: transparent; background: #152038 padding-box; border-image-source: url(ui/btn-hover.png); outline: none; }
+.hudbtns button:active, .pausemenu button:active { border-image-source: url(ui/btn-press.png); }
+.pausemenu button { min-width: 270px; min-height: 58px; font-size: 20px; }
+.pausemenu #resume { border-image-source: url(ui/go.png); background: #2fe064 padding-box; color: #04160a; }
+.pausemenu #resume:hover, .pausemenu #resume:focus-visible { border-image-source: url(ui/go-hover.png); background: #4dff80 padding-box; }
+.pausemenu #resume:active { border-image-source: url(ui/go-press.png); }
+.pausemenu h2 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; font-weight: 400; }
