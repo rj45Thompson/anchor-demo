@@ -255,7 +255,36 @@ function landmark(g, id, x) {
 }
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
+// streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
+const PAINTED = {spin: 'meat-row', market: 'meat-row'};
+const texLoader = new T.TextureLoader();
+function paintedArea(id, L) {
+  const g = new T.Group(), name = PAINTED[id], W = 11.9, span = L + 60, from = -30;
+  const tex = (part) => {
+    const t = texLoader.load(new URL(`art/${name}-${part}.jpg`, import.meta.url).href, undefined, undefined, (e) => console.error(`Suds & Thunder: ${name}-${part}.jpg did not load`, e));
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return t;
+  };
+  const wallT = tex('wall'), groundT = tex('ground');
+  // every other copy is mirrored, so the joins do not show
+  for (let x = from, i = 0; x < from + span; x += W, i++) {
+    const wall = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 1144), new T.MeshBasicMaterial({map: wallT, side: T.DoubleSide, toneMapped: false}));
+    wall.position.set(x + W / 2, W * 512 / 1144 / 2, -0.45);
+    // the pavement is painted too: it hangs below the wall as one backdrop, and the fighters stand in front of it
+    const floor = new T.Mesh(new T.PlaneGeometry(W, 4.2), new T.MeshBasicMaterial({map: groundT, side: T.DoubleSide, toneMapped: false}));
+    floor.position.set(x + W / 2, -2.1, -0.45);
+    if (i % 2) { wall.rotation.y = Math.PI; floor.rotation.y = Math.PI; }
+    g.add(wall, floor);
+    for (let up = 1; up < 3; up++) {   // the building carries on upward, for tall screens
+      const more = new T.Mesh(new T.PlaneGeometry(W, W * 512 / 1144), new T.MeshBasicMaterial({color: 0x07070b}));
+      more.position.set(x + W / 2, W * 512 / 1144 * (up + 0.5), -0.45); g.add(more);
+    }
+  }
+  return {group: g, sky: ['#05060a', '#0b0a10']};
+}
+
 function buildArea(id) {
+  if (PAINTED[id]) return paintedArea(id, AREAS[id].length);
   const A = AREAS[id], th = THEMES[id], g = new T.Group(), r = seeded(id.length * 7919 + 13);
   const L = A.length;
   const ground = (color, z0, z1, y) => { const m = new T.Mesh(new T.PlaneGeometry(L + 60, z1 - z0), toon(color)); m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(L / 2, y, (z0 + z1) / 2); g.add(m); };
