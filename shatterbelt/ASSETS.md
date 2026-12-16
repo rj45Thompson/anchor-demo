@@ -22,6 +22,8 @@ CC0 recordings, copied from the set in `../tidewall/` (see its ASSETS.md for how
 | `shot.ogg` | select_001 (Interface Sounds) | Kenney | https://kenney.nl | the ship fires |
 | `hunter_shot.ogg` | cannon_02 | rubberduck | https://opengameart.org/content/25-cc0-bang-firework-sfx | a hunter fires |
 | `rock.ogg` | bang_09 | rubberduck | (same) | a rock breaks |
+| `rock_2.ogg` | bang_03 | rubberduck | (same) | a rock breaks (second take) |
+| `rock_3.ogg` | bang_01 | rubberduck | (same) | a rock breaks (third take) |
 | `hunter.ogg` | bang_07 | rubberduck | (same) | a hunter is destroyed |
 | `ship.ogg` | bang_03 | rubberduck | (same) | the ship is destroyed |
 | `warp.ogg` | confirmation_003 (Interface Sounds) | Kenney | https://kenney.nl | hyperspace |

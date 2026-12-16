@@ -107,7 +107,7 @@ function build(A) {
   loadUi(A);
 }
 // the UI's sounds and the gear grind are recordings (data/sfx/CREDITS.json); one that is not loaded yet stays silent
-const UI = ['ui_click_1', 'ui_confirm_1', 'victory_1', 'defeat_1', 'saw_cut_1'];
+const UI = ['ui_click_1', 'ui_confirm_1', 'victory_1', 'defeat_1', 'saw_cut_1', 'big_1'];
 function loadUi(A) {
   A.ui = {};
   for (const n of UI) fetch(new URL('data/sfx/' + n + '.mp3', import.meta.url)).then((r) => { if (!r.ok) throw new Error(n + '.mp3: ' + r.status); return r.arrayBuffer(); })
@@ -197,13 +197,13 @@ export function blip(A, kind) {
   const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = gain;
   s.connect(g).connect(A.nodes.master); s.start();
 }
-// UC-44.4 an upshift's exhaust crack: a short burst of low noise as the drive is cut and comes back, louder the higher the revs it left
-// (k 0..1, the shift's rpm over the redline). AUTHORED voicing, like the engine's; no recording
+// UC-44.4 an upshift's exhaust crack: a recorded bang, sped up, low-passed and cut short as the drive is cut and comes back, louder the higher the revs it left
+// (k 0..1, the shift's rpm over the redline). One that is not loaded yet stays silent
 export function crack(A, k) {
-  if (!A.ctx || !A.nodes) return;
+  if (!A.ctx || !A.nodes || !A.ui.big_1) return;
   const c = A.ctx, t = c.currentTime, src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain();
-  src.buffer = A.nodes.noise; lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 6;   // the engine's own noise, made when the sound started (a new one at the first shift cost a frame); the filter's two settings had sat inside this comment
+  src.buffer = A.ui.big_1; src.playbackRate.value = 1.5 + Math.random() * 0.35; lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 1;
   const v = 0.12 + 0.4 * Math.max(0, Math.min(1, k)) ** 2;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-  src.connect(lp).connect(g).connect(A.nodes.master); src.start(t, Math.random() * 1.5); src.stop(t + 0.18);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+  src.connect(lp).connect(g).connect(A.nodes.master); src.start(t); src.stop(t + 0.3);
 }

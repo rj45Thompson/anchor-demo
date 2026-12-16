@@ -909,12 +909,40 @@
    "done_at": "2026-12-16"
   },
   {
+   "id": "sound-pit-crowd",
+   "title": "The Pit crowd is generated brown noise: use the public-domain cheer recording already in the repo",
+   "check": "py -3 polish/week/checks/sound_sweep.py crowd",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:18"
+  },
+  {
+   "id": "sound-rock-takes",
+   "title": "Shatterbelt: every rock breaks with the same single recording: take turns between three CC0 bangs",
+   "check": "py -3 polish/week/checks/sound_sweep.py rocks",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:18"
+  },
+  {
+   "id": "sound-drag-pop",
+   "title": "Drag Race: the upshift exhaust pop is filtered white noise: use a recording already in the repo",
+   "check": "py -3 polish/week/checks/sound_sweep.py crack",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:19"
+  },
+  {
    "id": "sweep-sound",
    "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 05:23"
   },
   {
    "id": "sweep-menus",
@@ -1155,6 +1183,22 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sweep-sound-2",
+   "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sound-sweep-downloads",
+   "title": "Sound effects that need a recording the repo does not have",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs an OK to download CC0 recordings: (1) a tyre squeal loop for Drag Race, now two oscillator tones plus filtered noise (houseofcars/audio.js); (2) a real laser or cannon shot for Shatterbelt, whose ship fires with a Kenney menu click (select_001), and a hyperspace whoosh instead of a menu confirm; (3) a longer arena crowd (roar and boos) for the Pit, the cheer in the repo is a short clap; (4) any effects at all for Sniper Shot, Headhunt and Gate Fly, which are silent."
   }
  ]
 }

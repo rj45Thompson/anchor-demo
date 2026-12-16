@@ -19,16 +19,21 @@ export function createBets({app, $, view, sfx, show, loadProfile, wallet, ROSTER
  let startHeroes = null, barsKey = '', hpLow = false, phase60 = false, phase30 = false, near = false, pouch = 0, drops = [], chipT = 0, settledOut = null, timers = [], barTimers = [];
  const total = () => rows.reduce((a, r) => a + r.stake, 0);
 
- // ---- the crowd, made of noise: a band-passed roar that swells and falls (no recording: nothing to ship) ----
+ // ---- the crowd: a recorded cheer (sfx/SOURCES.md) that swells and falls, a little higher or lower each time ----
+ let cheer = null;
  function roar(vol = 0.5, dur = 1.6) {
   if (!app.settings.sound) return;
   const ac = sfx.ctx(); if (!ac) return;
-  const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-  let b0 = 0; for (let i = 0; i < n; i++) { b0 = 0.97 * b0 + 0.03 * (Math.random() * 2 - 1); d[i] = b0 * 9 + (Math.random() * 2 - 1) * 0.25; }
-  const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
-  src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 0.6; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1100, t + dur * 0.35); bp.frequency.linearRampToValueAtTime(700, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur);
-  src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t);
+  cheer = cheer || fetch(new URL('./sfx/crowd_cheer.wav', import.meta.url)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b))
+   .catch(e => { console.error('betsui: crowd_cheer.wav', e); return null; });
+  cheer.then(buf => {
+   if (!buf || !app.settings.sound) return;
+   const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+   src.buffer = buf; src.playbackRate.value = 0.88 + Math.random() * 0.24;
+   const d = Math.min(dur, buf.duration / src.playbackRate.value);
+   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.7, t + d * 0.15); g.gain.setValueAtTime(vol * 0.7, t + d * 0.7); g.gain.linearRampToValueAtTime(0, t + d);
+   src.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + d);
+  });
  }
 
  // ---- the PLACE YOUR BETS card ----
