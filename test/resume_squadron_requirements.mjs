@@ -139,6 +139,19 @@ st = await pg.evaluate(() => { const out = { tall: [], clipped: [] };
 ok(!st.tall.length, 'R18', "phone: every job's text fits inside its deck label", st.tall.join(' '));
 ok(!st.clipped.length, 'R18', "phone: no job's text is cut off by the screen edge as the tank sways", st.clipped.join(' '));
 await pg.close();
+// a visitor who finishes, either way, can reach the resume and RJ without scrolling
+for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
+  for (const win of [false, true]) {
+    pg = await game(w, h, t2);
+    await pg.evaluate(v => end(v), win); await pg.waitForSelector('#end:not(.hide)', { timeout: 8000 }); await wait(pg, 500);
+    st = await pg.evaluate(() => [...document.querySelectorAll('#hire a')].map(a => { const r = a.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { href: a.getAttribute('href'), seen: r.width > 0 && r.bottom <= innerHeight && r.top >= 0 && (e === a || a.contains(e)) }; }));
+    const has = k => st.some(x => x.href.includes(k) && x.seen);
+    ok(has('.pdf') && has('mailto:') && has('linkedin.com'), 'R14', `${name}, ${win ? 'win' : 'lost'} screen: PDF, email and LinkedIn are on screen`, JSON.stringify(st.map(x => x.seen)));
+    if (win && name === 'phone') await pg.screenshot({ path: process.env.SHOT || path.join(ROOT, 'games/squadron-req/end-phone.png') });
+    await pg.close();
+  }
+}
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
