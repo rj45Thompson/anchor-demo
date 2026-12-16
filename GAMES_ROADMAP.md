@@ -43,8 +43,8 @@ management system." This file is that system. One board, one owner per game, one
 | Drag Race | producer / lobby lane (12-16, RJ: "the shifting is horrible... make it fun") | shifting fixed on `h-dragfun` 0cd2584: quick shift by default, PERFECT judged in time (was a 100 ms window), GOOD grade, a kick + green flash on a perfect shift; played by hand on PC and phone | next: load-failure message (LOAD_FAILURE_NOTE.md) | going live (push to main) |
 | Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE 12-16: couch split-screen, TV delay, setup wizard, menus by phone/gamepad (blue/yellow step on the phone guitar), phone guitar v1 with Meshy skin art (Stage/Fire/Chicken, relay), real chicken clucks (17 public-domain clips) | DOING: final skin CSS (lane), then the producer redeploys the relay; after: more layouts and moods (PAD_LAYOUT_IDEAS.md), melt/trippy skins | - |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
-| Star Fighter / Broke Astro Miner | none named (repo `starfighter`, active today) | online play, recorded sound | AAA gate review | owner (Q4) |
-| Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | none (ports) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
+| Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
+| Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
