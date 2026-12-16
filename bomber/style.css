@@ -244,3 +244,7 @@ body:has(#menu:not(:empty)) #howto{display:none}
 @media (pointer:coarse) and (orientation:portrait){#howto{top:calc(216px + env(safe-area-inset-top))}}
 body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .board p.point{color:#ff5a7a;opacity:1;font-weight:900;animation:pulse 1.2s infinite}
+.pill.roster{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.pill.roster img{width:28px;height:28px;opacity:.28;filter:grayscale(1)}
+.pill.roster img.in{opacity:1;filter:none}
+.pill.roster span{flex-basis:100%;font-size:12px}

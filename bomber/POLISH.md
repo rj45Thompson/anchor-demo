@@ -282,7 +282,7 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - Done when: fighters sharing a tile have readable names. Done: labels stack; frame checked with fighters on one tile. Not re-run: multiplayer (drawing only).
 - [ ] Fighters on one tile also draw inside each other's bodies; nudge them apart visually by a quarter tile.
 - [ ] After a tournament win the menu music keeps the battle track; drop it to half volume on the champion screen.
-- [ ] The online lobby shows "1 of 4 here" but not who: list the fighters that have joined with their badges.
+- [x] The online lobby shows "1 of 4 here" but not who: list the fighters that have joined with their badges.
 
 ## Tick 42 (12-16)
 - Done when: someone who cannot read kanji can tell their bombs, flame length and speed. Done: drawn icons with numbers on the player cards (kick and shield icons appear when owned). Frame checked. Not re-run: multiplayer (HUD drawing only).
@@ -429,7 +429,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 62 (12-16)
 - Done when: you can get a friend into your game by texting them one thing. Done: "Copy invite link" in the room screen (share sheet on phones); opening the link joins the room with no typing. Two-browser check 3/3; multiplayer 18/18. Not tried: the phone share sheet itself.
-- [ ] The host's lobby shows "2 of 4 here" but not who; show the joined fighters' badges.
+- [x] The host's lobby shows "2 of 4 here" but not who; show the joined fighters' badges.
 - [x] A friend who opens an invite after the room is gone sees "No room answered"; say the game may have ended and offer to host.
 - [x] After joining by link, the ?join stays in the address bar, so a refresh rejoins unexpectedly; clear it.
 
@@ -438,3 +438,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] The join screen gives no sign it is working for the first few seconds beyond one line of text; add a moving indicator.
 - [ ] A friend who joins has no way to pick their fighter.
 - [ ] The host cannot see a friend's connection quality; show a small ping.
+
+## Tick 64 (12-16)
+- Done when: the host can see that their friend made it in before pressing Start. Done: the room screen lights a badge for each person and names them; empty seats stay faded. Two-browser check; multiplayer 18/18.
+- [ ] A joined friend sees only "Waiting for the host to start"; show them the same roster.
+- [ ] No sound when a friend joins the room.
+- [ ] If the host presses Start alone, ask "Start with CPUs only?" first.

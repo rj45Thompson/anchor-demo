@@ -19,9 +19,9 @@ export async function openRoom(code, host, h) {
     room.onPeerJoin = (id) => {
       const used = new Set(slots.values()); let s = 1; while (used.has(s) && s < 4) s++;
       if (s >= 4) { send(hi, { full: true }, id); return; }
-      slots.set(id, s); send(hi, { slot: s }, id); h.onRoster?.(slots.size + 1);
+      slots.set(id, s); send(hi, { slot: s }, id); h.onRoster?.([0, ...slots.values()].sort());
     };
-    room.onPeerLeave = (id) => { const s = slots.get(id); slots.delete(id); if (s != null) h.onLeave?.(s); h.onRoster?.(slots.size + 1); };
+    room.onPeerLeave = (id) => { const s = slots.get(id); slots.delete(id); if (s != null) h.onLeave?.(s); h.onRoster?.([0, ...slots.values()].sort()); };
   } else room.onPeerLeave = (id) => { if (id === hostId) h.onHostGone?.(); };
   return {
     selfId, get slot() { return mySlot; }, peers: () => slots.size,

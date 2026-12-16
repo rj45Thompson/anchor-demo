@@ -509,11 +509,12 @@ function onlineMenu() {
 async function hostRoom() {
   const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio();
   try {
-    const { openRoom, newCode } = await import('./net.js'); const code = newCode(); let roster = 1;
-    net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    const { openRoom, newCode } = await import('./net.js'); const code = newCode();
+    net = await openRoom(code, true, { onRoster: showRoster, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
-    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill roster" id="lobbyRoster"></div>
     <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    showRoster([0]);
     $('lLink').onclick = async (e) => {
       const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
       try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bakudan Bash', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
@@ -521,6 +522,10 @@ async function hostRoom() {
     };
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
+}
+function showRoster(here) {   // who is in the room: a lit badge per person, a faded one per seat a CPU will take
+  const el = $('lobbyRoster'); if (!el) return;
+  el.innerHTML = `${[0, 1, 2, 3].map((i) => `<img src="ui/badge-${i}.svg" alt="${NAMES[i]}${here.includes(i) ? '' : ' (CPU)'}" class="${here.includes(i) ? 'in' : ''}">`).join('')}<span>${here.length} of 4 here: ${here.map((i) => (i ? NAMES[i] : 'You')).join(', ')}</span>`;
 }
 async function joinRoom(code, invited = false) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
