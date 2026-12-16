@@ -34,7 +34,7 @@ import {mountBets} from './bets3d.js';import {mountHall} from './hall3d.js';impo
 const $=s=>document.querySelector(s);
 const coarse=matchMedia('(pointer:coarse)').matches;if(!coarse)document.body.classList.add('desk');
 const view=createView($('#view'));
-view.loaded.then(()=>$('#load').remove()).catch(e=>{$('#load').textContent='The boss model failed to load: '+e.message});
+view.loaded.then(()=>$('#load').remove()).catch(e=>{const l=$('#load'),b=document.createElement('button');console.error('boss model',e);l.textContent='The boss could not load. Check your connection. ';b.type='button';b.textContent='Try again';b.style.cssText='min-height:40px;padding:0 16px;margin-left:8px;font:inherit;color:#fff;background:#3a160a;border:1px solid #f0b429;border-radius:8px;cursor:pointer';b.onclick=()=>location.reload();l.append(b);l.style.zIndex=99});
 
 /* ---------------- app state ---------------- */
 const app={role:'menu',S:null,snap:null,link:null,local:[],myIds:[],remoteIn:{},sendT:0,fxOut:[],paused:false,picks:[],mode:null,acc:0,mod:null,modC:null};
