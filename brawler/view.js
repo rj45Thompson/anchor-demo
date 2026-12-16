@@ -617,7 +617,14 @@ export class View {
     for (const c of g.coins) {
       seen.add(c.id);
       let m = this.coins.get(c.id);
-      if (!m) { m = new T.Group(); part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2; this.coins.set(c.id, m); this.scene.add(m); }
+      if (!m) {
+        m = new T.Group();
+        if (c.heal) {   // a dumpling
+          part(m, ball(), 0xfff1d0, [0.25, 0.19, 0.2], [0, 0.06, 0], 0.02);
+          part(m, cone(), 0xfff1d0, [0.11, 0.17, 0.09], [0, 0.29, 0], 0.016);
+        } else part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2;
+        this.coins.set(c.id, m); this.scene.add(m);
+      }
       m.position.set(c.x, c.y + 0.12, c.z); m.rotation.y = time * 6 + c.id;
     }
     for (const [id, m] of this.coins) if (!seen.has(id)) { this.scene.remove(m); this.coins.delete(id); }

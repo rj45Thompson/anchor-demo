@@ -14,11 +14,12 @@ let shore, city, lamps, hemi, sunLight, sandMat, venue = -1, skies = [], waterTi
 
 // where the match is played: the four stops of the cup
 const VENUES = [
-  {sky: ['#6fcdf0', '#c4eef0', '#fff0c4'], sand: 0xffffff, sea: 0xffffff, hemi: 1.55, sun: 2.3, sunCol: 0xfff0c8},                 // the beach
+  {sky: ['#6fcdf0', '#c4eef0', '#fff0c4'], sand: 0xffffff, sea: [0xeafffb, 0xbff3ee, 0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb], hemi: 1.55, sun: 2.3, sunCol: 0xfff0c8},                 // the beach
   {sky: ['#8fb8ee', '#cfe0f4', '#f6e6e0'], sand: 0xc9ccd6, city: true, hemi: 1.6, sun: 2.1, sunCol: 0xfff6e8},                     // a city rooftop
-  {sky: ['#7b5bb0', '#f08a7a', '#ffd08a'], sand: 0xd79a62, sea: 0xf2a590, hemi: 1.3, sun: 2.2, sunCol: 0xffb070},                  // the pier at sunset
-  {sky: ['#0d1238', '#232a66', '#4a4490'], sand: 0x9c93b8, sea: 0x5a64b8, lamps: true, hemi: 1.05, sun: 1.5, sunCol: 0xc8d4ff},    // the night boardwalk
+  {sky: ['#7b5bb0', '#f08a7a', '#ffd08a'], sand: 0xd79a62, sea: [0xffe0b0, 0xffc690, 0xe8857c, 0xd46f86, 0xf29a78, 0xb35f95], hemi: 1.3, sun: 2.2, sunCol: 0xffb070},                  // the pier at sunset
+  {sky: ['#0d1238', '#232a66', '#4a4490'], sand: 0x9c93b8, sea: [0x8b96c8, 0x6f7ab2, 0x1b4690, 0x173d86, 0x22508f, 0x12397a], lamps: true, hemi: 1.05, sun: 1.5, sunCol: 0xc8d4ff},    // the night boardwalk
 ];
+const _sea = new T.Color();
 function setVenue(n) {
   if (n === venue) return;
   venue = n;
@@ -30,7 +31,11 @@ function setVenue(n) {
   });
   scene.background = skies[n];
   sandMat.color.set(v.sand);
-  water.visible = !v.city; water.material.color.set(v.sea || 0xffffff);
+  water.visible = !v.city;
+  if (v.sea) {   // the first two colours are the foam along the shore, the other four the open water
+    waterTints.forEach(([foam, k], i) => water.setColorAt(i, _sea.set(v.sea[foam ? k % 2 : 2 + k])));
+    water.instanceColor.needsUpdate = true;
+  }
   city.visible = !!v.city; lamps.visible = !!v.lamps; shore.visible = !v.city;
   hemi.intensity = v.hemi; sunLight.intensity = v.sun; sunLight.color.set(v.sunCol);
 }
@@ -284,7 +289,8 @@ function buildBeach() {
   const c = new T.Color();
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     waterData.push({x: (i - cols / 2) * cell, z: -D - 8 - j * cell, k: rnd() * 6});
-    water.setColorAt(j * cols + i, c.set(j === 0 ? pick([0xeafffb, 0xbff3ee]) : pick([0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb])));
+    waterTints.push([j === 0, rnd() * 4 | 0]);
+    water.setColorAt(j * cols + i, c.set(0xffffff));
   }
   scene.add(water);
 

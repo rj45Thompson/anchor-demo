@@ -255,7 +255,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: sudden death opens with a banner, a recorded gong (CC0) and a camera shake, for host and guests. Frame checked; banner and sound confirmed in the browser.
 - [x] The stones that fall in sudden death are plain grey cubes; use the lantern's stone look.
 - [x] Nothing marks the tile a sudden-death stone is about to hit; flash it first.
-- [ ] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
+- [x] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
 
 ## Tick 39 (12-16)
 - Done: the next three sudden-death landing tiles pulse red, from 1.5 s before the bell; falling stones are the lantern's light granite. Browser check: 0 tiles marked mid-round, 3 before the bell.
@@ -277,3 +277,9 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - [ ] A landing stone's dust is white light that blooms; use grey dust with no glow.
 - [ ] CPU fighters often end up stacked on one tile in the middle; make a CPU prefer a free tile.
 - [ ] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
+
+## Tick 41 (12-16)
+- Done when: fighters sharing a tile have readable names. Done: labels stack; frame checked with fighters on one tile. Not re-run: multiplayer (drawing only).
+- [ ] Fighters on one tile also draw inside each other's bodies; nudge them apart visually by a quarter tile.
+- [ ] After a tournament win the menu music keeps the battle track; drop it to half volume on the champion screen.
+- [ ] The online lobby shows "1 of 4 here" but not who: list the fighters that have joined with their badges.
