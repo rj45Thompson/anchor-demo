@@ -322,6 +322,12 @@ const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM
 function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
+let lastT = 0;
+function bell(v) {   // the moment the clock runs out, for the host and for guests alike
+  const t = v?.t || 0;
+  if (mode === 'play' && v && v.winner === null && lastT < ROUND && t >= ROUND) { showBanner('突然死', 'SUDDEN DEATH', '#ff5a7a', 2200); sfx.gong(); shake = 0.7; }
+  lastT = t;
+}
 function newRound() {
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
@@ -482,7 +488,7 @@ function frame(nowMs) {
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
-  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); if (mode !== 'play') $('ff').hidden = true;
+  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   popTick(dt); sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;

@@ -248,5 +248,11 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 ## Tick 37 (12-16)
 - Done: a knocked-out fighter is blasted into the air, spinning, and is gone by the top of the arc. Frame checked mid-air; modes 12/12, no page errors.
 - [ ] The winner just stands there when the round ends; have them hop.
-- [ ] Sudden death starts silently except for the clock text; give it a banner and a gong.
+- [x] Sudden death starts silently except for the clock text; give it a banner and a gong.
 - [ ] The last 10 seconds before sudden death have no tension cue; tick the clock audibly.
+
+## Tick 38 (12-16)
+- Done: sudden death opens with a banner, a recorded gong (CC0) and a camera shake, for host and guests. Frame checked; banner and sound confirmed in the browser.
+- [ ] The stones that fall in sudden death are plain grey cubes; use the lantern's stone look.
+- [ ] Nothing marks the tile a sudden-death stone is about to hit; flash it first.
+- [ ] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
