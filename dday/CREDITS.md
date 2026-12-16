@@ -1,0 +1,6 @@
+# Credits
+
+- Rendering: [three.js](https://threejs.org) r175 (MIT).
+- Fonts: [Black Ops One](https://fonts.google.com/specimen/Black+Ops+One) and [Special Elite](https://fonts.google.com/specimen/Special+Elite), served by Google Fonts under their open licences.
+- Aircraft models, turrets, sky and UI plates are made for this game.
+- History, from public sources: National WWII Museum, [D-Day: The Air Campaign](https://www.nationalww2museum.org/war/topics/d-day-and-normandy-campaign); National Museum of the US Air Force fact sheets on the B-17G and the Sperry ball turret, [nationalmuseum.af.mil](https://www.nationalmuseum.af.mil); Imperial War Museum on the invasion stripes, [iwm.org.uk](https://www.iwm.org.uk).

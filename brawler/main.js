@@ -1,0 +1,315 @@
+// Suds & Thunder: the loop, the input, the HUD and the menus.
+import * as C from './core.js';
+import {View} from './view.js';
+import * as A from './audio.js';
+
+const $ = (s) => document.querySelector(s);
+const SAVE_KEY = 'suds.save.v1';
+const touchy = matchMedia('(pointer: coarse)').matches;
+const view = new View($('#view'));
+let g = C.newGame();
+let mode = 'title';   // title | play | pause | shop | over | won
+let place = null, time = 0, last = performance.now();
+const says = [];
+
+// ---- input ----
+const held = new Set();
+const KEYS = [
+  {left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], punch: ['KeyJ'], kick: ['KeyK'], block: ['KeyL'], jump: ['Space'], grab: ['KeyI'], special: ['KeyU']},
+  {left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], block: ['Numpad3', 'Slash'], jump: ['Numpad0', 'ShiftRight'], grab: ['Numpad5', 'Semicolon'], special: ['Numpad4', 'Quote']},
+];
+const taps = [new Set(), new Set()];   // keys pressed since the last frame, so a quick tap is never missed
+const touch = {x: 0, z: 0, down: new Set(), tapped: new Set()};
+const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
+
+function readPlayer(i) {
+  const solo = g.players.length === 1, sets = solo ? KEYS : [KEYS[i]];
+  const has = (k) => sets.some((s) => s[k].some((c) => held.has(c) || taps[i].has(c)));
+  const inp = {x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0)};
+  for (const a of ACTS) inp[a] = has(a);
+  if (i === 0) {
+    if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
+    for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
+  }
+  const gp = (navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [])[i];
+  if (gp) {
+    const b = (n) => !!gp.buttons[n]?.pressed;
+    const ax = gp.axes[0] + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), az = gp.axes[1] + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+    if (Math.hypot(ax, az) > 0.25) { inp.x = ax; inp.z = az; }
+    inp.punch ||= b(2); inp.kick ||= b(1); inp.jump ||= b(0); inp.grab ||= b(3); inp.block ||= b(5) || b(7); inp.special ||= b(4) || b(6);
+  }
+  return inp;
+}
+
+addEventListener('keydown', (e) => {
+  A.unlock();
+  if (/^(Arrow|Space|Slash|Quote)/.test(e.code) && mode === 'play') e.preventDefault();
+  if (e.repeat) return;
+  held.add(e.code);
+  taps.forEach((t) => t.add(e.code));
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (mode === 'play') showPause();
+    else if (mode === 'pause' || mode === 'shop') resume();
+  }
+  if ((e.code === 'KeyE' || e.code === 'Enter') && mode === 'play' && place) usePlace();
+});
+addEventListener('keyup', (e) => held.delete(e.code));
+addEventListener('blur', () => { held.clear(); touch.down.clear(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPause(); });
+addEventListener('pointerdown', () => A.unlock(), true);
+addEventListener('resize', () => view.resize());
+
+// touch: a stick on the left, sewn buttons on the right
+{
+  const zone = $('#stickZone'), stick = $('#stick'), knob = stick.querySelector('i');
+  let id = null, ox = 0, oy = 0;
+  const move = (e) => {
+    const r = stick.clientWidth * 0.36;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const d = Math.hypot(dx, dy);
+    if (d > r) { dx *= r / d; dy *= r / d; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touch.x = dx / r; touch.z = dy / r;
+  };
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    id = e.pointerId; zone.setPointerCapture(id);
+    const b = stick.getBoundingClientRect(); ox = b.left + b.width / 2; oy = b.top + b.height / 2;
+    move(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+  const up = (e) => { if (e.pointerId !== id) return; id = null; touch.x = touch.z = 0; knob.style.transform = ''; };
+  zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
+  for (const b of document.querySelectorAll('#pads .pad')) {
+    const a = b.dataset.pad;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch.down.add(a); touch.tapped.add(a); b.classList.add('down'); });
+    const off = () => { touch.down.delete(a); b.classList.remove('down'); };
+    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+  }
+}
+
+// ---- panels ----
+function panel(html, cls = '') {
+  $('#screen').hidden = false; $('#screen').className = cls;
+  const p = $('#panel'); p.className = cls.includes('wide') ? 'wide' : ''; p.innerHTML = html;
+  p.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => A.click()));
+  $('#touch').hidden = true; $('#prompt').hidden = true;
+  if (!touchy) p.querySelector('button:not(:disabled)')?.focus();
+}
+function resume() {
+  mode = 'play'; $('#screen').hidden = true; $('#touch').hidden = !touchy; $('#hud').hidden = false;
+  document.activeElement?.blur?.();
+  held.clear();
+}
+
+function readSave() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
+}
+function writeSave() { localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
+
+function begin(players, save) {
+  g = C.newGame({seed: Date.now() & 0x7fffffff});
+  if (save) {
+    C.loadData(g, save);
+    g.players = g.players.slice(0, players); g.fighters = [...g.players];
+  }
+  if (players === 2 && g.players.length < 2) { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; }
+  view.areaId = null;
+  buildBars(); resume();
+  banner(C.AREAS[g.area].name);
+}
+
+function showTitle() {
+  mode = 'title'; $('#hud').hidden = true;
+  const save = readSave();
+  panel(`<h1>SUDS <span>&amp; THUNDER</span></h1>
+    <p>Monsieur Starch stole Nana's Golden Washboard. Beat the three gangs, take his tower, bring it home.</p>
+    <div class="rows">
+      ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
+      <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
+      <button class="plate" id="two">${save ? 'Continue with 2 players' : '2 players'}</button>
+      <button class="plate" id="how">How to play</button>
+    </div>`, 'title');
+  if (save) $('#cont').onclick = () => begin(1, save);
+  $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
+  $('#two').onclick = () => begin(2, save);
+  $('#how').onclick = () => showHow(showTitle);
+}
+let confirmNew = false;
+
+function showHow(back) {
+  panel(touchy ? `<h2>How to play</h2>
+    <p>Walk with the stick. The sewn buttons punch, kick, jump, block and grab.</p>
+    <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
+    <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
+    <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
+    <button class="plate" id="back">Back</button>`
+  : `<h2>How to play</h2>
+    <div class="keys">
+      <span>Walk</span><b>W A S D</b><span>Player 2</span><b>Arrows</b>
+      <span>Punch</span><b>J</b><span>Player 2</span><b>, or Num 1</b>
+      <span>Kick</span><b>K</b><span>Player 2</span><b>. or Num 2</b>
+      <span>Block</span><b>L</b><span>Player 2</span><b>/ or Num 3</b>
+      <span>Jump</span><b>Space</b><span>Player 2</span><b>R-Shift or Num 0</b>
+      <span>Grab</span><b>I</b><span>Player 2</span><b>; or Num 5</b>
+      <span>Special</span><b>U</b><span>Player 2</span><b>' or Num 4</b>
+      <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
+    </div>
+    <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
+    <button class="plate" id="back">Back</button>`, 'wide');
+  $('#back').onclick = back;
+}
+
+function statsHtml() {
+  return g.players.map((p) => `<p><b>${C.KINDS[p.kind].name}</b> &middot; health ${Math.ceil(p.hp)} / ${C.maxHp(p)}${p.special ? ' &middot; special: ' + C.SPECIALS[p.special] : ''}</p>
+    <div class="statgrid">${C.STAT_NAMES.map((s) => `<span>${s}<b>${p.stats[s]}</b></span>`).join('')}</div>`).join('');
+}
+
+function showPause() {
+  mode = 'pause';
+  panel(`<h2>Time out</h2>${statsHtml()}
+    <div class="rows">
+      <button class="plate red" id="back">Back to it</button>
+      ${g.players.length === 1 ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
+      <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
+      <button class="plate" id="quit">Quit to title</button>
+    </div>`, 'wide');
+  $('#back').onclick = resume;
+  if ($('#join')) $('#join').onclick = () => { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; buildBars(); resume(); };
+  $('#how').onclick = () => showHow(showPause);
+  $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
+  $('#quit').onclick = () => { g = C.newGame(); view.areaId = null; showTitle(); };
+}
+
+function showShop(id, buyer = 0, msg = '') {
+  mode = 'shop';
+  const S = C.SHOPS[id], p = g.players[buyer];
+  const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
+  panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>${g.money}</b> quarters.</p>
+    ${g.players.length > 1 ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
+    <div class="items">${S.items.map((it) => {
+      const known = it.move && p.moves.includes(it.move);
+      return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : it.price + ' quarters'}</em></button>`;
+    }).join('')}</div>
+    <div class="msg">${msg}</div>
+    <button class="plate red" id="back">Back to the street</button>`, 'wide');
+  document.querySelectorAll('[data-buyer]').forEach((b) => b.onclick = () => showShop(id, +b.dataset.buyer));
+  document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => {
+    const it = S.items.find((i) => i.id === b.dataset.item);
+    g.events = [];
+    const r = C.buy(g, p, id, it.id);
+    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}. Delicious.`); }
+    else if (r === 'known') { p.special = it.move; writeSave(); showShop(id, buyer, `${it.name} is your special now.`); }
+    else showShop(id, buyer, 'Not enough quarters.');
+  });
+  $('#back').onclick = resume;
+}
+
+function usePlace() {
+  if (place.type === 'shop') { showShop(place.id); return; }
+  g.events = []; C.rest(g); A.sfx(g.events); writeSave();
+  banner('Rested and saved');
+}
+$('#prompt').addEventListener('click', () => { if (mode === 'play' && place) usePlace(); });
+$('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(); });
+
+function showOver() {
+  mode = 'over';
+  panel(`<h2>Hung out to dry</h2><p>Nana drags you home. A third of your quarters fell out on the way.</p>
+    <button class="plate red" id="again">Get back up</button>`);
+  $('#again').onclick = () => { C.revive(g); view.areaId = null; resume(); };
+}
+function showWon() {
+  mode = 'won';
+  panel(`<h2>The washboard is home</h2><p>Monsieur Starch is folded neatly. Nana Bea hangs the Golden Washboard back on the wall and tells you to take your shoes off.</p>
+    ${statsHtml()}
+    <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
+  $('#keep').onclick = resume;
+  $('#title').onclick = () => { g = C.newGame(); view.areaId = null; showTitle(); };
+}
+
+// ---- HUD ----
+function buildBars() {
+  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${C.KINDS[p.kind].name}</b><div class="meter"><i></i></div></div>`).join('');
+}
+let bannerT = 0;
+function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
+function say(text, id, x, z, secs = 2.1) {
+  const el = document.createElement('div'); el.className = 'say'; el.textContent = text;
+  $('#says').appendChild(el); says.push({el, id, x, z, t: secs});
+}
+function handle(events) {
+  for (const e of events) {
+    if (e.type === 'area') banner(C.AREAS[e.id].name);
+    if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
+    if (e.type === 'boss') banner(C.KINDS[e.kind].name);
+    if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down'); writeSave(); }
+    if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
+    if (e.type === 'tired') banner('Too hurt for that. Eat something');
+    if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
+    if (e.type === 'over') showOver();
+  }
+}
+function hud(dt) {
+  if (bannerT > 0 && (bannerT -= dt) <= 0) $('#banner').classList.remove('on');
+  const bars = $('#bars').children;
+  g.players.forEach((p, i) => {
+    const b = bars[i]; if (!b) return;
+    const k = Math.max(0, p.hp / C.maxHp(p));
+    b.querySelector('i').style.transform = `scaleX(${k})`;
+    b.classList.toggle('low', k < 0.3);
+  });
+  $('#money b').textContent = g.money;
+  $('#place').textContent = C.AREAS[g.area].name;
+  const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
+  $('#boss').hidden = !boss;
+  if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / C.maxHp(boss)})`; }
+  for (let i = says.length - 1; i >= 0; i--) {
+    const s = says[i]; s.t -= dt;
+    if (s.t <= 0) { s.el.remove(); says.splice(i, 1); continue; }
+    const f = g.fighters.find((o) => o.id === s.id);
+    if (f) { s.x = f.x; s.z = f.z; }
+    const at = view.screen(s.x, 2.3, s.z), w = s.el.offsetWidth / 2 + 6;
+    s.el.style.left = Math.min(innerWidth - w, Math.max(w, at.x)) + 'px';
+    s.el.style.top = Math.max(s.el.offsetHeight + 56, at.y) + 'px';
+  }
+  place = null;
+  if (mode === 'play') for (const p of g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
+  const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
+  if (busy) place = null;
+  const pr = $('#prompt');
+  pr.hidden = !place;
+  if (place) {
+    const text = (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
+    if (pr.textContent !== text) pr.textContent = text;
+  }
+  $('[data-pad=special]').hidden = !g.players[0].special;
+}
+
+// ---- loop ----
+const songFor = () => mode === 'title' ? 'title' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const running = mode === 'play' || mode === 'over' || mode === 'won';
+  if (running) {
+    time += dt;
+    const inputs = mode === 'play' ? g.players.map((_, i) => readPlayer(i)) : [];
+    const n = Math.ceil(dt / (1 / 60));
+    for (let i = 0; i < n; i++) {
+      C.step(g, dt / n, inputs);
+      if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); }
+    }
+    taps.forEach((t) => t.clear()); touch.tapped.clear();
+  } else if (mode === 'title') time += dt;
+  A.music(songFor());
+  view.draw(g, running ? dt : 0, time);
+  hud(running ? dt : 0);
+}
+
+showTitle();
+document.body.classList.remove('booting');
+requestAnimationFrame(frame);
+// for tests/play.py
+window.__suds = {get g() { return g; }, get mode() { return mode; }, core: C};

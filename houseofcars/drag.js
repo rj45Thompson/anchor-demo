@@ -58,13 +58,22 @@ export function shiftPoints(torqueAt, ratios, idleRPM, maxRPM) {
   return out;                                               // out[g-1]: the best rpm to leave gear g
 }
 
-/** a shift's grade against the gear's best point: PERFECT within the margins, EARLY below, LATE above or after the limiter */
-export function gradeShift(rpm, best, maxRPM, limiterS) {
-  if (limiterS >= GRADE.limiter_s) return 'LATE';
+// shift-fun (RJ 12-16 "the shifting is horrible... make it fun"): the windows are TIME around the best point, as a player feels them.
+// The old 400 rpm window lasted 100 ms in first gear (measured 12-16, revs climbing 3,250 rpm/s): half a reaction time, so luck.
+// PERFECT is now 0.12 s before to 0.25 s after the point (the shift light fills AT the point, so a player who reacts to it lands
+// in PERFECT; measured 12-16: a 0.18-0.28 s reaction was LATE every time on the old window); GOOD 0.4 s before to 0.5 s after.
+// Prior art: CSR Racing and the mobile drag games, whose green shift zone rewards reacting to the light, not guessing ahead of it.
+export const FEEL = { perfect_s: [0.12, 0.25], good_s: [0.40, 0.50] };
+/** a shift's grade against the gear's best point: PERFECT, GOOD, EARLY below, LATE above or too long on the limiter.
+ *  rate (rpm/s, optional): how fast the revs are climbing, so the windows are the FEEL seconds; without it, the rpm margins */
+export function gradeShift(rpm, best, maxRPM, limiterS, rate = 0) {
+  if (limiterS > 0) return limiterS < GRADE.limiter_s ? 'PERFECT' : limiterS < GRADE.limiter_s + FEEL.good_s[1] ? 'GOOD' : 'LATE';
   const top = best >= maxRPM - 1 ? maxRPM : best + GRADE.perfect_above;
-  if (rpm < best - GRADE.perfect_below) return 'EARLY';
-  if (rpm > top) return 'LATE';
-  return 'PERFECT';
+  if (rpm >= best - GRADE.perfect_below && rpm <= top) return 'PERFECT';
+  const dt = rate > 1 ? (rpm - best) / rate : null;
+  if (dt !== null && dt >= -FEEL.perfect_s[0] && (best >= maxRPM - 1 || dt <= FEEL.perfect_s[1])) return 'PERFECT';
+  if (dt !== null && dt >= -FEEL.good_s[0] && (best >= maxRPM - 1 || dt <= FEEL.good_s[1])) return 'GOOD';
+  return rpm < best ? 'EARLY' : 'LATE';
 }
 
 /** the shift light: 0 (off) to 1 (all lit) over the LIGHT_SPAN_RPM before the gear's best point; 'shift' at or past it */
@@ -118,8 +127,8 @@ export function tick(run, s) {
   return ev;
 }
 /** an upshift press: graded against the gear it leaves */
-export function noteShift(run, gear, rpm, best, maxRPM) {
-  const g = gradeShift(rpm, best, maxRPM, run.limiter);
+export function noteShift(run, gear, rpm, best, maxRPM, rate = 0) {
+  const g = gradeShift(rpm, best, maxRPM, run.limiter, rate);
   run.shifts.push({ from: gear, rpm: Math.round(rpm), best, grade: g });
   run.limiter = 0;
   return g;

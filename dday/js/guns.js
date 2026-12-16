@@ -1,0 +1,125 @@
+// What the gunner sees of the mount (frame, barrels, belt, muzzle flash) and the rounds in the air.
+import * as THREE from 'three';
+import {GUN} from './rules.js';
+
+const steel = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.42, metalness: 0.85});
+const frameMat = new THREE.MeshStandardMaterial({color: 0x454a2e, roughness: 0.7, metalness: 0.35});
+const brass = new THREE.MeshStandardMaterial({color: 0xb58a3a, roughness: 0.35, metalness: 0.9});
+const glass = new THREE.MeshStandardMaterial({color: 0xa9c4c0, transparent: true, opacity: 0.07, roughness: 0.08, metalness: 0.4, depthWrite: false, side: THREE.DoubleSide});
+
+function flashTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 60);
+  gr.addColorStop(0, 'rgba(255,250,220,1)'); gr.addColorStop(0.25, 'rgba(255,185,80,.8)'); gr.addColorStop(1, 'rgba(255,110,20,0)');
+  g.fillStyle = gr;
+  g.beginPath();
+  for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7, r = i % 2 ? 22 : 62; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+  g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function bar(a, b, r, mat) {
+  const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// the mount, in the camera's own frame (looking down -z), so it turns with the turret
+export function makeMount(camera) {
+  const flashMap = flashTexture(), root = new THREE.Group();
+  camera.add(root);
+  const guns = [], flashes = [];
+  for (const s of [-1, 1]) {
+    const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
+    const rec = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.12, 0.42), steel); rec.position.z = 0.02; g.add(rec);
+    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.62, 16), steel); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; g.add(jacket);
+    for (let i = 0; i < 9; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 16), frameMat); ring.position.z = -0.24 - i * 0.065; g.add(ring); }
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), steel); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; g.add(tube);
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0}));
+    f.position.set(0, 0, -1.33); f.scale.setScalar(0.55); g.add(f); flashes.push(f);
+    // the belt climbing into the feed
+    for (let i = 0; i < 11; i++) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 8), brass);
+      c.rotation.x = Math.PI / 2; c.position.set(s * (0.055 + i * 0.019), 0.035 - i * i * 0.0028, 0.04); g.add(c);
+    }
+    root.add(g); guns.push(g);
+  }
+  // one frame per station: what the windows of that position look like
+  const frames = {};
+  {
+    const f = new THREE.Group();   // ball: a round armour-glass port in a steel ball
+    for (const [r, t, z] of [[0.66, 0.03, -0.78], [0.8, 0.07, -0.62]]) { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 10, 64), frameMat); m.position.z = z; f.add(m); }
+    const shell = new THREE.Mesh(new THREE.RingGeometry(0.82, 4, 64), frameMat); shell.position.z = -0.61; f.add(shell);
+    for (const a of [0.5, Math.PI - 0.5, Math.PI + 0.75, -0.75]) f.add(bar(V(Math.cos(a) * 0.66, Math.sin(a) * 0.66, -0.78), V(Math.cos(a) * 0.84, Math.sin(a) * 0.84, -0.6), 0.02, frameMat));
+    const gl = new THREE.Mesh(new THREE.CircleGeometry(0.66, 64), glass); gl.position.z = -0.79; f.add(gl);
+    frames.ball = f;
+  }
+  {
+    const f = new THREE.Group();   // top: a plexiglass dome with ribs
+    for (const x of [-0.5, 0.5]) f.add(bar(V(x * 1.35, -0.5, -0.72), V(x, 0.62, -0.62), 0.013, frameMat));
+    f.add(bar(V(-0.52, 0.42, -0.66), V(0.52, 0.42, -0.66), 0.012, frameMat));
+    f.add(bar(V(-0.95, -0.42, -0.75), V(0.95, -0.42, -0.75), 0.028, frameMat));
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.2), frameMat); sill.position.set(0, -0.69, -0.75); f.add(sill);
+    frames.top = f;
+  }
+  {
+    const f = new THREE.Group();   // tail: a narrow greenhouse
+    for (const x of [-1, 1]) {
+      f.add(bar(V(x * 0.56, -0.42, -0.72), V(x * 0.4, 0.46, -0.72), 0.02, frameMat));
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2, 0.06), frameMat); side.position.set(x * 1.12, 0, -0.66); side.rotation.z = x * 0.18; f.add(side);
+    }
+    f.add(bar(V(-0.42, 0.43, -0.72), V(0.42, 0.43, -0.72), 0.022, frameMat));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.06), frameMat); roof.position.set(0, 0.72, -0.72); f.add(roof);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.2), frameMat); sill.position.set(0, -0.7, -0.72); f.add(sill);
+    frames.tail = f;
+  }
+  for (const f of Object.values(frames)) root.add(f);
+  // a little light inside, or the frames are black against the dawn
+  const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); root.add(lamp);
+  let kick = [0, 0], flip = 0;
+  return {
+    setStation(id) { for (const [k, f] of Object.entries(frames)) f.visible = k === id; },
+    fired() { kick = [1, 1]; flip++; },
+    update(dt, heat) {
+      for (let i = 0; i < 2; i++) {
+        kick[i] *= Math.exp(-26 * dt);
+        guns[i].position.z = -0.5 + kick[i] * 0.045;
+        flashes[i].material.opacity = kick[i] > 0.45 ? kick[i] : 0;
+        flashes[i].material.rotation = flip * 1.7 + i;
+      }
+      steel.emissive.setRGB(heat * heat * 0.55, heat * heat * 0.09, 0);
+    },
+  };
+}
+
+// rounds in the air, in the bomber's frame
+export function makeRounds(scene, max = 700) {
+  const geo = new THREE.BoxGeometry(0.09, 0.09, 9);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(6, 2.6, 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), max);
+  mesh.frustumCulled = false; mesh.count = 0;
+  scene.add(mesh);
+  const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
+  return {
+    live,
+    spawn(origin, dir, tracer) {
+      if (live.length >= max) live.shift();
+      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, tracer});
+    },
+    update(dt, hit) {
+      let n = 0;
+      for (let i = live.length - 1; i >= 0; i--) {
+        const b = live[i];
+        b.prev.copy(b.p); b.p.addScaledVector(b.d, GUN.speed * dt); b.life -= dt;
+        if (b.life <= 0 || (hit && hit(b))) { live.splice(i, 1); continue; }
+      }
+      for (const b of live) {
+        if (!b.tracer) continue;
+        q.setFromUnitVectors(fwd, b.d); m.compose(b.p, q, one); mesh.setMatrixAt(n++, m);
+      }
+      mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}

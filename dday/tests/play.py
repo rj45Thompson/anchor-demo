@@ -1,0 +1,139 @@
+# Plays D-Day in headless system Chrome (WebGPU) and saves frames to look at.  py -3 dday/tests/play.py <frames-folder>
+import functools, http.server, pathlib, sys, tempfile, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix='dday-frames-'))
+OUT.mkdir(parents=True, exist_ok=True)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.mjs': 'text/javascript'}
+
+    def log_message(self, *a):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{server.server_address[1]}/dday/'
+bad = []
+
+
+def check(ok, what):
+    print('ok  ' if ok else 'FAIL', what, flush=True)
+    if not ok:
+        bad.append(what)
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                          args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+    page = b.new_page(viewport={'width': 1280, 'height': 720})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.goto(URL)
+    try:
+        page.wait_for_function('window.__dday', timeout=60000)
+    except Exception:
+        page.screenshot(path=str(OUT / 'boot-failed.png'))
+        print('\n'.join(errors))
+        raise
+    page.wait_for_timeout(2500)
+    page.screenshot(path=str(OUT / '01-title.png'))
+    check(page.locator('#go').is_visible(), 'the title offers MAN THE GUNS')
+    page.click('#go')
+    page.wait_for_timeout(1500)
+    check(page.evaluate('__dday.S.mode') == 'play', 'the run starts')
+
+    views = {'ball': [(1.65, -0.2), (0.35, -0.75)], 'top': [(-0.95, 0.28), (2.75, 0.45)], 'tail': [(3.14, 0.1)]}
+    for i, (st, aims) in enumerate(views.items()):
+        page.keyboard.press(f'Digit{i + 1}')
+        page.wait_for_timeout(1300)
+        check(page.evaluate('__dday.S.station') == st, f'key {i + 1} mans the {st} guns')
+        for j, (az, el) in enumerate(aims):
+            page.evaluate('a => __dday.aimAt(a[0], a[1])', [az, el])
+            page.wait_for_timeout(700)
+            page.screenshot(path=str(OUT / f'02-{st}-{j}.png'))
+        before = page.evaluate('__dday.S.guns[__dday.S.station].ammo')
+        page.keyboard.down('Space')
+        page.wait_for_timeout(900)
+        flying = page.evaluate('__dday.rounds.live.length')
+        page.screenshot(path=str(OUT / f'03-{st}-firing.png'))
+        page.keyboard.up('Space')
+        after = page.evaluate('__dday.S.guns[__dday.S.station].ammo')
+        check(after < before and flying > 0, f'{st}: holding Space fires ({before} -> {after}, {flying} rounds in the air)')
+        page.wait_for_timeout(500)
+        a0 = page.evaluate('({...__dday.S.aim[__dday.S.station]})')
+        page.keyboard.down('KeyA')
+        page.wait_for_timeout(450)
+        page.keyboard.up('KeyA')
+        page.wait_for_timeout(350)
+        a1 = page.evaluate('({...__dday.S.aim[__dday.S.station]})')
+        check(abs(a1['az'] - a0['az']) > 0.05, f'{st}: the mount swivels')
+
+    page.keyboard.down('Space')
+    page.wait_for_function('__dday.S.guns[__dday.S.station].locked', timeout=15000)
+    hot = page.evaluate('__dday.S.guns[__dday.S.station].locked')
+    page.screenshot(path=str(OUT / '04-overheated.png'))
+    page.keyboard.up('Space')
+    check(hot, 'a long burst overheats the barrels')
+
+    # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
+    page.evaluate('__dday.battle.t = 11.9')
+    page.wait_for_function('__dday.battle.enemies.length > 0', timeout=10000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '07-wave-called.png'))
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1300)
+    page.evaluate('''() => {
+      window.__track = setInterval(() => {
+        const d = __dday, e = d.battle.enemies.filter(e => e.state !== 'down').sort((a, b) => Math.hypot(...a.p) - Math.hypot(...b.p))[0];
+        const g = d.S.guns.top; g.heat = 0; g.locked = false; g.ammo = 1000;
+        if (!e) { d.fire(false); return; }
+        const t = Math.hypot(...e.p) / 880, q = e.p.map((c, i) => c + e.v[i] * t - [0, 2.25, -4.6][i]);
+        d.aimAt(Math.atan2(q[0], -q[2]), Math.atan2(q[1], Math.hypot(q[0], q[2])));
+        d.fire(Math.hypot(...e.p) < 1100);
+      }, 30);
+    }''')
+    page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
+    page.screenshot(path=str(OUT / '08-hitting.png'))
+    page.wait_for_function('__dday.battle.kills > 0', timeout=60000)
+    page.wait_for_timeout(900)
+    page.screenshot(path=str(OUT / '09-kill.png'))
+    check(page.evaluate('__dday.battle.kills') > 0, 'the guns bring down a fighter')
+    page.evaluate('clearInterval(__track); __dday.fire(false); __dday.aimAt(2.9, 0.2)')
+    page.wait_for_timeout(700)
+    page.screenshot(path=str(OUT / '10-arrow.png'))
+
+    page.keyboard.press('KeyP')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.S.mode') == 'pause', 'P pauses')
+    page.screenshot(path=str(OUT / '05-pause.png'))
+    page.click('#resume')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.S.mode') == 'play', 'resume goes back to the guns')
+    page.keyboard.press('KeyP')
+    page.wait_for_timeout(300)
+    page.click('#quit')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.S.mode') == 'title', 'end the run goes back to the title')
+    print('fps', round(page.evaluate('__dday.S.fps'), 1))
+    check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
+    page.close()
+
+    for name, size in [('phone-wide', (915, 412)), ('phone-tall', (412, 915))]:
+        ctx = b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True)
+        m = ctx.new_page()
+        m.goto(URL)
+        m.wait_for_timeout(2500)
+        m.screenshot(path=str(OUT / f'06-{name}.png'))
+        check(m.locator('#pcOnly').is_visible(), f'{name}: the PC ONLY card shows')
+        check(m.evaluate('!window.__dday'), f'{name}: the game is not loaded')
+        ctx.close()
+    b.close()
+
+server.shutdown()
+print('frames in', OUT)
+sys.exit(1 if bad else 0)

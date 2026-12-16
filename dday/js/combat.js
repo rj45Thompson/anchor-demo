@@ -1,0 +1,127 @@
+// The fighters on screen: their aircraft, their fire, smoke, fireballs and the arrow that points at the nearest one.
+import * as THREE from 'three';
+import {makePlane} from './planes.js';
+import {ENEMY, clockOf} from './rules.js';
+
+function blob(inner, outer) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 63);
+  gr.addColorStop(0, inner); gr.addColorStop(1, outer);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function particles(scene, n, map, additive) {
+  const list = Array.from({length: n}, () => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map, transparent: true, depthWrite: false, opacity: 0, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending}));
+    s.visible = false; scene.add(s);
+    return {s, t: 0, life: 0, v: new THREE.Vector3(), from: 1, to: 1, peak: 1};
+  });
+  let next = 0;
+  return {
+    add(p, v, life, from, to, peak = 1, color = 0xffffff) {
+      const q = list[next++ % n];
+      q.s.position.copy(p); q.v.copy(v); q.t = 0; q.life = life; q.from = from; q.to = to; q.peak = peak;
+      q.s.material.color.set(color); q.s.visible = true;
+    },
+    update(dt) {
+      for (const q of list) {
+        if (!q.s.visible) continue;
+        q.t += dt;
+        const k = q.t / q.life;
+        if (k >= 1) { q.s.visible = false; continue; }
+        q.s.position.addScaledVector(q.v, dt);
+        q.s.scale.setScalar(q.from + (q.to - q.from) * Math.sqrt(k));
+        q.s.material.opacity = q.peak * (1 - k) * Math.min(1, k * 12 + 0.2);
+      }
+    },
+  };
+}
+
+export function makeCombat(scene, camera, skin, arrowEl) {
+  const planes = new Map();
+  const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
+  const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
+  const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
+  const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 240);
+  tr.frustumCulled = false; tr.count = 0; scene.add(tr);
+  const shots = [];
+  const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
+  let clock = 0;
+  const boom = (at, size) => {
+    p.fromArray(at);
+    for (let i = 0; i < 14; i++) {
+      v.randomDirection().multiplyScalar(size * (0.6 + Math.random() * 1.4));
+      fire.add(p, v, 0.5 + Math.random() * 0.7, size * 0.4, size * (1.2 + Math.random()), 1);
+      smoke.add(p, v.multiplyScalar(0.6), 1.8 + Math.random() * 1.8, size * 0.6, size * 2.8, 0.75);
+    }
+  };
+  return {
+    boom,
+    spark(at) {
+      p.fromArray(at);
+      v.randomDirection().multiplyScalar(20);
+      fire.add(p, v, 0.22, 2, 9, 1);
+    },
+    update(b, dt) {
+      clock += dt;
+      const seen = new Set();
+      for (const e of b.enemies) {
+        seen.add(e.id);
+        let g = planes.get(e.id);
+        if (!g) { g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0; }
+        g.position.fromArray(e.p);
+        v.fromArray(e.v);
+        if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));
+        if (e.state === 'down') g.rotateZ(e.fallT * 3.2);
+        for (const s of g.userData.spin) s.rotation.z = clock * 40;
+        const hurt = e.state === 'down' ? 1 : 1 - e.hp / ENEMY.hp[e.kind];
+        g.userData.puff -= dt;
+        if (hurt > 0.3 && g.userData.puff <= 0 && dt > 0) {
+          g.userData.puff = e.state === 'down' ? 0.035 : 0.09;
+          // the air streams past toward the tail, so smoke is left behind
+          smoke.add(g.position, p.set(0, 0, 60), e.state === 'down' ? 2.6 : 1.4, 3, e.state === 'down' ? 26 : 13, 0.5 + hurt * 0.4);
+          if (e.state === 'down') fire.add(g.position, p.set(0, 0, 40), 0.45, 5, 12, 1);
+        }
+        if (e.firing && dt > 0 && Math.random() < dt * 22 && shots.length < 240) {
+          const from = g.position.clone();
+          const to = v.set((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90);
+          shots.push({p: from, d: to.sub(from).normalize(), life: 1.3});
+          fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
+        }
+      }
+      for (const [id, g] of planes) if (!seen.has(id)) { scene.remove(g); planes.delete(id); }
+      let n = 0;
+      for (let i = shots.length - 1; i >= 0; i--) {
+        const s = shots[i];
+        s.p.addScaledVector(s.d, 820 * dt); s.life -= dt;
+        if (s.life <= 0) { shots.splice(i, 1); continue; }
+        q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
+      }
+      tr.count = n; tr.instanceMatrix.needsUpdate = true;
+      smoke.update(dt); fire.update(dt);
+    },
+    // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view
+    point(b, on) {
+      let best = null, bd = Infinity;
+      for (const e of b.enemies) {
+        if (e.state === 'down') continue;
+        const d = Math.hypot(...e.p);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (!on || !best) { arrowEl.hidden = true; return; }
+      p.fromArray(best.p);
+      v.copy(p).applyMatrix4(camera.matrixWorldInverse);
+      const behind = v.z > 0;
+      p.project(camera);
+      if (!behind && Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.8) { arrowEl.hidden = true; return; }
+      const a = Math.atan2(v.y, v.x), r = Math.min(innerWidth, innerHeight) * 0.33;
+      arrowEl.hidden = false;
+      arrowEl.style.transform = `translate(-50%, -50%) translate(${Math.cos(a) * r}px, ${-Math.sin(a) * r}px)`;
+      arrowEl.firstElementChild.style.transform = `rotate(${-a}rad)`;
+      const t = `${clockOf(best.p)} · ${Math.round(bd / 10) * 10} m`;
+      if (arrowEl.lastElementChild.textContent !== t) arrowEl.lastElementChild.textContent = t;
+    },
+  };
+}
