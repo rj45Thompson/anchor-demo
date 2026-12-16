@@ -91,6 +91,20 @@ export class Interior {
         ceil: { geo: ceil, mat: flesh(wall.mat, this.max, 0.045, 0.6) },
         arch: { geo: archGeo, mat: flesh(arch.mat, this.max, 0.028, 1) },
       };
+      // Behind every piece, more of the same flesh in shadow. Without it the gaps between bones open onto flat black
+      // and each piece reads as a cutout.
+      const deep = (g) => ({ geo: g, mat: flesh(wall.mat, this.max, 0.01, 0.2) });
+      const W2 = CELL + 0.9;
+      const sheet = () => {
+        const g = new THREE.PlaneGeometry(W2, W2, 1, 1);
+        const uv = g.attributes.uv;
+        // the middle of the wall texture, where there is no empty border
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, 0.2 + uv.getX(k) * 0.6, 0.2 + uv.getY(k) * 0.6);
+        return g;
+      };
+      this.kit.backWall = deep(sheet().translate(0, WALL_H / 2, 0.04));
+      this.kit.backFloor = deep(sheet().rotateX(-Math.PI / 2).translate(0, -0.09, 0));
+      this.kit.backCeil = deep(sheet().rotateX(Math.PI / 2).translate(0, WALL_H + 0.05, 0));
     } catch (e) {
       console.warn('the interior kit could not be loaded; the plain walls stay', e);
     }
@@ -102,9 +116,9 @@ export class Interior {
     for (const s of this.sets) { this.scene.remove(s.mesh); s.mesh.dispose(); }
     this.sets = [];
     if (!this.kit) return;
-    const places = { wall: [], floor: [], ceil: [], arch: [] };
+    const places = { wall: [], floor: [], ceil: [], arch: [], backWall: [], backFloor: [], backCeil: [] };
     const m = (x, y, z, ry) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
-    for (const w of walls) places.wall.push(m(w.x, -0.02, w.z, w.ry));
+    for (const w of walls) { places.wall.push(m(w.x, -0.02, w.z, w.ry)); places.backWall.push(m(w.x, 0, w.z, w.ry)); }
     const done = new Set();
     for (let i = 0; i < cells.length; i++) {
       const [cx, cz] = cells[i], key = cx + ',' + cz;
@@ -113,6 +127,8 @@ export class Interior {
         const turn = ((cx * 7 + cz * 13) & 3) * Math.PI / 2;
         places.floor.push(m(cx * CELL, 0, cz * CELL, turn));
         places.ceil.push(m(cx * CELL, 0, cz * CELL, turn + Math.PI));
+        places.backFloor.push(m(cx * CELL, 0, cz * CELL, turn));
+        places.backCeil.push(m(cx * CELL, 0, cz * CELL, turn));
       }
       if (i) {
         const [px, pz] = cells[i - 1];
