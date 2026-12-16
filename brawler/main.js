@@ -144,6 +144,7 @@ function showHow(back) {
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
     <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
     <div class="keys">
@@ -157,6 +158,7 @@ function showHow(back) {
       <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
     </div>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
