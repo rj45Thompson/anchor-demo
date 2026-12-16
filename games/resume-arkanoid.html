@@ -9,9 +9,13 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#04101f;color:#eef4fa;overscroll-behavior:none;
     font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #c{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
-  .tbtn,.btn{font:700 13px ui-sans-serif,system-ui,"Segoe UI",sans-serif;letter-spacing:.08em;color:#f3e7c6;cursor:pointer;
-    background:linear-gradient(#24384f,#14222f);border:1px solid #c9a35a;border-radius:6px;box-shadow:inset 0 0 0 2px #0b141d,0 2px 8px #0008}
-  .tbtn{padding:8px 12px}
+  /* buttons are art plates (assets/squadron/ui), 9-sliced, each with hover and pressed states */
+  .tbtn,.btn{font:700 14px Georgia,"Times New Roman",serif;letter-spacing:.1em;color:#f6ecd0;cursor:pointer;background:none;border-style:solid;border-color:transparent;
+    border-width:11px 14px;border-image:url(assets/squadron/ui/steel.png) 22 28 fill / 11px 14px;text-shadow:0 1px 0 #000,0 0 6px #000a;outline:none;-webkit-tap-highlight-color:transparent}
+  .tbtn:hover,.btn:hover{border-image-source:url(assets/squadron/ui/steel-hover.png);color:#fff}
+  .tbtn:active,.btn:active{border-image-source:url(assets/squadron/ui/steel-down.png);transform:translateY(1px)}
+  .tbtn:focus-visible,.btn:focus-visible{color:#ffd987;text-decoration:underline}
+  .tbtn{padding:0 3px;min-height:38px}
   #top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;
     padding:8px 10px 8px 112px;background:linear-gradient(#030a12e6,#030a1200);pointer-events:none}
   #top>*{pointer-events:auto}
@@ -42,7 +46,8 @@
   #warn span{margin-top:14px;font-weight:800;letter-spacing:.6em}
   #flash{position:fixed;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;transition:opacity .55s}
   #flash.on{opacity:.7;transition:opacity .06s}
-  #rollBtn{position:fixed;right:14px;bottom:92px;z-index:5;width:76px;height:76px;border-radius:50%;display:none;touch-action:none}
+  #rollBtn{position:fixed;right:14px;bottom:92px;z-index:5;width:82px;height:82px;border:0;border-image:none;background:url(assets/squadron/ui/round.png) center/100% 100%;display:none;touch-action:none}
+  #rollBtn:active{border-image:none;background-image:url(assets/squadron/ui/round-down.png)}
   #rollBtn.cool{opacity:.35}
   @media (pointer:coarse){ body[data-s="play"] #rollBtn{display:block} .kb-only{display:none} }
   @media (pointer:fine){ .touch-only{display:none} }
@@ -54,11 +59,13 @@
   .card h1{margin:4px 0;font:800 clamp(28px,6vw,46px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:#f3e7c6}
   .eyebrow{font-size:12px;letter-spacing:.2em;color:#c9a35a;text-transform:uppercase}
   .card p{margin:8px 0} .muted{font-size:12px;opacity:.75} .muted a,.card a{color:#ffd987}
-  .btn{display:inline-block;margin:6px 4px;padding:11px 18px;text-decoration:none}
-  .btn.go{font-size:17px;padding:14px 46px;background:linear-gradient(#8d2a1f,#5c160f)}
+  .btn{display:inline-block;margin:6px 4px;padding:2px 8px;text-decoration:none}
+  .btn.go{font-size:18px;padding:6px 38px;border-image-source:url(assets/squadron/ui/red.png)}
+  .btn.go:hover{border-image-source:url(assets/squadron/ui/red-hover.png)}
+  .btn.go:active{border-image-source:url(assets/squadron/ui/red-down.png)}
   #endList{text-align:left;font-size:12px;line-height:1.4;max-height:30vh;overflow:auto;padding-left:18px}
   /* phones: the counters get their own line under the buttons, so nothing wraps or stacks */
-  @media (max-width:700px){ #top{gap:8px} .tbtn#sndBtn{padding:8px 8px;letter-spacing:.02em;white-space:nowrap}
+  @media (max-width:700px){ #top{gap:8px} .tbtn#sndBtn{padding:0;letter-spacing:.02em;white-space:nowrap}
     #stats{position:absolute;left:10px;top:58px;margin:0;gap:12px;font-size:11px;white-space:nowrap}
     #lives i{width:10px;height:10px;margin-left:3px}
     #bossbar{top:80px} #banner{top:104px} }

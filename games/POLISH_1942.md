@@ -51,10 +51,18 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
 
 ## NEXT (12-16, in order)
-- [ ] ui-images - every button and panel is a CSS rounded rectangle; RJ wants image buttons (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md). One screen or control set per tick, before/after frames on PC and phone
+- [x] ui-images - every button is an image plate with hover and pressed states
+- [ ] ui-panels - the menu card, pause card, end card and job card are still soft rounded CSS boxes; give them the same riveted frame
+- [ ] name-planes-hidden - the letter discs on the name planes are so big the Meshy plane under them is invisible; paint the letter on the wing or shrink the disc
 - [ ] art-size - with the Meshy art in, the planes draw much smaller and thinner than the stand-ins did; player and fighters should read at a glance
 - [ ] boss-guns-doubled - the boss art has its own painted guns and the four destructible turrets sit on top as shiny discs; line them up with the painted mounts
 - [ ] sound - music and engines are still the space game's; use credited CC0 sounds already in the repo first
 
+## FOR OTHER LANES
+- the shared BACK button (arcade) is still a rounded purple preset button
+
 ## WAITING ON RJ
 - Play a round on a real phone
+
+## TICK LOG
+- 2026-12-16 image buttons: all buttons on riveted plates; checked menu and play at 1280x720 and 412x860, 18 checks pass. Not checked: hover and pressed by eye on a real device. Branch only.
