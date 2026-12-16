@@ -230,7 +230,8 @@ export class MonsterView {
       case 'ceiling': return at(2.6, mon.lane * 0.5).setY(3.1);
       case 'low': return at(2.4, mon.lane * 0.6).setY(-this.def.height * 0.95);
       case 'face': return at(0.92, 0);
-      case 'sleep': return this.frame.at(Math.min(4.6, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 1.25);
+      // it lies beyond the end of the creep, so it is in front of you the whole way
+      case 'sleep': return this.frame.at(Math.min(mon.ahead || 4.6, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 1.25);
       default: return this.frame.at(Math.min(10, this.frame.room)).pos.clone().addScaledVector(right, mon.lane * 0.6);
     }
   }

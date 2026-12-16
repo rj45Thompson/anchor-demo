@@ -79,7 +79,7 @@ export function newMatch({teams = [TEAMS[0], TEAMS[1]], humans = [0, null, null,
       const team = i >> 1;
       return {i, team, ...statsOf(teams[team]), look: teams[team].players[i & 1], human: humans[i],
         x: HOME[i][0], z: HOME[i][1], y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0,
-        dx: 0, dz: 0, called: -1, pose: 'idle', poseT: 9, ai: {plan: '', delay: 0, aim: 0, jumped: false, seen: -1, err: 0}};
+        dx: 0, dz: 0, whiff: 0, called: -1, pose: 'idle', poseT: 9, ai: {plan: '', delay: 0, aim: 0, jumped: false, seen: -1, err: 0}};
     }),
   };
   setupServe(m);
@@ -95,7 +95,7 @@ function setupServe(m) {
     if (p.i === m.server) { x = sideOf(p.team) * (L + 0.7); z = 1; }
     else if (mate === m.server) { x = sideOf(p.team) * 3.2; z = -0.8; }
     else { x = sideOf(p.team) * (p.i & 1 ? 3.4 : 6.2); z = p.i & 1 ? -1.6 : 1.6; }
-    Object.assign(p, {x, z, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0, called: -1, pose: 'idle', poseT: 9});
+    Object.assign(p, {x, z, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0, whiff: 0, called: -1, pose: 'idle', poseT: 9});
   }
   Object.assign(m.ball, {held: true, tossed: false, perfect: false, sup: false, hot: false, vx: 0, vy: 0, vz: 0});
   holdBall(m);
@@ -303,6 +303,13 @@ export function think(m, p, dt) {
 
 // ---------- one step ----------
 const IDLE = {mx: 0, mz: 0, a: false, b: false};
+const WHIFF = 0.75;
+export const SERVE_CLOCK = 10;   // seconds a person has to serve before their kid does it themselves
+// is the next point enough to win it, for either side?
+export function gamePoint(m) {
+  if (m.phase === 'over' || m.winner >= 0) return false;
+  return [0, 1].some((t) => { const a = m.score[t] + 1; return (a >= m.to && a - m.score[1 - t] >= 2) || a >= m.to + 4; });
+}
 export function step(m, inputs = [], dt = DT) {
   if (m.freeze > 0) {
     m.freeze -= dt;
@@ -318,12 +325,14 @@ export function step(m, inputs = [], dt = DT) {
   for (const p of m.players) {
     let inp = p.human === null ? think(m, p, dt) : (inputs[p.human] || IDLE);
     if (m.phase === 'point' || m.phase === 'over') inp = IDLE;
+    if (p.human !== null && m.phase === 'serve' && p.i === m.server && m.phaseT > SERVE_CLOCK)
+      inp = {...inp, a: !b.tossed || (b.vy < 0 && b.y < 2.75)};
     p.poseT += dt; p.st += dt;
     const serving = m.phase === 'serve' && p.i === m.server;
     let mx = clamp(inp.mx, -1, 1), mz = clamp(inp.mz, -1, 1);
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    if (inp.a) {
+    if (inp.a && !(p.whiff > 0 && m.phase === 'rally')) {
       p.buf = 0.22;
       if (p.human !== null && m.phase === 'rally' && m.players[p.i ^ 1].human === null && p.called !== m.rally
           && claimant(m, p.team) === (p.i ^ 1) && mayTouch(m, p) && canReach(p, b, 1.15) < 0 && (whenAt(b, 0.5)?.t ?? 0) >= 0.6) {
@@ -430,7 +439,12 @@ export function step(m, inputs = [], dt = DT) {
       m.freeze = b.sup ? 0.34 : m.events.at(-1).type === 'spike' ? 0.11 : 0;
     }
   }
-  for (const p of m.players) p.buf = Math.max(0, p.buf - dt);
+  for (const p of m.players) {
+    p.whiff = Math.max(0, p.whiff - dt);
+    // a press that met nothing is a swing at the air: the arms need a moment before the next one
+    if (p.buf > 0 && p.buf <= dt && p.human !== null && m.phase === 'rally' && p.state !== 'dive') p.whiff = WHIFF;
+    p.buf = Math.max(0, p.buf - dt);
+  }
   if (b.y <= BALL_R && b.vy < 0 && !b.tossed) {
     b.y = BALL_R; b.vy = -b.vy * 0.42; b.vx *= 0.6; b.vz *= 0.6;
     if (b.vy < 1.2) b.vy = 0;

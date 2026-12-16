@@ -64,6 +64,10 @@ export function makeCoop(renderer, scene, masked) {
       if (g) Object.assign(g.want, clampAim(STATIONS[g.id], g.want.az + dx, g.want.el - dy));
     },
     shake(n) { for (const g of gunners) g.shake = Math.max(g.shake, n); },
+    // a buzz in the hand: one seat for a kill, both when the ship is hit
+    buzz(ms, seat = null) {
+      for (const g of gunners) if (on && (seat === null || g.seat === seat)) pad(g.seat)?.vibrationActuator?.playEffect('dual-rumble', {duration: ms});
+    },
     credit(owner) { if (gunners[owner]) gunners[owner].kills++; },
     step(dt, flying, mouseFire, held, rounds, sound) {
       const mine = api.mouseSeat();

@@ -1,5 +1,5 @@
 // Saltwater Slam without a browser: ball physics, touches, scoring, and whole matches between computers. node volley/volley.test.mjs
-import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget, claimant, advice} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget, claimant, advice, gamePoint, SERVE_CLOCK} from './core.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -154,6 +154,36 @@ check(/GET UNDER THE RING/.test(advice({...did, touches: 0}, false)), 'someone w
 check(/BLUE BUOY: JUMP/.test(advice({...did, jumps: 0}, true)), 'someone who never jumped is told about spiking, in touch words on a phone');
 check(/LANDING OUT/.test(advice({...did, out: 3}, false)), 'someone who kept hitting out is told about aiming');
 check(/DIVE/.test(advice({...did, dives: 0}, false)) && /MINE/.test(advice({...did, calls: 0}, false)) && /SUPER SLAM/.test(advice(did, false)), 'then dives, then calling, then the super slam');
+
+// ---- swinging at the air
+{
+  const r = newMatch({humans: [0, null, null, null]}), p = r.players[0];
+  r.phase = 'rally'; r.last = 2; r.poss = 1; r.touches = 3; r.rally = 2;
+  const park = () => Object.assign(r.ball, {held: false, tossed: false, x: 7, y: 12, z: 0, vx: 0, vy: 6, vz: 0});
+  park(); p.called = r.rally;
+  step(r, [{mx: 0, mz: 0, a: true, b: false}]);
+  for (let i = 0; i < 40; i++) { park(); step(r, []); }
+  check(p.whiff > 0, 'a press that meets nothing is a whiff');
+  Object.assign(r.ball, {x: p.x, y: 1.6, z: p.z, vx: 0, vy: 0, vz: 0});
+  step(r, [{mx: 0, mz: 0, a: true, b: false}]);
+  check(!r.events.some((e) => e.who === 0 && ['bump', 'dig', 'set'].includes(e.type)), 'and the very next press, straight after it, does nothing');
+  p.whiff = 0; r.events.length = 0;
+  Object.assign(r.ball, {x: p.x, y: 1.6, z: p.z, vx: 0, vy: 0, vz: 0});
+  step(r, [{mx: 0, mz: 0, a: true, b: false}]);
+  check(r.events.some((e) => e.who === 0 && ['bump', 'dig', 'set', 'shank'].includes(e.type)), 'once the arms are back, the press plays the ball');
+}
+
+// ---- the serve clock, and game point
+{
+  const r = newMatch({humans: [0, null, null, null]});
+  for (let i = 0; i < 120 * (SERVE_CLOCK - 1); i++) step(r, []);
+  check(r.phase === 'serve' && !r.ball.tossed, 'a person has their time to serve');
+  let served = false;
+  for (let i = 0; i < 120 * 5 && !served; i++) { step(r, []); served = r.phase === 'rally'; }
+  check(served, 'and if they do nothing, their kid serves for them');
+  const at = (score, to = 15) => gamePoint({phase: 'serve', winner: -1, score, to});
+  check(!at([13, 9]) && at([14, 9]) && at([9, 14]) && !at([15, 15]) && at([16, 15]) && at([18, 18]) && at([10, 4], 11), 'game point is called exactly when one point wins it');
+}
 
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');

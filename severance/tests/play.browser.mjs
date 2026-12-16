@@ -50,13 +50,21 @@ const swipeAt = (p, zone) => p.evaluate((zone) => {
   return { a: [mx - nx * d, my - ny * d], b: [mx + nx * d, my + ny * d] };
 }, zone);
 async function swipe(p, zone) {
-  const { a, b } = await swipeAt(p, zone);
-  await p.mouse.move(a[0], a[1]);
-  await p.mouse.down();
-  await wait(p, 30);
-  await p.mouse.move(b[0], b[1]);
-  await wait(p, 30);
-  await p.mouse.up();
+  // it is walking while we aim, so a stroke can miss: give it up to three
+  const hp = () => p.evaluate(() => window.__sev.game.monsters[0]?.hp);
+  const before = await hp();
+  for (let i = 0; i < 3; i++) {
+    const { a, b } = await swipeAt(p, zone);
+    await p.mouse.move(a[0], a[1]);
+    await p.mouse.down();
+    await wait(p, 30);
+    await p.mouse.move(b[0], b[1]);
+    await wait(p, 30);
+    await p.mouse.up();
+    await wait(p, 120);
+    if ((await hp()) !== before) return;
+    await wait(p, 900);
+  }
 }
 const mon = (p) => p.evaluate(() => { const m = window.__sev.game.monsters[0]; return m && { state: m.state, hp: m.hp, lost: m.lost, crawling: m.crawling }; });
 try {
@@ -164,9 +172,22 @@ try {
   await wait(page, 700);
   ok('it lifts itself to look', (await headY()) > down + 0.12);
   await page.screenshot({ path: join(shots, '10-freeze.png') });
+  await page.evaluate(() => { const gm = window.__sev.game, e = gm.enc; e.p = 0.85; gm.s = e.from + e.p * e.length; e.look = 'looking'; e.t = 0; });
+  await wait(page, 900);
+  ok('late in the creep it is still in front of you', await page.evaluate(() => {
+    const api = window.__sev, v = [...api.views.values()].find((x) => !x.dead), d = api.camera.getWorldDirection(api.camera.position.clone());
+    return v.root.position.clone().sub(api.camera.position).setY(0).dot(d.setY(0).normalize()) > 0.4;
+  }));
   await page.mouse.down();
   ok('moving while it looks wakes it', await until(page, () => window.__sev.game.phase === 'fight', null, 6000));
   await page.mouse.up();
+  await page.evaluate(() => { for (const m of window.__sev.game.monsters) { m.u = 0.97; m.reach = 1e9; } });
+  await wait(page, 700);
+  ok('and it comes to where you are now, not to where you started', await page.evaluate(() => {
+    const api = window.__sev, v = [...api.views.values()].find((x) => !x.dead), d = api.camera.getWorldDirection(api.camera.position.clone());
+    const to = v.root.position.clone().sub(api.camera.position).setY(0);
+    return to.length() < 2.4 && to.dot(d.setY(0).normalize()) > 0.3;
+  }));
 
   // scream for help
   await stage(page, { scream: { kind: 'bloated' } }, 24);

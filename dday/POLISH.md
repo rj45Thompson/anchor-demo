@@ -4,15 +4,14 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. Two gunners: play a full run with two real phones through the relay (aim feel, fire on the right button, a phone that sleeps and comes back).
-2. Two gunners: the phone shows which gun it has and buzzes when that gunner is hit or gets a kill.
-3. Two gunners: each half needs its own bandit arrow; in split screen nothing points at a fighter you cannot see.
-4. Two gunners: the single-player guns show behind the QR card while the room is open; show the title flyaround there.
-5. Two gunners: let either gunner take the ball turret, and call a double kill on the interphone.
-6. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
-7. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. Two gunners: the single-player guns show behind the QR card while the room is open; show the title flyaround there.
+2. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
+3. Two gunners: let either gunner take the ball turret, and call a double kill on the interphone.
+4. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
+
+Needs two phones in hand (RJ or anyone): open the game on a PC, TWO GUNNERS, scan with both phones, play a run. Aim feel, fire on the right button, a phone that sleeps and comes back.
 
 Meshy credits (the producer holds them for another game first; about 270 asked, in this order):
 - Replace with Meshy: the B-24 Liberator (nine in the sky, still code-built).
@@ -25,7 +24,7 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 
 
 Also code-generated and seen by the player, waiting for a professional source (no new homemade versions):
-- Sky, overcast, sea and the cloud puffs (procedural shaders and a drawn texture).
+- Overcast and sea (procedural shaders): need CC0 cloud and water textures.
 - Smoke, fire, flak bursts, explosions, muzzle flash and tracers (drawn sprites).
 - UI plates and buttons (drawn by script) and the instrument dials (drawn on a canvas).
 - Markings and invasion stripes (drawn decals).
@@ -63,6 +62,9 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The station name sits on its own plate, clear of the window frames.
 - The position plates moved up, clear of the left gun.
 - Two gunners, playable: a TWO GUNNERS plate opens a room with a QR code, phones join as the top and tail gunners (mouse fills an empty seat), split screen on the big screen, kills credited per gunner in the report.
+- AAA list 22, first part: the sky is a photographed dawn (Poly Haven, CC0) lighting the aircraft too; the drawn cloud puffs are gone.
+- Each half of the split screen has its own arrow to the nearest bandit that gunner cannot see.
+- Phones buzz: the gunner's own phone on a kill, both when the ship is hit.
 
 ## TICK LOG
 
@@ -94,6 +96,10 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: station name plate. Checked: play.py, tail frame read.
 - 2026-12-16: position plates moved. Checked: play.py HUD overlap at three sizes, frame read.
 - 2026-12-16: two gunners, first playable. Checked: play.py with stand-in pads (each phone drives only its own gun, report credits both), split frame read. Not checked: real phones.
+- 2026-12-16: photographed sky. Checked: play.py, title and all three turret frames read. Not checked: the overcast and sea are still shaders.
+- 2026-12-16: UPGRADE TICK. The last five all changed what a player sees. Time was lost to one-call play+ship runs cut off mid-wait, and a row that needs real phones sat at the top of NEXT. Procedure: play.py and ship.sh are separate calls, and a row that needs a person goes to WAITING ON RJ at once. NEXT re-ranked.
+- 2026-12-16: split-screen arrows. Checked: play.py with a bandit astern (arrow for the top gunner only), frame read. Not checked: real phones.
+- 2026-12-16: phone buzz. Checked: play.py on stand-in pads. Not checked: a real phone's motor; the phone page does not name its gun yet (that page belongs to the relay).
 
 ## MESHY CREDITS
 

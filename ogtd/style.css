@@ -58,6 +58,8 @@ body.wide #bar { right: auto; width: 520px; }
 
 /* sheet */
 #sheet { position: fixed; left: 2px; right: 2px; bottom: calc(2px + env(safe-area-inset-bottom)); padding: 0 2px 2px; z-index: 5; border-image-width: 13px; border-width: 13px; }
+#sheet.up { bottom: auto; top: calc(122px + env(safe-area-inset-top)); }
+#sheet .road { color: #ffb36b; }
 body.wide #sheet { left: auto; right: 8px; bottom: 8px; width: 390px; }
 #sheet h3 { font-size: 15px; color: #ffe9a8; margin: 0 48px 2px 2px; min-height: 22px; }
 #sheet .close { position: absolute; right: -8px; top: -10px; min-height: 40px; z-index: 2; font-family: Georgia, serif; }
@@ -108,6 +110,13 @@ body.wide .modal.title { align-items: center; }
 .elcard:disabled { opacity: .45; cursor: default; }
 .help p { font: 400 13px/1.45 Georgia, serif; color: #e8d5a4; margin: 8px 0; text-align: left; }
 .help .keys { font-size: 11px; color: #b89d63; }
+.armour { width: 100%; border-collapse: collapse; font: 400 12px Georgia, serif; margin: 6px 0; }
+.armour caption { font-size: 10px; color: #b89d63; padding-bottom: 3px; }
+.armour th { font: 700 14px system-ui; height: 24px; }
+.armour td { text-align: center; border: 1px solid #4a3714; height: 24px; color: #cdb884; }
+.armour td.good { color: #b6ff7a; background: rgba(120, 200, 60, .14); }
+.armour td.bad { color: #ff8a75; background: rgba(230, 70, 50, .13); }
+.mul.good { color: #b6ff7a; } .mul.bad { color: #ff8a75; }
 .stats { font: 400 15px/1.7 Georgia, serif; margin: 10px 0; }
 .stats b { color: #ffd34d; }
 
