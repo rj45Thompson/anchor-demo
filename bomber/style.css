@@ -242,3 +242,5 @@ body:has(#menu:not(:empty)) #kofeed{display:none}
 body:has(#menu:not(:empty)) #howto{display:none}
 @media (pointer:coarse){#howto{left:50%;transform:translateX(-50%);bottom:auto;top:calc(64px + env(safe-area-inset-top))}}
 @media (pointer:coarse) and (orientation:portrait){#howto{top:calc(216px + env(safe-area-inset-top))}}
+body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
+.board p.point{color:#ff5a7a;opacity:1;font-weight:900;animation:pulse 1.2s infinite}

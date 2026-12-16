@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -47,8 +47,8 @@ check(GUN.rate > 0 && GUN.speed > 500, 'the guns are set');
 // ---- the fighters
 let B = newBattle();
 let ev = [];
-for (let t = 0; t < 11.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
-check(!B.enemies.length && !ev.length, 'the first seconds are quiet');
+for (let t = 0; t < WAVES[0].t - 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
+check(WAVES[0].t <= 6 && !B.enemies.length && !ev.length, 'the first bandits come within six seconds, not before their time');
 for (let t = 0; t < 1; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
 check(B.enemies.length === WAVES[0].n && ev[0]?.type === 'wave', 'the first wave arrives with its call');
 check(B.enemies.every((e) => Math.hypot(...e.p) > 1500 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
@@ -157,5 +157,18 @@ B = newBattle(); B.t = 196; B.wave = 5;
 check(skipTo(B) === FLAK.from, 'the skip stops where the flak starts');
 B.t = 260;
 check(skipTo(B) === null, 'the flak cannot be skipped');
+
+// ---- the lull
+B = newBattle(); B.t = 60; B.wave = 2;
+for (let t = 0; t < LULL - 1; t += 0.5) stepLull(B, 0.5);
+check(B.t === 60, 'a short clear spell is left alone');
+stepLull(B, 1.5);
+check(B.t === WAVES[2].t - 3, 'a long one runs on to just before the next wave');
+B = newBattle(); B.t = 60; B.wave = 2; B.enemies.push({state: 'run'});
+for (let t = 0; t < 30; t++) stepLull(B, 1);
+check(B.t === 60, 'the clock never jumps while a bandit is up');
+B = newBattle(); B.t = 290; B.wave = 7;
+for (let t = 0; t < 30; t++) stepLull(B, 1);
+check(B.t === 290, 'nor during the flak');
 
 process.exit(bad ? 1 : 0);

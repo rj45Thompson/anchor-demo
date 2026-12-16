@@ -12,6 +12,9 @@
 - [ ] back-chip-strip - the arcade's rounded BACK chip is the last preset on the result screen's top row - done when the strip draws its own back plate
 
 ## DONE
+- [x] dr-loss-says-why - a lost race says what cost it: early shifts, late shifts, a slow start, or a quicker car
+- [x] dr-idle-at-green - three seconds of green with no gas puts "Hold W to go" on screen ("Hold GAS to go" on a phone); first_race.py plays both
+- [x] dr-first-race - until your first win the rival is slow off the line, so a clean first run beats Priya (by 0.61 s) and a mashed one still loses; dragrace/first_race.py plays both
 - [x] auto-pill-overlap - mid-race AUTO was drawn on top of Sound on; it stands under the row now, and dragrace/auto_check.py measures it
 - [x] ui-plates-slip - the result screen's buttons are slanted race plates (orange for Race again, steel for the rest) and the card is cut-cornered, with hover, pressed, disabled and focus states
 - [x] shifting-fun - quick shift by default, a fair PERFECT window, a GOOD grade, a torque kick on good shifts (RJ 12-16)
@@ -24,3 +27,5 @@
 - 2026-12-16 shifting fix (0cd2584) put on today's main, with 4c6b002 kept. Checked: dragrace.test and story.test, and a quarter mile at 1280x720 reacting to the shift light after 0.18 s (4 PERFECT, 12.29 s), 0.28 s (GOOD, GOOD, PERFECT, PERFECT, 12.46 s) and 0.40 s (LATE, GOOD, GOOD, PERFECT, 12.58 s). Not checked this tick: phone, the clutch and H gate.
 - 2026-12-16 ui-plates-slip. Checked: dragrace.test and story.test; a full quarter mile driven to the result at 1280x720 and 915x412, frames read. Not checked: upright phone, a real phone, the garage screen.
 - 2026-12-16 auto-pill-overlap. Checked: dragrace.test, story.test, auto_check.py (failed before the fix with #mute under AUTO, passes after); a mid-race frame read. Not checked: a phone, a real device.
+- 2026-12-16 design review (14/24) and its first row, dr-first-race. Checked: dragrace.test, story.test, first_race.py (clean wins, masher loses). Not checked: a phone run, a person's reaction times.
+- 2026-12-16 dr-loss-says-why and dr-idle-at-green. Checked: dragrace.test, story.test, first_race.py (win, loss with its reason, the green-light prompt). Not checked: the phone wording on a device.

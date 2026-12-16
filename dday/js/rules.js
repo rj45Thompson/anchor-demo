@@ -94,7 +94,7 @@ export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]}
 export const FALL_TIME = 11, LOST_TIME = 5;
 
 export const WAVES = [
-  {t: 12, kind: 'bf109', n: 3, az: 0, el: 22, call: "Bandits, twelve o'clock high"},
+  {t: 5, kind: 'bf109', n: 3, az: 0, el: 22, call: "Bandits, twelve o'clock high"},
   {t: 55, kind: 'fw190', n: 3, az: 95, el: 6, call: "Focke-Wulfs, three o'clock"},
   {t: 98, kind: 'bf109', n: 3, az: -85, el: -34, call: 'Coming up under us, nine o\'clock low'},
   {t: 142, kind: 'fw190', n: 4, az: 180, el: 10, call: "Four on our tail, six o'clock"},
@@ -108,8 +108,17 @@ export function makeRandom(seed) {
   return () => { s = s + 0x6D2B79F5 >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+// a clear sky does not stay clear for long: after this many seconds with nobody to shoot, the clock runs on to the next contact
+export const LULL = 9;
+export function stepLull(b, dt) {
+  b.lull = b.phase === 'run' && !b.enemies.some((e) => e.state !== 'down') ? b.lull + dt : 0;
+  if (b.lull < LULL) return;
+  const to = skipTo(b);
+  if (to !== null) { b.t = to; b.lull = 0; }
+}
+
 export function newBattle(seed = 1944) {
-  return {t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
+  return {lull: 0, t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
 }
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);

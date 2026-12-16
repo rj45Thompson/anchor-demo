@@ -9,10 +9,11 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 1. RJ: "can I get the close in version like the little demo you showed. With jab cross all those buttons again" and "I want it to look as good as possible AAA camera that is theatrical. Like when you say something it zooms in etc." A close camera with a button per strike; the camera pushes in on heavy hits, goes slow and tight on a knockout, swings to a boss walking on, cuts in when someone talks.
 2. RJ: character select. Pick your fighter before you start; player two picks theirs.
 3. RJ liked the painted level: the same treatment for the Docks, Ledger Row, Stark Tower and the Pit (Meshy image, about 3 credits each, frontal elevation prompt with no reference image), and give Spin Street its own.
-4. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
-5. Sounds: replace anything still synthesised with recordings (audio/README.md).
-6. AAA_LIST.md items for this game.
-7. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+4. Rain and thunder sound under the weather, from recordings in the asset index (find.py rain --kind audio --usable), thunder on the lightning flash. Reflections of the fighters in the wet ground.
+5. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
+6. Sounds: replace anything still synthesised with recordings (audio/README.md).
+7. AAA_LIST.md items for this game.
+8. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -45,6 +46,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Waves: a gang comes in threes, the screen locks around the players until the wave is down, then GO. bbc94fdc
 - Boss phases: at half health a leader throws back whoever is close, calls two of the gang and comes faster. 47aed065
 - Painted level art from Meshy on Spin Street and Meat Row: butcher window, noodle counter, neon, wet pavement. 3ca38eed
+- RJ: "fog, god rays ... rain, make the ground wet ... neon glow of signs reflect on the water ... steam out gutters". All in on the painted streets (the Tami effect packs are Asset Store, not shippable here, so these are native). 3840005b
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -85,3 +87,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 wave locks. Checked: 257 rule checks (9 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: a human walk through all four gang streets.
 - 2026-12-16 boss phases. Checked: 262 rule checks (5 new), three full two-player games, play.py, tour.py, online.py. Not checked: how hard Stark feels in phase two by hand.
 - 2026-12-16 painted Meat Row. Checked: frame in game, fps.py, 262 rule checks, play.py, tour.py, online.py. Not checked: an upright phone by eye.
+- 2026-12-16 weather and wet street. Checked: frames at two moments, fps.py, play.py, tour.py, online.py. Not checked: a real phone.
