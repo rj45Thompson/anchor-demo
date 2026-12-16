@@ -268,6 +268,9 @@ function sync(v, dt, now) {
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }
     d.alive = pl.alive; if (pl.alive) d.ko = 0;
+    if (pl.alive && v.winner !== null && v.winner >= 0 && (v.teams ? v.teams[i] === v.teams[v.winner] : i === v.winner)) {   // the winners hop until the next round
+      const hop = Math.abs(Math.sin(now * 5.5 + i)); d.root.position.y = hop * 0.8; d.m.obj.scale.set(1.08 - hop * 0.14, 0.9 + hop * 0.22, 1.08 - hop * 0.14); d.m.obj.rotation.set(-0.5, Math.sin(now * 2.7 + i) * 0.5, 0, 'XYZ');
+    }
     const KO = 1.1, out = d.ko > 0 && d.ko < KO;   // knocked out: popped into the air, spinning, gone by the top of the arc
     if (out) { d.ko += dt; const u = Math.min(1, d.ko / KO); d.root.visible = true; d.root.position.y = 3.4 * Math.sin(u * 2.2); d.m.obj.rotation.set(-0.5, d.face + u * 16, u * 2.4, 'XYZ'); d.m.obj.scale.setScalar(1 - u * u * 0.85); d.m.obj.visible = true; d.shield.visible = false; }
     d.ring.visible = d.label.visible = pl.alive; if (!pl.alive) d.ghost.visible = false;

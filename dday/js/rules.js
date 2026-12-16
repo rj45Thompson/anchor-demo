@@ -173,6 +173,14 @@ export function stepBattle(b, dt) {
   return ev;
 }
 
+// while the sky is clear the gunner may skip ahead. Where to, or null if there is nothing to skip:
+// never past the next wave's approach, and never past the start of the flak.
+export function skipTo(b) {
+  if (b.phase !== 'run' || b.t < 5 || b.t >= FLAK.from || b.enemies.some((e) => e.state !== 'down')) return null;
+  const wave = WAVES[b.wave], to = Math.min(wave ? wave.t - 3 : FLAK.from, FLAK.from);
+  return to - b.t > 6 ? to : null;
+}
+
 function flak(b, dt, ev) {
   const k = (b.t - FLAK.from) / (TARGET_AT - FLAK.from), r = b.flakRnd;
   b.flakT -= dt;

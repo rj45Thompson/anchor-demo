@@ -75,7 +75,9 @@ function drawCall(dt) {
   if (screen !== 'pause') call.t += dt;
   if (call.t > 2) { call = null; return; }
   const inK = Math.min(1, call.t * 5), outK = Math.min(1, (2 - call.t) * 5), k = Math.min(inK, outK);
-  const w = Math.min(W * (portrait ? 0.7 : 0.3), 330), h = w * 0.62, x = (W - w) / 2, y = -h + k * (h + (portrait ? H * 0.14 : H * 0.17));
+  // upright it drops in over the sky; on a wide screen it drops into the corner, so the ball bouncing away stays visible
+  const w = Math.min(W * (portrait ? 0.7 : 0.22), portrait ? 330 : 250), h = w * 0.62;
+  const x = portrait ? (W - w) / 2 : W - w - 10, y = -h + k * (h + (portrait ? H * 0.14 : 66));
   g.drawImage(IMG.board, x, y, w, h);
   text('POINT!', x + w / 2, y + h * 0.4, h * 0.42, 'gold', 'center', w * 0.84);
   text(m.teams[call.team].name, x + w / 2, y + h * 0.75, h * 0.2, call.team ? 'coral' : 'aqua', 'center', w * 0.8);
@@ -150,11 +152,11 @@ function takeEvents() {
       case 'shank': sfx('shank'); burst(e.x, e.y, e.z, 10, '#fffae8', 5); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
       case 'crush': sfx('crush'); shake = 0.5; burst(e.x, e.y, e.z, 26, '#e9c987', 7); say('crush'); break;
       case 'spike': sfx('spike'); shake = 0.25; burst(e.x, e.y, e.z, 16, '#ffcc33', 7); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
-      case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
+      case 'land': sfx('land'); if (!e.inside) sfx('ohh'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
