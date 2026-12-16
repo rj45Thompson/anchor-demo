@@ -1,5 +1,5 @@
 // Saltwater Slam: drawing, input and menus. The game itself is core.js.
-import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget, advice} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget, advice, gamePoint, SERVE_CLOCK} from './core.js';
 import {play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
 const project = world.project;
@@ -605,17 +605,21 @@ function drawHud() {
   const [a, b] = m.teams;
   text(a.name, x + sw * 0.215, y + sh * 0.5, sh * 0.3, 'aqua', 'center', sw * 0.28);
   text(b.name, x + sw * 0.785, y + sh * 0.5, sh * 0.3, 'coral', 'center', sw * 0.28);
-  text(`${m.score[0]} - ${m.score[1]}`, x + sw / 2, y + sh * 0.49, sh * 0.62, 'gold');
+  text(`${m.score[0]} - ${m.score[1]}`, x + sw / 2, y + sh * 0.49, sh * 0.62, 'gold', 'center', sw * 0.215);
   for (let i = 0; i < 3; i++) {
     const t = m.phase === 'rally' && m.poss >= 0, used = t && i < m.touches;
     blob(() => g.arc(x + sw / 2 + (i - 1) * sh * 0.34, y + sh * 1.1, sh * 0.11, 0, 7), used ? (m.poss ? '#ff5c50' : '#48dedc') : 'rgba(255,250,232,.55)');
   }
+  const gp = gamePoint(m);
+  text(gp ? 'GAME POINT' : `FIRST TO ${m.to}`, x + sw / 2, y + sh * 1.52, sh * (gp ? 0.4 + 0.03 * Math.sin(clock * 6) : 0.3), gp ? 'coral' : 'white');
   const P = padLayout();
   if (screen === 'play') g.drawImage(IMG[btnTouch.pause !== null ? 'pause-down' : 'pause'], P.pause.x - P.pause.r, P.pause.y - P.pause.r, P.pause.r * 2, P.pause.r * 2);
   if (screen !== 'play') return;
-  const h = hint(), fs = Math.min(30, W * (portrait ? 0.055 : 0.028));
+  let h = hint();
+  const fs = Math.min(30, W * (portrait ? 0.055 : 0.028));
+  if (h && m.phase === 'serve' && m.phaseT > SERVE_CLOCK - 5) h = `SERVE! ${Math.max(1, Math.ceil(SERVE_CLOCK - m.phaseT))}`;
   // on a wide screen the hint sits on the sand, between the thumbs: the top belongs to the scoreboard and the ball
-  if (h) text(h, W / 2, portrait ? sh + 34 : H - fs * 0.95, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
+  if (h) text(h, W / 2, portrait ? sh * 1.75 + 34 : H - fs * 0.95, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
   if (lineT > 0 && line) {
     g.globalAlpha = Math.min(1, lineT * 3);
     text(line, W / 2, portrait ? H * 0.69 : H - fs * 2.4, fs, 'white', 'center', W * 0.92);

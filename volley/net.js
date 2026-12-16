@@ -57,7 +57,7 @@ export async function openRoom(code, host, seats, h) {
 
 const PLAYER = ['x', 'y', 'z', 'vx', 'vz', 'state', 'st', 'pose', 'poseT', 'human'];
 const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'held', 'tossed', 'perfect', 'sup', 'hot', 'spin'];
-const MATCH = ['phase', 'phaseT', 'score', 'touches', 'poss', 'last', 'server', 'winner', 'wonBy', 'rally', 'serving'];
+const MATCH = ['phase', 'phaseT', 'score', 'touches', 'poss', 'last', 'server', 'winner', 'wonBy', 'rally', 'serving', 'to'];
 const take = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
 export function encode(m, id, kind, teams, events) {
   return {id, kind, teams, ev: events, m: take(m, MATCH), b: take(m.ball, BALL), p: m.players.map((q) => take(q, PLAYER))};
