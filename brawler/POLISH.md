@@ -4,21 +4,17 @@ Live: https://rj45thompson.github.io/anchor-demo/brawler/ and the SUDS & THUNDER
 Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. A whole game on the rules with scripted players, with times and knock-outs: `node brawler/tests/fullrun.mjs 2`. Two pages playing together: `py -3 brawler/tests/online.py <folder>` (add `relay` for the real relays). A film strip of anything moving: `py -3 brawler/tests/strip.py`. Frame rate with a full street: `py -3 brawler/tests/fps.py`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
 
 ## NEXT
-RJ's words of 12-16 first. He also typed: "Don't stop polishing River City Ransom, and if you run out of things, ask Lobby Master what to do." Loop: MASTER_CHILD_LOOP.md.
+RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. Replace with Meshy: every fighter voxelised from a Meshy model (ten: Mags, Dez, four gang types, four leaders), then the street props and landmarks; the code-built voxel bodies are scaffolding. Done when a player sees Meshy-made fighters that still lose voxels and limbs. Pilot with Mags first (about 30 credits). Blocked until the games producer releases credits; take the next row meanwhile.
-2. Landscape phone with two players: the area banner covers Dez's health bar.
-3. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
-4. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
-5. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
-6. The area name top right has no backing; put it on a small plate.
-7. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
-8. Online: when the friend drops, Dez stands in the street as a punching bag for the gang. Take them out of the fight until the friend is back.
-9. Online: a friend who joins from a phone upright gets the same small street as solo; check online on two phone shapes, not just two PC pages.
-10. Online: list open games in the arcade lobby so a friend can tap Join without being read a code.
-11. Play an online versus match through between two pages in tests/online.py.
-12. Two players on a phone screen: "2 players, here" has one touch pad. Send them to Phones as pads or Online from there.
-13. Phones as pads: buzz the phone when its fighter is hit or loses a limb (the pad has vibrationActuator).
+1. Show him the cast: Meshy concept images of our own cast (two heroes, a woman fighter, three gang types, a boss, one street), at most 12 credits.
+2. Design review: a block on time staggers them and opens a free heavy hit (done when a blocking bot outlives a jab masher on the same two streets).
+3. Design review: before the first leader falls only two attack at once, or a kick knocks down everyone in front (done when the blocking bot finishes Meat Row).
+4. Design review: a flinch you can see and a health pip over whoever you last hit.
+5. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, waves that lock the screen then GO, a boss with phases, score and ranks.
+6. The look: real street scenery from Meshy in place of the plain frontage, real lighting. Waiting on the street image / models.
+7. Sounds: replace anything still synthesised with recordings (audio/README.md).
+8. AAA_LIST.md items for this game.
+9. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -43,6 +39,7 @@ RJ's words of 12-16 first. He also typed: "Don't stop polishing River City Ranso
 - RJ: multiplayer in all modes. Phones as controllers: a QR code on the big screen, first phone is Mags, second is Dez, co-op or versus (the same relay as Juke Box). 4ac8cc06
 - RJ: motion capture with ragdoll at the same time. The voxel fighters run on the shared anim/ kit: captured jab, cross, uppercut, roundhouse, guard and block, physics on the part that is hit, full ragdoll on a knockdown or knockout, captured get-up, hit camera kick. Credited. 53b064e2
 - Phone frame rate after the dark redo: cables merged into one mesh, no rim light and half the rain on touch. Slowed-phone test 30 to 45 fps, PC 60. 2eb2c128
+- First playable of the new direction: Meshy characters (ones the site already owns) on the mocap + active ragdoll kit, same rules, co-op, versus, online and phone pads; voxel bodies, lost limbs and loose props off. a814e715
 
 ## WAITING ON RJ
 
@@ -75,3 +72,4 @@ None spent (budget about 300).
 - 2026-12-16 phones as pads. Checked: a real room on the relay from the live origin (local files served at it), a second browser joining by the link and seen by the game, 237 rule checks, play.py, tour.py, online.py. Not checked: two real phones in hand.
 - 2026-12-16 mocap + active ragdoll. Checked: film strips of jabs, a roundhouse and a knockdown to get-up, 237 rule checks, fps.py, play.py, tour.py and online.py. Not checked: a full combination recorded as video, a real phone.
 - 2026-12-16 phone frame rate. Checked: tests/fps.py on three versions to find the cause and after the fix, play.py and tour.py on all three screens. Not checked: a real phone GPU.
+- 2026-12-16 belt brawler first playable. Checked: film strip of punch, kick and knockdown, 237 rule checks, fps.py, play.py, tour.py and online.py. Not checked: a real phone, load time on mobile data.
