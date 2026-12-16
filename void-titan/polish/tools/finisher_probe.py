@@ -57,7 +57,10 @@ def main():
                         bad.append(f'{name}: press {i+1} of {KEYS} did not count: ' + str(pg.evaluate("({s:__h.str,a:__h.act,x:__h.x})"))); ok = False; break
             if not ok: continue
             frames = []
-            pg.wait_for_function('window.__landed', polling=15, timeout=40000)
+            try: pg.wait_for_function('window.__landed', polling=15, timeout=40000)
+            except Exception:
+                bad.append(f'{name}: the finisher of {KEYS} never landed: ' + str(pg.evaluate("({s:__h.str,a:__h.act,x:__h.x,y:__h.y,boss:__sbf.app.S.boss.x,state:__sbf.app.S.boss.state,phase:__sbf.app.S.phase})")))
+                pg.evaluate('__slow(1)'); pg.wait_for_timeout(1500); continue
             for _ in range(4):
                 im = Image.open(io.BytesIO(pg.screenshot())).convert('RGB').crop((200, 150, 760, 630)); frames.append(im.resize((280, 240)))
                 pg.wait_for_timeout(750)

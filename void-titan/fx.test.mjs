@@ -44,7 +44,7 @@ export function check(doc) {
  // rj-chain-5: a hero listed in map.finishers has all four enders, each with its own real effects and a follow-through; fx.json carries what fx_map.json says
  if (JSON.stringify(M.finishers) !== JSON.stringify(MAP.finishers)) bad.push('map.finishers differs between fx.json and polish/tools/fx_map.json');
  const fseen = new Map();
- for (const r of ['Storm', 'Blade', 'Frost', 'Ember']) if (!(M.finishers || {})[r]) bad.push(`hero ${r} has lost its finishers`);
+ for (const r of ['Storm', 'Blade', 'Frost', 'Ember', 'Aegis', 'Lumen', 'Volt', 'Titan']) if (!(M.finishers || {})[r]) bad.push(`hero ${r} has lost its finishers`);
  for (const [hero, F] of Object.entries(M.finishers || {})) {if (hero === '_about') continue;
   if (!ROSTER.some(r => r.n === hero)) bad.push(`finishers: no hero '${hero}'`);
   for (const k of ['n', 'up', 'mid', 'end']) {const key = hero + ' ' + k, e = F[k];
