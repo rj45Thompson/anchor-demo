@@ -2,7 +2,10 @@
 // A file that fails to load is silent and says so in the console; there is no made-up stand-in.
 const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone', 'gong'];
 const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5, gong: 0.8 };
-let ac = null, master = null, musicGain = null, musicOn = true;
+let ac = null, master = null, musicGain = null, musicOn = true, ducked = false;
+const setMusic = () => { if (musicGain) musicGain.gain.value = musicOn ? (ducked ? 0.08 : 0.28) : 0; };
+export const duck = (on) => { if (on !== ducked) { ducked = on; setMusic(); } };   // quieter while the game is paused
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else ac.resume(); });   // silent in a background tab
 try { musicOn = localStorage.getItem('bakudan.music') !== 'off'; } catch { /* storage blocked: music starts on */ }
 const bufs = {}, last = {};
 const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') && new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
@@ -27,4 +30,4 @@ function play(name) {
 }
 export const sfx = Object.fromEntries(NAMES.map((n) => [n, () => play(n)]));
 export const musicLabel = () => (musicOn ? 'Music: on' : 'Music: off');
-export const toggleMusic = () => { musicOn = !musicOn; try { localStorage.setItem('bakudan.music', musicOn ? 'on' : 'off'); } catch { /* storage blocked */ } if (musicGain) musicGain.gain.value = musicOn ? 0.28 : 0; return musicOn; };
+export const toggleMusic = () => { musicOn = !musicOn; try { localStorage.setItem('bakudan.music', musicOn ? 'on' : 'off'); } catch { /* storage blocked */ } setMusic(); return musicOn; };

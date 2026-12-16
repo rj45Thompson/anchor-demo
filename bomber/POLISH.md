@@ -405,5 +405,11 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 58 (12-16)
 - Done when: you can turn the music off mid-game and can see whether it is on. Done: music toggle in the pause menu; both buttons read "Music: on" or "Music: off". Browser check; multiplayer 18/18.
 - [ ] Sound effects have no separate toggle.
-- [ ] The music keeps playing while the game is paused; duck it.
-- [ ] The music keeps playing when the tab is in the background; pause it.
+- [x] The music keeps playing while the game is paused; duck it.
+- [x] The music keeps playing when the tab is in the background; pause it.
+
+## Tick 59 (12-16)
+- Done when: pausing quietens the music and leaving the tab silences it. Done: ducked while paused, audio suspended in a background tab. Browser check 5/5. Not re-run: multiplayer (audio only).
+- [ ] An online host who switches tabs also freezes the game for guests; tell the host so before they do it.
+- [ ] Explosions far from you are as loud as ones next to you; fade by distance.
+- [ ] Winning a tournament plays the same sting as winning a round; give it a longer one.
