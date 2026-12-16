@@ -756,7 +756,7 @@ export class View {
     if (this.shot && (this.shot.t -= dt) <= 0) this.shot = null;
     const f = this.shot && g.fighters.find((o) => o.id === this.shot.id);
     if (f) this.shot.x = f.x;
-    let zoomTo = 1, focus = cx;
+    let zoomTo = this.touch && !tall ? 0.76 : 1, focus = cx;   // a phone on its side stands closer, or the fighters are tiny
     if (this.close) {   // close-up: on player one and whoever is nearest to them
       zoomTo = 0.55;
       let near = null, bd = 4;
