@@ -7,7 +7,8 @@ export function tuneFx(doc) {
   for (const [id, layers] of Object.entries(doc.map.tune || {})) {
     if (id === '_about') continue;
     for (const [name, t] of Object.entries(layers)) {
-      const L = doc.effects[id] && doc.effects[id].layers.find(l => l.emitter === name);
+      const [em, nth] = name.split('#');   // green-orbs-down-boss-centre: a pack can name two layers alike; 'Name#1' is the second one
+      const L = doc.effects[id] && doc.effects[id].layers.filter(l => l.emitter === em)[nth === undefined ? 0 : +nth];
       if (!L) throw new Error('fx: tune names no layer ' + id + '/' + name);
       for (const key of Object.keys(t)) {
         if (key === 'size' || key === 'rate') {
