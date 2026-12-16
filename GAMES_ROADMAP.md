@@ -45,7 +45,7 @@ The producer's half-hourly check wakes a quiet loop, or starts a session for one
 images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
 gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
 
-Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone). Next: Juke Box Legend.
+Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone), Juke Box Legend (PC + landscape phone). Next: Boss Ripper.
 
 Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Résumé Squadron stood past the floor, unreachable); now a third back place each side, 2048 in the corner by the door (RJ's ask), D-Day's cabinet. The hall is EXACTLY FULL (9 a side): the next new cabinet needs a bigger hall (the walk depth is tied to the Boss Ripper server's STREET.z1, so plan it with that lane).
 
