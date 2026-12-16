@@ -478,6 +478,9 @@ export function render(m, t, dt, cheer, shake, versus) {
     const me = m.players[0], lim = portrait ? 6 : 4.6;
     want = m.ball.x * 0.62 + (me.human !== null ? me.x * 0.22 : 0);
     want = Math.max(-lim, Math.min(lim, want));
+    // while your toss is up, pull back toward the net so the ring where the serve will land is on screen
+    const sv = m.players[m.server];
+    if (!portrait && m.phase === 'serve' && m.ball.tossed && sv.human !== null) want = sv.team ? 0.9 : -0.9;
   }
   camX += (want - camX) * (1 - Math.exp(-4 * dt));
   const up = portrait ? 1 : 0;
