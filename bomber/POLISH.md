@@ -262,3 +262,11 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] Couch mode on one keyboard is never tested end to end; add it to the browser checks.
 - [ ] A round that ends in a draw gives nobody a star and no reason; say "Draw - play it again".
 - [ ] Gamepad support is untested; verify with a mocked gamepad that stick and A work.
+
+## Loop rule (12-16): Master-Child loop
+Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the procedure file and this list between rows. Still code-built, to be replaced with Meshy models (credits are cleared through the producer first, about 38 each):
+- [ ] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
+- [ ] meshy-2 torii gates behind the board (cylinders and boxes).
+- [ ] meshy-3 border wall segment (boxes with red caps), instanced.
+- [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
+- [ ] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
