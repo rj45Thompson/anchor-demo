@@ -47,6 +47,9 @@
   <canvas id="gauges"></canvas>
   <div id="gunMsg" role="status"></div>
   <button class="btn" id="skip" hidden>N · Next contact</button>
+  <div id="coopHud"><div><b></b><span></span><i><u></u></i></div><div><b></b><span></span><i><u></u></i></div></div>
+  <svg class="coopSight" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="#ffb03a" stroke-width="1.3"><circle r="58"/><path d="M-78 0H-12M12 0H78M0 -78V-12M0 12V78"/></g><circle r="2" fill="#ffcf7a"/></svg>
+  <svg class="coopSight" viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="#ffb03a" stroke-width="1.3"><circle r="58"/><path d="M-78 0H-12M12 0H78M0 -78V-12M0 12V78"/></g><circle r="2" fill="#ffcf7a"/></svg>
   <div id="touch">
     <button class="btn" id="tFire">Fire</button>
     <button class="btn" id="tPause">Pause</button>
@@ -60,6 +63,7 @@
     <h1>D-DAY</h1>
     <p class="sub">One bomb run. You have the guns of a B-17 Flying Fortress.</p>
     <button class="btn" id="go">Man the guns</button>
+    <button class="btn" id="two">Two gunners</button>
     <button class="btn" id="mute">Sound on</button>
     <button class="btn" id="back">Back to the arcade</button>
   </div>
@@ -70,6 +74,17 @@
     <h2>Standing by</h2>
     <button class="btn" id="resume">Back to the guns</button>
     <button class="btn" id="quit">End the run</button>
+  </div>
+</div>
+
+<div id="room" class="screen">
+  <div class="card small">
+    <h2>Two gunners</h2>
+    <p class="sub">One on top, one in the tail, same bomber. Put this on the big screen.</p>
+    <div id="qrbox"><canvas id="qr" hidden></canvas><b id="roomCode"></b></div>
+    <p class="sub" id="seats" role="status"></p>
+    <button class="btn" id="coopGo" disabled>Man both guns</button>
+    <button class="btn" id="coopBack">Back</button>
   </div>
 </div>
 

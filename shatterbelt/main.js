@@ -308,7 +308,9 @@ async function boot() {
     renderer.calm = calm.matches;
     calm.addEventListener('change', () => { renderer.calm = calm.matches; });
   } catch (error) {
-    $('loadingText').textContent = `The game could not start: ${error.message}`;
+    $('loadingText').textContent = 'The game could not start. Check your connection, or try another browser. ';
+    const again = document.createElement('button'); again.type = 'button'; again.className = 'go'; again.textContent = 'Try again'; again.onclick = () => location.reload();
+    $('loadingText').append(document.createElement('br'), again);
     stage.dataset.failed = 'true';
     throw error;
   }

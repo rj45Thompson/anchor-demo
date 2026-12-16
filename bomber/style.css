@@ -232,3 +232,7 @@ body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s 
   body:has(#board:not([hidden])) #touch{visibility:hidden}}
 /* couch play needs a keyboard or a pad: not offered where the only pointer is a finger */
 @media (hover:none) and (pointer:coarse) and (not (any-pointer:fine)){#mCouch{display:none}}
+#kofeed{position:fixed;left:max(8px,env(safe-area-inset-left));top:64px;z-index:3;pointer-events:none;display:grid;gap:4px;justify-items:start}
+#kofeed div{border:10px solid transparent;border-image:url(ui/hud.svg) 34 fill / 10px stretch;padding:0 6px;font-weight:800;font-size:13px;letter-spacing:.03em;text-shadow:0 2px 0 #000a}
+body:has(#menu:not(:empty)) #kofeed{display:none}
+@media (orientation:portrait) and (pointer:coarse){#kofeed{top:auto;bottom:calc(200px + env(safe-area-inset-bottom))}}

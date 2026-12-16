@@ -306,7 +306,7 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - Done when: a knockout does not hide the fighters still standing. Done: knockout, pickup and landing puffs are coloured flecks with no glow (90 glowing particles -> 0 for three knockouts). Frame checked. Not re-run: multiplayer (drawing only).
 - Loop upgrade (5th tick): when a row is about something looking wrong, the check counts the thing itself (particles, marked tiles, overlap) as well as taking the frame; the last five that did this were right first time.
 - [ ] Debris from broken crates hangs in the air as big soft blobs for over a second; make it small wood chips that drop fast.
-- [ ] Nothing shows who knocked whom out; a small "Kitsune > Neko" line at the top would.
+- [x] Nothing shows who knocked whom out; a small "Kitsune > Neko" line at the top would.
 - [ ] After being knocked out in solo you only wait; let the player press a button to skip to the next round.
 
 ## Rule (12-16): no hand-generated art (MASTER_CHILD_LOOP rule 2)
@@ -358,3 +358,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 50 (12-16) - from the producer's design review
 - [x] Your first bomb could kill you with no escape: 40% of spawns on Sakura Garden had no reachable tile outside the blast. Every corner now has a guaranteed side step. Test: all 5 maps x 500 boards x 4 corners, 0 traps (fails on the old code).
 - Loop upgrade (5th tick): the two worst bugs so far (trapped on a bomb, death-trap spawns) were rules bugs that no screenshot would show; add a property test over many seeds when touching rules or level generation.
+
+## Tick 51 (12-16)
+- Done when: the moment you are knocked out you know whose bomb it was. Done: a line at the edge says "Neko's bomb got you", "Your own bomb got you", "You got Usagi!" and so on. Core test for the owner on the event; browser check of the three wordings plus a frame. Not re-run: multiplayer (same events, one extra field).
+- [ ] dr-slow-round (design review): first knockout can take a minute and a round over two; median solo round should end under 75 s.
+- [ ] After your own bomb kills you, show for a second which tile you should have run to.
+- [ ] The knockout line could show the fighters' badges instead of only names.
