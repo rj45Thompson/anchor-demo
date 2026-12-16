@@ -70,6 +70,9 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #says { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .say { position: absolute; max-width: 210px; transform: translate(-50%, -100%); padding: 7px 10px 8px; background: #0a0a10; color: #d9dbe4; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; border: 2px solid #ff2d6f; box-shadow: 4px 4px 0 rgba(0, 0, 0, .6);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+#pip { position: fixed; z-index: 4; width: 64px; transform: translate(-50%, -100%); pointer-events: none; }
+#pip .meter { height: 9px; border-width: 2px; box-shadow: none; clip-path: none; background: #2a0d12; }
+#pip .meter i { background: #ff3b4f; border-bottom: 2px solid #8d1622; transition: transform .08s linear; }
 #prompt { position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 7; white-space: nowrap; font-size: 15px; }
 
 .pad { background-size: 100% 100%; background-repeat: no-repeat; touch-action: none; }
