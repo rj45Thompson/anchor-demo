@@ -18,6 +18,7 @@ Board and owners: [GAMES_ROADMAP.md](GAMES_ROADMAP.md).
 
 | Game | List | Next rows, in order | Finished when |
 |---|---|---|---|
+| Severance Package (NEW) | `severance/POLISH.md` | 1. slice bosses with mouse/touch 2. body tracking 3. phone as camera, game on the TV 4. funny bosses, do-not-slice targets, staplers to dodge 5. gore with a blood switch 6. sound and image buttons (RJ) | you prop a phone, wave your arms and cut a boss in half |
 | Tidewall | `D:/_tidewall/POLISH.md` | 1. aim jumps to the middle of the island (RJ) 2. walk-and-bomb becomes a real phase that changes the next round (RJ) 3. Meshy serpent, kite, treasure | a full match where ground bombs change who wins, aimed without fighting the cursor, PC and phone |
 | Boss Ripper | `void-titan/polish/AAA_BACKLOG.md` | 1. finish the menu redo (RJ) 2. chain combos: light x3, heavy strings, direction enders (RJ) 3. move list per hero, shown in game (RJ) 4. image buttons | every hero has its own light/medium/heavy strings, visible in a move list |
 | School -> Mad Scientist Lab | `school/LAB.md` (to be written first) | 1. plan + lab look (RJ) 2. original scientist host in Meshy (RJ) 3. one lesson per row: why it's cool, tiny challenge, how it works, examples, go deeper (RJ) | a 13-year-old finishes every lesson's first challenge without help |
