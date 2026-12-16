@@ -159,12 +159,13 @@ function start() {
   avBox.onclick = (e) => { if (e.target === avBox) avatars(false); };
 
   /* ---------------- the menu ---------------- */
-  function menu(open) {
+  function menu(open, games = false) {
+    $('#arcMenu').classList.toggle('games', games); $('#arcMenu h2').textContent = games ? 'GAMES' : 'MENU';
     $('#arcMenu').hidden = !open; if (open) { lobby.halt(); $('#amResume').focus(); }
     for (const b of document.querySelectorAll('#amSound button')) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === (save.data.settings.sound !== false)));
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
   }
-  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true); $('#amAll').open = true; $('#amAll').scrollIntoView(); }; $('#amResume').onclick = () => menu(false);
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   const shut = () => { menu(false); avatars(false); }, over = () => !$('#arcMenu').hidden || !avBox.hidden;

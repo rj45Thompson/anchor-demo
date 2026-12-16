@@ -108,7 +108,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     if (name) { const b = document.createElement('b'); b.textContent = name + ': '; li.appendChild(b); }
     li.appendChild(document.createTextNode(text)); chatLog.appendChild(li); while (chatLog.children.length > 40) chatLog.firstChild.remove(); chatLog.scrollTop = chatLog.scrollHeight;
   }
-  $('#lChatForm').onsubmit = (e) => { e.preventDefault(); const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; } if (!link) { chatLine('', 'Chat needs the online lobby; this hub is offline.', 'sys'); return; } send({t: 'chat', text: v}); chatIn.value = ''; chatIn.blur(); };   // and walking works again at once
+  $('#lChatForm').onsubmit = (e) => { e.preventDefault(); const v = chatIn.value.trim(); if (!v) { chatIn.blur(); return; } if (!link) { chatLine('', 'You are offline, so nobody can read this.', 'sys'); return; } send({t: 'chat', text: v}); chatIn.value = ''; chatIn.blur(); };   // and walking works again at once
   chatIn.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') chatIn.blur(); };
   chatIn.onfocus = () => { for (const k in held) held[k] = false; $('#lChat').classList.add('open'); };
   $('#lChatHead').onclick = () => $('#lChat').classList.toggle('open');
@@ -192,7 +192,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const act = {
     emote() { if (link) { send({t: 'emote'}); return; } const a = me(); if (a && a.hero && a.hero.emote) a.hero.emote(); if (a) a.waveT = 1.6; },   // UC-HUB 1a: offline, the wave plays here
-    invite() { if (!link) { note('Inviting needs the lobby server, and this hub is offline.'); return; } const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
+    invite() { if (!link) { note('You are offline, so there is nobody to invite.'); return; } const b = nearest(); if (!b) { note('Walk up to another player to invite them.'); return; } send({t: 'invite', to: b.id}); },
     accept() { if (!invite) return; send({t: 'accept', from: invite.from}); invite = null; ui(); },
     decline() { invite = null; ui(); },
     find() { const pt = myParty(); send({t: pt && pt[3] != null ? 'unqueue' : 'queue'}); },
