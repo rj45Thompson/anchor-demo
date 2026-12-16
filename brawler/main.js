@@ -1,12 +1,16 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
 import * as C from './core.js';
 import {View} from './view.js';
+import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVE_KEY = 'suds.save.v1';
 const touchy = matchMedia('(pointer: coarse)').matches;
-const view = new View($('#view'));
+let clips;
+try { clips = await loadClips(clipUrl('fight'), clipUrl('move')); }
+catch (e) { window.bootFail(); throw e; }
+const view = new View($('#view'), clips);
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
@@ -317,7 +321,7 @@ function showHow(back) {
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
     <p>Spend your cash on Meat Row. Rest and save at Nana's, the first street.</p>
-    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
     <div class="keys">
@@ -331,7 +335,7 @@ function showHow(back) {
       <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
     </div>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
-    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle. Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
@@ -416,6 +420,7 @@ function showWon() {
   panel(`<h2>The block is yours</h2><p>Stark is finished. By morning the lights are back on in Nana Bea's window.</p>
     <h2>Credits</h2>
     <p>Mags${g.players.length > 1 ? ' and Dez' : ''} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
+    <p class="small">Motion capture: ACCAD Open Motion Project, The Ohio State University (CC BY 3.0); CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217).</p>
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   $('#keep').onclick = resume;
