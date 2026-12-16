@@ -44,3 +44,4 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 - [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
 - [x] Arcade cabinet renamed to 1942
 18. [ ] test/breakout_*_check.py and models_breakout_check.py still test the old game; rewrite them for 1942
+19. [ ] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
