@@ -126,8 +126,35 @@ try {
   });
   if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
     categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
+  // The phones drive the menu: player 2's stick moves the ring off Start and back, then player 1's A presses Start.
+  const keyAt = (p, name) => p.evaluate((n) => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
+    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, name);
+  const ringOn = () => game.evaluate(() => { const r = document.querySelector(".padring"); const f = document.activeElement;
+    return { shown: !!r && !r.hidden, tag: r ? r.textContent : "", on: f ? (f.id || f.textContent.trim().slice(0, 24)) : null }; });
+  const stick = async (p, dx, dy) => {
+    const zone = await p.evaluate(() => { const r = document.querySelector("#controls .zone").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const cdp = await p.context().newCDPSession(p);
+    const pt = (x, y) => [{ x, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(zone[0], zone[1]) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(zone[0] + dx, zone[1] + dy) });
+    await new Promise((r) => setTimeout(r, 200));
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await new Promise((r) => setTimeout(r, 250));
+  };
+  const [a1, a2] = [await keyAt(phones[0], "A"), await keyAt(phones[1], "A")];
+  await phones[0].touchscreen.tap(...a1);                     // first A: the ring appears on Start
+  await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && !r.hidden; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  const first = await ringOn();
+  check("a phone's A puts the menu ring on Start, tagged with the player", first.shown && first.on === "maction" && /Player 1/.test(first.tag), JSON.stringify(first));
+  await stick(phones[1], -70, 0);
+  const moved = await ringOn();
+  check("the other phone's stick moves the ring, and takes the tag", moved.shown && moved.on !== "maction" && /Player 2/.test(moved.tag), JSON.stringify(moved));
+  await stick(phones[1], 70, 0);
+  const back = await ringOn();
+  check("and moves it back to Start", back.on === "maction", JSON.stringify(back));
+  if (SHOT_DIR) await game.page().screenshot({ path: join(SHOT_DIR, "2b-pad-menu.png") });
   const pressedAt = Date.now();
-  await game.evaluate(() => document.getElementById("maction").click());
+  await phones[0].touchscreen.tap(...a1);                     // A presses Start
   const waitLabel = await game.evaluate(() => document.getElementById("maction").textContent);
   // Start waits for the 3D stage (up to 25 s); on the live site its models come over the network.
   await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 });
@@ -221,6 +248,17 @@ try {
   const cards = await game.evaluate(() => [...document.querySelectorAll("#hudseats .card")].map((c) => { const r = c.getBoundingClientRect(); return { name: c.querySelector(".name").textContent, x: r.left + r.width / 2 }; }));
   check("a score card over each highway", cards.length === 2 && cards[0].x < 960 && cards[1].x > 960, JSON.stringify(cards));
 
+  // ------------------------------------------------------------ pause and resume from a phone
+  const startKey = await phones[1].evaluate(() => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === "Start");
+    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await phones[1].touchscreen.tap(...startKey);
+  await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
+  const bKey = await keyAt(phones[1], "B");
+  await phones[1].touchscreen.tap(...bKey);
+  await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("its B resumes", await game.evaluate(() => window.jukebox.paused === false));
+
   // ------------------------------------------------------------ the end
   await game.evaluate(() => document.getElementById("quit").click());
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
@@ -239,6 +277,13 @@ try {
     }
   } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
   await shot(game.page(), "5-results.png");
+  await phones[0].touchscreen.tap(...a1);                     // the ring comes up on Play it again
+  await new Promise((r) => setTimeout(r, 300));
+  const onResults = await ringOn();
+  check("on the results a phone's A lands on Play it again", onResults.shown && onResults.on === "again", JSON.stringify(onResults));
+  await phones[0].touchscreen.tap(...(await keyAt(phones[0], "B")));
+  await game.waitForFunction(() => !document.getElementById("join").hidden, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("B goes back to the menu", await game.evaluate(() => !document.getElementById("join").hidden));
   check("the TV page had no errors", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

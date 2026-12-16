@@ -398,3 +398,11 @@ body:not(.split) .callout.side { display: none; }
 .delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
   background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
 .delayhint button { margin-left: 8px; }
+
+/* The pad's focus ring: where A will press, and whose pad has the menus. */
+.padring { position: fixed; z-index: 50; pointer-events: none; border: 3px solid #ffe27a; border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(4,6,15,.85), 0 0 22px rgba(255,226,122,.7); transition: left .08s, top .08s, width .08s, height .08s; }
+.padring[hidden] { display: none; }
+.padtag { position: absolute; left: -3px; top: -22px; font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase;
+  color: #1b1230; background: #ffe27a; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+.padtag:empty { display: none; }

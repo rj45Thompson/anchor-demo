@@ -8,7 +8,7 @@ import {
   STAR_NEEDED, activateStar, activeMultiplier, advance, createPlay,
   multiplierFor, press, release, starReady, summary,
 } from "./js/scoring.js";
-import { clearLatches, createTracker, dropSeat, lanesDownFromKeys, latchPresses, readPads, update, LANE_KEYS, PAD_LABELS, STAR_KEYS } from "./js/input.js";
+import { clearLatches, seatFromPadId, createTracker, dropSeat, lanesDownFromKeys, latchPresses, readPads, update, LANE_KEYS, PAD_LABELS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "./js/pitch.js";
 import { PITCH, createDuet } from "./js/duet/screen.js";
@@ -25,6 +25,7 @@ import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
+import { A as PAD_A, B as PAD_B, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection } from "./js/padnav.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
 // ?split=off keeps every player on one shared highway, as before the split screen.
@@ -1504,6 +1505,91 @@ els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic();
 
 // The live game, for the browser test in tests/game.browser.mjs and for poking at a
 // running song from the console. Nothing in the game reads it back.
+// ---------------------------------------------------------------- menus by pad
+// Any phone (or a gamepad on this computer) drives every menu: the stick or d-pad moves a
+// ring between the buttons, A presses, B goes back, Start pauses and resumes. While a song
+// plays, A and B are frets, so only Start does anything then. A tag on the ring says
+// whose pad moved it last.
+const nav = { pads: new Map(), focus: null, owner: "", ring: null, tag: null };
+function navTargets() {
+  const root = app.running && app.paused ? els.pause : document.body;
+  return [...root.querySelectorAll("button, select, summary, a[href], input[type=checkbox]")].filter((el) => {
+    if (el.disabled || el.closest("[hidden], .stash, #arcGame")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden";
+  });
+}
+function navShow() {
+  if (!nav.ring) {
+    nav.ring = Object.assign(document.createElement("div"), { className: "padring" });
+    nav.tag = Object.assign(document.createElement("span"), { className: "padtag" });
+    nav.ring.append(nav.tag);
+    document.body.append(nav.ring);
+  }
+  const el = nav.focus, on = !!(el && el.isConnected && (!app.running || app.paused));
+  nav.ring.hidden = !on;
+  if (!on) return;
+  const r = el.getBoundingClientRect();
+  Object.assign(nav.ring.style, { left: `${r.left - 5}px`, top: `${r.top - 5}px`, width: `${r.width + 10}px`, height: `${r.height + 10}px` });
+  nav.tag.textContent = nav.owner;
+}
+function navPress(el) {
+  if (el.tagName === "SELECT") {
+    el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  } else el.click();
+}
+function navBack() {
+  const credits = document.querySelector("details.credits[open]");
+  if (credits) { credits.open = false; return; }
+  if (app.running && app.paused) { setPaused(false); return; }
+  if (!els.results.hidden) { els.back.click(); return; }
+  if (app.duetOpen) document.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true }));
+}
+function navPoll() {
+  requestAnimationFrame(navPoll);
+  const now = performance.now() / 1000;
+  let pads;
+  try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { pads = []; }
+  for (const pad of pads) {
+    if (!pad || !pad.connected) continue;
+    const seat = seatFromPadId(pad.id);
+    const who = seat ? `Player ${seat}` : "Pad";
+    const latched = pad.latched || 0;
+    const down = (i) => { const b = pad.buttons[i]; return !!((b && (b.pressed || b.value > 0.5)) || (latched >> i) & 1); };
+    let st = nav.pads.get(pad.index);
+    if (!st) nav.pads.set(pad.index, (st = { rep: createRepeater(), a: true, b: true, start: true }));
+    const a = down(PAD_A), b = down(PAD_B), start = down(PAD_START);
+    const menus = !app.running || app.paused;
+    if (start && !st.start && app.running) { nav.owner = who; togglePause(); }
+    if (menus) {
+      if (seat) pad.latched = 0;             // in a song the frame reads these; here they are this loop's
+      const step = stepDirection(st.rep, padDirection(pad.axes, pad.buttons), now);
+      if (step || (a && !st.a) || (b && !st.b)) nav.owner = who;
+      const targets = navTargets();
+      if (!targets.includes(nav.focus)) nav.focus = null;
+      if (step) {
+        if (!nav.focus) nav.focus = targets.includes(els.maction) ? els.maction : targets.includes(els.resume) ? els.resume : targets.includes(els.again) ? els.again : targets[0] || null;
+        else {
+          const i = nextInDirection(targets.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }),
+            (() => { const r = nav.focus.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })(), step);
+          if (i >= 0) nav.focus = targets[i];
+        }
+        nav.focus?.focus({ preventScroll: false });
+      }
+      if (a && !st.a) {
+        // the first press only shows where the ring is; the next one presses it
+        if (!nav.focus) { nav.focus = [els.maction, els.resume, els.again].find((el) => targets.includes(el)) || targets[0] || null; nav.focus?.focus(); }
+        else navPress(nav.focus);
+      }
+      if (b && !st.b) navBack();
+    } else st.rep.dir = null;
+    st.a = a; st.b = b; st.start = start;
+  }
+  navShow();
+}
+requestAnimationFrame(navPoll);
+
 window.jukebox = app;
 
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });
