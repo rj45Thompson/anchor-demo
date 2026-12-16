@@ -365,7 +365,7 @@ function simStep() {
     if (s === 0) inp[s] = localInput(0);
     else if (!cfg.online && cfg.couch && s === 1) inp[s] = localInput(1);
     else if (cfg.online && remote[s] && performance.now() - remoteAt[s] < 1500) inp[s] = remote[s];
-    else { memos[s].cool -= DT; memos[s].easy = cfg.cpu === 'easy'; inp[s] = botInput(g, p, memos[s]); }
+    else { memos[s].cool -= DT; memos[s].easy = cfg.cpu === 'easy' && p.team !== g.players[0].team /* your CPU partner always plays properly */; inp[s] = botInput(g, p, memos[s]); }
     const local = s === 0 ? 0 : !cfg.online && cfg.couch && s === 1 ? 1 : -1;
     if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }

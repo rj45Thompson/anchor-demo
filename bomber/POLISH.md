@@ -375,4 +375,17 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Done when: someone new can learn without being hunted. Done: CPUs Easy / Normal on the setup screen; Easy CPUs break crates and dodge but never go after anyone. Core test, remembered across a reload, phone setup fits, multiplayer 18/18.
 - [ ] Easy could be the default for a player's very first visit.
 - [ ] There is no how-to-play: a first-time player is not told that crates hide charms; show three short lines on the first round only.
-- [ ] CPU partners in co-op should not use the Easy setting; it makes them useless as partners.
+- [x] CPU partners in co-op should not use the Easy setting; it makes them useless as partners.
+
+## Tick 54 (12-16)
+- Done when: choosing Easy does not saddle you with a useless partner. Done: in co-op and team battle only the other team goes easy. Browser check. Not re-run: multiplayer (CPU flag only).
+- [x] A CPU partner sometimes bombs right next to you; give it a rule against dropping when its blast would cover its teammate.
+- [ ] In team battle the HUD does not say which team is yours; mark "Your team" on the plate.
+- [ ] Team battle's ring colours replace the fighters' own colours, so Tanuki and Usagi look alike; keep a small fighter-colour notch.
+
+## Tick 55 (12-16)
+- Done when: your CPU partner does not blow you up. Done: a CPU will not drop a bomb whose blast covers a living teammate. Core test fails on the old rules. Not re-run: multiplayer (CPU rules only).
+- Loop upgrade (5th tick): run `node --check main.js` before any browser check or commit; a mid-line comment broke main.js last tick and the syntax check finds that in a second.
+- [ ] A CPU can still be chained into its partner by a second bomb; check chains too.
+- [ ] When your partner is the last of your team standing, show "Go, Kitsune!" so you know the round is not lost.
+- [ ] Spectating after a knockout: let the player switch whose card is highlighted.

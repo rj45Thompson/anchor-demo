@@ -1432,7 +1432,7 @@
   },
   {
    "id": "review-bossripper-3",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "check": "",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
@@ -1778,6 +1778,41 @@
    "check": "",
    "state": "open",
    "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "br-hero-load-words",
+   "state": "done",
+   "kind": "bug",
+   "title": "A hero that will not download says so in plain words and the message goes away (it printed a file path and stayed)",
+   "check": "py -3 polish/week/checks/bossripper_review3.py words",
+   "red_at": "2026-12-16 14:46",
+   "done_at": "2026-12-16 14:47"
+  },
+  {
+   "id": "br-hero-load-retry",
+   "state": "done",
+   "kind": "bug",
+   "title": "A hero that failed to download once is tried again (it stayed invisible for the rest of the visit)",
+   "check": "py -3 polish/week/checks/bossripper_review3.py retry",
+   "red_at": "2026-12-16 14:46",
+   "done_at": "2026-12-16 14:49"
+  },
+  {
+   "id": "br-pause-key-repeat",
+   "state": "done",
+   "kind": "bug",
+   "title": "Holding P or Esc opens the pause menu once (auto-repeat flipped it and ran the fight)",
+   "check": "py -3 polish/week/checks/bossripper_review3.py repeat",
+   "red_at": "2026-12-16 14:46",
+   "done_at": "2026-12-16 14:48"
+  },
+  {
+   "id": "review-bossripper-4",
+   "state": "open",
+   "kind": "review",
+   "check": "",
+   "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]

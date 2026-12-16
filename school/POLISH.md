@@ -8,7 +8,7 @@
 - [ ] lab-upright-props - on an upright phone none of the coils, flasks or chalkboard is in frame, only tiles and the sign - half the players miss the lab - done when a coil or flask is visible in the 412x915 opening frame
 - [ ] lab-door - the door back to the arcade is still a pink neon pane and the Blueprint dais has arcade gold rings - reads as leftover arcade - done when both belong to the lab
 - [ ] ui-plates-bar - the top bar, WALK IN and WAVE are rounded CSS buttons - UI standard - done when they are iron lab plates with hover, pressed and disabled states
-- [ ] school-test-flake - school.py sometimes fails on desktop with an empty message and passes on a rerun - a test that fails for no stated reason trains us to rerun red tests - done when the failure prints what timed out, and its cause is fixed
+- [ ] school-test-flake - school.py sometimes fails once and passes on a rerun. It now prints the exception and the line. One failure was ERR_NO_BUFFER_SPACE (the PC short of sockets with many agents running) - done when the next bare desktop failure has been read and its cause fixed or named
 
 ## DONE
 - [x] readme-board-layman - the READ ME board on the wall is three plain lines
@@ -50,3 +50,4 @@
 - 2026-12-16 welcome-layman. Checked: school.py (includes the card's word count and fit at three sizes), layout.mjs, arcade.test.mjs; the upright card read full size. Not checked: a real phone, a real teenager.
 - 2026-12-16 avatar-chip-upright. Checked: phone-bar.py (failed before: 30 px picture in a 27 px button), school.py, layout.mjs, arcade.test.mjs; the bar's frame read. Not checked: a real phone.
 - 2026-12-16 readme-board-layman. Checked: layout.mjs, arcade.test.mjs, school.py; the board read close up at 1280x720. Not checked: a real phone.
+- 2026-12-16 UPGRADE TICK (15th). Read the last five: lessons are done bar Blueprint, the rest were small phone and wording fixes, each shipped with what proves it. The one thing wasting time is school.py failing with an empty message and being rerun blind, so a failure now prints the exception and the line. Loop file: a red run is read before it is rerun. Checked: school.py, layout.mjs, arcade.test.mjs.

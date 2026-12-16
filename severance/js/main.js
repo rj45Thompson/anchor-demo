@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady } from './monsters.js';
+import { MonsterView, ready as modelsReady, setHide } from './monsters.js';
 import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
@@ -391,7 +391,13 @@ function onEvent(ev) {
       break;
     case 'lunge': audio.sfx('groan', ev.m); break;
     case 'turning': audio.sfx('turning', ev.m); break;
-    case 'wake': audio.sfx('wake', ev.m); break;
+    case 'wake': {
+      audio.sfx('wake', ev.m);
+      // it comes for where you are now, not for where you were when you started creeping
+      const v = views.get(ev.m.id);
+      if (v) { v.frame = fightFrame = frameFor(game.s); v.startAt = null; }
+      break;
+    }
     case 'leaves': audio.sfx('sniff', ev.m); break;
     case 'opening': audio.sfx('sniff', ev.m); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
@@ -476,7 +482,7 @@ function drawHud(dt) {
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
     } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
-      text('swipe across it to cut', W / 2, Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
+      text('swipe across it to cut', W / 2, W < Hpx ? Hpx * 0.14 : Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
       text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
@@ -630,7 +636,7 @@ resize();
 toTitle();
 requestAnimationFrame(frame);
 Promise.all([modelsReady(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
-  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
+  if (world.interior.kit) { world.build(game ? game.plan : FLOORS[0]); setHide(world.interior.kit.wall.mat.map); }
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';
   $('play-swipe').textContent = 'Play with swipe';

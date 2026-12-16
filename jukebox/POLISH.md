@@ -17,7 +17,6 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
-- [ ] Hit feel: a satisfying hit and an obvious miss, on the TV and on the phone that made it; a quick per-phone latency check if notes feel late. (producer order 12-16, #3)
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 - [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
 - [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
@@ -43,7 +42,12 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Results, one player: the grade card is still an old rounded box above the new plates. Put it on the panel plate.
 - [ ] Phone guitar: fret boxes, Star Power, Pause and the skin picker are still rounded CSS. Plates in the game's style, positions unchanged (UI standard, part e).
 
+- [ ] Per-phone latency check: if one player's hits keep landing late, offer that player alone a 10-second tap test (the TV delay is shared, phone lag is not).
+- [ ] The arcade's BACK stays live top-left during a two-player song: one stray click leaves the game for both. Hide it while a song is running (Pause and Stop are there).
+- [ ] Split screen: nothing on a highway itself says whose it is. Tint each player's rails in their card's colour (blue left, pink right).
+
 ## Done
+- 12-16 tick 11: hit feel. A hit buzzes the phone and flashes the fret pressed; a miss buzzes longer, flashes the pad red and flashes that player's half of the TV. Flashes are opacity-only (a first version repainted shadows and dropped taps). guitarpad 25 (new checks for both), rematch added to the rejoin test (second song, no refresh: works), tick.sh ALL GREEN.
 - 12-16 tick 9: couch reliability. A phone whose tab was closed and re-scanned mid-song came back as Player 3, locked out of the song (seat token was per tab). Token is now per phone. New rejoin.browser.mjs (reload, 5 s screen lock, close and re-scan), in tick.sh; failed before, passes after.
 - 12-16 tick 8: two-player results name the winner big with the margin, or "It's a tie!"; stats cut to accuracy and best streak at couch size; rows and buttons on amp plates; "Back to the menu". New unit suite + a couch-test check; tick.sh ALL GREEN.
 - 12-16 tick 7: on a landscape phone the full-screen offer covered the setup's title and BACK overlapped the panel. The offer now waits until setup closes and the panel keeps right of BACK. New check in the join test failed before, passes after; tick.sh ALL GREEN.
@@ -69,3 +73,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 8: winner screen for two players. tick.sh green, results frame read at 1920x1080. Not checked: the phone-size results screen. No relay deploy.
 - 12-16 tick 9: mid-song rejoin fixed (re-scan kept giving Player 3). Order for what follows is the producer's, which RJ asked for: hit feel, score and streak, landscape-phone menu, loading still, menu plates last. Not tested on a real iPhone.
 - 12-16 tick 10 (upgrade): last five found the worst bugs by acting out couch scenarios, not by looking, and the loop had never looked at the phone guitar or phone results. Tour now shoots both (13, 14); "act out one untested couch scenario" is step 2 of every tick; REAL=1 re-check for join/phone fixes. Three rows added from the new frames.
+- 12-16 tick 11: hit and miss feedback on phone and TV; couch scenario tested: a second song without refreshing (already worked, now a check). Not felt on a real phone; iPhone Safari cannot vibrate, so there it is the flash only.
