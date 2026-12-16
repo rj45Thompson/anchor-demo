@@ -549,7 +549,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
   const pads = lastPads = readPads();
   if (screen === 'play' || screen === 'over') {
-    acc += dt * (window.__slamSpeed || 1);
+    // a super slam flies in slow motion until somebody meets it or it lands
+    acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);

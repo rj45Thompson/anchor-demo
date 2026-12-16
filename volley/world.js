@@ -419,7 +419,7 @@ export function project(x, y, z) {
   return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
 }
 
-let camX = 0;
+let camX = 0, low = 0;
 const dummy = new T.Object3D();
 export function render(m, t, dt, cheer, shake, versus) {
   if (versus !== wide) { wide = versus; fitCamera(); }
@@ -433,8 +433,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   camX += (want - camX) * (1 - Math.exp(-4 * dt));
   const up = portrait ? 1 : 0;
   const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
-  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 + jy, 22.6 - up * 2.4);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + jy, 0);
+  // while a super slam is in the air the camera drops low and leans in
+  low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
+  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + low * 0.3 + jy, 0);
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {
