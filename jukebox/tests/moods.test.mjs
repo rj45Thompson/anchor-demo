@@ -1,6 +1,6 @@
 //   node jukebox/tests/moods.test.mjs
 import { suite } from "./harness.mjs";
-import { HOLD, MELT_RUN, STREAK, createMoods, moodAt, moodLabel, noteResult } from "../js/moods.js";
+import { beatLabel, readBeat, HOLD, MELT_RUN, STREAK, createMoods, moodAt, moodLabel, noteResult } from "../js/moods.js";
 
 const t = suite("moods");
 const m = createMoods();
@@ -29,4 +29,11 @@ t.check("fits the relay's 16 characters", moodLabel(new Map([[1, "fire"], [2, "f
   t.eq("star power beats a melt", (noteResult(k, 7, true, 0), moodAt(k, 7, { combo: 0, starUntil: 5 }, 1)), "trippy");
   t.eq("melt and trippy have letters", moodLabel(new Map([[1, "melt"], [2, "trippy"]])), "mood:mt--");
 }
+t.eq("the beat label", beatLabel(120, 10.25), "bpm:120@250");
+t.eq("before the song (count-in) it still counts", beatLabel(120, -0.1), "bpm:120@400");
+t.check("fits the relay's 16 characters", beatLabel(174, 9999.99).length <= 16);
+t.eq("no tempo: still", beatLabel(0, 3), "bpm:0");
+t.deep("read back", readBeat("bpm:120@250"), { beatMs: 500, intoMs: 250 });
+t.eq("still reads as none", readBeat("bpm:0"), null);
+t.eq("junk reads as none", readBeat("bpm:x"), null);
 t.done();

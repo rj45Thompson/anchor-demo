@@ -115,6 +115,12 @@ try {
   }
   const st = await game.evaluate(() => Object.fromEntries([...window.jukebox.play.seats].map(([id, s]) => [id, { caught: s.hits.perfect + s.hits.great + s.hits.good, miss: s.hits.miss, best: s.bestCombo }])));
   console.log(JSON.stringify(st), "skins seen", JSON.stringify({ p1: [...worn[0]], p2: [...worn[1]] }), "moods sent", await game.evaluate(() => window.jukebox.moodSent));
+  const beats = await Promise.all(phones.map((p) => p.evaluate(() => ({ beats: window.__beats || [], on: document.body.classList.contains("beating"),
+    dur: getComputedStyle(document.querySelector("#neck .pulse")).animationDuration }))));
+  const bpm = await game.evaluate(() => window.jukebox.song.bpm);
+  check("both pads pulse on the song's beat", beats.every((b) => b.on && b.beats.length && Math.abs(b.beats[0].bpm - bpm) < 1 && Math.abs(parseFloat(b.dur) - 60 / bpm) < 0.01),
+    JSON.stringify({ bpm, beats: beats.map((b) => ({ on: b.on, dur: b.dur, first: b.beats[0], restarts: b.beats.length })) }));
+  check("the pulse is not restarted all the time (it stays on the beat by itself)", beats.every((b) => b.beats.length <= 4), beats.map((b) => b.beats.length).join(", "));
   check("player 1 played on the guitar's frets", st[1] && st[1].caught >= (gems.length - 1) * 0.9, JSON.stringify(st[1]));
   const log = await Promise.all(phones.map((p) => p.evaluate(() => window.__skins || [])));
   check("Scripted: player 1's pad caught fire on the streak", worn[0].has("fire") || log[0].includes("fire"), JSON.stringify({ worn: [...worn[0]], log: log[0] }));
@@ -137,6 +143,7 @@ try {
   check("a picked skin stays whatever the game says", (await layout(phones[0])).worn === "chicken");
   await game.evaluate(() => document.getElementById("quit").click());
   await wait(800);
+  check("after the song the pads stop pulsing", !(await phones[1].evaluate(() => document.body.classList.contains("beating"))));
   check("after the song a Scripted pad is back on the stage", (await layout(phones[1])).worn === "stage", (await layout(phones[1])).worn);
   check("no errors on the TV or the phones (the relay took the moods)", errors.length === 0, errors.join(" | "));
 } finally {

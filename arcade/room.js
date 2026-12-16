@@ -17,6 +17,7 @@ export const CABINETS = [
   {id: 'tidewall', prototype: true, released: '2026-11-08', title: 'TIDEWALL', url: '../tidewall/', keepEsc: true, color: 0x14b8c4, body: 0x1d4a68},
   {id: 'breakout', prototype: true, released: '2026-08-26', title: 'RÉSUMÉ GALAGA', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'bomber', released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
+  {id: 'swarmbreak', prototype: true, released: '2026-12-16', title: 'SWARMBREAK', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
   {id: 'minebot', prototype: true, released: '2026-12-15', title: 'PROGRAM AN AI TO MINE AN ASTEROID', url: '../minebot/', keepEsc: true, color: 0xffd166, body: 0x2a2010},
   {id: 'dragrace', prototype: true, released: '2026-12-13', title: 'DRAG RACE', url: '../dragrace/', color: 0xff5a1f, body: 0x3a2030},
   {id: 'jukebox', prototype: true, released: '2026-11-16', title: 'JUKE BOX LEGEND', preAlpha: true, url: '../jukebox/', keepEsc: true, about: 'solo, band party or Duet mode', color: 0xec4899, body: 0x3b1030},
