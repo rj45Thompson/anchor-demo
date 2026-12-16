@@ -165,9 +165,15 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 
 ## TOP: UI standard (12-16) - every button and panel is an image made for this game
 RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
-- [ ] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
+- [x] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
 - [ ] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
 - [ ] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
 - [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
 - [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
 - [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
+
+## Tick 26 (12-16)
+- Done: ui-1, all menu buttons are new art plates (notched lacquer, wood grain, brass corners) with separate normal, hover, pressed and disabled art. Frames on 1280x720 and 412x915; states read back from the browser; multiplayer e2e 18/18.
+- [ ] On an upright phone "Couch - 2 players + 2 CPU" wraps to two lines and makes that plate taller than the others.
+- [ ] The Back button (top left, from the arcade's fit.js) is a rounded purple outline and clashes with the new plates; restyle it from bomber's side.
+- [ ] Menu title is a flat font with a glow; draw a proper logo plate for it.

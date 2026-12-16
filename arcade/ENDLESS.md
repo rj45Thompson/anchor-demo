@@ -23,10 +23,12 @@ Log
 
 Swarmbreak polish (one per tick, top first)
 - [x] Smash TV rebuild: studio, four doors, 8 rooms, 2 boss rooms, weapons, prizes, 4-player pads / keys / touch
-- [ ] Smash TV's missing enemies: rolling mine orbs that burst into shrapnel, and floor mines
+- [x] Pit-fighter thugs, knight gunners, colossus brutes, mine orbs, flash VFX on guns and kills
+- [x] Floor mines
 - [ ] Arrows over the door to take next, and a walk-through transition between rooms (camera slides to the next studio)
 - [ ] Players hold visible guns (models we already have) with muzzle flash
-- [ ] Final boss as Smash TV's: huge torso on a tank base, parts that break off (arms, then head)
+- [x] Final boss: huge torso on a tank (Meshy, swarmbreak/models/tank.glb)
+- [ ] Final boss parts break off (arms, then head)
 - [ ] Studio crowd in stands, hosts on the side, announcer voice lines
 - [ ] Prize tally screen between rooms, per player; continue countdown on game over
 - [ ] Phone pass: sticks, HUD size, frame rate at 390x844 landscape
