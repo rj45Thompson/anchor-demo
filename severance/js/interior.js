@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { wetten } from './wet.js';
 
 const CELL = 4, WALL_H = 3, REACH = 17;
 const time = { value: 0 };
@@ -58,6 +59,7 @@ function flesh(source, max, amp, shade) {
           float twitch = pow(0.5 + 0.5 * sin(uTime * 0.37 + ph * 2.3), 9.0);
           transformed += normal * uAmp * (breath * (0.65 + 0.35 * sin(ph * 2.9)) + twitch * 0.8);
         }`);
+      wetten(shader, max);
     };
     mat.customProgramCacheKey = () => 'flesh' + amp;
   }

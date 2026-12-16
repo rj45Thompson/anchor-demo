@@ -9,10 +9,10 @@
 - [ ] lab-upright-props - on an upright phone none of the coils, flasks or chalkboard is in frame, only tiles and the sign - half the players miss the lab - done when a coil or flask is visible in the 412x915 opening frame
 - [ ] lab-door - the door back to the arcade is still a pink neon pane and the Blueprint dais has arcade gold rings - reads as leftover arcade - done when both belong to the lab
 - [ ] ui-plates-bar - the top bar, WALK IN and WAVE are rounded CSS buttons - UI standard - done when they are iron lab plates with hover, pressed and disabled states
-- [ ] avatar-chip-upright - on an upright phone the school's top bar squeezes the profile button until only the picture shows, overflowing its frame - it looks broken - done when the picture sits inside its button at 412x915
 - [ ] school-test-flake - school.py sometimes fails on desktop with an empty message and passes on a rerun - a test that fails for no stated reason trains us to rerun red tests - done when the failure prints what timed out, and its cause is fixed
 
 ## DONE
+- [x] avatar-chip-upright - on an upright phone the profile button is its picture, inside its frame; arcade/tests/phone-bar.py measures it
 - [x] welcome-layman - the welcome card is in plain words, with "token" explained where it appears
 - [x] touch-hint - fixed with the hall's (bd249a70)
 - [x] lesson-snipershot - lesson 8, One good shot (school/lessons/snipershot/): pick the cheapest telling move three times, then watch halving beat one-by-one
@@ -48,3 +48,4 @@
 - 2026-12-16 lesson 7, Bug detective; the Loop Fly machine opens it. Checked: school/tests/fly.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson 8, One good shot; the Snipershot machine opens it. Eight of nine machines now open a lesson (Blueprint is left). Checked: school/tests/snipershot.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 welcome-layman. Checked: school.py (includes the card's word count and fit at three sizes), layout.mjs, arcade.test.mjs; the upright card read full size. Not checked: a real phone, a real teenager.
+- 2026-12-16 avatar-chip-upright. Checked: phone-bar.py (failed before: 30 px picture in a 27 px button), school.py, layout.mjs, arcade.test.mjs; the bar's frame read. Not checked: a real phone.

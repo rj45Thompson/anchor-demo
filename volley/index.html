@@ -25,6 +25,10 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #world, #view { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 #boot { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #fffae8; font: 400 22px Impact, sans-serif; letter-spacing: .12em; pointer-events: none; }
+#code { position: fixed; z-index: 5; left: 50%; top: 34%; transform: translate(-50%, -50%); width: min(62vw, 320px); box-sizing: border-box; padding: 16px 48px; border: 0; border-radius: 0; outline: none;
+  background: url(ui/plank-down.png) center / 100% 100% no-repeat; color: #fffae8; caret-color: #ffcc33; text-align: center; text-transform: uppercase; letter-spacing: .3em; font: 400 34px Impact, "Arial Narrow", sans-serif; user-select: text; -webkit-user-select: text; }
+#code[hidden] { display: none; }
+#code::placeholder { color: rgba(255, 250, 232, .45); }
 /* the full-screen reminder keeps off the logo: a corner on a wide phone, the bottom edge on an upright one */
 #fsPrompt { left: auto !important; right: 8px; top: 68px !important; transform: none !important; }
 @media (orientation: portrait) { #fsPrompt { left: 50% !important; right: auto; top: auto !important; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%) !important; } }
@@ -33,6 +37,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; tou
 <body>
 <canvas id="world"></canvas>
 <canvas id="view"></canvas>
+<input id="code" hidden maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code">
 <div id="boot">LOADING</div>
 <script>function bootFail(){var e=document.getElementById('boot');if(e)e.textContent='Saltwater Slam did not load: a file it needs could not be fetched. Check your connection and reload.';}</script>
 <script type="module" src="main.js" onerror="bootFail()"></script>

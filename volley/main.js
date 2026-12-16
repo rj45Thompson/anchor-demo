@@ -100,8 +100,83 @@ const LEVELS = [
   {label: 'NORMAL', foe: 2, skill: 0.6},
   {label: 'HARD', foe: 5, skill: 0.88},
 ];
-const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null]};
+const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null]};
 let mode = 'solo';
+const oneHere = () => mode === 'solo' || mode === 'online';   // one person at this screen
+
+// ---------- playing with a friend online (ONLINE.md) ----------
+let net = null;   // {N, room, host, code, say, friend, id, input, out, snap, sent}
+const codeBox = document.getElementById('code');
+function leaveRoom() {
+  if (net && net.room) net.room.leave();
+  net = null; codeBox.hidden = true;
+}
+function toTitle() { leaveRoom(); m = null; versus = null; setTune('menu'); open('title'); }
+function startOnline() {
+  startMatch({foe: 2, mine: 1, skill: 0.6, mode: 'online'});
+  net.id++; net.out = []; net.input = {mx: 0, mz: 0, a: false, b: false};
+}
+async function hostOnline() {
+  open('online'); net = {host: true, say: 'OPENING A ROOM...', id: 0, sent: 0};
+  const mine = net;
+  try {
+    mine.N = await import('./net.js');
+    mine.code = mine.N.newCode();
+    const room = await mine.N.openRoom(mine.code, true, {
+      onGuest() { mine.friend = true; startOnline(); },
+      onGuestGone() {
+        mine.friend = false;
+        if (m && mode === 'online') { m.players[1].human = null; word('YOUR FRIEND LEFT', m.players[1].x, 3.4, m.players[1].z, 'coral', 0.6); }
+      },
+      onInput(d) { const i = mine.input; if (!i) return; i.mx = +d.mx || 0; i.mz = +d.mz || 0; i.a = i.a || !!d.a; i.b = i.b || !!d.b; },
+    });
+    if (net !== mine) { room.leave(); return; }
+    mine.room = room; mine.say = 'GIVE THIS CODE TO YOUR FRIEND';
+  } catch (e) { mine.say = 'COULD NOT OPEN A ROOM. CHECK YOUR CONNECTION.'; console.warn(e); }
+}
+function joinOnline() {
+  open('online'); net = {host: false, say: 'TYPE YOUR FRIEND\'S CODE', typing: true};
+  codeBox.hidden = false; codeBox.value = ''; codeBox.focus();
+}
+async function connectOnline() {
+  const code = codeBox.value.toUpperCase().replace(/[^A-Z]/g, ''), mine = net;
+  if (code.length !== 4) { mine.say = 'THE CODE IS FOUR LETTERS'; return; }
+  mine.typing = false; mine.code = code; mine.say = 'LOOKING FOR THEM...'; codeBox.hidden = true; codeBox.blur();
+  try {
+    mine.N = await import('./net.js');
+    const room = await mine.N.openRoom(code, false, {
+      onWelcome() { mine.say = 'FOUND THEM!'; },
+      onSnap(s) { if (net === mine) mine.snaps = [...(mine.snaps || []), s]; },
+      onFull() { mine.say = 'THAT GAME ALREADY HAS TWO PLAYERS'; },
+      onHostGone() { if (net !== mine) return; leaveRoom(); m = null; setTune('menu'); open('online'); net = {host: false, say: 'YOUR FRIEND LEFT THE GAME', over: true}; },
+    });
+    if (net !== mine) { room.leave(); return; }
+    mine.room = room;
+  } catch (e) { mine.say = 'COULD NOT CONNECT. CHECK YOUR CONNECTION.'; console.warn(e); }
+}
+// the friend's side: take what the host sent, show it, send what we press
+function guestFrame(dt, pads) {
+  for (const s of net.snaps || []) {
+    if (s.id !== net.id || !m) {
+      net.id = s.id; mode = 'online'; setTune('match');
+      m = newMatch({teams: s.teams.map((i) => TEAMS[i]), humans: HUMANS.online});
+      m.me = 1; m.events.length = 0; fx.length = 0; trail.length = 0; call = null; did = null;
+      if (screen !== 'pause') open('play');
+    }
+    net.N.decode(m, s);
+    m.events.push(...s.ev);
+    if (m.events.length) takeEvents();
+  }
+  net.snaps = [];
+  if (!m) return;
+  if (screen === 'over' && m.phase !== 'over') open('play');
+  net.N.ease(m, dt);
+  const i = humanInputs(pads)[0], live = screen === 'play', out = {mx: live ? i.mx : 0, mz: live ? i.mz : 0, a: live && i.a, b: live && i.b};
+  clearPresses();
+  const key = JSON.stringify(out);
+  if (net.room && (key !== net.last || clock - net.sent > 0.25)) { net.room.sendInput(out); net.last = key; net.sent = clock; }
+  if (!m.ball.held) { trail.push({x: m.ball.x, y: m.ball.y, z: m.ball.z}); if (trail.length > 10) trail.shift(); }
+}
 
 // the tournament: the four other open teams from weakest to strongest, then the Leviathans
 const SKILLS = [0.32, 0.42, 0.44, 0.52, 0.7];
@@ -171,6 +246,7 @@ function burst(x, y, z, n, col, speed = 5) {
 function word(str, x, y, z, col, size = 0.8) { fx.push({x, y, z, t: 0, life: 0.95, word: str, col, size}); }
 
 function takeEvents() {
+  if (net && net.host && net.out) net.out.push(...m.events);
   for (const e of m.events) {
     if (did) tally(e);
     const p = e.who !== undefined ? m.players[e.who] : null;
@@ -197,7 +273,7 @@ function takeEvents() {
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
-        if (cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
+        if (cfg && cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
         break;
     }
     if (e.type === 'serve') continue;
@@ -214,15 +290,16 @@ const btnTouch = {hit: null, jump: null, pause: null};
 let padPrev = {};
 addEventListener('keydown', (e) => {
   wake();
-  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.target !== codeBox && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (e.target === codeBox) { if (e.code === 'Enter') connectOnline(); else if (e.code === 'Escape') toTitle(); return; }
   keys.add(e.code);
   if (screen === 'play') {
     if (versus && versus.t > 0.35) { versus = null; return; }
     if (e.code === 'Escape' || e.code === 'KeyP') { open('pause'); return; }
     if (['KeyJ', 'KeyZ', 'Space'].includes(e.code)) press[0].a = true;
     if (['KeyK', 'KeyX', 'ShiftLeft'].includes(e.code)) press[0].b = true;
-    const two = mode === 'solo' ? 0 : 1;
+    const two = oneHere() ? 0 : 1;
     if (['Period', 'Numpad1', 'Enter'].includes(e.code)) press[two].a = true;
     if (['Slash', 'Numpad2', 'ShiftRight'].includes(e.code)) press[two].b = true;
   } else menuKey(e.code);
@@ -290,10 +367,10 @@ cv.addEventListener('pointercancel', pointerEnd);
 function readPads() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   // with two people and one gamepad, the gamepad is the second person's
-  const owner = mode === 'solo' || pads.length > 1 ? [0, 1] : [1];
+  const owner = oneHere() || pads.length > 1 ? [0, 1] : [1];
   const out = [{mx: 0, mz: 0}, {mx: 0, mz: 0}];
   const seen = {};
-  pads.slice(0, mode === 'solo' ? 1 : owner.length).forEach((p, n) => {
+  pads.slice(0, oneHere() ? 1 : owner.length).forEach((p, n) => {
     const who = owner[n], r = readPad(p, who, padPrev[who] || {});
     out[who] = r.move; seen[who] = r.now;
   });
@@ -325,7 +402,7 @@ function readPad(p, who, prev) {
 }
 function humanInputs(pads) {
   const h = (...c) => c.some((k) => keys.has(k));
-  const solo = mode === 'solo';
+  const solo = oneHere();
   const arrows = {mx: (h('ArrowRight') ? 1 : 0) - (h('ArrowLeft') ? 1 : 0), mz: (h('ArrowDown') ? 1 : 0) - (h('ArrowUp') ? 1 : 0)};
   const wasd = {mx: (h('KeyD') ? 1 : 0) - (h('KeyA') ? 1 : 0), mz: (h('KeyS') ? 1 : 0) - (h('KeyW') ? 1 : 0)};
   return [
@@ -361,10 +438,14 @@ function drawConfetti() {
 function menuItems() {
   const snd = {label: soundOn() ? 'SOUND: ON' : 'SOUND: OFF', fn() { setSound(!soundOn()); }};
   const mus = {label: musicIsOn() ? 'MUSIC: ON' : 'MUSIC: OFF', fn() { setMusic(!musicIsOn()); }};
-  const home = () => { m = null; setTune('menu'); open('title'); };
+  const home = toTitle;
+  const guest = net && !net.host;
   switch (screen) {
+    case 'online': return net && net.typing ? [{label: 'JOIN', fn: connectOnline}, {label: 'BACK', fn: home}] : [{label: 'BACK', fn: home}];
+    case 'friend': return [{label: 'HOST A GAME', fn: hostOnline}, {label: 'JOIN A GAME', fn: joinOnline}, {label: 'BACK', fn() { open('modes'); }}];
     case 'modes': return [{label: 'TOURNAMENT', fn() { open(cup ? 'ladder' : 'team'); }}, {label: 'QUICK MATCH', fn() { pending = 'solo'; open('level'); }},
       // two people on one screen need keys or gamepads
+      {label: 'PLAY WITH A FRIEND', fn() { open('friend'); }},
       ...(touchy ? [] : [{label: '2 PLAYERS: TOGETHER', fn() { pending = 'together'; open('level'); }}, {label: '2 PLAYERS: VERSUS', fn() { pending = 'versus'; open('level'); }}]),
       {label: 'BACK', fn() { open('title'); }}];
     case 'team': return [...TEAMS.slice(0, 5).map((t, i) => ({label: t.name, team: i, fn() { saveCup({team: i, round: 0}); open('ladder'); }})), {label: 'BACK', fn() { open('modes'); }}];
@@ -377,8 +458,9 @@ function menuItems() {
       ...(window.parent === window ? [{label: 'TO THE ARCADE', fn() { location.href = new URL('../arcade/', import.meta.url).href; }}] : [])];
     case 'level': return [...LEVELS.map((l) => ({label: l.label, fn() { startMatch({...l, mode: pending}); }})), {label: 'BACK', fn() { open('modes'); }}];
     case 'how': return [{label: 'GOT IT', fn() { open('title'); }}];
-    case 'pause': return [{label: 'RESUME', fn() { open('play'); }}, {label: 'START OVER', fn() { startMatch(cfg); }}, snd, mus, {label: 'QUIT', fn: home}];
-    case 'over': return cfg.cup
+    case 'pause': return [{label: 'RESUME', fn() { open('play'); }}, ...(guest ? [] : [{label: 'START OVER', fn() { if (mode === 'online') startOnline(); else startMatch(cfg); }}]), snd, mus, {label: 'QUIT', fn: home}];
+    case 'over': if (mode === 'online') return guest ? [{label: 'LEAVE', fn: home}] : [{label: 'REMATCH', fn: startOnline}, {label: 'MAIN MENU', fn: home}];
+      return cfg.cup
       ? [m.winner === 0 ? {label: 'CONTINUE', fn() { m = null; setTune('menu'); open('ladder'); }} : {label: 'TRY AGAIN', fn: playRound}, {label: 'MAIN MENU', fn: home}]
       : [{label: 'REMATCH', fn() { startMatch(cfg); }}, {label: 'MAIN MENU', fn: home}];
   }
@@ -389,6 +471,7 @@ function menuLayout() {
   let top, avail;
   const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
+  else if (screen === 'online') { top = H * (portrait ? 0.56 : 0.62); avail = H * 0.99 - top; }
   else if (champs() && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
   else if (screen === 'ladder' && !champs()) { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
   else if (screen === 'over' && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
@@ -419,6 +502,8 @@ function menuKey(code) {
     if (screen === 'pause') open('play');
     else if (screen === 'abandon') open('ladder');
     else if (['level', 'team', 'ladder'].includes(screen)) open('modes');
+    else if (screen === 'friend') open('modes');
+    else if (screen === 'online') toTitle();
     else if (screen === 'how' || screen === 'modes') open('title');
   }
 }
@@ -455,8 +540,8 @@ function drawMarks() {
   drawServeAim();
   // the timing ring for the player you hold: it closes on the ball as the ball comes into reach
   if (b.held || b.tossed || m.phase !== 'rally') return;
-  const me = m.players[0];
-  if (me.human !== null && !(m.poss === 0 && m.last === 0) && claimant(m, 0) === 0) {
+  const me = m.players[m.me || 0];
+  if (me.human !== null && !(m.poss === 0 && m.last === me.i) && claimant(m, 0) === me.i) {
     const spike = m.poss === 0 && m.touches === 2;
     const at = whenAt(b, spike ? 3.9 : 2.0);
     if (at && at.t < 1.1) {
@@ -485,6 +570,7 @@ function drawServeAim() {
 }
 
 function hint() {
+  if (mode === 'online') return m.phase === 'serve' && m.server === (m.me || 0) ? (m.ball.tossed ? 'AGAIN AS IT DROPS' : 'YOUR SERVE: HIT TO TOSS') : '';
   if (mode !== 'solo') return m.phase === 'serve' && m.rally === 0 && m.score[0] + m.score[1] === 0 ? 'P1: WASD + J K     P2: ARROWS + . / OR A GAMEPAD' : '';
   const me = m.players[0], b = m.ball, hitKey = touchy ? 'RED BUOY' : 'J', jumpKey = touchy ? 'BLUE BUOY' : 'K';
   if (m.phase === 'serve') {
@@ -628,11 +714,12 @@ function drawMenus() {
     const r0 = lay.rects[0], rl = lay.rects.at(-1), bw = Math.min(W * 0.96, r0.w * 1.35);
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
-    let t = champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
+    let t = screen === 'friend' ? 'PLAY WITH A FRIEND' : screen === 'online' ? (net && net.host && net.code ? net.code : 'ONLINE') : champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === 0 ? 'YOU WIN!' : 'THEY TAKE IT';
     text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && m.winner === 1 && mode !== 'versus' ? 'coral' : 'gold', 'center', bw * 0.84);
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');
-    if (screen === 'over' && m.winner === 1 && mode !== 'versus') {
+    if (screen === 'online' && net) text(net.say, W / 2, r0.y - r0.h * 0.22, r0.h * 0.3, 'aqua', 'center', bw * 0.86);
+    if (screen === 'over' && m.winner === 1 && did && mode === 'solo') {
       const fs = Math.min(r0.h * 0.34, W * (portrait ? 0.042 : 0.026)), tip = advice(did, touchy), y = portrait ? top - fs * 1.4 : H - fs * 0.9;
       text(tip, W / 2, y, fs, 'white', 'center', W * 0.96);
     }
@@ -647,15 +734,22 @@ let last = performance.now(), acc = 0, demo = null, lastPads = [{mx: 0, mz: 0}, 
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
   const pads = lastPads = readPads();
-  if (versus && screen === 'play') { acc = 0; clearPresses(); }   // the match waits behind the card
-  else if (screen === 'play' || screen === 'over') {
+  const online = net && m && mode === 'online';
+  if (net && !net.host && net.room) { acc = 0; guestFrame(dt, pads); }
+  else if (versus && screen === 'play') { acc = 0; clearPresses(); }   // the match waits behind the card
+  else if (screen === 'play' || screen === 'over' || (online && screen === 'pause')) {
     // a super slam flies in slow motion until somebody meets it or it lands
     acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
-      if (!first) for (const q of inp) q.a = q.b = false;
-      else clearPresses();
+      if (online && net.input) {   // seat 1 is the friend's
+        inp[1] = {...net.input, a: first && net.input.a, b: first && net.input.b};
+        if (first) net.input.a = net.input.b = false;
+      }
+      if (!first) inp[0].a = inp[0].b = false;
+      if (!first && !online) for (const q of inp) q.a = q.b = false;
+      if (first) clearPresses();
       first = false;
       step(m, inp);
       const pt = m.events.find((e) => e.type === 'point');
@@ -670,6 +764,10 @@ function frame(now) {
   if (!m) {   // behind the menus two computer teams play on their own
     if (!demo || demo.phase === 'over') demo = newMatch({teams: [TEAMS[0], TEAMS[5]], humans: [null, null, null, null], seed: (Math.random() * 1e9) | 0});
     for (let t = 0; t < dt; t += DT) { step(demo, []); const e = demo.events.find((x) => x.type === 'point'); if (e) demo.wonBy = e.team; demo.events.length = 0; }
+  }
+  if (online && net.host && net.friend && clock - net.sent > 0.033) {
+    net.room.sendSnap(net.N.encode(m, net.id, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
+    net.sent = clock;
   }
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);
   cheer = Math.max(0, cheer - dt); lineT = Math.max(0, lineT - dt);
@@ -697,4 +795,4 @@ Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
 });
 
 // for the play script
-window.__slam = {get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
+window.__slam = {get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
