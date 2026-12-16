@@ -50,8 +50,11 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 ## Name
 The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
 
+## NEXT (12-16, in order)
+- [ ] ui-images - every button and panel is a CSS rounded rectangle; RJ wants image buttons (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md). One screen or control set per tick, before/after frames on PC and phone
+- [ ] art-size - with the Meshy art in, the planes draw much smaller and thinner than the stand-ins did; player and fighters should read at a glance
+- [ ] boss-guns-doubled - the boss art has its own painted guns and the four destructible turrets sit on top as shiny discs; line them up with the painted mounts
+- [ ] sound - music and engines are still the space game's; use credited CC0 sounds already in the repo first
+
 ## WAITING ON RJ
-- OK to download the Meshy sprite sheet (one PNG from his Meshy account)
-- OK to download free CC0 music and engine sounds (credit each)
-- OK to merge h-1942 and push main (go live)
 - Play a round on a real phone
