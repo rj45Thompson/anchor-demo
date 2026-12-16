@@ -320,11 +320,13 @@ function addFoe(kind, door) {
   foes.push({kind, k, a, r: k.r, hp: k.hp, pts: k.pts, x: door.x + (door.x ? 0 : s), z: door.z + (door.z ? 0 : s), cd: 1 + Math.random() * 2, wob: Math.random() * 9});
   return true;
 }
+// tuned by how many are playing: one player gets about half the crowd and a third of the boss
+const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1], bossFor = () => [.35, .58, .8, 1][joined() - 1];
 function startRoom() {
   const R = ROOMS[room]; queue = [];
-  for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0; i < (R[k] || 0); i++) queue.push(k);
+  for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
-  if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp, max: R.hp, pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
+  if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
@@ -478,7 +480,7 @@ function update(dt, pads) {
       const dx = t.x - f.x, dz = t.z - f.z, d = Math.sqrt(td) || 1, ang = Math.atan2(dx, dz);
       if (f.boss) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
-        if ((f.cd -= dt) <= 0) { const rage = f.hp < f.max * .4, n = rage ? 18 : 11; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * (rage ? .35 : .2), rage ? 10 : 8); f.cd = rage ? 1.3 : 1.9; }
+        if ((f.cd -= dt) <= 0) { const rage = f.hp < f.max * .4, n = Math.round((rage ? 18 : 11) * crowdFor()); for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * (rage ? .35 : .2), rage ? 10 : 8); f.cd = rage ? 1.3 : 1.9; }
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
         f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {

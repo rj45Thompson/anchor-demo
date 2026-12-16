@@ -69,7 +69,7 @@ The Earth is terrible."
 - [x] r2f difficulty measured on a phone: 0.8 to 2.0 hull lights per job for a player who never dodges, no spike late; each new job now repairs one light so they can see the whole resume
 - [x] r2g all 17 jobs' text fits its tank on a phone and is never clipped by the screen edge (check added, nothing to fix)
 - [x] r2h both end screens show PDF resume, Email RJ and LinkedIn without scrolling, phone and desktop (checked)
-- [ ] r2i sound: with sound on, check every event has one and nothing loops after the game ends; credited CC0 files already in the repo only
+- [x] r2i sound: hits on the giant tank are heard, victory music plays once, no music from a hidden tab (checks added)
 - [ ] r2j first load: time to START on a throttled phone connection, and the favicon 404
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this

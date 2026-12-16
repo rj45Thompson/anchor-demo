@@ -6,6 +6,7 @@ import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, forma
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
+import {makeCoop, SEATS} from './coop.js';
 const sound = makeSound();
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
@@ -72,7 +73,7 @@ function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
   guncam.hitOn(h.id, battle);
-  if (h.kill) combat.boom(h.p, 9);
+  if (h.kill) { combat.boom(h.p, 9); if (coop.on) coop.credit(r.owner); }
   else combat.spark(h.p);
   sound.hit();
   hitT = 0.12;
@@ -110,7 +111,7 @@ setStation('ball');
 // ---- input
 const lock = () => { if (document.body.classList.contains('touch')) return; const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
-  if (S.mode === 'title' || S.mode === 'results') reset();
+  if (S.mode === 'title' || S.mode === 'results') { reset(); if (coop.on) coop.start(); }
   S.mode = 'play';
   document.body.dataset.mode = 'play';
   sound.wake(); sound.mood('fly');
@@ -124,6 +125,7 @@ function pause() {
   document.exitPointerLock?.();
 }
 function toTitle() {
+  coop.stop();
   S.mode = 'title';
   document.body.dataset.mode = 'title';
   sound.mood('music');
@@ -144,6 +146,9 @@ function results() {
   $('#resLine').textContent = won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
   const rows = [['Fighters shot down', battle.kills], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
     ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
+  if (coop.on) rows.splice(1, 0, ...coop.gunners.map((g) => [{top: 'Top gunner', tail: 'Tail gunner'}[g.id], g.kills]));
+  if (coop.on) rows.find((r) => r[0] === 'Rounds fired')[1] = coop.gunners.reduce((n, g) => n + g.gun.shots * 2, 0);
+  if (coop.on) rows.find((r) => r[0] === 'Accuracy')[1] = ((n) => (n ? (battle.hits / n * 100).toFixed(1) + '%' : 'no rounds fired'))(rows.find((r) => r[0] === 'Rounds fired')[1]);
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }
 const muteLabel = () => { $('#mute').textContent = sound.muted ? 'Sound off' : 'Sound on'; };
@@ -155,6 +160,27 @@ addEventListener('keydown', (e) => {
   firstGesture();
   if (e.code === 'KeyM' && !e.repeat) { sound.toggle(); muteLabel(); }
 });
+const seatsChanged = () => {
+  const [a, b] = coop.connected();
+  $('#seats').textContent = a && b ? 'Both gunners are in.' : a ? 'One phone is in, on the top turret. The tail is the mouse, or scan with a second phone.' : b ? 'One phone is in, on the tail. The top turret is the mouse.' : 'Scan the code with a phone camera. First phone takes the top turret, second the tail.';
+  $('#coopGo').disabled = !(a || b);
+};
+$('#two').onclick = async () => {
+  S.mode = 'room'; document.body.dataset.mode = 'room';
+  $('#qr').hidden = true; $('#coopGo').disabled = true; $('#roomCode').textContent = '';
+  $('#seats').textContent = 'Opening a room...';
+  try {
+    const code = await coop.open($('#qr'), () => { if (S.mode === 'room') seatsChanged(); });
+    $('#qr').hidden = false; $('#roomCode').textContent = code;
+    seatsChanged();
+  } catch (e) {
+    console.error('D-Day: phone controllers did not open', e);
+    coop.close();
+    $('#seats').textContent = 'Phone controllers are offline right now. Check your connection and try again.';
+  }
+};
+$('#coopGo').onclick = () => { reset(); coop.start(); S.mode = 'play'; document.body.dataset.mode = 'play'; sound.wake(); sound.mood('fly'); lock(); };
+$('#coopBack').onclick = () => { coop.close(); toTitle(); };
 $('#again').onclick = start;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = start;
@@ -177,6 +203,7 @@ addEventListener('mousemove', (e) => {
   if (S.mode !== 'play' || S.moving > 0) return;
   if (!document.pointerLockElement && !(e.buttons & 1)) return;
   const k = 0.0021 * (S.zoom ? 0.5 : 1), w = S.want[S.station];
+  if (coop.on) { coop.mouseAim(e.movementX * k, e.movementY * k); return; }
   Object.assign(w, clampAim(STATIONS[S.station], w.az + e.movementX * k, w.el - e.movementY * k));
 });
 // touch, for whoever chose to run it anyway: drag to swing the guns, hold the plate to fire
@@ -205,7 +232,7 @@ addEventListener('keydown', (e) => {
   held.add(e.code);
   if (S.mode === 'play') {
     const id = ORDER.find((k) => e.code === 'Digit' + STATIONS[k].key);
-    if (id) moveTo(id);
+    if (id && !coop.on) moveTo(id);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
     if (e.code === 'KeyN' && !e.repeat) skip();
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
@@ -216,7 +243,7 @@ addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') 
 let padBtn = [];
 function gamepad(dt) {
   const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
-  if (!p) return false;
+  if (!p || coop.on || S.mode === 'room') return false;
   const down = (i) => p.buttons[i]?.pressed, hit = (i) => down(i) && !padBtn[i];
   if (S.mode === 'play') {
     const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.14 ? p.axes[i] : 0);
@@ -250,14 +277,14 @@ const flying = () => S.mode === 'play' && battle.phase === 'run';
 // the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
+const coop = makeCoop(renderer, scene, masked);
 function skip() {
   const to = flying() ? skipTo(battle) : null;
   if (to !== null) battle.t = to;
 }
 $('#skip').onclick = (e) => { e.currentTarget.blur(); skip(); };
-function masked() {
-  const a = S.aim[S.station];
-  sightLine.ray.origin.fromArray(STATIONS[S.station].pivot);
+function masked(id = S.station, a = S.aim[S.station]) {
+  sightLine.ray.origin.fromArray(STATIONS[id].pivot);
   sightLine.ray.direction.fromArray(dirOf(a.az, a.el));
   own.updateMatrixWorld();
   return sightLine.intersectObject(own.children[0], true).length > 0;
@@ -323,7 +350,8 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  const trigger = flying() && (S.firing || padFire) && S.moving <= 0;
+  if (coop.on) coop.step(dt, flying(), S.firing, held, rounds, sound);
+  const trigger = !coop.on && flying() && (S.firing || padFire) && S.moving <= 0;
   S.masked = trigger && masked();
   const fired = stepGun(g, trigger && !S.masked, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
@@ -355,7 +383,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; hurtFrom(e.p); } }
+      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
@@ -381,8 +409,8 @@ function step(dt) {
     $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
-  combat.point(battle, flying() && S.moving <= 0);
-  guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0);
+  combat.point(battle, flying() && S.moving <= 0 && !coop.on);
+  guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   $('#sight').classList.toggle('hit', hitT > 0);
   const fov = S.zoom ? 30 : 54;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
@@ -420,13 +448,15 @@ renderer.setAnimationLoop((now) => {
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
+  if (coop.on && battle.phase === 'run' && !subject) { coop.render(); return; }
+  coop.hideViews();
   guncam.render();
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {coop, guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

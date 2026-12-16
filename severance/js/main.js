@@ -64,6 +64,7 @@ addEventListener('resize', resize);
 
 let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
+let slowT = 0;
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
 const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
@@ -156,7 +157,8 @@ function stroke(a, b, assist) {
   const at = t.wa.clone().lerp(t.wb, 0.5);
   const dir = new THREE.Vector3(b[0] - a[0], a[1] - b[1], 0).normalize().applyQuaternion(camera.quaternion);
   v.cutAt = at; v.cutDir = dir; v.cutScreen = [a, b];
-  v.impulse.copy(dir).multiplyScalar(3).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2.2));
+  // mostly back the way it came, a little with the blade: it should fall where you can see it fall
+  v.impulse.copy(dir).multiplyScalar(0.8).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2.2));
   return game.slash(hit.id, hit.zones);
 }
 
@@ -167,6 +169,7 @@ function wound(ev) {
   const dir = (v.cutDir || new THREE.Vector3(0, 0.3, 1)).clone();
   const out = dir.clone().addScaledVector(camera.position.clone().sub(at).normalize(), 0.55);
   const kill = ev.type === 'kill';
+  if (kill) { v.killZone = ev.zones[0]; slowT = 1.25; } else v.flinch(ev.zones, v.impulse);
   gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
@@ -334,7 +337,7 @@ const SCARES = {
     const mon = { id: -1, kind: 'hollow', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
     const view = new MonsterView(scene, mon, fr, gore);
     view.root.visible = true;
-    view.play('walk', 1.3);
+    view.play('zombie_walk', 1.6);
     figure = { view, t: 0, frame: fr };
     audio.hush(3); audio.sfx('figure');
   },
@@ -521,6 +524,8 @@ function tick(real, now) {
   // hit-stop: for a few frames after the blade bites, the world nearly stops
   let dt = real;
   if (hitStop > 0) { hitStop -= real; dt = real * 0.08; }
+  // and a kill is watched in slow motion for a moment, so you see it fall
+  else if (slowT > 0) { slowT -= real; dt = real * (0.42 + 0.58 * Math.max(0, 1 - slowT / 0.5)); }
   hooks.frame(real, now);
   if (game && state === 'play') {
     sensed = senses(real);
@@ -561,7 +566,7 @@ function tick(real, now) {
       const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.3;
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
-      figure.view.mixer.update(dt);
+      figure.view.actor.update(dt);
       if (x > 2.6) { figure.view.dispose(); figure = null; }
     }
   }
