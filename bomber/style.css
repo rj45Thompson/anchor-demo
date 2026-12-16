@@ -163,3 +163,23 @@ input.code,input.code:focus{border-radius:0;box-shadow:none;background:none;bord
 input.code:focus{border-image-source:url(ui/field-focus.svg)}
 input.code:disabled{opacity:.5}
 @media (max-height:520px){.seg button{min-height:34px;border-width:7px;border-image-width:7px}}
+
+/* HUD: plates and badges are art; a team's colour is its plate */
+.card{border-image-source:url(ui/hud.svg);border-image-slice:34 fill;filter:none}
+.card.me{border-image-source:url(ui/hud-me.svg)}
+.card.team0{border-image-source:url(ui/hud-red.svg)}
+.card.team1{border-image-source:url(ui/hud-blue.svg)}
+.card.dead{filter:grayscale(1)}
+.card.me::after{display:none}
+.card .badge{border-radius:0;box-shadow:none;background:center/contain no-repeat}
+.card[data-f="0"] .badge{background-image:url(ui/badge-0.svg)}
+.card[data-f="1"] .badge{background-image:url(ui/badge-1.svg)}
+.card[data-f="2"] .badge{background-image:url(ui/badge-2.svg)}
+.card[data-f="3"] .badge{background-image:url(ui/badge-3.svg)}
+#clock{margin:0 auto;flex-basis:auto;padding:0 10px;border:12px solid transparent;border-image:url(ui/hud.svg) 34 fill / 12px stretch;text-shadow:0 2px 0 #000a}
+#hud::after{content:"";order:1;flex-basis:100%;height:0}
+#clock{order:2}
+@media (max-height:520px){#clock{border-width:8px;border-image-width:8px}}
+#hud{row-gap:3px}
+#clock{border-width:6px;border-image-width:6px;padding:0 6px;font-size:17px;line-height:1.05;letter-spacing:.1em}
+@media (max-height:520px){#clock{border-width:5px;border-image-width:5px;font-size:13px;padding:0 4px;line-height:1}}

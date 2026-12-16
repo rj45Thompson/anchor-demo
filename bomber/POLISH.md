@@ -167,7 +167,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
 - [x] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
 - [x] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
-- [ ] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
+- [x] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
 - [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
 - [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
 - [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
@@ -189,3 +189,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
 - [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
 - [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
+
+## Tick 28 (12-16)
+- Done: ui-3, player cards, fighter badges and the clock are art plates; team modes use red and blue plates; your own card has a brass one. Frames on 1280x720 (free for all) and 915x412 touch (co-op); pause 8/8. Not re-run: multiplayer (no netcode or menu change).
+- [ ] The win count on a player card is a tiny dot until you win a round; show empty stars up to the tournament target.
+- [ ] A knocked-out fighter's card only goes grey; stamp it KO.
+- [ ] On a phone the bomb button shows nothing about how many bombs you have left; put the count on it.

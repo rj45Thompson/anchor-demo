@@ -385,7 +385,7 @@ function onSnap(s) {
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${i}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
