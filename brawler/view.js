@@ -2,7 +2,8 @@
 import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
-import {Ragdoll, BODY_STICKS, BODY_PARTS, BODY_MASS, bodyLimits, LIMB_STICKS} from './ragdoll.js';
+import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
+import {loadClips, clipUrl, Actor, makeSkeleton, createImpact} from '../anim/anim.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -170,97 +171,58 @@ function holdLimb(g) {   // straight, as something to swing
   a.position.set(0, 0, 0); b.position.set(0, -0.32, 0);
 }
 function dropPuppet(scene, p) {
-  if (p.ragGroup) scene.remove(p.ragGroup);
   scene.remove(p.root);
   for (const k of Object.values(p.parts)) k.mesh.dispose();
   p.mat.dispose(); p.shadow.material.dispose();
 }
 
 const lerp = (a, b, k) => a + (b - a) * k;
-const ease = (k) => k * k * (3 - 2 * k);
-// 0 -> 1 up to the hit (fast at the end, like a strike), held through the window, back to 0 by the end of the move
-function strike(f, m) {
-  if (f.t < m.a) { const u = f.t / m.a; return u * u * (2 - u); }
-  if (f.t < m.b) return 1;
-  return 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
+
+// What each state and each move of the rules looks like: a motion-capture clip from anim/.
+const STRIKES = {jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
+  swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
+const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
+const BONE_FOR = {hips: 'Hips', torso: 'Spine1', head: 'Head', upperL: 'LeftArm', upperR: 'RightArm', foreL: 'LeftForeArm', foreR: 'RightForeArm', thighL: 'LeftUpLeg', thighR: 'RightUpLeg', shinL: 'LeftLeg', shinR: 'RightLeg'};
+// bone offsets, in leg lengths, that put the skeleton's joints where the voxel body's joints are
+const PROPORTIONS = {Hips: [0, 0.984, 0], Spine: [0, 0.2, 0], Spine1: [0, 0.22, 0], Spine2: [0, 0.26, 0], Neck: [0, 0.25, 0], Head: [0, 0.133, 0],
+  LeftShoulder: [0.06, 0.184, 0], LeftArm: [0.405, 0, 0], LeftForeArm: [0, -0.425, 0], LeftHand: [0, -0.4, 0],
+  RightShoulder: [-0.06, 0.184, 0], RightArm: [-0.405, 0, 0], RightForeArm: [0, -0.425, 0], RightHand: [0, -0.4, 0],
+  LeftUpLeg: [0.186, -0.053, 0], LeftLeg: [0, -0.465, 0], LeftFoot: [0, -0.425, 0], RightUpLeg: [-0.186, -0.053, 0], RightLeg: [0, -0.465, 0], RightFoot: [0, -0.425, 0]};
+
+function rig(p, clips) {
+  const sk = makeSkeleton(T, {height: 1.6, proportions: PROPORTIONS});
+  sk.root.rotation.y = Math.PI / 2;
+  p.root.add(sk.root);
+  p.root.updateMatrixWorld(true);
+  for (const [name, k] of Object.entries(p.parts)) sk.bones[BONE_FOR[name]].attach(k.mesh);
+  p.bones = sk.bones;
+  p.actor = new Actor(T, p.root, clips);
+  p.was = null; p.clip = null; p.stateT = 0;
 }
 
-// Poses are kickboxing: orthodox stance, left side leading. Angles in radians.
-//   hy hip height, hx hips forward, bz body fallen over, by body yaw, tz torso lean (negative is forward), ty torso turn, hz chin
-//   aR aL shoulder [raise, out]   eR eL elbow bend   lR lL hip flex   kR kL knee bend   xR xL leg out to the side
-const GUARD = {hy: 0.7, hx: 0, bz: 0, by: -0.42, tz: -0.2, ty: 0, hz: -0.16,
-  aR: [0.78, -0.42], eR: 2.38, aL: [1.02, 0.34], eL: 2.08, lR: -0.3, kR: -0.5, lL: 0.4, kL: -0.46, xR: -0.08, xL: 0.08};
-function mixPose(R, to, k) {
-  for (const [key, v] of Object.entries(to)) {
-    if (Array.isArray(v)) R[key] = [lerp(R[key][0], v[0], k), lerp(R[key][1], v[1], k)];
-    else R[key] = lerp(R[key], v, k);
-  }
-}
-
-function posePuppet(p, f, time) {
-  const R = {...GUARD, aR: [...GUARD.aR], aL: [...GUARD.aL]};
-  const s = f.state, ph = time * 10 + f.id;
-  if (s === 'idle') {   // light on the feet
-    const b = Math.sin(time * 5.2 + f.id);
-    R.hy += b * 0.022; R.kR -= b * 0.07; R.kL -= b * 0.07; R.tz += Math.sin(time * 2.6 + f.id) * 0.035; R.aL[0] += b * 0.05; R.aR[0] -= b * 0.03;
-  }
-  if (s === 'walk') {   // step and slide, hands stay home
-    const w = Math.sin(ph); R.lR = -0.1 + w * 0.6; R.lL = 0.15 - w * 0.6; R.kR = -0.35 - Math.max(0, -w) * 0.75; R.kL = -0.35 - Math.max(0, w) * 0.75;
-    R.hy += Math.abs(Math.cos(ph)) * 0.045; R.ty = w * 0.1; R.by = -0.3;
-  }
-  if (s === 'block') mixPose(R, {aR: [1.38, -0.55], aL: [1.38, 0.55], eR: 2.45, eL: 2.45, tz: -0.38, hz: -0.34, hy: 0.64, kR: -0.7, kL: -0.7}, 1);
-  if (s === 'jump') mixPose(R, {lR: 0.9, kR: -1.6, lL: 0.6, kL: -1.5, hy: 0.76}, 1);
-  if (s === 'hurt') { const k = 1 - Math.min(1, f.t / 0.34); mixPose(R, {tz: 0.5, hz: 0.55, ty: -0.45, aR: [0.35, -0.55], aL: [0.3, 0.6], eR: 1.3, eL: 1.2, hx: -0.14, lR: -0.55}, k); }
-  if (s === 'held') mixPose(R, {tz: 0.2, hz: -0.4 + Math.sin(time * 12) * 0.12, aR: [0.1, -0.2], aL: [0.1, 0.2], eR: 0.3, eL: 0.3, lR: Math.sin(time * 14) * 0.4, lL: -Math.sin(time * 14) * 0.4, hy: 0.84, by: 0}, 1);
+// the clip that goes with what the rules say the fighter is doing
+function animate(p, f, dt) {
+  const a = p.actor, s = f.state;
+  const fresh = s !== p.was || (s === 'attack' && f.t < p.stateT);
+  p.stateT = f.t;
   if (s === 'down' || s === 'ko') {
-    const k = ease(Math.min(1, f.t / 0.3));
-    mixPose(R, {bz: 1.45, aR: [2.6, -0.3], aL: [2.4, 0.3], eR: 0.3, eL: 0.3, lR: 0.5, lL: 0.2, kR: -0.5, kL: -0.3, hz: 0.3, by: 0, tz: 0}, k);
-  }
-  if (s === 'getup') { const k = ease(Math.min(1, f.t / 0.5)), mid = Math.sin(k * Math.PI); R.bz = 1.45 * (1 - k); R.tz -= 0.5 * mid; R.kR -= 0.9 * mid; R.kL -= 0.9 * mid; R.lR += 0.7 * mid; R.lL += 0.4 * mid; }
-  if (s === 'attack') {
-    const m = MOVES[f.move], k = strike(f, m), mv = f.move, load = f.t < m.a ? Math.sin(Math.min(1, f.t / m.a) * Math.PI) : 0;
-    if (mv === 'jab') mixPose(R, {aL: [1.6, 0.06], eL: 0.04, ty: -0.42, tz: -0.3, hx: 0.17, lL: 0.58, kL: -0.55, lR: -0.46, kR: -0.38, hz: -0.24, aR: [0.84, -0.48], eR: 2.48}, k);
-    if (mv === 'cross') mixPose(R, {aR: [1.62, -0.04], eR: 0.04, ty: 0.98, by: -0.12, tz: -0.38, hx: 0.26, lL: 0.66, kL: -0.7, lR: -0.62, kR: -0.22, xR: 0.12, hz: -0.26, aL: [0.95, 0.5], eL: 2.45}, k);
-    if (mv === 'upper') {
-      mixPose(R, {hy: 0.57, tz: -0.5, kR: -0.95, kL: -0.95, ty: -0.25, aR: [0.3, -0.3], eR: 1.9}, load * 0.9);
-      mixPose(R, {aR: [2.25, -0.12], eR: 1.45, ty: 0.85, by: -0.1, tz: 0.12, hy: 0.78, hx: 0.22, lR: -0.4, kR: -0.15, kL: -0.2, aL: [1.0, 0.5], eL: 2.4}, k);
+    if (a.state !== 'ragdoll') a.knockout({part: 'body', dir: {x: Math.sign(f.vx) || -f.face, y: 0.35, z: 0}, power: s === 'ko' ? 1 : 0.8});
+  } else if (s === 'getup') {
+    if (fresh && a.state === 'ragdoll') { a.getUp(); p.clip = null; }
+  } else if (s === 'attack') {
+    if (fresh || p.was !== 'attack') {
+      const m = MOVES[f.move];
+      a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.1});
+      p.clip = null;
     }
-    if (mv === 'kick') {   // roundhouse off the rear leg: knee up, hip turns over, shin whips through, knee folds it home
-      const up = f.t < m.a ? ease(Math.min(1, f.t / (m.a * 0.55))) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
-      const out = f.t < m.a * 0.55 ? 0 : f.t < m.a ? ease((f.t - m.a * 0.55) / (m.a * 0.45)) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / ((m.dur - m.b) * 0.45)));
-      mixPose(R, {lR: 1.05, kR: -2.15, xR: -0.75, by: 0.15, tz: 0.12, hy: 0.76, lL: 0.05, kL: -0.3, aL: [1.15, 0.55], eL: 2.2, aR: [0.55, -0.75], eR: 1.5}, up);
-      mixPose(R, {lR: 2.02, kR: -0.04, xR: -0.3, by: 0.38, ty: -0.45, tz: 0.82, hx: -0.06, hy: 0.8, lL: -0.18, kL: -0.12, hz: -0.42, aR: [-0.25, -0.95], eR: 0.45}, out);
-    }
-    if (mv === 'jumpkick') mixPose(R, {lR: 1.62, kR: -0.04, lL: 0.95, kL: -2.2, tz: 0.42, by: 0.1, hy: 0.78, aR: [0.3, -0.8], eR: 1.1, aL: [1.2, 0.5], eL: 2.2}, Math.min(1, f.t / 0.1));
-    if (mv === 'swing') { mixPose(R, {aR: [3.05, -0.25], eR: 0.55, tz: 0.28, ty: -0.6, hx: -0.08}, load); mixPose(R, {aR: [0.75, -0.05], eR: 0.2, tz: -0.55, ty: 0.95, hx: 0.24, lL: 0.66, kL: -0.7, lR: -0.55}, k * (f.t < m.a ? k : 1)); }
-    if (mv === 'toss' || mv === 'hurl') { const r = Math.min(1, f.t / m.a), after = f.t > m.a; R.aR = R.aL = [after ? lerp(1.0, 2.0, k) : lerp(1.5, 3.0, r), 0]; R.aR = [...R.aR]; R.eR = R.eL = 0.4; R.tz = after ? -0.55 * k : 0.35 * r; R.by = 0; }
-    if (mv === 'spin') mixPose(R, {aR: [0.2, -1.5], aL: [0.2, 1.5], eR: 0.05, eL: 0.05, by: f.t * 17, tz: 0}, 1);
-    if (mv === 'cling') mixPose(R, {aR: [1.6, -0.1], eR: 0.0, aL: [0.9, 0.45], eL: 2.3, tz: -0.75, lR: -0.6, lL: 0.7, kL: -0.8, ty: 0.7, hx: 0.3, by: 0}, k);
-    if (mv === 'slam') { const up = f.t < m.a; mixPose(R, up ? {aR: [3.0, -0.2], aL: [3.0, 0.2], eR: 0.2, eL: 0.2, tz: 0.25, kR: -1.0, kL: -1.0, lR: 0.7, lL: 0.7, by: 0} : {aR: [0.6, -0.2], aL: [0.6, 0.2], eR: 0.2, eL: 0.2, tz: -0.85, kR: -1.2, kL: -1.2, lR: 0.9, lL: 0.9, hy: 0.52, by: 0}, up ? 1 : k); }
-    if (mv === 'charge') { const wind = f.t < m.a; mixPose(R, {tz: wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9, hz: -0.2, aR: [-0.7, -0.5], aL: [-0.7, 0.5], eR: 0.3, eL: 0.3, by: 0}, wind ? 1 : k); if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
-    if (mv === 'headbutt') { const wind = f.t < m.a; mixPose(R, wind ? {tz: 0.4, hz: 0.35} : {tz: -0.95, hz: -0.55, hx: 0.3, lL: 0.7, kL: -0.8}, k); }
-  }
-  // what is left to stand on
-  const lost = (l) => f.limbs[l] <= 0, noLegs = lost('legR') && lost('legL');
-  if (!['down', 'ko', 'getup', 'held'].includes(s)) {
-    if (noLegs) { R.hy = 0.3 + (s === 'walk' ? Math.abs(Math.sin(ph)) * 0.07 : 0); R.tz -= 0.25; }
-    else if (lost('legR') || lost('legL')) {
-      R.by += 0; R.tz += (lost('legR') ? 1 : -1) * 0.12;
-      if (s === 'walk') { const hop = Math.abs(Math.sin(ph * 0.75)); R.hy += hop * 0.28; const tuck = -hop * 0.9; if (lost('legR')) { R.lL = 0.35 * hop; R.kL = tuck; } else { R.lR = 0.35 * hop; R.kR = tuck; } }
-    }
-  }
-  if (f.held != null && s !== 'attack') { R.by = 0; R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
-  if (f.hold && s !== 'attack' && !KINDS[f.kind].weapon && (f.hold.kind === 'crate' || f.hold.kind === 'can')) { R.aR = [2.85, -0.12]; R.aL = [2.85, 0.12]; R.eR = R.eL = 0.3; }
-  p.body.rotation.set(0, R.by, 0);
-  p.body.rotation.z = R.bz;
-  p.body.position.set(0, R.bz * 0.2, 0);
-  p.hips.position.set(R.hx, R.hy, 0);
-  p.torso.rotation.set(0, R.ty, R.tz);
-  p.head.rotation.z = R.hz;
-  p.aR.sh.rotation.set(R.aR[1], 0, R.aR[0]); p.aL.sh.rotation.set(R.aL[1], 0, R.aL[0]);
-  p.aR.el.rotation.z = R.eR; p.aL.el.rotation.z = R.eL;
-  p.lR.hp.rotation.set(R.xR, 0, R.lR); p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.set(R.xL, 0, R.lL); p.lL.kn.rotation.z = R.kL;
+  } else if (a.state !== 'ragdoll') {
+    const want = s === 'walk' ? (f.vx * f.face < -0.2 ? 'retreat' : 'advance') : s === 'block' ? 'block_high' : s === 'jump' ? 'jump' : 'guard';
+    if (p.clip !== want) { p.clip = want; a.play(want, {fade: s === 'hurt' ? 0.25 : 0.18}); }
+  } else if (['idle', 'walk'].includes(s)) { a.reset(); p.clip = null; }
+  p.was = s;
+  a.update(dt);
 }
+
 
 function buildObject(kind) {
   const vox = objectVoxels(kind), alive = new Uint8Array(vox.count).fill(1), skin = new Uint8Array(vox.count).fill(1);
@@ -455,7 +417,9 @@ function buildArea(id) {
     for (let k = -4; k <= 4; k++) part(g, box(), mix(c, 0x000000, 0.25), [0.1, 1.7, 0.05], [px + k * 0.48, 0.95, 0.06], 0);
   }
   // cables sagging between the buildings
-  for (let px = 1; px < L; px += 7) for (let k = 0; k < 8; k++) part(g, box(), 0x07070a, [0.8, 0.035, 0.035], [px + k * 0.78, 5.45 - Math.sin((k + 0.5) / 8 * Math.PI) * 0.55, -0.4], 0);
+  const cables = new Bricks();   // one mesh for all of them: a phone pays for every separate object
+  for (let px = 1; px < L; px += 7) for (let k = 0; k < 8; k++) cables.add(px + k * 0.78, 5.45 - Math.sin((k + 0.5) / 8 * Math.PI) * 0.55, -0.4, 0.8, 0.035, 0.035, 0x07070a);
+  g.add(cables.mesh(r));
   landmark(g, id, LANDMARK_X[id]);
   // exits
   const arrow = (ax, dir) => {
@@ -478,7 +442,8 @@ function buildArea(id) {
 }
 
 export class View {
-  constructor(canvas) {
+  constructor(canvas, clips) {
+    this.clips = clips; this.feel = createImpact();
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.r = new T.WebGLRenderer({canvas, antialias: !this.touch, powerPreference: 'high-performance'});
     this.r.outputEncoding = T.sRGBEncoding;
@@ -486,7 +451,8 @@ export class View {
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
     // night: a cold fill, a sodium key light from the left and a magenta rim from the right; soft shadows where the machine can afford them
     this.scene.add(new T.HemisphereLight(0x5c6da6, 0x241626, 0.6));
-    const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); this.scene.add(rim, rim.target);
+    const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); rim.target.position.set(0, 1, 2);
+    if (!this.touch) this.scene.add(rim, rim.target);   // a second light is a second pass over every pixel: not on a phone
     const sun = this.sun = new T.DirectionalLight(0xffb066, 0.88); sun.position.set(-5, 9, 7);
     this.scene.add(sun, sun.target);
     if (!matchMedia('(pointer: coarse)').matches) {
@@ -533,7 +499,7 @@ export class View {
     const p = this.puppets.get(e.id);
     if (!p || !f) return;
     const size = KINDS[f.kind].size;
-    (p.rag ? p.ragGroup : p.root).updateMatrixWorld(true);
+    p.root.updateMatrixWorld(true);
     const zone = p.parts[e.zone] && p.parts[e.zone].mesh.visible ? p.parts[e.zone] : p.parts.torso;
     // the blow lands on the near side of that part, somewhere along it
     const i0 = Math.floor(Math.random() * zone.vox.count) * 3;
@@ -607,6 +573,11 @@ export class View {
   }
   events(g) {
     for (const e of g.events) {
+      if (e.type === 'hit') {
+        const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
+        this.feel.hit(power, dir);
+        if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: PART_HIT[e.zone] || 'body', dir, power: 0.45 + 0.55 * power});
+      }
       if (e.type === 'hit') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
@@ -622,27 +593,22 @@ export class View {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
       if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
-      if (p?.rag && !['ko', 'down', 'getup'].includes(f.state)) getUp(this.scene, p);
-      if (!p) { p = buildPuppet(f.kind); this.puppets.set(f.id, p); this.scene.add(p.root); }
+      if (!p) { p = buildPuppet(f.kind); rig(p, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       if (p.hp !== null && f.hp > p.hp) mend(p, (f.hp - p.hp) / Math.max(1, maxHp(f) - p.hp));
       p.hp = f.hp;
-      if ((f.state === 'ko' || f.state === 'down') && !p.rag) { p.root.position.set(f.x, f.y, f.z); p.root.scale.setScalar(size); goLimp(this.scene, p, f); }
-      if (p.rag) {
-        posePuppet(p, f, time); this.limbs(p, f);
-        p.root.position.set(f.x, f.y, f.z); p.root.visible = false;
-        drawLimp(p, f, dt);
-        p.ragGroup.visible = !(f.state === 'ko' && f.t > 3.8 && f.team === 1 && Math.floor(time * 12) % 2);
-        continue;
-      }
-      posePuppet(p, f, time);
       this.limbs(p, f);
-      p.root.position.set(f.x, f.y, f.z);
+      // noLegs: they fight from their knees
+      const low = f.limbs.legR <= 0 && f.limbs.legL <= 0 && !['down', 'ko'].includes(f.state) ? -0.34 * size : 0;
+      p.root.position.set(f.x, f.y + low, f.z);
       p.root.scale.setScalar(size);
+      p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
+      animate(p, f, g.hitstop > 0 ? 0 : dt);
       // three-quarter turn toward the camera, so faces read
       p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
       p.shadow.position.y = (0.02 - f.y) / size;
       p.shadow.scale.setScalar(1 / (1 + f.y * 0.35));
+      p.shadow.visible = p.actor.state !== 'ragdoll';
       const fl = f.flash > 0 ? 0.75 : 0;
       p.mat.emissive.setRGB(fl * 0.55, fl * 0.42, fl * 0.3);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
@@ -651,10 +617,10 @@ export class View {
         if (p.held) p.held.parent.remove(p.held);
         p.held = null; p.holding = hk;
         if (hk) {
-          if (hk === 'arm' || hk === 'leg') { p.held = buildLimb(hk, f.hold.of); holdLimb(p.held); p.held.position.set(0, -0.36, 0); p.held.rotation.z = Math.PI * 0.62; p.aR.el.add(p.held); continue; }
+          if (hk === 'arm' || hk === 'leg') { p.held = buildLimb(hk, f.hold.of); holdLimb(p.held); p.held.position.set(0, -0.36, 0); p.held.rotation.z = Math.PI * 0.62; p.bones.RightForeArm.add(p.held); continue; }
           p.held = buildObject(hk);
-          if (hk === 'pipe' || hk === 'baguette') { p.held.position.set(0, -0.42, 0); p.held.rotation.z = -Math.PI / 2; const inner = p.held.children; inner.forEach((c) => { c.position.x += 0.42; }); p.aR.el.add(p.held); }
-          else { p.held.position.set(0, 1.25, 0); p.torso.add(p.held); }
+          if (hk === 'pipe' || hk === 'baguette') { p.held.position.set(0, -0.42, 0); p.held.rotation.z = -Math.PI / 2; const inner = p.held.children; inner.forEach((c) => { c.position.x += 0.42; }); p.bones.RightForeArm.add(p.held); }
+          else { p.held.position.set(0, 1.0, 0); p.bones.Spine1.add(p.held); }
         }
       }
     }
@@ -723,10 +689,13 @@ export class View {
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) + sy, DEPTH / 2 + dist);
     this.cam.lookAt(this.camX + sx, tall ? 1.3 : 1.75 + sy, 1.2);
+    this.feel.step(dt);
+    this.feel.apply(this.cam);
     this.r.render(this.scene, this.cam);
+    this.feel.release(this.cam);
   }
   rainStep(dt) {
-    const n = this.touch ? 140 : 420;
+    const n = this.touch ? 70 : 420;
     if (!this.rain) {
       this.rain = new T.InstancedMesh(box(), new T.MeshBasicMaterial({color: 0x9fb8e0, transparent: true, opacity: 0.32, depthWrite: false}), n);
       this.rain.frustumCulled = false;

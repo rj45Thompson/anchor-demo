@@ -4,8 +4,13 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
-2. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. Two gunners: play a full run with two real phones through the relay (aim feel, fire on the right button, a phone that sleeps and comes back).
+2. Two gunners: the phone shows which gun it has and buzzes when that gunner is hit or gets a kill.
+3. Two gunners: each half needs its own bandit arrow; in split screen nothing points at a fighter you cannot see.
+4. Two gunners: the single-player guns show behind the QR card while the room is open; show the title flyaround there.
+5. Two gunners: let either gunner take the ball turret, and call a double kill on the interphone.
+6. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
+7. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
 
@@ -57,6 +62,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The bandit arrow's label sits on a dark plate.
 - The station name sits on its own plate, clear of the window frames.
 - The position plates moved up, clear of the left gun.
+- Two gunners, playable: a TWO GUNNERS plate opens a room with a QR code, phones join as the top and tail gunners (mouse fills an empty seat), split screen on the big screen, kills credited per gunner in the report.
 
 ## TICK LOG
 
@@ -87,6 +93,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: arrow label plate. Checked: play.py, frame read.
 - 2026-12-16: station name plate. Checked: play.py, tail frame read.
 - 2026-12-16: position plates moved. Checked: play.py HUD overlap at three sizes, frame read.
+- 2026-12-16: two gunners, first playable. Checked: play.py with stand-in pads (each phone drives only its own gun, report credits both), split frame read. Not checked: real phones.
 
 ## MESHY CREDITS
 

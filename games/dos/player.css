@@ -83,3 +83,6 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 #intro #mode:hover,#intro #code:hover{border-image-source:url(ui/key-hover.svg)}
 #intro #mode:focus-visible,#intro #code:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 #intro #code::placeholder{color:#8d84bd}
+/* the words on a touch button keep clear of its bevel: WEAPON ran edge to edge */
+#buttons .key:not(.big):not(.half){letter-spacing:0;padding:0 4px;font-size:11px}
+#buttons .key.half{letter-spacing:0;padding:0;font-size:13px}

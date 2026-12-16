@@ -334,7 +334,7 @@ export class Hud {
     this.text('P' + (seat + 1), x + 22, y + h * 0.28, fs * 1.2, PLAYER_TEXT_CSS[seat], 'left', 900);
     if (ctl.isBot(s)) this.text('BOT', x + 22 + fs * 1.9, y + h * 0.3, fs * 0.62, 'rgba(255,255,255,0.65)', 'left', 700, false);
     this.text(String(p.score), x + w - 12, y + h * 0.28, fs, UI.gold, 'right');
-    if (bombs) this.stock(pl, x + w - 12 - this.textWidth(String(p.score), fs) - 10, y + h * 0.3, fs * 0.58);
+    if (bombs) { const to = x + w - 12 - this.textWidth(String(p.score), fs) - 10; this.stock(pl, to, y + h * 0.3, fs * 0.58, to - (x + 22 + fs * (ctl.isBot(s) ? 3.4 : 1.9))); }
     // what this player is doing now
     const mid = x + 22, row = y + h * 0.68;
     // why the last command was refused, or that the player fell, takes the line: it is what they need to read now
@@ -391,13 +391,15 @@ export class Hud {
     return tw + r * 2 + 12;
   }
 
-  /** The stock bought in the shop and not yet used, as short chips ending at x: metal pieces (M), traps (T) and big bombs (B). */
-  stock(pl, x, y, px) {
+  /** The stock bought in the shop and not yet used, in words ending at x and no wider than maxW (POLISH_UC.md UC-PL41 step 1). */
+  stock(pl, x, y, px, maxW) {
     const parts = [];
-    if (pl.items.metal > 0) parts.push('M' + pl.items.metal);
-    if (pl.items.trap > 0) parts.push('T' + pl.items.trap);
-    if (pl.items.bigBomb > 0) parts.push('B' + pl.items.bigBomb);
-    if (parts.length) this.text(parts.join('  '), x, y, px, '#cfe6ff', 'right', 800, false);
+    if (pl.items.metal > 0) parts.push('METAL ' + pl.items.metal);
+    if (pl.items.trap > 0) parts.push('TRAP ' + pl.items.trap);
+    if (pl.items.bigBomb > 0) parts.push('BIG BOMB ' + pl.items.bigBomb);
+    if (!parts.length) return;
+    const s = parts.join('  '), tw = this.textWidth(s, px);
+    this.text(s, x, y, tw > maxW ? px * maxW / tw : px, '#cfe6ff', 'right', 800, false);
   }
 
   cannonIcon(x, y, r, col) {

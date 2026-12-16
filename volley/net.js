@@ -7,8 +7,9 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)
 // two tabs on one machine, for tests/online.py: the same messages over a BroadcastChannel
 function localRoom(code) {
   const ch = new BroadcastChannel('slam-' + code), me = Math.random().toString(36).slice(2), on = {}, seen = new Set();
-  const room = {onPeerJoin: null, onPeerLeave: null, leave() { ch.postMessage({kind: 'bye', from: me}); ch.close(); },
-    makeAction(name) { return {set onMessage(fn) { on[name] = fn; }, send(data, opt) { ch.postMessage({kind: 'msg', name, data, from: me, to: opt?.target}); return Promise.resolve(); }}; }};
+  let closed = false;
+  const room = {onPeerJoin: null, onPeerLeave: null, leave() { if (closed) return; closed = true; ch.postMessage({kind: 'bye', from: me}); ch.close(); },
+    makeAction(name) { return {set onMessage(fn) { on[name] = fn; }, send(data, opt) { if (!closed) ch.postMessage({kind: 'msg', name, data, from: me, to: opt?.target}); return Promise.resolve(); }}; }};
   ch.onmessage = ({data: m}) => {
     if (m.to && m.to !== me) return;
     if (m.kind === 'bye') { seen.delete(m.from); room.onPeerLeave?.(m.from); return; }
@@ -20,8 +21,9 @@ function localRoom(code) {
   return room;
 }
 
-// h: onGuest() / onGuestGone() / onInput(input) for the host; onWelcome() / onSnap(snapshot) / onFull() / onHostGone() for the guest
-export async function openRoom(code, host, h) {
+// seats: the kids friends may take, in the order they are handed out.
+// h: onGuest(seat) / onGuestGone(seat) / onInput(seat, input) for the host; onWelcome() / onSnap(snapshot) / onFull() / onHostGone() for a guest
+export async function openRoom(code, host, seats, h) {
   const local = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && new URLSearchParams(location.search).get('net') === 'local';
   let room;
   if (local) room = localRoom(code);
@@ -31,33 +33,34 @@ export async function openRoom(code, host, h) {
   }
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
   const send = (a, data, target) => a.send(data, target ? {target} : undefined).catch((e) => console.warn('Saltwater Slam online: a message was not sent', e));
-  let peer = null;   // host: the guest. guest: the host.
-  const hi = act('hi', host ? null : (d, id) => { if (d.full) { h.onFull?.(); return; } peer = id; h.onWelcome?.(); });
-  const inp = act('inp', host ? (d, id) => { if (id === peer) h.onInput?.(d); } : null);
-  const snap = act('snap', host ? null : (d, id) => { if (id === peer) h.onSnap?.(d); });
+  const guests = new Map();   // host: who has which seat
+  let hostId = null;          // guest: who is running the game
+  const hi = act('hi', host ? null : (d, id) => { if (d.full) { if (!hostId) h.onFull?.(); return; } hostId = id; h.onWelcome?.(); });
+  const inp = act('inp', host ? (d, id) => { if (guests.has(id)) h.onInput?.(guests.get(id), d); } : null);
+  const snap = act('snap', host ? null : (d, id) => { if (id === hostId) h.onSnap?.(d); });
   room.onPeerJoin = (id) => {
-    if (!host) return;
-    if (peer && peer !== id) { send(hi, {full: true}, id); return; }
-    peer = id; send(hi, {}, id); h.onGuest?.();
+    if (!host || guests.has(id)) return;
+    const seat = seats.find((s) => ![...guests.values()].includes(s));
+    if (seat === undefined) { send(hi, {full: true}, id); return; }
+    guests.set(id, seat); send(hi, {}, id); h.onGuest?.(seat);
   };
   room.onPeerLeave = (id) => {
-    if (id !== peer) return;
-    peer = null;
-    if (host) h.onGuestGone?.(); else h.onHostGone?.();
+    if (host && guests.has(id)) { const seat = guests.get(id); guests.delete(id); h.onGuestGone?.(seat); }
+    else if (!host && id === hostId) { hostId = null; h.onHostGone?.(); }
   };
   return {
-    sendInput: (d) => { if (!host && peer) send(inp, d, peer); },
-    sendSnap: (d) => { if (host && peer) send(snap, d, peer); },
+    sendInput: (d) => { if (!host && hostId) send(inp, d, hostId); },
+    sendSnap: (d) => { for (const [id, seat] of guests) send(snap, {...d, seat}, id); },
     leave: () => room.leave(),
   };
 }
 
-const PLAYER = ['x', 'y', 'z', 'vx', 'vz', 'state', 'st', 'pose', 'poseT'];
+const PLAYER = ['x', 'y', 'z', 'vx', 'vz', 'state', 'st', 'pose', 'poseT', 'human'];
 const BALL = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'held', 'tossed', 'perfect', 'sup', 'hot', 'spin'];
 const MATCH = ['phase', 'phaseT', 'score', 'touches', 'poss', 'last', 'server', 'winner', 'wonBy', 'rally', 'serving'];
 const take = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
-export function encode(m, id, teams, events) {
-  return {id, teams, ev: events, m: take(m, MATCH), b: take(m.ball, BALL), p: m.players.map((q) => take(q, PLAYER))};
+export function encode(m, id, kind, teams, events) {
+  return {id, kind, teams, ev: events, m: take(m, MATCH), b: take(m.ball, BALL), p: m.players.map((q) => take(q, PLAYER))};
 }
 // puts a snapshot into the guest's copy of the match; places are eased to by ease()
 export function decode(m, s) {

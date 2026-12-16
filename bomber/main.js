@@ -399,12 +399,20 @@ function showStandings(v) {
   if ($('cAgain')) $('cAgain').onclick = () => { shownEnd = ''; wins.fill(0); menu.innerHTML = ''; newRound(); };
   $('cMenu').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
+// Who got whom, said the moment it happens.
+function koLine(e) {
+  const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]), feed = $('kofeed');
+  const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[e.id]} blew themself up`) : e.id === me ? `${NAMES[e.by]}'s bomb got you` : e.by === me ? `You got ${NAMES[e.id]}!` : `${NAMES[e.by]} got ${NAMES[e.id]}`;
+  if (!text) return;
+  const line = document.createElement('div'); line.textContent = text; line.style.color = e.id === me ? '#ff5a7a' : '#ffd166';
+  feed.appendChild(line); while (feed.children.length > 3) feed.firstChild.remove(); setTimeout(() => line.remove(), 3500);
+}
 function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
     else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
-    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
+    else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; koLine(e); }
   }
 }
 const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),

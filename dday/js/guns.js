@@ -147,9 +147,9 @@ export function makeRounds(scene, max = 700) {
   const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
   return {
     live,
-    spawn(origin, dir, tracer) {
+    spawn(origin, dir, tracer, owner = 0) {
       if (live.length >= max) live.shift();
-      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, tracer});
+      live.push({p: origin.clone(), prev: origin.clone(), d: dir.clone(), life: 1.6, tracer, owner});
     },
     update(dt, hit) {
       let n = 0;
