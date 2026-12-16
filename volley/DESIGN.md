@@ -35,7 +35,7 @@ and two players on one screen, together or against each other: P1 WASD + J/K, P2
 
 ## Files
 - `core.js` rules, ball physics, computer players. No DOM. `node volley/volley.test.mjs`
-- `world.js` the 3D beach and the kids (three.js 0.160 from jsdelivr). Draws the match, changes nothing in it.
+- `world.js` the 3D beach and the kids (three.js 0.182, MIT, served from `vendor/`). Draws the match, changes nothing in it.
 - `main.js` menus, HUD, input (keys, mouse, gamepad, touch). `audio.js` synthesised sound.
 - `ui/` art plates and bitmap fonts, drawn by `tests/make_ui.py`.
 - `tests/play.py` plays it in headless Chrome at PC, phone and upright sizes.

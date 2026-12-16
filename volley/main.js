@@ -91,7 +91,7 @@ const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versu
 let mode = 'solo';
 
 // the tournament: the four other open teams from weakest to strongest, then the Leviathans
-const SKILLS = [0.32, 0.45, 0.58, 0.72, 0.88];
+const SKILLS = [0.32, 0.42, 0.44, 0.52, 0.7];
 function readCup() {
   try {
     const c = JSON.parse(localStorage.getItem('slam.cup'));
@@ -142,6 +142,7 @@ function takeEvents() {
       case 'super': sfx('super'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
+      case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
@@ -179,7 +180,8 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (screen === 'play' && !window.__slamTest) open('pause'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') open('pause'); });
 
-function open(s) { screen = s; focus = 0; keys.clear(); resetTouch(); }
+let armed = -1;   // on a touch screen, the team whose stats a first tap brought up
+function open(s) { screen = s; focus = 0; armed = -1; keys.clear(); resetTouch(); }
 function resetTouch() { stick.id = null; stick.x = stick.y = 0; btnTouch.hit = btnTouch.jump = btnTouch.pause = null; }
 
 function padLayout() {
@@ -224,7 +226,10 @@ function pointerEnd(e) {
   for (const k in btnTouch) if (btnTouch[k] === e.pointerId) btnTouch[k] = null;
   if (screen !== 'play' && down >= 0) {
     const i = buttonAt(e.clientX, e.clientY), d = down; down = -1;
-    if (i === d && e.type === 'pointerup') choose(i);
+    if (i === d && e.type === 'pointerup') {
+      if (screen === 'team' && e.pointerType === 'touch' && menuItems()[i].team !== undefined && armed !== i) { armed = i; sfx('ui'); }
+      else choose(i);
+    }
   }
 }
 cv.addEventListener('pointerup', pointerEnd);
@@ -474,15 +479,15 @@ function drawFx(dt) {
 
 const HOW = () => touchy ? [
   'DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP, AND BLOCK AT THE NET', 'RED BUOY WHEN IT IS TOO FAR: DIVE',
-  'PUSH THE STICK AS YOU HIT TO AIM', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
+  'STICK TO AIM. RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
 ] : [
   'WASD OR ARROWS: RUN', 'J OR SPACE: BUMP, SET, SPIKE', 'K OR X: JUMP, AND BLOCK AT THE NET', 'J WHEN THE BALL IS TOO FAR: DIVE',
-  'HOLD A DIRECTION AS YOU HIT TO AIM', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
+  'HOLD A DIRECTION AS YOU HIT TO AIM. J EARLY: MINE!', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
 ];
 
 function drawTeam() {
   const lay = menuLayout(), it = lay.items[focus], t = TEAMS[it && it.team !== undefined ? it.team : 0];
-  text('PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
+  text(armed >= 0 ? 'TAP AGAIN TO PICK' : 'PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
   const box = portrait ? {x: W * 0.04, y: H * 0.12, w: W * 0.92, h: H * 0.28} : {x: W * 0.5, y: H * 0.22, w: W * 0.46, h: H * 0.7};
   board(box.x, box.y, box.w, box.h);
   const fs = Math.min(box.h * 0.13, box.w * 0.075);

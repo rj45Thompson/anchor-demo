@@ -50,8 +50,45 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 ## Name
 The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
 
+## NEXT (12-16, in order)
+- [x] ui-images - every button is an image plate with hover and pressed states
+- [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
+- [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+## AAA plan (RJ 12-16: "This is my resume. This one has to be like one of the best." Nonstop, push live, Meshy up to 150 credits)
+- [x] a1 3D: small round planet, perspective camera, 3D aircraft (models shared with dday/, made with Meshy), real barrel roll, B-17 boss, orbiting death camera
+- [ ] a2 ground tanks as 3D models that fire missiles (Meshy, budget 150); missiles leave smoke and can be shot down
+- [ ] a3 ball-turret mini game: drop into the bomber's belly gun for 30 s (borrow from dday/, its agent has been messaged)
+- [ ] a4 flak: bursts that bloom where you are about to be; a FLAK warning and a dodge
+- [ ] a5 radar: sweeping cones from the ground, a fly-low control to slip under them, fighters scramble if seen
+- [ ] a6 more theatrical camera: job-change flyby, low chase on a near miss, victory orbit of the player
+- [ ] a7 end boss redesign: four engines catch fire in turn, breaks in half, falls to the planet
+- [ ] a8 sound and music: engines, guns, brass (credited CC0 already in the repo first)
+- [ ] a9 panels and cards to the image UI standard; phone pass; performance on a phone
+
+Older rows below; do them when they still apply to the 3D game.
+- [ ] globe - fly over a smaller round world you can see curving away, not a flat scroll (RJ, passed on by the games producer 12-16)
+- [ ] ground-tanks-missiles - tanks on the ground that fire missiles at you (same source; Meshy art for them waits for his OK on credits)
+- [ ] flak-dodge - a FLAK button or event: bursts you have to dodge (same source)
+- [ ] radar-fly-low - radar coverage you slip under by flying low (same source)
+- [ ] first-wave-phone - 3 of 5 lives gone in 18 s with plain dragging; measure wave 1 on touch and ease it
+- [ ] favicon - one 404 on every load
+- [ ] ui-panels - the menu card, pause card, end card and job card are still soft rounded CSS boxes; give them the same riveted frame
+- [ ] name-planes-hidden - the letter discs on the name planes are so big the Meshy plane under them is invisible; paint the letter on the wing or shrink the disc
+- [ ] art-size - with the Meshy art in, the planes draw much smaller and thinner than the stand-ins did; player and fighters should read at a glance
+- [ ] boss-guns-doubled - the boss art has its own painted guns and the four destructible turrets sit on top as shiny discs; line them up with the painted mounts
+- [ ] sound - music and engines are still the space game's; use credited CC0 sounds already in the repo first
+
+## FOR OTHER LANES
+- the shared BACK button (arcade) is still a rounded purple preset button
+
 ## WAITING ON RJ
-- OK to download the Meshy sprite sheet (one PNG from his Meshy account)
-- OK to download free CC0 music and engine sounds (credit each)
-- OK to merge h-1942 and push main (go live)
+- OK in this session to spend Meshy credits (up to 150) on models
+- OK in this session to merge h-1942 and push the finished fixes
+- OK in this session to run the loop nonstop
+- Sound starts off (site default). QA suggests START should turn music on; that is his call
 - Play a round on a real phone
+
+## TICK LOG
+- 2026-12-16 image buttons: all buttons on riveted plates; checked menu and play at 1280x720 and 412x860, 18 checks pass. Not checked: hover and pressed by eye on a real device. Branch only.
+- 2026-12-16 phone-under-thumb: merged main first (f243ece), planes level off and peel sideways on a phone; measured 9.8% -> 0.0% in the thumb rows, 18 checks pass. Not checked: a real phone. Branch only.
+- 2026-12-16 which-plane-is-me: bigger player with a cyan light, smaller fighters; looked at 1280x720 and 412x860 mid-wave, 18 checks pass. Branch only.

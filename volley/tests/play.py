@@ -39,6 +39,8 @@ def play(name, vp, touch):
         ctx = br.new_context(viewport=vp, has_touch=touch, is_mobile=touch)
         page = ctx.new_page()
         errors = []
+        outside = set()
+        page.on('request', lambda r: outside.add(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script('window.__slamTest = true')
         page.goto(URL)
@@ -58,6 +60,9 @@ def play(name, vp, touch):
         page.screenshot(path=f'{OUT}/{name}-3-modes.png')
         press_button('TOURNAMENT')
         page.screenshot(path=f'{OUT}/{name}-3-team.png')
+        if touch:
+            press_button('DUNE DOGS')
+            check(page.evaluate('window.__slam.screen') == 'team', f'{name}: the first tap on a team only shows its stats')
         press_button('DUNE DOGS')
         page.screenshot(path=f'{OUT}/{name}-3-ladder.png')
         press_button('PLAY ROUND 1')
@@ -144,6 +149,7 @@ def play(name, vp, touch):
                 page.keyboard.down('s'); time.sleep(0.8); page.keyboard.up('s')
                 check(abs(page.evaluate('window.__slam.m.players[0].z') - z0) > 0.3, f'{name}: and WASD moves player 1')
         check(not errors, f'{name}: no page errors {errors[:3]}')
+        check(not outside, f'{name}: everything loads from the same site {sorted(outside)[:3]}')
         br.close()
 
 play('pc', {'width': 1280, 'height': 720}, False)

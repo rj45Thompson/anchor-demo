@@ -17,6 +17,7 @@ function setup(kind = 'pigeon', gap = 1.0) {
 function addEnemy(g, kind, x, z = 2) {
   const tmp = C.newGame(); const f = C.addPlayer(tmp, 'mags');
   Object.assign(f, {id: g.nextId++, kind, team: 1, x, z, stats: null, player: -1, hp: C.KINDS[kind].hp, inv: 0, think: 1e9, goal: null, face: -1, state: 'idle'});
+  f.limbs = C.freshLimbs(f); f.wear = 0;
   g.fighters.push(f); return f;
 }
 const hold = (f) => { f.frozen = true; };
@@ -231,6 +232,123 @@ for (const [to, x] of [['market', 2], ['spin', C.AREAS.spin.length - 2], ['spin'
   for (let i = 0; i < 60; i++) C.step(g, DT, [{}, {}]);
   check(g.area === to, `${where}: standing still does not walk them back out`);
 }
+
+// the voxel bodies: every fighter has every part, small enough for a phone, and hollow to the renderer
+import * as V from './voxel.js';
+{ let most = 0;
+  for (const kind of Object.keys(C.KINDS)) {
+    check(V.LOOKS[kind], `${kind} has a look`);
+    let drawn = 0, empty = [];
+    for (const part of V.PART_NAMES) {
+      const vox = V.voxelsFor(kind, part);
+      if (vox.count < 20) empty.push(part);
+      drawn += V.exposed(vox, new Uint8Array(vox.count).fill(1)).length;
+    }
+    check(!empty.length, `${kind}: every part is made of cubes ${empty}`);
+    most = Math.max(most, drawn);
+    check(drawn > 700 && drawn < 4200, `${kind}: ${drawn} cubes drawn`);
+  }
+  const vox = V.voxelsFor('mags', 'torso'), alive = new Uint8Array(vox.count).fill(1), before = V.exposed(vox, alive);
+  check(before.length < vox.count, 'cubes with every side covered are not drawn');
+  for (const n of before) alive[n] = 0;
+  check(V.exposed(vox, alive).length > 0, 'knocking the outside off shows the cubes underneath');
+}
+
+// punches knock cubes off where they land
+import {Debris} from './debris.js';
+{ const {g, p, e} = setup('baker'); hold(e);
+  const hit = press(g, 'punch', 0.45).find((v) => v.type === 'hit');
+  check(hit && hit.move === 'jab' && hit.dir === 1 && hit.id === e.id, 'a hit says which move landed and from which side'); }
+{ const body = () => ['torso', 'head'].map((name) => { const vox = V.voxelsFor('baker', name), dy = name === 'head' ? 0.75 : 0;
+    return {vox, alive: new Uint8Array(vox.count).fill(1), toLocal: ([x, y, z]) => [x, y - dy, z]}; });
+  let parts = body();
+  let off = V.knock(parts, [0.3, 1.1, 0], 40);
+  check(off.length === 40 && off.filter((o) => o.part === 1).length > 30, 'a blow to the face takes its cubes from the head');
+  check(off.every((o) => !parts[o.part].alive[o.n]), 'and those cubes are gone');
+  parts = body(); off = V.knock(parts, [0.4, 0.25, 0], 40);
+  check(off.length === 40 && off.every((o) => o.part === 0), 'a blow to the ribs takes them from the torso');
+  for (let i = 0; i < 400; i++) V.knock(parts, [0.3, 1.1, 0], 90);
+  check(parts.every((pt) => pt.alive.reduce((s, v) => s + v, 0) >= pt.vox.count * V.KEEP), 'ordinary punishment never strips a part below its share');
+  check(V.blowSize(3) === 14 && V.blowSize(12) > V.blowSize(6) && V.blowSize(999) === 90, 'a harder blow takes more, within limits'); }
+{ let s = 1; const d = new Debris(400, () => (s = s * 16807 % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) d.add(10, 1.5, 2, 0.05, 0xff0000, 1, 3);
+  let top = 0;
+  for (let t = 0; t < 600; t++) { d.step(1 / 60); for (let i = 0; i < 300; i++) top = Math.max(top, d.p[i * 3 + 1]); }
+  check(top > 1.6, 'loose cubes fly up off the blow');
+  check([...d.state.slice(0, 300)].every((v) => v === 2), 'and every one comes to rest');
+  check([...Array(300)].every((_, i) => d.p[i * 3 + 1] >= 0.02 && d.p[i * 3 + 1] < 0.6), 'on the pavement or on each other, never under it');
+  check(Math.max(...d.pile.values()) > 0.06, 'they pile up');
+  check(!d.step(1 / 60), 'a settled pile costs nothing to step');
+  for (let i = 0; i < 500; i++) d.add(10, 1.5, 2, 0.05, 1, 1, 3);
+  check(d.count === 400, 'never more loose cubes than the cap');
+  d.clear(); check(d.count === 0 && !d.pile.size, 'a new street starts clean'); }
+
+// limbs break, and a fighter carries on with what is left
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 5000;
+  const ev = [];
+  for (let i = 0; i < 12 && !ev.some((v) => v.type === 'limb'); i++) { e.state = 'idle'; e.inv = 0; C.damage(g, e, 9, 1, 0, false, {state: 'attack', move: 'jab'}); ev.push(...g.events); g.events = []; }
+  const b = ev.find((v) => v.type === 'limb');
+  check(b && /^arm/.test(b.limb) && b.id === e.id, 'enough jabs break an arm');
+  check(C.broken(e, b.limb) && !C.broken(e, 'legR') && !C.broken(e, 'legL'), 'and leave the legs alone'); }
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 5000;
+  for (let i = 0; i < 12; i++) { e.state = 'idle'; e.inv = 0; C.damage(g, e, 9, 1, 0, false, {state: 'attack', move: 'kick'}); }
+  check(C.broken(e, 'legR') && C.broken(e, 'legL') && !C.broken(e, 'armR'), 'kicks break legs'); }
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 5000;
+  run(g, 0.05, {block: true});
+  for (let i = 0; i < 40; i++) { p.state = 'block'; p.inv = 0; p.hp = 120; C.damage(g, p, 9, -1, 0, false, {state: 'attack', move: 'jab'}); }
+  check(!C.broken(p, 'armR') && !C.broken(p, 'armL'), 'a blocked punch breaks nothing'); }
+const snap = (f, ...ls) => { for (const l of ls) f.limbs[l] = 0; };
+const swings = (ev) => ev.filter((v) => v.type === 'swing').map((v) => v.move);
+{ const {g, p, e} = setup('baker', 9); hold(e); snap(p, 'armL');
+  const m = []; for (let i = 0; i < 3; i++) m.push(...swings(press(g, 'punch', 0.6)));
+  check(!m.includes('jab') && m.length === 3, 'no left arm, no jab: ' + m); }
+{ const {g, p, e} = setup('baker', 9); hold(e); snap(p, 'armR');
+  const m = []; for (let i = 0; i < 3; i++) m.push(...swings(press(g, 'punch', 0.6)));
+  check(m.join() === 'jab,jab,jab', 'no right arm, only jabs: ' + m); }
+{ const {g, p, e} = setup('baker', 9); hold(e); snap(p, 'armR', 'armL');
+  check(swings(press(g, 'punch', 0.6)).join() === 'headbutt', 'no arms: punch is a headbutt');
+  check(swings(press(g, 'kick', 0.6)).join() === 'kick', 'no arms: kicking still works'); }
+{ const {g, p, e} = setup('baker', 1.0); hold(e); snap(p, 'armR', 'armL');
+  run(g, 0.05, {grab: true}); run(g, 0.2);
+  check(p.held == null, 'no arms: nobody can be grabbed');
+  g.objects.push({id: 997, kind: 'pipe', x: p.x, z: p.z, hp: 8}); e.x = p.x + 9;
+  run(g, 0.05, {grab: true}); run(g, 0.2);
+  check(!p.hold && g.objects.length === 1, 'no arms: nothing can be picked up'); }
+{ const {g, p, e} = setup('baker', 9); hold(e); snap(p, 'armL');
+  g.objects.push({id: 996, kind: 'crate', x: p.x, z: p.z, hp: 2});
+  run(g, 0.05, {grab: true}); run(g, 0.2);
+  check(!p.hold, 'one arm cannot lift a crate');
+  g.objects = [{id: 995, kind: 'pipe', x: p.x, z: p.z, hp: 8}];
+  run(g, 0.05, {grab: true}); run(g, 0.2);
+  check(p.hold?.kind === 'pipe', 'but it can hold a pipe'); }
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  p.hold = {kind: 'pipe', hp: 8}; p.limbs.armR = 1; p.inv = 0;
+  C.damage(g, p, 30, -1, 0, false, {state: 'attack', move: 'cross'}); p.limbs.armR = 0; run(g, 0.6);
+  check(!p.hold && g.objects.some((o) => o.kind === 'pipe'), 'losing the right arm drops what it held'); }
+{ const far = (ls) => { const {g, p, e} = setup('baker', 9); hold(e); snap(p, ...ls); const x = p.x; run(g, 1, {x: -1}); return x - p.x; };
+  const two = far([]), one = far(['legR']), none = far(['legR', 'legL']);
+  check(one < two * 0.7 && one > 1, `one leg hops along slower (${one.toFixed(1)} m against ${two.toFixed(1)})`);
+  check(none < one * 0.75 && none > 0.5, `no legs drags along slower still (${none.toFixed(1)} m)`); }
+{ const {g, p, e} = setup('baker', 9); hold(e); snap(p, 'legR', 'legL');
+  run(g, 0.05, {jump: true}); run(g, 0.15);
+  check(p.y === 0, 'no legs, no jumping');
+  check(swings(press(g, 'kick', 0.6)).join() === 'headbutt', 'no legs: kick is a headbutt'); }
+for (const [lost, never] of [[['armR', 'armL'], ['jab', 'cross', 'upper']], [['legR', 'legL'], ['kick', 'jumpkick']]]) {
+  const g = C.newGame(); g.objects = []; const p = g.players[0];
+  C.enterArea(g, 'ledger', 20); g.objects = []; g.spawnT = 0;
+  C.step(g, DT, [{}]); for (let i = 0; i < 400 && !g.fighters.some((f) => f.team); i++) C.step(g, DT, [{}]);
+  const f = g.fighters.find((o) => o.team); f.kind = 'karate'; g.spawnT = 1e9; snap(f, ...lost);
+  const used = new Set();
+  for (let i = 0; i < 60 * 90; i++) { p.hp = 120; p.inv = 0; p.state = 'idle'; p.limbs = C.freshLimbs(p); f.hp = 66; C.step(g, DT, [{}]); for (const m of swings(g.events)) used.add(m); }
+  check(used.size && never.every((m) => !used.has(m)), `an accountant without ${lost.join(' and ')} still fights, with ${[...used]}`);
+}
+{ const g = C.newGame(), p = g.players[0]; snap(p, 'armR', 'legL');
+  C.rest(g); check(!C.broken(p, 'armR') && !C.broken(p, 'legL'), "Nana's puts your arms and legs back");
+  snap(p, 'armL'); g.money = 100; C.buy(g, p, 'dumpling', 'bun');
+  check(!C.broken(p, 'armL'), 'so does a pork bun');
+  snap(p, 'armL'); C.buy(g, p, 'gym', 'grip');
+  check(C.broken(p, 'armL'), 'a tonic that is not food does not');
+  snap(p, 'armR'); C.revive(g); check(!C.broken(p, 'armR'), 'and getting back up after a knock-out'); }
 
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS, SPIRAL } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
 
@@ -135,7 +135,7 @@ function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
 const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
 let crateSet = null, pillarSet = null;
-const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
+const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0xc9c6cf, roughness: 0.85, emissive: 0x2e2b33 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
@@ -165,6 +165,9 @@ const warnM = new THREE.Matrix4();
 function drawWarn(v, now) {
   const seen = new Set();
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
+  if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
+    let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3) continue; seen.add(y * W + x); if (++n === 3) break; }
+  }
   let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
   warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
@@ -198,9 +201,11 @@ function buildLevel(v) {
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
+    const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; root.add(ghost);
     const label = nameSprite(NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
-    scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, label, shield, ko: 0, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
@@ -256,9 +261,14 @@ function sync(v, dt, now) {
     d.bob += dt * (pl.moving ? 14 : 2.4); const sq = pl.moving ? Math.sin(d.bob * 2) : 0; d.m.obj.position.y = pl.moving ? Math.abs(Math.sin(d.bob)) * 0.12 : Math.sin(d.bob) * 0.02; d.m.obj.scale.set(1 + sq * 0.03, 1 - sq * 0.04, 1 + sq * 0.03);
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
+    d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
-    if (d.alive && !pl.alive) puff(p.x, p.z, COLORS[i]); d.alive = pl.alive;
+    if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }
+    d.alive = pl.alive; if (pl.alive) d.ko = 0;
+    const KO = 1.1, out = d.ko > 0 && d.ko < KO;   // knocked out: popped into the air, spinning, gone by the top of the arc
+    if (out) { d.ko += dt; const u = Math.min(1, d.ko / KO); d.root.visible = true; d.root.position.y = 3.4 * Math.sin(u * 2.2); d.m.obj.rotation.set(-0.5, d.face + u * 16, u * 2.4, 'XYZ'); d.m.obj.scale.setScalar(1 - u * u * 0.85); d.m.obj.visible = true; d.shield.visible = false; }
+    d.ring.visible = d.label.visible = pl.alive; if (!pl.alive) d.ghost.visible = false;
   });
 }
 
@@ -315,6 +325,12 @@ const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM
 function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
+let lastT = 0;
+function bell(v) {   // the moment the clock runs out, for the host and for guests alike
+  const t = v?.t || 0;
+  if (mode === 'play' && v && v.winner === null && lastT < ROUND && t >= ROUND) { showBanner('突然死', 'SUDDEN DEATH', '#ff5a7a', 2200); sfx.gong(); shake = 0.7; }
+  lastT = t;
+}
 function newRound() {
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
@@ -475,7 +491,7 @@ function frame(nowMs) {
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
-  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); if (mode !== 'play') $('ff').hidden = true;
+  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   popTick(dt); sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;

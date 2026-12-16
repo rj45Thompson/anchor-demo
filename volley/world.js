@@ -62,6 +62,8 @@ const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], wi
 const B = (n) => 'mixamorig' + n;
 function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
+  // no mipmaps on the skins: the smaller levels blend neighbouring UV islands into light seams along every cube edge
+  if (src.map.generateMipmaps) { src.map.generateMipmaps = false; src.map.minFilter = T.LinearFilter; src.map.needsUpdate = true; }
   const top = new T.Color(team.top), trim = new T.Color(team.trim);
   m.onBeforeCompile = (s) => {
     s.uniforms.uTop = {value: top}; s.uniforms.uTrim = {value: trim};
