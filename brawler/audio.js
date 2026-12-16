@@ -53,6 +53,7 @@ const SFX = {
   slam: () => { noise(380, 0.6, 1, sfxGain); tone('sine', 120, 35, 0.6, 0.8, sfxGain); },
   boss: () => { [196, 233, 311].forEach((f, i) => tone('sawtooth', f, f * 0.98, 0.45, 0.25, sfxGain, i * 0.22)); },
   buy: () => { [523, 659, 784].forEach((f, i) => tone('square', f, f, 0.12, 0.2, sfxGain, i * 0.08)); },
+  eat: () => { [494, 659, 880].forEach((f, i) => tone('triangle', f, f, 0.16, 0.25, sfxGain, i * 0.07)); },
   rest: () => { [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.3, 0.25, sfxGain, i * 0.13)); },
   tired: () => { tone('square', 160, 120, 0.2, 0.2, sfxGain); },
   locked: () => { tone('square', 200, 190, 0.12, 0.25, sfxGain); tone('square', 160, 150, 0.2, 0.25, sfxGain, 0.14); },

@@ -102,6 +102,17 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       falling = []; fallT = 0;
       for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.7 : -0.7), y: s[1] - 1.2, z: s[2] + 1.5, t0: i * 0.16 + Math.random() * 0.08});
     },
+    // oil smoke, and fire if it has caught, streaming back from one of our nacelles
+    trail(x, alight, dt) {
+      if (Math.random() < dt * 34) {
+        p.set(x, -1.7, -0.5);
+        smoke.add(p, v.set((Math.random() - 0.5) * 6, (Math.random() - 0.3) * 5, 78), 1.7, 1.4, 13, 0.72);
+      }
+      if (alight && Math.random() < dt * 30) {
+        p.set(x + (Math.random() - 0.5) * 0.6, -1.7, -1.2);
+        fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
+      }
+    },
     clear() { falling = []; bombs.count = 0; shots.length = 0; },
     spark(at) {
       p.fromArray(at);

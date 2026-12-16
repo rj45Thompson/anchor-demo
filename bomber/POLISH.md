@@ -160,7 +160,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
 - [x] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
 - [x] Petals that drift close to the camera draw as big white balls; keep them small and pink.
-- [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
+- [x] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
 
 ## TOP: UI standard (12-16) - every button and panel is an image made for this game
@@ -247,7 +247,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 37 (12-16)
 - Done: a knocked-out fighter is blasted into the air, spinning, and is gone by the top of the arc. Frame checked mid-air; modes 12/12, no page errors.
-- [ ] The winner just stands there when the round ends; have them hop.
+- [x] The winner just stands there when the round ends; have them hop.
 - [x] Sudden death starts silently except for the clock text; give it a banner and a gong.
 - [ ] The last 10 seconds before sudden death have no tension cue; tick the clock audibly.
 
@@ -255,12 +255,12 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: sudden death opens with a banner, a recorded gong (CC0) and a camera shake, for host and guests. Frame checked; banner and sound confirmed in the browser.
 - [x] The stones that fall in sudden death are plain grey cubes; use the lantern's stone look.
 - [x] Nothing marks the tile a sudden-death stone is about to hit; flash it first.
-- [ ] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
+- [x] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
 
 ## Tick 39 (12-16)
 - Done: the next three sudden-death landing tiles pulse red, from 1.5 s before the bell; falling stones are the lantern's light granite. Browser check: 0 tiles marked mid-round, 3 before the bell.
 - [ ] Couch mode on one keyboard is never tested end to end; add it to the browser checks.
-- [ ] A round that ends in a draw gives nobody a star and no reason; say "Draw - play it again".
+- [x] A round that ends in a draw gives nobody a star and no reason; say "Draw - play it again". (Already covered: the standings say "Draw - everyone went boom".)
 - [ ] Gamepad support is untested; verify with a mocked gamepad that stick and A work.
 
 ## Loop rule (12-16): Master-Child loop
@@ -276,4 +276,22 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - Loop upgrade (5th tick): rows now start with a one-line "done when", per the Master-Child loop; drawing-only rows skip the multiplayer run and say so.
 - [ ] A landing stone's dust is white light that blooms; use grey dust with no glow.
 - [ ] CPU fighters often end up stacked on one tile in the middle; make a CPU prefer a free tile.
-- [ ] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
+- [x] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
+
+## Tick 41 (12-16)
+- Done when: fighters sharing a tile have readable names. Done: labels stack; frame checked with fighters on one tile. Not re-run: multiplayer (drawing only).
+- [ ] Fighters on one tile also draw inside each other's bodies; nudge them apart visually by a quarter tile.
+- [ ] After a tournament win the menu music keeps the battle track; drop it to half volume on the champion screen.
+- [ ] The online lobby shows "1 of 4 here" but not who: list the fighters that have joined with their badges.
+
+## Tick 42 (12-16)
+- Done when: someone who cannot read kanji can tell their bombs, flame length and speed. Done: drawn icons with numbers on the player cards (kick and shield icons appear when owned). Frame checked. Not re-run: multiplayer (HUD drawing only).
+- [ ] Your own stats are the ones that matter; make your card a little larger than the CPUs'.
+- [ ] A stat that just went up should flash on the card.
+- [ ] The charm legend on the menu uses the kanji chips; use these same icons so the two match.
+
+## Tick 43 (12-16)
+- Done when: you can see who won from the board alone. Done: the winning fighter, or both of a winning team, hops until the next round. Frame checked mid-hop. Not re-run: multiplayer (drawing only).
+- [ ] The standings card covers the middle of the board, so the winner's hop is often hidden behind it; move the card to the bottom third.
+- [ ] No sound of the crowd or a cheer on a tournament win; reuse a recorded cheer.
+- [ ] The winner's ring and name keep hopping with them; keep the ring on the floor.

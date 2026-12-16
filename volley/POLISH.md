@@ -3,14 +3,13 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-2. The sea at the sunset pier renders dark green; give it a warm reflection.
-3. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
-4. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-5. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-6. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-7. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-8. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+1. The crowd sounds the same for everything: an ohhh when a ball lands just out, a roar on a super slam.
+2. When the two teammates stand in line with the camera, one kid hides the other (seen at serve receive); spread their waiting spots in depth.
+3. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+4. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+5. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+6. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+7. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -32,6 +31,11 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - The light seams on the kids' shirts and shorts are gone (no mipmaps on their skins; there was no normal map in use).
 - The team picker shows each team's two kids in its colours.
 - Win screen: the winning two kids come up to the camera and dance either side of the result.
+- The sea has its own colours per venue: warm at sunset, deep blue at night.
+- While your toss is up the camera pulls back so the serve aim ring is on screen (wide screens).
+- Models download alongside the UI art instead of after it.
+- play.py plays a whole match to 15 and taps REMATCH; the game retries a dropped download instead of refusing to start.
+- On wide screens the POINT card drops into the top corner, clear of the court.
 
 ## WAITING ON RJ
 
@@ -61,3 +65,8 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 14: skin seams fixed. Checked: unit tests, play.py on three sizes, before and after close-ups at 2x. Not checked: a real phone.
 - 2026-12-16 tick 15: kids in the team picker. Checked: unit tests, play.py on three sizes, picker frames on phone landscape and upright. Not checked: a real phone.
 - 2026-12-16 tick 16: win celebration. Checked: unit tests, play.py on three sizes, before and after frames of the result screen on PC, phone landscape and upright. Not checked: a match played all the way to 15, a real phone.
+- 2026-12-16 tick 17: sea colours per venue. Checked: unit tests, play.py on three sizes, a frame of each venue. Not checked: a real phone.
+- 2026-12-16 tick 18: camera eases to the aim ring. Checked: unit tests, play.py on three sizes, a toss frame on PC. Not checked: player 2 serving in versus (that camera already shows the whole court).
+- 2026-12-16 tick 19: models and UI art load in parallel (smaller change than the listed lazy load). Checked: unit tests, play.py on three sizes, live load timed before and after. Not checked: a phone network.
+- 2026-12-16 tick 20: UPGRADE tick. Read the last five: each shipped something visible; what the loop missed was that its repeated load timeouts were a real bug (one dropped request stopped the game from booting). Fixed with three tries per file, added a dropped-request check and a whole-match check to play.py, and added both lessons plus the push-race and Pages-lag notes to the procedure file.
+- 2026-12-16 tick 21: POINT card to the corner. Checked: unit tests, full play.py, a point frame on PC. Not checked: a real phone.

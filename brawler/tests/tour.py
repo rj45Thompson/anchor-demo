@@ -61,6 +61,7 @@ def tour(name, page):
           g.fighters.push(f);''')
         page.wait_for_timeout(150)
     ehp = lambda: js('const e = g.fighters.find(f => f.team === 1); return e ? e.hp : -1;')
+    full = lambda: js("return C.KINDS.baker.hp;")
 
     click('#one')
     # slice 2: moves and objects
@@ -68,19 +69,19 @@ def tour(name, page):
     check(js('return p.held != null;'), f'{name}: grab catches the baker in front')
     shot('10-holding')
     act('punch', 800)
-    check(ehp() < 72, f'{name}: punch throws the held baker down')
+    check(ehp() < full(), f'{name}: punch throws the held baker down')
     scene(); dummy(5.0); js('''g.objects.push({id: 9001, kind: 'can', x: p.x + 0.3, z: p.z, hp: 6});''')
     act('grab', 500)
     check(js("return p.hold && p.hold.kind === 'can';"), f'{name}: grab lifts the trash can')
     shot('11-can-up')
     act('punch', 1400)
-    check(ehp() < 72, f'{name}: the thrown can hits the baker')
+    check(ehp() < full(), f'{name}: the thrown can hits the baker')
     scene(); dummy(1.8); js("p.hold = {kind: 'pipe', hp: 8};"); page.wait_for_timeout(200)
     shot('12-pipe')
     act('punch', 800)
-    check(ehp() < 72, f'{name}: the pipe swing hits')
+    check(ehp() < full(), f'{name}: the pipe swing hits')
     scene(); dummy(1.7); act('jump', 120); act('kick', 1100)
-    check(ehp() < 72, f'{name}: the jump kick hits')
+    check(ehp() < full(), f'{name}: the jump kick hits')
     # slice 3: a shop
     scene('market', 14); js('g.money = 100; p.z = 0.6; p.hp = 50;'); page.wait_for_timeout(500)
     check(page.is_visible('#prompt'), f'{name}: standing at Dumpling Dan\'s shows its door')
@@ -98,7 +99,7 @@ def tour(name, page):
     scene(); dummy(1.2); act('special', 450)
     shot('15-spin')
     page.wait_for_timeout(700)
-    check(ehp() < 72, f'{name}: the special move hits')
+    check(ehp() < full(), f'{name}: the special move hits')
     # slices 4 and 5: every area, its gang and its leader
     for area, boss in [('yards', 'bigcoo'), ('market', 'crumb'), ('ledger', 'auditor'), ('tower', 'starch')]:
         js(f'''C.enterArea(g, '{area}', 24); g.spawned = C.AREAS['{area}'].total; g.spawnT = 0; p.inv = 999; p.hp = C.maxHp(p);''')

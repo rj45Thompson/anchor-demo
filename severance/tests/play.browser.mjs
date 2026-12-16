@@ -68,6 +68,10 @@ try {
 
   await stage(page, [t('manager')]);
   ok('something comes out of the dark', await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1));
+  await freezeAt(page, 0.97);
+  await wait(page, 1500);
+  await page.screenshot({ path: join(shots, '04b-manager-close.png') });
+  ok('the flashlight backs off a face that is close', await page.evaluate(() => window.__sev.world.flash.intensity < 25 && window.__sev.world.under.intensity > 1.5));
   await freezeAt(page, 0.62);
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '04-manager.png') });
@@ -99,6 +103,7 @@ try {
   ok('the lens cracks', await page.evaluate(() => window.__sev.lens.cracks.length > 0));
   await wait(page, 500);
   await page.screenshot({ path: join(shots, '07-bitten.png') });
+  ok('the cracks are gone within a few seconds', await until(page, () => window.__sev.lens.cracks.length === 0, null, 12000));
 
   await stage(page, [t('temp')], 12);
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
@@ -131,6 +136,25 @@ try {
     await page.screenshot({ path: join(shots, file + '.png') });
     await wait(page, 2400);
   }
+
+  await page.evaluate(() => {
+    const gm = window.__sev.game;
+    gm.monsters = []; gm.phase = 'walk'; gm.hold = 0; gm.s = 14; gm.beat = 0;
+    gm.plan = Object.assign({}, gm.plan, { beats: [{ at: 14, scare: 'eyes' }, { at: 999, scare: 'none' }] });
+  });
+  ok('eyes open in the dark', await until(page, () => window.__sev.eyes?.group.visible, null, 10000));
+  await wait(page, 700);
+  await page.screenshot({ path: join(shots, '11b-eyes.png') });
+  await wait(page, 3200);
+  await page.evaluate(() => {
+    const gm = window.__sev.game;
+    gm.hold = 0; gm.beat = 0;
+    gm.plan = Object.assign({}, gm.plan, { beats: [{ at: 14, scare: 'fakeout' }, { at: 999, scare: 'none' }] });
+  });
+  ok('a fake-out blows paper past your face with nobody there', await until(page, () => window.__sev.lens.papers.length > 5 && window.__sev.game.monsters.length === 0, null, 10000));
+  await wait(page, 350);
+  await page.screenshot({ path: join(shots, '11c-fakeout.png') });
+  await wait(page, 2800);
 
   await page.keyboard.press('Escape');
   ok('Esc pauses', await page.evaluate(() => window.__sev.state === 'pause'));
