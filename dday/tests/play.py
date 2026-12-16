@@ -46,6 +46,14 @@ with sync_playwright() as p:
     page.click('#go')
     page.wait_for_timeout(1500)
     check(page.evaluate('__dday.S.mode') == 'play', 'the run starts')
+    check(page.evaluate('__dday.sound.running'), 'sound is running once the player has clicked')
+    check(page.evaluate('__dday.sound.level()') > 0.005, 'the engines can be heard')
+    page.keyboard.press('KeyM')
+    page.wait_for_timeout(700)
+    check(page.evaluate('__dday.sound.muted && __dday.sound.level() < 0.002'), 'M silences the game')
+    page.keyboard.press('KeyM')
+    page.wait_for_timeout(500)
+    check(page.evaluate('!__dday.sound.muted'), 'M brings the sound back')
 
     # close looks at each modelled aircraft, to read which way its nose points
     page.evaluate('__dday.S.mode = "look"')
@@ -158,6 +166,8 @@ with sync_playwright() as p:
     page.click('#resQuit')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'title', 'stand down goes back to the title')
+    st = page.evaluate('__dday.sound.stats')
+    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()

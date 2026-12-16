@@ -182,7 +182,7 @@ function open(s) { screen = s; focus = 0; keys.clear(); resetTouch(); }
 function resetTouch() { stick.id = null; stick.x = stick.y = 0; btnTouch.hit = btnTouch.jump = btnTouch.pause = null; }
 
 function padLayout() {
-  const r = Math.max(38, Math.min(W, H) * (portrait ? 0.125 : 0.135));
+  const r = Math.max(38, Math.min(W, H) * (portrait ? 0.125 : 0.115));
   const bottom = H - r - Math.max(14, H * 0.03);
   return {
     hit: {x: W - r - 14, y: bottom - (portrait ? 0 : r * 0.05), r},
@@ -419,8 +419,10 @@ function drawHud() {
   }
   if (touchy) {
     const art = (n, q) => g.drawImage(IMG[n], q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
-    g.globalAlpha = 0.86;
+    // see-through until a thumb is on them, so nobody plays behind a buoy
+    g.globalAlpha = btnTouch.hit !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.hit !== null ? 'hit-down' : 'hit', P.hit);
+    g.globalAlpha = btnTouch.jump !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.jump !== null ? 'jump-down' : 'jump', P.jump);
     const c = stick.id !== null ? {x: stick.ox, y: stick.oy, r: P.stick.r} : P.stick;
     g.globalAlpha = stick.id !== null ? 0.8 : 0.5;
