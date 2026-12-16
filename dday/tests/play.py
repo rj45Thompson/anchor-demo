@@ -233,6 +233,42 @@ with sync_playwright() as p:
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()
 
+    # two gunners: a stand-in for the phone relay, with two pads this script presses
+    cp = b.new_page(viewport={'width': 1280, 'height': 720})
+    cerr = []
+    cp.on('pageerror', lambda e: cerr.append(str(e)))
+    cp.add_init_script('''window.__ddayPhonePad = { start: async (o) => {
+      const pad = () => ({connected: false, axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))});
+      const p = {code: 'TEST', pads: new Map([[0, pad()], [1, pad()]]), drawQR(c) { c.width = c.height = 32; }, close() {}};
+      window.__join = (i) => { p.pads.get(i).connected = true; o.onJoin(); };
+      window.__pads = p.pads; return p; } };''')
+    cp.goto(URL)
+    cp.wait_for_function('window.__dday', timeout=60000)
+    cp.click('#two')
+    cp.wait_for_function('window.__pads')
+    cp.wait_for_timeout(500)
+    cp.screenshot(path=str(OUT / '17-room-empty.png'))
+    check(cp.locator('#coopGo').is_disabled(), 'two gunners: no start until a phone has joined')
+    cp.evaluate('__join(0); __join(1)')
+    cp.wait_for_timeout(300)
+    check(not cp.locator('#coopGo').is_disabled(), 'two gunners: a joined phone enables the start')
+    cp.click('#coopGo')
+    cp.wait_for_timeout(2500)
+    check(cp.evaluate('__dday.coop.on && __dday.S.mode === "play"'), 'two gunners: the run starts split')
+    before = cp.evaluate('__dday.coop.gunners.map(g => [g.want.az, g.gun.ammo])')
+    cp.evaluate('__pads.get(0).axes[0] = 0.8; __pads.get(1).buttons[0].pressed = true')
+    cp.wait_for_timeout(900)
+    cp.screenshot(path=str(OUT / '17-two-gunners.png'))
+    after = cp.evaluate('__dday.coop.gunners.map(g => [g.want.az, g.gun.ammo])')
+    check(abs(after[0][0] - before[0][0]) > 0.2 and abs(after[1][0] - before[1][0]) < 0.01, 'two gunners: phone 1 swings the top turret and only that')
+    check(after[1][1] < before[1][1] and after[0][1] == before[0][1], 'two gunners: phone 2 fires the tail guns and only those')
+    cp.evaluate('__pads.get(0).axes[0] = 0; __pads.get(1).buttons[0].pressed = false; __dday.battle.wave = 99; __dday.battle.t = 359.5')
+    cp.wait_for_function('__dday.S.mode === "results"', timeout=60000)
+    cp.wait_for_timeout(400)
+    check('Tail gunner' in cp.inner_text('#resRows'), 'two gunners: the report credits each gunner')
+    check(not cerr, 'two gunners: no errors ' + ' | '.join(cerr[:3]))
+    cp.close()
+
     # the instruments, the position plates and the interphone must not lie on each other, whatever the window
     for w, h in [(1280, 1024), (1920, 1080), (1024, 640)]:
         wp = b.new_page(viewport={'width': w, 'height': h})
