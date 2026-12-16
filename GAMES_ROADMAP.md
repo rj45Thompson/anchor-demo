@@ -31,7 +31,7 @@ RJ 12-16: "You decide the okay finish them all polished": the producer decides t
 5. Meshy credits for Bakudan Bash: spent, models live (closed).
 6. Résumé game (branch h-1942): yes to the Meshy sprite download, CC0 sounds and going live, AFTER it gets an original name ("1942" and "Galaga" are other games' titles). Its own session is back on it with a loop.
 7. Boss Ripper's week queue: Boss Ripper's own files only, now that every game has its own loop.
-8. The scheduled Minebot, Star Fighter and classic-game loops stop at a permission prompt 5 seconds into their first run (they start in the app's default mode). RJ: approve one run of each in the app, or set the tasks to Auto mode (Edit on the task's page).
+8. (Worked around 12-16: the small-games session now runs Lobby + Drag Race, Minebot, Star Fighter and the classic games in turn.) The scheduled Minebot, Star Fighter and classic-game loops stop at a permission prompt 5 seconds into their first run (they start in the app's default mode). RJ: approve one run of each in the app, or set the tasks to Auto mode (Edit on the task's page).
 Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
@@ -58,9 +58,9 @@ gradient presets, emoji icons or blur panels. In every loop's procedure (C:/User
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
-| D-Day (NEW 12-16) | its own session (to start on RJ's next message), Sonnet medium; procedure games-polish/dday-build-loop.md | RJ clarified: a one-run demo, you're a gunner swivelling in a B-17 turret, many plane types, detailed gauges, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
-| Brawler-RPG (NEW 12-16, original, in the River City Ransom genre; own name, characters and town) | its own session (to start on RJ's next message); procedure games-polish/brawler-build-loop.md | not started | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
-| Arcade volleyball (NEW 12-16, original, in the 2-on-2 volleyball genre; own name and teams) | its own session (to start on RJ's next message); procedure games-polish/volley-build-loop.md | not started | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
+| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | RJ clarified: a one-run demo, you're a gunner swivelling in a B-17 turret, many plane types, detailed gauges, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
+| Brawler-RPG (NEW 12-16, original, in the River City Ransom genre; own name, characters and town) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | not started | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
+| Arcade volleyball (NEW 12-16, original, in the 2-on-2 volleyball genre; own name and teams) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | not started | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
