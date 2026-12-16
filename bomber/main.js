@@ -198,9 +198,11 @@ function buildLevel(v) {
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    // the same ring again, faint and drawn through everything, so a fighter behind a lantern or a crate is never lost
+    const ghost = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: ring.material.color, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.position.y = 0.035; ghost.renderOrder = 9; root.add(ghost);
     const label = nameSprite(NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
-    scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
+    scene.add(root); dyn.players.push({ root, m, ring, ghost, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
   }
 }
@@ -256,6 +258,7 @@ function sync(v, dt, now) {
     d.bob += dt * (pl.moving ? 14 : 2.4); const sq = pl.moving ? Math.sin(d.bob * 2) : 0; d.m.obj.position.y = pl.moving ? Math.abs(Math.sin(d.bob)) * 0.12 : Math.sin(d.bob) * 0.02; d.m.obj.scale.set(1 + sq * 0.03, 1 - sq * 0.04, 1 + sq * 0.03);
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
+    d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) puff(p.x, p.z, COLORS[i]); d.alive = pl.alive;
