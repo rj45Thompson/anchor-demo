@@ -22,15 +22,16 @@ management system." This file is that system. One board, one owner per game, one
   questions only RJ can answer into the queue below, so he answers them once instead of being asked in ten places.
 - **Publishing** (push to main = the live site) waits for RJ's OK unless he has said a lane may ship on its own.
 
-## Waiting on RJ (answer these and the board moves)
-1. (closed 12-16) The new arcade lobby is live (profile on entry, phone speed, fixes, merged with the week queue's lobby fixes).
-2. Tidewall has TWO loops running on it at once ("Tidewall AAA polish loop" and "Tidewall polish loop (one item per run)"). Keep one?
-3. Which lanes may push to the live site without asking each time? (Today: Boss Ripper's AAA loop and Bakudan Bash do; the rest ask.)
-4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
-   let the all-games review lane carry them one at a time?
-5. (closed 12-16) Bakudan Bash Meshy models 2-7 are done and live, about 38 credits each; about 845 credits left.
-6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
-7. Boss Ripper's week queue keeps fixing other lanes' games (lobby, Juke Box, Drag Race, Résumé Breakout, Tidewall), still after being asked to stop at 07:27 UTC. Allow it to polish games whose lane is idle, or keep it to Boss Ripper only?
+## Waiting on RJ
+RJ 12-16: "You decide the okay finish them all polished": the producer decides these now. Decided 12-16:
+1. New arcade lobby: live (closed).
+2. Tidewall: one loop (the scheduled tidewall-polish-loop); the two old sessions stay idle.
+3. Every game's polish loop may ship live without asking, after its tests and a live-file check.
+4. Games with no agent: covered by the all-games reviewer's loop (Drag Race, Minebot, Star Fighter / Astro Miner, classics, lobby / school / front page).
+5. Meshy credits for Bakudan Bash: spent, models live (closed).
+6. Résumé game (branch h-1942): yes to the Meshy sprite download, CC0 sounds and going live, AFTER it gets an original name ("1942" and "Galaga" are other games' titles). Its own session is back on it with a loop.
+7. Boss Ripper's week queue: Boss Ripper's own files only, now that every game has its own loop.
+Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
 One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
