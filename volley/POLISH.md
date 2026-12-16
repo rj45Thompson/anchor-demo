@@ -3,14 +3,12 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. The POINT card drops over the middle of the court on PC and hides the ball bouncing away; move it up or make it smaller.
-2. The crowd sounds the same for everything: an ohhh when a ball lands just out, a roar on a super slam.
-3. When the two teammates stand in line with the camera, one kid hides the other (seen at serve receive); spread their waiting spots in depth.
-4. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-5. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-6. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-7. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-8. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+1. When the two teammates stand in line with the camera, one kid hides the other (seen at serve receive); spread their waiting spots in depth.
+2. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+3. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+4. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+5. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+6. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -36,6 +34,8 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - While your toss is up the camera pulls back so the serve aim ring is on screen (wide screens).
 - Models download alongside the UI art instead of after it.
 - play.py plays a whole match to 15 and taps REMATCH; the game retries a dropped download instead of refusing to start.
+- On wide screens the POINT card drops into the top corner, clear of the court.
+- Crowd voices: an ohhh when a ball lands out, a roar on a super slam.
 
 ## WAITING ON RJ
 
@@ -69,3 +69,5 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 18: camera eases to the aim ring. Checked: unit tests, play.py on three sizes, a toss frame on PC. Not checked: player 2 serving in versus (that camera already shows the whole court).
 - 2026-12-16 tick 19: models and UI art load in parallel (smaller change than the listed lazy load). Checked: unit tests, play.py on three sizes, live load timed before and after. Not checked: a phone network.
 - 2026-12-16 tick 20: UPGRADE tick. Read the last five: each shipped something visible; what the loop missed was that its repeated load timeouts were a real bug (one dropped request stopped the game from booting). Fixed with three tries per file, added a dropped-request check and a whole-match check to play.py, and added both lessons plus the push-race and Pages-lag notes to the procedure file.
+- 2026-12-16 tick 21: POINT card to the corner. Checked: unit tests, full play.py, a point frame on PC. Not checked: a real phone.
+- 2026-12-16 tick 22: crowd ohhh and roar. Checked: unit tests, full play.py, both effects play in a real audio context without errors. Not checked: how they sound to an ear.

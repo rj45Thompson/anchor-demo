@@ -1,0 +1,15 @@
+{"version":1,"name":"hit",
+ "textures":{"glow":"glow.webp","spark":"spark.webp"},
+ "emitters":[
+  {"name":"flash","duration":0.5,"life":0.16,"speed":0,"size":2.2,
+   "color":[1,0.92,0.6,1],"rate":0,"bursts":[{"time":0,"count":1,"cycles":1}],
+   "sizeLife":{"k":[[0,0.4,5,5],[1,1,0,0]]},
+   "colorLife":{"g":{"c":[[0,1,1,1],[1,1,0.7,0.3]],"a":[[0,1],[1,0]]}},
+   "render":{"tex":"glow","blend":"add","order":0,"gain":2}},
+  {"name":"sparks","duration":0.5,"life":{"r":[0.18,0.38]},"speed":{"r":[5,10]},"size":{"r":[0.09,0.17]},
+   "color":{"two":[[1,0.95,0.65,1],[1,0.6,0.2,1]]},
+   "rate":0,"bursts":[{"time":0,"count":16,"cycles":1}],"shape":{"type":"sphere","radius":0.1},
+   "limit":{"max":1.5,"dampen":0.16},
+   "colorLife":{"g":{"c":[[0,1,1,1],[1,1,0.5,0.15]],"a":[[0,1],[0.6,1],[1,0]]}},
+   "render":{"tex":"spark","blend":"add","mode":"stretch","length":3,"speedScale":0.06,"order":1,"gain":2}}
+ ]}

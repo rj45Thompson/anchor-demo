@@ -1331,9 +1331,10 @@
    "id": "sweep-sound-2",
    "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 13:17"
   },
   {
    "id": "sound-sweep-downloads",
@@ -1673,10 +1674,12 @@
   {
    "id": "suds-sfx-recorded",
    "title": "Suds & Thunder: every punch, kick, break and jingle is an oscillator or white noise (brawler/audio.js SFX); use CC0 recordings already in the repo where one fits, list the rest as downloads",
-   "check": "",
-   "state": "open",
+   "check": "py -3 polish/week/checks/suds_sfx.py recorded",
+   "state": "done",
    "kind": "polish",
-   "why": "found by sweep-music-2"
+   "why": "found by sweep-music-2",
+   "red_at": "2026-12-16 13:15",
+   "done_at": "2026-12-16 13:16"
   },
   {
    "id": "sweep-music-3",
@@ -1685,6 +1688,32 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "suds-sfx-credits",
+   "title": "Suds & Thunder: How to play credits the recorded effects (phone and desktop text)",
+   "check": "py -3 polish/week/checks/suds_sfx.py credits",
+   "state": "done",
+   "kind": "polish",
+   "why": "found by sweep-sound-2",
+   "red_at": "2026-12-16 13:15",
+   "done_at": "2026-12-16 13:16"
+  },
+  {
+   "id": "severance-sfx-recorded",
+   "title": "Severance Package: every sound is made with Web Audio (severance/js/audio.js, 222 lines of oscillators and noise); move to recordings",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "found by sweep-sound-2; another session is rebuilding the game today (2ac63ee7): report only until it lands; horror ambience will likely need downloads"
+  },
+  {
+   "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "id": "sweep-sound-3",
+   "state": "open"
   }
  ]
 }

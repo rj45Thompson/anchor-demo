@@ -1,0 +1,93 @@
+// Plays Resume Squadron against the requirements in games/squadron-req/model. One line per check; exit 1 while any fails.
+//   node test/resume_squadron_requirements.mjs
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const srv = http.createServer((q, r) => {
+  const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
+  fs.readFile(f, (e, d) => {
+    if (e) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp' }[path.extname(f)] || 'application/octet-stream' }); r.end(d);
+  });
+}).listen(0);
+let bad = 0;
+const ok = (cond, req, what, detail = '') => { console.log((cond ? 'ok   ' : 'FAIL ') + req.padEnd(4) + what + (detail ? '  [' + detail + ']' : '')); if (!cond) bad++; };
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+async function game(w, h, touch) {
+  const pg = await b.newPage({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/games/resume-arkanoid.html`);
+  await pg.waitForTimeout(1500); await pg.click('#go');
+  await pg.evaluate(() => { intro = 0; window.__god = setInterval(() => { lives = 5; }, 50); });
+  return pg;
+}
+const wait = (pg, ms) => pg.waitForTimeout(ms);
+let pg = await game(1280, 720, false);
+// R7 / R18: a name must stay up, whole, long enough to read, even for a player holding fire under it
+const n = await pg.evaluate(() => { clearAll(); startWave(13); return spawnQ.filter(q => q.kind === 'letter').length; });
+await pg.keyboard.down('Space');
+await pg.evaluate(() => { window.__sweep = setInterval(() => { ship.m.position.x = Math.sin(t * 3) * 8; ship.m.position.y = 2; }, 30); });
+await wait(pg, 4300);
+const left = await pg.evaluate(() => foes.filter(f => f.kind === 'letter').length);
+ok(left === n, 'R18', 'the company name is still whole two seconds after it lines up, with fire held', `${left} of ${n} letters`);
+await pg.keyboard.up('Space'); await pg.evaluate(() => clearInterval(__sweep));
+// R15: pause freezes the game
+await pg.evaluate(() => { clearAll(); startWave(2); }); await wait(pg, 3500);
+await pg.keyboard.press('Escape');
+const s1 = await pg.evaluate(() => JSON.stringify([t, foes.map(f => [f.m.position.x, f.m.position.y])]));
+await wait(pg, 2500);
+ok(s1 === await pg.evaluate(() => JSON.stringify([t, foes.map(f => [f.m.position.x, f.m.position.y])])), 'R15', 'nothing moves while paused');
+await pg.keyboard.press('Escape');
+await pg.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+// R14: losing in the middle of the boss warning must leave a clean lost screen, and play again must start clean
+await pg.evaluate(() => { setPause(false); __g.toBoss(); }); await wait(pg, 2600);
+await pg.evaluate(() => { clearInterval(__god); lives = 1; inv = 0; roll = 0; hurt(); }); await wait(pg, 700);
+let st = await pg.evaluate(() => ({ state, warn: document.getElementById('warn').classList.contains('on'), bar: document.getElementById('bossbar').classList.contains('on') }));
+ok(st.state === 'over', 'R14', 'an empty hull ends the run', st.state);
+ok(!st.warn, 'R14', 'the boss WARNING is gone from the lost screen');
+ok(!st.bar, 'R14', 'the boss health bar is gone from the lost screen');
+await pg.click('#again'); await wait(pg, 400);
+st = await pg.evaluate(() => ({ state, boss: !!boss, shots: enemyShots.length, dark: groundU.uDark.value, kills, wave }));
+ok(st.state === 'play' && !st.boss && !st.shots && st.kills === 0 && st.wave === 0, 'R14', 'play again starts a clean run', JSON.stringify(st));
+ok(st.dark < .05, 'R14', 'play again is not still tinted red from the boss', String(st.dark));
+// R2: the win screen comes only after the boss is destroyed
+await pg.evaluate(() => { window.__god = setInterval(() => { lives = 5; }, 50); intro = 0; __g.toBoss(); }); await wait(pg, 7500);
+ok(await pg.evaluate(() => state === 'play' && !!boss), 'R2', 'the run is not won while the boss is alive');
+await pg.evaluate(() => __g.finish());
+await pg.waitForFunction(() => state === 'over', null, { timeout: 40000 }).catch(() => {});
+ok(await pg.evaluate(() => state === 'over' && document.querySelectorAll('#endList li').length === 17), 'R2', 'destroying the boss wins and lists all 17 jobs');
+// R13
+ok(await pg.evaluate(() => !scene.children.some(o => o.geometry && o.geometry.type === 'SphereGeometry')), 'R13', 'no planet ball is drawn');
+await pg.close();
+// R17: rotate mid wave
+pg = await game(860, 412, true);
+await pg.evaluate(() => { clearAll(); startWave(13); }); await wait(pg, 3000);
+await pg.setViewportSize({ width: 412, height: 860 }); await wait(pg, 700);
+st = await pg.evaluate(() => ({ out: foes.filter(f => f.kind === 'letter' && f.u < HOLD && Math.abs(f.m.position.x) > W / 2).length, all: foes.filter(f => f.kind === 'letter').length, ship: Math.abs(ship.m.position.x) <= W / 2 }));
+ok(st.out === 0, 'R17', 'after rotating to portrait the whole company name is on screen', `${st.out} of ${st.all} letters off screen`);
+ok(st.ship, 'R17', 'after rotating the plane is on screen');
+await pg.close();
+// R16: drag with one finger, roll with another, keep steering
+pg = await game(412, 860, true);
+await pg.evaluate(() => clearAll()); await wait(pg, 500);
+const cdp = await pg.context().newCDPSession(pg);
+const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+await touch('touchStart', [[200, 700, 1]]); await touch('touchMove', [[230, 700, 1]]); await wait(pg, 200);
+const rb = await pg.locator('#rollBtn').boundingBox();
+await touch('touchStart', [[230, 700, 1], [rb.x + rb.width / 2, rb.y + rb.height / 2, 2]]); await wait(pg, 150);
+ok(await pg.evaluate(() => roll > 0), 'R16', 'ROLL works with a second finger while dragging');
+const x0 = await pg.evaluate(() => ship.m.position.x);
+await touch('touchMove', [[140, 700, 1], [rb.x + rb.width / 2, rb.y + rb.height / 2, 2]]); await wait(pg, 300);
+ok(await pg.evaluate(x => ship.m.position.x < x - 1, x0), 'R16', 'the plane keeps following the first finger during the roll');
+await touch('touchEnd', []);
+// R15 again, the drag that spans a pause must not teleport the plane
+await touch('touchStart', [[200, 700, 3]]); await touch('touchMove', [[205, 700, 3]]); await wait(pg, 200);
+await pg.evaluate(() => setPause(true));
+await touch('touchMove', [[380, 700, 3]]); await wait(pg, 300);
+await pg.evaluate(() => setPause(false));
+const x1 = await pg.evaluate(() => ship.m.position.x);
+await touch('touchMove', [[378, 700, 3]]); await wait(pg, 300);
+const jump = Math.abs(await pg.evaluate(() => ship.m.position.x) - x1);
+ok(jump < 1, 'R15', 'resuming does not teleport the plane to where the finger wandered while paused', jump.toFixed(1) + ' units');
+await b.close(); srv.close();
+console.log(bad ? `\n${bad} failing` : '\nall pass');
+process.exit(bad ? 1 : 0);

@@ -4,13 +4,18 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. A run is six minutes with a quiet stretch between waves; let the player skip to the next contact when the sky is clear.
-2. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
-3. P-51, P-38, Spitfire and B-24 are still code-built and look plainer beside the modelled four; model them or upgrade their skins.
-4. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
-5. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
-6. The left receiver runs under the three position plates; move the plates up clear of the gun.
-7. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
+2. Replace with Meshy: the B-24 Liberator (nine in the sky, still code-built). Credits: ask the producer first.
+3. Replace with Meshy: the P-51D Mustang (code-built). Credits: ask the producer first.
+4. Replace with Meshy: the P-38 Lightning (code-built). Credits: ask the producer first.
+5. Replace with Meshy: the Spitfire Mk IX (code-built). Credits: ask the producer first.
+6. Replace with Meshy: the twin .50 Browning mount, the closest model to the player for the whole game (code-built). Credits: ask the producer first.
+7. Replace with Meshy: the three turret interiors (ball frame, top dome, tail glazing), which are bars and rings in code. Credits: ask the producer first.
+8. Replace with Meshy: the falling bomb (a capsule in code). Credits: ask the producer first.
+9. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
+10. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
+11. The left receiver runs under the three position plates; move the plates up clear of the gun.
+12. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
 
@@ -37,6 +42,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - National markings on the modelled aircraft: US stars, invasion stripes on the P-47, the straight cross on the 109 and 190, tails plain.
 - The drop is filmed: the stick stringing out under our ship, then fire lighting the cloud from below as it lands.
 - Battle damage on our ship: an engine trails oil smoke at 40% damage, catches fire at 70%, and three are trailing by the end.
+- When the sky is clear a plate offers NEXT CONTACT (N, or Y on a pad), which skips to just before the next wave; the flak cannot be skipped.
 
 ## TICK LOG
 
@@ -59,6 +65,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - 2026-12-16: bomb drop shot redone; a flaky wave reset in play.py fixed. Checked: play.py stops at three moments of the drop, frames read. Not checked: the shot with the ship badly damaged.
 - 2026-12-16: ship.sh waited forever on a dotfile Pages never serves; it now skips dotfiles.
 - 2026-12-16: engine smoke and fire by damage. Checked: rules test, play.py, a ball turret frame at 78% damage. Not checked: the same from the tail.
+- 2026-12-16: skip the quiet. Checked: rules test, play.py presses N and lands before wave two, frame read. Not checked: the gamepad button.
 
 ## MESHY CREDITS
 

@@ -60,8 +60,9 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 tech tanks and stuff coming out. Let's do that and just use the meshy models for that ... the only models that are good is the plane.
 The Earth is terrible."
 - [x] r0 live game back to the flat top-down 1942-style version (no globe)
-- [ ] r1 requirements loop: write the game's use cases and requirements as data, play every one of them, list every bug with a repro
-- [ ] r2 fix every bug r1 finds, each with a check that failed before the fix
+- [x] r1 requirements loop (18 requirements; play checks in test/resume_squadron_requirements.mjs): write the game's use cases and requirements as data, play every one of them, list every bug with a repro
+- [x] r2 first pass: name shot apart before it can be read; WARNING stuck on the lost screen; plane teleporting after a pause
+- [ ] r2b keep going: play the requirements not yet checked (R4 hints, R6 camera, R8 tank words readable on phone, R9 arcade cabinet, R11 tanks) and add a failing check for each new bug before fixing it
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 Rows from the AAA plan and older are parked unless RJ brings them back.
 
