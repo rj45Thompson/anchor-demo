@@ -43,7 +43,7 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
   <div id="left">
     <h1>That Time I Had to Program an AI to Mine an Asteroid<small>You may not fly the drone. You may only tell it what to do, and then watch it do something else.</small></h1>
     <div id="stage"><canvas id="cv" width="640" height="400"></canvas>
-      <div id="cover"><div><h2>Shift starts now</h2><p>Your drone mines ore and sells it at the base for money. Pirates arrive in waves. Your first rules are, charitably, naive: re-teach the drone while it works. Ten waves and the contract is yours.</p><button class="go" id="start">START THE SHIFT</button><p id="best"></p></div></div>
+      <div id="cover"><div><h2>Shift starts now</h2><p>Your drone mines ore and sells it at the base for money. Pirates arrive in waves. Your first rules are, charitably, naive: re-teach the drone while it works. Ten waves and the contract is yours.</p><button class="go" id="fix" hidden></button> <button class="go" id="start">START THE SHIFT</button><p id="best"></p></div></div>
     </div>
     <div id="hud"></div><div id="teach" hidden><span>Pirates! Your drone has no rule for them, so it will keep mining while they take the base.</span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div><div id="log"></div>
   </div>
@@ -77,7 +77,15 @@ $('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.len
   rules = r; save(); drawRules(); $('#say').textContent = 'Programmed ' + r.length + ' rule' + (r.length > 1 ? 's' : '') + '. Read them above and fix anything the drone will misunderstand.'; };
 $('#speed').onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $('#speed').textContent = 'speed x' + speed; };
 $('#pause').onclick = () => { running = !running; $('#pause').textContent = running ? 'pause' : 'resume'; };
-function begin() { w = createWorld(Date.now() % 100000); log = []; running = true; $('#cover').hidden = true; $('#pause').textContent = 'pause'; }
+// a loss says what was missing, and offers that one rule
+const LESSONS = [
+  {a: 'SHOOT', c: 'enemy_near', why: 'Your drone had no rule for pirates, so it mined while they took the base.', say: 'Teach it to shoot and go again'},
+  {a: 'BUILD', c: 'can_build', why: 'You never told it to build turrets, so the base had nothing shooting back.', say: 'Teach it to build and go again'},
+  {a: 'FLEE', c: 'hull_low', why: 'It never runs home when it is hurt, so it kept getting destroyed with its cargo.', say: 'Teach it to run and go again'},
+];
+function lesson() { return LESSONS.find((l) => !rules.some((r) => r.a === l.a)); }
+$('#fix').onclick = () => { const l = lesson(); if (l) { const at = rules.findIndex((r) => r.c === 'always'); rules.splice(l.a === 'BUILD' && at >= 0 ? at : 0, 0, {c: l.c, a: l.a}); save(); drawRules(); } begin(); };
+function begin() { $('#fix').hidden = true; w = createWorld(Date.now() % 100000); log = []; running = true; $('#cover').hidden = true; $('#pause').textContent = 'pause'; }
 $('#start').onclick = begin;
 function cover(title, text) { running = false; $('#cover').hidden = false; $('#cover h2').textContent = title; $('#cover p').textContent = text; $('#start').textContent = 'ANOTHER SHIFT'; $('#best').textContent = 'Best this device: $' + best(); }
 $('#best').textContent = best() ? 'Best on this device: $' + best() : '';
@@ -105,7 +113,9 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (running && !w.over) { acc += dt * speed; while (acc >= 0.05) { acc -= 0.05; step(w, rules); for (const e of w.events) { log.unshift(e.msg); log.length = Math.min(log.length, 30); } if (w.over) break; } }
   if (w.over && running) { const sc = Math.floor(w.earned); if (sc > best()) localStorage.setItem('minebot-best', sc);
-    cover(w.over === 'won' ? 'Contract complete' : 'Base lost', (w.over === 'won' ? 'You survived all ' + WAVES + ' waves.' : 'The pirates took the base on wave ' + w.wave + '.') + ' You earned $' + sc + '. Fix the rules and go again.'); }
+    const l = w.over === 'won' ? null : lesson();
+    cover(w.over === 'won' ? 'Contract complete' : 'Base lost', (w.over === 'won' ? 'You survived all ' + WAVES + ' waves. You earned $' + sc + '.' : 'The pirates took the base on wave ' + w.wave + '. ' + (l ? l.why : 'You had the right rules in there somewhere: try moving shooting higher up.') + ' You earned $' + sc + '.'));
+    $('#fix').hidden = !l; if (l) $('#fix').textContent = l.say; }
   $('#log').innerHTML = log.map((m) => '<div>' + m.replace(/[<>&]/g, '') + '</div>').join('') || '<div>Waiting for the first pirates. Teach the drone something useful.</div>';
   hud(); draw();
 }

@@ -3,7 +3,6 @@
 ## DOING
 
 ## NEXT
-- [ ] dr-loss-says-why - a loss says "Fix the rules and go again" whether you had no shooting rule or no turrets - done when the end card names what was missing and one press adds that rule (design review 12-16, 13/24)
 - [ ] dr-nothing-after-wave-4 - four turrets by 78 s, then nothing to decide for 140 s and $458 unspent at the win - done when something after wave 4 needs a new rule or a new spend
 - [ ] up-rules-below-fold - on an upright phone "Program it" and the words box are at or under the bottom edge while the shift runs - you scroll away from the game to play it - done when a rule can be changed with the field still in view
 - [ ] no-sound - mining, selling, a wave arriving and a kill are silent - it feels dead - done when each has a short sound and there is a mute
@@ -16,6 +15,7 @@
 - [ ] rule-number-float - with a rule stacked, its number floats between the two halves and the if/then reading is implied - done when the halves are labelled when and do
 
 ## DONE
+- [x] dr-loss-says-why - a loss names what was missing (no shooting, no turrets, or no running home) and one press adds that rule and starts again; first-minute.py plays it on both phone sizes
 - [x] dr-watch-while-programming - on a desktop the battle stays on screen while you scroll the rules and type; first-minute.py checks it with five rules
 - [x] coach-line - players no longer read a note about an unbuilt coach; first-minute.py fails if one comes back
 - [x] first-minute - when pirates arrive and no rule shoots, the game says so and offers one press that teaches it; minebot/checks/first-minute.py plays it to the first kill at three sizes
@@ -35,3 +35,4 @@
 - 2026-12-16 first-minute. Checked: minebot.test.mjs, checks/first-minute.py (three sizes, to a kill), checks/rules-readable.py; an upright frame read. Not checked: a real phone, a ten-wave win from this start.
 - 2026-12-16 UPGRADE TICK (5th). Read the four ticks: each fixed something a player hits, and each check was run by hand from memory. Loop file now names both checks in its verify step; first-minute.py also fails on notes about unbuilt work, and the one that was live is gone. Checked: minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: a real phone.
 - 2026-12-16 design review (13/24) and its first row, dr-watch-while-programming. Checked: minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py; a desktop frame read. Not checked: a real device.
+- 2026-12-16 dr-loss-says-why. Checked: minebot.test.mjs, checks/first-minute.py (loses with the starter rules on two phone sizes, presses the fix), checks/rules-readable.py; an upright loss frame read. Not checked: a real device.
