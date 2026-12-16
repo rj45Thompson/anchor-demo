@@ -574,8 +574,23 @@ function abortSong() {
 // Starts a song: the song file, or `live`, a song heard from a shared tab (UC-Y), which
 // brings its own song, gems and audio clock: { song, gems, audio }.
 async function startSong(live = null) {
-  if (!app.backend || app.running || (!live && !(app.track && app.track.active) && !app.bundle)) return;
+  if (!app.backend || app.running || app.starting || (!live && !(app.track && app.track.active) && !app.bundle)) return;
   app.bundle?.ctx.resume(); // while the tap that started this still counts
+  if (!activeSeats().length) return;
+  // The 3D stage loads after the menu is up. Building it takes seconds of the page's
+  // time, so a song started before it is ready would freeze for those seconds mid-song
+  // (and the split screen needs it): wait for it first, at most 25 s.
+  if (!app.bandDone && app.bandReady && !live) {
+    app.starting = true;
+    const label = els.maction.textContent;
+    els.maction.textContent = "Setting up the stage...";
+    els.maction.disabled = true;
+    await Promise.race([app.bandReady, new Promise((r) => setTimeout(r, 25000))]);
+    app.starting = false;
+    els.maction.textContent = label;
+    renderMenu();
+    if (app.running) return;
+  }
   const seats = activeSeats();
   if (!seats.length) return;
   app.live = live;
@@ -1237,7 +1252,7 @@ async function boot() {
   }
 
   // The band, loaded alongside the phones; the game does not wait on it.
-  loadMusic().then(loadBand);
+  app.bandReady = loadMusic().then(loadBand).finally(() => { app.bandDone = true; });
 
   // The phones.
   try {

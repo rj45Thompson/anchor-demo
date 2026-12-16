@@ -102,9 +102,27 @@ try {
   if (SHOT_DIR) await phones[0].screenshot({ path: join(SHOT_DIR, "3-phone.png") });
 
   // ------------------------------------------------------------ play
+  await game.evaluate(() => {
+    window.__gaps = [];
+    let last = performance.now();
+    const tick = (now) => { const a = window.jukebox.audio; if (window.jukebox.running && a) window.__gaps.push([+(a.now()).toFixed(2), Math.round(now - last)]); last = now; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    // which part of a frame is slow: the 3D stage, the flat canvas, or neither
+    window.__slow = [];
+    const J = window.jukebox;
+    for (const [obj, name] of [[J.stage, "stage.draw"], [J.backend, "backend.draw"]]) {
+      if (!obj) continue;
+      const f = obj.draw.bind(obj);
+      obj.draw = (...a) => { const t0 = performance.now(); const r = f(...a); const d = performance.now() - t0; if (d > 30) window.__slow.push(`${name} ${Math.round(d)}ms at ${J.audio ? J.audio.now().toFixed(2) : "?"}s`); return r; };
+    }
+  });
+  if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
+    categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
   await game.evaluate(() => document.getElementById("maction").click());
   await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 15000, polling: 200 });
-  const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level }));
+  if (process.env.TRACE) setTimeout(() => browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)), 9000);
+  const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level, stage: !!window.jukebox.stage }));
+  check("the 3D stage was ready when the song started", setup.stage);
   check("two phones get a highway each (split screen)", JSON.stringify(setup.split) === "[1,2]", JSON.stringify(setup));
 
   // where each fret is on each phone (CSS px), from the real buttons
@@ -114,7 +132,12 @@ try {
     const r = k.getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
   }), BUTTON_FOR_LANE)));
-  const rtt = await game.evaluate(() => [1, 2].map((s) => window.jukebox.pads.rtt.get(s - 1) || window.jukebox.pads.rtt.get(s) || 80));
+  // PhonePad measures each phone's round trip (keyed by its 0-based seat) on the path its input takes; a tap is
+  // sent half of that early. Clamped: a reading taken while a phone switches from the relay to its direct link
+  // can be far off.
+  const paths = await game.evaluate(() => [0, 1].map((i) => ({ rtt: window.jukebox.pads.rtt.get(i) ?? null, path: window.jukebox.pads.paths.get(i) ?? null })));
+  const rtt = paths.map((p) => Math.max(0, Math.min(120, p.rtt ?? 40)));
+  console.log(`phone links: ${paths.map((p, i) => `player ${i + 1} ${p.path} ${p.rtt === null ? "?" : Math.round(p.rtt)} ms`).join(", ")}`);
   // the song clock in wall time: Date.now() at song time 0 (every page of this browser shares the wall clock)
   const zero = await game.evaluate(() => {
     const a = [];
@@ -129,12 +152,19 @@ try {
     if (i % 3 !== 2) plan.push({ at: zero + g.t * 1000 - rtt[1] / 2, phone: 1, lane: g.lane });
   }
   plan.sort((a, b) => a.at - b.at);
-  const skipped = gems.filter((_, i) => i % 3 === 2).length;
+  // Gems whose moment passed while the test was still reading the page are not pressed, and not counted against anyone.
+  const late = Date.now() + 30;
+  const gone = gems.filter((g) => zero + g.t * 1000 - 40 < late).length;
+  for (let i = plan.length - 1; i >= 0; i--) if (plan[i].at < late) plan.splice(i, 1);
+  const tries = [0, 1].map((ph) => plan.filter((s) => s.phone === ph).length);
+  console.log(`gems ${gems.length}, already gone before the first press ${gone}, presses planned p1 ${tries[0]} p2 ${tries[1]}`);
+  const skipped = gems.filter((g, i) => i % 3 === 2 && zero + g.t * 1000 - 40 >= late).length;
   let shotTaken = false, frames = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const step of plan) {
     const dt = step.at - Date.now();
     if (dt > 2) await wait(dt - 1);
+    step.sent = Date.now() - step.at;
     const [x, y] = spots[step.phone][step.lane];
     phones[step.phone].touchscreen.tap(x, y).catch(() => {});   // not awaited: a chord's notes go together
     if (!shotTaken && step.at - zero > PLAY_SECONDS * 500) {
@@ -155,10 +185,19 @@ try {
     return { seats: out, quality: window.jukebox.stage ? window.jukebox.stage.quality : null };
   });
   console.log(JSON.stringify(mid), `fps ${fps}`);
+  const lateTaps = plan.filter((p) => p.sent > 30).map((p) => `${((p.at - zero) / 1000).toFixed(2)}s p${p.phone + 1} +${p.sent}ms`);
+  console.log(`taps sent over 30 ms late: ${lateTaps.length}${lateTaps.length ? ` (${lateTaps.slice(0, 12).join(", ")})` : ""}`);
+  const gaps = await game.evaluate(() => window.__gaps.filter(([, g]) => g > 40));
+  console.log(`TV frames over 40 ms: ${gaps.length}${gaps.length ? ` (${gaps.slice(0, 12).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
+  // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
+  const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
+  check("the TV never freezes for more than a quarter second while the song plays", freezes.length === 0, freezes.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
+  console.log(`first gems at ${gems.slice(0, 6).map((g) => g.t.toFixed(2)).join(", ")}`);
+  console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
   const p1 = mid.seats[1], p2 = mid.seats[2];
   const caught = (s) => s.hits.perfect + s.hits.great + s.hits.good;
-  check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= gems.length * 0.9, JSON.stringify(p1));
-  check("player 2 scored from their phone", p2 && p2.score > 0 && caught(p2) >= (gems.length - skipped) * 0.9, JSON.stringify(p2));
+  check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= tries[0] * 0.95, `${caught(p1)} of ${tries[0]} presses caught, ${JSON.stringify(p1)}`);
+  check("player 2 scored from their phone", p2 && p2.score > 0 && caught(p2) >= tries[1] * 0.95, `${caught(p2)} of ${tries[1]} presses caught, ${JSON.stringify(p2)}`);
   check("player 2's skipped gems were missed on player 2's highway only", p2 && p1 && p2.hits.miss >= skipped * 0.8 && p1.hits.miss < p2.hits.miss,
     `p1 missed ${p1 && p1.hits.miss}, p2 missed ${p2 && p2.hits.miss}, p2 skipped ${skipped}`);
   check("the split screen keeps a playable frame rate", fps === null || fps >= 30, `${fps} fps, stage quality ${mid.quality}`);
