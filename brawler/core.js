@@ -47,6 +47,23 @@ export function usable(f, move) {
   }
 }
 function canLift(f, kind) { return OBJECT_KINDS[kind].swing ? !broken(f, 'armR') : arms(f) === 2; }
+// where on the body each kind of blow lands, taken in turn
+const ZONES = {
+  jab: ['head', 'foreL', 'head', 'upperR', 'torso', 'foreR'], cross: ['head', 'torso', 'foreR', 'upperL', 'head', 'foreL'], upper: ['head', 'torso', 'head', 'upperR'],
+  kick: ['thighR', 'shinL', 'torso', 'thighL', 'shinR', 'upperR', 'hips', 'upperL'], jumpkick: ['head', 'torso', 'upperL', 'head', 'upperR'],
+  swing: ['head', 'upperR', 'foreL', 'torso', 'foreR', 'upperL'], spin: ['upperL', 'torso', 'head', 'upperR'], cling: ['torso', 'hips', 'head'],
+  slam: ['hips', 'thighR', 'thighL', 'torso'], charge: ['torso', 'hips', 'thighR', 'shinL'], headbutt: ['head'],
+  other: ['torso', 'thighL', 'upperR', 'head', 'shinR', 'foreL'],
+};
+const LIMB_OF = {upperR: 'armR', foreR: 'armR', upperL: 'armL', foreL: 'armL', thighR: 'legR', shinR: 'legR', thighL: 'legL', shinL: 'legL'};
+function zoneFor(f, move) {
+  const list = ZONES[move] || ZONES.other;
+  for (let k = 0; k < list.length; k++) {
+    const z = list[(f.struck + k) % list.length];
+    if (!LIMB_OF[z] || !broken(f, LIMB_OF[z])) { f.struck += k + 1; return z; }
+  }
+  return 'torso';
+}
 function wearLimb(g, f, amount, move, dir) {
   const pair = LEG_MOVES.includes(move) ? ['legR', 'legL'] : ['armR', 'armL'];
   const whole = pair.filter((l) => !broken(f, l));
@@ -148,7 +165,7 @@ function makeFighter(g, kind, x, z) {
   const f = {id: g.nextId++, kind, team: k.team, x, z, y: 0, vx: 0, vz: 0, vy: 0, face: k.team ? -1 : 1,
     state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
     stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
-  f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0;
+  f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0; f.struck = 0;
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
 }
@@ -258,14 +275,14 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (f.stats) amount *= 10 / f.stats.defence;
   if (blocking && !down) {
     f.hp -= amount * 0.12; f.vx = dir * 1.5;
-    g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2});
+    g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir, amount: Math.round(amount * 0.5), zone: broken(f, 'armR') ? 'foreL' : broken(f, 'armL') || f.struck++ % 2 ? 'foreR' : 'foreL'});
     if (f.hp > 0) return true;
   } else f.hp -= amount * (blocking ? 0.5 : 1);
   f.flash = 0.12;
   release(g, f);
   const boss = KINDS[f.kind].boss;
   const armoured = boss && f.state === 'attack' && !down;
-  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null});
+  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null, zone: zoneFor(f, from?.state === 'attack' ? from.move : null)});
   g.hitstop = Math.max(g.hitstop, down ? 0.11 : 0.055);
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
@@ -656,7 +673,7 @@ export function step(g, dt, inputs) {
   spaceStep(g, dt);
   flyingStep(g, dt);
   coinStep(g, dt);
-  g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 2.2));
+  g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 4.5));
   spawnStep(g, dt);
   if (g.players.every((p) => p.state === 'ko')) {
     if (Math.min(...g.players.map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
