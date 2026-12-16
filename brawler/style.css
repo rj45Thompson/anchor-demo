@@ -57,7 +57,8 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #boss b { display: block; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; text-shadow: 2px 2px 0 #14101c; }
 #pauseBtn { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 52px; height: 52px; pointer-events: auto; }
 
-#banner { position: fixed; left: 0; right: 0; top: 19%; text-align: center; font-size: clamp(24px, 4.6vw, 50px); text-transform: uppercase; letter-spacing: .06em; color: #ffc43d; text-shadow: 4px 4px 0 #14101c; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 6; padding: 0 16px; }
+#banner { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; font-size: clamp(19px, 3.2vw, 36px); line-height: 1.05; text-transform: uppercase; letter-spacing: .06em; color: #b2343a; pointer-events: none; opacity: 0; transition: opacity .25s; z-index: 6;
+  border-style: solid; border-width: 24px 30px; border-image: url(ui/ticket.png) 40 34 fill / 24px 30px stretch; }
 #banner.on { opacity: 1; }
 #says { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .say { position: absolute; max-width: 210px; transform: translate(-50%, -100%); padding: 7px 10px 8px; background: #fff8e7; color: #2a1c2e; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; border: 3px solid #14101c; box-shadow: 4px 4px 0 rgba(20, 16, 28, .6);
