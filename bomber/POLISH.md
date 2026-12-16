@@ -354,3 +354,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] Gamepad cannot operate the menus (you need a mouse to press Start).
 - [ ] Gamepad Start/Options does not pause.
 - [ ] Nothing tells a gamepad player that their pad was detected.
+
+## Tick 50 (12-16) - from the producer's design review
+- [x] Your first bomb could kill you with no escape: 40% of spawns on Sakura Garden had no reachable tile outside the blast. Every corner now has a guaranteed side step. Test: all 5 maps x 500 boards x 4 corners, 0 traps (fails on the old code).
+- Loop upgrade (5th tick): the two worst bugs so far (trapped on a bomb, death-trap spawns) were rules bugs that no screenshot would show; add a property test over many seeds when touching rules or level generation.
