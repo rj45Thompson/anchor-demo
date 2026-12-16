@@ -47,6 +47,8 @@ gradient presets, emoji icons or blur panels. In every loop's procedure (C:/User
 
 Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone). Next: Juke Box Legend.
 
+Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Résumé Squadron stood past the floor, unreachable); now a third back place each side, 2048 in the corner by the door (RJ's ask), D-Day's cabinet. The hall is EXACTLY FULL (9 a side): the next new cabinet needs a bigger hall (the walk depth is tied to the Boss Ripper server's STREET.z1, so plan it with that lane).
+
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
