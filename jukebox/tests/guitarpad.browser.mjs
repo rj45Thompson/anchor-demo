@@ -144,7 +144,7 @@ try {
   await phones[0].selectOption("#skin", "chicken");
   await wait(1500);
   check("a picked skin stays whatever the game says", (await layout(phones[0])).worn === "chicken");
-  await game.evaluate(() => document.getElementById("quit").click());
+  await game.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await wait(800);
   check("after the song the pads stop pulsing", !(await phones[1].evaluate(() => document.body.classList.contains("beating"))));
   check("after the song a Scripted pad is back on the stage", (await layout(phones[1])).worn === "stage", (await layout(phones[1])).worn);
