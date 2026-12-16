@@ -57,6 +57,10 @@ export function pickRival(playerKey, cars, n, rnd = Math.random) {
   const key = order[((n % order.length) + order.length) % order.length], d = DRIVERS[key];
   return { key, driver: d, name: d.name, reaction: Math.max(0.2, d.reaction + (rnd() * 2 - 1) * JITTER) };
 }
+// design review 12-16: with four PERFECT shifts the first race was still lost by 0.52 s, so a new player's first race could not be won.
+// Until they have won once, the rival is slow off the line by this much (AUTHORED, set by playing it: a clean run wins, a bad one loses)
+export const FIRST_WIN_EASE = 1.1;
+export function easeFirstWin(rival, wins) { return rival && wins === 0 ? { ...rival, reaction: rival.reaction + FIRST_WIN_EASE } : rival; }
 // a line for a moment ('stage', 'ahead', 'passed', 'win', 'lose', 'red', 'stall'), both cars named
 export function rivalLine(rival, moment, playerKey, rnd = Math.random) {
   const pool = rival && rival.driver.lines[moment];

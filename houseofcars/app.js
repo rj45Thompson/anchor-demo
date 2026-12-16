@@ -38,7 +38,7 @@ import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/stri
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { pickRival, easeFirstWin, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
@@ -1640,6 +1640,7 @@ const dragTimeRows = [['rt', 'Reaction'], ['sixty', '60 ft'], ['kmh100', '0-100 
 // UC-38 the rivals' cars, in the lot's order (rivals.js DRIVERS has one for each), and how many strips have been entered from the lot
 const RIVAL_CARS = LISTINGS.cars.map((c) => c.key).filter((k) => DRIVERS[k]);
 let rivalN = 0;
+function garageWins() { try { const s = JSON.parse(localStorage.getItem('dragrace.garage.v1')); return s && s.wins > 0 ? s.wins | 0 : 0; } catch (e) { return 0; } }   // dragrace/garage.js SAVE_KEY
 // dragstory/ UC-DS step 4: the chapter's rival, leaving its reaction after the green, the same jitter as the lot's rivals
 function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, driver: d, name: d.name, reaction: d.reaction + (Math.random() * 2 - 1) * JITTER }; }
 // UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
@@ -1682,7 +1683,7 @@ async function startDragRun(entry, o = {}) {
   // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
   // the next one
   const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
-  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : pickRival(entry.name, ONLY.on ? RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)) : RIVAL_CARS, rivalN++)) : null;
+  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : ONLY.on ? easeFirstWin(pickRival(entry.name, RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)), rivalN++), garageWins()) : pickRival(entry.name, RIVAL_CARS, rivalN++)) : null;
   const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null;   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
