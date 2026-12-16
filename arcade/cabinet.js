@@ -354,13 +354,37 @@ export const SCREENS = {
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   swarmbreak(g, t) {
-    g.fillStyle = '#0b0910'; g.fillRect(0, 0, 256, 192);
-    g.strokeStyle = '#ff5a1f'; g.lineWidth = 3; g.beginPath(); g.arc(128, 108, 82, 0, 7); g.stroke();
-    for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 80 - ((t * 26 + i * 17) % 58); g.fillStyle = '#7bc043'; g.beginPath(); g.arc(128 + Math.cos(a) * r, 108 + Math.sin(a) * r, 5, 0, 7); g.fill(); }
-    g.fillStyle = '#eef'; g.beginPath(); g.arc(128, 108, 10, 0, 7); g.fill();
-    g.strokeStyle = '#ffe08a'; g.lineWidth = 3; for (let k = -1; k < 2; k++) { const a = t * 2 + k * 0.18, r = 22 + (t * 90 % 40); g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 108 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * (r + 14), 108 + Math.sin(a) * (r + 14)); g.stroke(); }
-    g.fillStyle = '#ffb03b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 128, 26);
-    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+    g.fillStyle = '#07060c'; g.fillRect(0, 0, 256, 192);
+    for (const [x0, dir] of [[2, 1], [254, -1]]) for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) {
+      g.fillStyle = `hsl(${(r * 97 + k * 61) % 360},70%,66%)`; g.beginPath();
+      g.arc(x0 + dir * (5 + r * 10), 52 + k * 13 - Math.abs(Math.sin(t * 3 + k + r)) * 4, 4.2, 0, 7); g.fill();
+    }
+    g.fillStyle = '#191b2b'; g.fillRect(36, 46, 184, 122);
+    g.strokeStyle = '#2c3048'; g.lineWidth = 1; g.beginPath();
+    for (let x = 36; x <= 220; x += 23) { g.moveTo(x, 46); g.lineTo(x, 168); }
+    for (let y = 46; y <= 168; y += 20) { g.moveTo(36, y); g.lineTo(220, y); }
+    g.stroke();
+    g.lineWidth = 4;
+    g.strokeStyle = '#ff2fb3'; g.beginPath(); g.moveTo(112, 46); g.lineTo(36, 46); g.lineTo(36, 92); g.moveTo(36, 122); g.lineTo(36, 168); g.lineTo(112, 168); g.stroke();
+    g.strokeStyle = '#22e4ff'; g.beginPath(); g.moveTo(144, 46); g.lineTo(220, 46); g.lineTo(220, 92); g.moveTo(220, 122); g.lineTo(220, 168); g.lineTo(144, 168); g.stroke();
+    g.fillStyle = '#ff3b3b'; g.fillRect(114, 43, 28, 8); g.fillRect(114, 163, 28, 8); g.fillRect(33, 94, 8, 26); g.fillRect(215, 94, 8, 26);
+    // the tank boss rolls along the back wall
+    const bx = 128 + Math.sin(t * 0.8) * 48, by = 82;
+    g.fillStyle = '#5c6150'; g.fillRect(bx - 34, by, 68, 24); g.fillStyle = '#33362c'; g.fillRect(bx - 38, by + 17, 76, 11);
+    g.strokeStyle = '#e2a995'; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(bx - 14, by - 8); g.lineTo(bx - 40, by - 20); g.moveTo(bx + 14, by - 8); g.lineTo(bx + 40, by - 20); g.stroke();
+    g.fillStyle = '#e2a995'; g.beginPath(); g.ellipse(bx, by - 4, 20, 18, 0, 0, 7); g.fill(); g.beginPath(); g.arc(bx, by - 28, 11, 0, 7); g.fill();
+    g.fillStyle = Math.floor(t * 4) % 2 ? '#ffe14d' : '#ff7a2f'; g.fillRect(bx + 2, by - 32, 6, 4);
+    // four players firing up at him
+    ['#3b82ff', '#ff3b3b', '#3bff7a', '#ffe14d'].forEach((c, i) => {
+      const x = 86 + i * 28, y = 146;
+      g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 10, 0, 7); g.stroke();
+      g.fillStyle = '#eef'; g.beginPath(); g.arc(x, y - 3, 6, 0, 7); g.fill();
+      const k = (t * 70 + i * 17) % 42; g.beginPath(); g.moveTo(x, y - 14 - k); g.lineTo(x, y - 26 - k); g.stroke();
+    });
+    g.lineCap = 'butt';
+    g.font = 'italic 900 27px sans-serif'; g.textAlign = 'center';
+    g.fillStyle = '#b0006a'; g.fillText('SMASHED TV', 131, 31); g.fillStyle = '#ffe14d'; g.fillText('SMASHED TV', 128, 28);
+    label(g, 'PRESS PLAY', 128, 185, 14, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   minebot(g, t) {
     g.fillStyle = '#05050f'; g.fillRect(0, 0, 256, 192);
