@@ -301,6 +301,34 @@ export const SCREENS = {
     label(g, 'SUDS & THUNDER', 128, 22, 27, '#ffc43d', 244);
     label(g, 'PRESS PLAY', 128, 180, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  volley(g, t) {
+    g.fillStyle = '#4fc3e8'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(206, 52, 22, 0, 7); g.fill();
+    g.fillStyle = '#1b9fc0'; g.fillRect(0, 84, 256, 34);
+    g.fillStyle = '#f0cf88'; g.fillRect(0, 118, 256, 74);
+    g.fillStyle = '#26160e'; g.fillRect(126, 78, 5, 88);
+    g.fillStyle = '#fffae8'; g.fillRect(122, 76, 13, 7);
+    const k = (t * 0.55) % 2, u = k % 1, way = k < 1 ? u : 1 - u;
+    const bx = 62 + way * 132, by = 112 - Math.sin(u * Math.PI) * 68;
+    const guy = (x, shirt, hair, jump) => {
+      const y = 162 - jump;
+      g.fillStyle = 'rgba(70,40,10,.3)'; g.beginPath(); g.ellipse(x, 165, 20, 5, 0, 0, 7); g.fill();
+      g.fillStyle = shirt; g.fillRect(x - 13, y - 30, 26, 26);
+      g.fillStyle = '#26160e'; g.beginPath(); g.arc(x, y - 50, 25, 0, 7); g.fill();
+      g.fillStyle = '#e0ac69'; g.beginPath(); g.arc(x, y - 50, 22, 0, 7); g.fill();
+      g.fillStyle = hair; g.beginPath(); g.arc(x, y - 56, 22, Math.PI, 0); g.fill();
+      g.fillStyle = '#26160e'; g.fillRect(x - 10, y - 52, 5, 11); g.fillRect(x + 5, y - 52, 5, 11);
+    };
+    const hop = (near) => Math.max(0, 1 - near * 4) * 26;
+    guy(48, '#ff6b35', '#2b1a12', hop(Math.abs(way))); guy(208, '#1f2a44', '#ffb000', hop(Math.abs(1 - way)));
+    g.fillStyle = '#26160e'; g.beginPath(); g.arc(bx, by, 14, 0, 7); g.fill();
+    ['#e63946', '#fffae8', '#1e88be', '#fffae8', '#ffcc33', '#fffae8'].forEach((c, i) => {
+      g.fillStyle = c; g.beginPath(); g.moveTo(bx, by); g.arc(bx, by, 11.5, t * 3 + i * 1.047, t * 3 + (i + 1) * 1.047); g.fill();
+    });
+    g.fillStyle = '#f03e3c'; g.strokeStyle = '#26160e'; g.lineWidth = 4; g.lineJoin = 'round'; g.font = '900 25px sans-serif'; g.textAlign = 'center';
+    g.strokeText('SALTWATER SLAM', 128, 26); g.fillText('SALTWATER SLAM', 128, 26);
+    label(g, 'PRESS PLAY', 128, 185, 15, Math.floor(t * 2) % 2 ? '#e63946' : '#26160e');
+  },
   undertow(g, t) {
     g.fillStyle = '#02030a'; g.fillRect(0, 0, 256, 192);
     g.strokeStyle = '#2b3fd866'; g.lineWidth = 1; g.beginPath();

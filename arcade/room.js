@@ -18,6 +18,7 @@ export const CABINETS = [
   {id: 'breakout', prototype: true, released: '2026-08-26', title: 'RÉSUMÉ SQUADRON', url: '../games/resume-arkanoid.html', keepEsc: true, color: 0x8b5cf6, body: 0x2a1d5e},
   {id: 'bomber', released: '2026-12-15', title: 'BAKUDAN BASH', url: '../bomber/', keepEsc: true, color: 0xff5a7a, body: 0x3a1030},
   {id: 'brawler', prototype: true, released: '2026-12-16', title: 'SUDS & THUNDER', url: '../brawler/', keepEsc: true, color: 0xffc43d, body: 0x3a1418},
+  {id: 'volley', prototype: true, released: '2026-12-16', title: 'SALTWATER SLAM', url: '../volley/', keepEsc: true, color: 0x1ebecd, body: 0x0c3a4a},
   {id: 'undertow', prototype: true, released: '2026-12-16', title: 'NEON UNDERTOW', url: '../undertow/', keepEsc: true, color: 0x4df3ff, body: 0x0a1038},
   {id: 'swarmbreak', prototype: true, released: '2026-12-16', title: 'SMASHED TV', url: '../swarmbreak/', keepEsc: true, color: 0xff5a1f, body: 0x3a1206},
   {id: 'minebot', prototype: true, released: '2026-12-15', title: 'PROGRAM AN AI TO MINE AN ASTEROID', url: '../minebot/', keepEsc: true, color: 0xffd166, body: 0x2a2010},
