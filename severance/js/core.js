@@ -249,7 +249,7 @@ export class Game {
       this.emit('still', { m: mon });
     } else if (b.creep) {
       this.phase = 'creep'; this.phaseT = 0;
-      const mon = this.spawn({ kind: b.creep.kind, from: 'sleep', after: 0, reach: 4 }, { mode: 'sleep' });
+      const mon = this.spawn({ kind: b.creep.kind, from: 'sleep', after: 0, reach: 4 }, { mode: 'sleep', ahead: b.creep.length + 1.2 });
       mon.lane = this.rand() < 0.5 ? -1 : 1;
       this.enc = { id: mon.id, length: b.creep.length, p: 0, from: this.s, give: 0, look: 'asleep', t: 0, next: 2.6 + this.rand() * 1.5 };
       this.emit('creep', { m: mon });
