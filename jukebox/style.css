@@ -434,8 +434,8 @@ body:not(.split) .callout.side { display: none; }
   padding: 12px 22px; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .wbtn b { font-size: 18px; }
 .wbtn span { font-size: 13px; color: var(--dim); }
-.wbtn.big { padding: 26px 18px; }
-.wbtn.big b { font-size: 24px; }
+.wbtn.pick { padding: 26px 18px; }
+.wbtn.pick b { font-size: 24px; }
 .wbtn:hover, .wbtn:focus-visible { border-color: var(--accent); background: rgba(106,215,255,.12); outline: none; }
 .wbtn.go { background: #31f261; color: #04121a; border-color: #31f261; }
 .wbtn.go span { color: #04121a; }
