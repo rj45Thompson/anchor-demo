@@ -169,6 +169,21 @@ with sync_playwright() as p:
     page.wait_for_timeout(5000)
     page.screenshot(path=str(OUT / '11-flak.png'))
 
+    page.evaluate('__dday.battle.wave = 1; __dday.battle.enemies.length = 0; __dday.battle.t = 25')
+    page.wait_for_timeout(600)
+    page.screenshot(path=str(OUT / '10b-skip.png'))
+    check(page.locator('#skip').is_visible(), 'a clear sky offers NEXT CONTACT')
+    page.keyboard.press('KeyN')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.battle.t > 50 && __dday.battle.t < 56'), 'N skips to just before the next wave')
+
+    # a hurt ship: an engine alight, seen from the ball turret
+    page.keyboard.press('Digit1')
+    page.wait_for_timeout(1300)
+    page.evaluate('__dday.battle.t = 190; __dday.battle.damage = 78; __dday.aimAt(2.15, 0.06)')
+    page.wait_for_timeout(2500)
+    page.screenshot(path=str(OUT / '11b-engine-fire.png'))
+
     page.keyboard.press('KeyP')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'pause', 'P pauses')

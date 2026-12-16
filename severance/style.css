@@ -1,65 +1,66 @@
-/* SEVERANCE PACKAGE. Every button is a plate from ui/ (tools/make-ui.mjs draws them). */
+/* DON'T MOVE. Every button is a plate from ui/ (tools/make-ui.mjs draws them). */
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: #111; overscroll-behavior: none; }
-body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #f1e4bd; touch-action: none; user-select: none; -webkit-user-select: none; }
-#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+html, body { height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
+body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; touch-action: none; user-select: none; -webkit-user-select: none; }
+#stage, #lens { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#lens { pointer-events: none; }
 #cam { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 [hidden] { display: none !important; }
 
-.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px;
+.screen { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   overflow-y: auto; touch-action: pan-y; text-align: center; }
 .screen.low { justify-content: flex-end; pointer-events: none; }
 .screen.low .btn { pointer-events: auto; }
-.panel ol { text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; padding-left: 1.6em; display: grid; gap: 4px; }
-.privacy { color: #1d5b22; }
-#cam-err { color: #a70b12; min-height: 1.2em; }
-.screen.dim { background: rgba(6, 3, 2, .6); }
-#title { background: rgba(10, 6, 4, .42); }
-.logo { width: min(520px, 88vw, 76vh); height: auto; display: block; flex: none; }
-.tag { font-weight: 700; font-size: clamp(14px, 2.4vmin + 6px, 22px); max-width: 560px; text-shadow: 2px 2px 0 #000; }
-.fine { font-size: 12px; color: #b9ad8c; text-shadow: 1px 1px 0 #000; }
+.screen.dim { background: rgba(0, 0, 0, .66); }
+#title { background: radial-gradient(ellipse at 50% 40%, rgba(0, 0, 0, .15), rgba(0, 0, 0, .78)); }
+.logo { width: min(560px, 90vw, 80vh); height: auto; display: block; flex: none; }
+.tag { font-weight: 700; font-size: clamp(14px, 2.2vmin + 6px, 20px); max-width: 540px; text-shadow: 2px 2px 0 #000; }
+.fine { font-size: 11px; color: #776f5f; text-shadow: 1px 1px 0 #000; max-width: 720px; }
 .fine a { color: inherit; }
-.menu { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; max-width: 920px; }
 .opts { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; }
 
 .btn { appearance: none; background: transparent; cursor: pointer; border-style: solid; border-width: 20px 26px 22px 24px;
   border-image: url(ui/btn-n.png) 42 50 46 48 fill stretch; border-radius: 0;
-  font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", "Roboto Condensed", sans-serif-condensed, sans-serif; letter-spacing: .06em; text-transform: uppercase;
-  color: #7d070c; font-size: clamp(17px, 2.2vmin + 7px, 26px); line-height: 1.05; min-width: 180px; max-width: 92vw; padding: 2px 8px; outline: none; }
-.btn small { display: block; font-family: "Courier New", monospace; font-weight: 700; font-size: .55em; letter-spacing: 0; text-transform: none; margin-top: 3px; color: #3b2a12; }
-.btn:hover, .btn:focus-visible { border-image-source: url(ui/btn-h.png); color: #a70b12; }
-.btn:focus-visible { outline: 2px dashed #f1e4bd; outline-offset: 2px; }
-.btn:active { border-image-source: url(ui/btn-p.png); color: #f6e3b0; }
-.btn:active small { color: #f6e3b0; }
-.btn:disabled { border-image-source: url(ui/btn-d.png); color: #48463e; cursor: default; }
-.btn:disabled small { color: #48463e; }
-.btn.small { min-width: 140px; font-size: clamp(14px, 1.6vmin + 6px, 19px); border-width: 16px 22px 18px 20px; }
+  font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", "Roboto Condensed", sans-serif-condensed, sans-serif; letter-spacing: .09em; text-transform: uppercase;
+  color: #d9cfb8; font-size: clamp(16px, 2vmin + 7px, 24px); line-height: 1.05; min-width: 180px; max-width: 92vw; padding: 2px 8px; outline: none;
+  text-shadow: 0 2px 0 #000; }
+.btn:hover, .btn:focus-visible { border-image-source: url(ui/btn-h.png); color: #fff; }
+.btn:focus-visible { outline: 2px dashed #8a1014; outline-offset: 2px; }
+.btn:active, .btn.on { border-image-source: url(ui/btn-p.png); color: #ffd7d2; }
+.btn:disabled { border-image-source: url(ui/btn-d.png); color: #5d5a52; cursor: default; }
+.btn small { display: block; font-family: "Courier New", monospace; font-weight: 700; font-size: .6em; letter-spacing: 0; text-transform: none; margin-top: 3px; color: #8d8472; }
+.btn.small { min-width: 128px; font-size: clamp(13px, 1.4vmin + 6px, 17px); border-width: 15px 20px 17px 19px; }
 
 .panel { border-style: solid; border-width: 34px 36px 38px 34px; border-image: url(ui/panel.png) 70 80 90 70 fill stretch;
-  color: #2a1a0e; width: min(520px, 96vw); display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
-.panel h2 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif-condensed, sans-serif; font-weight: 400; letter-spacing: .04em; text-transform: uppercase;
-  color: #a70b12; font-size: clamp(26px, 5vmin + 8px, 44px); line-height: 1; }
-.panel p { font-weight: 700; font-size: 15px; }
-.panel .big { font-size: 15px; }
-.panel .big b { display: block; font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif-condensed, sans-serif; font-weight: 400; font-size: clamp(42px, 9vmin + 10px, 78px); line-height: 1.02; color: #1d5b22; }
-.panel ul { list-style: none; padding: 0; font-size: 13px; font-weight: 700; line-height: 1.45; }
-.panel .quote { font-style: italic; font-size: 13px; color: #5c4630; }
+  color: #cfc6b0; width: min(520px, 96vw); display: flex; flex-direction: column; align-items: center; gap: 9px; flex: none; }
+.panel h2 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif-condensed, sans-serif; font-weight: 400; letter-spacing: .06em; text-transform: uppercase;
+  color: #c4141b; font-size: clamp(24px, 4.5vmin + 8px, 40px); line-height: 1; text-shadow: 0 3px 0 #000; }
+.panel p { font-weight: 700; font-size: 14px; line-height: 1.4; }
+.panel .small { font-size: 11px; letter-spacing: .3em; color: #776f5f; }
+.panel ol { text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; padding-left: 1.6em; display: grid; gap: 4px; }
+.panel ul { list-style: none; padding: 0; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.panel .quote { font-style: italic; font-size: 13px; color: #8d8472; }
 .panel .btn { min-width: min(250px, 100%); }
+.privacy { color: #7fae7a; }
+#cam-err { color: #e05a5f; min-height: 1.2em; }
 
-#pausebtn { position: fixed; z-index: 5; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 52px; height: 52px; border: 0; cursor: pointer;
+#pausebtn { position: fixed; z-index: 5; right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); width: 48px; height: 48px; border: 0; cursor: pointer;
   background: url(ui/pause-n.png) center / contain no-repeat; outline: none; }
 #pausebtn:hover, #pausebtn:focus-visible { background-image: url(ui/pause-h.png); }
 #pausebtn:active { background-image: url(ui/pause-p.png); }
 
+#devbar { position: fixed; z-index: 4; inset: auto 0 max(6px, env(safe-area-inset-bottom)) 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 0 8px; pointer-events: none; }
+#devbar .btn { pointer-events: auto; touch-action: manipulation; }
+#dev-dodge { display: flex; gap: 4px; align-self: center; flex-wrap: wrap; justify-content: center; }
+#dev-dodge .btn { min-width: 0; }
+
 @media (max-height: 520px) and (orientation: landscape) {
-  .logo { width: min(300px, 40vw); }
+  .logo { width: min(290px, 38vw); }
   .screen { gap: 5px; }
-  .panel { border-width: 16px 24px 20px 22px; gap: 4px; width: min(620px, 96vw); }
-  .panel h2 { font-size: 24px; }
-  .panel .big b { font-size: 36px; }
-  .panel ul { font-size: 12px; line-height: 1.25; }
+  .panel { border-width: 16px 24px 20px 22px; gap: 4px; width: min(660px, 96vw); }
+  .panel h2 { font-size: 23px; }
+  .panel ul, .panel p, .panel ol { font-size: 12px; line-height: 1.22; gap: 2px; }
   .panel .quote { display: none; }
-  .panel ol, .panel p { font-size: 12px; line-height: 1.2; gap: 2px; }
-  .btn, .btn.small { border-width: 11px 18px 13px 16px; font-size: 16px; }
+  .btn, .btn.small { border-width: 10px 17px 12px 15px; font-size: 15px; }
 }

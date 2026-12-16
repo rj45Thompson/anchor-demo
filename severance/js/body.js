@@ -1,127 +1,99 @@
-// Turning pose landmarks into blades and a head. No DOM, no camera: tests/rules.test.mjs runs this in Node.
-import { H } from './core.js';
+// Pose landmarks in; out come the hands on the screen, the slashes they make, and how much the player is moving.
+// No DOM and no camera: tests/rules.test.mjs feeds it made-up bodies.
 
-const NOSE = 0, SH = [11, 12], EL = [13, 14], WR = [15, 16];
-const seen = (p, min = 0.35) => !!p && (p.visibility === undefined || p.visibility > min);
+const NOSE = 0, SH = [11, 12], WR = [15, 16], IX = [19, 20];
+const seen = (p, min = 0.3) => !!p && (p.visibility === undefined || p.visibility > min);
 
-// One Euro filter (Casiez, Roussel, Vogel 2012): steady when still, quick when the hand moves.
 export class OneEuro {
-  constructor(minCutoff = 2.2, beta = 6, dCutoff = 1) { this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff; this.x = null; this.dx = 0; }
+  constructor(minCutoff = 2, beta = 5, dCutoff = 1) { this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff; this.reset(); }
   reset() { this.x = null; this.dx = 0; }
   filter(v, dt) {
     if (this.x === null) { this.x = v; return v; }
     const a = (c) => { const r = 2 * Math.PI * c * dt; return r / (r + 1); };
-    const d = (v - this.x) / dt;
-    this.dx += a(this.dCutoff) * (d - this.dx);
+    this.dx += a(this.dCutoff) * ((v - this.x) / dt - this.dx);
     this.x += a(this.minCutoff + this.beta * Math.abs(this.dx)) * (v - this.x);
     return this.x;
   }
 }
 
-// Landmarks come normalised to the video. "iso" coordinates are mirrored (you move right, it moves right) and both
-// axes are in units of the video's height, so lengths mean the same in any direction.
-export const iso = (p, asp) => [(1 - p.x) * asp, p.y];
+// One frame, mirrored (your right is +x), in units of the picture's height.
+export function read(lm, asp) {
+  if (!lm || !seen(lm[SH[0]], 0.25) || !seen(lm[SH[1]], 0.25)) return null;
+  const p = (i) => [(1 - lm[i].x) * asp, lm[i].y];
+  const a = p(SH[0]), b = p(SH[1]);
+  const sw = Math.max(0.03, Math.hypot(a[0] - b[0], a[1] - b[1]));
+  const hands = WR.map((w, i) => {
+    if (!seen(lm[w])) return null;
+    const wp = p(w), ip = seen(lm[IX[i]]) ? p(IX[i]) : wp;
+    return [wp[0] * 0.5 + ip[0] * 0.5, wp[1] * 0.5 + ip[1] * 0.5];
+  });
+  return { sw, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, hands, head: seen(lm[NOSE], 0.25) ? p(NOSE) : null, sh: [a, b] };
+}
 
+// Calibration is one gesture: raise a hand above your shoulders and hold it there. That gives us your size.
 export class Calibrator {
-  constructor(hold = 1.2) { this.hold = hold; this.t = 0; this.samples = []; }
-  update(lm, asp, dt) {
-    const out = { body: false, hands: false, up: false, progress: 0, ref: null };
-    if (!lm || !seen(lm[SH[0]]) || !seen(lm[SH[1]]) || !seen(lm[NOSE])) { this.t = Math.max(0, this.t - dt * 2); out.progress = this.t / this.hold; return out; }
-    out.body = true;
-    out.hands = seen(lm[WR[0]]) && seen(lm[WR[1]]);
-    out.up = out.hands && lm[WR[0]].y < lm[NOSE].y && lm[WR[1]].y < lm[NOSE].y;
-    if (out.up) {
-      this.t += dt;
-      this.samples.push(measure(lm, asp));
-    } else {
-      this.t = Math.max(0, this.t - dt * 2);
-      if (this.t === 0) this.samples.length = 0;
-    }
-    out.progress = Math.min(1, this.t / this.hold);
-    if (out.progress >= 1 && this.samples.length) out.ref = median(this.samples);
-    return out;
+  constructor(hold = 1.1) { this.hold = hold; this.t = 0; this.progress = 0; this.sws = []; }
+  update(f, dt) {
+    const up = f && f.hands.some((h) => h && h[1] < f.cy - f.sw * 0.25);
+    if (!up) { this.t = Math.max(0, this.t - dt * 2); this.progress = this.t / this.hold; if (!this.t) this.sws.length = 0; return null; }
+    this.t += dt; this.sws.push(f.sw);
+    this.progress = Math.min(1, this.t / this.hold);
+    if (this.t < this.hold) return null;
+    const s = [...this.sws].sort((x, y) => x - y);
+    return { sw: s[s.length >> 1] };
   }
 }
 
-export function measure(lm, asp) {
-  const [ax, ay] = iso(lm[SH[0]], asp), [bx, by] = iso(lm[SH[1]], asp);
-  const sw = Math.hypot(ax - bx, ay - by);
-  let arm = 0, n = 0;
-  for (let i = 0; i < 2; i++) {
-    const s = lm[SH[i]], e = lm[EL[i]], w = lm[WR[i]];
-    if (!seen(e) || !seen(w)) continue;
-    const S = iso(s, asp), E = iso(e, asp), W = iso(w, asp);
-    arm += Math.hypot(S[0] - E[0], S[1] - E[1]) + Math.hypot(E[0] - W[0], E[1] - W[1]); n++;
-  }
-  arm = n ? arm / n : 0;
-  // an arm pointed at the camera looks short; shoulders do not, so they set a floor
-  arm = Math.min(Math.max(arm, sw * 1.15), sw * 2.2);
-  return { cx: (ax + bx) / 2, cy: (ay + by) / 2, arm: Math.max(arm, 0.08) };
-}
+const SLASH_SPEED = 3.4;      // shoulder widths a second
+const SLASH_MIN = 0.16;       // and at least this far in one step
 
-function median(list) {
-  const mid = (k) => { const v = list.map((s) => s[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  return { cx: mid('cx'), cy: mid('cy'), arm: mid('arm') };
-}
-
-// ref (from calibration) -> the one scale and offset that put the player on the screen: shoulders a bit below the
-// middle, a raised hand near the top. The camera picture is drawn with the same numbers, so blades sit in your hands.
-export function view(ref, W) {
-  const k = Math.min(H * 0.34, W * 0.52) / ref.arm;   // a narrow phone screen gets a shorter reach, so hands stay on it
-  return { k, ox: W / 2 - ref.cx * k, oy: H * 0.57 - ref.cy * k };
-}
-
-export class BodyTracker {
-  constructor() {
-    this.f = new Map();
+export class Body {
+  constructor(cal = null) {
+    this.cal = cal;
+    this.f = [[new OneEuro(), new OneEuro()], [new OneEuro(), new OneEuro()]];
     this.hands = [null, null];
-    this.head = { x: 0, y: 0, ok: false };
-    this.lost = 0;
-    this.shoulders = null;
+    this.prev = null;
+    this.raw = 0; this.motion = 0; this.lost = 0; this.head = null; this.lean = 0;
   }
-  pt(key, x, y, dt) {
-    let f = this.f.get(key);
-    if (!f) this.f.set(key, (f = [new OneEuro(), new OneEuro()]));
-    return [f[0].filter(x, dt), f[1].filter(y, dt)];
-  }
-  drop(key) { this.f.delete(key); }
 
-  // Feed one detection. Returns the blade strokes since the last one: [{ id, segs, speed }]
-  update(lm, asp, v, dt) {
-    const strokes = [];
-    if (!lm || !seen(lm[SH[0]], 0.25) || !seen(lm[SH[1]], 0.25)) {
-      this.lost += dt;
-      this.hands = [null, null]; this.head.ok = false; this.shoulders = null;
-      return strokes;
-    }
+  // Feed one detection for a W x H screen. Returns the blade strokes since the last one: [{ a: [x,y], b: [x,y] }].
+  update(lm, asp, dt, W, H) {
+    const out = [];
+    const f = read(lm, asp);
+    if (!f) { this.lost += dt; this.hands = [null, null]; this.prev = null; this.motion = 0; this.raw = 0; return out; }
     this.lost = 0;
-    const map = (p) => { const [x, y] = iso(p, asp); return [x * v.k + v.ox, y * v.k + v.oy]; };
-    this.shoulders = [map(lm[SH[0]]), map(lm[SH[1]])];
-    if (seen(lm[NOSE], 0.3)) {
-      const [x, y] = this.pt('head', ...map(lm[NOSE]).map((q) => q / H), dt);
-      this.head.x = x * H; this.head.y = y * H; this.head.ok = true;
-    } else { this.head.ok = false; this.drop('head'); }
-    for (let i = 0; i < 2; i++) {
-      const w = lm[WR[i]], e = lm[EL[i]];
-      if (!seen(w, 0.3) || !seen(e, 0.15)) { this.hands[i] = null; this.drop('w' + i); this.drop('e' + i); continue; }
-      let [wx, wy] = this.pt('w' + i, ...map(w).map((q) => q / H), dt);
-      let [ex, ey] = this.pt('e' + i, ...map(e).map((q) => q / H), dt);
-      wx *= H; wy *= H; ex *= H; ey *= H;
-      let dx = wx - ex, dy = wy - ey;
-      const fore = Math.hypot(dx, dy);
-      if (fore < 1) { dx = 0; dy = -1; } else { dx /= fore; dy /= fore; }
-      const len = Math.max(150, Math.min(260, fore * 1.05));
-      const hand = { wx, wy, dx, dy, tx: wx + dx * len, ty: wy + dy * len, speed: 0 };
-      const prev = this.hands[i];
-      if (prev) {
-        hand.speed = Math.hypot(hand.tx - prev.tx, hand.ty - prev.ty) / Math.max(dt, 1e-3);
-        const segs = [];
-        for (const u of [0, 0.35, 0.7, 1]) segs.push([prev.wx + (prev.tx - prev.wx) * u, prev.wy + (prev.ty - prev.wy) * u, wx + (hand.tx - wx) * u, wy + (hand.ty - wy) * u]);
-        // a jump of most of the screen in one frame is the tracker swapping hands, not a swing
-        if (hand.speed * dt < H * 0.75) strokes.push({ id: 'hand' + i, segs, speed: hand.speed });
-      }
-      this.hands[i] = hand;
+    const sw = this.cal ? this.cal.sw * 0.5 + f.sw * 0.5 : f.sw;
+    // an arm's reach (about 1.7 shoulder widths) spans most of the screen
+    const k = Math.min(H * 0.34, W * 0.36) / sw;
+    const toScreen = (q) => [W / 2 + (q[0] - f.cx) * k, H * 0.56 + (q[1] - f.cy) * k];
+
+    if (this.prev) {
+      // movement is how fast the head, shoulders and hands travel, in shoulder widths a second
+      let sum = 0, n = 0;
+      const add = (p, q, w) => { if (p && q) { sum += Math.hypot(p[0] - q[0], p[1] - q[1]) / sw / dt * w; n += w; } };
+      add(f.head, this.prev.head, 2); add(f.sh[0], this.prev.sh[0], 1.5); add(f.sh[1], this.prev.sh[1], 1.5);
+      add(f.hands[0], this.prev.hands[0], 0.6); add(f.hands[1], this.prev.hands[1], 0.6);
+      const speed = n ? sum / n : 0;
+      this.raw = Math.max(0, Math.min(1, (speed - 0.16) / 1.1));
+      // quick to notice, a little slower to forgive
+      const a = 1 - Math.exp(-dt * (this.raw > this.motion ? 9 : 3.5));
+      this.motion += (this.raw - this.motion) * a;
     }
-    return strokes;
+    this.prev = f;
+    this.head = f.head ? toScreen(f.head) : null;
+
+    for (let i = 0; i < 2; i++) {
+      const h = f.hands[i];
+      if (!h) { this.hands[i] = null; this.f[i][0].reset(); this.f[i][1].reset(); continue; }
+      const s = toScreen(h);
+      const p = [this.f[i][0].filter(s[0] / H, dt) * H, this.f[i][1].filter(s[1] / H, dt) * H];
+      const last = this.hands[i];
+      if (last) {
+        const d = Math.hypot(p[0] - last[0], p[1] - last[1]) / k;
+        if (d / dt > SLASH_SPEED * sw && d > SLASH_MIN * sw && d < 4.5 * sw) out.push({ a: [last[0], last[1]], b: p, hand: i });
+      }
+      this.hands[i] = p;
+    }
+    return out;
   }
 }

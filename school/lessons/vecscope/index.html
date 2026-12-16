@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js" data-back="none" data-page></script>
+<title>The word map: how an AI knows a kitten is like a puppy</title>
+<meta name="description" content="A five-minute lesson from the lab: put a word where it belongs on the map, the way an AI stores it.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+.map{position:relative;aspect-ratio:4/3;max-width:520px;margin:12px auto;background:#030806 repeating-linear-gradient(0deg,transparent 0 39px,#0f2a1f 39px 40px);border:2px solid #2c4f40}
+.map b{position:absolute;transform:translate(-50%,-50%);font:700 15px "Trebuchet MS",sans-serif;color:#cfe8d8;pointer-events:none;white-space:nowrap}
+.map button{position:absolute;transform:translate(-50%,-50%);width:58px;height:58px;min-height:0;padding:0;border-width:9px;font-size:22px}
+#said{min-height:52px;text-align:center}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 5</div>
+  <h1>The word map</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>A computer has no idea what a kitten is. It only does numbers. So how can it know that <strong>kitten</strong> is a lot like <strong>puppy</strong> and nothing like <strong>bus</strong>?</p>
+    <p>The trick: give every word <strong>a place on a map</strong>. Words that get used the same way end up living near each other.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div class="map" id="map"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>Read a mountain of text.</strong> "I fed my kitten." "I fed my puppy." Nobody writes "I fed my bus."</li>
+      <li><strong>Words that fit the same gaps move closer.</strong> Kitten and puppy drift together, sentence after sentence.</li>
+      <li><strong>A place is just a list of numbers.</strong> On our map it's two: how far across, how far down. A real model uses hundreds or thousands.</li>
+      <li><strong>Now "similar" is something you can measure.</strong> Poke it:
+        <div class="row" style="margin-top:10px"><button data-pair="kitten,puppy">kitten and puppy</button><button data-pair="kitten,pizza">kitten and pizza</button><button data-pair="kitten,bus">kitten and bus</button></div>
+        <p id="far" style="margin-top:10px">Tap a pair to see how far apart they are on the map above.</p>
+      </li>
+    </ol>
+    <p class="small">This map is a toy, drawn by hand so you can see the idea. In a real model nobody places the words: the places are learned.</p>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>VecScope looks at those lists of numbers inside a real language model, at the moment it is about to pick its next word, and shows how close it came to the right one.</p>
+    <div class="row"><a class="btn" href="../../../vecscope/vecscope.html">Open VecScope</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../headhunt/">Lesson 2: Where is it looking?</a>
+      <a class="btn" href="https://projector.tensorflow.org/" target="_blank" rel="noopener">Fly through a real word map</a>
+      <a class="btn" href="https://jalammar.github.io/illustrated-word2vec/" target="_blank" rel="noopener">Pictures: how words become numbers</a>
+    </div>
+  </section>
+</main>
+<script src="../back.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+// a hand-placed toy map: animals top left, food top right, things you ride at the bottom
+const WORDS = {dog: [16, 20], cat: [30, 13], horse: [15, 36], soup: [72, 14], cake: [86, 25], bread: [70, 34], car: [38, 78], train: [56, 88], bike: [34, 92]};
+const AT = {kitten: [33, 28], puppy: [28, 30], pizza: [84, 43], bus: [55, 72]};
+const SPOTS = {animals: [33, 28], food: [84, 46], rides: [61, 70]};
+const ROUNDS = [{word: 'kitten', want: 'animals'}, {word: 'pizza', want: 'food'}, {word: 'bus', want: 'rides'}];
+let round = 0;
+function ask() {
+  const r = ROUNDS[round], m = $('#map');
+  $('#ask').textContent = 'Where does "' + r.word + '" belong? Tap a spot.';
+  $('#said').textContent = ''; $('#next').hidden = true;
+  m.replaceChildren();
+  const label = (t, [x, y], color) => { const b = document.createElement('b'); b.textContent = t; b.style.left = x + '%'; b.style.top = y + '%'; if (color) b.style.color = color; m.append(b); };
+  for (const [t, p] of Object.entries(WORDS)) label(t, p);
+  for (const done of ROUNDS.slice(0, round)) label(done.word, AT[done.word], '#7dff4f');
+  for (const [id, [x, y]] of Object.entries(SPOTS)) {
+    if (ROUNDS.slice(0, round).some((d) => d.want === id)) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.spot = id; b.textContent = '?'; b.setAttribute('aria-label', 'a spot near the ' + id);
+    b.style.left = x + '%'; b.style.top = y + '%';
+    b.onclick = () => tap(b, id);
+    m.append(b);
+  }
+}
+function tap(b, id) {
+  const r = ROUNDS[round];
+  if (id !== r.want) { b.classList.add('wrong'); b.disabled = true; $('#said').textContent = 'Look at its new neighbours. Would you use "' + r.word + '" like those words? Try another spot.'; return; }
+  for (const x of $('#map').querySelectorAll('button')) x.onclick = null;
+  b.classList.add('right'); b.textContent = '!';
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) { $('#said').textContent = 'Yes. "' + r.word + '" lives with words that get used like it.'; $('#next').hidden = false; }
+  else $('#said').textContent = 'Three for three. You just did by eye what a language model learns to do with numbers.';
+}
+$('#next').onclick = ask;
+for (const b of document.querySelectorAll('[data-pair]')) b.onclick = () => {
+  const [a, z] = b.dataset.pair.split(','), d = Math.round(Math.hypot(AT[a][0] - AT[z][0], AT[a][1] - AT[z][1]));
+  $('#far').textContent = a + ' is ' + d + ' steps from ' + z + '. ' + (d < 15 ? 'Next-door neighbours.' : d < 55 ? 'Same town, different street.' : 'Other side of the map.');
+};
+ask();
+</script>
+</body>
+</html>

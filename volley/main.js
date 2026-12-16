@@ -12,16 +12,27 @@ const touchy = matchMedia('(pointer:coarse)').matches;
 const IMG = {};
 let FONT = null;
 const NAMES = ['plank', 'plank-hot', 'plank-down', 'plank-off', 'board', 'score', 'hit', 'hit-down', 'jump', 'jump-down', 'stick', 'knob', 'pause', 'pause-down', 'logo', 'font-white', 'font-gold', 'font-coral', 'font-aqua'];
+// one dropped request must not stop the game from starting: each file gets three tries
+async function withRetry(name, get) {
+  for (let t = 1; ; t++) {
+    try { return await get(); } catch (e) {
+      if (t === 3) throw new Error(name + ' could not be fetched');
+      await new Promise((r) => setTimeout(r, 400 * t));
+    }
+  }
+}
 async function load() {
   const url = (f) => new URL('./ui/' + f, import.meta.url);
-  await Promise.all(NAMES.map((n) => new Promise((ok, no) => {
+  await Promise.all(NAMES.map((n) => withRetry(n + '.png', () => new Promise((ok, no) => {
     const im = new Image();
-    im.onload = ok; im.onerror = () => no(new Error(n + '.png'));
-    im.src = url(n + '.png'); IMG[n] = im;
-  })));
-  const r = await fetch(url('font.json'));
-  if (!r.ok) throw new Error('font.json');
-  FONT = await r.json();
+    im.onload = () => { IMG[n] = im; ok(); }; im.onerror = no;
+    im.src = url(n + '.png');
+  }))));
+  FONT = await withRetry('font.json', async () => {
+    const r = await fetch(url('font.json'));
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
 }
 function textW(str, size) {
   let w = 0;
@@ -64,7 +75,9 @@ function drawCall(dt) {
   if (screen !== 'pause') call.t += dt;
   if (call.t > 2) { call = null; return; }
   const inK = Math.min(1, call.t * 5), outK = Math.min(1, (2 - call.t) * 5), k = Math.min(inK, outK);
-  const w = Math.min(W * (portrait ? 0.7 : 0.3), 330), h = w * 0.62, x = (W - w) / 2, y = -h + k * (h + (portrait ? H * 0.14 : H * 0.17));
+  // upright it drops in over the sky; on a wide screen it drops into the corner, so the ball bouncing away stays visible
+  const w = Math.min(W * (portrait ? 0.7 : 0.22), portrait ? 330 : 250), h = w * 0.62;
+  const x = portrait ? (W - w) / 2 : W - w - 10, y = -h + k * (h + (portrait ? H * 0.14 : 66));
   g.drawImage(IMG.board, x, y, w, h);
   text('POINT!', x + w / 2, y + h * 0.4, h * 0.42, 'gold', 'center', w * 0.84);
   text(m.teams[call.team].name, x + w / 2, y + h * 0.75, h * 0.2, call.team ? 'coral' : 'aqua', 'center', w * 0.8);
@@ -139,11 +152,11 @@ function takeEvents() {
       case 'shank': sfx('shank'); burst(e.x, e.y, e.z, 10, '#fffae8', 5); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
       case 'crush': sfx('crush'); shake = 0.5; burst(e.x, e.y, e.z, 26, '#e9c987', 7); say('crush'); break;
       case 'spike': sfx('spike'); shake = 0.25; burst(e.x, e.y, e.z, 16, '#ffcc33', 7); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
-      case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
+      case 'land': sfx('land'); if (!e.inside) sfx('ohh'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
@@ -293,8 +306,9 @@ function menuItems() {
       {label: 'BACK', fn() { open('title'); }}];
     case 'team': return [...TEAMS.slice(0, 5).map((t, i) => ({label: t.name, team: i, fn() { saveCup({team: i, round: 0}); open('ladder'); }})), {label: 'BACK', fn() { open('modes'); }}];
     case 'ladder': return cup.round < 5
-      ? [{label: cup.round === 4 ? 'PLAY THE FINAL' : `PLAY ROUND ${cup.round + 1}`, fn: playRound}, {label: 'NEW TEAM', fn() { saveCup(null); open('team'); }}, {label: 'BACK', fn() { open('modes'); }}]
+      ? [{label: cup.round === 4 ? 'PLAY THE FINAL' : `PLAY ROUND ${cup.round + 1}`, fn: playRound}, {label: 'NEW TEAM', fn() { if (cup.round > 0) open('abandon'); else { saveCup(null); open('team'); } }}, {label: 'BACK', fn() { open('modes'); }}]
       : [{label: 'PLAY ANOTHER CUP', fn() { saveCup(null); open('team'); }}, {label: 'MAIN MENU', fn() { home(); }}];
+    case 'abandon': return [{label: 'KEEP MY CUP', fn() { open('ladder'); }}, {label: 'THROW IT AWAY', fn() { saveCup(null); open('team'); }}];
     case 'title': return [{label: 'PLAY', fn() { open('modes'); }}, {label: 'HOW TO PLAY', fn() { open('how'); }}, snd, mus,
       // inside the arcade its own CLOSE leads out; opened by itself, this does
       ...(window.parent === window ? [{label: 'TO THE ARCADE', fn() { location.href = new URL('../arcade/', import.meta.url).href; }}] : [])];
@@ -313,6 +327,7 @@ function menuLayout() {
   const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
   else if (screen === 'ladder') { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
+  else if (screen === 'over' && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
   else if (screen === 'team') { top = H * (portrait ? 0.43 : 0.2); avail = H * 0.99 - top; }
   else if (screen === 'how') { top = H * (portrait ? 0.79 : 0.83); avail = H - top - 6; }
   else { top = H * (portrait ? 0.38 : 0.34); avail = H * 0.97 - top; }
@@ -338,6 +353,7 @@ function menuKey(code) {
   if (['Enter', 'Space', 'KeyJ', 'KeyZ', 'NumpadEnter'].includes(code)) choose(focus);
   if (code === 'Escape') {
     if (screen === 'pause') open('play');
+    else if (screen === 'abandon') open('ladder');
     else if (['level', 'team', 'ladder'].includes(screen)) open('modes');
     else if (screen === 'how' || screen === 'modes') open('title');
   }
@@ -525,7 +541,7 @@ function drawLadder() {
 
 function drawMenus() {
   if (screen === 'play') return;
-  if (screen !== 'title') { g.fillStyle = 'rgba(8,26,38,.45)'; g.fillRect(0, 0, W, H); }
+  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
   const lay = menuLayout();
   if (screen === 'title') {
     const lh = lay.logoH, lw = lh * 1000 / 470;
@@ -542,7 +558,7 @@ function drawMenus() {
     const r0 = lay.rects[0], rl = lay.rects.at(-1), bw = Math.min(W * 0.96, r0.w * 1.35);
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
-    let t = screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
+    let t = screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === 0 ? 'YOU WIN!' : 'THEY TAKE IT';
     text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && m.winner === 1 && mode !== 'versus' ? 'coral' : 'gold', 'center', bw * 0.84);
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');
@@ -592,7 +608,7 @@ function frame(now) {
 }
 
 resize();
-load().then(() => world.init(document.getElementById('world'))).then(() => {
+Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
   worldOk = true; resize();
   document.getElementById('boot').remove();
   screen = 'title';

@@ -116,9 +116,13 @@ export const KEEP = 0.45;   // the share of a part that ordinary punishment leav
 
 // takes up to n cubes off, nearest first. parts: [{vox, alive, toLocal(point) -> [x, y, z]}]. Returns [{part, n}] for what came off.
 export function knock(parts, point, n) {
-  const near = [];
+  const near = [], local = parts.map((pt) => pt.toLocal(point));
+  // only the parts the blow can reach are searched cube by cube
+  const gap = parts.map((pt, k) => { const b = box(pt.vox), [x, y, z] = local[k]; return Math.hypot(Math.max(b[0] - x, 0, x - b[3]), Math.max(b[1] - y, 0, y - b[4]), Math.max(b[2] - z, 0, z - b[5])); });
+  const nearest = Math.min(...gap);
   parts.forEach((pt, part) => {
-    const [x, y, z] = pt.toLocal(point), {vox, alive} = pt;
+    if (gap[part] > nearest + 0.3) return;
+    const [x, y, z] = local[part], {vox, alive} = pt;
     for (let i = 0; i < vox.count; i++) if (alive[i]) {
       const dx = vox.pos[i * 3] - x, dy = vox.pos[i * 3 + 1] - y, dz = vox.pos[i * 3 + 2] - z;
       near.push([dx * dx + dy * dy + dz * dz, part, i]);
@@ -152,16 +156,31 @@ export function objectVoxels(kind) {
   return cache.get(key);
 }
 
-const cellKey = (i, j, k) => ((i + 64) * 128 + (j + 64)) * 128 + (k + 64);
+function box(vox) {
+  if (!vox.box) {
+    const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (let n = 0; n < vox.count; n++) for (let a = 0; a < 3; a++) { b[a] = Math.min(b[a], vox.pos[n * 3 + a]); b[a + 3] = Math.max(b[a + 3], vox.pos[n * 3 + a]); }
+    vox.box = b;
+  }
+  return vox.box;
+}
+function neighbours(vox) {   // for each cube, the index of the cube on each of its six sides, or -1. Worked out once per part.
+  if (vox.next) return vox.next;
+  const key = (i, j, k) => ((i + 64) * 128 + (j + 64)) * 128 + (k + 64), at = new Map();
+  for (let n = 0; n < vox.count; n++) at.set(key(vox.cells[n * 3], vox.cells[n * 3 + 1], vox.cells[n * 3 + 2]), n);
+  const next = vox.next = new Int32Array(vox.count * 6);
+  for (let n = 0; n < vox.count; n++) {
+    const i = vox.cells[n * 3], j = vox.cells[n * 3 + 1], k = vox.cells[n * 3 + 2];
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(([a, b, c], s) => { next[n * 6 + s] = at.get(key(i + a, j + b, k + c)) ?? -1; });
+  }
+  return next;
+}
 // which cubes can be seen: those with at least one of their six sides open. alive: Uint8Array over the part's cubes.
 export function exposed(vox, alive) {
-  const at = new Set();
-  for (let n = 0; n < vox.count; n++) if (alive[n]) at.add(cellKey(vox.cells[n * 3], vox.cells[n * 3 + 1], vox.cells[n * 3 + 2]));
-  const out = [];
+  const next = neighbours(vox), out = [];
   for (let n = 0; n < vox.count; n++) {
     if (!alive[n]) continue;
-    const i = vox.cells[n * 3], j = vox.cells[n * 3 + 1], k = vox.cells[n * 3 + 2];
-    if (!(at.has(cellKey(i + 1, j, k)) && at.has(cellKey(i - 1, j, k)) && at.has(cellKey(i, j + 1, k)) && at.has(cellKey(i, j - 1, k)) && at.has(cellKey(i, j, k + 1)) && at.has(cellKey(i, j, k - 1)))) out.push(n);
+    for (let s = n * 6, e = s + 6; s < e; s++) if (next[s] < 0 || !alive[next[s]]) { out.push(n); break; }
   }
   return out;
 }

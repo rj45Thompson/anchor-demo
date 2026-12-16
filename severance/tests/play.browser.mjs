@@ -1,6 +1,6 @@
-// Plays the game in headless system Chrome with a real mouse and real touches, and saves frames.
+// Plays DON'T MOVE in headless system Chrome through ?dev (real swipes, real holds) and saves frames.
 //   node severance/tests/play.browser.mjs <folder for screenshots> [base url]
-// Without a base url it serves the repository itself on a free port.
+// Without a base url it serves the repository itself on a free port. three.js comes from its CDN.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +13,7 @@ if (!shots) throw new Error('give a folder for the screenshots');
 let base = process.argv[3], server = null;
 if (!base) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
+  const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.glb': 'model/gltf-binary' };
   server = createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
@@ -25,179 +25,225 @@ if (!base) {
 }
 let pass = 0; const bad = [];
 const ok = (label, cond, detail = '') => { console.log((cond ? '  ok  ' : 'FAIL  ') + label + (detail ? '  (' + detail + ')' : '')); if (cond) pass++; else bad.push(label); };
-const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const gpu = process.env.SWIFTSHADER ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...gpu] });
 const wait = (p, ms) => p.waitForTimeout(ms);
-const still = (page, kind, extra = '') => page.evaluate(([kind, extra]) => {
+const until = (p, fn, arg, ms = 25000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+// put one beat in front of the player
+const stage = (p, beat, s = 6) => p.evaluate(([beat, s]) => {
   const gm = window.__sev.game;
-  gm.phase = 'waves'; gm.spawned = 1; gm.waveT = 1e9; gm.stapleT = 1e9; gm.ents.length = 0; gm.staplers.length = 0;
-  const e = gm.make(kind, { x: gm.W / 2, y: 450, vx: 0, vy: 0 }); e.g = 0; e.vr = 0; e.rot = 0; e.age = 1; e.k = Object.assign({}, e.k, { zig: false });
-  if (extra) new Function('e', 'gm', extra)(e, gm);
-}, [kind, extra]);
+  const b = Object.assign({ at: s }, beat);
+  gm.s = s; gm.beat = 0; gm.phase = 'walk'; gm.hold = 0; gm.hp = 5; gm.monsters = []; gm.enc = null; gm.heardCool = 9999;
+  gm.plan = Object.assign({}, gm.plan, { beats: [b, { at: 999, scare: 'none' }] });
+}, [beat, s]);
+const fight = (kind = 'flayed') => ({ fight: [{ kind, from: 'dark', after: 0, reach: 6 }] });
+const freezeAt = (p, u) => p.evaluate((u) => { for (const m of window.__sev.game.monsters) { m.u = u; m.reach = 1e9; m.t = 1; m.stagger = 0; } }, u);
+// a swipe across the middle of one of its parts
+const swipeAt = (p, zone) => p.evaluate((zone) => {
+  const api = window.__sev, v = [...api.views.values()].find((x) => !x.dead);
+  const all = v.targets([], api.camera, innerWidth, innerHeight);
+  const c = all.filter((t) => t.zone === zone).pop();
+  const mx = (c.a[0] + c.b[0]) / 2, my = (c.a[1] + c.b[1]) / 2;
+  let nx = -(c.b[1] - c.a[1]), ny = c.b[0] - c.a[0];
+  const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+  const d = Math.min(70, c.r + 14);
+  return { a: [mx - nx * d, my - ny * d], b: [mx + nx * d, my + ny * d] };
+}, zone);
+async function swipe(p, zone) {
+  const { a, b } = await swipeAt(p, zone);
+  await p.mouse.move(a[0], a[1]);
+  await p.mouse.down();
+  await wait(p, 30);
+  await p.mouse.move(b[0], b[1]);
+  await wait(p, 30);
+  await p.mouse.up();
+}
+const mon = (p) => p.evaluate(() => { const m = window.__sev.game.monsters[0]; return m && { state: m.state, hp: m.hp, lost: m.lost, crawling: m.crawling }; });
 try {
-  // ---------- desktop, mouse ----------
-  let page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  let page = await browser.newPage({ viewport: { width: 1100, height: 640 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(base + '?seed=11');
-  await wait(page, 2600);
+  await page.goto(base + '?dev');
+  ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  await wait(page, 1200);
   await page.screenshot({ path: join(shots, '01-title.png') });
-  ok('the title shows the logo', await page.locator('.logo').evaluate((e) => e.complete && e.naturalWidth > 0));
-  await page.click('#play-pointer');
-  await wait(page, 500);
-  ok('play starts a game', await page.evaluate(() => window.__sev.state === 'play' && !!window.__sev.game));
+  await page.click('#play');
+  ok('the content and photosensitivity warning comes first', await page.getByText('photosensitive').isVisible());
+  await page.click('#warn-go');
+  ok('with ?dev the game starts without a camera', await page.evaluate(() => window.__sev.state === 'play'));
+  ok('you walk by yourself', await until(page, () => window.__sev.game.s > 1));
 
-  await still(page, 'steve');
-  await wait(page, 2400);
-  await page.screenshot({ path: join(shots, '02-steve.png') });
-  await page.mouse.move(300, 330);
-  await wait(page, 120);
-  for (let x = 300; x <= 1000; x += 70) { await page.mouse.move(x, 330 - (x - 300) * 0.02); await wait(page, 12); }
-  await wait(page, 160);
-  await page.screenshot({ path: join(shots, '03-cut.png') });
-  let r = await page.evaluate(() => ({ left: window.__sev.game.ents.length, saved: window.__sev.game.saved, pieces: window.__sev.gore.pieces.filter((p) => !p.limb).length }));
-  ok('a fast mouse swing cuts Steve', r.left === 0 && r.saved >= 185000, JSON.stringify(r));
-  ok('his body splits into two pieces', r.pieces >= 2, JSON.stringify(r));
-  await wait(page, 500);
-  await page.screenshot({ path: join(shots, '04-falling.png') });
-
-  // the pieces can be cut again
-  await page.evaluate(() => { for (const p of window.__sev.gore.pieces) { p.vx = p.vy = p.vr = 0; p.age = 1; if (!p.limb) { p.x = window.__sev.game.W / 2; p.y = 250; } } });
-  const before = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
-  await page.evaluate(() => { const a = window.__sev; a.bladeSegs('again', [[a.game.W / 2 - 500, 250, a.game.W / 2 + 500, 250]]); });
-  r = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
-  ok('a piece in the air can be cut again', before === 0 && r >= 2, String(r));
-  ok('words fall out of Steve', await page.evaluate(() => window.__sev.gore.words.length > 0));
-
-  await still(page, 'dog');
-  await page.evaluate(() => { const gm = window.__sev.game, e = gm.ents[0]; window.__sev.gore.pieces.length = 0; gm.swipe('dogtest', e.x - 500, e.y, e.x + 500, e.y); gm.rest('dogtest'); });
-  await wait(page, 700);
-  await page.screenshot({ path: join(shots, '04b-biscuit.png') });
-  r = await page.evaluate(() => ({ s: window.__sev.game.strikes, p: window.__sev.gore.pieces.length, g: window.__sev.gore.ghosts.length }));
-  ok('slicing Biscuit is a strike, and he is never shown in pieces', r.s === 1 && r.p === 0 && r.g === 1, JSON.stringify(r));
-  await page.evaluate(() => { window.__sev.game.strikes = 0; window.__sev.gore.ghosts.length = 0; });
-
-  await page.mouse.move(380, 330);
-  await wait(page, 300);
-  await still(page, 'pam');
-  await wait(page, 400);
-  for (let x = 380; x <= 900; x += 14) { await page.mouse.move(x, 330); await wait(page, 70); }
-  r = await page.evaluate(() => window.__sev.game.ents.length);
-  ok('moving slowly over a boss does not cut her', r === 1);
-
-  await page.evaluate(() => { const gm = window.__sev.game; gm.ents.length = 0; gm.throwStapler(0, 100); });
-  await wait(page, 900);
-  await page.screenshot({ path: join(shots, '05-stapler.png') });
+  // step 1: the monster
+  await stage(page, fight());
+  ok('it comes out of the dark', await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1));
+  await freezeAt(page, 0.45);
+  await wait(page, 4200);
+  await page.screenshot({ path: join(shots, '02-flayed-far.png') });
+  await freezeAt(page, 0.93);
   await wait(page, 1500);
-  r = await page.evaluate(() => window.__sev.game.strikes);
-  ok('a stapler hits a head that stays put', r === 1);
-  await page.evaluate(() => { window.__sev.game.throwStapler(0, 100); });
-  await page.keyboard.down('ArrowRight'); await wait(page, 520); await page.keyboard.up('ArrowRight');
-  await wait(page, 1900);
-  r = await page.evaluate(() => ({ s: window.__sev.game.strikes, d: window.__sev.game.dodges }));
-  ok('moving the head with the arrow keys dodges it', r.s === 1 && r.d === 1, JSON.stringify(r));
+  await page.screenshot({ path: join(shots, '03-flayed-close.png') });
+
+  // step 2 and 3: the slash, and what it takes off
+  await freezeAt(page, 0.74);
+  await wait(page, 900);
+  await page.evaluate(() => { window.__sev.game.monsters[0].hp = 40; });
+  await swipe(page, 'lArm');
+  ok('a swipe across an arm cuts it off', await until(page, () => window.__sev.game.stats.limbs === 1, null, 6000), JSON.stringify(await mon(page)));
+  ok('the severed piece is its own object in the world', await page.evaluate(() => [...window.__sev.views.values()][0].parts.length >= 1));
+  ok('blood is on the lens', await page.evaluate(() => window.__sev.lens.drops.length > 0));
+  await wait(page, 260);
+  await page.screenshot({ path: join(shots, '04-arm-off.png') });
+  await wait(page, 1500);
+  ok('blood is on the walls or floor', await page.evaluate(() => window.__sev.gore.decals.some((d) => d.visible)));
+  await freezeAt(page, 0.6);
+  await wait(page, 900);
+  await swipe(page, 'rLeg');
+  ok('a swipe across a leg takes it, and it drops to a crawl', await until(page, () => window.__sev.game.monsters[0].crawling, null, 6000), JSON.stringify(await mon(page)));
+  await freezeAt(page, 0.72);
+  await wait(page, 2200);
+  await page.screenshot({ path: join(shots, '05-crawling.png') });
+
+  // step 4: the ragdoll
+  await stage(page, fight('bloated'), 9);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
+  await freezeAt(page, 0.7);
+  await wait(page, 1500);
+  await page.evaluate(() => { window.__sev.game.monsters[0].hp = 2; });
+  await swipe(page, 'head');
+  ok('a killing cut through the neck kills it', await until(page, () => window.__sev.game.stats.kills === 1, null, 6000), JSON.stringify(await mon(page)));
+  ok('and the head comes off', await page.evaluate(() => window.__sev.game.stats.heads === 1));
+  ok('the body becomes a ragdoll', await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.rag), null, 6000));
+  await wait(page, 450);
+  await page.screenshot({ path: join(shots, '06-falling.png') });
+  ok('it comes to rest on the floor', await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.rag && v.rag.p.hips && v.rag.p.hips.y < 0.45), null, 15000));
+  await wait(page, 1500);
+  await page.screenshot({ path: join(shots, '07-on-the-floor.png') });
+
+  // it gets you
+  await stage(page, fight('gaunt'), 12);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
+  await page.evaluate(() => { const m = window.__sev.game.monsters[0]; m.u = 0.99; m.reach = 1; });
+  ok('left alone, it takes a heart', await until(page, () => window.__sev.game.hp === 4));
+  ok('and the glass cracks', await until(page, () => window.__sev.lens.cracks.length > 0, null, 4000));
+
+  // step 5: don't move
+  await stage(page, { still: { kind: 'flayed', hold: 4 } }, 15);
+  ok("DON'T MOVE: it appears in front of you", await until(page, () => window.__sev.game.monsters[0]?.state === 'staring'));
+  await wait(page, 1500);
+  await page.screenshot({ path: join(shots, '08-dont-move.png') });
+  await page.mouse.move(300, 500); await page.mouse.down();
+  ok('touching the screen is moving, and it takes you', await until(page, () => window.__sev.game.stats.taken === 1, null, 8000));
+  await page.mouse.up();
+  await stage(page, { still: { kind: 'hollow', hold: 2.5 } }, 17);
+  ok('holding still, it leaves or gives you an opening', await until(page, () => ['leave', 'opening'].includes(window.__sev.game.monsters[0]?.state), null, 15000));
+  ok('and you were not touched', await page.evaluate(() => window.__sev.game.stats.taken === 1));
+
+  // creep
+  await stage(page, { creep: { kind: 'flayed', length: 6 } }, 20);
+  ok('CREEP: one is asleep ahead', await until(page, () => window.__sev.game.monsters[0]?.state === 'asleep'));
+  await page.evaluate(() => { window.__sev.game.enc.next = 9999; });
+  await wait(page, 1500);
+  await page.screenshot({ path: join(shots, '09-asleep.png') });
+  await page.mouse.move(300, 500); await page.mouse.down();
+  ok('holding the screen creeps you forward', await until(page, () => window.__sev.game.enc?.p > 0.12, null, 10000));
+  await page.mouse.up();
+  await page.evaluate(() => { const e = window.__sev.game.enc; e.look = 'turning'; e.t = 0; });
+  ok('its head turns', await until(page, () => window.__sev.game.enc?.look === 'looking', null, 6000));
+  await wait(page, 600);
+  await page.screenshot({ path: join(shots, '10-freeze.png') });
+  await page.mouse.down();
+  ok('moving while it looks wakes it', await until(page, () => window.__sev.game.phase === 'fight', null, 6000));
+  await page.mouse.up();
+
+  // scream for help
+  await stage(page, { scream: { kind: 'bloated' } }, 24);
+  ok('SCREAM FOR HELP: the sign goes up', await until(page, () => window.__sev.game.phase === 'scream'));
+  await wait(page, 700);
+  await page.screenshot({ path: join(shots, '11-scream.png') });
+  await page.evaluate(() => { window.__sev.game.rand = () => 0.9; });
+  const nb = await page.locator('#dev-noise').boundingBox();
+  await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2); await page.mouse.down();
+  ok('holding Make noise is a scream, and the wrong thing answers', await until(page, () => window.__sev.game.phase === 'fight', null, 9000));
+  await page.mouse.up();
+
+  // it can hear you
+  await stage(page, { scare: 'none' }, 27);
+  await page.evaluate(() => { const gm = window.__sev.game; gm.plan.beats = [{ at: 999, scare: 'none' }]; gm.heardCool = 0; window.__sev.lastLine = null; });
+  await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2); await page.mouse.down();
+  ok('a scream on the walk brings one out with a line', await until(page, () => window.__sev.game.stats.heard === 1 && /hear|you/i.test(window.__sev.lastLine || ''), null, 9000));
+  await page.mouse.up();
+  await wait(page, 700);
+  await page.screenshot({ path: join(shots, '12-heard.png') });
+
+  // it repeats you, without a microphone
+  await stage(page, { scare: 'repeat' }, 30);
+  ok('with no microphone, the repeat falls back to a whisper', await until(page, () => window.__sev.lastRepeat === 'whisper', null, 8000));
 
   await page.keyboard.press('Escape');
   ok('Esc pauses', await page.evaluate(() => window.__sev.state === 'pause'));
-  await wait(page, 250);
-  await page.screenshot({ path: join(shots, '06-pause.png') });
-  await page.click('#resume');
-  ok('Back to work resumes', await page.evaluate(() => window.__sev.state === 'play'));
-
-  await page.evaluate(() => {
-    const gm = window.__sev.game;
-    gm.ents.length = 0; gm.staplers.length = 0; gm.strikes = 0; gm.q = 3; gm.spec = Object.assign({}, gm.spec, { boss: 'ceo' }); gm.phase = 'boss';
-    gm.f.staplers = false;
-    gm.bossEnt = gm.make('ceo'); gm.bossEnt.minionT = 1e9; gm.events.push({ type: 'boss', kind: 'ceo' });
-  });
-  await wait(page, 3200);
-  for (let i = 0; i < 6; i++) {
-    const b = await page.evaluate(() => { const e = window.__sev.game.bossEnt; return { x: e.x * innerHeight / 1000, y: e.y * innerHeight / 1000 }; });
-    await page.mouse.move(b.x - 330, b.y + (i % 2 ? 60 : -60));
-    await wait(page, 330);
-    for (let k = 1; k <= 8; k++) { await page.mouse.move(b.x - 330 + k * 85, b.y + (i % 2 ? 60 - k * 15 : -60 + k * 15)); await wait(page, 10); }
-    await page.mouse.move(40, 700); await wait(page, 260);
-  }
-  r = await page.evaluate(() => { const e = window.__sev.game.bossEnt; return e && { hp: e.hp, max: e.maxHp }; });
-  ok('the CEO takes cut after cut and is still standing', r && r.hp < r.max && r.hp > 0, JSON.stringify(r));
-  await page.screenshot({ path: join(shots, '07-ceo.png') });
-  await page.evaluate(() => { const gm = window.__sev.game, e = gm.bossEnt; e.hp = 1; e.cool = 0; gm.swipe('t', e.x - 500, e.y, e.x + 500, e.y); });
-  await wait(page, 350);
-  await page.screenshot({ path: join(shots, '08-ceo-down.png') });
-  ok('the last cut finishes him', await page.evaluate(() => !window.__sev.game.bossEnt));
-
-  // the end of a fiscal year
-  await page.evaluate(() => { const gm = window.__sev.game; gm.ents.length = 0; gm.phase = 'cleared'; gm.phaseT = 0.2; gm.q = 3; });
-  await page.locator('#year').waitFor({ state: 'visible', timeout: 15000 });
-  await page.screenshot({ path: join(shots, '08b-year.png') });
-  ok('closing Q4 offers another year or retirement', await page.locator('#year-quit').isVisible());
-  await page.click('#year-more');
-  ok('Work another year starts year 2 at Q1', await page.evaluate(() => window.__sev.state === 'play' && window.__sev.game.year === 2 && window.__sev.game.q === 0));
-
-  // a quarter boss hiding behind the intern
-  await page.evaluate(() => {
-    const gm = window.__sev.game;
-    gm.ents.length = 0; gm.phase = 'boss'; gm.f.staplers = false;
-    gm.bossEnt = gm.make('consult'); gm.bossEnt.minionT = 1e9; gm.bossEnt.age = 3.6;
-  });
-  await wait(page, 2300);
-  await page.screenshot({ path: join(shots, '08c-shield.png') });
-  ok('the Consultant puts the intern between you and him', await page.evaluate(() => window.__sev.game.ents.some((e) => e.kind === 'intern' && e.orbit)));
-
-  await still(page, 'intern', 'gm.strikes = 2;');
-  await wait(page, 500);
-  await page.screenshot({ path: join(shots, '09a-intern.png') });
-  await page.evaluate(() => { const gm = window.__sev.game, e = gm.ents[0]; gm.swipe('t2', e.x - 500, e.y, e.x + 500, e.y); });
-  await wait(page, 3500);
-  await page.screenshot({ path: join(shots, '09-let-go.png') });
-  ok('the third strike opens the results', await page.locator('#over').isVisible());
-  ok('the results name the money saved', /\$/.test(await page.locator('#over-saved').textContent()));
-  await page.click('#again');
-  await wait(page, 400);
-  ok('Reapply starts again with no strikes', await page.evaluate(() => window.__sev.state === 'play' && window.__sev.game.strikes === 0));
-  await page.keyboard.press('Escape');
+  await wait(page, 300);
+  await page.screenshot({ path: join(shots, '13-pause.png') });
+  await page.click('#opt-blood2');
+  ok('blood can be switched to black', await page.evaluate(() => window.__sev.gore.blood === false));
   await page.click('#opt-blood2');
   await page.click('#resume');
-  await page.evaluate(() => window.__sev.gore.clear());
-  await still(page, 'karl', 'e.hp = 1;');
-  await page.evaluate(() => { const gm = window.__sev.game, e = gm.ents[0]; gm.swipe('t3', e.x - 500, e.y + 30, e.x + 500, e.y - 30); });
-  await wait(page, 400);
-  await page.screenshot({ path: join(shots, '10-blood-off.png') });
-  r = await page.evaluate(() => ({ drops: window.__sev.gore.drops.length, paper: window.__sev.gore.paper.length, lens: window.__sev.gore.lens.length }));
-  ok('with blood off there is no blood, only paperwork', r.drops === 0 && r.lens === 0 && r.paper > 0, JSON.stringify(r));
+
+  await page.evaluate(() => { const gm = window.__sev.game; gm.monsters = []; gm.enc = null; gm.hold = 0; gm.phase = 'clear'; gm.phaseT = 3.9; gm.beat = gm.plan.beats.length; });
+  ok('finishing a level leads down', await page.locator('#memo').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false));
+  await page.click('#memo-go');
+  ok('to the cellar', await until(page, () => window.__sev.game.floor === 1 && window.__sev.state === 'play'));
+  await stage(page, fight(), 6);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
+  await page.evaluate(() => { const gm = window.__sev.game; gm.hp = 1; gm.monsters[0].u = 0.99; gm.monsters[0].reach = 1; });
+  ok('the last heart ends it', await page.locator('#over').waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false));
+  await page.screenshot({ path: join(shots, '14-it-has-you.png') });
+  await page.click('#again');
+  ok('Try again restarts the level', await until(page, () => window.__sev.state === 'play' && window.__sev.game.hp === 5 && window.__sev.game.floor === 1));
   ok('no errors on desktop', !errors.length, errors.slice(0, 3).join(' | '));
   await page.close();
 
-  // ---------- phone, portrait, real touches ----------
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  // ---------- phone, landscape, real touches ----------
+  let ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
   page = await ctx.newPage();
   const errs2 = [];
   page.on('pageerror', (e) => errs2.push(String(e)));
-  await page.goto(base + '?seed=5');
-  await wait(page, 2200);
-  await page.screenshot({ path: join(shots, '11-phone-title.png') });
-  await page.tap('#play-pointer');
-  await wait(page, 2500);
-  await still(page, 'brad');
+  await page.goto(base + '?dev');
+  ok('phone: the bodies load', await until(page, () => window.__sev?.ready, null, 90000));
+  await wait(page, 800);
+  await page.screenshot({ path: join(shots, '20-phone-title.png') });
+  await page.tap('#play');
+  await page.tap('#warn-go');
+  await wait(page, 1200);
+  await stage(page, fight(), 6);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await freezeAt(page, 0.8);
+  await wait(page, 3800);
+  await page.screenshot({ path: join(shots, '21-phone-flayed.png') });
   const cdp = await ctx.newCDPSession(page);
-  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-  await touch('touchStart', 20, 390);
-  for (let x = 20; x <= 370; x += 50) { await touch('touchMove', x, 390 - (x - 20) * 0.1); await wait(page, 14); }
+  const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p[0], y: p[1] }] });
+  const s = await swipeAt(page, 'rArm');
+  await touch('touchStart', s.a); await wait(page, 40);
+  await touch('touchMove', s.b); await wait(page, 40);
   await touch('touchEnd');
-  await wait(page, 200);
-  await page.screenshot({ path: join(shots, '12-phone-cut.png') });
-  r = await page.evaluate(() => ({ left: window.__sev.game.ents.length, saved: window.__sev.game.saved }));
-  ok('a finger swipe cuts Brad on a phone', r.left === 0 && r.saved >= 410000, JSON.stringify(r));
-  await page.evaluate(() => { window.__sev.game.throwStapler(0, 100); });
-  const h = await page.evaluate(() => ({ x: window.__sev.head.x * innerHeight / 1000, y: window.__sev.head.y * innerHeight / 1000 }));
-  await touch('touchStart', h.x, h.y);
-  for (let k = 1; k <= 10; k++) { await touch('touchMove', h.x + k * 14, h.y); await wait(page, 40); }
-  await touch('touchEnd');
-  await wait(page, 2300);
-  r = await page.evaluate(() => ({ s: window.__sev.game.strikes, d: window.__sev.game.dodges }));
-  ok('dragging the YOU head dodges a stapler on a phone', r.s === 0 && r.d === 1, JSON.stringify(r));
+  ok('phone: a finger swipe cuts', await until(page, () => window.__sev.game.monsters[0].hp < 7, null, 6000), JSON.stringify(await mon(page)));
+  await wait(page, 300);
+  await page.screenshot({ path: join(shots, '22-phone-cut.png') });
   ok('no errors on the phone', !errs2.length, errs2.slice(0, 3).join(' | '));
   await ctx.close();
+
+  // ---------- without ?dev there is no touch play ----------
+  page = await browser.newPage({ viewport: { width: 900, height: 640 } });
+  await page.goto(base);
+  await until(page, () => window.__sev?.ready, null, 90000);
+  await page.click('#play');
+  await page.click('#warn-go');
+  ok('without ?dev, playing asks for the camera', await page.getByText('It needs to see you').isVisible());
+  ok('and says what happens to the picture and the microphone', await page.getByText('Nothing is saved or uploaded').isVisible());
+  await wait(page, 400);
+  await page.screenshot({ path: join(shots, '30-needs-camera.png') });
+  ok('and nothing is running', await page.evaluate(() => window.__sev.game === null));
+  await page.close();
 } finally {
   await browser.close();
   server?.close();

@@ -1,0 +1,67 @@
+// The way down, level by level. Data only: core.js plays it, world.js builds it.
+//
+// `path` is the walk, one letter per 4 m: F forward, L and R turn that way and step.
+// `beats` happen at a distance (metres) along the walk:
+//   fight:  things come out; slash them. kind, from (where), after (seconds in), reach (seconds to get to you)
+//   still:  DON'T MOVE. it appears at arm's length. move or make a sound and it takes you
+//   creep:  one is asleep. get past it slowly and silently; freeze when its head turns
+//   scream: SCREAM FOR HELP. sometimes it is the wrong thing that hears you (needs the mic; a fight without it)
+//   scare:  nothing to do but be scared
+
+const m = (kind, from, after, reach) => ({ kind, from, after, reach });
+
+// Which body each kind wears, how much it takes to put it down, how tall it stands.
+export const KINDS = {
+  flayed: { model: 'flayed', hp: 7, height: 1.98 },
+  bloated: { model: 'bloated', hp: 8, height: 1.84 },
+  hollow: { model: 'hollow', hp: 5, height: 1.74 },
+  gaunt: { model: 'gaunt', hp: 6, height: 2.08 },
+};
+
+export const FLOORS = [
+  {
+    number: 1, name: 'THE WARD', path: 'FFFFFRFFFFLFFFFFFF',
+    beats: [
+      { at: 3, scare: 'breath' },
+      { at: 7, fight: [m('flayed', 'dark', 1.2, 6.0)] },
+      { at: 14, scare: 'door' },
+      { at: 19, still: { kind: 'flayed', hold: 4.2 } },
+      { at: 26, scare: 'eyes' },
+      { at: 31, fight: [m('flayed', 'door-l', 0.3, 4.2)] },
+      { at: 38, scare: 'repeat' },
+      { at: 43, creep: { kind: 'flayed', length: 7 } },
+      { at: 55, scare: 'blackout' },
+      { at: 60, fight: [m('flayed', 'side-r', 0.2, 3.6), m('hollow', 'dark', 2.8, 4.8)] },
+    ],
+  },
+  {
+    number: 2, name: 'THE CELLAR', path: 'FFFRFFFFLFFFLFFFFRFFFF',
+    beats: [
+      { at: 5, scare: 'whisper' },
+      { at: 10, fight: [m('hollow', 'ceiling', 0.3, 3.2), m('bloated', 'dark', 2.6, 4.6)] },
+      { at: 19, scream: { kind: 'gaunt' } },
+      { at: 27, fight: [m('bloated', 'door-r', 0.2, 3.6), m('hollow', 'low', 2.2, 3.0)] },
+      { at: 36, scare: 'fakeout' },
+      { at: 42, still: { kind: 'gaunt', hold: 5.2 } },
+      { at: 50, scare: 'figure' },
+      { at: 56, creep: { kind: 'bloated', length: 9 } },
+      { at: 69, scare: 'repeat' },
+      { at: 75, fight: [m('flayed', 'side-l', 0.2, 3.2), m('hollow', 'door-r', 1.8, 3.0), m('bloated', 'dark', 3.6, 3.8)] },
+    ],
+  },
+  {
+    number: 3, name: 'THE PIT', path: 'FFFFRFFFFLFFFFLFFFFRFFFFF',
+    beats: [
+      { at: 5, scare: 'eyes' },
+      { at: 11, fight: [m('gaunt', 'door-l', 0.2, 3.0), m('hollow', 'door-r', 1.4, 2.8)] },
+      { at: 21, still: { kind: 'hollow', hold: 6 } },
+      { at: 29, fight: [m('hollow', 'ceiling', 0.1, 2.6), m('flayed', 'low', 1.4, 2.8), m('gaunt', 'dark', 3.0, 3.4)] },
+      { at: 41, scream: { kind: 'flayed' } },
+      { at: 49, scare: 'repeat' },
+      { at: 55, creep: { kind: 'gaunt', length: 10 } },
+      { at: 69, scare: 'blackout' },
+      { at: 76, still: { kind: 'bloated', hold: 6.5 } },
+      { at: 88, fight: [m('flayed', 'side-l', 0.1, 2.8), m('gaunt', 'side-r', 1.5, 2.8), m('hollow', 'ceiling', 3.0, 2.4), m('bloated', 'dark', 4.4, 3.2)] },
+    ],
+  },
+];

@@ -261,11 +261,16 @@ function sync(v, dt, now) {
     d.bob += dt * (pl.moving ? 14 : 2.4); const sq = pl.moving ? Math.sin(d.bob * 2) : 0; d.m.obj.position.y = pl.moving ? Math.abs(Math.sin(d.bob)) * 0.12 : Math.sin(d.bob) * 0.02; d.m.obj.scale.set(1 + sq * 0.03, 1 - sq * 0.04, 1 + sq * 0.03);
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
+    let under = 0; for (let j = 0; j < i; j++) { const o = v.players[j]; if (o.alive && Math.abs(o.x - pl.x) < 1.1 && Math.abs(o.y - pl.y) < 0.6) under++; }
+    d.label.position.y = 1.78 + under * 0.27;   // fighters on one tile: their names stack instead of printing over each other
     d.ghost.visible = v.grid[Math.round(pl.y) + 1]?.[Math.round(pl.x)] !== 0;   // only when something stands between them and the camera
     d.shield.visible = pl.shield > 0; d.shield.rotation.y = now; d.ring.material.opacity = 0.6 + Math.sin(now * 5) * 0.3;
     d.m.obj.visible = pl.hurtCool > 0 ? Math.floor(now * 20) % 2 === 0 : true;
     if (d.alive && !pl.alive) { puff(p.x, p.z, COLORS[i]); d.ko = 1e-4; }
     d.alive = pl.alive; if (pl.alive) d.ko = 0;
+    if (pl.alive && v.winner !== null && v.winner >= 0 && (v.teams ? v.teams[i] === v.teams[v.winner] : i === v.winner)) {   // the winners hop until the next round
+      const hop = Math.abs(Math.sin(now * 5.5 + i)); d.root.position.y = hop * 0.8; d.m.obj.scale.set(1.08 - hop * 0.14, 0.9 + hop * 0.22, 1.08 - hop * 0.14); d.m.obj.rotation.set(-0.5, Math.sin(now * 2.7 + i) * 0.5, 0, 'XYZ');
+    }
     const KO = 1.1, out = d.ko > 0 && d.ko < KO;   // knocked out: popped into the air, spinning, gone by the top of the arc
     if (out) { d.ko += dt; const u = Math.min(1, d.ko / KO); d.root.visible = true; d.root.position.y = 3.4 * Math.sin(u * 2.2); d.m.obj.rotation.set(-0.5, d.face + u * 16, u * 2.4, 'XYZ'); d.m.obj.scale.setScalar(1 - u * u * 0.85); d.m.obj.visible = true; d.shield.visible = false; }
     d.ring.visible = d.label.visible = pl.alive; if (!pl.alive) d.ghost.visible = false;
@@ -406,11 +411,12 @@ function onSnap(s) {
 
 /* ---------------------------------------------------------------------------------------- HUD */
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
+const ic = (k, label) => `<img class="ic" src="ui/ic-${k}.svg" alt="${label}" title="${label}">`;
 function drawHud() {
   const v = view; if (!v) return;
   if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${i}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
-  v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
+  v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); const stats = `${ic('bomb', 'Bombs')}${p.maxBombs}${ic('fire', 'Flame length')}${p.mega ? 'MAX' : p.range}${ic('speed', 'Speed')}${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ic('kick', 'Can kick bombs') : ''}${p.shield ? ic('shield', 'Shield') : ''}`, se = c.querySelector('.s'); if (se.dataset.v !== stats) { se.dataset.v = stats; se.innerHTML = stats; } c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
 
 /* ---------------------------------------------------------------------------------------- menus */

@@ -504,3 +504,10 @@ body:not(.split) .callout.side { display: none; }
 .pausemenu #resume:hover, .pausemenu #resume:focus-visible { border-image-source: url(ui/go-hover.png); background: #4dff80 padding-box; }
 .pausemenu #resume:active { border-image-source: url(ui/go-press.png); }
 .pausemenu h2 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; font-weight: 400; }
+
+/* The setup on a phone: the arcade's full-screen offer waits until the setup is closed, and the panel keeps right of the arcade's BACK. */
+body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
+@media (max-height: 520px) {
+  body:has(#fsBack) .wizard:not([hidden]) { padding: 0 8px 0 104px; }
+  body:has(#fsBack) .wizard .wcard { width: min(980px, 100%); box-sizing: border-box; }
+}

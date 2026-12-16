@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js" data-back="none" data-page></script>
+<title>A brain made of switches: how a net plays a game</title>
+<meta name="description" content="A five-minute lesson from the lab: flip the right switches and a paddle learns to catch the ball.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+#court{position:relative;height:210px;max-width:460px;margin:12px auto;background:#030806;border:2px solid #2c4f40;overflow:hidden}
+#ball{position:absolute;width:22px;height:22px;background:#ffb020;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);transform:translateX(-50%)}
+#paddle{position:absolute;bottom:10px;width:86px;height:16px;background:#7dff4f;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%);transform:translateX(-50%)}
+.gates{display:grid;gap:8px}
+.gates button{justify-content:space-between;text-align:left;font-weight:500}
+.gates button b{margin-left:10px;letter-spacing:.12em}
+#go{margin-top:10px}
+#said{min-height:52px;text-align:center;margin-top:8px}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 6</div>
+  <h1>A brain made of switches</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>Computers have learned to play video games better than people. But open one up and there's no tiny gamer inside.</p>
+    <p>There are <strong>lots of little switches</strong>, each asking one yes-or-no question. Wire up two of them and you already have something that plays.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div id="court"><div id="ball"></div><div id="paddle"></div></div>
+    <div class="gates">
+      <button type="button" id="gL">If the ball is on my left, move left <b>OFF</b></button>
+      <button type="button" id="gR">If the ball is on my right, move right <b>OFF</b></button>
+    </div>
+    <div class="row"><button id="go">Drop the ball</button><button id="next" hidden>Next one</button></div>
+    <div id="said" aria-live="polite"></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>One switch, one question.</strong> "Is the ball on my left?" Yes or no.</li>
+      <li><strong>A yes does something.</strong> That switch is wired to an action: move left.</li>
+      <li><strong>Stack them.</strong> Switches can listen to other switches. "Ball on my left" AND "ball is low" can fire "move left, fast".</li>
+      <li><strong>Learning is finding the wiring.</strong> You flipped the switches by hand. Training a net is a computer trying millions of settings and keeping the ones that catch more balls. Poke it: go back up, turn <em>both</em> off, and drop the ball. That's what a net knows before it has learned anything.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>Gate Fly is a net that plays a game, drawn so you can fly around inside it and read what each switch is asking.</p>
+    <div class="row"><a class="btn" href="../../../harness/gatefly/">Open Gate Fly</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../arena/">Lesson 4: Teach the robot</a>
+      <a class="btn" href="https://playground.tensorflow.org/" target="_blank" rel="noopener">Train a tiny net in your browser</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Logic_gate" target="_blank" rel="noopener">What a logic gate is</a>
+    </div>
+  </section>
+</main>
+<script src="../back.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ROUNDS = [
+  {ask: 'The ball always drops on the left. Flip a switch so the paddle catches it.', balls: [15]},
+  {ask: 'Now it drops on the right. Rewire the brain.', balls: [85]},
+  {ask: 'Last one: two balls, one on each side. Catch both.', balls: [15, 85]},
+];
+let round = 0, on = {gL: false, gR: false}, busy = false, won = false;
+function show(ballX, ballY, padX) {
+  const h = $('#court').clientHeight;
+  $('#ball').style.left = ballX + '%'; $('#ball').style.top = (ballY * (h - 48)) + 'px'; $('#paddle').style.left = padX + '%';
+}
+function drop(x, from) {
+  return new Promise((done) => {
+    let pad = from, i = 0; const N = 26;
+    const step = () => {
+      i++;
+      if (x < pad - 4 && on.gL) pad -= 3; else if (x > pad + 4 && on.gR) pad += 3;
+      show(x, i / N, pad);
+      if (i < N) setTimeout(step, 42); else done({pad, caught: Math.abs(pad - x) < 13});
+    };
+    step();
+  });
+}
+function ask() {
+  won = false; $('#ask').textContent = ROUNDS[round].ask; $('#said').textContent = ''; $('#next').hidden = true; $('#go').hidden = false;
+  show(ROUNDS[round].balls[0], 0, 50);
+}
+for (const id of ['gL', 'gR']) $('#' + id).onclick = () => {
+  if (busy) return;
+  on[id] = !on[id]; const b = $('#' + id);
+  b.classList.toggle('right', on[id]); b.querySelector('b').textContent = on[id] ? 'ON' : 'OFF';
+};
+$('#go').onclick = async () => {
+  if (busy) return;
+  busy = true; $('#go').disabled = true; $('#said').textContent = 'Watch the paddle…';
+  let caught = 0, pad = 50;
+  for (const x of ROUNDS[round].balls) { const r = await drop(x, pad); caught += r.caught; pad = 50; await new Promise((z) => setTimeout(z, 350)); }
+  busy = false; $('#go').disabled = false;
+  const n = ROUNDS[round].balls.length;
+  if (caught < n) { $('#said').textContent = 'It caught ' + caught + ' of ' + n + '. Which question does it need to be able to answer yes to? Flip a switch and drop again.'; return; }
+  $('#dots').children[round].classList.add('on');
+  if (round < ROUNDS.length - 1) { $('#said').textContent = 'Caught! Your two-switch brain just played a video game.'; $('#next').hidden = false; }
+  else $('#said').textContent = 'Both! It plays by itself now, and you know exactly why. Most AI cannot say that.';
+};
+$('#next').onclick = () => { round++; ask(); };
+ask();
+</script>
+</body>
+</html>

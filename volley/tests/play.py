@@ -40,11 +40,19 @@ def play(name, vp, touch):
         page = ctx.new_page()
         errors = []
         outside = set()
+        pending = set()
+        page.on('request', lambda r: pending.add(r.url))
+        page.on('requestfinished', lambda r: pending.discard(r.url))
+        page.on('requestfailed', lambda r: pending.discard(r.url))
         page.on('request', lambda r: outside.add(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script('window.__slamTest = true')
         page.goto(URL)
-        page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        try:
+            page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        except Exception:
+            print('  never reached the title. boot text:', page.evaluate("(document.getElementById('boot') || {}).textContent"), '| errors:', errors[:3], '| still loading:', sorted(pending)[:8], flush=True)
+            raise
         time.sleep(0.6)
         page.screenshot(path=f'{OUT}/{name}-1-title.png')
         def press_button(label):
@@ -152,9 +160,98 @@ def play(name, vp, touch):
         check(not outside, f'{name}: everything loads from the same site {sorted(outside)[:3]}')
         br.close()
 
+def dropped_requests():
+    name = 'dropped requests'
+    print(f'--- {name}', flush=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                                args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+        page = br.new_page(viewport={'width': 640, 'height': 360})
+        dropped = []
+        def once(route):
+            url = route.request.url
+            if url in dropped: route.continue_()
+            else: dropped.append(url); route.abort()
+        page.route('**/ui/hit-down.png', once)
+        page.route('**/models/girl.glb', once)
+        page.goto(URL)
+        try:
+            page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+            ok = True
+        except Exception:
+            ok = False
+        check(len(dropped) == 2, f'{name}: an image and a model were each dropped once')
+        check(ok, f'{name}: the game still reaches its title')
+        br.close()
+
+def cup_is_safe():
+    name = 'cup progress'
+    print(f'--- {name}', flush=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                                args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+        page = br.new_page(viewport={'width': 640, 'height': 360})
+        page.add_init_script("""localStorage.setItem('slam.cup', JSON.stringify({team: 1, round: 3}))""")
+        page.goto(URL)
+        page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        def press_button(label):
+            b = next(x for x in page.evaluate('window.__slam.buttons()') if x['label'] == label)
+            page.mouse.click(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2)
+            time.sleep(0.35)
+        saved = "localStorage.getItem('slam.cup')"
+        press_button('PLAY'); press_button('TOURNAMENT'); press_button('NEW TEAM')
+        check(page.evaluate('window.__slam.screen') == 'abandon', f'{name}: NEW TEAM on a half-won cup asks first')
+        check(page.evaluate(saved) is not None and '"round":3' in page.evaluate(saved), f'{name}: nothing is deleted by asking')
+        press_button('KEEP MY CUP')
+        check(page.evaluate('window.__slam.screen') == 'ladder', f'{name}: KEEP MY CUP goes back to the ladder')
+        press_button('NEW TEAM'); press_button('THROW IT AWAY')
+        check(page.evaluate('window.__slam.screen') == 'team' and page.evaluate(saved) is None, f'{name}: THROW IT AWAY starts over')
+        br.close()
+
+def whole_match():
+    """A full match to the end, the computer playing all four at high speed: the score is a legal result, the result screen comes up, REMATCH starts again."""
+    name = 'whole match'
+    print(f'--- {name}', flush=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                                args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+        page = br.new_page(viewport={'width': 640, 'height': 360})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.add_init_script('window.__slamTest = true')
+        page.goto(URL)
+        page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        def press_button(label):
+            b = next(x for x in page.evaluate('window.__slam.buttons()') if x['label'] == label)
+            page.mouse.click(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2)
+            time.sleep(0.35)
+        press_button('PLAY'); press_button('QUICK MATCH'); press_button('NORMAL')
+        page.evaluate('window.__slam.m.players[0].human = null; window.__slamSpeed = 40')
+        try:
+            page.wait_for_function("window.__slam.screen === 'over'", timeout=150000)
+            ended = True
+        except Exception:
+            ended = False
+        st = page.evaluate('({score: window.__slam.m.score, winner: window.__slam.m.winner, phase: window.__slam.m.phase})')
+        check(ended, f'{name}: a match to 15 ends on the result screen {st}')
+        if ended:
+            hi, lo = max(st['score']), min(st['score'])
+            check((hi >= 15 and hi - lo >= 2) or hi == 19, f"{name}: {st['score']} is a legal final score")
+            check(st['score'][st['winner']] == hi, f'{name}: the winner is the side with more points')
+            time.sleep(1.5)
+            page.screenshot(path=f'{OUT}/whole-match-over.png')
+            page.evaluate('window.__slamSpeed = 1')
+            press_button('REMATCH')
+            check(page.evaluate("window.__slam.screen === 'play' && window.__slam.m.score.join() === '0,0'"), f'{name}: REMATCH starts a new match at 0-0')
+        check(not errors, f'{name}: no page errors {errors[:3]}')
+        br.close()
+
 play('pc', {'width': 1280, 'height': 720}, False)
 play('phone', {'width': 915, 'height': 412}, True)
 play('upright', {'width': 412, 'height': 915}, True)
+dropped_requests()
+cup_is_safe()
+whole_match()
 print('frames in', OUT)
 print('all ok' if not bad else f'{len(bad)} FAILED')
 sys.exit(1 if bad else 0)

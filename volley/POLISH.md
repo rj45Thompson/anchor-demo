@@ -3,15 +3,20 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-2. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-3. The sea at the sunset pier renders dark green; give it a warm reflection.
-4. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
-5. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-6. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-7. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-8. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-9. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+1. Winning the whole cup shows only a plank of text; bring the champion kids up dancing with confetti beside CHAMPIONS.
+2. Upright phone: a match opens on your own half and you never see who you are playing; open each match on the whole court for a moment, then settle into the follow camera.
+3. No moment between rounds: a versus card before each cup match with the round, both pairs of kids and the venue name.
+4. On a phone the TAP FOR FULL SCREEN pill lands on top of the title logo; start the logo below it.
+5. The ladder lists opponents as text only; show each opponent pair as small portraits, and cross out the beaten ones.
+6. Losing gives no help: on THEY TAKE IT, one line of advice picked from the match (never jumped, never set, spiked out).
+7. Online 2v2, step 1: read how Juke Box Legend and Suds & Thunder pair phones and write volley/ONLINE.md (transport, who simulates, room code flow, what it needs deployed).
+8. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
+9. Online 2v2, step 3: versus by room code, then four phones, one kid each.
+10. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+11. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+12. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+13. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+14. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -32,6 +37,15 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Cup difficulty smoothed (opponent skills .32 .42 .44 .52 .70), measured with tests/cup.mjs.
 - The light seams on the kids' shirts and shorts are gone (no mipmaps on their skins; there was no normal map in use).
 - The team picker shows each team's two kids in its colours.
+- Win screen: the winning two kids come up to the camera and dance either side of the result.
+- The sea has its own colours per venue: warm at sunset, deep blue at night.
+- While your toss is up the camera pulls back so the serve aim ring is on screen (wide screens).
+- Models download alongside the UI art instead of after it.
+- play.py plays a whole match to 15 and taps REMATCH; the game retries a dropped download instead of refusing to start.
+- On wide screens the POINT card drops into the top corner, clear of the court.
+- Crowd voices: an ohhh when a ball lands out, a roar on a super slam.
+- A waiting teammate steps out of line with the other, so one kid no longer hides behind the other.
+- NEW TEAM asks before throwing away a half-won cup.
 
 ## WAITING ON RJ
 
@@ -60,3 +74,12 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 13: cup difficulty tuned by simulation, 200 matches a round: a weak player wins 94/84/52/30/3%, a good one 100/100/97/96/62% (before: 94/73/11/3/0 and 100/100/78/53/19). Checked: unit tests, play.py on three sizes. Not checked: a person playing a whole cup.
 - 2026-12-16 tick 14: skin seams fixed. Checked: unit tests, play.py on three sizes, before and after close-ups at 2x. Not checked: a real phone.
 - 2026-12-16 tick 15: kids in the team picker. Checked: unit tests, play.py on three sizes, picker frames on phone landscape and upright. Not checked: a real phone.
+- 2026-12-16 tick 16: win celebration. Checked: unit tests, play.py on three sizes, before and after frames of the result screen on PC, phone landscape and upright. Not checked: a match played all the way to 15, a real phone.
+- 2026-12-16 tick 17: sea colours per venue. Checked: unit tests, play.py on three sizes, a frame of each venue. Not checked: a real phone.
+- 2026-12-16 tick 18: camera eases to the aim ring. Checked: unit tests, play.py on three sizes, a toss frame on PC. Not checked: player 2 serving in versus (that camera already shows the whole court).
+- 2026-12-16 tick 19: models and UI art load in parallel (smaller change than the listed lazy load). Checked: unit tests, play.py on three sizes, live load timed before and after. Not checked: a phone network.
+- 2026-12-16 tick 20: UPGRADE tick. Read the last five: each shipped something visible; what the loop missed was that its repeated load timeouts were a real bug (one dropped request stopped the game from booting). Fixed with three tries per file, added a dropped-request check and a whole-match check to play.py, and added both lessons plus the push-race and Pages-lag notes to the procedure file.
+- 2026-12-16 tick 21: POINT card to the corner. Checked: unit tests, full play.py, a point frame on PC. Not checked: a real phone.
+- 2026-12-16 tick 22: crowd ohhh and roar. Checked: unit tests, full play.py, both effects play in a real audio context without errors. Not checked: how they sound to an ear.
+- 2026-12-16 tick 23: teammates spread in depth. Checked: unit tests including two new ones for the spacing, full play.py. Not checked: by eye over a whole match.
+- 2026-12-16 tick 24: found by playing the whole cup on an upright phone; ten rows added from that run (including online 2v2 in three steps). Fixed the one-tap cup deletion, with a new check in play.py. Checked: unit tests, full play.py. Not checked: a real phone.

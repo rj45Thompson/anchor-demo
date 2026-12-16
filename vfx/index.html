@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vfx: particle runtime demo</title>
+<style>
+  body { margin: 0; background: #0b0d10; color: #cfd6dd; font: 13px/1.4 ui-monospace, Consolas, monospace; overflow: hidden }
+  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+  button { background: #1a1f26; color: inherit; border: 1px solid #38414c; border-radius: 2px; padding: 8px 12px; font: inherit; cursor: pointer }
+</style>
+<div id="bar"><button data-fx="explosion">explosion</button><button data-fx="hit">hit</button><span id="stat">loading</span></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {Shuriken} from './shuriken.js';
+const r = new THREE.WebGLRenderer({antialias: true});
+document.body.prepend(r.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
+cam.position.set(0, 4, 9); cam.lookAt(0, 1.2, 0);
+scene.add(new THREE.GridHelper(20, 20, 0x2a3139, 0x1a1f26));
+const size = () => { r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+addEventListener('resize', size); size();
+const vfx = new Shuriken(THREE, {parent: scene});
+await Promise.all(['explosion', 'hit'].map((n) => vfx.load(n, `./effects/${n}.json`)));
+await vfx.warm(r, scene, cam);
+const play = (n) => vfx.play(n, {position: [0, 1.4, 0]});
+for (const b of document.querySelectorAll('button')) b.onclick = () => play(b.dataset.fx);
+play('explosion');
+let last = performance.now();
+const stat = document.getElementById('stat');
+r.setAnimationLoop((now) => {
+  vfx.update((now - last) / 1000, cam); last = now;
+  stat.textContent = `${vfx.live} / ${vfx.maxParticles} particles`;
+  r.render(scene, cam);
+});
+window.__vfx = {vfx, play};
+</script>
+</html>

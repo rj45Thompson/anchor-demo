@@ -54,13 +54,26 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - [x] ui-images - every button is an image plate with hover and pressed states
 - [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
 - [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+## CURRENT DIRECTION (RJ 12-16, replaces the AAA/globe plan below)
+"There's like so many bugs in Resume Squadron. Can we use the requirements loop and then let's put it back to 1942 clone for now?
+... a better space fighter ... an arcade game and there was 3 players and they each had different ships ... high tech, with like high
+tech tanks and stuff coming out. Let's do that and just use the meshy models for that ... the only models that are good is the plane.
+The Earth is terrible."
+- [x] r0 live game back to the flat top-down 1942-style version (no globe)
+- [x] r1 requirements loop (18 requirements; play checks in test/resume_squadron_requirements.mjs): write the game's use cases and requirements as data, play every one of them, list every bug with a repro
+- [x] r2 first pass: name shot apart before it can be read; WARNING stuck on the lost screen; plane teleporting after a pause
+- [x] r2b checks for R6, R8, R9, R11 added; found and fixed: the boss close-up started with bullets still in the air
+- [ ] r2c soak: play whole runs on phone and desktop with the frames looked at (long names on a phone, difficulty of jobs 10-17, the end of a real run without test hooks); a failing check before each fix
+- [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
+Rows from the AAA plan and older are parked unless RJ brings them back.
+
 ## AAA plan (RJ 12-16: "This is my resume. This one has to be like one of the best." Nonstop, push live, Meshy up to 150 credits)
 - [x] a1 3D: small round planet, perspective camera, 3D aircraft (models shared with dday/, made with Meshy), real barrel roll, B-17 boss, orbiting death camera
 - [x] a2 ground tanks: a Meshy rocket Sherman (44 credits of the 150) rides over the horizon and fires homing missiles that can be shot down
-- [ ] a3 ball-turret mini game: drop into the bomber's belly gun for 30 s (borrow from dday/, its agent has been messaged)
+- [x] a3 ball-turret mini game: before jobs 5 and 11, 22 s in the belly gun of a B-17, mouse, keys or thumb; 10 down repairs one hull light
 - [x] a4 flak: from job 2, red rings mark bursts aimed where you are; a second to get out or roll
-- [ ] a5 radar: sweeping cones from the ground, a fly-low control to slip under them, fighters scramble if seen
-- [ ] a6 more theatrical camera: job-change flyby, low chase on a near miss, victory orbit of the player
+- [x] a5 radar: from job 3 a beam sweeps the sky; hold C or FLY LOW to pass under it, be seen and fighters scramble
+- [x] a6 theatrical camera: banking flyby as each job forms up (dropped while anything dangerous is in the air), push-in on a roll, victory orbit of the player
 - [ ] a7 end boss redesign: four engines catch fire in turn, breaks in half, falls to the planet
 - [ ] a8 sound and music: engines, guns, brass (credited CC0 already in the repo first)
 - [ ] a9 panels and cards to the image UI standard; phone pass; performance on a phone
