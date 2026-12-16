@@ -216,7 +216,29 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear());
 $('touch').addEventListener('pointerdown', (e) => { const t = e.target.closest('[data-k]'); if (!t) return; startAudio(); vkeys.add(t.dataset.k); t.classList.add('on'); e.preventDefault(); }, true);
-addEventListener('pointerup', () => { vkeys.clear(); document.querySelectorAll('#touch .on').forEach((n) => n.classList.remove('on')); });
+const bombBtn = $('bombBtn'), bombUp = () => { vkeys.delete('b'); bombBtn.classList.remove('on'); };   // the bomb finger never touches the stick's state
+bombBtn.addEventListener('pointerdown', (e) => { try { bombBtn.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.addEventListener(t, bombUp);
+(() => {   // a floating thumbstick: it appears under the thumb, follows it, and a slide changes direction without lifting
+  const zone = $('stickZone'), stick = $('stick'), knob = stick.firstElementChild, REACH = 52, DEAD = 10;
+  let id = null, ox = 0, oy = 0, axis = null;
+  const dirs = (k) => { for (const d of 'udlr') vkeys.delete(d); if (k) vkeys.add(k); };
+  const end = (e) => { if (e && e.pointerId !== id) return; id = null; axis = null; dirs(null); stick.classList.remove('on'); stick.style.left = stick.style.top = ''; knob.style.transform = ''; };
+  const place = () => { stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; };
+  zone.addEventListener('pointerdown', (e) => { if (id !== null) return; startAudio(); id = e.pointerId; ox = e.clientX; oy = e.clientY; place(); stick.classList.add('on'); try { zone.setPointerCapture(id); } catch { /* already gone */ } e.preventDefault(); });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const len = Math.hypot(dx, dy);
+    if (len > REACH) { ox += dx * (1 - REACH / len); oy += dy * (1 - REACH / len); dx *= REACH / len; dy *= REACH / len; place(); }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (len < DEAD) { axis = null; dirs(null); return; }
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (axis === 'x' ? ay > ax * 1.2 : axis === 'y' ? ax > ay * 1.2 : true) axis = ax >= ay ? 'x' : 'y';   // no flicker on the diagonal
+    dirs(axis === 'x' ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
+  addEventListener('blur', () => { end(); bombUp(); });
+})();
 if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden = false;
 
 /* ---------------------------------------------------------------------------------------- game flow */
