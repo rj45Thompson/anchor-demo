@@ -134,8 +134,7 @@ function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() 
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
 const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
-let crateSet = null, pillarSet = null;
-const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0xc9c6cf, roughness: 0.85, emissive: 0x2e2b33 });
+let crateSet = null, pillarSet = null, stoneSet = null;
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
@@ -154,7 +153,7 @@ function tileSet(key, max) {
   t.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, max); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let i = 0; i < max; i++) im.setMatrixAt(i, PARKED); scene.add(im); parts.push({ im, local: o.matrixWorld.clone() }); });
   return {
     set(cells, turn) {
-      cells.forEach(([x, y], i) => { const p = WORLD(x, y); tile.makeTranslation(p.x, p.y, p.z).multiply(rot.makeRotationY(turn(x, y))); for (const q of parts) q.im.setMatrixAt(i, out.multiplyMatrices(tile, q.local)); });
+      cells.forEach(([x, y, up = 0], i) => { const p = WORLD(x, y); tile.makeTranslation(p.x, up, p.z).multiply(rot.makeRotationY(turn(x, y))); for (const q of parts) q.im.setMatrixAt(i, out.multiplyMatrices(tile, q.local)); });
       for (const q of parts) { for (let i = cells.length; i < max; i++) q.im.setMatrixAt(i, PARKED); q.im.instanceMatrix.needsUpdate = true; }
     },
   };
@@ -189,13 +188,13 @@ function popTick(dt) {
   }
 }
 function clearDyn() {
-  for (const m of [dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
+  for (const m of [dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
-  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
+  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); dyn.stones.clear(); stoneSet?.set([], () => 0); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
   clearDyn(); buildStatics(); applyTheme(v.map || 0);
-  crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H);
+  crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H); stoneSet ??= tileSet('pillar', W * H);
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
@@ -210,17 +209,18 @@ function buildLevel(v) {
   }
 }
 function sync(v, dt, now) {
-  let cratesMoved = false;
+  let cratesMoved = false, stonesMoving = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.has(k);
     if (has && !o) { dyn.crates.set(k, [x, y]); cratesMoved = true; }
     if (!has && o) { dyn.crates.delete(k); cratesMoved = true; const p = WORLD(x, y); crateFx(p.x, p.z); }
-    if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above
-      let s = dyn.stones.get(k);
-      if (!s) { s = new THREE.Mesh(stoneGeo, stoneMat); s.castShadow = s.receiveShadow = true; const p = WORLD(x, y); s.position.set(p.x, 7, p.z); scene.add(s); dyn.stones.set(k, s); }
-      if (s.position.y > 0.4) { s.position.y = Math.max(0.4, s.position.y - dt * 26); if (s.position.y === 0.4) { puff(s.position.x, s.position.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
+    if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above: the same Meshy lantern as the ones that were always there
+      let q = dyn.stones.get(k);
+      if (!q) { q = [x, y, 7]; dyn.stones.set(k, q); stonesMoving = true; }
+      if (q[2] > 0) { stonesMoving = true; q[2] = Math.max(0, q[2] - dt * 26); if (q[2] === 0) { const p = WORLD(x, y); puff(p.x, p.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
     }
   }
+  if (stonesMoving) stoneSet.set([...dyn.stones.values()], () => 0);
   drawWarn(v, now);
   if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
