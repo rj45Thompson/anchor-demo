@@ -545,6 +545,23 @@ async function joinRoom(code, invited = false) {
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
 
+/* ------------------------------------------------------------------- a controller in the menus: D-pad or stick picks, A presses, Start pauses */
+const padWas = {};
+function padMenu() {
+  const p = navigator.getGamepads?.()[0]; if (!p) return;
+  const y = p.axes[1] || 0, now = { up: !!p.buttons[12]?.pressed || y < -0.6, down: !!p.buttons[13]?.pressed || y > 0.6, a: !!p.buttons[0]?.pressed, start: !!p.buttons[9]?.pressed };
+  const hit = (k) => now[k] && !padWas[k];
+  if (hit('start') && mode === 'play') togglePause();
+  else if (menu.innerHTML) {
+    const bs = [...menu.querySelectorAll('button')].filter((b) => b.offsetParent && !b.disabled), at = bs.indexOf(document.activeElement);
+    if (bs.length) {
+      if (hit('down') || hit('up')) bs[(at + (hit('down') ? 1 : bs.length - (at < 0 ? 0 : 1))) % bs.length].focus();
+      else if (hit('a')) (at < 0 ? bs[0] : bs[at]).click();
+    }
+  }
+  Object.assign(padWas, now);
+}
+
 /* ---------------------------------------------------------------------------------------- main loop */
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
@@ -556,7 +573,7 @@ function frame(nowMs) {
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
-  duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
+  padMenu(); duck(paused); $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;

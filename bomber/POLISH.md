@@ -351,8 +351,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 49 (12-16)
 - Checked, no bugs: couch (both key sets walk, Space bombs for P1 only, Enter for P2 only) and gamepad (mocked pad: stick walks, A bombs). Fixed: Couch is no longer offered on touch-only phones; checked phone and desktop.
-- [ ] Gamepad cannot operate the menus (you need a mouse to press Start).
-- [ ] Gamepad Start/Options does not pause.
+- [x] Gamepad cannot operate the menus (you need a mouse to press Start).
+- [x] Gamepad Start/Options does not pause.
 - [ ] Nothing tells a gamepad player that their pad was detected.
 
 ## Tick 50 (12-16) - from the producer's design review
@@ -485,3 +485,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] The partner's name label over the board looks the same as a rival's; mark it too.
 - [ ] In team battle, a knocked-out partner's card gives no nudge that you are alone now.
 - [ ] The feed lines and the how-to panel can overlap on a short desktop window.
+
+## Tick 72 (12-16)
+- Done when: you can play the whole game from the couch with a controller. Done: D-pad or stick picks menu buttons, A presses them, Start pauses and unpauses. Checked with a mocked pad, 5/5; not tried with a physical controller. Not re-run: multiplayer (input only).
+- [ ] Gamepad left/right does not move along a row of selector plates; up/down walks all of them one by one.
+- [ ] No button hints for a controller (A, Start) when one is connected.
+- [ ] A second controller cannot join online games as its own player.
