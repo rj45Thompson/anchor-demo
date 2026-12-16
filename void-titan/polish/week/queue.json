@@ -796,9 +796,45 @@
    "id": "review-classics",
    "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "classics-fs-pill",
+   "title": "Classics: TAP FOR FULL SCREEN sits on the DOOM/QUAKE titles and the 2048 board",
+   "check": "py -3 polish/week/checks/classics_review.py pill",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:49"
+  },
+  {
+   "id": "classics-mods-play",
+   "title": "Doom Mods sideways: the floating PLAY covers a mod and its description",
+   "check": "py -3 polish/week/checks/classics_review.py play",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:50"
+  },
+  {
+   "id": "classics-raw-error",
+   "title": "Classics: with no signal PLAY shows the browser error text and no way to retry",
+   "check": "py -3 polish/week/checks/classics_review.py error",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:54"
+  },
+  {
+   "id": "classics-keys-on-phone",
+   "title": "Classics: phone start screens list Ctrl, Shift, Esc",
+   "check": "py -3 polish/week/checks/classics_review.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 02:48",
+   "done_at": "2026-12-16 02:51"
   },
   {
    "id": "review-front-page",
@@ -983,6 +1019,14 @@
   {
    "id": "review-astro-miner-2",
    "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-classics-2",
+   "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
    "check": "",
    "state": "open",
    "kind": "review",

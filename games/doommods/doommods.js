@@ -217,6 +217,12 @@ async function fetchWad(spec, label) {
   return new Uint8Array(data);
 }
 const bar = el('progress', {id: 'bar', max: '100', value: '0'});
+function failed() {
+  status.hidden = false;
+  const again = el('button', {type: 'button', id: 'again'}, 'TRY AGAIN');
+  again.addEventListener('click', () => location.reload());
+  status.replaceChildren('This game did not load. Check your connection. ', again);
+}
 function say(text, got, total) {
   status.replaceChildren(text + (got ? ` ${(got / 1e6).toFixed(1)} MB` + (total ? ` of ${(total / 1e6).toFixed(1)}` : '') : ''), bar);
   if (total) bar.value = got / total * 100; else bar.removeAttribute('value');
@@ -267,7 +273,7 @@ function startEngine(files, args) {
   };
   Object.defineProperty(document, 'title', {set() {}, get: () => 'DOOM MODS'});
   const s = el('script', {src: HERE + 'engine/index.js'});
-  s.onerror = () => { status.textContent = 'The engine did not load.'; };
+  s.onerror = failed;
   document.body.append(s);
   // saved games: the engine commits them itself; this adds a flush every few seconds
   setInterval(() => { if (running && !ended) flush(); }, 8000);
@@ -286,7 +292,7 @@ function over() {
   status.querySelector('button').addEventListener('click', () => location.reload());
 }
 playBtn.addEventListener('click', () => {
-  boot().catch((e) => { console.error(e); status.hidden = false; status.textContent = 'This did not start: ' + e.message; });
+  boot().catch((e) => { console.error(e); failed(); });
   if (matchMedia('(pointer: coarse)').matches) goFull();
 });
 

@@ -36,7 +36,11 @@ body.touch #top button{width:76px;height:40px;opacity:.8}
 #menu .key{width:76px;height:40px;font-size:12px}
 #menu #full,#menu #close{font-size:10px;letter-spacing:0;line-height:1.15;padding:0;white-space:pre-line}
 .key.on{background:#ffd166;color:#1b1230}
-#intro .tip,#turn{display:none}
+#intro .tip,#intro .touchhelp,#turn{display:none}
+/* a phone gets its own words; the first tap already asks for full screen, so fit.js's pill would only sit on the title */
+body.touch #intro .keys{display:none}
+body.touch #intro .touchhelp{display:block;font-size:12px;color:#c9c2ee}
+body:has(#intro:not([hidden])) #fsPrompt{display:none!important}
 #turn{position:fixed;left:0;right:0;z-index:1;text-align:center;font-size:13px;font-weight:700;color:#ffd166;pointer-events:none}
 @media (orientation:portrait){
   body.touch #intro .tip{display:block;color:#ffd166;font-weight:700}

@@ -42,6 +42,7 @@ export function cabinet(g) {
     ...(g.note ? [el('p', {class: 'note'}, g.note)] : []),
     playBtn,
     el('p', {class: 'keys'}, g.keysHelp),
+    ...(g.touchHelp ? [el('p', {class: 'touchhelp'}, g.touchHelp)] : []),
     el('p', {class: 'legal'}, 'Licence: ', el('a', {href: g.licence.href, target: '_blank', rel: 'noopener'}, g.licence.text), ' · ',
       el('a', {href: g.source.href, target: '_blank', rel: 'noopener'}, g.source.text), ' · Emulator: ',
       el('a', {href: HERE + 'README.txt', target: '_blank', rel: 'noopener'}, 'js-dos / DOSBox (GPL-2.0)')));
@@ -300,7 +301,12 @@ export function cabinet(g) {
     status.querySelector('button').addEventListener('click', () => location.reload());
   }
   playBtn.addEventListener('click', () => {
-    boot().catch((e) => { console.error(e); status.hidden = false; status.textContent = 'This game did not start: ' + e.message; });
+    boot().catch((e) => {
+      console.error(e); status.hidden = false;
+      const again = el('button', {type: 'button', id: 'again'}, 'TRY AGAIN');
+      again.addEventListener('click', () => location.reload());
+      status.replaceChildren('This game did not load. Check your connection. ', again);
+    });
     if (matchMedia('(pointer: coarse)').matches) goFull();
   });
 
