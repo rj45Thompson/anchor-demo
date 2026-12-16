@@ -91,7 +91,7 @@ def play(name, page):
         if s['kills'] > 0: break
         if s['mode'] != 'play': break
         e = s['e']
-        if not e: pad.move(0.6, 0); page.wait_for_timeout(200); continue
+        if not e: pad.move(0.6 if s['x'] < 26 else 0, 0); page.wait_for_timeout(200); continue   # wait on this street, the next one is a harder gang
         dx, dz = e['x'] - s['x'], e['z'] - s['z']
         if abs(dx) < 1.15 and abs(dz) < 0.5 and (dx > 0) == (s['face'] > 0):
             pad.move(0, 0); pad.punch()

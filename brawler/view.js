@@ -237,6 +237,46 @@ function facade(wall, lit, sign, wm, hm, r, door) {
   });
 }
 
+// one landmark per area, against the wall, so each street is known at a glance
+function landmark(g, id, x) {
+  const l = new T.Group(); l.position.set(x, 0, -0.35);
+  if (id === 'spin') {   // the washing machine nobody could get up the stairs
+    part(l, box(), 0xf4f1e8, [2.3, 2.6, 0.7], [0, 1.3, 0], 0.035);
+    part(l, tube(), 0x66767f, [0.88, 0.12, 0.88], [0, 1.2, 0.4], 0.03).rotation.x = Math.PI / 2;
+    part(l, tube(), 0x7fdcff, [0.68, 0.16, 0.68], [0, 1.2, 0.43], 0).rotation.x = Math.PI / 2;
+    for (const [bx, c] of [[-0.7, 0xe63946], [-0.3, 0xffd23f]]) part(l, ball(), c, [0.13, 0.13, 0.13], [bx, 2.34, 0.38], 0.016);
+    for (let i = 0; i < 6; i++) part(l, ball(), 0xdff6ff, [0.2 + i % 3 * 0.09, 0.2 + i % 3 * 0.09, 0.2], [0.6 + Math.sin(i * 2) * 0.6, 3 + i * 0.42, 0.2], 0.016);
+  } else if (id === 'yards') {   // the dock crane, a sock on its hook
+    part(l, box(), 0xffb000, [0.5, 6.2, 0.5], [0, 3.1, 0], 0.035);
+    part(l, box(), 0xffb000, [5.4, 0.42, 0.45], [1.9, 5.9, 0], 0.035);
+    part(l, box(), 0x14101c, [0.05, 2.2, 0.05], [3.9, 4.6, 0], 0);
+    part(l, box(), 0xe63946, [0.5, 1.15, 0.3], [3.9, 3.0, 0], 0.025);
+    part(l, ball(), 0xe63946, [0.55, 0.3, 0.22], [4.2, 2.45, 0], 0.025);
+  } else if (id === 'market') {   // the giant dumpling
+    part(l, box(), 0x8a5a24, [3.4, 0.75, 0.9], [0, 0.38, 0], 0.03);
+    part(l, ball(), 0xfff1d0, [1.55, 1.25, 0.6], [0, 1.95, 0], 0.035);
+    part(l, cone(), 0xfff1d0, [0.5, 0.75, 0.4], [0, 3.35, 0], 0.03);
+    for (const s of [-1, 1]) { part(l, ball(), 0x14101c, [0.1, 0.17, 0.08], [s * 0.45, 2.2, 0.6], 0); part(l, ball(), 0xff8fab, [0.2, 0.11, 0.06], [s * 0.82, 1.78, 0.53], 0); }
+    part(l, box(), 0x5b1a1a, [0.45, 0.08, 0.08], [0, 1.68, 0.6], 0);
+  } else if (id === 'ledger') {   // the municipal abacus
+    part(l, box(), 0x5a3b2a, [0.25, 4, 0.4], [-2, 2, 0], 0.03); part(l, box(), 0x5a3b2a, [0.25, 4, 0.4], [2, 2, 0], 0.03);
+    for (let row = 0; row < 4; row++) {
+      part(l, box(), 0x14101c, [4, 0.07, 0.07], [0, 0.8 + row * 0.9, 0], 0);
+      for (let k = 0; k < 6; k++) part(l, ball(), [0xe63946, 0xffd23f, 0x1fb5ab, 0xb388ff][row], [0.24, 0.34, 0.26], [-1.6 + k * 0.46 + (k >= 2 + row % 3 ? 0.55 : 0), 0.8 + row * 0.9, 0], 0.022);
+    }
+    part(l, box(), 0x5a3b2a, [4.25, 0.25, 0.4], [0, 4.05, 0], 0.03);
+  } else {   // the steam iron of Starch
+    part(l, box(), 0x3a1d6e, [3.8, 0.7, 0.9], [0, 0.35, 0], 0.03);
+    part(l, box(), 0xcfd5e6, [3.0, 0.3, 0.75], [0, 0.88, 0], 0.03);
+    part(l, ball(), 0xa35bd6, [1.45, 1.05, 0.5], [-0.1, 1.55, 0], 0.035);
+    part(l, box(), 0x1c0f33, [1.9, 0.3, 0.4], [-0.1, 3.05, 0], 0.03);
+    for (const s of [-1, 1]) part(l, box(), 0x1c0f33, [0.28, 0.85, 0.4], [-0.1 + s * 0.82, 2.65, 0], 0.03);
+    for (let i = 0; i < 5; i++) part(l, ball(), 0xf7f0ff, [0.28 + i * 0.07, 0.25 + i * 0.06, 0.2], [1.8 + i * 0.3, 1.3 + i * 0.55, 0.1], 0.016);
+  }
+  g.add(l);
+}
+const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31};
+
 function buildArea(id) {
   const A = AREAS[id], th = THEMES[id], g = new T.Group(), r = seeded(id.length * 7919 + 13);
   const L = A.length;
@@ -300,6 +340,7 @@ function buildArea(id) {
     }
     part(g, box(), 0x14101c, [4.6, 0.03, 0.03], [px + 1.6, 5.3, -0.55], 0);
   }
+  landmark(g, id, LANDMARK_X[id]);
   // exits
   const arrow = (ax, dir) => {
     const a = new T.Group(); a.position.set(ax, 0, 1.0);
@@ -348,6 +389,14 @@ export class View {
     this.camX = null;
   }
   spark(x, y, z, heavy, color = 0xfff2a8) {
+    if (!this.starTex) this.starTex = canvasTexture(128, 128, (c) => {
+      c.beginPath();
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = i % 2 ? 30 : 60; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+      c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#14101c'; c.stroke();
+    });
+    const star = new T.Sprite(new T.SpriteMaterial({map: this.starTex, color, transparent: true, depthTest: false, rotation: Math.random() * 6}));
+    star.position.set(x, y, z + 0.6); star.scale.setScalar(heavy ? 1.7 : 1.05); star.renderOrder = 5;
+    this.scene.add(star); this.sparks.push({m: star, vx: 0, vy: 0, t: 0, life: heavy ? 0.24 : 0.16});
     const n = heavy ? 9 : 5;
     for (let i = 0; i < n; i++) {
       const m = new T.Mesh(box(), new T.MeshBasicMaterial({color, transparent: true}));

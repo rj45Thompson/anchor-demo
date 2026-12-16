@@ -22,6 +22,7 @@ SHAPES = {
     'land': dict(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True),
     'port': dict(viewport={'width': 412, 'height': 915}, is_mobile=True, has_touch=True),
 }
+LANDMARK = {'yards': 29, 'market': 51, 'ledger': 36, 'tower': 31}
 bad = []
 def check(ok, what):
     print(('ok   ' if ok else 'FAIL ') + what, flush=True)
@@ -104,6 +105,7 @@ def tour(name, page):
         page.wait_for_timeout(2300)
         check(js(f"return g.fighters.some(f => f.kind === '{boss}');") and page.is_visible('#boss'), f'{name}: {boss} comes out in {area} with a health bar')
         shot(f'16-{area}-{boss}')
+        js(f'''g.players[0].x = {LANDMARK[area]}; g.players[0].inv = 999;'''); page.wait_for_timeout(1400); shot(f'16b-{area}-landmark')
         js(f'''const b = g.fighters.find(f => f.kind === '{boss}'); b.state = 'idle'; b.inv = 0; C.damage(g, b, 1e6, 1, 5, true, p); window.__ev = g.events.slice();''')
         check(js(f"return g.beaten.includes('{boss}');"), f'{name}: {boss} goes down')
         page.wait_for_timeout(400)
