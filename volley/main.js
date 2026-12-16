@@ -75,7 +75,9 @@ function drawCall(dt) {
   if (screen !== 'pause') call.t += dt;
   if (call.t > 2) { call = null; return; }
   const inK = Math.min(1, call.t * 5), outK = Math.min(1, (2 - call.t) * 5), k = Math.min(inK, outK);
-  const w = Math.min(W * (portrait ? 0.7 : 0.3), 330), h = w * 0.62, x = (W - w) / 2, y = -h + k * (h + (portrait ? H * 0.14 : H * 0.17));
+  // upright it drops in over the sky; on a wide screen it drops into the corner, so the ball bouncing away stays visible
+  const w = Math.min(W * (portrait ? 0.7 : 0.22), portrait ? 330 : 250), h = w * 0.62;
+  const x = portrait ? (W - w) / 2 : W - w - 10, y = -h + k * (h + (portrait ? H * 0.14 : 66));
   g.drawImage(IMG.board, x, y, w, h);
   text('POINT!', x + w / 2, y + h * 0.4, h * 0.42, 'gold', 'center', w * 0.84);
   text(m.teams[call.team].name, x + w / 2, y + h * 0.75, h * 0.2, call.team ? 'coral' : 'aqua', 'center', w * 0.8);
