@@ -13,8 +13,14 @@ const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW
 let pw;
 try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const LIVE = "https://rj45thompson.github.io/anchor-demo/";
-const RELAY = "https://phonepad-relay.tami-play.workers.dev/";
+// With a local relay the game is served at a local address too (an https page may not open a plain ws:// socket).
+// (at the relay's own address: Chrome keeps other pages off a relay on this computer).
+const LIVE = process.env.LOCAL_RELAY ? process.env.LOCAL_RELAY + "/anchor-demo/" : "https://rj45thompson.github.io/anchor-demo/";
+// LOCAL_RELAY=http://127.0.0.1:<port>: a relay with the guitar running here (wrangler dev): it serves the page itself
+// and the room's QR points at it, nothing is substituted. Otherwise the deployed relay, with its page requests answered
+// from these files.
+const LOCAL = process.env.LOCAL_RELAY || null;
+const RELAY = LOCAL ? LOCAL + "/" : "https://phonepad-relay.tami-play.workers.dev/";
 const SECONDS = Number(process.argv[2] || 30);
 const SHOT_DIR = process.argv[3] || null;
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
@@ -31,7 +37,9 @@ const serve = (base, map) => async (route) => {
   catch { await route.fulfill({ status: 404, body: "not found" }); }
 };
 
-const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required",
+  // pages this test answers itself have no address, so Chrome keeps their sockets off a relay on this computer
+  ...(LOCAL ? ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests"] : [])] });
 try {
   const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await tv.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
@@ -40,16 +48,18 @@ try {
   const errors = [];
   game.on("pageerror", (e) => errors.push(e.message));
   game.on("console", (m) => { if (m.type() === "error" || /pad moods|PhonePad relay/.test(m.text())) errors.push(m.text().slice(0, 200)); });
-  await game.goto(LIVE + "jukebox/?wizard=off", { waitUntil: "domcontentloaded" });
+  await game.goto(LIVE + "jukebox/?wizard=off" + (LOCAL ? "&relay=" + encodeURIComponent(LOCAL) : ""), { waitUntil: "domcontentloaded" });
   await game.waitForFunction(() => window.jukebox?.pads?.code && window.jukebox.bundle && window.jukebox.backend, null, { timeout: 60000, polling: 250 });
-  const room = await game.evaluate(() => ({ code: window.jukebox.pads.code, join: window.jukebox.pads.join }));
+  const room = await game.evaluate(() => ({ code: window.jukebox.pads.code, join: window.jukebox.pads.join, layout: window.jukebox.padLayout }));
+  console.log(`room ${JSON.stringify(room)}`);
+  if (LOCAL) check("the relay opens a guitar room and its QR points at the guitar page", room.layout === "guitar" && /\/guitar#[A-Z]{4}$/.test(room.join), JSON.stringify(room));
   await game.evaluate(() => document.querySelector('#levels [data-level="medium"]').click());
 
   // two phones open the guitar at the relay's address: "/" is the guitar page, the socket is the real relay
   const phones = [];
   for (let i = 0; i < 2; i++) {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-    await ctx.route(RELAY + "**", serve(RELAY, (rel) => "jukebox/phone/" + (rel === "" ? "guitar.html" : rel)));
+    if (!LOCAL) await ctx.route(RELAY + "**", serve(RELAY, (rel) => "jukebox/phone/" + (rel === "" ? "guitar.html" : rel)));
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(`phone ${i + 1}: ${e.message}`));
     await p.goto(room.join, { waitUntil: "domcontentloaded" });

@@ -4,14 +4,15 @@
 controller page (pad.js, same protocol, same direct WebRTC link) with a guitar layout and skins, and they must be
 served by the PhonePad relay itself: the relay refuses phone sockets from any other address (tested 12-15).
 
-To put them live, in the relay worker (phonepad-relay.tami-play.workers.dev; its source is not in this repo):
-1. Serve these three files next to pad.js (for example at /guitar.html, /guitar.js, /guitar.css).
-2. When a host says `layout: "guitar"` in its hello, make the room's `join` URL and QR point at /guitar.html#CODE.
-3. Deploy. Then in jukebox/app.js start PhonePad with `layout: "guitar"` (the game reads the same buttons either
-   way, so nothing else changes).
+The relay side is done on branch `jukebox-guitar` of github.com/rj45Thompson/phonepad (worktree
+D:/_phonepad-guitar): public/guitar.* are copies of these files, and a host saying `layout: "guitar"` gets a join
+link and QR at /guitar#CODE. Deploy it from relay/ with `npx wrangler deploy -c wrangler.deploy.jsonc` (that
+config, with the game origins, is in D:/_phonepad/relay and not in git). The game already asks for "guitar" and
+falls back to the plain pad on a relay that does not know it.
 
 Moods for the Scripted skin travel in label b16 ("mood:fc--", a letter a seat), which the current relay already
 carries (labels are limited to 16 characters).
 
-Test before deploying: `node jukebox/tests/guitarpad.browser.mjs` (answers the relay's page requests with these
-files; the socket is the real relay). 16 checks on 12-15.
+Tests: `node jukebox/tests/guitarpad.browser.mjs` (the deployed relay, its page requests answered with these files),
+or with `LOCAL_RELAY=http://127.0.0.1:8861` against the relay branch under `npx wrangler dev --port 8861 --ip
+127.0.0.1 --var HOST_ORIGINS:http://127.0.0.1:8861` (nothing substituted). 17/17 on 12-15.

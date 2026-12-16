@@ -29,7 +29,12 @@ import { createWizard } from "./js/wizard.js";
 import { createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection } from "./js/padnav.js";
 
-const RELAY = "https://phonepad-relay.tami-play.workers.dev";
+// ?relay=http://127.0.0.1:<port> uses a relay running on this computer (wrangler dev, for the tests); nothing else
+// may replace the real one.
+const RELAY = (() => {
+  const r = new URLSearchParams(location.search).get("relay");
+  return r && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(r) ? r : "https://phonepad-relay.tami-play.workers.dev";
+})();
 // ?split=off keeps every player on one shared highway, as before the split screen.
 const noSplit = new URLSearchParams(location.search).get("split") === "off";
 const SEATS = 4;
@@ -411,7 +416,7 @@ function sendMoods(t, off = false) {
   const label = moodLabel(map), now = performance.now();
   if (label === app.moodSent || (!off && now - (app.moodSentAt || 0) < 200)) return;
   app.moodSent = label; app.moodSentAt = now;
-  try { app.pads.layout("pad", { ...PAD_LABELS, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
+  try { app.pads.layout(app.padLayout || "pad", { ...PAD_LABELS, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
 }
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
@@ -1335,7 +1340,17 @@ async function boot() {
   try {
     const { PhonePad } = await import(/* webpackIgnore: true */ `${RELAY}/phonepad-host.js`);
     // Each phone's buttons carry their fret's colour name (js/input.js PAD_LABELS).
-    app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
+    // The phone guitar (the relay's guitar.html) where the relay has it; a relay without it gets the plain pad,
+    // which plays the same game (the same buttons).
+    try {
+      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "guitar", seats: SEATS, labels: PAD_LABELS }));
+      app.padLayout = "guitar";
+    } catch (e) {
+      if (!/layout/.test(e.message)) throw e;
+      if (navigator.__phonepad) delete navigator.__phonepad;
+      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
+      app.padLayout = "pad";
+    }
     app.pads.drawQR(els.qr, 8);
     els.code.textContent = app.pads.code;
     els.joinhost.textContent = new URL(app.pads.join).host;
