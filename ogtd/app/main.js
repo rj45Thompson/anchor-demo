@@ -1,0 +1,463 @@
+// The page: title, HUD, build and tower sheets, input. All game changes go through command().
+import * as S from '../rules/sim.js';
+import { ELS } from '../rules/elements.js';
+import { View } from '../render/scene.js';
+import { RELEASE } from './build.js';
+import * as T from './text.js';
+import * as snd from './sound.js';
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const view = new View($('#gl'), $('#fx'));
+const SAVE = 'ogtd-save-v1';
+let g = null, speed = 1, paused = false, acc = 0, last = performance.now();
+let sel = null;          // {kind:'cell', cx, cy, type:null|id} or {kind:'tower', id}
+let aiming = null;       // {kind:'ground'|'support', id} while the player picks a spot or a tower
+let armed = null;        // PC: a tower type armed with a number key
+let modal = null, sheetSig = '', hudSig = '';
+const opts = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false };
+
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } },
+  set(v) { try { if (v) localStorage.setItem(SAVE, JSON.stringify(v)); else localStorage.removeItem(SAVE); } catch { /* private mode */ } },
+};
+
+function btn(label, fn, cls = '') {
+  const b = el('button', 'btn ' + cls, label);
+  b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('tap'); fn(); });
+  return b;
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+}
+const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', creep: 'An enemy is standing there', sealed: 'That would trap enemies', range: 'Out of range', max: 'That element is already on its way', picks: 'No element picks left' };
+function cmd(c) {
+  const r = S.command(g, c);
+  if (!r.ok) toast(WHY[r.why] || 'Not now');
+  drainEvents();
+  sheetSig = ''; hudSig = '';
+  return r;
+}
+
+// ------------------------------------------------------------------ title
+function title() {
+  g = null; sel = null; aiming = null; armed = null;
+  view.reset();
+  $('#hud').hidden = true; closeSheet();
+  layout();
+  const m = openModal('title');
+  m.append(el('h1', 'logo', '<span>OG</span> Tower Defense'));
+  m.append(el('p', 'sub', RELEASE.waves ? `First playable: ${RELEASE.waves} waves, the Watchtower line.` : 'Build, combine the six elements, hold the castle for 55 waves.'));
+  const box = el('div', 'opts');
+  const group = (name, items, get, set) => {
+    const row = el('div', 'row');
+    row.append(el('label', '', name));
+    const wrap = el('div', 'choices');
+    for (const [v, label] of items) {
+      const b = btn(label, () => { set(v); for (const x of wrap.children) x.classList.toggle('on', x.dataset.v === String(get())); }, 'small');
+      b.dataset.v = String(v); b.classList.toggle('on', String(get()) === String(v));
+      wrap.append(b);
+    }
+    row.append(wrap); box.append(row);
+  };
+  if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze']], () => opts.mode, (v) => { opts.mode = v; });
+  group('Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name]), () => opts.diff, (v) => { opts.diff = v; });
+  if (!RELEASE.waves) {
+    group('Length', [[false, '55 waves'], [true, '30 waves']], () => opts.express, (v) => { opts.express = v; });
+    const extra = el('details', 'extra');
+    extra.append(el('summary', '', 'Extra rules'));
+    const flags = el('div', 'choices');
+    for (const [k, label] of [['chaos', 'Shuffled waves'], ['rush', 'Rush, +25% gold'], ['random', 'Random elements']]) {
+      const b = btn(label, () => { opts[k] = !opts[k]; b.classList.toggle('on', opts[k]); }, 'small');
+      b.classList.toggle('on', opts[k]); flags.append(b);
+    }
+    extra.append(flags); box.append(extra);
+  }
+  m.append(box);
+  const go = el('div', 'go');
+  const saved = store.get();
+  if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
+  go.append(btn('Play', () => start(null), 'big'));
+  m.append(go);
+  m.append(el('p', 'credits', 'Models: Meshy; Kenney Nature Kit (CC0); "Medieval Tower" by farooq.smurf, "Oak Tree" by mapletree, "Low Poly Trees &amp; Nature Pack" by anastasita.3d, "Free Pack - Rocks Stylized" by polyone, "Round Bomb" by rectus, "Old wooden Barrel" by aarav.sharma2310, "FREE Low Poly Medieval Village" by wErTT (all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, Sketchfab). Sound: CC0. Font: Cinzel (OFL).'));
+}
+
+function start(saved) {
+  closeModal();
+  g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.express, waves: RELEASE.waves || 0, seed: (Math.random() * 1e9) | 0 });
+  g.events = [];
+  speed = 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
+  view.reset(); view.setBoard(g.board);
+  $('#hud').hidden = false; hudSig = ''; sheetSig = '';
+  snd.unlock(); snd.setMusic('musicBuild');
+  layout();
+  if (!saved && !g.opts.random) elementPicker();
+}
+
+// ------------------------------------------------------------------ modals
+function openModal(kind) {
+  closeModal();
+  const wrap = el('div', 'modal ' + kind), m = el('div', 'panel');
+  wrap.append(m); document.body.append(wrap);
+  modal = { kind, wrap };
+  return m;
+}
+function closeModal() { if (modal) { modal.wrap.remove(); modal = null; } }
+
+function elementPicker() {
+  const m = openModal('pick');
+  const free = g.opts.express || g.picksUsed === 0;
+  m.append(el('h2', '', `Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small>`));
+  m.append(el('p', 'sub', free ? 'This one is yours at once. It unlocks upgrades of that colour.' : 'A guardian of that element walks the road. Kill it to gain the level. If it gets through you lose 3 lives.'));
+  const grid = el('div', 'elgrid');
+  const BEATS = { light: 'dark', dark: 'water', water: 'fire', fire: 'nature', nature: 'earth', earth: 'light' };
+  for (const e of ELS) {
+    const lv = g.elem[e], pending = g.creeps.some((c) => c.kind === 'guardian' && c.element === e);
+    const b = el('button', 'card elcard', `<b style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}</b><span>${T.EL_NAME[e]}</span><i>${pending ? 'guardian out' : lv >= 3 ? 'complete' : 'level ' + lv + ' → ' + (lv + 1)}</i><em>double vs ${T.EL_MARK[BEATS[e]]} ${T.EL_NAME[BEATS[e]]}</em>`);
+    b.disabled = lv >= 3 || pending || g.picks <= 0;
+    b.addEventListener('click', () => {
+      snd.unlock(); snd.play('tap');
+      const r = cmd({ c: 'pick', el: e });
+      if (!r.ok) return;
+      toast(r.instant ? `${T.EL_NAME[e]} level ${g.elem[e]}` : `A ${T.EL_NAME[e]} guardian is coming`);
+      if (g.picks > 0 && r.instant) elementPicker(); else closeModal();
+    });
+    grid.append(b);
+  }
+  m.append(grid);
+  const row = el('div', 'go');
+  if (!RELEASE.waves && (ELS.some((e) => g.elem[e] >= 3) || ELS.every((e) => g.elem[e] >= 1)) && g.picks > 0) row.append(btn('Take 1 essence instead', () => { if (cmd({ c: 'essence' }).ok) { closeModal(); toast('+1 essence'); } }));
+  row.append(btn('Later', closeModal));
+  m.append(row);
+}
+
+function menu() {
+  const was = paused; paused = true;
+  const m = openModal('menu');
+  m.append(el('h2', '', 'Paused'));
+  m.append(el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p><p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  const row = el('div', 'go col');
+  row.append(btn('Resume', () => { closeModal(); paused = was; }, 'big'));
+  row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
+  row.append(btn('Quit to title', () => { paused = false; title(); }));
+  m.append(row);
+}
+
+function endScreen(won) {
+  const m = openModal('end');
+  m.append(el('h2', '', won ? 'The castle stands!' : 'The castle has fallen'));
+  m.append(el('p', 'stats', `Waves cleared <b>${g.completed}</b><br>Enemies beaten <b>${T.fmt(g.kills)}</b><br>Lives left <b>${g.lives}</b><br>Difficulty <b>${S.DIFF[g.opts.diff].name}</b>`));
+  const row = el('div', 'go col');
+  if (won && !g.opts.waves) row.append(btn('Keep going: boss waves', closeModal, 'big'));
+  if (won && g.opts.waves) row.append(el('p', 'sub', 'That is all of the first playable. The other 45 waves are coming.'));
+  row.append(btn('Play again', () => { store.set(null); start(null); }, 'big'));
+  row.append(btn('Title', () => { store.set(null); title(); }));
+  m.append(row);
+  snd.setMusic(null); snd.play(won ? 'win' : 'lose');
+}
+
+// ------------------------------------------------------------------ HUD
+function buildHud() {
+  const h = $('#hud');
+  h.innerHTML = `
+  <div id="top">
+    <div class="stat gold"><i>Gold</i><b id="gold"></b><s id="interest"><u></u><span></span></s></div>
+    <div class="stat lives"><i>Lives</i><b id="lives"></b></div>
+    <div class="stat wave"><i>Wave</i><b id="wave"></b></div>
+    <button class="btn icon" id="bMenu" aria-label="Menu"><span>II</span></button>
+  </div>
+  <div id="next"><div id="nextInfo"></div><button class="btn" id="bCall">Send</button></div>
+  <div id="bar">
+    <button class="btn" id="bElems"></button>
+    <button class="btn" id="bSpeed"></button>
+  </div>`;
+  $('#bMenu').onclick = () => { snd.unlock(); menu(); };
+  $('#bCall').onclick = () => { snd.unlock(); snd.play('tap'); cmd({ c: 'call' }); };
+  $('#bElems').onclick = () => { snd.unlock(); snd.play('tap'); elementPicker(); };
+  $('#bSpeed').onclick = () => { snd.unlock(); snd.play('tap'); speed = speed % 3 + 1; hudSig = ''; };
+}
+
+function hud() {
+  if (!g) return;
+  const nextN = g.phase === 'break' ? g.wave + 1 : g.wave;
+  const info = S.waveInfo(g, Math.max(1, nextN));
+  const left = g.phase === 'wave' ? g.creeps.filter((c) => c.kind !== 'guardian').length + Object.values(g.live).reduce((s, w) => s + w.left, 0) : 0;
+  const it = g.interest;
+  const sig = [g.gold, g.lives, g.wave, g.phase, Math.ceil(g.timer), left, g.picks, g.essence, speed, Math.ceil(it.t), it.leaked.length, it.on, JSON.stringify(g.elem)].join('|');
+  if (sig === hudSig) return;
+  hudSig = sig;
+  $('#gold').textContent = T.fmt(g.gold);
+  $('#lives').textContent = g.lives;
+  $('#wave').textContent = g.wave > g.last ? 'Boss ' + (g.wave - g.last) : `${Math.max(1, nextN)}/${g.last}`;
+  const s = $('#interest');
+  s.classList.toggle('locked', it.leaked.length > 0);
+  s.querySelector('span').textContent = g.completed >= 55 ? '' : it.leaked.length ? 'interest locked' : !it.on ? '2% interest' : `+${Math.floor(g.gold * 0.02)} in ${Math.ceil(it.t)}s`;
+  s.querySelector('u').style.width = (it.on ? (1 - it.t / 15) * 100 : 0) + '%';
+  const ab = info.ability ? T.ABILITY[info.ability] : null;
+  const head = g.phase === 'break' ? `Next in <b>${Math.ceil(g.timer)}s</b>` : g.phase === 'wave' ? `<b>${left}</b> to go` : g.phase === 'done' ? 'All clear' : '';
+  $('#nextInfo').innerHTML = `${head} <span class="chip" style="color:${T.EL_COLOR[info.armor]}">${T.EL_MARK[info.armor]} ${T.EL_NAME[info.armor]}</span>${ab ? ` <span class="chip ab">${ab[0]}</span><small>${ab[1]}</small>` : ''}${info.fly ? ' <span class="chip ab">Flying</span>' : ''}`;
+  $('#bCall').hidden = g.phase !== 'break';
+  $('#bElems').innerHTML = ELS.map((e) => `<span class="pip${g.elem[e] ? '' : ' off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('') + (g.essence ? `<span class="pip ess">❖︎<b>${g.essence}</b></span>` : '') + (g.picks ? `<span class="badge">${g.picks}</span>` : '');
+  $('#bElems').classList.toggle('glow', g.picks > 0 && !g.opts.random);
+  $('#bSpeed').textContent = speed + '×';
+}
+
+// ------------------------------------------------------------------ build and tower sheet
+function closeSheet() { sel = null; aiming = null; view.setGhost(null); $('#sheet').hidden = true; sheetSig = ''; }
+function cellCenter(cx, cy) {
+  const b = g.board;
+  return b.kind === 'maze' ? [(cx + 1) * b.cell, (cy + 1) * b.cell] : [(cx + 0.5) * b.tile, (cy + 0.5) * b.tile];
+}
+function choices() {
+  return S.buildable(g).filter((d) => !RELEASE.towers || RELEASE.towers.includes(d.fam)).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
+}
+function setPreview(type) {
+  sel.type = type; sheetSig = '';
+  const [x, y] = cellCenter(sel.cx, sel.cy);
+  view.setGhost(type, x, y);
+}
+function confirmBuild() {
+  const r = cmd({ c: 'build', type: sel.type, cx: sel.cx, cy: sel.cy });
+  if (r.ok) { snd.play('build'); closeSheet(); }
+}
+
+function card(def, price, ok, why, onTap, extra = '') {
+  const b = el('button', 'card tower' + (ok ? '' : ' locked'), `<img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}</span><i>${T.fmt(price)} gold${def.essence ? ' + 1 essence' : ''}</i>${why ? `<em>${why}</em>` : ''}${extra}`);
+  b.addEventListener('click', (e) => { e.stopPropagation(); snd.unlock(); snd.play('move'); onTap(); });
+  return b;
+}
+function statLine(def, t) {
+  const bits = [];
+  if (def.dmg) bits.push(`<b>${T.fmt(def.fam === 'PRISM' ? def.dmg * 6 : def.dmg)}</b> dmg`);
+  bits.push(`<b>${t ? +S.intervalOf(g, t).toFixed(2) : def.interval}</b>s`);
+  bits.push(`<b>${t ? S.rangeOf(g, t) : def.range}</b> range`);
+  bits.push(`<span style="color:${T.EL_COLOR[def.el]}">${T.EL_MARK[def.el]} ${T.EL_NAME[def.el]}</span>`);
+  return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
+}
+
+function sheet() {
+  const sh = $('#sheet');
+  if (!sel || !g) { if (!sh.hidden) sh.hidden = true; return; }
+  let t = null;
+  if (sel.kind === 'tower') { t = S.towerById(g, sel.id); if (!t) { closeSheet(); return; } }
+  const sig = JSON.stringify([sel, aiming, g.gold, g.essence, g.elem, t && [t.type, t.mode, t.busy > 0, t.kills, t.ground, t.s.pref]]);
+  if (sig === sheetSig) return;
+  sheetSig = sig;
+  const keep = sh.querySelector('.cards'), scroll = keep ? keep.scrollLeft : 0;
+  sh.hidden = false; sh.innerHTML = '';
+  const close = btn('✕', closeSheet, 'icon close'); close.setAttribute('aria-label', 'Close');
+  if (sel.kind === 'cell') {
+    const list = choices();
+    const def = sel.type ? S.TOWER[sel.type] : null;
+    sh.append(close);
+    if (def) {
+      sh.append(el('h3', '', T.towerName(def)));
+      sh.append(el('div', 'info', statLine(def) + `<p>${T.specialText(def)}</p>`));
+    } else sh.append(el('h3', '', 'Build here'));
+    const cards = el('div', 'cards');
+    for (const d of list) {
+      const ok = g.gold >= d.step && g.essence >= d.essence;
+      const c = card(d, d.step, ok, g.essence < d.essence ? 'needs an essence' : g.gold < d.step ? 'need ' + T.fmt(d.step - g.gold) + ' more' : '', () => { if (sel.type === d.id) confirmBuild(); else setPreview(d.id); });
+      c.classList.toggle('on', sel.type === d.id);
+      cards.append(c);
+    }
+    sh.append(cards);
+    if (def) { const b = btn(`Build for ${T.fmt(def.step)}`, confirmBuild, 'big wide'); b.id = 'bBuild'; b.disabled = g.gold < def.step || g.essence < def.essence; sh.append(b); }
+  } else {
+    const def = S.TOWER[t.type];
+    sh.append(close);
+    sh.append(el('h3', '', T.towerName(def) + (t.clone ? ' (copy)' : '')));
+    sh.append(el('div', 'info', statLine(def, t) + `<p>${T.specialText(def)}</p><p class="kills">${T.fmt(t.kills)} kills</p>`));
+    if (aiming) {
+      sh.append(el('p', 'aim', aiming.kind === 'ground' ? 'Tap a spot inside the circle.' : 'Tap the tower to help.'));
+      sh.append(btn('Cancel', () => { aiming = null; sheetSig = ''; }, 'wide'));
+    } else if (t.busy > 0) {
+      sh.append(btn(t.prev ? 'Cancel upgrade' : 'Cancel building', () => { cmd({ c: 'cancel', id: t.id }); }, 'wide'));
+    } else {
+      if (def.up.length && !t.clone) {
+        const cards = el('div', 'cards');
+        for (const id of def.up) {
+          const d = S.TOWER[id], meets = S.meets(g, d);
+          const why = !meets ? 'needs ' + T.recipe(d) : g.essence < d.essence ? 'needs an essence' : g.gold < d.step ? 'need ' + T.fmt(d.step - g.gold) + ' more' : '';
+          const c = card(d, d.step, !why, why, () => { if (cmd({ c: 'upgrade', id: t.id, type: id }).ok) snd.play('build'); });
+          c.dataset.up = id;
+          if (!meets) c.classList.add('noelem');
+          cards.append(c);
+        }
+        const open = [...cards.children].sort((a, b) => a.classList.contains('noelem') - b.classList.contains('noelem'));
+        cards.append(...open);
+        sh.append(cards);
+      }
+      const row = el('div', 'acts');
+      row.append(btn(`Target: ${T.MODE_NAME[t.mode]}`, () => { cmd({ c: 'mode', id: t.id, mode: S.TARGET_MODES[(S.TARGET_MODES.indexOf(t.mode) + 1) % 6] }); }));
+      if (['EARTH+DARK', 'NATURE+EARTH+DARK', 'FIRE+WATER+LIGHT'].includes(def.fam)) row.append(btn(t.ground ? 'Stop holding spot' : 'Hold a spot', () => { if (t.ground) cmd({ c: 'ground', id: t.id, at: null }); else { aiming = { kind: 'ground', id: t.id }; sheetSig = ''; } }));
+      if (['FIRE+EARTH', 'WATER+NATURE', 'LIGHT+DARK'].includes(def.fam)) row.append(btn(t.s.pref ? 'Helping: your pick' : 'Choose who to help', () => { aiming = { kind: 'support', id: t.id }; sheetSig = ''; }));
+      row.append(btn(`Sell +${T.fmt(S.sellValue(g, t))}`, () => { if (cmd({ c: 'sell', id: t.id }).ok) { snd.play('sell'); closeSheet(); } }, 'sell'));
+      sh.append(row);
+    }
+  }
+  const c2 = sh.querySelector('.cards'); if (c2) c2.scrollLeft = scroll;
+}
+
+// ------------------------------------------------------------------ input
+function cellAt(wx, wy) {
+  const b = g.board;
+  if (b.kind === 'maze') return [Math.round(wx / b.cell) - 1, Math.round(wy / b.cell) - 1];
+  return [Math.floor(wx / b.tile), Math.floor(wy / b.tile)];
+}
+function towerAt(wx, wy) {
+  let best = null, bd = 90 * 90;
+  for (const t of g.towers) {
+    const inCell = Math.abs(t.x - wx) <= 80 && Math.abs(t.y - wy) <= 80, d = (t.x - wx) ** 2 + (t.y - wy) ** 2;
+    if (inCell && d < bd * 2) { if (!best || d < bd) { best = t; bd = d; } }
+  }
+  return best;
+}
+function tapTower(px, py) {
+  // a tall model is tapped on its body, so test the screen position of each tower's middle first
+  let best = null, bd = 1e9;
+  for (const t of g.towers) {
+    const [sx, sy] = view.screen(t.x, t.y, 0.45), d = (sx - px) ** 2 + (sy - py) ** 2;
+    if (d < bd) { bd = d; best = t; }
+  }
+  const [ax, ay] = view.screen(0, 0), [bx, by] = view.screen(160, 0);
+  const tile = Math.hypot(bx - ax, by - ay);
+  return best && bd < (tile * 0.55) ** 2 ? best : null;
+}
+$('#fx').addEventListener('pointerdown', (e) => {
+  if (!g || modal || g.phase === 'lost') return;
+  snd.unlock();
+  const p = view.pick(e.clientX, e.clientY);
+  if (!p) return;
+  const [wx, wy] = p;
+  if (aiming) {
+    if (aiming.kind === 'ground') { if (cmd({ c: 'ground', id: aiming.id, at: [wx, wy] }).ok) aiming = null; }
+    else { const t = tapTower(e.clientX, e.clientY) || towerAt(wx, wy); if (t && t.id !== aiming.id) { cmd({ c: 'support', id: aiming.id, target: t.id }); aiming = null; toast('Got it'); } }
+    sheetSig = ''; return;
+  }
+  const [cx, cy] = cellAt(wx, wy);
+  if (armed && !S.canPlace(g, cx, cy)) { if (cmd({ c: 'build', type: armed, cx, cy }).ok) { snd.play('build'); closeSheet(); } return; }
+  const t = towerAt(wx, wy) || (g.board.kind === 'maze' || S.canPlace(g, cx, cy) ? tapTower(e.clientX, e.clientY) : null);
+  if (t) { armed = null; view.setGhost(null); sel = { kind: 'tower', id: t.id }; aiming = null; sheetSig = ''; snd.play('move'); return; }
+  const why = S.canPlace(g, cx, cy);
+  if (!why || ['blocks', 'creep', 'sealed'].includes(why)) {
+    const prev = sel && sel.kind === 'cell' ? sel.type : null;
+    sel = { kind: 'cell', cx, cy, type: null, why };
+    view.setGhost(null); sheetSig = '';
+    const list = choices();
+    const want = prev || (list.length === 1 ? list[0].id : null);
+    if (want) setPreview(want);
+    snd.play('move');
+  } else {
+    if (sel) closeSheet();
+    if (why === 'lane') toast(WHY.lane);
+  }
+});
+addEventListener('keydown', (e) => {
+  if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') { if (modal && modal.kind !== 'end' && modal.kind !== 'title') { closeModal(); paused = false; } else { armed = null; closeSheet(); } return; }
+  if (modal) return;
+  const t = sel && sel.kind === 'tower' ? S.towerById(g, sel.id) : null;
+  if (/^[1-9]$/.test(k)) {
+    const d = choices()[+k - 1];
+    if (!d) return;
+    if (sel && sel.kind === 'cell') setPreview(d.id); else { armed = d.id; toast(`${T.towerName(d)}: click the grass`); }
+  }
+  else if (k === 'enter' && sel && sel.kind === 'cell' && sel.type) confirmBuild();
+  else if (k === ' ') { e.preventDefault(); paused = !paused; toast(paused ? 'Paused' : 'Go'); }
+  else if (k === 'f') { speed = speed % 3 + 1; hudSig = ''; }
+  else if (k === 'n') cmd({ c: 'call' });
+  else if (t && k === 's') { if (cmd({ c: 'sell', id: t.id }).ok) { snd.play('sell'); closeSheet(); } }
+  else if (t && k === 't') cmd({ c: 'mode', id: t.id, mode: S.TARGET_MODES[(S.TARGET_MODES.indexOf(t.mode) + 1) % 6] });
+  else if (t && 'qwer'.includes(k)) {
+    const up = [...document.querySelectorAll('#sheet [data-up]')][('qwer').indexOf(k)];
+    if (up) up.click();
+  }
+});
+
+// ------------------------------------------------------------------ events and the loop
+function drainEvents() {
+  if (!g) return;
+  const evs = g.events; g.events = [];
+  for (const ev of evs) {
+    view.event(ev, g);
+    switch (ev.e) {
+      case 'shot': snd.play(S.TOWER[S.towerById(g, ev.src)?.type]?.splash ? 'cannon' : 'bow'); break;
+      case 'hit': snd.play('hit'); break;
+      case 'splash': snd.play('boom'); break;
+      case 'die': if (ev.gold) snd.play('coin'); break;
+      case 'leak': snd.play('leak'); break;
+      case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
+      case 'break': snd.setMusic('musicBuild'); store.set({ ...g, events: [] }); break;
+      case 'pick': if (!g.opts.random) toast('New element pick'); break;
+      case 'element': toast(`${T.EL_NAME[ev.el]} level ${ev.level}`); break;
+      case 'essence': toast('+1 essence'); break;
+      case 'win': store.set(null); paused = false; setTimeout(() => { if (g && g.won) endScreen(true); }, 900); break;
+      case 'lost': store.set(null); closeSheet(); setTimeout(() => { if (g && g.phase === 'lost') endScreen(false); }, 900); break;
+    }
+  }
+}
+
+function overlay(x, { ring, quad }) {
+  if (sel && sel.kind === 'cell') {
+    const [wx, wy] = cellCenter(sel.cx, sel.cy), bad = sel.why;
+    quad(wx, wy, 80, bad ? '#ff5b4a' : '#ffe9a8', bad ? 'rgba(255,70,50,.25)' : 'rgba(255,233,168,.22)');
+    if (sel.type) ring(wx, wy, S.TOWER[sel.type].range + S.TOWER_RADIUS, 'rgba(255,233,168,.95)', 'rgba(255,233,168,.10)', 2, [7, 5]);
+  } else if (sel && sel.kind === 'tower') {
+    const t = S.towerById(g, sel.id);
+    if (t) {
+      quad(t.x, t.y, 80, '#ffe9a8', null);
+      ring(t.x, t.y, S.rangeOf(g, t) + S.TOWER_RADIUS, 'rgba(255,233,168,.95)', 'rgba(255,233,168,.10)', 2, [7, 5]);
+      if (t.ground) ring(t.ground[0], t.ground[1], 70, '#ff8a3a', 'rgba(255,138,58,.25)');
+    }
+  }
+  // what is coming, shown at the portal (WAV-12)
+  if (g.phase === 'break') {
+    const info = S.waveInfo(g, g.wave + 1), [px, py] = view.screen(...portalPoint(), 1.55);
+    const s = `${T.EL_MARK[info.armor]} ${T.EL_NAME[info.armor]}`;
+    x.font = '700 13px Cinzel, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const w = x.measureText(s).width + 16, tx = Math.max(w / 2 + 4, Math.min(view.w - w / 2 - 4, px));
+    x.fillStyle = 'rgba(24,17,8,.86)'; x.fillRect(tx - w / 2, py - 11, w, 22);
+    x.strokeStyle = '#8d6a2c'; x.lineWidth = 1.5; x.strokeRect(tx - w / 2, py - 11, w, 22);
+    x.fillStyle = T.EL_COLOR[info.armor]; x.fillText(s, tx, py);
+  }
+  if (g.board.overlay) g.board.overlay(x);
+}
+function portalPoint() {
+  const b = g.board;
+  return b.kind === 'maze' ? b.points[0] : [(b.portal[0] + 0.5) * b.tile, (b.portal[1] + 0.5) * b.tile];
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (g && !paused && !(modal && (modal.kind === 'pick' || modal.kind === 'menu'))) {
+    acc += dt * speed;
+    let n = 0;
+    while (acc >= S.DT && n++ < 12) { S.step(g); acc -= S.DT; }
+    if (n >= 12) acc = 0;
+    drainEvents();
+  }
+  if (g) { hud(); sheet(); view.sync(g, paused ? 0 : dt, speed); }
+  else view.cam.updateMatrixWorld();
+  view.draw(g, { overlay });
+}
+
+function layout() {
+  const w = innerWidth, h = innerHeight, wide = w > h * 1.05;
+  document.body.classList.toggle('wide', wide);
+  view.resize(w, h, wide ? { top: 62, bottom: 56, left: 8, right: 8 } : { top: 126, bottom: 62, left: 4, right: 4 });
+}
+addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => { if (document.hidden && g && g.phase !== 'lost' && !modal) paused = true; });
+
+buildHud();
+layout();
+view.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).then(() => {
+  $('#loading').remove();
+  view.setBoard(S.newGame().board);
+  title();
+  requestAnimationFrame(frame);
+  window.__ogtd = { get g() { return g; }, S, view, cmd, start, opts, setSpeed(v) { speed = v; }, pause(v) { paused = v; }, closeModal, advance(secs) { for (let i = 0; i < secs * S.HZ; i++) { S.step(g); if (i % 30 === 0) drainEvents(); } drainEvents(); } };
+}).catch((e) => { $('#loading p').textContent = 'Could not load the game: ' + e.message; console.error(e); });
