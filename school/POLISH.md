@@ -4,7 +4,7 @@
 
 ## NEXT
 - [ ] lab-props-meshy - the Tesla coils, flasks and benches are shapes built in code, which is scaffolding under the Master-Child rule - replace with Meshy models, after credits are free and the producer says yes - done when every prop in the room is a Meshy model and the phone frame rate holds
-- [ ] lesson-gatefly - Gate Fly drops you inside a net with no idea what a switch in it does - done when the machine opens lesson 6 and its TRY IT (flip two switches so the paddle catches the ball) can be finished on a phone
+- [ ] lesson-fly - Loop Fly drops you into a graph of requirements, tests and code - done when the machine opens lesson 7 and its TRY IT (find the one promise nobody tested) can be finished on a phone
 - [ ] lesson-blueprint - the Blueprint machine drops you beside a graph of a game's code. It is also where Shatterbelt lives (the front page and school.py both expect the machine to open Shatterbelt beside its graph), so its lesson has to sit in front of that page without replacing it - done when a first challenge (make one box light up by jumping) can be finished and Shatterbelt is still one press away
 - [ ] welcome-layman - the welcome card says "token", "represents", "interpretability" - it is the first thing a 13-year-old reads and it is homework - done when it says what the lab is in three short sentences with no word they would have to look up
 - [ ] readme-board-layman - the READ ME board says "next-token prediction" and "the inner plan" - jargon on the wall - done when its lines are plain and readable at 1280x720
@@ -14,6 +14,7 @@
 - [ ] touch-hint - a landscape phone shows "or click the floor to walk ... press ... menu" with the key names missing - broken sentence - done when touch screens show a touch sentence or none
 
 ## DONE
+- [x] lesson-gatefly - lesson 6, A brain made of switches (school/lessons/gatefly/): flip switches until a paddle catches the ball, three rounds
 - [x] lesson-vecscope - lesson 5, The word map (school/lessons/vecscope/): put kitten, pizza and bus where they belong on a toy word map
 - [x] lesson-back - every lesson has its own Back to the lab plate at the top of the page and nothing floats over the reading; lessons.py checks it
 - [x] lesson-arena - lesson 4, Teach the robot (school/lessons/arena/): pick one rule in three rooms and watch the robot run it; the wall room needs the right-hand rule
@@ -40,3 +41,4 @@
 - 2026-12-16 lesson 4, Teach the robot; the Agent Arena machine opens it. Checked: school/tests/arena.py at three sizes (each room's wrong rule sticks, right rule finishes), lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson-back. Checked: lessons.py, all four lesson play scripts, school.py, layout.mjs, arcade.test.mjs; the plate pressed by itself (lands in the lab) and an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson 5, The word map; the VecScope machine opens it (lesson 5 moved ahead of Blueprint, whose machine must keep opening Shatterbelt). Checked: school/tests/vecscope.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
+- 2026-12-16 lesson 6, A brain made of switches; the Gate Fly machine opens it. Checked: school/tests/gatefly.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
