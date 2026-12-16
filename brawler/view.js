@@ -572,6 +572,7 @@ export class View {
     this.cam.fov = w < h ? 46 : 30;
     this.cam.updateProjectionMatrix();
   }
+  get raining() { return !!this.area?.group.userData.weather; }
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);

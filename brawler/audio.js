@@ -55,6 +55,27 @@ export function sfx(events) {
   const done = new Set();
   for (const e of events) if (SFX[e.type] && !done.has(e.type)) { done.add(e.type); fire(e.type === 'hit' && e.heavy ? 'heavy' : e.type); }
 }
+// the weather on the painted streets: rain under everything (a loop cut from a Sonniss recording), thunder with the lightning
+let rainSrc = null, rainGain = null, rainAsked = false, flashed = false;
+export function weather(on, flash) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (!rainAsked) {
+    rainAsked = true;
+    const get = (url) => fetch(new URL(url, import.meta.url)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b));
+    get('art/rain.wav').then((buf) => {
+      rainGain = ctx.createGain(); rainGain.gain.value = 0; rainGain.connect(sfxGain);
+      rainSrc = ctx.createBufferSource(); rainSrc.buffer = buf; rainSrc.loop = true; rainSrc.connect(rainGain); rainSrc.start();
+    }).catch((err) => console.error('Suds & Thunder: the rain sound could not load', err));
+    get('../void-titan/sfx/thunder_1.mp3').then((buf) => { bank.thunder_1 = buf; }).catch((err) => console.error('Suds & Thunder: the thunder could not load', err));
+  }
+  if (rainGain) rainGain.gain.setTargetAtTime(on ? 0.3 : 0, ctx.currentTime, 0.6);
+  if (on && flash && !flashed && bank.thunder_1) {
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = bank.thunder_1; s.playbackRate.value = 0.85 + Math.random() * 0.2; g.gain.value = 0.55;
+    s.connect(g); g.connect(sfxGain); s.start(ctx.currentTime + 0.35);
+  }
+  flashed = flash;
+}
 export function click() { if (ctx && ctx.state === 'running') fire('click'); }
 
 // ---- music: one recording per place, from jukebox/songs/music (CC0, and one CC BY track; credited on How to play), streamed once its place is reached ----

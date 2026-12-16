@@ -558,6 +558,7 @@ function frame(now) {
     if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
   } else if (mode === 'title') time += dt;
   A.music(songFor());
+  A.weather(running && view.raining, time % 17 < 0.3);
   view.draw(g, running ? dt : 0, time);
   hud(running ? dt : 0);
 }
