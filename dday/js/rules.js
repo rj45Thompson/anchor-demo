@@ -57,11 +57,12 @@ export function formation() {
   const out = [];
   const vee = (kind, x, y, z, s) => out.push({kind, x, y, z}, {kind, x: x - s, y: y + 8, z: z + s * 0.8}, {kind, x: x + s, y: y - 8, z: z + s * 0.8});
   // lead squadron: our two wingmen
-  out.push({kind: 'b17', x: -58, y: 9, z: -46}, {kind: 'b17', x: 62, y: -7, z: 42});
-  vee('b17', 135, 62, -150, 58);
-  vee('b17', -150, -55, 110, 58);
-  vee('b17', 20, -105, 265, 58);
-  vee('b17', -60, 120, 330, 58);
+  // tight, the way a combat box was flown: the wingmen are big in the glass
+  out.push({kind: 'b17', x: -40, y: 6, z: -30}, {kind: 'b17', x: 43, y: -5, z: 27});
+  vee('b17', 96, 42, -112, 46);
+  vee('b17', -110, -38, 84, 46);
+  vee('b17', 14, -74, 176, 46);
+  vee('b17', -44, 84, 224, 46);
   // a Liberator group off to starboard
   vee('b24', 620, 150, -240, 70);
   vee('b24', 780, 95, -10, 70);

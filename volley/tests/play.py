@@ -208,6 +208,19 @@ def cup_is_safe():
         check(page.evaluate('window.__slam.screen') == 'team' and page.evaluate(saved) is None, f'{name}: THROW IT AWAY starts over')
         br.close()
 
+def sounds_load():
+    name = 'sounds'
+    print(f'--- {name}', flush=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--autoplay-policy=no-user-gesture-required'])
+        page = br.new_page()
+        page.goto(URL + 'share.jpg')
+        got = page.evaluate("""async (u) => { const a = await import(u + 'audio.js'); a.wake();
+          for (let i = 0; i < 80 && a.clipsReady() < 11; i++) await new Promise(r => setTimeout(r, 100));
+          return a.clipsReady(); }""", URL)
+        check(got == 11, f'{name}: all 11 recorded effects download and decode ({got})')
+        br.close()
+
 def whole_match():
     """A full match to the end, the computer playing all four at high speed: the score is a legal result, the result screen comes up, REMATCH starts again."""
     name = 'whole match'
@@ -251,6 +264,7 @@ play('phone', {'width': 915, 'height': 412}, True)
 play('upright', {'width': 412, 'height': 915}, True)
 dropped_requests()
 cup_is_safe()
+sounds_load()
 whole_match()
 print('frames in', OUT)
 print('all ok' if not bad else f'{len(bad)} FAILED')

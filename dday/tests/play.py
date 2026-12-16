@@ -156,6 +156,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / '07-hurt.png'))
     page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
     page.screenshot(path=str(OUT / '08-hitting.png'))
+    check(page.locator('#guncam').is_visible(), 'the gun camera opens on the fighter being hit')
     page.wait_for_function('__dday.battle.kills > 0', timeout=60000)
     page.wait_for_timeout(900)
     page.screenshot(path=str(OUT / '09-kill.png'))
