@@ -36,144 +36,54 @@ function part(parent, g, color, [sx, sy, sz], [x, y, z] = [0, 0, 0], ink = 0.028
 }
 function joint(parent, x, y, z) { const j = new T.Group(); j.position.set(x, y, z); parent.add(j); return j; }
 
-// a fighter: the skeleton the poses drive, with a body of voxels hung on each joint
 const cube = () => geo('cube', () => new T.BoxGeometry(1, 1, 1));
 const tmpM = new T.Matrix4(), tmpC = new T.Color();
-const painted = (vox, skin, i) => skin[i] ? vox.colors[i] : STUFFING;   // under the paint a fighter is stuffing
 function paint(mesh, vox, skin, shown) {
   let n = 0;
   for (const i of shown) {
     tmpM.makeScale(vox.size, vox.size, vox.size).setPosition(vox.pos[i * 3], vox.pos[i * 3 + 1], vox.pos[i * 3 + 2]);
     mesh.setMatrixAt(n, tmpM);
-    const c = painted(vox, skin, i), shade = 0.93 + ((i * 2654435761 >>> 24) / 255) * 0.12;   // no two cubes quite alike
-    mesh.setColorAt(n, tmpC.setHex(c).convertSRGBToLinear().multiplyScalar(shade));
+    mesh.setColorAt(n, tmpC.setHex(vox.colors[i]).convertSRGBToLinear());
     n++;
   }
   mesh.count = n;
   mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
-function buildPuppet(kind) {
-  const L = LOOKS[kind], root = new T.Group(), body = joint(root, 0, 0, 0);
-  const mat = new T.MeshLambertMaterial();
-  const parts = {};
-  const add = (name, parent) => {
-    const vox = voxelsFor(kind, name), alive = new Uint8Array(vox.count).fill(1);
-    const mesh = new T.InstancedMesh(cube(), mat, vox.count);
-    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
-    const skin = new Uint8Array(vox.count), shown = exposed(vox, alive);
-    for (const i of shown) skin[i] = 1;
-    paint(mesh, vox, skin, shown);
-    parent.add(mesh);
-    parts[name] = {vox, alive, skin, mesh};
-  };
-  const hips = joint(body, 0, 0.74, 0); add('hips', hips);
-  const torso = joint(hips, 0, 0.05, 0); add('torso', torso);
-  const head = joint(torso, 0, 0.75, 0); add('head', head);
-  const arm = (s, side) => {
-    const sh = joint(torso, 0, 0.6, s * (L.belly ? 0.42 : 0.35)); add('upper' + side, sh);
-    const el = joint(sh, 0, -0.32, 0); add('fore' + side, el);
-    return {sh, el};
-  };
-  const leg = (s, side) => {
-    const hp = joint(hips, 0, -0.04, s * 0.14); add('thigh' + side, hp);
-    const kn = joint(hp, 0, -0.35, 0); add('shin' + side, kn);
-    return {hp, kn};
-  };
-  const p = {root, body, hips, torso, head, parts, hp: null, off: {}, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
-  const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x2a1408, transparent: true, opacity: 0.28, depthWrite: false}));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh); p.shadow = sh;
-  return p;
+// Who plays whom: rigged characters from Meshy (void-titan/heroes/, the ones this site already owns).
+export const CAST = {mags: 'kage', dez: 'storm', pigeon: 'echo', baker: 'rage', karate: 'volt', presser: 'shade', bigcoo: 'rivet', crumb: 'brew', auditor: 'zen', starch: 'tempo'};
+export async function loadCast(onProgress) {
+  const L = new T.GLTFLoader();
+  L.setMeshoptDecoder(window.MeshoptDecoder);
+  const out = {}, kinds = Object.keys(CAST);
+  let done = 0;
+  await Promise.all(kinds.map(async (kind) => {
+    const g = await L.loadAsync(new URL(`../void-titan/heroes/${CAST[kind]}.meshy.glb`, import.meta.url).href);
+    out[kind] = g.scene;
+    onProgress(++done, kinds.length);
+  }));
+  return out;
 }
-// health coming back puts the same share of the missing cubes back
-function mend(p, share) {
-  for (const k of Object.values(p.parts)) {
-    const gone = [];
-    for (let i = 0; i < k.vox.count; i++) if (!k.alive[i]) gone.push(i);
-    if (!gone.length) continue;
-    for (const i of gone.slice(0, Math.ceil(gone.length * share))) k.alive[i] = 1;
-    paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive));
-  }
-}
-// hangs a voxel part between two points of a ragdoll: from the first, pointing at the second
-const UP = new T.Vector3(0, 1, 0), dirV = new T.Vector3(), atV = new T.Vector3(), rotQ = new T.Quaternion(), scaleV = new T.Vector3();
-function hang(mesh, rag, a, b, sign, size) {
-  atV.fromArray(rag.p, a * 3);
-  dirV.fromArray(rag.p, b * 3).sub(atV).normalize().multiplyScalar(sign);
-  rotQ.setFromUnitVectors(UP, dirV);
-  mesh.matrix.compose(atV, rotQ, scaleV.setScalar(size));
-  mesh.matrixWorldNeedsUpdate = true;
-}
-const hangM = new T.Matrix4(), poseP = new T.Vector3(), poseQ = new T.Quaternion(), ragP = new T.Vector3(), ragQ = new T.Quaternion(), oneV = new T.Vector3();
-function frameOf(out, rag, a, b) {
-  atV.fromArray(rag.p, a * 3);
-  dirV.fromArray(rag.p, b * 3).sub(atV).normalize();
-  rotQ.setFromUnitVectors(UP, dirV);
-  return out.compose(atV, rotQ, scaleV.setScalar(1));
-}
-// a fighter who is knocked down or out goes limp: the points start where their joints are, moving the way the blow sent them
-function goLimp(scene, p, f) {
-  p.root.updateMatrixWorld(true);
-  const size = KINDS[f.kind].size, at = (obj, x, y, z, r) => [...obj.localToWorld(new T.Vector3(x, y, z)).toArray(), r * size];
-  const pts = [at(p.hips, 0, 0, 0, 0.17), at(p.torso, 0, 0.72, 0, 0.17), at(p.head, 0, 0.45, 0, 0.2),
-    at(p.aR.sh, 0, 0, 0, 0.1), at(p.aL.sh, 0, 0, 0, 0.1), at(p.aR.el, 0, 0, 0, 0.09), at(p.aL.el, 0, 0, 0, 0.09), at(p.aR.el, 0, -0.35, 0, 0.12), at(p.aL.el, 0, -0.35, 0, 0.12),
-    at(p.lR.hp, 0, 0, 0, 0.12), at(p.lL.hp, 0, 0, 0, 0.12), at(p.lR.kn, 0, 0, 0, 0.1), at(p.lL.kn, 0, 0, 0, 0.1), at(p.lR.kn, 0, -0.32, 0, 0.11), at(p.lL.kn, 0, -0.32, 0, 0.11)];
-  const push = f.vx || -f.face * 3, up = Math.max(f.vy, 2.5);
-  // the top of the body is thrown harder than the feet, so it folds over and tumbles
-  p.rag = new Ragdoll(pts, BODY_STICKS, (i) => { const h = pts[i][1] - f.y; return [push * (0.25 + h * 0.75), up * (0.55 + h * 0.3), (Math.random() - 0.5) * 2.2]; }, {mass: BODY_MASS, limits: bodyLimits(pts)});
-  p.ragGroup = new T.Group(); scene.add(p.ragGroup);
-  p.ragOff = {};
-  for (const [name, k] of Object.entries(p.parts)) {
-    const [a, b] = BODY_PARTS[name];
-    p.ragOff[name] = frameOf(new T.Matrix4(), p.rag, a, b).invert().multiply(k.mesh.matrixWorld.clone());
-    k.home = k.mesh.parent; k.mesh.matrixAutoUpdate = false; p.ragGroup.add(k.mesh);
-  }
-  p.rise = 0;
-}
-function getUp(scene, p) {
-  for (const k of Object.values(p.parts)) { k.home.add(k.mesh); k.mesh.matrix.identity(); k.mesh.position.set(0, 0, 0); k.mesh.quaternion.identity(); k.mesh.scale.set(1, 1, 1); k.mesh.matrixAutoUpdate = true; }
-  scene.remove(p.ragGroup);
-  p.rag = null; p.ragGroup = null; p.root.visible = true;
-}
-function drawLimp(p, f, dt) {
-  p.rag.step(dt);
-  if (!p.rag.asleep) p.rag.shift((f.x - p.rag.p[0]) * Math.min(1, dt * 3), (f.z - p.rag.p[2]) * Math.min(1, dt * 3));   // stay with where the rules say they are
-  // getting up: each part is brought back from where it lies to where the animation wants it
-  p.rise = f.state === 'getup' ? ease(Math.min(1, f.t / 0.48)) : 0;
-  if (p.rise > 0) p.root.updateMatrixWorld(true);
-  for (const [name, [a, b]] of Object.entries(BODY_PARTS)) {
-    const k = p.parts[name], m = k.mesh.matrix;
-    frameOf(hangM, p.rag, a, b); m.multiplyMatrices(hangM, p.ragOff[name]);
-    if (p.rise > 0) {
-      m.decompose(ragP, ragQ, oneV);
-      k.home.matrixWorld.decompose(poseP, poseQ, scaleV);
-      m.compose(ragP.lerp(poseP, p.rise), ragQ.slerp(poseQ, p.rise), oneV);
-    }
-    k.mesh.matrixWorldNeedsUpdate = true;
-  }
-}
-// an arm or a leg on its own: two voxel parts
-function buildLimb(kind, of) {
-  const g = new T.Group(), mat = new T.MeshLambertMaterial();
-  g.userData.parts = (kind === 'arm' ? ['upperR', 'foreR'] : ['thighR', 'shinR']).map((name) => {
-    const vox = voxelsFor(of, name), alive = new Uint8Array(vox.count).fill(1), skin = new Uint8Array(vox.count), shown = exposed(vox, alive);
-    for (const i of shown) skin[i] = 1;
-    const mesh = new T.InstancedMesh(cube(), mat, vox.count);
-    mesh.frustumCulled = false; mesh.castShadow = true;
-    paint(mesh, vox, skin, shown); g.add(mesh);
-    return mesh;
+
+function buildPuppet(kind, cast, clips) {
+  const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group();
+  turn.rotation.y = Math.PI / 2;   // the models face +Z, the game's fighters face +X
+  turn.add(model); root.add(turn);
+  const mats = [];
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false; o.castShadow = true;
+    o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
   });
-  g.userData.mat = mat;
-  return g;
-}
-function holdLimb(g) {   // straight, as something to swing
-  const [a, b] = g.userData.parts;
-  a.position.set(0, 0, 0); b.position.set(0, -0.32, 0);
+  const actor = new Actor(T, root, clips);
+  const p = {root, actor, mats, kind, scale: 0.84 / actor.size, holding: null, held: null, was: null, clip: null, stateT: 0};
+  const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
+  return p;
 }
 function dropPuppet(scene, p) {
   scene.remove(p.root);
-  for (const k of Object.values(p.parts)) k.mesh.dispose();
-  p.mat.dispose(); p.shadow.material.dispose();
+  p.mats.forEach((m) => m.dispose()); p.shadow.material.dispose();
 }
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -182,24 +92,6 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const STRIKES = {jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
-const BONE_FOR = {hips: 'Hips', torso: 'Spine1', head: 'Head', upperL: 'LeftArm', upperR: 'RightArm', foreL: 'LeftForeArm', foreR: 'RightForeArm', thighL: 'LeftUpLeg', thighR: 'RightUpLeg', shinL: 'LeftLeg', shinR: 'RightLeg'};
-// bone offsets, in leg lengths, that put the skeleton's joints where the voxel body's joints are
-const PROPORTIONS = {Hips: [0, 0.984, 0], Spine: [0, 0.2, 0], Spine1: [0, 0.22, 0], Spine2: [0, 0.26, 0], Neck: [0, 0.25, 0], Head: [0, 0.133, 0],
-  LeftShoulder: [0.06, 0.184, 0], LeftArm: [0.405, 0, 0], LeftForeArm: [0, -0.425, 0], LeftHand: [0, -0.4, 0],
-  RightShoulder: [-0.06, 0.184, 0], RightArm: [-0.405, 0, 0], RightForeArm: [0, -0.425, 0], RightHand: [0, -0.4, 0],
-  LeftUpLeg: [0.186, -0.053, 0], LeftLeg: [0, -0.465, 0], LeftFoot: [0, -0.425, 0], RightUpLeg: [-0.186, -0.053, 0], RightLeg: [0, -0.465, 0], RightFoot: [0, -0.425, 0]};
-
-function rig(p, clips) {
-  const sk = makeSkeleton(T, {height: 1.6, proportions: PROPORTIONS});
-  sk.root.rotation.y = Math.PI / 2;
-  p.root.add(sk.root);
-  p.root.updateMatrixWorld(true);
-  for (const [name, k] of Object.entries(p.parts)) sk.bones[BONE_FOR[name]].attach(k.mesh);
-  p.bones = sk.bones;
-  p.actor = new Actor(T, p.root, clips);
-  p.was = null; p.clip = null; p.stateT = 0;
-}
-
 // the clip that goes with what the rules say the fighter is doing
 function animate(p, f, dt) {
   const a = p.actor, s = f.state;
@@ -296,10 +188,15 @@ function glowTex() {
 // one shop front in bricks: a window and a door below, the sign over them, flats with flower boxes above
 function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning, neon) {
   const cols = Math.round(w / B), rows = Math.round(h / B);
+  bk.add(x0 + w / 2, h / 2, FRONT - 1.3, w - 0.08, h, 2.6, wall);
+  bk.add(x0 + w / 2, h + 0.12, FRONT - 0.2, w + 0.1, 0.24, 1.2, mix(wall, 0x000000, 0.5));
+  bk.add(x0 + w / 2, 1.25, FRONT + 0.02, w - 1.4, 2.2, 0.06, door ? mix(door, 0x07070a, 0.72) : 0x0a0b10);
+  for (let wx = x0 + 1; wx < x0 + w - 0.7; wx += 1.55) for (let wy = 4.3; wy < h - 0.6; wy += 1.75)
+    bk.add(wx + 0.3, wy + 0.4, FRONT + 0.02, 0.78, 1.0, 0.06, r() < 0.28 ? parseInt(lit.slice(1), 16) : 0x090b11);
   const dark = mix(wall, 0x000000, 0.4), trim = mix(wall, 0x8a8f9c, 0.22), glass = door ? mix(door, 0x0a0a10, 0.55) : mix(wall, 0x05080d, 0.6);
   const doorC = door || mix(wall, 0x3a1d14, 0.55);
   const winTop = rows - 3;
-  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+  for (let i = 0; i < 0; i++) for (let j = 0; j < rows; j++) {
     const x = x0 + (i + 0.5) * B, y = (j + 0.5) * B;
     let c = (i + j) % 7 === 3 ? mix(wall, 0x000000, 0.1) : wall, z = FRONT - B / 2;
     if (i === 0 || i === cols - 1) { c = trim; z += 0.09; }
@@ -318,9 +215,7 @@ function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning, neon) {
     }
     bk.add(x, y, z, B, B, B, c);
   }
-  for (let i = -1; i <= cols; i++) { bk.add(x0 + (i + 0.5) * B, h + B / 2, FRONT + 0.02, B, B, B * 1.6, trim); bk.add(x0 + (i + 0.5) * B, h + B * 1.5, FRONT - 0.2, B, B, B * 3, dark); }
-  bk.add(x0 + w / 2, h / 2, FRONT - 1.7, w, h, 2.4, dark);   // the building behind its face
-  if (awning) for (let i = 1; i < cols - 1; i++) for (let k = 0; k < 4; k++) bk.add(x0 + (i + 0.5) * B, 2.42 - k * 0.09, FRONT + 0.12 + k * B, B, 0.12, B, Math.floor(i / 2) % 2 ? 0x23222a : 0x5e1820);
+  if (awning) bk.add(x0 + w / 2, 2.5, FRONT + 0.55, w - 0.8, 0.14, 1.1, 0x3d1218);
   const color = door ? hex(door) : neon[Math.floor(r() * neon.length)];
   const board = signBoard(sign, Math.min(w - 0.7, 4.6), color);
   board.position.set(x0 + w / 2, 3.12, FRONT + 0.1); g.add(board);
@@ -442,8 +337,8 @@ function buildArea(id) {
 }
 
 export class View {
-  constructor(canvas, clips) {
-    this.clips = clips; this.feel = createImpact();
+  constructor(canvas, clips, cast) {
+    this.clips = clips; this.cast = cast; this.feel = createImpact();
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.r = new T.WebGLRenderer({canvas, antialias: !this.touch, powerPreference: 'high-performance'});
     this.r.outputEncoding = T.sRGBEncoding;
@@ -578,8 +473,8 @@ export class View {
         this.feel.hit(power, dir);
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: PART_HIT[e.zone] || 'body', dir, power: 0.45 + 0.55 * power});
       }
-      if (e.type === 'hit') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
-      if (e.type === 'block') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
+      if (e.type === 'hit') { this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'thud') this.shake = Math.max(this.shake, 0.12);
@@ -593,36 +488,20 @@ export class View {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
       if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
-      if (!p) { p = buildPuppet(f.kind); rig(p, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
+      if (!p) { p = buildPuppet(f.kind, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
-      if (p.hp !== null && f.hp > p.hp) mend(p, (f.hp - p.hp) / Math.max(1, maxHp(f) - p.hp));
-      p.hp = f.hp;
-      this.limbs(p, f);
-      // noLegs: they fight from their knees
-      const low = f.limbs.legR <= 0 && f.limbs.legL <= 0 && !['down', 'ko'].includes(f.state) ? -0.34 * size : 0;
-      p.root.position.set(f.x, f.y + low, f.z);
-      p.root.scale.setScalar(size);
+      p.root.position.set(f.x, f.y, f.z);
+      p.root.scale.setScalar(p.scale * size);
       p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
       animate(p, f, g.hitstop > 0 ? 0 : dt);
       // three-quarter turn toward the camera, so faces read
       p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
-      p.shadow.position.y = (0.02 - f.y) / size;
-      p.shadow.scale.setScalar(1 / (1 + f.y * 0.35));
+      p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
+      p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
       const fl = f.flash > 0 ? 0.75 : 0;
-      p.mat.emissive.setRGB(fl * 0.55, fl * 0.42, fl * 0.3);
+      for (const m of p.mats) m.emissive?.setRGB(fl * 0.35, fl * 0.12, fl * 0.1);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
-      const hk = f.hold ? f.hold.kind : null;
-      if (p.holding !== hk) {
-        if (p.held) p.held.parent.remove(p.held);
-        p.held = null; p.holding = hk;
-        if (hk) {
-          if (hk === 'arm' || hk === 'leg') { p.held = buildLimb(hk, f.hold.of); holdLimb(p.held); p.held.position.set(0, -0.36, 0); p.held.rotation.z = Math.PI * 0.62; p.bones.RightForeArm.add(p.held); continue; }
-          p.held = buildObject(hk);
-          if (hk === 'pipe' || hk === 'baguette') { p.held.position.set(0, -0.42, 0); p.held.rotation.z = -Math.PI / 2; const inner = p.held.children; inner.forEach((c) => { c.position.x += 0.42; }); p.bones.RightForeArm.add(p.held); }
-          else { p.held.position.set(0, 1.0, 0); p.bones.Spine1.add(p.held); }
-        }
-      }
     }
     for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
     seen.clear();
