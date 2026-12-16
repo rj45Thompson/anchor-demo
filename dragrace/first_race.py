@@ -25,10 +25,18 @@ with sync_playwright() as p:
         pg.goto('http://127.0.0.1:%d/houseofcars/index.html?drag=only' % s.server_address[1])
         pg.wait_for_function(READY, timeout=180000); time.sleep(3)
         pg.click('#dstart'); pg.wait_for_function('window.HOC.state.run.green!==null', timeout=40000); time.sleep(0.25)
+        if who == 'masher':
+            quiet = not pg.locator('#dnudge').is_visible(); time.sleep(4.5)
+            said = pg.inner_text('#dnudge') if pg.locator('#dnudge').is_visible() else ''
+            ok = quiet and 'HOLD W' in said.upper(); bad += not ok
+            print(('ok   ' if ok else 'FAIL ') + f'green with no gas: quiet at first, then says {said!r}', flush=True)
         pg.evaluate(BOT, who); pg.keyboard.down('KeyW')
         pg.locator('#dslip .verdict').wait_for(state='visible', timeout=120000)
         got = pg.evaluate("document.querySelector('#dslip .verdict').className"); txt = pg.inner_text('#dslip .verdict').replace('\n', ' ')
         ok = want in got; bad += not ok
+        if who == 'masher':
+            why = 'too early' in txt; bad += not why
+            print(('ok   ' if why else 'FAIL ') + 'the loss says the shifts were early', flush=True)
         print(('ok   ' if ok else 'FAIL ') + f'first race, {who}: {txt[:120]}', flush=True)
         c.close()
     b.close()
