@@ -234,6 +234,7 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear());
 $('touch').addEventListener('pointerdown', (e) => { const t = e.target.closest('[data-k]'); if (!t) return; startAudio(); vkeys.add(t.dataset.k); t.classList.add('on'); e.preventDefault(); }, true);
+$('pauseBtn').addEventListener('click', () => { if (mode === 'play') togglePause(); });
 const bombBtn = $('bombBtn'), bombUp = () => { vkeys.delete('b'); bombBtn.classList.remove('on'); };   // the bomb finger never touches the stick's state
 bombBtn.addEventListener('pointerdown', (e) => { if (mode === 'play' && !paused) tapped[0] = true; try { bombBtn.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.addEventListener(t, bombUp);
@@ -382,6 +383,7 @@ function frame(nowMs) {
   if (mode === 'play' && !paused && g && isHost) { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
+  $('pauseBtn').hidden = mode !== 'play';
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
