@@ -215,3 +215,8 @@ body #lobby .ltop.ltop #lMe:active{border-image-source:url(ui/plate-down.svg)!im
 body:not(.desk) .card.lobby .lhelp{font-size:0}
 body:not(.desk) .card.lobby .lhelp::after{content:"Drag the stick or tap the floor to walk \b7  walk up to a machine and tap PLAY";font-size:13px}
 body:not(.desk) .card.lobby .lhelp *{display:none}
+
+/* the games list: a line under each name saying what the game is */
+#amList button small,#amBack button small{display:block;margin-top:3px;font:500 11.5px/1.25 system-ui,sans-serif;letter-spacing:0;text-transform:none;opacity:.78}
+#amBack{display:grid;gap:8px;opacity:.7}#amBackHead{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;opacity:.7}
+#amLast{display:block;width:100%;margin:8px 0 10px}

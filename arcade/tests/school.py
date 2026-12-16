@@ -114,7 +114,13 @@ with sync_playwright() as p:
                 pg.wait_for_selector('#arcGame iframe', state='attached', timeout=10000)
                 ok(('/headhunt/' if gid == 'headhunt' else '/shatterbelt/blueprint.html') in pg.get_attribute('#arcGame iframe', 'src'), f'{tag}: {gid} opens the wrong page')
                 if gid == 'blueprint':
-                    fr = next(f for f in pg.frames if 'blueprint.html' in f.url)
+                    fr = None   # the iframe is attached before it has navigated: wait for its address (this raced and failed with StopIteration)
+                    for _ in range(100):
+                        fr = next((f for f in pg.frames if 'blueprint.html' in f.url), None)
+                        if fr: break
+                        pg.wait_for_timeout(100)
+                    ok(fr, f'{tag}: the Blueprint frame never opened')
+                    if not fr: raise AssertionError('no Blueprint frame')
                     try: fr.wait_for_function('window.__blueprint&&__blueprint.graph.nodes.size>=20', timeout=20000)
                     except Exception: ok(False, f'{tag}: the Blueprint graph did not load')
                     try:

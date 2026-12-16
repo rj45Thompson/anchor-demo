@@ -86,6 +86,7 @@ function start() {
   function play(s) {
     if (leaving) return;
     auto = null; lobby.halt();
+    if (ROOM === 'hall' && !s.cab.door && !s.cab.broken) try { localStorage.setItem('arcade.last', s.cab.id); } catch (e) { /* a private window keeps nothing */ }
     if (s.cab.broken && coarse) { lobby.note(s.cab.title + ' is out of order: PC only.'); return; }
     sfx.play('ui_confirm');
     if (s.cab.door) {   // the door to the other room
@@ -107,10 +108,19 @@ function start() {
   }
   $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
 
-  // every machine by name (an upright phone sees only the near ones): a press walks there and plays
+  // every machine by name (an upright phone sees only the near ones): a press walks there and plays. In the hall each name carries one
+  // line saying what the game is, and the game you played last is offered first (design review 12-16: 21 bare names told a stranger nothing)
+  const PITCH = {bossripper: 'fight giant bosses, alone or with friends', brawler: 'punch your way across town', volley: 'beach volleyball with a friend or the CPU',
+    dday: 'man the guns of a bomber (PC)', undertow: 'twin-stick shooter with gravity wells', swarmbreak: 'survive a murderous game show', bomber: 'drop bombs, trap your friends',
+    doommods: 'Doom with free mods', minebot: 'write the rules, watch your drone obey them', emberreach: 'mine rocks, buy planets, dodge rent', dragrace: 'a quarter mile: launch, shift, win cash',
+    jukebox: 'rhythm game, up to a full band', tidewall: 'build a castle, man the cannons', breakout: 'a shooter made of a resume', starfighter: 'open-world space combat',
+    quake: 'the 1996 shooter', tyrian: 'the 1995 vertical shooter', omf: 'the 1994 robot fighter', jazz: 'the 1994 rabbit platformer', doom: 'the 1993 shooter', '2048': 'slide the tiles'};
+  const lastPlayed = () => { try { return localStorage.getItem('arcade.last'); } catch (e) { return null; } };
   for (const s of [DOOR, ...PLACED].sort((a, b) => b.cab.released.localeCompare(a.cab.released))) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.cab = s.cab.id; el.textContent = s.cab.title;
+    if (ROOM === 'hall' && PITCH[s.cab.id]) { const d = document.createElement('small'); d.textContent = PITCH[s.cab.id]; el.appendChild(d); }
     el.onclick = () => { menu(false); goCabinet(s); };
+    if (ROOM === 'hall' && s.cab.corner) { if (!$('#amBack')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBackHead">Back room</h3><div id="amBack"></div>'); $('#amBack').appendChild(el); continue; }
     if (s.cab.broken && !$('#amBroken')) $('#amList').insertAdjacentHTML('afterend', '<h3 id="amBrokenHead">Out of order, PC only</h3><div id="amBroken"></div>');
     $(s.cab.broken ? '#amBroken' : '#amList').appendChild(el);
   }
@@ -160,7 +170,13 @@ function start() {
     for (const b of document.querySelectorAll('#amGfx button')) b.setAttribute('aria-pressed', String(b.dataset.d === DETAIL));
   }
   $('#amProfile').onclick = () => { menu(false); profile.open(); };
-  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
+  function offerLast() {
+    const s = ROOM === 'hall' && PLACED.find((p) => p.cab.id === lastPlayed()); let b = $('#amLast');
+    if (!s) return;
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'amLast'; $('#amList').before(b); }
+    b.textContent = 'PLAY AGAIN: ' + s.cab.title; b.onclick = () => { menu(false); goCabinet(s); };
+  }
+  $('#hubMenu').onclick = () => menu(true); $('#hubGames').onclick = () => { offerLast(); menu(true, true); $('#amAll').open = true; $('#arcMenu .in').scrollTop = 0; }; $('#amResume').onclick = () => menu(false);
   for (const b of document.querySelectorAll('#amSound button')) b.onclick = () => { save.data.settings.sound = b.dataset.v === '1'; save.save('settings'); sound(); menu(true); };
   for (const b of document.querySelectorAll('#amGfx button')) b.onclick = () => chooseDetail(b.dataset.d);
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !$('#arcMenu').hidden) { e.preventDefault(); e.stopImmediatePropagation(); menu(false); } }, true);
