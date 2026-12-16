@@ -41,6 +41,7 @@
     background:#0a1018;border-bottom:1px solid #1f3a52;box-shadow:0 4px 14px rgba(0,0,0,.55)}
   #top{padding-right:128px}                                      /* clear of "All projects" */
   #top{padding-left:max(70px,calc(env(safe-area-inset-left,0px) + 66px))}   /* clear of the small Back button (arcade/fit.js) */
+  @media (max-height:520px) and (orientation:landscape){ #fsPrompt{top:8px !important} }   /* at 52px it sat on the name line */
   .embedded #top{padding-right:12px;padding-left:12px}
   .embedded a[href="../"]{display:none !important}   /* in a cabinet or an embed, CLOSE is the way out */
   .tbtn{pointer-events:auto;background:#12202c;border:1px solid #2f6d99;color:#e3f0fa;border-radius:8px;
@@ -252,7 +253,8 @@
          next role. The whole résumé is up there, every role with its real dates, and every letter of it breaks. What you let
          past flies back up and comes for you; the army printing it is on the ground below, so line the sight up and bomb it.
          Only shots can hurt you, from either plane.</p>
-      <p class="muted" style="text-align:left">Keys: WASD move &middot; left mouse shoot &middot; right mouse bomb &middot; Shift shield &middot;
+      <p class="muted touch-only" style="text-align:left">Drag to fly &middot; hold to shoot &middot; second finger aims a bomb, lift it to drop &middot; SHIELD button &middot; double-tap for flame</p>
+      <p class="muted kb-only" style="text-align:left">Keys: WASD move &middot; left mouse shoot &middot; right mouse bomb &middot; Shift shield &middot;
         wheel flame &middot; C camera &middot; F fullscreen &middot; Esc or P pause &middot; M sound</p>
       <p class="muted" style="text-align:left">Ship: CC0 Meshy model
         <a href="https://www.meshy.ai/posts/small-spaceship-01a22425-ad40-7137-b87c-591f6eeb4a6d" target="_blank" rel="noopener">Small spaceship</a> by ogaitsorrab.
@@ -1905,7 +1907,7 @@ function takeDamage(pos, colour, shakeAmt){
   hullSafe = HULL_IFRAME;
   // RJ: tell them the shield exists the FIRST time something hurts them. A defence nobody knows
   // about is the same as no defence, and the right button is not a guessable control.
-  if(!shieldHintShown){ shieldHintShown = true; banner(COARSE ? "HOLD A SECOND FINGER FOR SHIELD" : "HOLD SHIFT FOR SHIELD"); }
+  if(!shieldHintShown){ shieldHintShown = true; banner(SHIELD_HOW); }
   if(pos) spark(pos, colour || 0xff5470, 24);
   lives--; drawLives(); if(window.AUDIO) AUDIO.play('hurt');
   { const h = document.getElementById('hurt'); if(h){ h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); } }   // the screen edge flushes red
@@ -1981,7 +1983,7 @@ function runTurrets(dt){
   if(t < TURRET_WARMUP){
     if(!runTurrets._warned && t > TURRET_WARMUP - 2.2){
       runTurrets._warned = true;
-      banner(COARSE ? "TURRETS ARMING - HOLD A SECOND FINGER FOR SHIELD" : "TURRETS ARMING - HOLD SHIFT FOR SHIELD");
+      banner("TURRETS ARMING - " + SHIELD_HOW);
     }
     return;
   }
@@ -4163,6 +4165,8 @@ function killShip(){
   setTimeout(()=>endGame(false), 1400);
 }
 
+var SHIELD_HOW = matchMedia("(pointer: coarse)").matches ? "HOLD THE SHIELD BUTTON" : "HOLD SHIFT FOR SHIELD";
+
 function hideOverlays(){
   const h = document.getElementById('bigHint'); if(h) h.classList.remove('on');
   const b = document.getElementById('banner'); if(b) b.style.opacity = '0';
@@ -4542,6 +4546,8 @@ addEventListener('keydown', e=>{
   // letters are stored lower case: Shift is the shield, and "a" down then "A" up left the ship drifting
   const k = keyName(e);
   if(k === 'l'){ if(!e.repeat) cycleLetterStyle(); return; }
+  { const ab = document.getElementById('about');
+    if(k === 'Escape' && ab && !ab.classList.contains('hide')){ ab.classList.add('hide'); return; } }
   if(k === 'Escape' || k === 'p'){ if(!e.repeat && (state === 'play' || state === 'paused')) setPause(state === 'play'); return; }
   if(state==='paused') return;                  // a paused game takes no controls
   if(state==='intro'){ skipIntro(); return; }   // any key skips the cutscene
@@ -4593,7 +4599,7 @@ addEventListener("wheel", e=>{
 // ---------------------------------------------------------------- touch
 // Android had no way in at all: every control above is a key, a mouse button or a wheel.
 // One finger on the canvas flies the ship (relative drag, consumed by tick) and holds fire,
-// a second finger raises the shield, a double-tap gouts flame. Listeners sit on the canvas
+// a second finger is the bomb sight, a double-tap gouts flame. Listeners sit on the canvas
 // only, so taps on the START / PLAY AGAIN / fullscreen buttons stay ordinary clicks.
 const touch = { on:false, id:null, x:0, y:0, dx:0, dy:0, lastTap:0, tapX:0, tapY:0, moved:0,
                 aiming:false, aimId:null, aimX:0, aimY:0 };

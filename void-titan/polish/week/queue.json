@@ -779,7 +779,7 @@
    "id": "review-breakout",
    "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -906,6 +906,50 @@
   {
    "id": "review-tidewall-2",
    "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "bk-shield-words",
+   "title": "Breakout: phone banner says a second finger is the shield; it is the bomb sight",
+   "check": "py -3 polish/week/checks/breakout_review.py shield",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:47",
+   "done_at": "2026-12-16 01:50"
+  },
+  {
+   "id": "bk-fs-over-name",
+   "title": "Breakout: TAP FOR FULL SCREEN covers RJ's name on a landscape phone",
+   "check": "py -3 polish/week/checks/breakout_review.py pill",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:47",
+   "done_at": "2026-12-16 01:51"
+  },
+  {
+   "id": "bk-about-keys",
+   "title": "Breakout: About on a phone lists keyboard and mouse controls, never says how to bomb",
+   "check": "py -3 polish/week/checks/breakout_review.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:48",
+   "done_at": "2026-12-16 01:51"
+  },
+  {
+   "id": "bk-about-esc",
+   "title": "Breakout: Esc does not close About",
+   "check": "py -3 polish/week/checks/breakout_review.py esc",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:48",
+   "done_at": "2026-12-16 01:52"
+  },
+  {
+   "id": "review-breakout-2",
+   "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
    "check": "",
    "state": "open",
    "kind": "review",
