@@ -223,9 +223,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 33 (12-16)
 - Done: ui-5, standings and champion rows, drawn stars, badges, legend chips, keycaps and pills are art. Frames of champion screen and phone menu; modes 12/12.
-- [ ] The HUD behind the champion screen still shows through; dim it fully or hide it.
+- [x] The HUD behind the champion screen still shows through; dim it fully or hide it.
 - [ ] Champion screen has no celebration: confetti or petals over the winner and the winning fighters on screen.
-- [ ] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
+- [x] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
 
 ## Tick 34 (12-16)
 - Done: ui-6, the panel frame is notched art and the last gradients and blur are gone. A browser sweep of menu, online, setup, match and pause finds no rounded buttons, gradients or blur. Multiplayer 18/18. The UI standard is finished except the arcade's Back button (open row from tick 26).
@@ -418,5 +418,11 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Done when: winning gives you something to read and a reason to play again. Done: the champion screen names who got the most knockouts, and offers "Try Normal CPUs" after an Easy tournament. Browser check 3/3 plus frame; multiplayer 18/18.
 - Loop upgrade (5th tick): keep pairing one small browser check with each row; all of the last five shipped first time with that.
 - [ ] Knockout counts are per browser session; a guest who joins late sees lower numbers than the host. Send them in the snapshot.
-- [ ] The champion screen's HUD cards still show through at the top.
+- [x] The champion screen's HUD cards still show through at the top.
 - [ ] No confetti or petals burst when the champion screen opens.
+
+## Tick 61 (12-16)
+- Done when: you can feel a tournament coming to the end. Done: the standings call out "Match point: Tanuki" when someone is one win away; the player cards are hidden behind the champion screen. Browser check over three rounds. Not re-run: multiplayer (overlay text only).
+- [ ] Match point could also show on the READY banner of the deciding round.
+- [ ] In a team tournament the match-point line names the team colour, not the players on it.
+- [ ] A tie at match point (two on 2 stars) is the most exciting state and looks like any other; say "Next win takes it".
