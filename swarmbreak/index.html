@@ -26,13 +26,13 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="tally" hidden style="position:fixed;right:10px;bottom:10px;background:#000c;border:2px solid #ffe14d;border-radius:14px;padding:10px 22px;text-align:center;pointer-events:none"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then run through a door.</p><button id="go" disabled>Loading the studio…</button></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -326,7 +326,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp, max: R.hp, pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
-  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
@@ -335,7 +335,26 @@ function clearField() {
   foes.length = 0;
   for (const m of mines) root.remove(m.g); mines.length = 0;
 }
+let cont = 0;
+function tally() {
+  const rows = players.filter((p) => p.dev !== null).map((p) => `<div style="color:#${COLS[p.i].toString(16).padStart(6, '0')}">P${p.i + 1}  +$${(p.cash - (p.cash0 || 0)).toLocaleString('en-US')}</div>`);
+  $('#tally').innerHTML = '<div style="color:#ffe14d">THIS ROOM\'S WINNINGS</div>' + rows.join(''); $('#tally').hidden = false;
+}
+function carryOn() {
+  cont = 0; clearField(); state = 'play'; trans = null; $('#cover').hidden = true; $('#go').blur();
+  for (const p of players) if (p.dev !== null) { respawn(p); p.lives = 5; }
+  startRoom();
+  if (!muted) snd.music.play().catch(() => {});
+}
+function tickContinue(dt, pads) {
+  if (cont <= 0) return false;
+  cont -= dt;
+  if (cont < 9 && pads.some((x) => x && (x.buttons[0]?.pressed || x.buttons[9]?.pressed))) { carryOn(); return true; }
+  $('#go').textContent = cont > 0 ? `Continue?  ${Math.ceil(cont)}` : 'Play again';
+  return cont > 0;
+}
 function end(won) {
+  cont = won ? 0 : 10; $('#tally').hidden = true;
   state = 'over'; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
   best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
@@ -343,7 +362,7 @@ function end(won) {
   $('#go').textContent = 'Play again'; $('#cover').hidden = false;
 }
 function start() {
-  clearField(); room = 0;
+  clearField(); room = 0; cont = 0;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; }
   state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
@@ -362,8 +381,8 @@ function resume() {
 }
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then run through a door.';
-$('#go').onclick = () => paused ? resume() : start();
+if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then follow the arrow.';
+$('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
 const keys = new Set(), mouse = {x: 0, y: 0, down: false}, sticks = {l: null, r: null};
@@ -474,7 +493,7 @@ function update(dt, pads) {
     }
   }
   if (!queue.length && !foes.length) {
-    if (!clearT) { if (room === ROOMS.length - 1) return end(true); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
+    if (!clearT) { if (room === ROOMS.length - 1) return end(true); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
   }
@@ -495,7 +514,7 @@ V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
   if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
-  else { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
+  else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;
   if (trans) { const t = trans.t, e = t < .5 ? (t * 2) ** 2 : -(((1 - t) * 2) ** 2); ox = Math.sign(trans.d.x) * e * 16; oz = Math.sign(trans.d.z) * e * 12; dark = Math.max(0, 1 - Math.abs(t - .5) * 5); }
@@ -508,7 +527,7 @@ V.setHook((dt) => {
   if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
   shake *= Math.exp(-7 * dt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
-  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + 4.6) / half);
+  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8);
   hud(dt); sticksUI();
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
