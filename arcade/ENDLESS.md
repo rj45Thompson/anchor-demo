@@ -18,3 +18,17 @@ Log
 - 2026-12-16 Swarmbreak (Alien Swarm 2010 style), prototype. Reused: Boss Ripper hero + knight boss, Tidewall goblin, knight and sounds.
 - 2026-12-16 Neon Undertow (Geometry Wars RE2 2008 style), prototype. Reused: Tidewall sounds; canvas, no models.
 - The hall wings are nearly full (16 machines + Boss Ripper). Before adding more, give places.js a second row or retire the weakest prototype.
+
+## RJ 12-16: NO new games from this loop. Only finish Swarmbreak (near-exact 3D Smash TV, 4 players, two thumbsticks, AAA models). The queue above is parked.
+
+Swarmbreak polish (one per tick, top first)
+- [x] Smash TV rebuild: studio, four doors, 8 rooms, 2 boss rooms, weapons, prizes, 4-player pads / keys / touch
+- [ ] Smash TV's missing enemies: rolling mine orbs that burst into shrapnel, and floor mines
+- [ ] Arrows over the door to take next, and a walk-through transition between rooms (camera slides to the next studio)
+- [ ] Players hold visible guns (models we already have) with muzzle flash
+- [ ] Final boss as Smash TV's: huge torso on a tank base, parts that break off (arms, then head)
+- [ ] Studio crowd in stands, hosts on the side, announcer voice lines
+- [ ] Prize tally screen between rooms, per player; continue countdown on game over
+- [ ] Phone pass: sticks, HUD size, frame rate at 390x844 landscape
+- [ ] Balance: play each room with god mode off and tune counts, lives, drop rate
+- [ ] Cabinet picture in arcade/cabinet.js matches the new game; drop `prototype` once it all holds up
