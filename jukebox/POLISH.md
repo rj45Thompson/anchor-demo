@@ -18,7 +18,6 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 
 ## Next
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
-- [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
 - [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
 - [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
@@ -37,11 +36,10 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
 - [ ] On a phone playing by itself the top bar still offers "TV delay", which means nothing there. Hide it on touch devices.
 
-- [ ] Results from the couch: each player's stats line is about 12 px on the TV and unreadable from 3 m. Bigger, fewer numbers (accuracy and best run).
 - [ ] Phone, setup: "THE WHOLE BAND" wraps to two lines and its tile's text sits lower than the other two. Keep it on one line.
-- [ ] Results: the second button says "Back to the join screen"; it goes to the menu. Say "Back to the menu".
 
 ## Done
+- 12-16 tick 8: two-player results name the winner big with the margin, or "It's a tie!"; stats cut to accuracy and best streak at couch size; rows and buttons on amp plates; "Back to the menu". New unit suite + a couch-test check; tick.sh ALL GREEN.
 - 12-16 tick 7: on a landscape phone the full-screen offer covered the setup's title and BACK overlapped the panel. The offer now waits until setup closes and the panel keeps right of BACK. New check in the join test failed before, passes after; tick.sh ALL GREEN.
 - 12-16 tick 6: Pause, Stop and the pause menu are amp plates (green Resume), readable on the TV and a landscape phone. tick.sh ALL GREEN incl. a new plate check in the join test; before/after frames read.
 - 12-16 tick 4: UI standard (a), the setup wizard: chrome amp plates (ui/*.png, 9-slice) for its card, buttons (normal, hover, pressed, disabled), Next, the seat rows and the QR box; no blur, no rounded corners. join 14/14 (new plate check), guitarpad 23/23, couch 30/30; before/after frames read.
@@ -62,3 +60,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 5 (upgrade): the loop never looked at phone screens and its screenshot script lived in a temp folder. Added tests/tour.browser.mjs (13 screens, TV + landscape phone) and tests/tick.sh (every gate in one command, one retry for a single flaky red), wrote "How a tick runs" at the top, re-ranked Next. First tour found the full-screen prompt covering the setup title on a phone.
 - 12-16 tick 6: Pause/Stop/pause menu to image plates. tick.sh green, tour before/after. Phone guitar unchanged, no relay deploy.
 - 12-16 tick 7: phone setup no longer covered by the full-screen offer or BACK. tick.sh green (join 16), tour read. Phone guitar unchanged, no relay deploy.
+- 12-16 tick 8: winner screen for two players. tick.sh green, results frame read at 1920x1080. Not checked: the phone-size results screen. No relay deploy.
