@@ -177,3 +177,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] On an upright phone "Couch - 2 players + 2 CPU" wraps to two lines and makes that plate taller than the others.
 - [ ] The Back button (top left, from the arcade's fit.js) is a rounded purple outline and clashes with the new plates; restyle it from bomber's side.
 - [ ] Menu title is a flat font with a glow; draw a proper logo plate for it.
+
+## From producer QA (12-16, played live on PC and phone)
+- [ ] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
+- [ ] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
+- [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
+- [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
