@@ -66,7 +66,7 @@ document.body.append(stage, pad, top, turn, status, paused, intro);
 top.hidden = true; stage.hidden = true;
 
 let running = false, isPaused = false, ended = false, muted = false;
-const down = new Map(), sent = [];
+const down = new Map(), sent = [], unlock = [];
 function fire(type, name, target) {
   const [code, kc] = KEYS[name];
   (target || canvas).dispatchEvent(new KeyboardEvent(type, {code, key: code.replace(/^Key|Arrow|Left$/g, ''), keyCode: kc, which: kc, bubbles: true, cancelable: true}));
@@ -81,7 +81,7 @@ function release(name) {
   if (!n) return;
   if (n > 1) down.set(name, n - 1); else { down.delete(name); if (running) fire('keyup', name); }
 }
-function releaseAll() { for (const k of [...down.keys()]) { down.set(k, 1); release(k); } }
+function releaseAll() { unlock.forEach((f) => f()); for (const k of [...down.keys()]) { down.set(k, 1); release(k); } }
 function wheel(dy) { canvas.dispatchEvent(new WheelEvent('wheel', {deltaY: dy, deltaMode: 0, bubbles: true, cancelable: true})); sent.push('wheel' + dy); }
 
 // ---------- touch buttons ----------
@@ -90,6 +90,7 @@ function holdButton(label, parent, spec) {
   const b = el('button', {type: 'button', class: 'key ' + (spec.cls || ''), 'data-name': label}, label);
   parent.append(b);
   let held = null, since = 0, locked = false;
+  if (spec.toggle) unlock.push(() => { locked = false; b.classList.remove('on'); });
   const off = () => {
     if (!held) return;
     const keys = held; held = null;
@@ -187,7 +188,7 @@ function setPaused(p) {
 }
 pauseBtn.addEventListener('click', () => { pauseBtn.blur(); setPaused(!isPaused); });
 paused.addEventListener('pointerdown', (e) => { e.preventDefault(); setPaused(false); });
-addEventListener('keydown', (e) => { if (isPaused && e.isTrusted && e.code !== 'Pause') { e.preventDefault(); setPaused(false); } }, true);
+addEventListener('keydown', (e) => { if (isPaused && e.isTrusted && e.code !== 'Pause') { e.preventDefault(); if (e.repeat) e.stopImmediatePropagation(); else setPaused(false); } }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 muteBtn.addEventListener('click', () => {
   muteBtn.blur(); muted = !muted;

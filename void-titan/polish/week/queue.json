@@ -1152,12 +1152,40 @@
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
   {
+   "id": "classics-toggle-stale",
+   "title": "RUN and AUTO stay lit after a pause or app switch has released their key, so auto fire looks on and is not",
+   "check": "py -3 polish/week/checks/classics_review2.py toggle",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:45",
+   "done_at": "2026-12-16 10:47"
+  },
+  {
+   "id": "classics-mods-pause-repeat",
+   "title": "Doom Mods: PAUSE while holding an arrow is undone at once by key auto-repeat",
+   "check": "py -3 polish/week/checks/classics_review2.py repeat",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:45",
+   "done_at": "2026-12-16 10:47"
+  },
+  {
+   "id": "classics-2048-wipe",
+   "title": "2048: one stray R (next to WASD) or tap on New Game throws away the game in progress",
+   "check": "py -3 polish/week/checks/classics_review2.py wipe",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:46",
+   "done_at": "2026-12-16 10:48"
+  },
+  {
    "id": "review-classics-2",
    "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 10:48"
   },
   {
    "id": "fp-fs-pill",
@@ -1521,6 +1549,14 @@
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "id": "review-astro-miner-3",
    "state": "open"
+  },
+  {
+   "id": "review-classics-3",
+   "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }

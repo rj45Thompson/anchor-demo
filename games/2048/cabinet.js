@@ -62,6 +62,21 @@
     };
   });
 
+  // R sits next to WASD: a game with points in it is only thrown away on a second press
+  requestAnimationFrame(function () {
+    var game = window.game2048, on = game.inputManager.events.restart, go = on[0];
+    var b = document.querySelector('.restart-button'), armed = 0, t = 0;
+    function calm() { armed = 0; clearTimeout(t); b.textContent = 'New Game'; }
+    on[0] = function () {
+      if (game.score > 0 && !game.isGameTerminated() && !armed) {
+        armed = Date.now(); b.textContent = 'Press again to erase';
+        t = setTimeout(calm, 3000);
+        return;
+      }
+      calm(); go();
+    };
+  });
+
   // for the browser check
   window.__2048 = function () {
     var g = window.game2048;
