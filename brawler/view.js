@@ -89,7 +89,7 @@ function dropPuppet(scene, p) {
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
-const STRIKES = {jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
+const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
 // the clip that goes with what the rules say the fighter is doing
@@ -483,6 +483,7 @@ export class View {
     }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
+    this.close = false; this.shot = null; this.zoom = 1; this.lookX = null;
     this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
     this.loose = new T.InstancedMesh(cube(), new T.MeshLambertMaterial(), this.debris.cap);
     this.loose.frustumCulled = false; this.loose.castShadow = true; this.loose.receiveShadow = true;
@@ -592,8 +593,25 @@ export class View {
       this.scene.add(m); this.sparks.push({m, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.28});
     }
   }
+  // the director: a moment worth looking at gets the camera for a while. zoom 1 is the wide shot, smaller is closer
+  direct(g, e) {
+    const at = (id) => g.fighters.find((o) => o.id === id);
+    let s = null;
+    if (e.type === 'ko') s = {zoom: 0.58, t: 1.5, rank: 3, id: e.id};
+    else if (e.type === 'phase') s = {zoom: 0.55, t: 1.7, rank: 5, id: e.id};
+    else if (e.type === 'boss') s = {zoom: 0.6, t: 2.2, rank: 5, id: g.fighters.find((o) => o.kind === e.kind)?.id};
+    else if (e.type === 'quip') s = {zoom: 0.62, t: 1.8, rank: 4, id: e.id};
+    else if (e.type === 'parry') s = {zoom: 0.72, t: 0.8, rank: 2, id: e.id};
+    else if (e.type === 'hit' && e.heavy) s = {zoom: 0.8, t: 0.6, rank: 1, id: e.id};
+    if (!s || (this.shot && this.shot.rank > s.rank)) return;
+    const f = at(s.id);
+    s.x = f ? f.x : e.x;
+    if (s.x == null) return;
+    this.shot = s;
+  }
   events(g) {
     for (const e of g.events) {
+      this.direct(g, e);
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
@@ -685,16 +703,31 @@ export class View {
     const half = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
     let dist = tall ? 13.5 : 12.6;
     dist = Math.max(dist, (spread / 2 + 1.8) / half);
+    if (this.shot && (this.shot.t -= dt) <= 0) this.shot = null;
+    const f = this.shot && g.fighters.find((o) => o.id === this.shot.id);
+    if (f) this.shot.x = f.x;
+    let zoomTo = 1, focus = cx;
+    if (this.close) {   // close-up: on player one and whoever is nearest to them
+      zoomTo = 0.55;
+      let near = null, bd = 4;
+      for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < bd) { bd = Math.abs(o.x - ps[0].x); near = o; }
+      focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;
+    }
+    if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
+    if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
+    this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
+    dist *= this.zoom;
     const halfW = dist * half;
-    const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, cx));
+    const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
     this.rainStep(dt);
     this.shake *= Math.exp(-9 * dt);
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
-    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) + sy, DEPTH / 2 + dist);
-    this.cam.lookAt(this.camX + sx, tall ? 1.3 : 1.75 + sy, 1.2);
+    const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
+    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy, DEPTH / 2 + dist);
+    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy, 1.2);
     this.feel.step(dt);
     this.feel.apply(this.cam);
     this.r.render(this.scene, this.cam);
