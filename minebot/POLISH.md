@@ -7,7 +7,6 @@
 - [ ] up-rules-below-fold - on an upright phone "Program it" and the words box are at or under the bottom edge while the shift runs - you scroll away from the game to play it - done when a rule can be changed with the field still in view
 - [ ] no-sound - mining, selling, a wave arriving and a kill are silent - it feels dead - done when each has a short sound and there is a mute
 - [ ] ore-is-dots - asteroids are tan circles, the drone a yellow dot, pirates red triangles - placeholder art - done when each has a drawn sprite readable at phone size
-- [ ] coach-line - "the Claude coach plugs in here" is a note about unbuilt work shown to players - done when that sentence is gone
 - [ ] end-card-shows-field - the loss card drops over the field instantly - you never see the base fall - done when the last second plays before the card
 - [ ] desk-empty-space - at 1280x720 the bottom fifth of the screen is empty while the field is 640 px wide - done when the field uses the height
 - [ ] fs-pill-over-cover - on a sideways phone TAP FOR FULL SCREEN lies over the top of the start card - it crowds the first thing you read - done when the pill and the start card do not touch at 915x412
@@ -16,6 +15,7 @@
 - [ ] rule-number-float - with a rule stacked, its number floats between the two halves and the if/then reading is implied - done when the halves are labelled when and do
 
 ## DONE
+- [x] coach-line - players no longer read a note about an unbuilt coach; first-minute.py fails if one comes back
 - [x] first-minute - when pirates arrive and no rule shoots, the game says so and offers one press that teaches it; minebot/checks/first-minute.py plays it to the first kill at three sizes
 - [x] land-rules-unreadable - on a narrow panel the two halves of a rule stack, so both read in full at all three sizes; minebot/checks/rules-readable.py measures it
 - [x] back-over-title - the title now starts to the right of the BACK button on both phone sizes
@@ -31,3 +31,4 @@
 - 2026-12-16 back-over-title. Checked: minebot.test.mjs; frames at 915x412 and 412x915, desktop unchanged above 1270 px. Not checked: a real phone.
 - 2026-12-16 land-rules-unreadable. Checked: minebot.test.mjs; rules-readable.py (failed before the fix, passes at 1280x720, 915x412, 412x915); a sideways frame read. Not checked: a real phone.
 - 2026-12-16 first-minute. Checked: minebot.test.mjs, checks/first-minute.py (three sizes, to a kill), checks/rules-readable.py; an upright frame read. Not checked: a real phone, a ten-wave win from this start.
+- 2026-12-16 UPGRADE TICK (5th). Read the four ticks: each fixed something a player hits, and each check was run by hand from memory. Loop file now names both checks in its verify step; first-minute.py also fails on notes about unbuilt work, and the one that was live is gone. Checked: minebot.test.mjs, checks/first-minute.py, checks/rules-readable.py. Not checked: a real phone.
