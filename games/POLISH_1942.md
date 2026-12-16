@@ -52,6 +52,10 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 
 ## NEXT (12-16, in order)
 - [x] ui-images - every button is an image plate with hover and pressed states
+- [ ] phone-under-thumb - on a phone, enemies come up through the player's row where the thumb hides them, and the job tank sits mid-screen for seconds; sign higher or fading, no enemy paths through the bottom third
+- [ ] which-plane-is-me - fighters are about the player's size and pile onto it; outline or glow on the player, smaller enemies
+- [ ] first-wave-phone - 3 of 5 lives gone in 18 s with plain dragging; measure wave 1 on touch and ease it
+- [ ] favicon - one 404 on every load
 - [ ] ui-panels - the menu card, pause card, end card and job card are still soft rounded CSS boxes; give them the same riveted frame
 - [ ] name-planes-hidden - the letter discs on the name planes are so big the Meshy plane under them is invisible; paint the letter on the wing or shrink the disc
 - [ ] art-size - with the Meshy art in, the planes draw much smaller and thinner than the stand-ins did; player and fighters should read at a glance
@@ -62,6 +66,7 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - the shared BACK button (arcade) is still a rounded purple preset button
 
 ## WAITING ON RJ
+- Sound starts off (site default). QA suggests START should turn music on; that is his call
 - Play a round on a real phone
 
 ## TICK LOG
