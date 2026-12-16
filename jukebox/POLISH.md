@@ -10,6 +10,10 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## Next
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
+- [ ] Pause and Stop are faint grey words bottom-right, nearly invisible on the dark stage (worst on a phone). Plate buttons, early in the UI pass. (QA 12-16)
+- [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
+- [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
+- [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] Main menu at 1280x720: the Band party card is taller than its space, so "Who's playing" and the joined seats are cut off. Fit it (or scroll with a visible edge).
 - [ ] Main menu at 1280x720: the info card hides the guitarist on every screen. Narrow or move it so the whole band shows.
 - [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
