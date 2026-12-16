@@ -392,7 +392,7 @@ function showPause() {
     return;
   }
   mode = 'pause';
-  panel(`<h2>Time out</h2>${statsHtml()}
+  panel(`<h2>Time out</h2><p>Score <b>${(g.score || 0).toLocaleString('en-US')}</b></p>${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
       ${g.players.length === 1 && !g.versus ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
@@ -486,6 +486,7 @@ function handle(events) {
     if (e.type === 'parry') banner('Counter');
     if (e.type === 'phase') banner(C.KINDS[e.kind].name + ' is done playing');
     if (e.type === 'go') banner('GO  \u25B6');
+    if (e.type === 'rank') banner(`Rank ${e.rank}  \u00B7  ${e.score.toLocaleString('en-US')}`);
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();
     if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
