@@ -27,6 +27,11 @@ with sync_playwright() as p:
             pg.goto(f'http://127.0.0.1:{s.server_address[1]}/games/{game}/'); pg.wait_for_timeout(2500)
             pg.locator('#start').tap(); pg.locator('#buttons button').first.wait_for(state='visible', timeout=40000); pg.wait_for_timeout(1500)
             tight = pg.evaluate(TIGHT)
+            how = pg.locator('#how')
+            if not (how.count() and 'OK' in how.inner_text()): tight.append('no "how to start" line after PLAY')
+            else:
+                pg.locator('#menu button', has_text='OK').first.tap(); pg.wait_for_timeout(300)
+                if how.count(): tight.append('the "how to start" line is still up after OK')
             print(('ok   ' if not tight else 'FAIL ') + f'{game} {name}: every label has room inside its plate {tight or ""}', flush=True); bad += bool(tight)
             if SHOTS and game == 'jazz' and name == 'up': pg.screenshot(path=str(SHOTS / 'labels_jazz_up.png'))
             c.close()

@@ -88,3 +88,7 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 #buttons .key.half{letter-spacing:0;padding:0;font-size:13px}
 /* sideways, a menu key left alone on its row (EXIT FULL) takes the whole row */
 @media (orientation:landscape){ body.touch #menu .key:nth-last-child(1 of :not([hidden])):nth-child(odd of :not([hidden])){width:100%} }
+
+/* how to get playing, on a phone: one line along the top of the picture until the first MENU or OK */
+#how{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:max(6px,env(safe-area-inset-top));max-width:calc(100vw - 2 * 176px);padding:6px 10px;background:#05030aee;color:#ffd166;font:700 12.5px/1.3 system-ui,sans-serif;text-align:center;pointer-events:none}
+@media (orientation:portrait){#how{top:48px;max-width:calc(100vw - 24px)}}

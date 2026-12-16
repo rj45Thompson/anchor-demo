@@ -11,6 +11,7 @@
 - [ ] mode-no-arrow - Doom's Co-op / Deathmatch box no longer shows that it opens - done when it has a drawn chevron
 
 ## DONE
+- [x] dr-how-to-start - on a phone each DOS game says how to get playing ("This is a demo. To play: MENU, then OK three times"), gone at the first MENU or OK; checks/labels.py plays it in all four
 - [x] exit-full-orphan - sideways, EXIT FULL takes the whole row under MENU and OK; checks/labels.py fails if a menu key sits alone at half width
 - [x] weapon-label-tight - touch button words keep clear of their plates in all four DOS games; games/dos/checks/labels.py measures it
 - [x] doom-net-fields - Doom's mode dropdown and CODE box are recessed VGA fields between the plates, and the four controls stay on one line on an upright phone
@@ -28,3 +29,4 @@
 - 2026-12-16 doom-net-fields. Checked: arcade.test.mjs; Doom's start screen at 1280x720 and 412x915 (computed styles and an upright frame). Not checked: hosting or joining a game, a real phone.
 - 2026-12-16 weapon-label-tight. Checked: arcade.test.mjs, checks/labels.py (failed before in Doom, Jazz and One Must Fall; passes in all four, upright and sideways); an upright Jazz frame read. Not checked: a real phone.
 - 2026-12-16 UPGRADE TICK (5th). Read the four ticks: all were things seen in a phone frame, and until the labels check nothing would have caught them coming back. Loop file now runs games/dos/checks/labels.py in its verify step; the check also measures the menu rows, which caught exit-full-orphan, fixed here. Checked: arcade.test.mjs, labels.py in four games at two sizes. Not checked: a real phone, Quake, Doom Mods.
+- 2026-12-16 design review and its one row, dr-how-to-start. Checked: arcade.test.mjs, checks/labels.py in four games at two sizes. Not checked: following each line all the way into a level on a real phone.

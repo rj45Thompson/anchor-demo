@@ -302,7 +302,17 @@ export function cabinet(g) {
     status.replaceChildren('The game has quit. ', el('button', {type: 'button', id: 'again'}, 'PLAY AGAIN'));
     status.querySelector('button').addEventListener('click', () => location.reload());
   }
+  // on a phone, how to get from what the game opens on to playing it (design review 12-16: a demo, a logo or an options screen, and no clue).
+  // It goes at the first MENU or OK, or after 25 s
+  const HOW = {doom: 'This is a demo. To play: MENU, then OK three times', tyrian: 'To play: OK to skip the logos, then OK on Start New Game',
+    jazz: 'To play: MENU closes these options, then OK on New Game', omf: 'To play: OK on Regular Game'};
   playBtn.addEventListener('click', () => {
+    if (!pad.hidden && HOW[g.id] && !document.querySelector("#how")) {   // the touch controls are up: a phone
+      const how = el('div', {id: 'how', role: 'status'}, HOW[g.id]); document.body.append(how);
+      const off = () => how.remove();
+      menu.addEventListener('pointerdown', (e) => { if (/^(MENU|OK)$/.test(e.target.closest('button')?.textContent.trim() || '')) off(); }, true);
+      setTimeout(off, 25000);
+    }
     boot().catch((e) => {
       console.error(e); status.hidden = false;
       const again = el('button', {type: 'button', id: 'again'}, 'TRY AGAIN');
