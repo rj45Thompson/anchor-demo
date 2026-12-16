@@ -36,7 +36,7 @@ Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
 One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
 Boss Ripper: scheduled aaa-game-loop. Tidewall: scheduled tidewall-polish-loop. Bakudan Bash and Juke Box Legend: their own sessions' timers (Juke Box confirmed 12-16: hourly at :17, two ticks shipped: Melt/Trippy skins, beat pulse; it also deploys the relay's guitar page, with RJ's OK).
-Minebot, Star Fighter / Astro Miner, the classic-game wrappers and the arcade lobby / school / front page: their scheduled loops (switched back on 12-16: the all-games reviewer could not be woken, and a new session can't be started over Remote Control). Drag Race: on the lobby loop's even ticks (its own scheduled task waits on RJ's approval). Résumé game: its own session again (at a permission prompt for RJ). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
+Minebot, Star Fighter / Astro Miner, the classic-game wrappers and the arcade lobby / school / front page: their scheduled loops (switched back on 12-16: the all-games reviewer could not be woken, and a new session can't be started over Remote Control). Drag Race: on the lobby loop's even ticks (its own scheduled task waits on RJ's approval). Résumé game: its own session again, renamed Résumé Squadron; RJ said yes to the art, sounds and going live (12-16). All loops: Sonnet, medium effort (RJ 12-16). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
 The producer's half-hourly check wakes a quiet loop, or starts a session for one that cannot be woken.
 
 ## The board (12-16)
@@ -51,7 +51,7 @@ The producer's half-hourly check wakes a quiet loop, or starts a session for one
 | Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE 12-16: couch split-screen, TV delay, setup wizard, menus by phone/gamepad (blue/yellow step on the phone guitar), phone guitar v1 with Meshy skin art (Stage/Fire/Chicken, relay), real chicken clucks (17 public-domain clips) | DOING: final skin CSS (lane), then the producer redeploys the relay; after: more layouts and moods (PAD_LAYOUT_IDEAS.md), melt/trippy skins | - |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
-| Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
+| Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
