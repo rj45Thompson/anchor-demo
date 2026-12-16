@@ -556,6 +556,18 @@ check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
   b.inv = 0; b.state = 'idle'; g.events = []; C.damage(g, b, 5, 1, 0, false, p);
   check(!g.events.some((v) => v.type === 'phase'), 'it happens once'); }
 
+// the close-up buttons throw the strike they name
+for (const move of ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front']) {
+  const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 999;
+  const ev = [...run(g, 0.05, {move}), ...run(g, 1)];
+  check(ev.some((v) => v.type === 'swing' && v.move === move) && e.hp < 999, `the ${move} button throws a ${move}, and it lands`);
+}
+
+// the fighter a player picked stays picked
+{ const g = C.newGame(); g.players[0].look = 'auditor';
+  const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
+  check(h.players[0].look === 'auditor', 'the fighter you picked comes back with your save'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

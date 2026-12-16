@@ -58,7 +58,7 @@ export async function openRoom(code, host, h) {
 // what the guest needs to draw the game
 export function encode(g, events, mode) {
   return {a: g.area, m: g.money, b: g.beaten, vs: g.versus || null, lk: g.lock, md: mode, ev: events,
-    f: g.fighters.map((f) => ({id: f.id, kind: f.kind, team: f.team, player: f.player, x: f.x, y: f.y, z: f.z, vx: f.vx, face: f.face, state: f.state, t: f.t, move: f.move,
+    f: g.fighters.map((f) => ({id: f.id, kind: f.kind, look: f.look, team: f.team, player: f.player, x: f.x, y: f.y, z: f.z, vx: f.vx, face: f.face, state: f.state, t: f.t, move: f.move,
       hp: f.hp, max: f.max, flash: f.flash, inv: f.inv, hold: f.hold, held: f.held, limbs: f.limbs, struck: f.struck, stats: f.stats, moves: f.moves, special: f.special})),
     o: g.objects, fl: g.flying, c: g.coins};
 }

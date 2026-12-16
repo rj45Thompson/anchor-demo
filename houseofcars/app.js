@@ -38,7 +38,7 @@ import { showLoadFail, hideLoadFail, gfxNotice, hideGfx } from '../dragrace/stri
 import * as Drag from './drag.js';                                                          // UC-22: the drag strip's rules
 import { STRIP, makeDirector, stepDirector, framing, shotId, verticalFor } from './drag_cam.js';   // UC-35: the filmed run
 import * as Sim from './drag_sim.js';
-import { pickRival, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
+import { pickRival, easeFirstWin, rivalLine, leader, SHORT, SAY_S, DRIVERS, JITTER } from './rivals.js';             // UC-38 the rival in the other lane                                                       // UC-34: the clutch pedal, the H gate
 import { clusterSVG, bindCluster, powerReserve, compactSpec } from './gauges.js';                          // UC-36: each car's own cluster
 import { buildScenery } from './scenery.js';
 import { traction, bogRPM } from './traction.js';                                                    // UC-39: the launch read off the tyres                                                  // UC-37.4: grass, trees and hills past the walls
@@ -1640,6 +1640,7 @@ const dragTimeRows = [['rt', 'Reaction'], ['sixty', '60 ft'], ['kmh100', '0-100 
 // UC-38 the rivals' cars, in the lot's order (rivals.js DRIVERS has one for each), and how many strips have been entered from the lot
 const RIVAL_CARS = LISTINGS.cars.map((c) => c.key).filter((k) => DRIVERS[k]);
 let rivalN = 0;
+function garageWins() { try { const s = JSON.parse(localStorage.getItem('dragrace.garage.v1')); return s && s.wins > 0 ? s.wins | 0 : 0; } catch (e) { return 0; } }   // dragrace/garage.js SAVE_KEY
 // dragstory/ UC-DS step 4: the chapter's rival, leaving its reaction after the green, the same jitter as the lot's rivals
 function storyRival(id) { const d = STORY_RIVALS[id]; return { key: d.car, driver: d, name: d.name, reaction: d.reaction + (Math.random() * 2 - 1) * JITTER }; }
 // UC-DS steps 5-6: inside the story page, the finished (or failed) run is told to it
@@ -1682,7 +1683,7 @@ async function startDragRun(entry, o = {}) {
   // road, replayed a human reaction after the green. A rerun is a rematch with the same driver; a strip entered from the lot brings
   // the next one
   const kept = o.rematch && race && race.opp && race.opp.rival && race.entry && race.entry.name === entry.name ? race.opp.rival : null;
-  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : pickRival(entry.name, ONLY.on ? RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)) : RIVAL_CARS, rivalN++)) : null;
+  const rival = entry.sim && !o.online ? kept || (ONLY.vs ? storyRival(ONLY.vs) : ONLY.on ? easeFirstWin(pickRival(entry.name, RIVAL_CARS.filter((k) => CLEAN_CARS.includes(k)), rivalN++), garageWins()) : pickRival(entry.name, RIVAL_CARS, rivalN++)) : null;
   const opp = o.online ? await onlineOpp(o.online, gravity, strip) : rival ? await rivalRun(rival, gravity, strip, houseOpts) : null;   // UC-42
   const camKey = entry.sim ? 'SportsCar' : entry.name;
   const arm = CAMS.cars[camKey].BackSpringArm, cam = CAMS.cars[camKey].BackCamera;
@@ -2109,6 +2110,11 @@ function tickDrag(dt) {
   // the tyre smoke filled the screen (11-06)
   const shut = finished && v.forwardSpeedCmS * 0.036 < 30;
   if (r.selfDrive) { raw.brake = 0; raw.steering = 0; if (!r.clutchMode && run.green === null) raw.throttle = 0; }   // UC-45 AUTO: the visitor's keys do not drive (the house driver sets the gas)
+  // design review 12-16: a stranger sat at a green light for 75 s. Three seconds of green with no gas says what to press
+  if (raw.throttle > 0.1 || r.selfDrive) r.gassed = true;
+  { const idle = run.green !== null && !r.gassed && !finished && !r.over;
+    if (idle && r.idleAt === undefined) r.idleAt = performance.now();
+    $('dnudge').hidden = !(idle && performance.now() - r.idleAt > 3000); }
   const input = { throttle: finished ? 0 : raw.throttle, brake: finished ? (shut ? 1 : 0) : raw.brake, steering: raw.steering, handbrake: 0, transmission: 'manual' };
   if (r.clutchMode) { input.clutch = r.pedal.depth; input.gear = r.gate.gear; input.road = r.road; input.antiStall = r.antiStall; }   // UC-40 the wet or dry curve   // UC-34 (chaos_vehicle.js A11)
   if (GAR) GAR.tick(r, dt);                                           // the nitrous (dragrace/garage_ui.js)
@@ -2644,11 +2650,19 @@ function dragResult(r, s) {
 // the slip's verdict: the result in a word, the margin, the time and the trap speed, big, above the table (UC-44.5)
 // UC-45.2 an AUTO run: the house driver drove it, so the verdict is the car's (the strip agent's question 11-09: an AUTO run said YOU WIN)
 function autoWords(r, W) { return r.selfDrive && W.head === 'YOU WIN' ? Object.assign({}, W, { head: 'AUTO WINS', note: 'The car drove itself: a win, but not yours to keep.' }) : W; }
+// design review 12-16: a loss names the biggest thing that cost it
+function lossWhy(r, s) {
+  const n = (g) => (r.run.shifts || []).filter((x) => x.grade === g).length, early = n('EARLY'), late = n('LATE');
+  if (early >= 2 && early >= late) return 'You shifted too early ' + early + ' times. Wait until the lights across the top flash, then shift.';
+  if (late >= 2) return 'You shifted late ' + late + ' times. Shift the moment the lights across the top flash.';
+  if (s.reaction_s > 0.9) return 'You were slow off the line. Hit the gas the moment the light goes green.';
+  return 'That was a decent run: their car is quicker. Spend your winnings in the GARAGE and go again.';
+}
 function verdictHTML(r, s) {
   const res = dragResult(r, s), W = autoWords(r, verdictWords(res, r.online ? r.online.name : r.opp && r.opp.rival ? r.opp.rival.name : null));
   if (!W.head) return '';
   return '<div class="verdict v-' + res.kind + '"><b>' + esc(W.head) + '</b><span>' + esc(W.line) + '</span><p>' + fmt(s.quarter_s) + ' s @ ' + Math.round(s.quarter_kmh) + ' km/h · reaction ' +
-    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + '</div>';
+    (s.reaction_s >= 0 ? '+' : '') + fmt(s.reaction_s) + '</p>' + (W.note ? '<p class="hs">' + esc(W.note) + '</p>' : '') + (res.kind === 'lose' && !r.selfDrive ? '<p class="why">' + esc(lossWhy(r, s)) + '</p>' : '') + '</div>';
 }
 // UC-56 a clean run (the line reached, no red light, the visitor driving): counted for this gearbox. After a clean paddle run the slip
 // offers the clutch until it is taken or put off (56.2); the clean clutch run that ends anti-stall says so (56.4). '' when nothing

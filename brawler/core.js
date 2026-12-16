@@ -12,6 +12,9 @@ export const MOVES = {
   upper:   {a: 0.12, b: 0.24, dur: 0.46, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
   kick:    {a: 0.22, b: 0.32, dur: 0.58, dmg: 14, reach: 1.55, stat: 'kick',  kb: 3.2},
   headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
+  hook:    {a: 0.15, b: 0.27, dur: 0.50, dmg: 11, reach: 1.3,  stat: 'punch', kb: 3},
+  body:    {a: 0.11, b: 0.22, dur: 0.38, dmg: 8,  reach: 1.3,  stat: 'punch', kb: 2},
+  front:   {a: 0.18, b: 0.30, dur: 0.52, dmg: 11, reach: 1.6,  stat: 'kick',  kb: 6},
   jumpkick:{a: 0.06, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
   toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
@@ -244,7 +247,7 @@ export function enterArea(g, id, x) {
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
-  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
 }
 export function loadData(g, d) {
   if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
@@ -252,7 +255,7 @@ export function loadData(g, d) {
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
-    Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
+    p.look = s.look; Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
   }
   g.won = g.beaten.includes('starch');
   enterArea(g, 'spin');
@@ -446,6 +449,7 @@ function nearestGrab(g, f) {
 function act(g, f, inp) {
   const pressed = (k) => inp[k] && !f.prev[k];
   for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
+  if (inp.move && inp.move !== f.prev.move && MOVES[inp.move]) f.buffer = {k: 'move', move: inp.move, t: 0.25};
   if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
     f.buffer = null; set(f, 'attack', 'jumpkick'); f.vx = f.face * 5.5;
     g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id});
@@ -464,6 +468,7 @@ function act(g, f, inp) {
       startMove(g, f, usable(f, ['jab', 'cross', 'upper'][chain]));
       f.combo = (chain + 1) % 3; f.comboT = 0.75; return;
     }
+    if (b.k === 'move') { startMove(g, f, usable(f, b.move)); return; }
     if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : usable(f, 'kick')); return; }
     if (b.k === 'grab') {
       if (f.hold) { startMove(g, f, 'toss'); return; }

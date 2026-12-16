@@ -13,3 +13,16 @@ const dots = document.querySelector('#dots');
 if (dots) new MutationObserver(() => {
   if ([...dots.children].every((d) => d.classList.contains('on'))) try { localStorage.setItem('lab.done.' + id, '1'); } catch (e) { /* a private window keeps nothing */ }
 }).observe(dots, {subtree: true, attributes: true, attributeFilter: ['class']});
+// and when it is finished, the way on is right there: the next lesson not yet done, with how far along you are (design review 12-16)
+const ORDER = [['priorgpt', 'Beat the machine'], ['headhunt', 'Where is it looking?'], ['engine', 'Connect the dots'], ['arena', 'Teach the robot'],
+  ['vecscope', 'The word map'], ['gatefly', 'A brain made of switches'], ['fly', 'Bug detective'], ['snipershot', 'One good shot']];
+const isDone = (k) => { try { return localStorage.getItem('lab.done.' + k) === '1'; } catch (e) { return false; } };
+if (dots) new MutationObserver(() => {
+  if (document.querySelector('#onward') || ![...dots.children].every((d) => d.classList.contains('on'))) return;
+  const done = (k) => k === id || isDone(k), n = ORDER.filter(([k]) => done(k)).length, at = ORDER.findIndex(([k]) => k === id);
+  const next = [...ORDER.slice(at + 1), ...ORDER.slice(0, at)].find(([k]) => !done(k));
+  const box = document.createElement('div'); box.id = 'onward'; box.style.cssText = 'text-align:center;margin-top:14px';
+  const p = document.createElement('p'); p.textContent = next ? n + ' of ' + ORDER.length + ' lessons done.' : 'That was every lesson in the lab. All ' + ORDER.length + '.';
+  const a = document.createElement('a'); a.className = 'btn'; a.href = next ? '../' + next[0] + '/' : '../../'; a.textContent = next ? 'Next lesson: ' + next[1] : 'Back to the lab';
+  box.append(p, a); dots.after(box);
+}).observe(dots, {subtree: true, attributes: true, attributeFilter: ['class']});

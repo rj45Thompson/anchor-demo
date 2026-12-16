@@ -401,7 +401,7 @@ function showStandings(v) {
   const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[w], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[w];
   const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
   const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i data-f="${i}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span></div>`; }).join('');
-  if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p>First to ${target}</p></div>`; return; }
+  if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p${target > 1 && sides.some((q) => (v.players[q.ids[0]].wins || 0) === target - 1) ? ' class="point">Match point: ' + sides.filter((q) => (v.players[q.ids[0]].wins || 0) === target - 1).map((q) => q.name).join(' & ') : '>First to ' + target}</p></div>`; return; }
   const best = Math.max(...kos), stat = best ? `<p>Most knockouts: ${kos.map((n, i) => (n === best ? NAMES[i] : '')).filter(Boolean).join(' & ')} (${best})</p>` : '';
   const harder = isHost && !cfg.online && cfg.cpu === 'easy' ? `<button class="b alt" id="cHard">Try Normal CPUs</button>` : '';
   const mine = isHost ? `<button class="b" id="cAgain">Rematch</button>${harder}<button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
@@ -513,16 +513,21 @@ async function hostRoom() {
     net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
-    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    $('lLink').onclick = async (e) => {
+      const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
+      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bakudan Bash', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
+      catch (err) { if (err?.name !== 'AbortError') b.textContent = url; }
+    };
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
-async function joinRoom(code) {
+async function joinRoom(code, invited = false) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
     net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
-    setTimeout(() => { if (!done && net) { msg.textContent = 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
+    setTimeout(() => { if (!done && net) { msg.textContent = invited ? 'That game may have ended. Ask your friend for a new link, or host one yourself.' : 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
 
@@ -549,5 +554,7 @@ function frame(nowMs) {
   try { await loadModels(); } catch { /* stand-ins */ }
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
+  const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
+  if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
 window.__bb = { backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };

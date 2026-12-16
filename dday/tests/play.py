@@ -56,6 +56,7 @@ with sync_playwright() as p:
     page.click('#go')
     page.wait_for_timeout(1500)
     check(page.evaluate('__dday.S.mode') == 'play', 'the run starts')
+    check(page.locator('#goal').is_visible(), 'the run opens by saying how to win')
     check(page.evaluate('__dday.sound.running'), 'sound is running once the player has clicked')
     check(page.evaluate('__dday.sound.level()') > 0.005, 'the engines can be heard')
     page.keyboard.press('KeyM')
@@ -145,7 +146,7 @@ with sync_playwright() as p:
     check(hot, 'a long burst overheats the barrels')
 
     # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
-    page.evaluate('__dday.battle.wave = 0; __dday.battle.enemies.length = 0; __dday.battle.damage = 0; __dday.battle.t = 11.9')
+    page.evaluate('__dday.battle.wave = 0; __dday.battle.enemies.length = 0; __dday.battle.damage = 0; __dday.battle.t = 4.9')
     page.wait_for_function('__dday.battle.enemies.length > 0', timeout=10000)
     page.wait_for_timeout(500)
     page.screenshot(path=str(OUT / '07-wave-called.png'))

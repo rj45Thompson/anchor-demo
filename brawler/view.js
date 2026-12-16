@@ -89,7 +89,7 @@ function dropPuppet(scene, p) {
 const lerp = (a, b, k) => a + (b - a) * k;
 
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
-const STRIKES = {jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
+const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
 const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
 // the clip that goes with what the rules say the fighter is doing
@@ -280,7 +280,104 @@ function paintedArea(id, L) {
       more.position.set(x + W / 2, W * 512 / 1144 * (up + 0.5), -0.45); g.add(more);
     }
   }
+  weather(g, wallT, W, from, span);
   return {group: g, sky: ['#05060a', '#0b0a10']};
+}
+
+// ---- the air over a painted street: neon in the wet, god rays, drifting fog, steam from the gutters, rain on the ground, lightning
+let puffTex = null;
+function puff() {
+  return puffTex ||= canvasTexture(128, 128, (c) => {
+    const gr = c.createRadialGradient(64, 64, 2, 64, 64, 63);
+    gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+  });
+}
+// where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
+const LAMPS = [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]];
+function weather(g, wallT, W, from, span) {
+  const H = W * 512 / 1144, tick = [], clock = {value: 0};
+  const phone = matchMedia('(pointer: coarse)').matches;
+  // the painting again, upside down in the water, moving with the ripples
+  const wet = new T.ShaderMaterial({transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    uniforms: {map: {value: wallT}, t: clock},
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D map; uniform float t; varying vec2 vUv;
+      void main(){
+        float d = 1.0 - vUv.y;
+        vec2 uv = vec2(vUv.x, d * 0.72);
+        uv.x += sin(vUv.y * 46.0 + t * 2.3) * 0.006 * (0.4 + d) + sin(vUv.y * 17.0 - t * 1.4) * 0.008 * d;
+        uv.y += sin(vUv.x * 60.0 + t * 1.8) * 0.006;
+        vec3 c = (texture2D(map, uv).rgb + texture2D(map, uv + vec2(0.0, 0.025)).rgb + texture2D(map, uv + vec2(0.0, 0.055)).rgb) / 3.0;
+        float lum = dot(c, vec3(0.3, 0.55, 0.15));
+        float a = smoothstep(0.04, 0.3, lum) * (1.0 - d * 0.82);
+        gl_FragColor = vec4(c * c * 3.4 * a, 1.0);
+      }`});
+  for (let x = from, i = 0; x < from + span; x += W, i++) {
+    const m = new T.Mesh(new T.PlaneGeometry(W, 3.4), wet);
+    m.position.set(x + W / 2, -0.28 - 1.7, -0.43); if (i % 2) m.rotation.y = Math.PI;
+    g.add(m);
+    for (const [u, h, color, power] of LAMPS) {
+      const lx = x + W * (i % 2 ? 1 - u : u);
+      const mat = new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.2 * power, depthWrite: false, blending: T.AdditiveBlending});
+      const ray = new T.Mesh(new T.PlaneGeometry(2.6, h * 2.4), mat);
+      ray.position.set(lx, h * 0.55, 0.15); ray.rotation.z = -0.16;
+      const halo = new T.Mesh(new T.PlaneGeometry(3.4, 2.6), mat.clone());
+      halo.position.set(lx, h * 0.72, -0.35);
+      g.add(ray, halo);
+      const seed = lx * 1.7;
+      tick.push((t) => {   // neon never burns quite steady
+        const f = Math.sin(t * 7 + seed) * Math.sin(t * 2.3 + seed * 2) > 0.86 ? 0.35 : 1;
+        ray.material.opacity = (0.17 + 0.05 * Math.sin(t * 1.3 + seed)) * power * f;
+        halo.material.opacity = 0.24 * power * f;
+      });
+    }
+    // two gutters to a copy, breathing steam
+    for (const u of [0.18, 0.62]) {
+      const gx = x + W * u;
+      for (let k = 0; k < (phone ? 4 : 7); k++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({map: puff(), color: 0xb9c2cf, transparent: true, opacity: 0, depthWrite: false}));
+        const off = k / (phone ? 4 : 7); g.add(sp);
+        tick.push((t) => {
+          const a = (t * 0.17 + off + u) % 1;
+          sp.position.set(gx + Math.sin(a * 4 + k) * 0.35 + a * 0.7, a * 3.4, -0.1 + a * 0.5);
+          sp.scale.setScalar(0.7 + a * 2.6);
+          sp.material.opacity = Math.sin(a * Math.PI) * 0.3;
+        });
+      }
+    }
+  }
+  // fog lying along the street, in front of and behind the fighters
+  for (let k = 0; k < (phone ? 6 : 14); k++) {
+    const front = k % 3 === 0;
+    const sp = new T.Sprite(new T.SpriteMaterial({map: puff(), color: front ? 0x8d93a8 : 0x9a7f9c, transparent: true, opacity: front ? 0.09 : 0.16, depthWrite: false}));
+    sp.scale.set(9, 2.4, 1); g.add(sp);
+    const z = front ? DEPTH + 1.2 : -0.2 + (k % 4) * 0.5, speed = 0.18 + (k % 5) * 0.05, base = from + k * span / (phone ? 6 : 14);
+    tick.push((t) => { sp.position.set(from + ((base - from + t * speed) % span), 0.55 + Math.sin(t * 0.4 + k) * 0.2, z); });
+  }
+  // drops landing: rings that open on the wet ground
+  const ringTex = canvasTexture(64, 64, (c) => { c.strokeStyle = 'rgba(210,225,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.stroke(); });
+  const rings = [];
+  for (let k = 0; k < (phone ? 14 : 46); k++) {
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({map: ringTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
+    m.rotation.x = -Math.PI / 2; g.add(m); rings.push({m, off: Math.random(), dx: Math.random(), dz: Math.random(), cycle: -1});
+  }
+  // lightning, now and then
+  const flash = new T.Mesh(new T.PlaneGeometry(span, H * 3), new T.MeshBasicMaterial({color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending}));
+  flash.position.set(from + span / 2, H, -0.4); g.add(flash);
+  g.userData.weather = (t, camX) => {
+    clock.value = t;
+    for (const fn of tick) fn(t);
+    for (const r of rings) {
+      const u = t * 1.4 + r.off, c = Math.floor(u), a = u - c;
+      if (c !== r.cycle) { r.cycle = c; r.dx = Math.random(); r.dz = Math.random(); }
+      r.m.position.set(camX - 9 + r.dx * 18, 0.02, -0.2 + r.dz * (DEPTH + 2.6));
+      r.m.scale.setScalar(0.1 + a * 0.75);
+      r.m.material.opacity = (1 - a) * 0.34;
+    }
+    const s = t % 17;
+    flash.material.opacity = s < 0.09 || (s > 0.22 && s < 0.3) ? 0.2 : s < 0.6 ? Math.max(0, 0.07 - s * 0.12) : 0;
+  };
 }
 
 function buildArea(id) {
@@ -386,6 +483,7 @@ export class View {
     }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
+    this.close = false; this.shot = null; this.zoom = 1; this.lookX = null;
     this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
     this.loose = new T.InstancedMesh(cube(), new T.MeshLambertMaterial(), this.debris.cap);
     this.loose.frustumCulled = false; this.loose.castShadow = true; this.loose.receiveShadow = true;
@@ -495,8 +593,25 @@ export class View {
       this.scene.add(m); this.sparks.push({m, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: 0.28});
     }
   }
+  // the director: a moment worth looking at gets the camera for a while. zoom 1 is the wide shot, smaller is closer
+  direct(g, e) {
+    const at = (id) => g.fighters.find((o) => o.id === id);
+    let s = null;
+    if (e.type === 'ko') s = {zoom: 0.58, t: 1.5, rank: 3, id: e.id};
+    else if (e.type === 'phase') s = {zoom: 0.55, t: 1.7, rank: 5, id: e.id};
+    else if (e.type === 'boss') s = {zoom: 0.6, t: 2.2, rank: 5, id: g.fighters.find((o) => o.kind === e.kind)?.id};
+    else if (e.type === 'quip') s = {zoom: 0.62, t: 1.8, rank: 4, id: e.id};
+    else if (e.type === 'parry') s = {zoom: 0.72, t: 0.8, rank: 2, id: e.id};
+    else if (e.type === 'hit' && e.heavy) s = {zoom: 0.8, t: 0.6, rank: 1, id: e.id};
+    if (!s || (this.shot && this.shot.rank > s.rank)) return;
+    const f = at(s.id);
+    s.x = f ? f.x : e.x;
+    if (s.x == null) return;
+    this.shot = s;
+  }
   events(g) {
     for (const e of g.events) {
+      this.direct(g, e);
       if (e.type === 'hit') {
         const power = Math.min(1, e.amount / 16), dir = {x: e.dir || 1, y: 0, z: 0}, p = this.puppets.get(e.id);
         this.feel.hit(power, dir);
@@ -516,8 +631,9 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
-      if (!p) { p = buildPuppet(f.kind, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
+      const look = f.look || f.kind;
+      if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
+      if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       p.root.position.set(f.x, f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
@@ -578,6 +694,7 @@ export class View {
       if (s.t >= s.life) { this.scene.remove(s.m); s.m.material.dispose(); }
     }
     this.sparks = this.sparks.filter((s) => s.t < s.life);
+    this.area.group.userData.weather?.(time, this.camX ?? 0);
     for (const c of this.area.group.userData.cloth || []) c.rotation.x = Math.sin(time * 1.7 + c.userData.sway) * 0.22;
     for (const m of this.area.group.userData.mats || []) m.material.opacity = 0.3 + Math.sin(time * 3) * 0.14;
 
@@ -587,23 +704,38 @@ export class View {
     const half = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
     let dist = tall ? 13.5 : 12.6;
     dist = Math.max(dist, (spread / 2 + 1.8) / half);
+    if (this.shot && (this.shot.t -= dt) <= 0) this.shot = null;
+    const f = this.shot && g.fighters.find((o) => o.id === this.shot.id);
+    if (f) this.shot.x = f.x;
+    let zoomTo = 1, focus = cx;
+    if (this.close) {   // close-up: on player one and whoever is nearest to them
+      zoomTo = 0.55;
+      let near = null, bd = 4;
+      for (const o of g.fighters) if (o.team !== ps[0].team && o.state !== 'ko' && Math.abs(o.x - ps[0].x) < bd) { bd = Math.abs(o.x - ps[0].x); near = o; }
+      focus = near ? (ps[0].x + near.x) / 2 : ps[0].x;
+    }
+    if (this.shot) { zoomTo = Math.min(zoomTo, this.shot.zoom); focus = (this.shot.x + focus) / 2; }
+    if (spread > 4) zoomTo = Math.max(zoomTo, 0.85);   // two players far apart both stay in frame
+    this.zoom = lerp(this.zoom, zoomTo, 1 - Math.exp(-(zoomTo < this.zoom ? 7 : 2.6) * dt));
+    dist *= this.zoom;
     const halfW = dist * half;
-    const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, cx));
+    const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, focus));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
     this.rainStep(dt);
     this.shake *= Math.exp(-9 * dt);
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
-    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) + sy, DEPTH / 2 + dist);
-    this.cam.lookAt(this.camX + sx, tall ? 1.3 : 1.75 + sy, 1.2);
+    const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
+    this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy, DEPTH / 2 + dist);
+    this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy, 1.2);
     this.feel.step(dt);
     this.feel.apply(this.cam);
     this.r.render(this.scene, this.cam);
     this.feel.release(this.cam);
   }
   rainStep(dt) {
-    const n = this.touch ? 70 : 420;
+    const n = this.touch ? 130 : 900;
     if (!this.rain) {
       this.rain = new T.InstancedMesh(box(), new T.MeshBasicMaterial({color: 0x9fb8e0, transparent: true, opacity: 0.32, depthWrite: false}), n);
       this.rain.frustumCulled = false;
@@ -617,6 +749,27 @@ export class View {
       this.rain.setMatrixAt(i, tmpM);
     }
     this.rain.instanceMatrix.needsUpdate = true;
+  }
+  // a fighter's picture for the select screen, drawn from their own model
+  portrait(kind) {
+    this.shots ||= {};
+    if (this.shots[kind]) return this.shots[kind];
+    const r = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+    r.setSize(240, 320); r.outputEncoding = T.sRGBEncoding;
+    const s = new T.Scene(), p = buildPuppet(kind, this.cast, this.clips);
+    p.shadow.visible = false;
+    p.actor.play('guard', {fade: 0}); p.actor.update(0.4);
+    p.root.scale.setScalar(p.scale); p.root.rotation.y = -1.25;
+    s.add(p.root, new T.HemisphereLight(0xaab8ff, 0x3a2030, 1.15));
+    const key = new T.DirectionalLight(0xffc890, 1.3); key.position.set(-2, 3, 4);
+    const rim = new T.DirectionalLight(0xff3fa0, 1.2); rim.position.set(3, 2, -2);
+    s.add(key, rim);
+    const cam = new T.PerspectiveCamera(27, 240 / 320, 0.1, 20);
+    cam.position.set(0, 1.15, 4.1); cam.lookAt(0, 0.98, 0);
+    r.render(s, cam);
+    const url = r.domElement.toDataURL('image/png');
+    p.mats.forEach((m) => m.dispose()); r.dispose(); r.forceContextLoss();
+    return (this.shots[kind] = url);
   }
   // a point in the world as CSS pixels
   screen(x, y, z) {

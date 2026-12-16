@@ -188,7 +188,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
 - [x] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
 - [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
-- [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
+- [x] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
 
 ## Tick 28 (12-16)
 - Done: ui-3, player cards, fighter badges and the clock are art plates; team modes use red and blue plates; your own card has a brass one. Frames on 1280x720 (free for all) and 915x412 touch (co-op); pause 8/8. Not re-run: multiplayer (no netcode or menu change).
@@ -223,9 +223,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 33 (12-16)
 - Done: ui-5, standings and champion rows, drawn stars, badges, legend chips, keycaps and pills are art. Frames of champion screen and phone menu; modes 12/12.
-- [ ] The HUD behind the champion screen still shows through; dim it fully or hide it.
+- [x] The HUD behind the champion screen still shows through; dim it fully or hide it.
 - [ ] Champion screen has no celebration: confetti or petals over the winner and the winning fighters on screen.
-- [ ] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
+- [x] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
 
 ## Tick 34 (12-16)
 - Done: ui-6, the panel frame is notched art and the last gradients and blur are gone. A browser sweep of menu, online, setup, match and pause finds no rounded buttons, gradients or blur. Multiplayer 18/18. The UI standard is finished except the arcade's Back button (open row from tick 26).
@@ -418,5 +418,23 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Done when: winning gives you something to read and a reason to play again. Done: the champion screen names who got the most knockouts, and offers "Try Normal CPUs" after an Easy tournament. Browser check 3/3 plus frame; multiplayer 18/18.
 - Loop upgrade (5th tick): keep pairing one small browser check with each row; all of the last five shipped first time with that.
 - [ ] Knockout counts are per browser session; a guest who joins late sees lower numbers than the host. Send them in the snapshot.
-- [ ] The champion screen's HUD cards still show through at the top.
+- [x] The champion screen's HUD cards still show through at the top.
 - [ ] No confetti or petals burst when the champion screen opens.
+
+## Tick 61 (12-16)
+- Done when: you can feel a tournament coming to the end. Done: the standings call out "Match point: Tanuki" when someone is one win away; the player cards are hidden behind the champion screen. Browser check over three rounds. Not re-run: multiplayer (overlay text only).
+- [ ] Match point could also show on the READY banner of the deciding round.
+- [ ] In a team tournament the match-point line names the team colour, not the players on it.
+- [ ] A tie at match point (two on 2 stars) is the most exciting state and looks like any other; say "Next win takes it".
+
+## Tick 62 (12-16)
+- Done when: you can get a friend into your game by texting them one thing. Done: "Copy invite link" in the room screen (share sheet on phones); opening the link joins the room with no typing. Two-browser check 3/3; multiplayer 18/18. Not tried: the phone share sheet itself.
+- [ ] The host's lobby shows "2 of 4 here" but not who; show the joined fighters' badges.
+- [x] A friend who opens an invite after the room is gone sees "No room answered"; say the game may have ended and offer to host.
+- [x] After joining by link, the ?join stays in the address bar, so a refresh rejoins unexpectedly; clear it.
+
+## Tick 63 (12-16)
+- Done when: an old invite link does not leave a friend confused. Done: a dead link says the game may have ended and what to do; the code leaves the address bar so a refresh is a normal visit. Browser check 2/2; multiplayer 18/18.
+- [ ] The join screen gives no sign it is working for the first few seconds beyond one line of text; add a moving indicator.
+- [ ] A friend who joins has no way to pick their fighter.
+- [ ] The host cannot see a friend's connection quality; show a small ping.

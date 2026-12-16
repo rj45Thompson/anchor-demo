@@ -31,7 +31,8 @@ const KEYS = [
   {left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], block: ['Numpad3', 'Slash'], jump: ['Numpad0', 'ShiftRight'], grab: ['Numpad5', 'Semicolon'], special: ['Numpad4', 'Quote']},
 ];
 const taps = [new Set(), new Set()];   // keys pressed since the last frame, so a quick tap is never missed
-const touch = {x: 0, z: 0, down: new Set(), tapped: new Set()};
+const touch = {x: 0, z: 0, down: new Set(), tapped: new Set(), move: null};
+const STRIKE_KEYS = ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front'];
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
 function readPlayer(i) {
@@ -47,6 +48,8 @@ function readPlayer(i) {
   const inp = {x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0)};
   for (const a of ACTS) inp[a] = has(a);
   if (i === 0) {
+    STRIKE_KEYS.forEach((m, n) => { if (taps[0].has('Digit' + (n + 1))) touch.move = m; });
+    if (touch.move) { inp.move = touch.move; touch.move = null; }
     if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
@@ -68,6 +71,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   held.add(e.code);
   taps.forEach((t) => t.add(e.code));
+  if (e.code === 'KeyC' && mode === 'play') setClose(!view.close);
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (mode === 'play') showPause();
     else if (mode === 'pause' || mode === 'shop') resume();
@@ -79,6 +83,14 @@ addEventListener('blur', () => { held.clear(); touch.down.clear(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPause(); });
 addEventListener('pointerdown', () => A.unlock(), true);
 addEventListener('resize', () => view.resize());
+
+function setClose(on) {
+  view.close = on;
+  $('#strikes').hidden = !on;
+  $('#closeBtn').textContent = on ? 'Wide' : 'Close-up';
+}
+$('#closeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); setClose(!view.close); });
+for (const b of document.querySelectorAll('#strikes [data-move]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.move = b.dataset.move; });
 
 // touch: a stick on the left, sewn buttons on the right
 {
@@ -129,13 +141,31 @@ function readSave() {
 }
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
-function begin(players, save) {
+// ---- character select ----
+const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['auditor', 'Kai'], ['karate', 'Vex'], ['pigeon', 'Ren'], ['baker', 'Bear']];
+function showSelect(players, done, picked = []) {
+  mode = 'title';
+  const who = players > 1 ? `Player ${picked.length + 1}, pick` : 'Pick';
+  panel(`<h2>${who} your fighter</h2>
+    <div class="roster">${ROSTER.map(([k, n]) => `<button data-pick="${k}" class="${picked.includes(k) ? 'taken' : ''}"><img alt="" src="${view.portrait(k)}"><b>${n}</b></button>`).join('')}</div>
+    <div class="rows"><button class="plate" id="back">Back</button></div>`, 'wide');
+  $('#back').onclick = showTitle;
+  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
+    const next = [...picked, b.dataset.pick];
+    if (next.length < players) showSelect(players, done, next); else done(next);
+  });
+}
+function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
+
+function begin(players, save, looks) {
+  if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff});
   if (save) {
     C.loadData(g, save);
     g.players = g.players.slice(0, players); g.fighters = [...g.players];
   }
   if (players === 2 && g.players.length < 2) { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; }
+  if (looks) dress(looks);
   view.areaId = null;
   buildBars(); resume();
   banner(C.AREAS[g.area].name);
@@ -177,8 +207,10 @@ function showVersus() {
   $('#joinv').onclick = () => showOnline();
   $('#back').onclick = showTitle;
 }
-function beginVersus() {
+function beginVersus(looks) {
+  if (!Array.isArray(looks)) { showSelect(2, beginVersus); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true});
+  dress(looks);
   view.areaId = null;
   buildBars(); resume();
   banner('Round one');
