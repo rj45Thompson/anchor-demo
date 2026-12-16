@@ -21,6 +21,9 @@ with sync_playwright() as p:
         why = ''
         try:
             if pg.locator('#teach').is_visible(): raise AssertionError('the offer shows before any pirate has come')
+            seen = pg.inner_text('body').lower()
+            for note in ('plugs in here', 'for now;', 'todo'):
+                if note in seen: raise AssertionError(f'a note about unbuilt work is on the screen: "{note}"')
             press('#start')
             pg.locator('#teach').wait_for(state='visible', timeout=40000)
             if SHOTS: pg.screenshot(path=str(SHOTS / f'firstmin_{name}.png'))

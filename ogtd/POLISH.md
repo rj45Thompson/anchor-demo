@@ -6,6 +6,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - Rules: `node --test ogtd/tests/*.test.mjs` (no browser needed; `rules/` has no rendering in it).
 - Play: serve the repo root over http and open `/ogtd/`. `window.__ogtd` exposes the game for scripted play.
 - `app/build.js` says what the release contains.
+- Two players: `ogtd/together.html` (code in `mp/`, match rules in `rules/match.js`). End to end with two phones on the real relay: `PW=<folder with node_modules/playwright-core> node ogtd/tests/couch.browser.mjs` (add `REAL=1` for the live site).
 
 ## Done
 - [x] Step 2, first playable: one road, Watchtower + its six element upgrades, waves 1-10, gold, 2% interest (locked by leaks), 50 lives, element picks and guardians, touch and PC.
@@ -14,7 +15,9 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [x] Step 3: all 144 tower states with their specials (one test per family), damage/armour table, all 55 waves, endless boss waves, difficulties, 30-wave game, shuffled / rush / random rules.
 - [x] Step 4: maze field. Towers are 2x2 walls, the road can never be closed, seven checkpoints, road length shown before you build, flyers on waves 8, 16, 24, 32, 40, 48 (our choice of waves).
 - [ ] Optional gem-round maze mode (place five, keep one) is not built.
-- [ ] Step 5 (later run): multiplayer. Commands already go through `command(g, cmd)` and the whole game is one JSON object.
+- [x] Step 5a: couch. Big screen shows a QR, two phones join over the PhonePad relay, each with their own lane (race: same waves, first to clear starts the next countdown). A phone that locks, reloads or is closed and scanned again gets its player back.
+- [x] Step 5b: versus with sending (MP-04..MP-09): maze lanes, 65 gold, 25 lives, income 20 every 10 s, the source's first 12 enemies with their costs, incomes, unlock times and stock; a leak steals a life. Ours, not the source's: towers cost a fifth, enemy health is the source's x70, an element pick every 90 s. Higher tiers and the finishers are not in.
+- [ ] Step 5c: online by 4-letter room code, two devices.
 
 ## Waiting for Meshy credits (borrowing an owned model until then)
 | Needs | Borrowing now |

@@ -93,4 +93,9 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   s.players[1].x = 3; s.players[1].y = 1; const q = s.players[0];
   assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'a normal CPU bombs a rival in range');
   assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1, easy: true }), { u: 0, d: 0, l: 0, r: 0, b: 0 }, 'an easy CPU leaves them alone'); }
+// 18. a CPU never drops a bomb whose blast would cover its own partner
+{ const s = makeGame(5, 4, { teams: [0, 0, 1, 1] }); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  const q = s.players[0], mate = s.players[1], foe = s.players[2]; q.x = 5; q.y = 1; foe.x = 6; foe.y = 1; s.players[3].alive = false;
+  mate.x = 3; mate.y = 1; assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 0, 'partner two tiles away in the lane: hold the bomb');
+  mate.x = 11; mate.y = 9; assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'partner clear: go ahead'); }
 console.log('core ok');

@@ -18,6 +18,7 @@ body { font-family: Cinzel, Georgia, serif; color: #f6e7c1; touch-action: none; 
 .btn.big { font-size: 17px; min-height: 52px; border-width: 12px 32px; }
 .btn.small { font-size: 11px; min-height: 36px; border-width: 7px 17px; }
 .btn.wide { width: 100%; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .btn.icon { border-width: 9px 14px; min-width: 46px; }
 
 .panel, #sheet, .stat, #nextInfo { border: solid transparent; border-image: url(assets/ui/panel.webp) 52 / 16px stretch; border-width: 16px;

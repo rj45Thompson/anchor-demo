@@ -405,7 +405,7 @@ export class View {
     for (const c of g.creeps) {
       const e = this.creeps.get(c.id); if (!e || c.down > 0) continue;
       const [px, py] = this.screen(c.x, c.y, (c.fly ? 0.9 : 0) + e.height + 0.16);
-      const big = c.kind !== 'wave', bw = big ? 38 : 22, k = Math.max(0, Math.min(1, c.hp / c.max));
+      const big = c.kind !== 'wave' && c.kind !== 'sent', bw = big ? 38 : 22, k = Math.max(0, Math.min(1, c.hp / c.max));
       x.fillStyle = 'rgba(20,14,6,.78)'; x.fillRect(px - bw / 2 - 1, py - 1, bw + 2, big ? 7 : 5);
       x.fillStyle = k > 0.5 ? '#76d43a' : k > 0.25 ? '#ffb020' : '#ff4a35'; x.fillRect(px - bw / 2, py, bw * k, big ? 5 : 3);
       x.font = `700 ${big ? 13 : 10}px system-ui`;
