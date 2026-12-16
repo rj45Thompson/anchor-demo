@@ -11,6 +11,7 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #f1e4bd; 
   overflow-y: auto; touch-action: pan-y; text-align: center; }
 .screen.low { justify-content: flex-end; pointer-events: none; }
 .screen.low .btn { pointer-events: auto; }
+.panel ol { text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; padding-left: 1.6em; display: grid; gap: 4px; }
 .privacy { color: #1d5b22; }
 #cam-err { color: #a70b12; min-height: 1.2em; }
 .screen.dim { background: rgba(6, 3, 2, .6); }
@@ -59,5 +60,6 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #f1e4bd; 
   .panel .big b { font-size: 36px; }
   .panel ul { font-size: 12px; line-height: 1.25; }
   .panel .quote { display: none; }
+  .panel ol, .panel p { font-size: 12px; line-height: 1.2; gap: 2px; }
   .btn, .btn.small { border-width: 11px 18px 13px 16px; font-size: 16px; }
 }

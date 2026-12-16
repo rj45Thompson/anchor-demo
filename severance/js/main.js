@@ -52,7 +52,7 @@ addEventListener('resize', resize);
 const pops = [], bubbles = [], slashes = [];
 let shake = 0, flash = 0, flashColor = '255,30,30', banner = null;
 function pop(text, x, y, size = 64, color = '#f1e4bd', life = 1.2) { pops.push({ text, x, y, size, color, t: 0, life }); }
-function say(text, x, y, piece) { if (bubbles.length > 5) bubbles.shift(); bubbles.push({ text, x, y, piece, t: 0, life: 2.1 }); }
+function say(text, x, y, piece) { if (bubbles.length > 2) bubbles.shift(); bubbles.push({ text, x, y, piece, t: 0, life: 2.1 }); }
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 // ---- blades ----
@@ -106,11 +106,17 @@ canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', (e) => { pointers.delete(e.pointerId); game?.rest('p' + e.pointerId); });
 addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
   if (state === 'calib') { if (e.code === 'Escape') toTitle(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
 
 // ---- screens ----
 function show(id) {
@@ -170,7 +176,24 @@ function showOver(reason) {
 }
 
 $('play-pointer').onclick = () => newGame('pointer');
-$('play-body').onclick = () => { state = 'camask'; $('cam-err').textContent = ''; show('camscreen'); };
+const CAM_STEPS = {
+  webcam: ['Put the laptop on a table with the camera looking at you. On a TV? Plug the laptop in and press F for full screen.',
+    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
+    'Swing your arms to slice. Fast swings cut, slow ones do not.',
+    'Staplers: move your head out of the red circle.'],
+  phone: ['Lean the phone on a shelf at about chest height, screen facing you. For a TV, start screen mirroring first.',
+    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
+    'Swing your arms to slice. Fast swings cut, slow ones do not.',
+    'Staplers: move your head out of the red circle.'],
+};
+function askCamera(kind) {
+  state = 'camask'; api.camKind = kind;
+  $('cam-steps').replaceChildren(...CAM_STEPS[kind].map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('cam-err').textContent = ''; show('camscreen');
+}
+$('play-webcam').onclick = () => askCamera('webcam');
+$('play-phone').onclick = () => askCamera('phone');
+if (touchDevice) $('menu').prepend($('play-phone'));
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
@@ -383,10 +406,10 @@ function drawWords(dt) {
     b.t += dt;
     if (b.t > b.life) { bubbles.splice(i, 1); continue; }
     if (b.piece && b.t < 0.75 && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
-    const lines = wrap(b.text, 19);
+    const lines = wrap(b.text, 19), fs = Math.round(38 * Math.min(1, W / 1300 + 0.33)), lh = fs + 4;
     g.save();
-    g.font = '700 38px "Courier New", monospace';
-    const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 48, h = lines.length * 42 + 30;
+    g.font = `700 ${fs}px "Courier New", monospace`;
+    const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 48, h = lines.length * lh + 30;
     const x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, b.x)), y = Math.max(h / 2 + 100, Math.min(H - h, b.y));
     g.globalAlpha = Math.min(1, (b.life - b.t) * 3);
     const s = Math.min(1, b.t * 10);
@@ -396,7 +419,7 @@ function drawWords(dt) {
     g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(24, h / 2); g.lineTo(0, h / 2 + 34); g.lineTo(-18, h / 2); g.lineTo(-w / 2, h / 2); g.closePath();
     g.fill(); g.stroke();
     g.fillStyle = '#1a100e'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, j) => g.fillText(l, 0, (j - (lines.length - 1) / 2) * 42));
+    lines.forEach((l, j) => g.fillText(l, 0, (j - (lines.length - 1) / 2) * lh));
     g.restore();
   }
   for (let i = pops.length - 1; i >= 0; i--) {

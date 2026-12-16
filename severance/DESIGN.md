@@ -9,6 +9,10 @@ Terrible bosses fly up at you and you chop them apart. A phone or laptop camera 
 - Several kills in one swing are a combo and pay extra.
 - Staplers fly at where your head was when they were thrown. Move your head off the mark before they land.
 
+## Ways to play
+- Laptop webcam, phone propped up (front camera), or mouse/finger. All three are the same page.
+- Phone as the camera with the game on another screen is not in yet: the PhonePad relay accepts phone sockets only from its own address (`allowedPhone` in its `rules.js`; checked against the deployed relay, a phone socket from github.io gets 403). Until then, screen mirroring from a propped phone puts it on a TV.
+
 ## Files
 - `js/core.js` rules, no DOM (tested in Node)
 - `js/cast.js` who the bosses are and what they say

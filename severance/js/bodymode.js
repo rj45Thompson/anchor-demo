@@ -47,6 +47,8 @@ export function installBody(api) {
   async function useThisCamera() {
     const btn = $('cam-go'), err = $('cam-err');
     btn.disabled = true; err.textContent = 'Waking up the security camera...';
+    // a propped phone wants the whole screen; browsers that cannot (iPhone) just stay as they are
+    if (api.camKind === 'phone' && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     try {
       if (!(await cam.start())) return;
       err.textContent = '';
