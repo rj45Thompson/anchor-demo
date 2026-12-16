@@ -1,0 +1,69 @@
+"""Two pages play one match over the local stand-in for the network. py -3 volley/tests/online.py
+Checks: the friend joins by code, their keys move the second kid on the host, the score and the result reach them, and leaving hands their kid back."""
+import functools, http.server, os, socket, sys, threading, time
+from playwright.sync_api import sync_playwright
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+Quiet.extensions_map = {**Quiet.extensions_map, '.js': 'text/javascript'}
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=ROOT))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{port}/volley/?net=local'
+bad = []
+def check(ok, what):
+    print(('  ok   ' if ok else '  FAIL ') + what, flush=True)
+    if not ok: bad.append(what)
+def wait(page, js, seconds=15):
+    try: page.wait_for_function(js, timeout=seconds * 1000); return True
+    except Exception: return False
+print('--- online', flush=True)
+with sync_playwright() as pw:
+    br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--ignore-gpu-blocklist', '--use-angle=d3d11'])
+    ctx = br.new_context(viewport={'width': 640, 'height': 360})
+    ctx.add_init_script('window.__slamTest = true')
+    errors = []
+    def page():
+        p = ctx.new_page(); p.on('pageerror', lambda e: errors.append(str(e)))
+        p.goto(URL); assert wait(p, "window.__slam && window.__slam.screen === 'title'", 40)
+        return p
+    def press(p, label):
+        p.bring_to_front()
+        b = next(x for x in p.evaluate('window.__slam.buttons()') if x['label'] == label)
+        p.mouse.click(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2); time.sleep(0.4)
+    host = page()
+    press(host, 'PLAY'); press(host, 'PLAY WITH A FRIEND'); press(host, 'HOST A GAME')
+    check(wait(host, "window.__slam.net && window.__slam.net.room"), 'online: hosting opens a room')
+    code = host.evaluate('window.__slam.net.code')
+    guest = page()
+    press(guest, 'PLAY'); press(guest, 'PLAY WITH A FRIEND'); press(guest, 'JOIN A GAME')
+    guest.fill('#code', code.lower()); press(guest, 'JOIN')
+    host.bring_to_front()
+    check(wait(host, "window.__slam.screen === 'play' && window.__slam.m.players[1].human === 1"), 'online: the friend joins by code and takes the second kid')
+    guest.bring_to_front(); time.sleep(0.5)
+    host.bring_to_front()
+    check(wait(guest, "window.__slam.screen === 'play' && window.__slam.m && window.__slam.m.me === 1"), 'online: the friend sees the match')
+    guest.bring_to_front()
+    guest.keyboard.down('s'); time.sleep(0.6)
+    host.bring_to_front(); time.sleep(0.9)
+    held = host.evaluate('window.__slam.m.players[1].z')
+    guest.bring_to_front(); guest.keyboard.up('s'); time.sleep(0.5)
+    check(held > 1.5, f'online: the friend holding S walks their kid toward the camera on the host (z={held:.2f})')
+    host.evaluate("(() => { const m = window.__slam.m; m.score = [15, 9]; m.winner = 0; m.wonBy = 0; m.phase = 'point'; m.phaseT = 2.05; })()")
+    host.bring_to_front()
+    check(wait(host, "window.__slam.screen === 'over'"), 'online: the match ends on the host')
+    time.sleep(1.2)
+    guest.bring_to_front()
+    check(wait(guest, "window.__slam.screen === 'over' && window.__slam.m.score.join() === '15,9'"), 'online: the score and the result reach the friend')
+    check(guest.evaluate('window.__slam.buttons().map(b => b.label).join()') == 'LEAVE', 'online: the friend gets LEAVE, the host decides the rematch')
+    press(host, 'REMATCH'); time.sleep(1.2)
+    guest.bring_to_front()
+    check(wait(guest, "window.__slam.screen === 'play' && window.__slam.m.score.join() === '0,0'"), 'online: a rematch starts for both')
+    press_pause = guest.keyboard.press('Escape'); time.sleep(0.4)
+    press(guest, 'QUIT')
+    host.bring_to_front()
+    check(wait(host, "window.__slam.m && window.__slam.m.players[1].human === null"), 'online: when the friend leaves, the computer takes their kid back')
+    check(not errors, f'online: no page errors {errors[:3]}')
+    br.close()
+print('all ok' if not bad else f'{len(bad)} FAILED')
+sys.exit(1 if bad else 0)

@@ -65,4 +65,17 @@ const stuck = [];
   const id = s.bombs[0].id; a0.x = 5.7; a0.y = 3.6; step(s, {});
   if (!a0.free.has(id)) stuck.push('still overlapping my own bomb at (0.7, 0.6) but it had already turned solid'); }
 assert.deepEqual(stuck, [], 'trapped on a bomb');
+// 14. your very first bomb is survivable: from every corner, on every map, some reachable tile is outside its blast
+{ const bad = [];
+  for (let map = 0; map < MAPS.length; map++) { let dead = 0;
+    for (let seed = 1; seed <= 500; seed++) { const s = makeGame(seed, 4, { map });
+      for (const q of s.players) {
+        const hot = new Set(blastCells(s.grid, { x: q.x, y: q.y, range: q.range }).map(String)), seen = new Set([String([q.x, q.y])]), st = [[q.x, q.y]]; let out = false;
+        while (st.length && !out) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = String([x + dx, y + dy]);
+          if (seen.has(k) || s.grid[y + dy]?.[x + dx] !== 0) continue; if (!hot.has(k)) { out = true; break; } seen.add(k); st.push([x + dx, y + dy]); } }
+        if (!out) dead++;
+      } }
+    if (dead) bad.push(`${MAPS[map].name}: ${(dead / 20).toFixed(1)}% of spawns are a death trap`);
+  }
+  assert.deepEqual(bad, [], 'first bomb must be survivable'); }
 console.log('core ok');

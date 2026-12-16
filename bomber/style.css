@@ -230,3 +230,5 @@ body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s 
 @media (orientation:portrait){#board{align-items:end;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   #board .rank{border-width:7px;border-image-width:7px;margin-top:3px;padding:0 2px}#board .board h2{font-size:24px;margin-bottom:6px}#board .rank .faces i{width:24px;height:24px}
   body:has(#board:not([hidden])) #touch{visibility:hidden}}
+/* couch play needs a keyboard or a pad: not offered where the only pointer is a finger */
+@media (hover:none) and (pointer:coarse) and (not (any-pointer:fine)){#mCouch{display:none}}

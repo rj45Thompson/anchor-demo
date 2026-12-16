@@ -28,6 +28,8 @@ export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } 
     const nearSpawn = SPAWNS.some(([sx, sy]) => Math.abs(sx - x) + Math.abs(sy - y) <= 2);
     grid[y].push(edge || M.pillar(x, y) ? 1 : nearSpawn || M.clear(x, y) ? 0 : rnd() < M.density ? 2 : 0);
   } }
+  // every corner gets one open side step past the end of its lane, or a first bomb dropped at spawn can have no escape
+  for (const [sx, sy] of SPAWNS) grid[sy + (sy < H / 2 ? 1 : -1)][sx + (sx < W / 2 ? 2 : -2)] = 0;
   const g = { seed, grid, players: [], bombs: [], flames: [], items: [], t: 0, nextId: 1, winner: null, over: 0, events: [], map, teams: [...teams] };
   for (let i = 0; i < 4; i++) g.players.push({ id: i, team: teams[i], name: NAMES[i], x: SPAWNS[i][0], y: SPAWNS[i][1], alive: i < slots, dir: 2, moving: false,
     maxBombs: 1, range: 2, speed: 3.6, kick: false, shield: 0, mega: false, free: new Set(), kills: 0, wins: 0, dead: 0, bot: false });
