@@ -45,4 +45,4 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 - [x] Arcade cabinet renamed to 1942
 18. [x] Tests: test/resume1942_check.mjs replaces the two Breakout checks
 19. [x] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
-20. [ ] Slop: airstrips spawn overlapping each other and hang out over the water; one at a time, well apart, fully on land
+20. [x] Slop: airstrips spawn overlapping each other and hang out over the water; one at a time, well apart, fully on land

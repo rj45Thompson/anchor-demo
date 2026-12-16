@@ -431,10 +431,18 @@ function runProps(dt){
   propT -= dt;
   if(propT <= 0 && !boss){
     propT = 3.2 + Math.random() * 2.5;
-    const K = Math.random() < .45 ? PROP.strip : PROP.ship, xs = landXs(21, K.ch);
+    let K = Math.random() < .6 ? PROP.strip : PROP.ship, rot = 0, xs = [];
+    if(K === PROP.strip){
+      K.size = Math.min(13, W * .48);   // a shorter runway on a phone, or it never fits an island
+      // one runway at a time, and only where its whole length is on land
+      if(!props.some(o => !o.ship)){ rot = (Math.random() - .5) * 1.2;
+        const cell = W / PROBE_N, pts = [-.48, -.25, 0, .25, .48].map(f => ({ dx: -Math.sin(rot) * f * K.size, set: new Set(landXs(22 + Math.cos(rot) * f * K.size).map(x => Math.round(x / cell - .5))) }));
+        for(let i = 0; i < PROBE_N; i++){ const x = ((i + .5) / PROBE_N - .5) * W; if(pts.every(q => q.set.has(Math.round((x + q.dx) / cell + PROBE_N / 2 - .5) - PROBE_N / 2))) xs.push(x); } }
+      if(!xs.length){ K = PROP.ship; rot = 0; }
+    }
+    if(K === PROP.ship) xs = landXs(21, K.ch);
     if(xs.length){ const m = sprite(K.tex, 1, .5); m.scale.set(K.size / 4, K.size, 1);
-      m.position.set(xs[Math.floor(Math.random() * xs.length)], 22, .5);
-      if(!K.own) m.rotation.z = (Math.random() - .5) * 1.2;
+      m.position.set(xs[Math.floor(Math.random() * xs.length)], 22, .5); m.rotation.z = rot;
       props.push({ m, v: GROUND_SPEED - K.own, ship: !!K.own, look: 0 }); }
   }
   for(let i = props.length - 1; i >= 0; i--){ const o = props[i]; o.m.position.y -= o.v * dt;
@@ -848,6 +856,8 @@ window.__g = {
   rounds(){ return shots.length + enemyShots.length; },
   ships(){ const v = props.filter(o => o.ship && o.m.material.opacity > .5 && Math.abs(o.m.position.y) < 14); landXs(0);
     return v.map(o => { landXs(o.m.position.y + 3); const px = new Uint8Array(4); renderer.readRenderTargetPixels(probeRT, Math.floor((o.m.position.x / W + .5) * PROBE_N), 0, 1, 1, px); return px[0] > 127; }); },
+  strips(){ return props.filter(o => !o.ship).map(o => { const p = o.m.position, r = o.m.rotation.z;
+    return [-.45, 0, .45].every(f => !isLand(p.x - Math.sin(r) * f * PROP.strip.size, p.y + Math.cos(r) * f * PROP.strip.size) === false); }); },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
