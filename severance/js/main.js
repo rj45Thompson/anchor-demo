@@ -3,6 +3,7 @@ import { Game, H, HIT, STAPLER, MAX_STRIKES, money } from './core.js';
 import { CAST } from './cast.js';
 import { drawBody, drawStapler, drawOffice } from './art.js';
 import { Gore } from './gore.js';
+import { installBody } from './bodymode.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('stage'), g = canvas.getContext('2d');
@@ -22,7 +23,7 @@ const gore = new Gore();
 gore.blood = store.get('blood', true);
 gore.lite = touchDevice;
 let soundOn = store.get('sound', true);
-const hooks = { sfx: () => {}, music: () => {}, bodyFrame: () => {}, bodyDraw: () => null, drawBackdrop: () => false, onPause: () => {}, onLeave: () => {} };
+const hooks = { sfx: () => {}, music: () => {}, bodyFrame: () => {}, bodyDraw: () => null, drawBackdrop: () => false, onPause: () => {}, onLeave: () => {}, calibFrame: () => {}, calibDraw: () => {} };
 
 const sprites = new Map();
 function sprite(kind, mood = 'ok') {
@@ -105,6 +106,7 @@ canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', (e) => { pointers.delete(e.pointerId); game?.rest('p' + e.pointerId); });
 addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (state === 'calib') { if (e.code === 'Escape') toTitle(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -168,6 +170,7 @@ function showOver(reason) {
 }
 
 $('play-pointer').onclick = () => newGame('pointer');
+$('play-body').onclick = () => { state = 'camask'; $('cam-err').textContent = ''; show('camscreen'); };
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
@@ -499,6 +502,7 @@ function tick(dt, now) {
   T += dt;
   const frozen = state === 'pause';
   if (state === 'title') stepAttract(dt);
+  if (state === 'calib') hooks.calibFrame(dt, now);
   if (game && state === 'play') {
     if (mode === 'pointer') {
       const kx = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA'));
@@ -520,15 +524,16 @@ function tick(dt, now) {
   }
 
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (!(state !== 'title' && mode !== 'pointer' && hooks.drawBackdrop(g, canvas))) g.drawImage(office, 0, 0, canvas.width, canvas.height);
+  if (!((state === 'calib' || (state !== 'title' && mode !== 'pointer')) && hooks.drawBackdrop(g, canvas))) g.drawImage(office, 0, 0, canvas.width, canvas.height);
   let sx = 0, sy = 0;
   if (shake > 0.5 && !frozen) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; shake *= Math.exp(-dt * 9); }
   g.setTransform(px, 0, 0, px, sx * px, sy * px);
   gore.drawDecals(g);
-  const gm = state === 'title' ? attract : game;
+  const gm = state === 'title' ? attract : state === 'calib' ? null : game;
   if (gm) for (const e of gm.ents) drawEntity(e, T);
   gore.drawFlying(g);
-  if (game && state !== 'title') {
+  if (state === 'calib') hooks.calibDraw(g, T);
+  else if (game && state !== 'title') {
     drawStaplers(game);
     if (mode === 'pointer') { if (state !== 'over') drawHeadToken(game, T); }
     else hooks.bodyDraw(g, game, T);
@@ -556,6 +561,7 @@ const api = {
   head: headToken, params, touchDevice, canvas,
 };
 window.__sev = api;
+installBody(api);
 resize();
 toTitle();
 requestAnimationFrame(frame);

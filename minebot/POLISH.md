@@ -3,7 +3,6 @@
 ## DOING
 
 ## NEXT
-- [ ] back-over-title - on both phone sizes the BACK button sits on the first words of the title - the name of the game is unreadable - done when the title starts clear of BACK at 915x412 and 412x915
 - [ ] land-rules-unreadable - on a sideways phone each rule reads "m... sel..." - you cannot program what you cannot read - done when both halves of both starter rules are readable at 915x412
 - [ ] first-minute - nothing shows you the one thing to do (add "shoot pirates that are near") and the starter rules lose on wave 2 in half a minute - a new player loses without learning why - done when the first shift points at the fix and a player who follows it kills a pirate
 - [ ] loss-says-why - "The pirates took the base on wave 2" does not say the drone never had a shooting rule - the loss teaches nothing - done when the end card names one rule to try
@@ -13,8 +12,12 @@
 - [ ] coach-line - "the Claude coach plugs in here" is a note about unbuilt work shown to players - done when that sentence is gone
 - [ ] end-card-shows-field - the loss card drops over the field instantly - you never see the base fall - done when the last second plays before the card
 - [ ] desk-empty-space - at 1280x720 the bottom fifth of the screen is empty while the field is 640 px wide - done when the field uses the height
+- [ ] fs-pill-over-cover - on a sideways phone TAP FOR FULL SCREEN lies over the top of the start card - it crowds the first thing you read - done when the pill and the start card do not touch at 915x412
+- [ ] hud-wraps-up - on an upright phone the numbers wrap and Cargo and Kills drop to a second line - done when the six numbers sit in two even rows or one
+- [ ] subtitle-long - on a sideways phone the tagline wraps to leave "else." alone on a line - done when it fits without an orphan
 
 ## DONE
+- [x] back-over-title - the title now starts to the right of the BACK button on both phone sizes
 - [x] ui-plates - every button, dropdown, box and panel was a rounded CSS card - now riveted plates and cut-corner frames (minebot/ui/), with hover, pressed, disabled and focus states, and 40 px touch targets
 
 ## WAITING ON RJ
@@ -24,3 +27,4 @@
 
 ## TICK LOG
 - 2026-12-16 first tick: ui-plates. Checked: minebot.test.mjs; frames before and after at 1280x720, 915x412, 412x915, hover on desktop. Not checked: a real phone, a full ten-wave win.
+- 2026-12-16 back-over-title. Checked: minebot.test.mjs; frames at 915x412 and 412x915, desktop unchanged above 1270 px. Not checked: a real phone.

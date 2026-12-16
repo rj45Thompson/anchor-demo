@@ -1,4 +1,5 @@
 // node severance/tests/rules.test.mjs
+import { BodyTracker, Calibrator, view } from '../js/body.js';
 import { Game, hitTest, clipPoly, polyArea, KINDS, QUARTERS, HIT, H, SPRITE_W, SPRITE_H, money, comboName, rng } from '../js/core.js';
 
 let pass = 0; const bad = [];
@@ -120,6 +121,38 @@ ok('one kill is no combo', comboName(1) === null);
 ok('quarters get harder', QUARTERS.every((q, i) => !i || (q.n > QUARTERS[i - 1].n && q.staplers < QUARTERS[i - 1].staplers)));
 const a1 = rng(5), a2 = rng(5);
 ok('the same seed deals the same game', a1() === a2() && a1() === a2());
+
+// ---- body control ----
+const lm = (over = {}) => {
+  const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
+  const base = { 0: [0.5, 0.25], 11: [0.6, 0.4], 12: [0.4, 0.4], 13: [0.66, 0.52], 14: [0.34, 0.52], 15: [0.68, 0.64], 16: [0.32, 0.64] };
+  for (const [i, [x, y]] of Object.entries(Object.assign(base, over))) p[i] = { x, y, visibility: 0.99 };
+  return p;
+};
+let cal = new Calibrator(1);
+let res = cal.update(lm(), 4 / 3, 0.5);
+ok('arms down does not calibrate', res.body && !res.up && res.progress === 0);
+const up = { 13: [0.66, 0.26], 14: [0.34, 0.26], 15: [0.66, 0.10], 16: [0.34, 0.10] };
+for (let i = 0; i < 12; i++) res = cal.update(lm(up), 4 / 3, 0.1);
+ok('both arms up for a second calibrates', res.ref && Math.abs(res.ref.cx - 0.5 * 4 / 3) < 0.02 && Math.abs(res.ref.cy - 0.4) < 0.02);
+ok('nobody in frame does not calibrate', !new Calibrator(1).update(null, 1, 2).ref);
+const vw = view(res.ref, 1778);
+ok('shoulders land a bit below the middle of the screen', Math.abs(res.ref.cy * vw.k + vw.oy - 570) < 1 && Math.abs(res.ref.cx * vw.k + vw.ox - 889) < 1);
+let tr = new BodyTracker();
+tr.update(lm(), 4 / 3, vw, 0.033);
+ok('a body gives two hands and a head', tr.hands[0] && tr.hands[1] && tr.head.ok);
+ok('mirrored: the left wrist of the picture is on the right of the screen', tr.hands[1].wx > tr.hands[0].wx);
+let st = tr.update(lm(), 4 / 3, vw, 0.033);
+ok('hands held still make slow strokes', st.length === 2 && st.every((s) => s.speed < 100));
+st = tr.update(lm({ 15: [0.78, 0.30], 13: [0.72, 0.42] }), 4 / 3, vw, 0.05);
+const fast = st.find((s) => s.id === 'hand0');
+ok('a swung arm makes a fast stroke', fast && fast.speed > 900, fast && String(fast.speed));
+ok('the other hand stays slow', st.find((s) => s.id === 'hand1').speed < 300);
+st = tr.update(null, 4 / 3, vw, 0.5);
+ok('losing the body drops the hands and counts time lost', !st.length && !tr.hands[0] && tr.lost === 0.5 && !tr.head.ok);
+g = fresh(); e = still(g, 'ceo'); e.k = Object.assign({}, KINDS.ceo); e.age = 2; e.x = 500; e.y = 500;
+g.swipeSegs('hand0', [[0, 450, 1000, 450], [0, 500, 1000, 500], [0, 550, 1000, 550]]);
+ok('one swing of a long blade is one cut on a boss', e.hp === e.maxHp - 1);
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 for (const b of bad) console.log('FAIL ' + b);
