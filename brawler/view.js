@@ -1,6 +1,7 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
-import {KINDS, MOVES, AREAS, DEPTH} from './core.js';
-import {LOOKS, voxelsFor, exposed} from './voxel.js';
+import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
+import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, exposed} from './voxel.js';
+import {Debris} from './debris.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -36,12 +37,13 @@ function joint(parent, x, y, z) { const j = new T.Group(); j.position.set(x, y, 
 // a fighter: the skeleton the poses drive, with a body of voxels hung on each joint
 const cube = () => geo('cube', () => new T.BoxGeometry(1, 1, 1));
 const tmpM = new T.Matrix4(), tmpC = new T.Color();
-function paint(mesh, vox, alive, shown) {
+const painted = (vox, skin, i) => skin[i] ? vox.colors[i] : STUFFING;   // under the paint a fighter is stuffing
+function paint(mesh, vox, skin, shown) {
   let n = 0;
   for (const i of shown) {
     tmpM.makeScale(vox.size, vox.size, vox.size).setPosition(vox.pos[i * 3], vox.pos[i * 3 + 1], vox.pos[i * 3 + 2]);
     mesh.setMatrixAt(n, tmpM);
-    const c = vox.colors[i], shade = 0.93 + ((i * 2654435761 >>> 24) / 255) * 0.12;   // no two cubes quite alike
+    const c = painted(vox, skin, i), shade = 0.93 + ((i * 2654435761 >>> 24) / 255) * 0.12;   // no two cubes quite alike
     mesh.setColorAt(n, tmpC.setHex(c).convertSRGBToLinear().multiplyScalar(shade));
     n++;
   }
@@ -57,9 +59,11 @@ function buildPuppet(kind) {
     const vox = voxelsFor(kind, name), alive = new Uint8Array(vox.count).fill(1);
     const mesh = new T.InstancedMesh(cube(), mat, vox.count);
     mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
-    paint(mesh, vox, alive, exposed(vox, alive));
+    const skin = new Uint8Array(vox.count), shown = exposed(vox, alive);
+    for (const i of shown) skin[i] = 1;
+    paint(mesh, vox, skin, shown);
     parent.add(mesh);
-    parts[name] = {vox, alive, mesh};
+    parts[name] = {vox, alive, skin, mesh};
   };
   const hips = joint(body, 0, 0.74, 0); add('hips', hips);
   const torso = joint(hips, 0, 0.05, 0); add('torso', torso);
@@ -74,10 +78,20 @@ function buildPuppet(kind) {
     const kn = joint(hp, 0, -0.35, 0); add('shin' + side, kn);
     return {hp, kn};
   };
-  const p = {root, body, hips, torso, head, parts, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
+  const p = {root, body, hips, torso, head, parts, hp: null, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x2a1408, transparent: true, opacity: 0.28, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh); p.shadow = sh;
   return p;
+}
+// health coming back puts the same share of the missing cubes back
+function mend(p, share) {
+  for (const k of Object.values(p.parts)) {
+    const gone = [];
+    for (let i = 0; i < k.vox.count; i++) if (!k.alive[i]) gone.push(i);
+    if (!gone.length) continue;
+    for (const i of gone.slice(0, Math.ceil(gone.length * share))) k.alive[i] = 1;
+    paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive));
+  }
 }
 function dropPuppet(scene, p) {
   scene.remove(p.root);
@@ -346,7 +360,42 @@ export class View {
     }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
+    this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
+    this.loose = new T.InstancedMesh(cube(), new T.MeshLambertMaterial(), this.debris.cap);
+    this.loose.frustumCulled = false; this.loose.castShadow = true; this.loose.receiveShadow = true;
+    for (let i = 0; i < this.debris.cap; i++) { this.loose.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); this.loose.setColorAt(i, tmpC.setHex(0)); }
+    this.scene.add(this.loose);
     this.resize();
+  }
+  // a blow: the nearest cubes come off the fighter and join the loose ones
+  knockOff(e, f) {
+    const p = this.puppets.get(e.id);
+    if (!p || !f) return;
+    const size = KINDS[f.kind].size;
+    const at = new T.Vector3(f.x - (e.dir || 1) * 0.28 * size, f.y + (BLOW_HEIGHT[e.move] ?? 1.25) * size, f.z + 0.24 * size);
+    p.root.updateMatrixWorld(true);
+    const list = Object.values(p.parts);
+    const off = knock(list.map((k) => ({vox: k.vox, alive: k.alive, toLocal: (pt) => k.mesh.worldToLocal(pt.clone()).toArray()})), at, blowSize(e.amount));
+    const touched = new Set(), w = new T.Vector3();
+    for (const {part, n} of off) {
+      const k = list[part]; touched.add(k);
+      w.fromArray(k.vox.pos, n * 3); k.mesh.localToWorld(w);
+      const i = this.debris.add(w.x, w.y, w.z, k.vox.size * size, painted(k.vox, k.skin, n), e.dir || 1, e.heavy ? 5 : 2.8);
+      this.loose.setColorAt(i, tmpC.setHex(this.debris.color[i]).convertSRGBToLinear());
+    }
+    for (const k of touched) paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive));
+    if (off.length) { this.loose.instanceColor.needsUpdate = true; this.looseDirty = true; }
+  }
+  drawLoose(dt) {
+    const d = this.debris;
+    if (!d.step(dt) && !this.looseDirty) return;
+    this.looseDirty = false;
+    for (let i = 0; i < d.cap; i++) {
+      if (d.state[i] === 0) { tmpM.makeScale(0, 0, 0); }
+      else tmpM.makeScale(d.size[i], d.size[i], d.size[i]).setPosition(d.p[i * 3], d.p[i * 3 + 1], d.p[i * 3 + 2]);
+      this.loose.setMatrixAt(i, tmpM);
+    }
+    this.loose.instanceMatrix.needsUpdate = true;
   }
   resize() {
     const w = innerWidth, h = innerHeight;
@@ -382,7 +431,7 @@ export class View {
   }
   events(g) {
     for (const e of g.events) {
-      if (e.type === 'hit') { this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'hit') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') this.spark(e.x, e.y, e.z, false, 0x9be7ff);
       if (e.type === 'break') { this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
@@ -390,7 +439,8 @@ export class View {
     }
   }
   draw(g, dt, time) {
-    if (this.areaId !== g.area) this.setArea(g.area);
+    if (this.areaId !== g.area) { this.setArea(g.area); this.debris.clear(); this.looseDirty = true; }
+    this.drawLoose(dt);
     const seen = new Set();
     for (const f of g.fighters) {
       seen.add(f.id);
@@ -398,6 +448,8 @@ export class View {
       if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(f.kind); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
+      if (p.hp !== null && f.hp > p.hp) mend(p, (f.hp - p.hp) / Math.max(1, maxHp(f) - p.hp));
+      p.hp = f.hp;
       posePuppet(p, f, time);
       p.root.position.set(f.x, f.y, f.z);
       p.root.scale.setScalar(size);

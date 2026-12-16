@@ -253,6 +253,35 @@ import * as V from './voxel.js';
   check(V.exposed(vox, alive).length > 0, 'knocking the outside off shows the cubes underneath');
 }
 
+// punches knock cubes off where they land
+import {Debris} from './debris.js';
+{ const {g, p, e} = setup('baker'); hold(e);
+  const hit = press(g, 'punch', 0.45).find((v) => v.type === 'hit');
+  check(hit && hit.move === 'jab' && hit.dir === 1 && hit.id === e.id, 'a hit says which move landed and from which side'); }
+{ const body = () => ['torso', 'head'].map((name) => { const vox = V.voxelsFor('baker', name), dy = name === 'head' ? 0.75 : 0;
+    return {vox, alive: new Uint8Array(vox.count).fill(1), toLocal: ([x, y, z]) => [x, y - dy, z]}; });
+  let parts = body();
+  let off = V.knock(parts, [0.3, 1.1, 0], 40);
+  check(off.length === 40 && off.filter((o) => o.part === 1).length > 30, 'a blow to the face takes its cubes from the head');
+  check(off.every((o) => !parts[o.part].alive[o.n]), 'and those cubes are gone');
+  parts = body(); off = V.knock(parts, [0.4, 0.25, 0], 40);
+  check(off.length === 40 && off.every((o) => o.part === 0), 'a blow to the ribs takes them from the torso');
+  for (let i = 0; i < 400; i++) V.knock(parts, [0.3, 1.1, 0], 90);
+  check(parts.every((pt) => pt.alive.reduce((s, v) => s + v, 0) >= pt.vox.count * V.KEEP), 'ordinary punishment never strips a part below its share');
+  check(V.blowSize(3) === 14 && V.blowSize(12) > V.blowSize(6) && V.blowSize(999) === 90, 'a harder blow takes more, within limits'); }
+{ let s = 1; const d = new Debris(400, () => (s = s * 16807 % 2147483647) / 2147483647);
+  for (let i = 0; i < 300; i++) d.add(10, 1.5, 2, 0.05, 0xff0000, 1, 3);
+  let top = 0;
+  for (let t = 0; t < 600; t++) { d.step(1 / 60); for (let i = 0; i < 300; i++) top = Math.max(top, d.p[i * 3 + 1]); }
+  check(top > 1.6, 'loose cubes fly up off the blow');
+  check([...d.state.slice(0, 300)].every((v) => v === 2), 'and every one comes to rest');
+  check([...Array(300)].every((_, i) => d.p[i * 3 + 1] >= 0.02 && d.p[i * 3 + 1] < 0.6), 'on the pavement or on each other, never under it');
+  check(Math.max(...d.pile.values()) > 0.06, 'they pile up');
+  check(!d.step(1 / 60), 'a settled pile costs nothing to step');
+  for (let i = 0; i < 500; i++) d.add(10, 1.5, 2, 0.05, 1, 1, 3);
+  check(d.count === 400, 'never more loose cubes than the cap');
+  d.clear(); check(d.count === 0 && !d.pile.size, 'a new street starts clean'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

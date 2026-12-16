@@ -9,9 +9,13 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#04101f;color:#eef4fa;overscroll-behavior:none;
     font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #c{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
-  .tbtn,.btn{font:700 13px ui-sans-serif,system-ui,"Segoe UI",sans-serif;letter-spacing:.08em;color:#f3e7c6;cursor:pointer;
-    background:linear-gradient(#24384f,#14222f);border:1px solid #c9a35a;border-radius:6px;box-shadow:inset 0 0 0 2px #0b141d,0 2px 8px #0008}
-  .tbtn{padding:8px 12px}
+  /* buttons are art plates (assets/squadron/ui), 9-sliced, each with hover and pressed states */
+  .tbtn,.btn{font:700 14px Georgia,"Times New Roman",serif;letter-spacing:.1em;color:#f6ecd0;cursor:pointer;background:none;border-style:solid;border-color:transparent;
+    border-width:11px 14px;border-image:url(assets/squadron/ui/steel.png) 22 28 fill / 11px 14px;text-shadow:0 1px 0 #000,0 0 6px #000a;outline:none;-webkit-tap-highlight-color:transparent}
+  .tbtn:hover,.btn:hover{border-image-source:url(assets/squadron/ui/steel-hover.png);color:#fff}
+  .tbtn:active,.btn:active{border-image-source:url(assets/squadron/ui/steel-down.png);transform:translateY(1px)}
+  .tbtn:focus-visible,.btn:focus-visible{color:#ffd987;text-decoration:underline}
+  .tbtn{padding:0 3px;min-height:38px}
   #top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:flex-end;
     padding:8px 10px 8px 112px;background:linear-gradient(#030a12e6,#030a1200);pointer-events:none}
   #top>*{pointer-events:auto}
@@ -42,7 +46,8 @@
   #warn span{margin-top:14px;font-weight:800;letter-spacing:.6em}
   #flash{position:fixed;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;transition:opacity .55s}
   #flash.on{opacity:.7;transition:opacity .06s}
-  #rollBtn{position:fixed;right:14px;bottom:92px;z-index:5;width:76px;height:76px;border-radius:50%;display:none;touch-action:none}
+  #rollBtn{position:fixed;right:14px;bottom:92px;z-index:5;width:82px;height:82px;border:0;border-image:none;background:url(assets/squadron/ui/round.png) center/100% 100%;display:none;touch-action:none}
+  #rollBtn:active{border-image:none;background-image:url(assets/squadron/ui/round-down.png)}
   #rollBtn.cool{opacity:.35}
   @media (pointer:coarse){ body[data-s="play"] #rollBtn{display:block} .kb-only{display:none} }
   @media (pointer:fine){ .touch-only{display:none} }
@@ -54,11 +59,13 @@
   .card h1{margin:4px 0;font:800 clamp(28px,6vw,46px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.06em;color:#f3e7c6}
   .eyebrow{font-size:12px;letter-spacing:.2em;color:#c9a35a;text-transform:uppercase}
   .card p{margin:8px 0} .muted{font-size:12px;opacity:.75} .muted a,.card a{color:#ffd987}
-  .btn{display:inline-block;margin:6px 4px;padding:11px 18px;text-decoration:none}
-  .btn.go{font-size:17px;padding:14px 46px;background:linear-gradient(#8d2a1f,#5c160f)}
+  .btn{display:inline-block;margin:6px 4px;padding:2px 8px;text-decoration:none}
+  .btn.go{font-size:18px;padding:6px 38px;border-image-source:url(assets/squadron/ui/red.png)}
+  .btn.go:hover{border-image-source:url(assets/squadron/ui/red-hover.png)}
+  .btn.go:active{border-image-source:url(assets/squadron/ui/red-down.png)}
   #endList{text-align:left;font-size:12px;line-height:1.4;max-height:30vh;overflow:auto;padding-left:18px}
   /* phones: the counters get their own line under the buttons, so nothing wraps or stacks */
-  @media (max-width:700px){ #top{gap:8px} .tbtn#sndBtn{padding:8px 8px;letter-spacing:.02em;white-space:nowrap}
+  @media (max-width:700px){ #top{gap:8px} .tbtn#sndBtn{padding:0;letter-spacing:.02em;white-space:nowrap}
     #stats{position:absolute;left:10px;top:58px;margin:0;gap:12px;font-size:11px;white-space:nowrap}
     #lives i{width:10px;height:10px;margin-left:3px}
     #bossbar{top:80px} #banner{top:104px} }
@@ -312,7 +319,10 @@ let cardT = 0;
 function reset(){
   clearTimeout(cardT); clearAll();
   t = 0; lives = 5; kills = 0; wave = 0; waveT = 0; roll = 0; rollCool = 0; inv = 1.5; fireT = 0; power = 1; shake = 0; slow = 1;
-  if(!ship){ ship = { m: sprite(TEX.player, 3.3, 10), s: sprite(TEX.player, 3, 3, 0x000000), bank: 0 }; ship.s.material.opacity = .3; addProp(ship.m); }
+  if(!ship){ ship = { m: sprite(TEX.player, 3.9, 10), s: sprite(TEX.player, 3, 3, 0x000000), bank: 0 }; ship.s.material.opacity = .3; addProp(ship.m);
+    // the one plane with a light under it is yours
+    ship.halo = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ map: glowTex, color: 0x6fe4ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
+    ship.halo.scale.set(1.9, 1.9, 1); ship.halo.position.z = -.01; ship.halo.renderOrder = ship.m.renderOrder - 1; ship.m.add(ship.halo); }
   ship.m.visible = ship.s.visible = true; ship.m.position.set(0, -11, 10);
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
@@ -322,7 +332,7 @@ function reset(){
 
 /* ---- enemies. One wave per job on the resume; the shape of the squadron changes each time. */
 const KIND = {
-  fighter: { hp: 1, size: 2.5, alt: 9 }, ace: { hp: 3, size: 2.8, alt: 9 },
+  fighter: { hp: 1, size: 2.35, alt: 9 }, ace: { hp: 3, size: 2.6, alt: 9 },
   bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 2.4, alt: 1, ground: true },
   letter: { hp: 1, size: 2.1, alt: 9 }, tank: { hp: 2, size: 2.3, alt: 1 },
 };
@@ -364,7 +374,7 @@ function legoTank(r){
     spawn('tank', u => {
       const k = Math.min(1, Math.max(0, (u - lag) / 1.25)), e = 1 - Math.pow(1 - k, 3);
       const out = Math.max(0, u - 1.25 - words.length * .28 - stay);
-      return [from * (1 - e), y + Math.sin(k * Math.PI) * 2.2 - out * out * 2.5];
+      return [from * (1 - e), y + Math.sin(k * Math.PI) * 2.2 + out * out * 2.5 * (innerWidth <= 700 ? 1 : -1)];   // on a phone it leaves by the top, not through the player
     }, start);
     Object.assign(spawnQ[spawnQ.length - 1], { block: { tex: blockTex(word, i === 0), w: bw, h: bh, lock: lag + 1.25 } });
   });
@@ -696,11 +706,12 @@ function step(dt){
   ship.bank += (dx - ship.bank) * Math.min(1, dt * 9);
   ship.m.rotation.z = -ship.bank * .16; ship.s.rotation.z = ship.m.rotation.z;
   propMat.opacity = .6 + .4 * Math.sin(t * 70);
+  ship.halo.material.opacity = .62 + .12 * Math.sin(t * 3.5);
   smokeT -= dt;
   if(lives <= 2 && smokeT <= 0){ smokeT = lives <= 1 ? .07 : .16;
     const m = sprite(fireFrames[9], 1.7, 9); m.position.set(p.x + (Math.random() - .5) * .6, p.y - 1.5, 9); m.rotation.z = Math.random() * 7;
     fx.push({ m, vx: (Math.random() - .5) * 2, vy: -6, life: .7, max: 1.6, book: true }); }
-  ship.m.scale.set(3.3 * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), 3.3 * (1 + rk * .45), 1);
+  ship.m.scale.set(3.9 * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), 3.9 * (1 + rk * .45), 1);
   ship.m.material.opacity = inv > 0 && Math.sin(t * 30) > 0 ? .45 : 1;
   ship.s.position.set(p.x + 1.4 + rk * 2.5, p.y - 2.2 - rk * 3, 3);
   $('rollBtn').classList.toggle('cool', rollCool > 0);
@@ -735,7 +746,12 @@ function step(dt){
   }
   for(let i = foes.length - 1; i >= 0; i--){
     const f = foes[i], K = KIND[f.kind]; f.u += dt;
-    const [x, y] = f.path(f.u), px = f.m.position.x, py = f.m.position.y;
+    let [x, y] = f.path(f.u); const px = f.m.position.x, py = f.m.position.y;
+    if(innerWidth <= 700 && !K.ground && f.kind !== 'tank' && y < -3){
+      // on a phone the bottom of the screen is under a thumb: planes level off above it and peel out sideways
+      const over = -3 - y; f.side = f.side || (x < 0 ? -1 : 1);
+      y = -3 - 3.6 * (1 - Math.exp(-over / 3.6)); x += f.side * over * 1.15;
+    }
     f.m.position.set(x, y, K.alt);
     if(f.l) f.l.position.set(x, y, K.alt + .5);
     if(f.kind === 'tank'){ f.m.rotation.z = 0;

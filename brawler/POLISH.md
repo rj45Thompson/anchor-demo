@@ -6,19 +6,18 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 The cozy voxel remake comes first, in this order. Polish rows resume after it.
 
-1. Voxel step 2: punches knock voxels off where they land. Loose voxels fly, bounce and pile up.
-2. Voxel step 3: breakable limbs with consequences. A broken arm cannot punch or hold, a broken leg means hopping or limping, both arms gone means kicks and headbutts.
-3. Voxel step 4: ragdoll. Detached limbs and knocked-out bodies flop; an arm can be picked up and swung. Food and Nana's put the voxels back.
-4. Voxel step 5: the town in voxels, street by street, with props that break.
-5. Voxel step 6: the feel and the difficulty. A hard road to the final boss, finishable in two-player co-op from start to credits; online co-op after couch.
-6. Voxel step 7: performance. 60 fps on PC, playable on a phone.
-7. Landscape phone with two players: the area banner covers Dez's health bar.
-8. The exit signpost stands on the walking strip, so its pole runs through a fighter's head as they arrive.
-9. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
-10. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
-11. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
-12. The area name top right has no backing; put it on a small plate.
-13. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
+1. Voxel step 3: breakable limbs with consequences. A broken arm cannot punch or hold, a broken leg means hopping or limping, both arms gone means kicks and headbutts.
+2. Voxel step 4: ragdoll. Detached limbs and knocked-out bodies flop; an arm can be picked up and swung. Food and Nana's put the voxels back.
+3. Voxel step 5: the town in voxels, street by street, with props that break.
+4. Voxel step 6: the feel and the difficulty. A hard road to the final boss, finishable in two-player co-op from start to credits; online co-op after couch.
+5. Voxel step 7: performance. 60 fps on PC, playable on a phone.
+6. Landscape phone with two players: the area banner covers Dez's health bar.
+7. The exit signpost stands on the walking strip, so its pole runs through a fighter's head as they arrive.
+8. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
+9. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
+10. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
+11. The area name top right has no backing; put it on a small plate.
+12. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -29,6 +28,7 @@ The cozy voxel remake comes first, in this order. Polish rows resume after it.
 - Fighters keep a body's width between them when they trade punches; a jab and a grab still reach from there. 2b286c6b
 - Two players are set down side by side on a new street, both faces showing. 4d08e31d
 - Voxel step 1: every fighter is built from voxels on the same skeleton (voxel.js), warm light, soft shadows on PC. 8ee3bcd4
+- Voxel step 2: a blow takes voxels off where it lands, stuffing shows underneath, loose voxels fly, bounce and pile up; health coming back puts them back. 1d37de15
 
 ## WAITING ON RJ
 
@@ -46,3 +46,4 @@ None spent (budget about 300).
 - 2026-12-16 fighters stop overlapping (grab range widened to match; tour.py caught that). Checked: 108 rule checks (22 new), before and after frames on all three screens, play.py and tour.py on all three. Not checked: a crowd of three on one side.
 - 2026-12-16 two players arrive apart. Checked: 120 rule checks (12 new, 3 red before the fix), before and after frames on all three screens, play.py and tour.py on all three. Not checked: a real gamepad.
 - 2026-12-16 voxel step 1. Checked: 152 rule checks (32 new), frames on all three screens, play.py and tour.py on all three. Not checked: frame rate with a full crowd, a real phone.
+- 2026-12-16 voxel step 2. Checked: 165 rule checks (13 new), real punches and kicks on a baker with frames read on all three screens, play.py and tour.py on all three. Not checked: frame rate with a full crowd, a real phone.

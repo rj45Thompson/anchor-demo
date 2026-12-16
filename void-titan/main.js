@@ -23,6 +23,7 @@ import {createVersusUI} from './versus.ui.js';   // TEAM VERSUS: setup card, mat
 import {startVersus,vsAward} from './versus.js';
 import {createLearn} from './learn.js';   // tutorial, shield hint, move list, training room
 import {padActions} from './pad.js';   // pad-items-surge: gamepad buttons to actions
+import {createMenuStage} from './menustage.js';
 import {createHub,hubHero,arcadeUrl} from './hub.js';   // Boss Ripper's menu; the arcade (../arcade/) is the parent page
 import {createAmbience,ambienceFor} from './ambience.js';
 import {byId as STATION_BY_ID} from './hubstations.js';
@@ -91,6 +92,7 @@ function unlockAll(){if(unlocked())return false;save.data.unlocks.heroes=true;sa
 // UC-SBF15: the hero ring (select3d.js) replaces the flat grid; buildGrid/showHero keep their names so unlockAll and the modes work as before
 const s3=createSelect3d({view,sfx,usable});
 s3.heroes.onChange=i=>{selIdx=i};
+const ms=createMenuStage({view,heroFor:()=>hubHero(save.data.picks,usable)});   // rj-menu-3: the hero beside the main menu, and the menu's hint line
 function buildGrid(){s3.heroes.refresh()}
 function showHero(i){selIdx=i;s3.heroes.go(i)}
 // select-model-pop: the hero the card opens on is rolled ahead of time and its model (and its neighbours) loads while the title or end card is up, so the pedestal is never empty when the card opens
@@ -104,7 +106,7 @@ $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'tr
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){hub.home();return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
-function show(id){menus.swap(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();document.body.classList.toggle('incard',!!id);for(const c of ['#gamemenu','#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id}
+function show(id){menus.swap(id);ms.leave(id);s3.screen(id);if(id==='#title'||id==='#end')warmHero();document.body.classList.toggle('incard',!!id);for(const c of ['#gamemenu','#title','#select','#end','#bosssel','#bets','#credits','#profile','#mods','#lobby','#loadcard','#vsset','#vres','#hubsheet'])$(c).hidden=c!==id;$('#hud').hidden=app.role==='menu'||app.role==='lobby'||!!id&&id!=='#end'&&id!=='#vres';$('#controls').hidden=!!id;ms.screen(id)}
 // leave the hero picker for whatever the fight's phase shows (boss select, end card, the fight) in the SAME call: show(null) alone drew the fight HUD for a frame before syncScreens picked the card
 function landScreen(){app.screen=undefined;const s=app.role==='guest'?app.snap:app.S?snapshot(app.S):null;if(!s){if(app.role==='guest')show('#loadcard');else show(null);return}$('#select').hidden=true;syncScreens(s)}
 const status=t=>{$('#status').textContent=t||'';$('#lcS').textContent=t||''};
