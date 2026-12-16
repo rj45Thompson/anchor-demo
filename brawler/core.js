@@ -10,7 +10,7 @@ export const MOVES = {
   jab:     {a: 0.07, b: 0.16, dur: 0.27, dmg: 6,  reach: 1.25, stat: 'punch', kb: 1.6},
   cross:   {a: 0.08, b: 0.17, dur: 0.29, dmg: 7,  reach: 1.3,  stat: 'punch', kb: 1.8},
   upper:   {a: 0.12, b: 0.24, dur: 0.46, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
-  kick:    {a: 0.13, b: 0.26, dur: 0.46, dmg: 10, reach: 1.55, stat: 'kick',  kb: 3.2},
+  kick:    {a: 0.22, b: 0.32, dur: 0.58, dmg: 14, reach: 1.55, stat: 'kick',  kb: 3.2},
   headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
   jumpkick:{a: 0.06, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},

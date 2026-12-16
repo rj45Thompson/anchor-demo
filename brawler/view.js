@@ -178,46 +178,68 @@ function dropPuppet(scene, p) {
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (k) => k * k * (3 - 2 * k);
-// 0 -> 1 up to the hit, held through the window, back to 0 by the end of the move
+// 0 -> 1 up to the hit (fast at the end, like a strike), held through the window, back to 0 by the end of the move
 function strike(f, m) {
-  if (f.t < m.a) return ease(f.t / m.a);
+  if (f.t < m.a) { const u = f.t / m.a; return u * u * (2 - u); }
   if (f.t < m.b) return 1;
   return 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
 }
 
+// Poses are kickboxing: orthodox stance, left side leading. Angles in radians.
+//   hy hip height, hx hips forward, bz body fallen over, by body yaw, tz torso lean (negative is forward), ty torso turn, hz chin
+//   aR aL shoulder [raise, out]   eR eL elbow bend   lR lL hip flex   kR kL knee bend   xR xL leg out to the side
+const GUARD = {hy: 0.7, hx: 0, bz: 0, by: -0.42, tz: -0.2, ty: 0, hz: -0.16,
+  aR: [0.78, -0.42], eR: 2.38, aL: [1.02, 0.34], eL: 2.08, lR: -0.3, kR: -0.5, lL: 0.4, kL: -0.46, xR: -0.08, xL: 0.08};
+function mixPose(R, to, k) {
+  for (const [key, v] of Object.entries(to)) {
+    if (Array.isArray(v)) R[key] = [lerp(R[key][0], v[0], k), lerp(R[key][1], v[1], k)];
+    else R[key] = lerp(R[key], v, k);
+  }
+}
+
 function posePuppet(p, f, time) {
-  const R = {hy: 0.74, bz: 0, by: 0, tz: -0.12, ty: 0, hz: 0.05,
-    aR: [0.75, -0.18], eR: 1.55, aL: [0.6, 0.18], eL: 1.75, lR: 0.22, kR: -0.3, lL: -0.18, kL: -0.25};
+  const R = {...GUARD, aR: [...GUARD.aR], aL: [...GUARD.aL]};
   const s = f.state, ph = time * 10 + f.id;
-  if (s === 'idle') { const b = Math.sin(time * 3 + f.id); R.hy += b * 0.02; R.tz += b * 0.03; R.eR += b * 0.08; R.eL -= b * 0.08; }
-  if (s === 'walk') {
-    const w = Math.sin(ph); R.lR = w * 0.75; R.lL = -w * 0.75; R.kR = -0.2 - Math.max(0, -w) * 0.8; R.kL = -0.2 - Math.max(0, w) * 0.8;
-    R.hy += Math.abs(Math.cos(ph)) * 0.06; R.aR[0] = 0.5 - w * 0.6; R.aL[0] = 0.5 + w * 0.6; R.eR = R.eL = 1.2; R.tz = -0.22;
+  if (s === 'idle') {   // light on the feet
+    const b = Math.sin(time * 5.2 + f.id);
+    R.hy += b * 0.022; R.kR -= b * 0.07; R.kL -= b * 0.07; R.tz += Math.sin(time * 2.6 + f.id) * 0.035; R.aL[0] += b * 0.05; R.aR[0] -= b * 0.03;
   }
-  if (s === 'block') { R.aR = [1.5, -0.55]; R.aL = [1.5, 0.55]; R.eR = R.eL = 2.0; R.tz = -0.3; R.hz = -0.15; R.hy -= 0.06; }
-  if (s === 'jump') { R.lR = 0.9; R.kR = -1.5; R.lL = 0.5; R.kL = -1.4; R.aR[0] = 2.3; R.aL[0] = 2.0; R.eR = R.eL = 0.5; }
-  if (s === 'hurt') { const k = 1 - Math.min(1, f.t / 0.34); R.tz = 0.55 * k; R.hz = 0.5 * k; R.aR[0] = 0.2; R.aL[0] = 0.1; R.eR = R.eL = 0.6; }
-  if (s === 'held') { R.tz = 0.2; R.hz = -0.4 + Math.sin(time * 12) * 0.12; R.aR[0] = 0.1; R.aL[0] = 0.1; R.eR = R.eL = 0.3; R.lR = Math.sin(time * 14) * 0.4; R.lL = -R.lR; R.hy += 0.1; }
+  if (s === 'walk') {   // step and slide, hands stay home
+    const w = Math.sin(ph); R.lR = -0.1 + w * 0.6; R.lL = 0.15 - w * 0.6; R.kR = -0.35 - Math.max(0, -w) * 0.75; R.kL = -0.35 - Math.max(0, w) * 0.75;
+    R.hy += Math.abs(Math.cos(ph)) * 0.045; R.ty = w * 0.1; R.by = -0.3;
+  }
+  if (s === 'block') mixPose(R, {aR: [1.38, -0.55], aL: [1.38, 0.55], eR: 2.45, eL: 2.45, tz: -0.38, hz: -0.34, hy: 0.64, kR: -0.7, kL: -0.7}, 1);
+  if (s === 'jump') mixPose(R, {lR: 0.9, kR: -1.6, lL: 0.6, kL: -1.5, hy: 0.76}, 1);
+  if (s === 'hurt') { const k = 1 - Math.min(1, f.t / 0.34); mixPose(R, {tz: 0.5, hz: 0.55, ty: -0.45, aR: [0.35, -0.55], aL: [0.3, 0.6], eR: 1.3, eL: 1.2, hx: -0.14, lR: -0.55}, k); }
+  if (s === 'held') mixPose(R, {tz: 0.2, hz: -0.4 + Math.sin(time * 12) * 0.12, aR: [0.1, -0.2], aL: [0.1, 0.2], eR: 0.3, eL: 0.3, lR: Math.sin(time * 14) * 0.4, lL: -Math.sin(time * 14) * 0.4, hy: 0.84, by: 0}, 1);
   if (s === 'down' || s === 'ko') {
-    const k = ease(Math.min(1, f.t / 0.3)); R.bz = k * 1.45; R.hy = lerp(0.74, 0.74, k);
-    R.aR[0] = 2.6 * k; R.aL[0] = 2.4 * k; R.eR = R.eL = 0.3; R.lR = 0.5; R.lL = 0.2; R.kR = -0.5; R.hz = 0.3;
+    const k = ease(Math.min(1, f.t / 0.3));
+    mixPose(R, {bz: 1.45, aR: [2.6, -0.3], aL: [2.4, 0.3], eR: 0.3, eL: 0.3, lR: 0.5, lL: 0.2, kR: -0.5, kL: -0.3, hz: 0.3, by: 0, tz: 0}, k);
   }
-  if (s === 'getup') { const k = ease(Math.min(1, f.t / 0.5)); R.bz = 1.45 * (1 - k); R.tz = -0.6 * Math.sin(k * Math.PI); R.kR = R.kL = -1.2 * Math.sin(k * Math.PI); R.lR = R.lL = 0.6 * Math.sin(k * Math.PI); }
+  if (s === 'getup') { const k = ease(Math.min(1, f.t / 0.5)), mid = Math.sin(k * Math.PI); R.bz = 1.45 * (1 - k); R.tz -= 0.5 * mid; R.kR -= 0.9 * mid; R.kL -= 0.9 * mid; R.lR += 0.7 * mid; R.lL += 0.4 * mid; }
   if (s === 'attack') {
-    const m = MOVES[f.move], k = strike(f, m), mv = f.move;
-    if (mv === 'jab') { R.aL = [lerp(0.6, 1.6, k), 0.12]; R.eL = lerp(1.75, 0.05, k); R.tz = -0.12 - 0.2 * k; R.ty = -0.5 * k; }
-    if (mv === 'cross') { R.aR = [lerp(0.75, 1.6, k), -0.12]; R.eR = lerp(1.55, 0.05, k); R.tz = -0.12 - 0.28 * k; R.ty = 0.75 * k; R.lR = 0.5 * k; }
-    if (mv === 'upper') { R.aR = [lerp(-0.2, 2.75, k), -0.1]; R.eR = lerp(1.9, 0.5, k); R.tz = lerp(-0.6, 0.3, k); R.ty = 0.6 * k; R.hy += 0.18 * k; R.kR = R.kL = -0.2; }
-    if (mv === 'kick') { R.lR = lerp(0.2, 1.75, k); R.kR = lerp(-1.2, -0.05, k); R.tz = 0.42 * k; R.aR[0] = 0.3; R.aL[0] = 1.2; }
-    if (mv === 'jumpkick') { R.lR = 1.55; R.kR = -0.05; R.lL = 0.5; R.kL = -1.8; R.tz = 0.5; R.aR[0] = -0.4; R.aL[0] = 2.0; }
-    if (mv === 'swing') { R.aR = [f.t < m.a ? lerp(0.8, 3.1, k) : lerp(0.5, 1.2, k), -0.15]; R.eR = 0.25; R.tz = f.t < m.a ? 0.3 * k : -0.5 * k; R.ty = f.t < m.a ? -0.5 * k : 0.8 * k; }
-    if (mv === 'toss' || mv === 'hurl') { const r = Math.min(1, f.t / m.a), after = f.t > m.a; R.aR = R.aL = [after ? lerp(1.0, 2.0, k) : lerp(1.5, 3.0, r), 0]; R.aR = [...R.aR]; R.eR = R.eL = 0.4; R.tz = after ? -0.55 * k : 0.35 * r; }
-    if (mv === 'spin') { R.aR = [0.2, -1.5]; R.aL = [0.2, 1.5]; R.aR[1] = -1.5; R.eR = R.eL = 0.05; R.by = f.t * 17; R.tz = 0; }
-    if (mv === 'cling') { R.aR = [1.6, -0.1]; R.eR = 0.0; R.aL = [-0.7, 0.2]; R.tz = -0.75 * k; R.lR = -0.3; R.lL = -0.9 * k; R.ty = 0.5; }
-    if (mv === 'slam') { const up = f.t < m.a; R.aR = [up ? 3.0 : 0.6, -0.2]; R.aL = [up ? 3.0 : 0.6, 0.2]; R.eR = R.eL = 0.2; R.tz = up ? 0.25 : -0.85 * k; R.kR = R.kL = -1.0; R.lR = R.lL = 0.7; R.hy -= up ? 0 : 0.2 * k; }
-    if (mv === 'charge') { const wind = f.t < m.a; R.tz = wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9 * k; R.hz = -0.2; R.aR = [-0.7, -0.5]; R.aL = [-0.7, 0.5]; R.eR = R.eL = 0.3; if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
+    const m = MOVES[f.move], k = strike(f, m), mv = f.move, load = f.t < m.a ? Math.sin(Math.min(1, f.t / m.a) * Math.PI) : 0;
+    if (mv === 'jab') mixPose(R, {aL: [1.6, 0.06], eL: 0.04, ty: -0.42, tz: -0.3, hx: 0.17, lL: 0.58, kL: -0.55, lR: -0.46, kR: -0.38, hz: -0.24, aR: [0.84, -0.48], eR: 2.48}, k);
+    if (mv === 'cross') mixPose(R, {aR: [1.62, -0.04], eR: 0.04, ty: 0.98, by: -0.12, tz: -0.38, hx: 0.26, lL: 0.66, kL: -0.7, lR: -0.62, kR: -0.22, xR: 0.12, hz: -0.26, aL: [0.95, 0.5], eL: 2.45}, k);
+    if (mv === 'upper') {
+      mixPose(R, {hy: 0.57, tz: -0.5, kR: -0.95, kL: -0.95, ty: -0.25, aR: [0.3, -0.3], eR: 1.9}, load * 0.9);
+      mixPose(R, {aR: [2.25, -0.12], eR: 1.45, ty: 0.85, by: -0.1, tz: 0.12, hy: 0.78, hx: 0.22, lR: -0.4, kR: -0.15, kL: -0.2, aL: [1.0, 0.5], eL: 2.4}, k);
+    }
+    if (mv === 'kick') {   // roundhouse off the rear leg: knee up, hip turns over, shin whips through, knee folds it home
+      const up = f.t < m.a ? ease(Math.min(1, f.t / (m.a * 0.55))) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
+      const out = f.t < m.a * 0.55 ? 0 : f.t < m.a ? ease((f.t - m.a * 0.55) / (m.a * 0.45)) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / ((m.dur - m.b) * 0.45)));
+      mixPose(R, {lR: 1.05, kR: -2.15, xR: -0.75, by: 0.15, tz: 0.12, hy: 0.76, lL: 0.05, kL: -0.3, aL: [1.15, 0.55], eL: 2.2, aR: [0.55, -0.75], eR: 1.5}, up);
+      mixPose(R, {lR: 2.02, kR: -0.04, xR: -0.3, by: 0.38, ty: -0.45, tz: 0.82, hx: -0.06, hy: 0.8, lL: -0.18, kL: -0.12, hz: -0.42, aR: [-0.25, -0.95], eR: 0.45}, out);
+    }
+    if (mv === 'jumpkick') mixPose(R, {lR: 1.62, kR: -0.04, lL: 0.95, kL: -2.2, tz: 0.42, by: 0.1, hy: 0.78, aR: [0.3, -0.8], eR: 1.1, aL: [1.2, 0.5], eL: 2.2}, Math.min(1, f.t / 0.1));
+    if (mv === 'swing') { mixPose(R, {aR: [3.05, -0.25], eR: 0.55, tz: 0.28, ty: -0.6, hx: -0.08}, load); mixPose(R, {aR: [0.75, -0.05], eR: 0.2, tz: -0.55, ty: 0.95, hx: 0.24, lL: 0.66, kL: -0.7, lR: -0.55}, k * (f.t < m.a ? k : 1)); }
+    if (mv === 'toss' || mv === 'hurl') { const r = Math.min(1, f.t / m.a), after = f.t > m.a; R.aR = R.aL = [after ? lerp(1.0, 2.0, k) : lerp(1.5, 3.0, r), 0]; R.aR = [...R.aR]; R.eR = R.eL = 0.4; R.tz = after ? -0.55 * k : 0.35 * r; R.by = 0; }
+    if (mv === 'spin') mixPose(R, {aR: [0.2, -1.5], aL: [0.2, 1.5], eR: 0.05, eL: 0.05, by: f.t * 17, tz: 0}, 1);
+    if (mv === 'cling') mixPose(R, {aR: [1.6, -0.1], eR: 0.0, aL: [0.9, 0.45], eL: 2.3, tz: -0.75, lR: -0.6, lL: 0.7, kL: -0.8, ty: 0.7, hx: 0.3, by: 0}, k);
+    if (mv === 'slam') { const up = f.t < m.a; mixPose(R, up ? {aR: [3.0, -0.2], aL: [3.0, 0.2], eR: 0.2, eL: 0.2, tz: 0.25, kR: -1.0, kL: -1.0, lR: 0.7, lL: 0.7, by: 0} : {aR: [0.6, -0.2], aL: [0.6, 0.2], eR: 0.2, eL: 0.2, tz: -0.85, kR: -1.2, kL: -1.2, lR: 0.9, lL: 0.9, hy: 0.52, by: 0}, up ? 1 : k); }
+    if (mv === 'charge') { const wind = f.t < m.a; mixPose(R, {tz: wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9, hz: -0.2, aR: [-0.7, -0.5], aL: [-0.7, 0.5], eR: 0.3, eL: 0.3, by: 0}, wind ? 1 : k); if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
+    if (mv === 'headbutt') { const wind = f.t < m.a; mixPose(R, wind ? {tz: 0.4, hz: 0.35} : {tz: -0.95, hz: -0.55, hx: 0.3, lL: 0.7, kL: -0.8}, k); }
   }
-  if (s === 'attack' && f.move === 'headbutt') { const k = strike(f, MOVES.headbutt), wind = f.t < MOVES.headbutt.a; R.tz = wind ? 0.45 * k : -0.95 * k; R.hz = wind ? 0.3 * k : -0.5 * k; R.lR = 0.4; R.kR = -0.5; }
   // what is left to stand on
   const lost = (l) => f.limbs[l] <= 0, noLegs = lost('legR') && lost('legL');
   if (!['down', 'ko', 'getup', 'held'].includes(s)) {
@@ -227,17 +249,17 @@ function posePuppet(p, f, time) {
       if (s === 'walk') { const hop = Math.abs(Math.sin(ph * 0.75)); R.hy += hop * 0.28; const tuck = -hop * 0.9; if (lost('legR')) { R.lL = 0.35 * hop; R.kL = tuck; } else { R.lR = 0.35 * hop; R.kR = tuck; } }
     }
   }
-  if (f.held != null && s !== 'attack') { R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
+  if (f.held != null && s !== 'attack') { R.by = 0; R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
   if (f.hold && s !== 'attack' && !KINDS[f.kind].weapon && (f.hold.kind === 'crate' || f.hold.kind === 'can')) { R.aR = [2.85, -0.12]; R.aL = [2.85, 0.12]; R.eR = R.eL = 0.3; }
   p.body.rotation.set(0, R.by, 0);
   p.body.rotation.z = R.bz;
   p.body.position.set(0, R.bz * 0.2, 0);
-  p.hips.position.y = R.hy;
+  p.hips.position.set(R.hx, R.hy, 0);
   p.torso.rotation.set(0, R.ty, R.tz);
   p.head.rotation.z = R.hz;
   p.aR.sh.rotation.set(R.aR[1], 0, R.aR[0]); p.aL.sh.rotation.set(R.aL[1], 0, R.aL[0]);
   p.aR.el.rotation.z = R.eR; p.aL.el.rotation.z = R.eL;
-  p.lR.hp.rotation.z = R.lR; p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.z = R.lL; p.lL.kn.rotation.z = R.kL;
+  p.lR.hp.rotation.set(R.xR, 0, R.lR); p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.set(R.xL, 0, R.lL); p.lL.kn.rotation.z = R.kL;
 }
 
 function buildObject(kind) {

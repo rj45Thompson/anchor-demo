@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="../arcade/fit.js" data-back="none"></script>
 <title>D-Day: Gunner</title>
 <meta name="description" content="D-Day: one bomb run over Normandy from the gun turrets of a B-17 Flying Fortress. PC only, drawn with WebGPU.">
@@ -46,6 +46,10 @@
   <canvas id="gauges"></canvas>
   <div id="gunMsg" role="status"></div>
   <button class="btn" id="skip" hidden>N · Next contact</button>
+  <div id="touch">
+    <button class="btn" id="tFire">Fire</button>
+    <button class="btn" id="tPause">Pause</button>
+  </div>
   <div id="keys">Mouse aim · Click or Space fire · Right button zoom · 1 2 3 change guns · M sound · Esc pause</div>
 </div>
 
@@ -83,6 +87,7 @@
   <div class="card small">
     <h2>PC only</h2>
     <p class="sub" id="pcWhy">D-Day needs a mouse, a keyboard or gamepad and a desktop graphics card. Open it on a computer.</p>
+    <button class="btn" id="anyway">Run it anyway</button>
     <a class="btn" href="../arcade/">Back to the arcade</a>
   </div>
 </div>
@@ -90,7 +95,16 @@
 <div id="boot">Warming the engines</div>
 <script type="module">
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-const block = (why) => {
+const run = () => {
+  document.getElementById('pcOnly').hidden = true;
+  document.body.classList.add('booting');
+  document.body.dataset.mode = 'boot';
+  // without WebGPU three.js draws with WebGL 2 by itself; if that fails too, the card says why
+  import('./js/main.js').catch((e) => { console.error(e); block('D-Day could not start here: ' + e.message, false); });
+};
+document.getElementById('anyway').onclick = run;
+const block = (why, anyway = true) => {
+  document.getElementById('anyway').hidden = !anyway;
   document.querySelector('#pcOnly a').onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.postMessage({arcade: 'close'}, location.origin); } };
   document.body.classList.remove('booting');
   document.body.dataset.mode = 'blocked';
@@ -99,7 +113,7 @@ const block = (why) => {
 };
 if (phone) block();
 else if (!navigator.gpu || !await navigator.gpu.requestAdapter().catch(() => null)) block('D-Day draws with WebGPU, and this browser is not offering it. Use an up to date Chrome or Edge on a PC, with graphics acceleration switched on in the browser settings.');
-else import('./js/main.js').catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '. Check your connection and reload.'); });
+else import('./js/main.js').catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '. Check your connection and reload.', false); });
 </script>
 </body>
 </html>
