@@ -74,7 +74,9 @@ The Earth is terrible."
 - [x] r3a three planes to pick from (Lightning, Fury, Hammer), each with its own guns and speed; no Earth behind the title screen
 - [x] r3b measured on a phone over 36 runs each, same non-dodging player: hull lost per job 0.9 / 1.2 / 1.0 and kills per job 20.6 / 20.6 / 19.8 for Lightning / Fury / Hammer. None clearly best, all finishable with the per-job repair; no tuning needed
 - [x] r3c the boss's four destructible guns sit on the guns painted on the Meshy art (check added)
-- [ ] r3d on a phone the boss is wider than it needs to be and its wingtips leave the screen as it sways; check all four guns stay reachable
+- [x] r3d on a phone all four boss guns stay within reach through the whole sway (check added, nothing to fix)
+- [ ] r3 is what is left: space ships and high-tech tanks need Meshy art; waits for RJ to free the credits
+- [ ] r3e until then: one new enemy behaviour per tick from the DoDonPachi family using art already in the game (bullet patterns for the giant tank's guns that change with the job number)
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.

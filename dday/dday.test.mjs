@@ -96,6 +96,14 @@ check(said.length === 2 && said[1].text.includes('oil') && stepCrew(crew, B, [],
 B.kills = 2; B.downed = ['fw190', 'bf109'];
 said = stepCrew(crew, B, [], cool);
 check(said[0].text === 'Got him! Focke-Wulf going down' && said[1].text === 'Scratch one one-oh-nine', 'each kill is called by type');
+B = newBattle(); crew = newCrew();
+B.t = 50; B.kills = 1; B.downed = ['bf109'];
+check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'one kill is not a double');
+B.t = 51.5; B.kills = 2; B.downed.push('bf109');
+check(stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double kill')), 'a second within two and a half seconds is called as a double');
+B.t = 60; B.kills = 3; B.downed.push('fw190');
+check(!stepCrew(crew, B, [], cool).some((s) => s.text.includes('Double')), 'a later kill is not');
+crew = newCrew(); B = newBattle();
 check(stepCrew(crew, B, [], {locked: true}).some((s) => s.who === 'ENGINEER') && !stepCrew(crew, B, [], {locked: true}).length, 'hot barrels are called once');
 
 // ---- flak and the two endings

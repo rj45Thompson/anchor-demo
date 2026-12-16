@@ -11,6 +11,7 @@
 - [ ] school-test-flake - school.py sometimes fails once and passes on a rerun. It now prints the exception and the line. One failure was ERR_NO_BUFFER_SPACE (the PC short of sockets with many agents running) - done when the next bare desktop failure has been read and its cause fixed or named
 
 ## DONE
+- [x] lesson-done-mark - finish a lesson's challenge and its machine says FINISHED when you walk up to it; school/tests/done-mark.py plays it
 - [x] readme-board-layman - the READ ME board on the wall is three plain lines
 - [x] avatar-chip-upright - on an upright phone the profile button is its picture, inside its frame; arcade/tests/phone-bar.py measures it
 - [x] welcome-layman - the welcome card is in plain words, with "token" explained where it appears
@@ -27,7 +28,6 @@
 - [x] lab-look - the school was the arcade hall with other machines - now a lab: tiles, iron walls, sparking Tesla coils, bubbling flasks, cables, chalkboard, THE LAB sign; plan in LAB.md
 
 ## NEXT, SEEN IN LESSON 1
-- [ ] lesson-done-mark - nothing in the room remembers you finished a lesson - done when a finished machine wears a green tick
 - [ ] lesson-slider-plate - the memory slider is the browser's default control - done when it is a lab gauge
 
 ## WAITING ON RJ
@@ -51,3 +51,4 @@
 - 2026-12-16 avatar-chip-upright. Checked: phone-bar.py (failed before: 30 px picture in a 27 px button), school.py, layout.mjs, arcade.test.mjs; the bar's frame read. Not checked: a real phone.
 - 2026-12-16 readme-board-layman. Checked: layout.mjs, arcade.test.mjs, school.py; the board read close up at 1280x720. Not checked: a real phone.
 - 2026-12-16 UPGRADE TICK (15th). Read the last five: lessons are done bar Blueprint, the rest were small phone and wording fixes, each shipped with what proves it. The one thing wasting time is school.py failing with an empty message and being rerun blind, so a failure now prints the exception and the line. Loop file: a red run is read before it is rerun. Checked: school.py, layout.mjs, arcade.test.mjs.
+- 2026-12-16 lesson-done-mark. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone, a real device.

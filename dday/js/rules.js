@@ -261,7 +261,7 @@ const HURT = [
 const KILLS = ['Got him! {} going down', 'Scratch one {}', '{} is on fire, he is finished', 'You got him. {} breaking up', 'That {} is out of it'];
 const NAMES = {bf109: 'one-oh-nine', fw190: 'Focke-Wulf'};
 
-export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false}; }
+export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false, lastKill: -99}; }
 
 // what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
 export function stepCrew(c, b, ev, gun) {
@@ -272,6 +272,8 @@ export function stepCrew(c, b, ev, gun) {
   while (c.kills < b.kills) {
     const kind = b.downed[c.kills], line = KILLS[c.kills++ % KILLS.length].replace('{}', NAMES[kind]);
     out.push({who: 'CREW', text: line.replace(/(^|! )[a-z]/g, (m) => m.toUpperCase())});
+    if (b.t - c.lastKill < 2.5) out.push({who: 'TOP', text: 'Two of them! Double kill!'});
+    c.lastKill = b.t;
   }
   if (ev.some((e) => e.type === 'lost')) out.push({who: 'PILOT', text: "We've had it. Everybody out, bail out!"});
   while (c.hurt < HURT.length && b.phase === 'run' && b.damage >= HURT[c.hurt][0]) { const [, who, text] = HURT[c.hurt++]; out.push({who, text}); }

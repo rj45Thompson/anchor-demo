@@ -17,7 +17,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [ ] Optional gem-round maze mode (place five, keep one) is not built.
 - [x] Step 5a: couch. Big screen shows a QR, two phones join over the PhonePad relay, each with their own lane (race: same waves, first to clear starts the next countdown). A phone that locks, reloads or is closed and scanned again gets its player back.
 - [x] Step 5b: versus with sending (MP-04..MP-09): maze lanes, 65 gold, 25 lives, income 20 every 10 s, the source's first 12 enemies with their costs, incomes, unlock times and stock; a leak steals a life. Ours, not the source's: towers cost a fifth, enemy health is the source's x70, an element pick every 90 s. Higher tiers and the finishers are not in.
-- [ ] Step 5c: online by 4-letter room code, two devices.
+- [x] Step 5c: online by 4-letter room code (`online.html`), two devices, race or versus. The host's device runs the match; a friend who drops gets their lane back and the match waits for them. Test: `tests/online.browser.mjs`, same arguments as the couch test.
 
 ## Waiting for Meshy credits (borrowing an owned model until then)
 | Needs | Borrowing now |
@@ -38,6 +38,10 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 | Hit, splash and death effects (professional pack) | expanding range rings drawn as UI |
 
 ## Noticed while playing
+- [ ] Two players: no person has played a whole match yet; versus prices and enemy health are a first guess.
+- [ ] Two players on phones as controllers: the phone shows the relay's plain gamepad with our labels. Its own picture of the towers and prices would need a page on the relay (a relay deploy).
+- [ ] Two players: "hold a spot" and "choose who to help" for the few towers that have them are solo only; in two-player games those towers pick for themselves.
+- [ ] Online: if the host's device locks or its tab is in the background the match stops until it is back; a host reload ends the match. Some mobile networks may need a TURN server.
 - [ ] The four undead-style enemies are horror models next to a cute castle. Owner to look before building the roster on them.
 - [ ] 300 skinned enemies at once drops to about 20 fps on PC; needs instanced animation.
 - [ ] Healers heal their neighbours when they fall (that is what the source does; the requirement text says "periodically"). Owner can say which.
