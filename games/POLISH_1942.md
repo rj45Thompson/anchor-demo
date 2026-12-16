@@ -52,7 +52,7 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 
 ## NEXT (12-16, in order)
 - [x] ui-images - every button is an image plate with hover and pressed states
-- [ ] phone-under-thumb - on a phone, enemies come up through the player's row where the thumb hides them, and the job tank sits mid-screen for seconds; sign higher or fading, no enemy paths through the bottom third
+- [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
 - [ ] which-plane-is-me - fighters are about the player's size and pile onto it; outline or glow on the player, smaller enemies
 - [ ] first-wave-phone - 3 of 5 lives gone in 18 s with plain dragging; measure wave 1 on touch and ease it
 - [ ] favicon - one 404 on every load
@@ -71,3 +71,4 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 
 ## TICK LOG
 - 2026-12-16 image buttons: all buttons on riveted plates; checked menu and play at 1280x720 and 412x860, 18 checks pass. Not checked: hover and pressed by eye on a real device. Branch only.
+- 2026-12-16 phone-under-thumb: merged main first (f243ece), planes level off and peel sideways on a phone; measured 9.8% -> 0.0% in the thumb rows, 18 checks pass. Not checked: a real phone. Branch only.

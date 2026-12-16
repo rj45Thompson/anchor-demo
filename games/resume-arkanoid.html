@@ -371,7 +371,7 @@ function legoTank(r){
     spawn('tank', u => {
       const k = Math.min(1, Math.max(0, (u - lag) / 1.25)), e = 1 - Math.pow(1 - k, 3);
       const out = Math.max(0, u - 1.25 - words.length * .28 - stay);
-      return [from * (1 - e), y + Math.sin(k * Math.PI) * 2.2 - out * out * 2.5];
+      return [from * (1 - e), y + Math.sin(k * Math.PI) * 2.2 + out * out * 2.5 * (innerWidth <= 700 ? 1 : -1)];   // on a phone it leaves by the top, not through the player
     }, start);
     Object.assign(spawnQ[spawnQ.length - 1], { block: { tex: blockTex(word, i === 0), w: bw, h: bh, lock: lag + 1.25 } });
   });
@@ -742,7 +742,12 @@ function step(dt){
   }
   for(let i = foes.length - 1; i >= 0; i--){
     const f = foes[i], K = KIND[f.kind]; f.u += dt;
-    const [x, y] = f.path(f.u), px = f.m.position.x, py = f.m.position.y;
+    let [x, y] = f.path(f.u); const px = f.m.position.x, py = f.m.position.y;
+    if(innerWidth <= 700 && !K.ground && f.kind !== 'tank' && y < -3){
+      // on a phone the bottom of the screen is under a thumb: planes level off above it and peel out sideways
+      const over = -3 - y; f.side = f.side || (x < 0 ? -1 : 1);
+      y = -3 - 3.6 * (1 - Math.exp(-over / 3.6)); x += f.side * over * 1.15;
+    }
     f.m.position.set(x, y, K.alt);
     if(f.l) f.l.position.set(x, y, K.alt + .5);
     if(f.kind === 'tank'){ f.m.rotation.z = 0;
