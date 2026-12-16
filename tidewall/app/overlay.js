@@ -223,6 +223,7 @@ export class Overlay {
       + '<div class="srows">' + rows + '</div>'
       + (st.note ? '<div class="snote">' + esc(st.note) + '</div>' : '')
       + '<div class="shelp">' + esc(st.help || (touch ? 'Tap a row to change it, or its arrows; BACK closes' : 'Up / down choose, left / right change, B or Backspace goes back'))
+      + (touch ? ' <span class="iclose" data-sback="' + (st.rows.length - 1) + '">BACK</span>' : '')   // POLISH_UC.md UC-PL47 step 1: the last row is BACK, below the scroll
       + '</div></div></div>';
   }
 
@@ -255,6 +256,8 @@ export class Overlay {
    *  { kind: 'row', row } or null - the shapes render/hud.js hitAt gives for the HUD's rows. */
   settingsHitAt(x, y) {
     const inside = (e) => { const r = e.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+    const back = this.root.querySelector('.settings [data-sback]');          // first: rows scrolled out of view still have rects here
+    if (back && inside(back)) return { kind: 'row', row: Number(back.dataset.sback) };
     for (const row of this.root.querySelectorAll('.settings [data-srow]')) {
       if (!inside(row)) continue;
       const n = Number(row.dataset.srow);
