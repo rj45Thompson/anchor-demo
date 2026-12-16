@@ -44,5 +44,5 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 - [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
 - [x] Arcade cabinet renamed to 1942
 18. [x] Tests: test/resume1942_check.mjs replaces the two Breakout checks
-19. [ ] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
+19. [x] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
 20. [ ] Slop: airstrips spawn overlapping each other and hang out over the water; one at a time, well apart, fully on land

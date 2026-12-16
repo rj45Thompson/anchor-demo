@@ -40,8 +40,8 @@
   #warn b{font-size:clamp(34px,8vw,92px);letter-spacing:.35em;color:#ff3b30;text-shadow:0 0 30px #ff3b30;
     width:100%;text-align:center;padding:8px 0;background:repeating-linear-gradient(-45deg,#000c 0 22px,#3a0508cc 22px 44px)}
   #warn span{margin-top:14px;font-weight:800;letter-spacing:.6em}
-  #flash{position:fixed;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.6s}
-  #flash.on{opacity:.9;transition:opacity .08s}
+  #flash{position:fixed;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none;transition:opacity .55s}
+  #flash.on{opacity:.7;transition:opacity .06s}
   #rollBtn{position:fixed;right:14px;bottom:92px;z-index:5;width:76px;height:76px;border-radius:50%;display:none;touch-action:none}
   #rollBtn.cool{opacity:.35}
   @media (pointer:coarse){ body[data-s="play"] #rollBtn{display:block} .kb-only{display:none} }
@@ -584,9 +584,9 @@ function runBoss(dt){
   $('bossbar').classList.add('on'); $('bossfill').style.width = (100 * b.hp / b.max) + '%';
   if(b.dying){
     if(Math.random() < .35) boom(x + (Math.random() - .5) * sc * .8, y + (Math.random() - .5) * sc * .6, 1.5 + Math.random() * 2.5);
-    if(b.dying > 4.6){ for(let i = 0; i < 9; i++) boom(x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 4.5);
+    if(b.dying > 4.6){ for(let i = 0; i < 4; i++) boom(x + (i - 1.5) * sc * .28, y + (Math.random() - .5) * 5, 1.8);
       $('flash').classList.add('on'); crash(x, y, sc, b.m.rotation.z); b.parts.forEach(kill); kill(b); boss = null; slow = 1; $('bossbar').classList.remove('on');
-      state = 'won'; clearRounds(); setTimeout(() => { $('flash').classList.remove('on'); end(true); }, 1800); }
+      state = 'won'; clearRounds(); setTimeout(() => $('flash').classList.remove('on'), 160); setTimeout(() => end(true), 3400); }
     return;
   }
   const ph = b.hp > b.max * .66 ? 0 : b.hp > b.max * .33 ? 1 : 2;
