@@ -549,11 +549,13 @@
   },
   {
    "id": "br-placeholder-geometry",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/fight_scenery.py",
    "title": "Fight skyline is a row of flat extruded boxes and the Versus floating platforms are plain purple boxes with yellow trim: use the broken-stone platform from stage one in Versus and a painted skyline with depth",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png",
+   "red_at": "2026-12-15 19:46",
+   "done_at": "2026-12-15 19:52"
   },
   {
    "id": "review-bossripper",
