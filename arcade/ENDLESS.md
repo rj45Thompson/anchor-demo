@@ -34,6 +34,6 @@ Swarmbreak polish (one per tick, top first)
 - [x] Phone pass: sticks, HUD size, frame rate at 844x390 landscape
 - [x] Balance: crowds, boss health and boss volleys scale with how many are playing
 - [x] Online co-op for up to 4 by invite link (swarmbreak/net.js, borrowed from brawler/)
-- [ ] Lobby party starts Smashed TV together (no link to send)
+- [x] Lobby party starts Smashed TV together (no link to send)
 - [x] Cabinet picture in arcade/cabinet.js matches the new game
 - [ ] Drop `prototype`, last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise

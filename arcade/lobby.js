@@ -182,8 +182,19 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     return best;
   }
   function note(msg) { $('#lNote').textContent = msg; noteT = /could not|no fight|is full|lost|offline/i.test(msg) ? 9 : 4; }   // bad news stays long enough to read
+  // a game that plays online by room code (Smashed TV) reads this, so a party of two or more meets in the same room with no link to send
+  function partyRoom(pt, lead) {
+    try {
+      if (!pt || pt[2].length < 2) { localStorage.removeItem('arcade-party-room'); return; }
+      const key = pt[0] + ':' + pt[2].map((id) => avs.get(id)?.name || '').sort().join('|'); let h = 2166136261, code = '';
+      for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+      for (let i = 0; i < 4; i++, h = Math.floor(h / 24)) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ'[h % 24];
+      localStorage.setItem('arcade-party-room', JSON.stringify({code, lead: !!lead, at: Date.now()}));
+    } catch (_) {}
+  }
   function ui() {
     const pt = myParty(), lead = pt && pt[1] === myId, q = pt && pt[3] != null;
+    if (link) partyRoom(pt, lead);
     $('#lCount').textContent = avs.size <= 1 ? 'only you here' : avs.size + '/' + SHARD_CAP + ' players';   // the walkers marked BOT are not counted
     $('#lMembers').innerHTML = pt ? pt[2].map((id) => { const a = avs.get(id); if (!a) return ''; const r = ROSTER[a.heroCh] || ROSTER[0];
       return `<li style="--c:${r.col}">${id === pt[1] ? '★ ' : ''}${esc(a.name)}${id === myId ? ' (you)' : ''}<small>${r.ic} ${r.n}</small></li>`; }).join('') : '';
