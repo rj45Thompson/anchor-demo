@@ -151,6 +151,51 @@ export function voxelRock(large) {
   return new THREE.Group().add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })));
 }
 
+/** The scenery in cubes (POLISH_UC.md UC-PL25): a tree, a bush, two houses and a lighthouse, each one indexed mesh with vertex
+ *  colours, as render/models.js parts() bakes them (parts() sizes and places them, so only the proportions are here). */
+export function voxelProp(kind) {
+  const col = (h) => new THREE.Color(h);
+  const leaves = [col(0x35702f), col(0x4c9238), col(0x72b142)], trunk = col(0x6e4529);
+  let g;
+  const clump = (x0, y0, z0, x1, y1, z1, c) => { g.box(x0 + 1, y0, z0, x1 - 1, y1, z1, c).box(x0, y0, z0 + 1, x1, y1, z1 - 1, c); };
+  if (kind === 'oak') {
+    g = new VoxGrid(13, 17, 13);
+    g.box(5, 0, 5, 8, 7, 8, trunk);
+    clump(1, 5, 1, 12, 9, 12, leaves[0]); clump(0, 7, 3, 8, 11, 11, leaves[1]); clump(5, 8, 1, 13, 12, 9, leaves[1]);
+    clump(2, 11, 2, 11, 15, 11, leaves[2]); clump(4, 15, 4, 9, 17, 9, leaves[2]);
+  } else if (kind === 'bush') {
+    g = new VoxGrid(9, 6, 9);
+    clump(0, 0, 0, 9, 3, 9, leaves[0]); clump(1, 2, 1, 7, 5, 7, leaves[1]); clump(3, 4, 3, 7, 6, 7, leaves[2]);
+  } else if (kind === 'houseA' || kind === 'houseB') {
+    const a = kind === 'houseA', w = a ? 12 : 10, h = a ? 7 : 10, d = 10;
+    g = new VoxGrid(w + 2, h + 8, d + 2);
+    const plaster = col(a ? 0xeadfc4 : 0xd9e0d6), beam = col(0x5b3a22), glass = col(0xffc560);
+    const tile = a ? [col(0xb5452f), col(0xd35f3f)] : [col(0x3f5f7a), col(0x5a7f9b)];
+    g.box(1, 0, 1, w + 1, 1, d + 1, col(0x8d8778)).box(1, 1, 1, w + 1, h, d + 1, plaster);
+    for (const x of [1, w]) for (const z of [1, d]) g.box(x, 1, z, x + 1, h, z + 1, beam);
+    g.box(1, h - 1, 1, w + 1, h, d + 1, beam);
+    g.box(w / 2, 1, d, w / 2 + 2, 5, d + 1, beam);                                   // the door
+    for (const y of a ? [3] : [3, 7]) for (const x of [3, w - 2]) g.box(x, y, d, x + 1, y + 2, d + 1, glass).box(x, y, 1, x + 1, y + 2, 2, glass);
+    for (let i = 0; i * 2 < d + 2 && i < 7; i++) g.box(0, h + i, i, w + 2, h + i + 1, d + 2 - i, tile[i & 1]);
+    g.box(w - 2, h, 3, w, h + 7, 5, col(0x9f9686));                                  // the chimney
+  } else if (kind === 'tower') {
+    g = new VoxGrid(13, 34, 13);
+    const stoneC = ashlar(col(0xc9bda6)), red = [col(0xb5452f), col(0xd35f3f)], trim = col(0xe8ddc4);
+    const shaft = (i, y0, y1, c) => { g.box(i + 1, y0, i, 12 - i, y1, 13 - i, c).box(i, y0, i + 1, 13 - i, y1, 12 - i, c); };
+    shaft(0, 0, 4, ashlar(col(0x8d8778), 2, 5)); shaft(1, 4, 14, stoneC); shaft(2, 14, 23, stoneC);
+    g.box(6, 4, 11, 7, 8, 12, col(0x2b2730)).box(6, 16, 10, 7, 19, 11, col(0x2b2730));
+    g.box(0, 23, 0, 13, 25, 13, trim);
+    g.box(3, 25, 3, 10, 29, 10, col(0xffc560));
+    for (const x of [3, 9]) for (const z of [3, 9]) g.box(x, 25, z, x + 1, 29, z + 1, trunk);
+    for (let i = 0; i < 5; i++) g.box(1 + i, 29 + i, 1 + i, 12 - i, 30 + i, 12 - i, red[i & 1]);
+  } else throw new Error('voxel.js: there is no prop "' + kind + '"');
+  const geo = g.geometry(0.1);
+  geo.setIndex([...Array(geo.attributes.position.count).keys()]);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return new THREE.Group().add(mesh);
+}
+
 /** The cannon (POLISH_UC.md UC-PL4, UC-PL23): a ship's gun on the castle's own cube size - a stepped iron barrel with brass bands and a
  *  dark mouth, on a wooden carriage with four round wheels. Muzzle toward -x, centred on x and z (render/units.js turns it to aim). */
 export function voxelCannon() {
