@@ -8,7 +8,7 @@
 //                Nothing here touches the screen (screenblood.js, the lens): step 4.
 import * as THREE from 'three';
 import {getGore, lerp3} from './goremeter.js';
-import {BOSS_DROPS, leakRoom, BEHIND, birthAt, stretchAt, reachAt} from './bloodrule.js';   // blood-flood
+import {BOSS_DROPS, leakRoom, BEHIND, birthAt, stretchAt, reachAt, dropShape} from './bloodrule.js';   // blood-flood
 
 import {levelOf} from './bosslevel.js';   // UC-SBF30 1: the five damage levels (80 / 60 / 40 / 20 / 10 % health)
 export {LEVELS, levelOf} from './bosslevel.js';
@@ -186,8 +186,8 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
     for (let i = 0; i < n; i++) { const j = i * 3, sp = Math.hypot(v[j], v[j + 1], v[j + 2]) || 1e-3, s = size[i], f = Math.min(1, life[i] * 3) * (sprayed[i] ? reachAt(Math.hypot(p[j] - born[j], p[j + 1] - born[j + 1], p[j + 2] - born[j + 2]), p[j + 1]) : 1);
       const cd = Math.hypot(p[j] - camera.position.x, p[j + 1] - camera.position.y, p[j + 2] - camera.position.z), near = clamp(cd / 12, .15, 1);
       _a.set(v[j] / sp, v[j + 1] / sp, v[j + 2] / sp); _q.setFromUnitVectors(UP, _a);
-      const g = stretchAt(age[i]), w = Math.min(s, .25) * f * near * .34 * (.45 + .55 * g), ln = Math.min(w * (1.8 + (.6 + Math.min(sp * .2, 4.5)) * g), .26 * near);   // clear-view: thin streaks, not paper ovals; as many as before
-      _s.set(w, Math.max(w * (1.8 + .6 * g), ln), w); _m.compose(_p.set(p[j], p[j + 1], Math.min(p[j + 2], BEHIND)), _q, _s); dMesh.setMatrixAt(i, _m); }
+      const [w, ln] = dropShape(s, sp, stretchAt(age[i]), near, f);   // blood-petals-oversized: droplets and streaks, not petals; as many as before
+      _s.set(w, ln, w); _m.compose(_p.set(p[j], p[j + 1], Math.min(p[j + 2], BEHIND)), _q, _s); dMesh.setMatrixAt(i, _m); }
     dMesh.count = n; dMesh.instanceMatrix.needsUpdate = true;
     for (let i = pools.length - 1; i >= 0; i--) { const q = pools[i]; q.age += dt; if (q.age > q.life) pools.splice(i, 1); }
     for (let i = 0; i < pools.length; i++) { const q = pools[i], grow = 1 - Math.exp(-q.age * 3), fade = clamp((q.life - q.age) / 5, 0, 1), d = q.r * 2 * (.4 + .6 * grow);
