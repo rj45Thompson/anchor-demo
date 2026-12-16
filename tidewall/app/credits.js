@@ -17,7 +17,7 @@ export const MODEL_CREDITS = Object.freeze([
 export const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/';
 
 /** The models made for this game (no credit owed; said so the footer is complete). */
-export const OWN_MODELS = 'Knight, goblin, ship, castle and cannon made with Meshy (meshy.ai) for this game.';
+export const OWN_MODELS = 'Knight, goblin, ship, castle, cannon, serpent, kite and treasure made with Meshy (meshy.ai) for this game.';
 
 /** The recorded sounds (app/soundbank.js, assets/sound/; ASSETS.md lists each file). They are all CC0, which asks no credit (the
  *  Unity Asset Store packs are held out: render/packs.js). Every author whose

@@ -24,6 +24,7 @@ import { karaokeAt, parseLrc, timeWords, wordNotes } from "./js/lyrics.js";
 import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
+import { headline } from "./js/results.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
 import { beatLabel, createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
@@ -721,7 +722,11 @@ function starsFor(accuracy) {
   return accuracy >= 0.98 ? 5 : accuracy >= 0.9 ? 4 : accuracy >= 0.75 ? 3 : accuracy >= 0.5 ? 2 : 1;
 }
 function showVerdict(rows) {
-  const top = rows[0];
+  const top = rows[0], line = headline(rows);
+  document.getElementById("resulttitle").textContent = line.title;
+  const sub = document.getElementById("resultsub");
+  sub.textContent = line.sub; sub.hidden = !line.sub;
+  document.getElementById("results").classList.toggle("versus", rows.length > 1);
   if (!top) { els.verdict.hidden = true; return; }
   const stars = starsFor(top.accuracy);
   const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
@@ -766,8 +771,7 @@ function finishSong() {
     const pct = Math.round(row.accuracy * 100);
     li.innerHTML = `<span class="rank">${i + 1}</span>
       <span><b>${row.name}</b>${row.role === "vocals" ? " - voice" : ""}
-        <span class="detail">${pct}% caught &middot; best run ${row.bestCombo}
-        &middot; ${row.hits.perfect} perfect, ${row.hits.great} great, ${row.hits.good} good, ${row.hits.miss} missed</span></span>
+        <span class="detail">${pct}% of notes &middot; best streak ${row.bestCombo}</span></span>
       <span class="pts">${row.score.toLocaleString()}</span>`;
     els.scoreboard.append(li);
   });

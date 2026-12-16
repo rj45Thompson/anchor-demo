@@ -2,22 +2,22 @@
 // x is the way the fighter faces, y is up, z is across. view.js draws them; brawler.test.mjs checks them.
 
 export const LOOKS = {
-  mags:    {skin: 0xe8a57e, top: 0x2f9e97, leg: 0x24706f, shoe: 0x4a3548, hand: 0xf2c14e, hair: 0x6b3424, acc: ['bandana', 0xcf4a45], bib: 0x24706f},
-  dez:     {skin: 0x8d5439, top: 0xe5862f, leg: 0x3b4a78, shoe: 0xe9e2d2, hand: 0x8d5439, hair: 0x241a1c, acc: ['cap', 0x34589f], bigfeet: true},
-  pigeon:  {skin: 0xb9bdc9, top: 0x767e91, leg: 0x50566a, shoe: 0xe67a35, hand: 0xb9bdc9, acc: ['beak', 0xe67a35], bigfeet: true},
-  baker:   {skin: 0xdf9a78, top: 0xefe6d2, leg: 0xa9957a, shoe: 0x5a3b2a, hand: 0xdf9a78, hair: 0x7a5236, acc: ['toque', 0xf7f1e4], belly: true},
-  karate:  {skin: 0xe6b08e, top: 0x454b7a, leg: 0x30355a, shoe: 0x231e2b, hand: 0xe6b08e, hair: 0x231f28, acc: ['headband', 0xcf4a45], tie: 0xf2c14e},
-  presser: {skin: 0xcc8f70, top: 0xeceaf0, leg: 0x302d3a, shoe: 0x1b1820, hand: 0xcc8f70, hair: 0x3a3038, acc: ['flat', 0x302d3a], vest: 0x302d3a},
-  bigcoo:  {skin: 0xaab0c0, top: 0x596075, leg: 0x3f4456, shoe: 0xe67a35, hand: 0xaab0c0, acc: ['beak', 0xe67a35], belly: true, crown: 0xf2c14e, bigfeet: true},
-  crumb:   {skin: 0xdf9a78, top: 0xe58aa0, leg: 0x84485a, shoe: 0x4a2a34, hand: 0xdf9a78, hair: 0xcfc9dc, acc: ['bun', 0xcfc9dc], belly: true},
-  auditor: {skin: 0xdcab8b, top: 0x28603c, leg: 0x1d4129, shoe: 0x1a1718, hand: 0xdcab8b, hair: 0xaaa8a6, acc: ['headband', 0xf1ece2], tie: 0xcf4a45, glasses: true},
-  starch:  {skin: 0xe9bb9b, top: 0xdfd8f0, leg: 0x533284, shoe: 0x241638, hand: 0xf5f1ea, hair: 0x1d191d, acc: ['tophat', 0x533284], tie: 0x533284, moustache: true},
+  mags:    {skin: 0xd39a78, top: 0x8f1f27, leg: 0x1d2130, shoe: 0x0e0e12, hand: 0xb8272f, hair: 0x140f12, acc: ['bandana', 0x17171d], bib: 0x6e151c},
+  dez:     {skin: 0x74432e, top: 0x1f3b63, leg: 0x23252d, shoe: 0xcfcac0, hand: 0x2456a8, hair: 0x100c0d, acc: ['cap', 0x111319], bigfeet: true},
+  pigeon:  {skin: 0xbf9179, top: 0x2b302f, leg: 0x1f2224, shoe: 0x131314, hand: 0x3a3a3a, acc: ['hood', 0x363d38], mask: 0x171717, bigfeet: true},
+  baker:   {skin: 0xc48a6c, top: 0x8c8478, leg: 0x2c2523, shoe: 0x161010, hand: 0xc48a6c, hair: 0x241a16, acc: ['bandana', 0x6e151c], bib: 0x4a1116, belly: true},
+  karate:  {skin: 0xcf9d7f, top: 0x1a1c27, leg: 0x12131b, shoe: 0x08080b, hand: 0xcf9d7f, hair: 0x0d0c10, acc: ['flat', 0x0d0c10], tie: 0x9b1c26, glasses: true},
+  presser: {skin: 0xb77e62, top: 0x555b66, leg: 0x15161b, shoe: 0x0a0a0d, hand: 0x15161b, hair: 0x1a1718, acc: ['flat', 0x1a1718], vest: 0x15161b},
+  bigcoo:  {skin: 0xab7a62, top: 0x3a4438, leg: 0x222620, shoe: 0x101010, hand: 0x2a2a2a, acc: ['hood', 0x4a5545], mask: 0x101010, belly: true, bigfeet: true},
+  crumb:   {skin: 0xc48a6c, top: 0x3d1f33, leg: 0x22131d, shoe: 0x100a0d, hand: 0xc48a6c, hair: 0x9a949f, acc: ['bun', 0x9a949f], bib: 0x6e151c, belly: true},
+  auditor: {skin: 0xc0906f, top: 0x10271b, leg: 0x0b1710, shoe: 0x090909, hand: 0xc0906f, hair: 0x6f6d6c, acc: ['headband', 0x9b1c26], tie: 0x9b1c26, glasses: true},
+  starch:  {skin: 0xd4a589, top: 0xd9d6de, leg: 0x1c1030, shoe: 0x0c0713, hand: 0x1c1030, hair: 0x0b090b, acc: ['slick', 0x0b090b], vest: 0x2e1650, tie: 0x9b1c26, moustache: true},
 };
 
 export const PART_NAMES = ['hips', 'torso', 'head', 'upperR', 'foreR', 'upperL', 'foreL', 'thighR', 'shinR', 'thighL', 'shinL'];
 const SIZE = {head: 0.043, torso: 0.055};   // cube edge in metres: the face gets finer cubes, so it can have a face
 const LIMB = 0.05;
-export const STUFFING = 0xb79bd6;           // what a fighter is made of under the paint: they are toys, they lose stuffing
+export const STUFFING = 0xb3323c;           // what a fighter is made of under the paint: they are toys, they lose stuffing
 
 // a shape: centre c, half sizes h, roundness n (2 is an egg, 4 a soft box, 8 nearly a box), colour (number, or a function of x, y, z)
 const S = (c, h, color, n = 4) => ({c, h, color, n});
@@ -30,6 +30,7 @@ function headShapes(L) {
       if (L.glasses && y > 0.25 && y < 0.37 && (az < 0.03 || (az > 0.045 && az < 0.175 && (y > 0.33 || y < 0.285 || az > 0.14)))) return 0x1a1620;
       if (y > 0.265 && y < 0.345 && az > 0.062 && az < 0.122) return 0x1a1620;
       if (y > 0.365 && y < 0.405 && az > 0.045 && az < 0.155) return L.hair ?? 0x3f4456;
+      if (L.mask != null && y < 0.245) return L.mask;
       if (L.moustache && y > 0.13 && y < 0.2 && az < 0.165) return 0x1d191d;
       if (y > 0.085 && y < 0.135 && az < 0.075 && L.acc[0] !== 'beak') return 0x8a3b36;
       if (y > 0.17 && y < 0.225 && az > 0.125 && az < 0.185 && L.acc[0] !== 'beak') return 0xdd7f72;
@@ -40,7 +41,11 @@ function headShapes(L) {
   const out = [S([0, 0.25, 0], [0.245, 0.265, 0.235], face, 3.6)];
   if (L.hair != null) out.push(S([-0.03, 0.47, 0], [0.23, 0.085, 0.235], L.hair, 3));
   const [kind, c] = L.acc;
-  if (kind === 'bandana' || kind === 'headband') {
+  if (kind === 'hood') {
+    out.push(S([-0.06, 0.34, 0], [0.265, 0.27, 0.28], c, 3), S([0.14, 0.47, 0], [0.16, 0.075, 0.26], c, 3));
+  } else if (kind === 'slick') {
+    out.push(S([-0.07, 0.48, 0], [0.24, 0.085, 0.235], c, 3));
+  } else if (kind === 'bandana' || kind === 'headband') {
     out.push(S([0, 0.43, 0], [0.268, 0.055, 0.258], c, 6));
     out.push(S([-0.34, 0.38, 0.05], [0.12, 0.05, 0.035], c, 6), S([-0.33, 0.32, -0.06], [0.11, 0.045, 0.035], c, 6));
   } else if (kind === 'cap') {
@@ -144,9 +149,9 @@ function objectShapes(kind) {
     case 'crate': return [S([0, 0.36, 0], [0.41, 0.36, 0.36], (x, y, z) => (Math.abs(y - 0.6) < 0.06 || Math.abs(y - 0.12) < 0.06 || (Math.abs(x) > 0.33 && Math.abs(z) > 0.28)) ? 0x8a5a2b : 0xc98f4a, 10)];
     case 'can': return [S([0, 0.41, 0], [0.33, 0.43, 0.33], (x, y) => (Math.floor(y / 0.12) % 2 ? 0x8fa3ad : 0x7d929d), 3), S([0, 0.88, 0], [0.37, 0.07, 0.37], 0x5f707a, 3), S([0, 0.99, 0], [0.11, 0.07, 0.06], 0x5f707a, 6)];
     case 'barrel': return [S([0, 0.47, 0], [0.37, 0.5, 0.37], (x, y) => (Math.abs(y - 0.24) < 0.055 || Math.abs(y - 0.7) < 0.055) ? 0x4e545c : 0xa6522f, 3)];
-    case 'planter': return [S([0, 0.22, 0], [0.38, 0.24, 0.32], 0xc4704f, 6), S([0, 0.66, 0], [0.42, 0.33, 0.36], (x, y, z) => ((Math.floor(x / 0.09) * 7 + Math.floor(y / 0.09) * 13 + Math.floor(z / 0.09) * 5) % 9 === 0 ? 0xf2c14e : (Math.floor(x / 0.09) + Math.floor(z / 0.09)) % 2 ? 0x5d8a4a : 0x4b7a3f), 2.6)];
+    case 'planter': return [S([0, 0.22, 0], [0.38, 0.24, 0.32], 0x4a4a50, 6), S([0, 0.62, 0], [0.4, 0.3, 0.35], (x, y, z) => ((Math.floor(x / 0.09) + Math.floor(z / 0.09)) % 2 ? 0x22301d : 0x1a2517), 2.6)];
     case 'pipe': return [S([0, 0.08, 0], [0.63, 0.075, 0.075], (x) => x > 0.46 ? 0xd97a2b : 0xaab3bf, 8)];
-    case 'baguette': return [S([0, 0.11, 0], [0.68, 0.11, 0.12], (x, y) => (y > 0.14 && Math.abs((x + 2) % 0.24 - 0.12) < 0.04) ? 0xf2d091 : 0xcf8f3c, 3)];
+    case 'baguette': return [S([-0.3, 0.09, 0], [0.4, 0.055, 0.055], (x) => x < -0.45 ? 0x111114 : 0x8a6238, 8), S([0.3, 0.09, 0], [0.38, 0.09, 0.09], 0x9a7042, 6)];
     default: throw new Error('no voxels for ' + kind);
   }
 }

@@ -338,6 +338,10 @@ try {
       check("one press sets it", set === got, `${set} ms`);
     }
   } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
+  if (!uncorrected) {
+    const won = await game.evaluate(() => ({ title: document.getElementById("resulttitle").textContent, sub: document.getElementById("resultsub").textContent }));
+    check("the results say who won, and by how much", won.title === "Player 1 wins!" && /^by [\d,]+ points$/.test(won.sub), JSON.stringify(won));
+  }
   await shot(game.page(), "5-results.png");
   await phones[0].touchscreen.tap(...a1);                     // the ring comes up on Play it again
   await new Promise((r) => setTimeout(r, 300));

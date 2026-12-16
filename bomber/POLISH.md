@@ -318,6 +318,17 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## RJ 12-16: "I got trapped on a bomb"
 - [x] Fixed, three causes, each with a test that fails on the old rules: a rival dropping a bomb on a shared tile, a kicked bomb coming to rest against a fighter, and your own bomb turning solid while you still overlapped it diagonally.
-- [ ] RJ: "the bloom on top of the bomb, I can't see the bomb at all".
-- [ ] RJ: better explosions from the VFX packs (converter in vfx/; licence gate on publishing pack textures).
-- [ ] RJ: new maps; more testing.
+- [x] RJ: "the bloom on top of the bomb, I can't see the bomb at all". The fuse sparks were drawn as big as the bomb and additive; now small and unlit. Before/after frames of three lit bombs.
+- [ ] RJ: better explosions from the VFX packs. WAITING ON RJ: previewed locally with the Piloto fire explosion (D:/code/anchor-demo-vfx-local/effects/dday-explosion.*, plays through vfx/shuriken.js); publishing its textures to this public repo needs RJ's OK on the licence.
+- [x] RJ: new maps; more testing. (Two more maps in tick 46; keep adding tests with every bug.)
+
+## Next, from the producer (12-16)
+- [x] New maps built only from Meshy models already on the site (this game's or other games'); no code-built stand-ins.
+- [ ] Explosions without the purchased pack: the shared vfx/shuriken.js runtime with CC0 professional textures (Kenney particle pack, credited) if they are already on disk; otherwise list the download under WAITING ON RJ.
+- Asset index is being built by the producer in C:/Users/r_jay/.claude/games-polish/asset-index/; search it before asking for art. Model rows wait for credits.
+
+## Tick 46 (12-16)
+- Done when: there are new maps to pick that play differently. Done: Lantern Maze (tight, extra stone) and Moon Courtyard (big open centre), five maps in all, Meshy models already in the game. Reachability test covers all five; both play on desktop, setup screen works on a phone; multiplayer 18/18.
+- [ ] The map picker shows names only; add a small picture of each layout.
+- [ ] A "Random map" option for tournaments, changing map each round.
+- [ ] Snow Shrine and Lantern Maze share the same border wall colour as Sakura; tint the walls per map.

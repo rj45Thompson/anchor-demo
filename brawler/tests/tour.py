@@ -84,7 +84,7 @@ def tour(name, page):
     check(ehp() < full(), f'{name}: the jump kick hits')
     # slice 3: a shop
     scene('market', 14); js('g.money = 100; p.z = 0.6; p.hp = 50;'); page.wait_for_timeout(500)
-    check(page.is_visible('#prompt'), f'{name}: standing at Dumpling Dan\'s shows its door')
+    check(page.is_visible('#prompt'), f'{name}: standing at Lucky Noodle shows its door')
     shot('13-door')
     click('#prompt')
     check(js('return __suds.mode;') == 'shop', f'{name}: the door opens the shop')

@@ -17,6 +17,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // a serpent is the size of a big ship: humps 0.7, the head 1.6x)
 const SERPENT = new THREE.Color(0x2fae66), BELLY = new THREE.Color(0xd8e88a), HUMPS = 3, HUMP_R = 0.7, HUMP_GAP = 1.25, HEAD_UP = 2.2, HEAD_K = 1.6, RISE_RATE = 3;
 const SWIRL = new THREE.Color(0x0a2a3a);
+// POLISH_UC.md UC-PL40: the Meshy models' size in squares and the quarter turn each file needs (LOOKED at in shots/full/)
+const SERPENT_LONG = 4.6, SERPENT_YAW = 0, KITE_YAW = 0, TREASURE_WIDE = 0.55;
 // a kite's height over its square, its size, its sway; a treasure plate's size and pulse; a gun port's and a wreck mark's size
 const KITE_UP = 3.6, KITE_SIZE = 1.7, GOLD = new THREE.Color(0xffd24a), PLATE = 0.78, PORT = 0.16;
 
@@ -55,17 +57,19 @@ export class FullView {
     this.serpents = new Map(); this.kites = new Map(); this.plates = new Map(); this.parts = new Map();
   }
 
+  /** UC-PL40: model `key` centred on its origin with its base at y = 0, its longest side `size` squares, turned `yaw`. */
+  fitted(key, size, yaw) {
+    const M = this.units.models[key], k = size / Math.max(M.size.x, M.size.y, M.size.z);
+    const outer = new THREE.Group(), inner = this.units.models.instance(key), c = M.box.getCenter(new THREE.Vector3());
+    inner.scale.setScalar(k); inner.position.set(-c.x * k, -M.box.min.y * k, -c.z * k);
+    outer.add(inner); outer.rotation.y = yaw;
+    return outer;
+  }
+
   // ------------------------------------------------------------------ the serpent
   makeSerpent(s) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-    for (let i = 0; i < HUMPS; i++) {
-      const h = new THREE.Mesh(this.geo.hump, this.mat.body); h.position.x = -(i + 1) * HUMP_GAP; h.scale.setScalar(1 - i * 0.18); h.castShadow = true; body.add(h);
-    }
-    const head = new THREE.Group(); head.position.set(0.4, 0, 0); head.scale.setScalar(HEAD_K); body.add(head);
-    const skull = new THREE.Mesh(this.geo.head, this.mat.body); skull.castShadow = true; head.add(skull);
-    const jaw = new THREE.Mesh(this.geo.head, this.mat.belly); jaw.scale.set(0.8, 0.45, 0.85); jaw.position.set(0, -0.2, 0.12); head.add(jaw);
-    for (const side of [-1, 1]) { const e = new THREE.Mesh(this.geo.eye, this.mat.eye); e.position.set(side * 0.2, 0.2, 0.45); head.add(e); }
-    head.rotation.y = Math.PI / 2;                                  // the head's +z (its snout) faces the body's +x
+    const head = new THREE.Group(); head.add(this.fitted('serpent', SERPENT_LONG, SERPENT_YAW)); body.add(head);   // UC-PL40 step 1
     const swirl = new THREE.Mesh(this.geo.swirl, this.mat.swirl); swirl.position.y = 0.04; g.add(swirl);
     this.group.add(g);
     return { g, body, head, swirl, rise: 0, hit: 0, model: s };
@@ -101,7 +105,8 @@ export class FullView {
       if (!e) {
         const g = new THREE.Group(), gy = this.units.board.groundAt(k.topLeft.x + 1, k.topLeft.y + 1);
         g.position.set(k.topLeft.x + 1.5, gy, k.topLeft.y + 1.5);
-        const kite = new THREE.Mesh(this.geo.kite, this.kiteMats[k.owner]); kite.castShadow = true; g.add(kite);
+        const kite = new THREE.Group(), sail = this.fitted('kite', KITE_SIZE * 1.1, KITE_YAW);   // UC-PL40 step 2; the owner's colour is its ground ring
+        sail.position.y = -KITE_SIZE * 0.5; kite.add(sail); g.add(kite);
         const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, KITE_UP, 0)]), this.mat.line);
         line.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0]), 3));
         g.add(line);
@@ -123,7 +128,7 @@ export class FullView {
       const key = c.x + ',' + c.y; want.add(key);
       let p = this.plates.get(key);
       if (!p) {
-        p = new THREE.Mesh(this.geo.plate, this.mat.gold);
+        p = this.fitted('treasure', TREASURE_WIDE, 0);   // UC-PL40 step 3
         p.position.set(c.x + 0.5, this.units.board.groundAt(c.x, c.y) + 0.02, c.y + 0.5); p.renderOrder = 2; p.rotation.y = (c.x * 7 + c.y * 13) % 6;
         this.group.add(p); this.plates.set(key, p);
       }
