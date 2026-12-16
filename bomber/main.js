@@ -339,7 +339,12 @@ $('mSolo').onclick = () => start({ couch: false, online: false }); $('mCouch').o
 }
 function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
-  if (net && !isHost) return;
+  if (net && !isHost) {   // a guest cannot pause the host's game, but can leave it
+    if (menu.innerHTML) { menu.innerHTML = ''; return; }
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="gStay">Keep playing</button><button class="b ghost" id="gLeave">Leave to menu</button></div></div>`;
+    $('gStay').onclick = () => { menu.innerHTML = ''; }; $('gLeave').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
+    return;
+  }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };

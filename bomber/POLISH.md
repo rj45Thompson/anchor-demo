@@ -118,3 +118,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 19 (12-15)
 - Fixed: a quick tap on the bomb button or Space was dropped (input was only sampled 30 times a second). Presses are latched until a game step sees them, for local players and online guests. Headless: 0/20 before, 20/20 after on both keyboard and touch; multiplayer e2e 18/18.
 - Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 20 (12-15)
+- Fixed: a guest in an online match had no way back to the menu (Esc did nothing). Esc now asks "Leave the match?". Two-browser test 4/4, host keeps playing.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/); a leave/pause button for touch screens (no Esc there).
