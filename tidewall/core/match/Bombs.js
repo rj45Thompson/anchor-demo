@@ -146,6 +146,7 @@ export class BombWorld {
       .sort((a, b) => (Math.abs(a.at.x - hc.x) + Math.abs(a.at.y - hc.y)) - (Math.abs(b.at.x - hc.x) + Math.abs(b.at.y - hc.y)) || a.id - b.id);
     let at = null;
     for (const r of raiders) { at = this._nearestFrom(r.at, hc, taken); if (at !== null) break; }
+    if (at === null && (m._sortie >> slot & 1)) at = this._nearestOutside(hc, taken);   // POLISH_UC.md UC-PL28 step 1
     if (at === null) at = this._nearestOpen(hc, taken);               // 2a: no raider can be walked to
     if (at === null) throw new Error('the board has no square for player ' + p.slot + "'s hero to enter the raid on");
     p.heroAt = at; p.faceX = 0; p.faceY = 1; p.stunLeft = 0;
@@ -177,6 +178,29 @@ export class BombWorld {
         const d = Math.abs(x - home.x) + Math.abs(y - home.y);
         if (d < bestD && !taken.has(y * w + x)) { bestD = d; best = new Cell(x, y); }
       }
+    }
+    return best;
+  }
+
+  /** UC-PL28 step 1: the square of the largest walkable area nearest `home`: a hero leaving by choice comes out of its closed ring,
+   *  not into it. null when the board has no walkable square that is free. */
+  _nearestOutside(home, taken) {
+    const g = this.m.grid, w = g.width, seen = new Uint8Array(w * g.height);
+    let largest = [];
+    for (let s = 0; s < seen.length; s++) {
+      if (seen[s] || !this.heroCanEnter(s % w, (s / w) | 0)) continue;
+      const q = [s]; seen[s] = 1;
+      for (let i = 0; i < q.length; i++) for (let k = 0; k < 4; k++) {
+        const x = q[i] % w + DX4[k], y = ((q[i] / w) | 0) + DY4[k];
+        if (!g.in(x, y) || seen[y * w + x] || !this.heroCanEnter(x, y)) continue;
+        seen[y * w + x] = 1; q.push(y * w + x);
+      }
+      if (q.length > largest.length) largest = q;
+    }
+    let best = null, bestD = Number.MAX_SAFE_INTEGER;
+    for (const n of largest) {
+      const x = n % w, y = (n / w) | 0, d = Math.abs(x - home.x) + Math.abs(y - home.y);
+      if (!taken.has(n) && (d < bestD || (d === bestD && n < best.y * w + best.x))) { bestD = d; best = new Cell(x, y); }
     }
     return best;
   }
