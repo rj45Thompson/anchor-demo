@@ -57,6 +57,11 @@
   .btn{display:inline-block;margin:6px 4px;padding:11px 18px;text-decoration:none}
   .btn.go{font-size:17px;padding:14px 46px;background:linear-gradient(#8d2a1f,#5c160f)}
   #endList{text-align:left;font-size:12px;line-height:1.4;max-height:30vh;overflow:auto;padding-left:18px}
+  /* phones: the counters get their own line under the buttons, so nothing wraps or stacks */
+  @media (max-width:700px){ #top{gap:8px} .tbtn#sndBtn{padding:8px 8px;letter-spacing:.02em;white-space:nowrap}
+    #stats{position:absolute;left:10px;top:58px;margin:0;gap:12px;font-size:11px;white-space:nowrap}
+    #lives i{width:10px;height:10px;margin-left:3px}
+    #bossbar{top:80px} #banner{top:104px} }
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>

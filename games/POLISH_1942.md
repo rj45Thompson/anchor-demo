@@ -36,7 +36,7 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 12. [x] Arcade cabinet screen, homepage card, games page and thumbnail show 1942
 13. [x] Slop: after the boss dies, bullets hang frozen in the air until the end screen
 14. [x] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
-15. [ ] Slop: on a phone the five hull lights stack vertically and crowd the top bar
+15. [x] Slop: on a phone the five hull lights stack vertically and crowd the top bar
 16. [ ] Slop: ships sail on up the beach; turn or fade them before they reach land
 17. [ ] Slop: on a phone about 1 gun in 10 sits on the waterline; inset the spawn from the coast
 
