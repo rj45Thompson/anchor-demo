@@ -103,3 +103,5 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   #boss { bottom: auto; top: 96px; width: 78vw; }
   #prompt { top: auto; bottom: 290px; }
 }
+
+#panel .credit { font-size: 11px; opacity: .65; }

@@ -1,181 +1,209 @@
 // node severance/tests/rules.test.mjs
-import { BodyTracker, Calibrator, view } from '../js/body.js';
-import { Game, segInPoly, hitTest, clipPoly, polyArea, KINDS, QUARTERS, HIT, H, SPRITE_W, SPRITE_H, money, comboName, rng } from '../js/core.js';
+import { Gun, Calibrator, Fear, read, SPOTS } from '../js/gun.js';
+import { Game, FLOORS, KINDS, MAG, MAX_HP, RELOAD_TIME, WINDUP, SWIPE_WINDUP, rayCapsule, pickHit, aimAt, rng } from '../js/core.js';
 
 let pass = 0; const bad = [];
 const ok = (label, cond, detail = '') => { if (cond) pass++; else bad.push(label + (detail ? ': ' + detail : '')); };
-const rect = [[0, 0], [SPRITE_W, 0], [SPRITE_W, SPRITE_H], [0, SPRITE_H]];
-const ent = (over = {}) => Object.assign({ x: 500, y: 500, rot: 0, scale: 1 }, over);
 
-// cutting a body in two
-ok('a horizontal swipe through the middle hits', hitTest(ent(), 200, 500, 800, 500));
-ok('a swipe far above misses', !hitTest(ent(), 200, 100, 800, 100));
-ok('a short swipe that never reaches misses', !hitTest(ent(), 100, 500, 250, 500));
-ok('a rotated body is hit where it now lies', hitTest(ent({ rot: Math.PI / 2 }), 660, 400, 660, 600) && !hitTest(ent(), 660, 400, 660, 600));
-for (let a = 0; a < 6.28; a += 0.37) {
-  const c = Math.cos(a), s = Math.sin(a);
-  const h = hitTest(ent(), 500 - c * 600 + s * 80, 500 - s * 600 - c * 80, 500 + c * 600 + s * 80, 500 + s * 600 - c * 80);
-  ok('off-centre swipe at ' + a.toFixed(2) + ' hits', h);
-  if (!h) continue;
-  const n = [-h.dy, h.dx], k = -(n[0] * h.x + n[1] * h.y);
-  const p = clipPoly(rect, n[0], n[1], k), q = clipPoly(rect, -n[0], -n[1], -k);
-  const A = polyArea(p), B = polyArea(q);
-  ok('the two pieces add up to the whole at ' + a.toFixed(2), Math.abs(A + B - SPRITE_W * SPRITE_H) < 1);
-  ok('neither piece is a sliver at ' + a.toFixed(2), Math.min(A, B) > SPRITE_W * SPRITE_H * 0.05, String(Math.min(A, B)));
-}
+// aiming
+const O = [0, 1.6, 0], fwd = [0, 0, -1];
+ok('a ray through a capsule hits it', rayCapsule(O, fwd, [0, 1, -3], [0, 2, -3], 0.2) !== null);
+ok('a ray past a capsule misses it', rayCapsule(O, fwd, [1, 1, -3], [1, 2, -3], 0.2) === null);
+ok('a capsule behind you is not hit', rayCapsule(O, fwd, [0, 1, 3], [0, 2, 3], 0.2) === null);
+ok('a sphere (a == b) works as a target', rayCapsule(O, fwd, [0.1, 1.6, -2], [0.1, 1.6, -2], 0.15) !== null);
+const body = [
+  { id: 1, zone: 'head', a: [0, 1.75, -3], b: [0, 1.75, -3], r: 0.14 },
+  { id: 1, zone: 'torso', a: [0, 1.0, -3], b: [0, 1.55, -3], r: 0.2 },
+  { id: 2, zone: 'torso', a: [0, 1.0, -6], b: [0, 1.55, -6], r: 0.2 },
+];
+ok('a shot at the chest hits the torso of the nearer monster', (() => { const h = pickHit([0, 1.3, 0], fwd, body); return h && h.id === 1 && h.zone === 'torso'; })());
+ok('a shot between head and shoulders prefers the head', pickHit([0, 1.68, 0], fwd, body).zone === 'head');
+ok('a near miss is a miss without assist', aimAt([0.3, 1.3, 0], fwd, body, 0) === null);
+ok('the same near miss hits with assist', aimAt([0.3, 1.3, 0], fwd, body, 1)?.zone === 'torso');
+ok('a wild shot misses even with assist', aimAt([1.6, 1.3, 0], fwd, body, 1) === null);
 
-// cutting a piece that is already in the air
-let span = segInPoly([[0, 0], [100, 0], [100, 100], [0, 100]], -100, 50, 200, 50);
-ok('a swipe through a piece finds where it enters and leaves', span && Math.abs(span[0] - 1 / 3) < 0.01 && Math.abs(span[1] - 2 / 3) < 0.01);
-ok('the winding of the piece does not matter', segInPoly([[0, 0], [0, 100], [100, 100], [100, 0]], -100, 50, 200, 50));
-ok('a swipe beside a piece misses it', !segInPoly([[0, 0], [100, 0], [100, 100], [0, 100]], -100, 150, 200, 150));
+const fight = (specs, opt = {}) => {
+  const g = new Game(Object.assign({ seed: 3 }, opt));
+  g.drain();
+  g.phase = 'fight'; g.phaseT = 0; g.beat = 1; g.monsters = [];
+  for (const s of specs) g.spawn(s);
+  return g;
+};
+const run = (g, secs) => { for (let t = 0; t < secs; t += 0.02) g.step(0.02); };
+const fire = (g, id, zone) => { g.fireT = 0; return g.shoot(id === null ? null : { id, zone }); };
 
-const fresh = (opt = {}) => { const g = new Game(Object.assign({ seed: 7 }, opt)); g.drain(); g.phase = 'waves'; g.spawned = 1; g.waveT = 1e9; g.stapleT = 1e9; return g; };
-const still = (g, kind, x = 500, y = 500) => { const e = g.make(kind, { x, y, vx: 0, vy: 0 }); e.g = 0; e.vr = 0; e.rot = 0; e.age = 1; e.k = Object.assign({}, e.k, { zig: false }); return e; };
+let g = fight([{ kind: 'temp', from: 'dark', after: 0.5, reach: 4 }]);
+let m = g.monsters[0];
+ok('a monster waits in the dark first', m.state === 'pending');
+ok('it cannot be shot before it shows itself', fire(g, m.id, 'head') === 'miss');
+run(g, 0.6);
+ok('then it jumps out', m.state === 'coming' && g.drain().some((e) => e.type === 'jump'));
+ok('one bullet in the head kills a temp', fire(g, m.id, 'head') === 'kill' && m.lost.head);
+let ev = g.drain().find((e) => e.type === 'kill');
+ok('and the head comes off', ev && ev.severed === 'head');
+g.step(0.02);
+ok('with nobody left the fight is over', g.phase === 'clear');
+run(g, 1.7);
+ok('and the walk goes on', g.phase === 'walk');
 
-let g = fresh();
-let e = still(g, 'steve');
-ok('a swipe kills Steve', g.swipe('m', 100, 500, 900, 500) === 1 && !g.ents.includes(e));
-ok('his salary is saved', g.saved === KINDS.steve.salary);
+g = fight([{ kind: 'manager', from: 'door-l', after: 0, reach: 4 }]); run(g, 0.1); m = g.monsters[0];
+ok('a bullet in the arm takes the arm off', fire(g, m.id, 'lArm') === 'hit' && m.lost.lArm);
+ev = g.drain().find((e) => e.type === 'hurt');
+ok('the event says which limb', ev && ev.severed === 'lArm');
+fire(g, m.id, 'lArm');
+ok('a second bullet there severs nothing new', g.drain().find((e) => e.type === 'hurt').severed === null);
+ok('a bullet in the leg brings it to the floor', fire(g, m.id, 'rLeg') === 'hit' && m.crawling);
 
-g = fresh(); e = still(g, 'karl');
-g.swipe('m', 100, 500, 900, 500);
-ok('Karl survives the first cut (clipboard)', g.ents.includes(e) && e.hp === 1);
-e.cool = 0; e.x = 500; e.y = 500; e.vy = 0;
-g.swipe('m', 900, 500, 100, 500);
-ok('one pass of the blade is one cut, even back and forth inside', g.ents.includes(e));
-g.swipe('m', 5000, 5000, 6000, 6000);
-g.swipe('m', 100, 500, 900, 500);
-ok('leaving and coming back cuts Karl again', !g.ents.includes(e));
+g = fight([{ kind: 'temp', from: 'dark', after: 0, reach: 2 }]); run(g, 2.2); m = g.monsters[0];
+ok('a monster left alone reaches you and winds up', m.state === 'strike');
+ok('it has not hurt you yet', g.hp === MAX_HP);
+run(g, WINDUP + 0.2);
+ok('after the windup it takes a heart', g.hp === MAX_HP - 1 && g.stats.bitten === 1);
 
-g = fresh(); e = still(g, 'micro');
-g.swipe('m', 100, 500, 900, 500);
-ok('the Micromanager splits into three minis', g.ents.filter((x) => x.kind === 'mini').length === 3);
+g = fight([{ kind: 'temp', from: 'dark', after: 0, reach: 4 }]);
+for (let i = 0; i < MAG; i++) fire(g, null);
+ok('the magazine empties', g.ammo === 0);
+ok('an empty gun clicks', fire(g, null) === 'dry' && g.drain().some((e) => e.type === 'dry'));
+ok('reload starts', g.reload());
+ok('no shooting while reloading', fire(g, null) === 'busy');
+g.monsters[0].wait = 1e9;
+run(g, RELOAD_TIME + 0.1);
+ok('then the magazine is full', g.ammo === MAG);
+ok('a full gun does not reload', !g.reload());
+g = fight([{ kind: 'temp', from: 'dark', after: 99, reach: 4 }]);
+g.shoot(null);
+ok('the gun cannot fire faster than its gap', g.shoot(null) === 'busy');
 
-g = fresh(); still(g, 'intern');
-g.swipe('m', 100, 500, 900, 500);
-ok('slicing the intern is a strike', g.strikes === 1 && g.saved === 0);
-still(g, 'dog'); g.swipe('b', 100, 500, 900, 500);
-ok('slicing the office dog is a strike', g.strikes === 2);
-still(g, 'intern'); g.swipe('c', 100, 500, 900, 500);
-ok('three strikes end the game', g.over && g.drain().some((x) => x.type === 'gameover'));
+// bosses
+g = fight([{ kind: 'karl', from: 'dark', after: 0, reach: 3 }]); run(g, 3.2); m = g.boss;
+ok('a boss stops at swipe range and winds up', m && m.state === 'swipe' && ['duck', 'left', 'right'].includes(m.swipe));
+g.setDodge(m.swipe);
+run(g, SWIPE_WINDUP + 0.1);
+ok('dodging the right way costs nothing', g.hp === MAX_HP && g.stats.dodges === 1);
+ok('the boss falls back and comes again', m.state === 'coming' && m.u < 0.78);
+g.setDodge(null);
+for (let i = 0; i < 600 && m.state !== 'swipe'; i++) g.step(0.02);
+run(g, SWIPE_WINDUP + 0.1);
+ok('standing still in front of a swipe costs a heart', g.hp === MAX_HP - 1);
+ok('every second swipe brings help', g.monsters.length > 1);
+m.hp = 3; m.state = 'coming';
+ok('the last headshot drops the boss', fire(g, m.id, 'head') === 'kill');
+ok('and everyone he called goes with him', g.monsters.every((x) => x.state === 'dead'));
+g.beat = FLOORS[0].beats.length;
+run(g, 4);
+ok('after a floor boss comes the lift memo', g.phase === 'memo');
+g.nextFloor();
+ok('the lift goes to the next floor', g.floor === 1 && g.phase === 'walk' && g.s === 0);
 
-g = fresh(); e = still(g, 'steve', 500, H + 400); e.vy = 10;
-g.step(0.016);
-ok('a boss who gets away is a strike', g.strikes === 1);
-g = fresh(); e = still(g, 'intern', 500, H + 400); e.vy = 10;
-g.step(0.016);
-ok('an intern who falls away is not a strike', g.strikes === 0);
+g = fight([{ kind: 'temp', from: 'dark', after: 0, reach: 1 }]); g.hp = 1; run(g, 3);
+ok('the last heart ends it', g.phase === 'dead' && g.drain().some((e) => e.type === 'dead'));
+ok('a dead player cannot shoot', g.shoot(null) === 'no');
+g.retry();
+ok('retry is the same floor with full health', g.phase === 'walk' && g.floor === 0 && g.hp === MAX_HP);
 
-g = fresh();
-still(g, 'steve', 300); still(g, 'pam', 550); still(g, 'brad', 800);
-g.swipe('m', 0, 500, 1100, 500);
-g.drain(); g.step(0.5);
-let ev = g.drain().find((x) => x.type === 'combo');
-ok('three in one swing is a MASS LAYOFF', ev && ev.n === 3 && ev.name === 'MASS LAYOFF');
-ok('a combo pays a bonus', g.saved > KINDS.steve.salary + KINDS.pam.salary + KINDS.brad.salary);
+g = fight([{ kind: 'temp', from: 'dark', after: 0, reach: 2 }]); g.paused = true; run(g, 5);
+ok('nothing moves while paused', g.hp === MAX_HP && g.monsters[0].state === 'pending');
+ok('a camera player gets more time', new Game({ ease: 1.3 }).spawn({ kind: 'temp', from: 'dark', after: 0, reach: 4 }).reach > 5);
 
-g = fresh();
-g.head = { x: 500, y: 700, ok: true };
-g.throwStapler(0, 0);
-for (let i = 0; i < 200; i++) g.step(0.02);
-ok('a stapler hits a head that did not move', g.strikes === 1);
-g = fresh();
-g.head = { x: 500, y: 700, ok: true };
-g.throwStapler(0, 0);
-g.head.x = 850;
-for (let i = 0; i < 200; i++) g.step(0.02);
-ok('a stapler misses a head that moved', g.strikes === 0 && g.dodges === 1);
-
-// a whole fiscal year, played by a bot that cuts everything except the innocent
-g = new Game({ seed: 3 });
-const bosses = []; let sawYearend = false, yearWaited = true, years = 0, ticks = 0, spawnedInnocent = 0, quarters = [];
-while ((!years || g.year < 2) && !g.over && ticks < 400000) {
-  g.step(1 / 60); ticks++;
-  if (ticks % 6 === 0) for (const x of [...g.ents]) {
-    if (x.k.innocent || x.age < 0.2 || x.y > H - 100 || x.cool > 0) continue;
-    const before = g.ents.length;
-    const blockers = g.ents.filter((o) => o.k.innocent && hitTest(o, x.x - 1, x.y, x.x + 1, x.y));
-    if (blockers.length) continue;
-    g.swipe('bot' + ticks + '-' + x.id, x.x - 1, x.y, x.x + 1, x.y);
-    g.rest('bot' + ticks + '-' + x.id);
+// the whole tower, played by someone with a perfect aim
+g = new Game({ seed: 9 });
+const floors = [], bosses = [], scares = new Set();
+let ticks = 0;
+while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
+  g.step(0.02); ticks++;
+  if (g.phase === 'memo') g.nextFloor();
+  if (ticks % 25 === 0 && g.phase === 'fight') {
+    if (g.ammo === 0) g.reload();
+    const t = g.monsters.find((x) => x.state !== 'dead' && x.state !== 'pending');
+    if (t) { if (t.swipe) g.setDodge(t.swipe); g.shoot({ id: t.id, zone: 'head' }); }
   }
-  g.staplers.length = 0;
-  if (g.phase === 'yearend') { sawYearend = true; const y = g.year; g.step(5); if (g.phase !== 'yearend' || g.year !== y) yearWaited = false; g.nextYear(); }
-  for (const v of g.drain()) {
-    if (v.type === 'bossdown') bosses.push(v.kind);
-    if (v.type === 'year') years++;
-    if (v.type === 'quarter') quarters.push(v.q);
-    if (v.type === 'spawn' && v.e.k.innocent) spawnedInnocent++;
+  for (const e of g.drain()) {
+    if (e.type === 'floor') floors.push(FLOORS[e.floor].number);
+    if (e.type === 'kill' && e.m.boss) bosses.push(e.m.kind);
+    if (e.type === 'scare') scares.add(e.kind);
   }
-  if (g.strikes) g.strikes = 0;
 }
-ok('the year has four boss fights in order', bosses.join() === 'vibes,consult,cfo,ceo', bosses.join());
-ok('finishing Q4 ends the year and starts year 2', years === 1 && g.year === 2);
-ok('the year end waits for the player to choose another year', sawYearend && yearWaited);
-ok('innocents do turn up', spawnedInnocent > 0);
-ok('the CEO takes many cuts', KINDS.ceo.hp >= 20);
-
-g = fresh(); e = g.make('vibes'); e.age = 2; e.x = 500; e.y = 500; g.phase = 'boss'; g.strikes = 2;
-for (let i = 0; i < KINDS.vibes.hp; i++) {
-  e.cool = 0; e.x = 500; e.y = 500; e.rot = 0;
-  g.swipe('z', 0, 500, 1000, 500); g.rest('z');
-}
-ok('a quarter boss dies after its hp in cuts', !g.ents.includes(e));
-ok('beating a quarter boss forgives one strike', g.strikes === 1);
-
-g = fresh(); g.phase = 'boss'; e = g.make('consult'); e.minionT = 1e9; e.throwT = 1e9; g.bossEnt = e; g.drain();
-for (let i = 0; i < 300; i++) g.step(1 / 60);
-let shield = g.ents.find((x) => x.orbit === e);
-ok('the Consultant hides behind the intern', shield && shield.kind === 'intern' && g.drain().some((x) => x.type === 'shield'));
-e.hp = 1; e.cool = 0; g.cut(e, {});
-ok('the human shield is let go when the Consultant goes down', g.ents.includes(shield) && !shield.orbit);
-g = fresh(); g.head = { x: 800, y: 800, ok: true }; g.phase = 'boss'; e = g.make('cfo'); e.minionT = 1e9; e.throwT = 0.01; e.age = 2; e.x = 300; g.bossEnt = e;
-g.step(1 / 60);
-ok('the CFO throws three in a row', g.staplers.length === 3 && new Set(g.staplers.map((s) => Math.round(s.tx))).size === 3);
-ok('they land one after another', g.staplers[0].t > g.staplers[1].t && g.staplers[1].t > g.staplers[2].t);
-e.hp = 2; e.throwT = 1e9; g.drain(); g.step(1 / 60);
-ok('a boss at half health gets angrier, once', g.drain().filter((x) => x.type === 'enrage').length === 1);
-g.step(1 / 60);
-ok('and does not announce it again', !g.drain().some((x) => x.type === 'enrage'));
-
-ok('money reads well', money(4.2e6) === '$4.2M' && money(185e3) === '$185K');
-ok('one kill is no combo', comboName(1) === null);
-ok('quarters get harder', QUARTERS.every((q, i) => !i || (q.n > QUARTERS[i - 1].n && q.staplers < QUARTERS[i - 1].staplers)));
+ok('the tower can be finished', g.phase === 'won', g.phase + ' on floor ' + g.floor);
+ok('four boss fights, the CEO last', bosses.join() === 'karl,steve,gordon,ceo', bosses.join());
+ok('every kind of scare happens', ['breath', 'door', 'blackout', 'figure', 'printer', 'whisper'].every((k) => scares.has(k)), [...scares].join());
+ok('every floor ends on its boss', FLOORS.every((f) => KINDS[f.beats.at(-1).fight[0].kind].boss));
+ok('every beat is on the walk', FLOORS.every((f) => f.beats.every((b, i) => b.at < f.path.length * 4 - 3 && (!i || b.at > f.beats[i - 1].at))));
 const a1 = rng(5), a2 = rng(5);
 ok('the same seed deals the same game', a1() === a2() && a1() === a2());
 
-// ---- body control ----
-const lm = (over = {}) => {
+// ---- the camera gun, fed made-up bodies ----
+const bodyAt = ({ hand = [0.42, 0.45], head = [0.5, 0.25] } = {}) => {
   const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
-  const base = { 0: [0.5, 0.25], 11: [0.6, 0.4], 12: [0.4, 0.4], 13: [0.66, 0.52], 14: [0.34, 0.52], 15: [0.68, 0.64], 16: [0.32, 0.64] };
-  for (const [i, [x, y]] of Object.entries(Object.assign(base, over))) p[i] = { x, y, visibility: 0.99 };
+  const set = (i, x, y) => { p[i] = { x, y, visibility: 0.99 }; };
+  set(0, head[0], head[1]); set(11, 0.6, 0.4); set(12, 0.4, 0.4);
+  set(16, hand[0], hand[1]); set(20, hand[0], hand[1]);   // the player's right hand
+  set(15, 0.66, 0.85); set(19, 0.66, 0.85);               // the left hangs down
   return p;
 };
-let cal = new Calibrator(1);
-let res = cal.update(lm(), 4 / 3, 0.5);
-ok('arms down does not calibrate', res.body && !res.up && res.progress === 0);
-const up = { 13: [0.66, 0.26], 14: [0.34, 0.26], 15: [0.66, 0.10], 16: [0.34, 0.10] };
-for (let i = 0; i < 12; i++) res = cal.update(lm(up), 4 / 3, 0.1);
-ok('both arms up for a second calibrates', res.ref && Math.abs(res.ref.cx - 0.5 * 4 / 3) < 0.02 && Math.abs(res.ref.cy - 0.4) < 0.02);
-ok('nobody in frame does not calibrate', !new Calibrator(1).update(null, 1, 2).ref);
-const vw = view(res.ref, 1778);
-ok('shoulders land a bit below the middle of the screen', Math.abs(res.ref.cy * vw.k + vw.oy - 570) < 1 && Math.abs(res.ref.cx * vw.k + vw.ox - 889) < 1);
-let tr = new BodyTracker();
-tr.update(lm(), 4 / 3, vw, 0.033);
-ok('a body gives two hands and a head', tr.hands[0] && tr.hands[1] && tr.head.ok);
-ok('mirrored: the left wrist of the picture is on the right of the screen', tr.hands[1].wx > tr.hands[0].wx);
-let st = tr.update(lm(), 4 / 3, vw, 0.033);
-ok('hands held still make slow strokes', st.length === 2 && st.every((s) => s.speed < 100));
-st = tr.update(lm({ 15: [0.78, 0.30], 13: [0.72, 0.42] }), 4 / 3, vw, 0.05);
-const fast = st.find((s) => s.id === 'hand0');
-ok('a swung arm makes a fast stroke', fast && fast.speed > 900, fast && String(fast.speed));
-ok('the other hand stays slow', st.find((s) => s.id === 'hand1').speed < 300);
-st = tr.update(null, 4 / 3, vw, 0.5);
-ok('losing the body drops the hands and counts time lost', !st.length && !tr.hands[0] && tr.lost === 0.5 && !tr.head.ok);
-g = fresh(); e = still(g, 'ceo'); e.k = Object.assign({}, KINDS.ceo); e.age = 2; e.x = 500; e.y = 500;
-g.swipeSegs('hand0', [[0, 450, 1000, 450], [0, 500, 1000, 500], [0, 550, 1000, 550]]);
-ok('one swing of a long blade is one cut on a boss', e.hp === e.maxHp - 1);
+const feed = (gun, frames, secs) => { let fire = null, reload = false; for (let t = 0; t < secs; t += 1 / 30) { const o = gun.update(frames(t), 1, 1 / 30); fire ||= o.fire; reload ||= o.reload; } return { fire, reload }; };
+let gun = new Gun();
+feed(gun, () => bodyAt(), 0.6);
+ok('a raised hand gives an aim', gun.aim && gun.aim.x > 0 && gun.aim.x < 1);
+let ax = gun.aim.x, ay = gun.aim.y;
+feed(gun, () => bodyAt({ hand: [0.34, 0.45] }), 0.9);
+ok('moving the hand to your right moves the aim right', gun.aim.x > ax + 0.08, ax + ' -> ' + gun.aim.x);
+feed(gun, (t) => bodyAt({ hand: [0.34, 0.45 - t * 0.04] }), 2);
+ok('raising it slowly moves the aim up', gun.aim.y < ay - 0.05);
+gun = new Gun();
+let res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.5 - t * 0.04] }), 1.5);
+ok('a slow raise does not fire', !res2.fire);
+feed(gun, () => bodyAt({ hand: [0.3, 0.44] }), 0.8);
+ay = gun.aim.y;
+res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.44 - Math.min(t, 0.15) * 0.75] }), 0.3);
+ok('a quick flick up fires', !!res2.fire);
+ok('the shot goes where the hand was before the flick', res2.fire && Math.abs(res2.fire.y - ay) < 0.07, res2.fire && res2.fire.y + ' vs ' + ay);
+res2 = feed(gun, () => bodyAt({ hand: [0.3, 0.33] }), 0.3);
+ok('one flick is one shot', !res2.fire);
+feed(gun, () => bodyAt({ hand: [0.3, 0.44] }), 1);
+res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.44 - Math.min(t, 0.15) * 0.75] }), 0.3);
+ok('after settling, a second flick fires again', !!res2.fire);
+gun = new Gun();
+feed(gun, () => bodyAt(), 0.5);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 0.2);
+ok('a hand down for a moment is not a reload', !res2.reload);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 0.5);
+ok('a hand kept at your side reloads', res2.reload && gun.aim === null);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 1);
+ok('and reloads once, not forever', !res2.reload);
+gun = new Gun();
+feed(gun, () => bodyAt(), 0.5);
+ok('standing normally is no dodge', gun.dodge === null);
+feed(gun, () => bodyAt({ head: [0.5, 0.36] }), 0.2);
+ok('dropping your head is a duck', gun.dodge === 'duck');
+gun = new Gun(); feed(gun, () => bodyAt(), 0.5);
+feed(gun, () => bodyAt({ head: [0.61, 0.25] }), 0.2);
+ok('leaning to your left is left', gun.dodge === 'left');
+gun = new Gun(); feed(gun, () => bodyAt(), 0.5);
+feed(gun, () => bodyAt({ head: [0.39, 0.25] }), 0.2);
+ok('leaning to your right is right', gun.dodge === 'right');
+gun.update(null, 1, 0.6);
+ok('nobody in the picture: no aim, no dodge, time lost counts', gun.lost === 0.6 && !gun.aim && !gun.dodge);
+const cal = new Calibrator(0.5);
+let got = null;
+for (const hand of [[0.42, 0.45], [0.58, 0.25], [0.24, 0.60]]) {
+  for (let t = 0; t < 1.2 && !got; t += 1 / 30) { const before = cal.i; got = cal.update(read(bodyAt({ hand }), 1, null), 1 / 30); if (cal.i > before) break; }
+}
+ok('three held points calibrate the gun', got && got.gx > 0.12 && got.gy > 0.12, JSON.stringify(got));
+gun = new Gun(got);
+feed(gun, () => bodyAt({ hand: [0.58, 0.25] }), 2);
+ok('after calibration, pointing top left aims top left', gun.aim.x < 0.3 && gun.aim.y < 0.33, JSON.stringify(gun.aim));
+feed(gun, () => bodyAt({ hand: [0.24, 0.60] }), 2);
+ok('and bottom right aims bottom right', gun.aim.x > 0.7 && gun.aim.y > 0.67, JSON.stringify(gun.aim));
+const still2 = new Calibrator(0.5);
+for (let t = 0; t < 4; t += 1 / 30) still2.update(read(bodyAt(), 1, null), 1 / 30);
+ok('holding one spot forever does not fill in the other two', still2.pts.length === 1);
+const fear = new Fear();
+ok('moving about with no scare is not a flinch', !fear.update(5, 0.1) && fear.flinches === 0);
+fear.scare();
+ok('a jerk right after a scare is a flinch', fear.update(3, 0.1) && fear.flinches === 1 && fear.level > 0.2);
+fear.scare();
+for (let i = 0; i < 30; i++) fear.update(0.4, 0.05);
+ok('standing firm is not', fear.flinches === 1);
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 for (const b of bad) console.log('FAIL ' + b);

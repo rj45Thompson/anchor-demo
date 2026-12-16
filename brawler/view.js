@@ -1,6 +1,6 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
 import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
-import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, exposed} from './voxel.js';
+import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
 import {Ragdoll, BODY_STICKS, BODY_PARTS, LIMB_STICKS} from './ragdoll.js';
 const T = window.THREE;
@@ -209,24 +209,13 @@ function posePuppet(p, f, time) {
 }
 
 function buildObject(kind) {
-  const g = new T.Group();
-  if (kind === 'crate') {
-    part(g, box(), 0xc98a3e, [0.82, 0.72, 0.72], [0, 0.36, 0]);
-    part(g, box(), 0x8a5a24, [0.86, 0.11, 0.76], [0, 0.6, 0], 0.012);
-    part(g, box(), 0x8a5a24, [0.86, 0.11, 0.76], [0, 0.13, 0], 0.012);
-  } else if (kind === 'can') {
-    part(g, tube(), 0x8fa3ad, [0.33, 0.82, 0.33], [0, 0.41, 0]);
-    part(g, tube(), 0x66767f, [0.37, 0.1, 0.37], [0, 0.87, 0], 0.016);
-    part(g, box(), 0x66767f, [0.2, 0.1, 0.07], [0, 0.97, 0], 0.012);
-  } else if (kind === 'pipe') {
-    part(g, tube(), 0xb8c0cc, [0.075, 1.25, 0.075], [0, 0.08, 0], 0.02).rotation.z = Math.PI / 2;
-    part(g, tube(), 0xd97a2b, [0.11, 0.18, 0.11], [0.55, 0.08, 0], 0.016).rotation.z = Math.PI / 2;
-  } else {
-    part(g, ball(), 0xd9973f, [0.68, 0.11, 0.12], [0, 0.11, 0], 0.02);
-    for (let i = -2; i <= 2; i++) part(g, ball(), 0xf4d08a, [0.06, 0.05, 0.09], [i * 0.22, 0.2, 0], 0);
-  }
+  const vox = objectVoxels(kind), alive = new Uint8Array(vox.count).fill(1), skin = new Uint8Array(vox.count).fill(1);
+  const g = new T.Group(), mesh = new T.InstancedMesh(cube(), objMat, vox.count);
+  mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+  paint(mesh, vox, skin, exposed(vox, alive)); g.add(mesh);
   return g;
 }
+const objMat = new T.MeshLambertMaterial();
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -250,28 +239,64 @@ const SHOP_SIGNS = {dumpling: ["DUMPLING DAN'S", 0xd62828], gym: ['IRON LUNG GYM
 
 function seeded(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-function facade(wall, lit, sign, wm, hm, r, door) {
-  return canvasTexture(256, 320, (g, w, h) => {
-    g.fillStyle = hex(wall); g.fillRect(0, 0, w, h);
-    g.fillStyle = hex(mix(wall, 0x000000, 0.14));
-    for (let y = 8; y < h; y += 22) g.fillRect(0, y, w, 3);
-    const rows = Math.max(2, Math.round(hm / 1.7)), cols = Math.max(2, Math.round(wm / 1.5));
-    const top = 18, bottom = h - 118, cw = w / cols, rh = (bottom - top) / rows;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      g.fillStyle = '#14101c'; g.fillRect(x * cw + cw * 0.18, top + y * rh + rh * 0.15, cw * 0.64, rh * 0.68);
-      g.fillStyle = r() < 0.55 ? lit : hex(mix(wall, 0x101830, 0.6)); g.fillRect(x * cw + cw * 0.18 + 4, top + y * rh + rh * 0.15 + 4, cw * 0.64 - 8, rh * 0.68 - 8);
-      g.fillStyle = '#14101c'; g.fillRect(x * cw + cw * 0.5 - 2, top + y * rh + rh * 0.15, 4, rh * 0.68);
+// cubes for the town, gathered and drawn as one mesh per street
+class Bricks {
+  constructor() { this.a = []; }
+  add(x, y, z, w, h, d, color) { this.a.push(x, y, z, w, h, d, color); }
+  mesh(r) {
+    const n = this.a.length / 7, m = new T.InstancedMesh(cube(), new T.MeshLambertMaterial(), n), a = this.a;
+    for (let i = 0; i < n; i++) {
+      tmpM.makeScale(a[i * 7 + 3], a[i * 7 + 4], a[i * 7 + 5]).setPosition(a[i * 7], a[i * 7 + 1], a[i * 7 + 2]);
+      m.setMatrixAt(i, tmpM);
+      m.setColorAt(i, tmpC.setHex(a[i * 7 + 6]).convertSRGBToLinear().multiplyScalar(0.92 + r() * 0.14));
     }
-    g.fillStyle = '#14101c'; g.fillRect(8, h - 110, w - 16, 42);
-    g.fillStyle = door ? hex(door) : '#f4ecd8'; g.fillRect(12, h - 106, w - 24, 34);
-    g.fillStyle = door ? '#fff8e7' : '#14101c';
-    let px = 28; g.textAlign = 'center'; g.textBaseline = 'middle';
-    do { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; px -= 1; } while (g.measureText(sign).width > w - 38 && px > 10);
-    g.fillText(sign, w / 2, h - 88);
-    g.fillStyle = '#14101c'; g.fillRect(16, h - 62, w - 32, 62);
-    g.fillStyle = door ? lit : hex(mix(wall, 0x223048, 0.55)); g.fillRect(22, h - 57, w * 0.55, 57);
-    g.fillStyle = door ? hex(door) : hex(mix(wall, 0x000000, 0.4)); g.fillRect(w * 0.55 + 32, h - 57, w * 0.45 - 54, 57);
+    m.frustumCulled = false; m.receiveShadow = true;
+    return m;
+  }
+}
+const B = 0.25, FRONT = -0.55;   // a brick, and where the shop fronts stand
+
+function signBoard(text, w, door) {
+  const tex = canvasTexture(512, 96, (g, cw, ch) => {
+    g.fillStyle = door ? hex(door) : '#f4ecd8'; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = door ? '#fff8e7' : '#3a2a2e';
+    let px = 60; g.textAlign = 'center'; g.textBaseline = 'middle';
+    do { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; px -= 2; } while (g.measureText(text).width > cw - 36 && px > 16);
+    g.fillText(text, cw / 2, ch / 2 + 3);
   });
+  return new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({map: tex}));
+}
+
+// one shop front in bricks: a window and a door below, the sign over them, flats with flower boxes above
+function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning) {
+  const cols = Math.round(w / B), rows = Math.round(h / B);
+  const dark = mix(wall, 0x000000, 0.28), trim = mix(wall, 0xfff4e2, 0.5), glass = door ? mix(door, 0xfff4e2, 0.55) : mix(wall, 0x2b3a4a, 0.55);
+  const doorC = door || mix(wall, 0x3a1d14, 0.55);
+  const winTop = rows - 3;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const x = x0 + (i + 0.5) * B, y = (j + 0.5) * B;
+    let c = (i + j) % 7 === 3 ? mix(wall, 0x000000, 0.1) : wall, z = FRONT - B / 2;
+    if (i === 0 || i === cols - 1) { c = trim; z += 0.09; }
+    else if (j < 10) {   // the shop itself
+      const du = cols - 6;
+      if (i >= du && i < du + 4 && j < 9) { c = i === du + 3 && j === 4 ? 0xf2c14e : doorC; z -= B; }
+      else if (i > 1 && i < du - 1 && j > 1 && j < 9) { c = (i - 2) % 6 === 5 ? dark : glass; z -= B; }
+      else if (j < 2) c = dark;
+    } else if (j >= 15 && j < winTop) {   // the flats
+      const u = (i - 2) % 6, v = (j - 15) % 7;
+      if (i > 1 && i < cols - 2 && u < 4 && v < 5) {
+        const on = ((Math.floor((i - 2) / 6) * 7 + Math.floor((j - 15) / 7) * 11 + Math.round(x0)) % 5) < 3;
+        c = on ? parseInt(lit.slice(1), 16) : mix(wall, 0x1d2740, 0.6); z -= B;
+        if (v === 0) { bk.add(x, y, FRONT + 0.06, B, B * 0.6, 0.24, 0x8a5a3a); if (r() < 0.75) bk.add(x, y + B * 0.55, FRONT + 0.08, B * 0.8, B * 0.6, 0.2, [0xe0606a, 0xf2c14e, 0x6b9a4f, 0xe98fb0][Math.floor(r() * 4)]); }
+      }
+    }
+    bk.add(x, y, z, B, B, B, c);
+  }
+  for (let i = -1; i <= cols; i++) { bk.add(x0 + (i + 0.5) * B, h + B / 2, FRONT + 0.02, B, B, B * 1.6, trim); bk.add(x0 + (i + 0.5) * B, h + B * 1.5, FRONT - 0.2, B, B, B * 3, dark); }
+  bk.add(x0 + w / 2, h / 2, FRONT - 1.7, w, h, 2.4, dark);   // the building behind its face
+  if (awning) for (let i = 1; i < cols - 1; i++) for (let k = 0; k < 4; k++) bk.add(x0 + (i + 0.5) * B, 2.42 - k * 0.09, FRONT + 0.12 + k * B, B, 0.12, B, Math.floor(i / 2) % 2 ? 0xf7efe0 : 0xcf4a45);
+  const board = signBoard(sign, Math.min(w - 0.7, 4.6), door);
+  board.position.set(x0 + w / 2, 3.12, FRONT + 0.1); g.add(board);
 }
 
 // one landmark per area, against the wall, so each street is known at a glance
@@ -324,7 +349,7 @@ function buildArea(id) {
   for (let x = -20; x < L + 25; x += 2.4) part(g, box(), mix(th.walk, 0x000000, 0.18), [0.05, 0.02, DEPTH + 1.1], [x, 0.012, (DEPTH - 0.5) / 2], 0);
   for (let x = -20; x < L + 25; x += 4.5) part(g, box(), 0xf2e8c9, [1.9, 0.02, 0.16], [x, -0.1, DEPTH + 4.2], 0);
   // the row of buildings, with the shops and the rest spot at their places
-  const special = [];
+  const special = [], bk = new Bricks(), edges = [];
   for (const [sid, x] of A.shops || []) special.push({x, sign: SHOP_SIGNS[sid][0], door: SHOP_SIGNS[sid][1]});
   if (A.rest != null) special.push({x: A.rest, sign: th.rest, door: id === 'ledger' ? 0x2a9d4a : 0x1fb5ab});
   let x = -12, i = 0;
@@ -334,35 +359,34 @@ function buildArea(id) {
       if (sp.x - 3 > x + 2) { w = sp.x - 3 - x; sp = null; }
       else { w = sp.x + 3.2 - x; special.splice(special.indexOf(sp), 1); }
     }
-    const h = (th.tall ? 8 : 5.5) + r() * (th.tall ? 7 : 3.5);
-    const wall = th.walls[i % th.walls.length];
-    const tex = facade(wall, th.lit, sp ? sp.sign : th.signs[i % th.signs.length], w, h, r, sp && sp.door);
-    const bw = sp ? w : w - 0.15;
-    const m = new T.Mesh(box(), [toon(wall), toon(wall), toon(mix(wall, 0x000000, 0.3)), toon(wall), new T.MeshToonMaterial({map: tex, gradientMap: ramp}), toon(wall)]);
-    m.scale.set(bw, h, 3); m.position.set(x + w / 2, h / 2, -2.2);
-    const o = new T.Mesh(box(), INK); o.scale.set(1 + 0.06 / bw, 1 + 0.06 / h, 1.02); m.add(o);
-    g.add(m);
+    const h = (th.tall ? 8 : 5.75) + r() * (th.tall ? 5 : 2.5);
+    front(bk, g, x, w, h, th.walls[i % th.walls.length], th.lit, sp ? sp.sign : th.signs[i % th.signs.length], r, sp && sp.door, th.awnings);
+    edges.push(x);
     if (sp) {   // a doormat of light shows where to stand
       const mat = new T.Mesh(new T.PlaneGeometry(2.6, 1.25), new T.MeshBasicMaterial({color: 0xfff2a8, transparent: true, opacity: 0.38, depthWrite: false}));
       mat.rotation.x = -Math.PI / 2; mat.position.set(sp.x, 0.025, 0.62); g.add(mat);
       (g.userData.mats ||= []).push(mat);
     }
-    if (th.awnings) for (let k = 0; k < 5; k++) { const a = part(g, box(), k % 2 ? 0xfff8e7 : 0xd62828, [bw / 5, 0.1, 1.1], [x + (k + 0.5) * bw / 5, 2.35, -0.25], 0.012); a.rotation.x = 0.35; }
     x += w; i++;
+  }
+  // paving slabs and the kerb
+  for (let px = -20; px < L + 25; px += 0.5) {
+    bk.add(px + 0.25, -0.1, DEPTH + 0.68, 0.48, 0.26, 0.26, mix(th.walk, 0x000000, 0.22));
+    if (r() < 0.14) bk.add(px, 0.015, r() * DEPTH, 0.5, 0.03, 0.5, mix(th.walk, r() < 0.5 ? 0xffffff : 0x000000, 0.1));
+    if (r() < 0.05) bk.add(px, 0.06, 0.1 + r() * 0.2, 0.14, 0.14, 0.14, [0x6b9a4f, 0x5d8a4a][Math.floor(r() * 2)]);
   }
   // far skyline
   for (let k = -3; k < L / 4 + 6; k++) {
     const h = 9 + r() * 14;
     part(g, box(), mix(th.walls[1], 0x1a1030, 0.6), [3 + r() * 2.5, h, 2], [k * 4.4, h / 2, -13 - r() * 6], 0);
   }
-  // street furniture along the kerb and the wall
-  for (let px = 3; px < L; px += 11) {
-    const post = new T.Group(); post.position.set(px + r() * 2, 0, -0.42);
-    part(post, tube(), 0x2b2b3a, [0.07, 3.7, 0.07], [0, 1.85, 0], 0.02);
-    part(post, ball(), 0xfff2a8, [0.24, 0.24, 0.24], [0, 3.85, 0], 0.02, new T.MeshBasicMaterial({color: 0xfff2a8}));
-    part(post, cone(), 0x2b2b3a, [0.34, 0.26, 0.34], [0, 4.18, 0], 0.02);
-    g.add(post);
+  // lamp posts stand where two buildings meet, clear of the signs
+  for (let k = 1; k < edges.length; k += 2) {
+    const px = edges[k], pz = FRONT + 0.3;
+    for (let y = 0; y < 15; y++) bk.add(px, y * B + B / 2, pz, 0.14, B, 0.14, 0x3b3540);
+    bk.add(px, 3.95, pz, 0.42, 0.42, 0.42, 0xffe9a0); bk.add(px, 4.26, pz, 0.56, 0.2, 0.56, 0x3b3540);
   }
+  g.add(bk.mesh(r));
   if (th.containers) for (let px = 6; px < L; px += 14) {
     const c = [0xbc4749, 0x2f6690, 0xe09f3e, 0x3a7d44][Math.floor(r() * 4)];
     part(g, box(), c, [4.6, 1.9, 1.3], [px, 0.95, -0.62], 0.03);
@@ -380,7 +404,7 @@ function buildArea(id) {
   landmark(g, id, LANDMARK_X[id]);
   // exits
   const arrow = (ax, dir) => {
-    const a = new T.Group(); a.position.set(ax, 0, 1.0);
+    const a = new T.Group(); a.position.set(ax, 0, FRONT + 0.3);
     part(a, tube(), 0x2b2b3a, [0.07, 2.6, 0.07], [0, 1.3, 0], 0.02);
     const to = dir > 0 ? A.right : A.left;
     const tex = canvasTexture(256, 96, (c, w, h) => {
@@ -400,7 +424,8 @@ function buildArea(id) {
 
 export class View {
   constructor(canvas) {
-    this.r = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+    this.touch = matchMedia('(pointer: coarse)').matches;
+    this.r = new T.WebGLRenderer({canvas, antialias: !this.touch, powerPreference: 'high-performance'});
     this.r.outputEncoding = T.sRGBEncoding;
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
@@ -466,6 +491,15 @@ export class View {
     for (const k of touched) paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive));
     if (off.length) { this.loose.instanceColor.needsUpdate = true; this.looseDirty = true; }
   }
+  burst(kind, x, z) {
+    const vox = objectVoxels(kind), shown = exposed(vox, new Uint8Array(vox.count).fill(1));
+    for (let n = 0; n < shown.length; n += 2) {
+      const c = shown[n];
+      const i = this.debris.add(x + vox.pos[c * 3], vox.pos[c * 3 + 1] + 0.1, z + vox.pos[c * 3 + 2], vox.size, vox.colors[c], vox.pos[c * 3] < 0 ? -1 : 1, 2.6);
+      this.loose.setColorAt(i, tmpC.setHex(this.debris.color[i]).convertSRGBToLinear());
+    }
+    this.loose.instanceColor.needsUpdate = true; this.looseDirty = true;
+  }
   drawLoose(dt) {
     const d = this.debris;
     if (!d.step(dt) && !this.looseDirty) return;
@@ -479,7 +513,7 @@ export class View {
   }
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.touch ? 1.35 : 2));
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
     this.cam.fov = w < h ? 46 : 30;
@@ -513,7 +547,7 @@ export class View {
     for (const e of g.events) {
       if (e.type === 'hit') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') this.spark(e.x, e.y, e.z, false, 0x9be7ff);
-      if (e.type === 'break') { this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
+      if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'thud') this.shake = Math.max(this.shake, 0.12);
     }
@@ -584,7 +618,14 @@ export class View {
     for (const c of g.coins) {
       seen.add(c.id);
       let m = this.coins.get(c.id);
-      if (!m) { m = new T.Group(); part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2; this.coins.set(c.id, m); this.scene.add(m); }
+      if (!m) {
+        m = new T.Group();
+        if (c.heal) {   // a dumpling
+          part(m, ball(), 0xfff1d0, [0.25, 0.19, 0.2], [0, 0.06, 0], 0.02);
+          part(m, cone(), 0xfff1d0, [0.11, 0.17, 0.09], [0, 0.29, 0], 0.016);
+        } else part(m, tube(), 0xffd23f, [0.19, 0.06, 0.19], [0, 0, 0], 0.02).rotation.x = Math.PI / 2;
+        this.coins.set(c.id, m); this.scene.add(m);
+      }
       m.position.set(c.x, c.y + 0.12, c.z); m.rotation.y = time * 6 + c.id;
     }
     for (const [id, m] of this.coins) if (!seen.has(id)) { this.scene.remove(m); this.coins.delete(id); }

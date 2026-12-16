@@ -144,6 +144,7 @@ function showHow(back) {
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
     <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
     <div class="keys">
@@ -157,6 +158,7 @@ function showHow(back) {
       <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
     </div>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
@@ -223,6 +225,8 @@ function showOver() {
 function showWon() {
   mode = 'won';
   panel(`<h2>The washboard is home</h2><p>Monsieur Starch is folded neatly. Nana Bea hangs the Golden Washboard back on the wall and tells you to take your shoes off.</p>
+    <h2>Credits</h2>
+    <p>Mags ran the washers. ${g.players.length > 1 ? 'Dez ran the deliveries.' : 'Dez sends their regards.'}<br>Big Coo has returned to bread. Mother Crumb is taking a long prove. The Auditor found everything in order.<br>Monsieur Starch is on a gentle cycle.<br>All limbs have been returned to their owners.</p>
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   $('#keep').onclick = resume;
@@ -244,7 +248,7 @@ function handle(events) {
     if (e.type === 'area') banner(C.AREAS[e.id].name);
     if (e.type === 'quip') say(e.text, e.id, e.x, e.z);
     if (e.type === 'boss') banner(C.KINDS[e.kind].name);
-    if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down'); writeSave(); }
+    if (e.type === 'boss-down') { banner(C.KINDS[e.kind].name + ' is down. You feel tougher'); writeSave(); }
     if (e.type === 'locked') banner('Locked. Beat all three gang leaders first');
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
@@ -265,7 +269,7 @@ function hud(dt) {
   $('#place').textContent = C.AREAS[g.area].name;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
-  if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / C.maxHp(boss)})`; }
+  if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / (boss.max || C.maxHp(boss))})`; }
   for (let i = says.length - 1; i >= 0; i--) {
     const s = says[i]; s.t -= dt;
     if (s.t <= 0) { s.el.remove(); says.splice(i, 1); continue; }

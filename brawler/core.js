@@ -66,7 +66,9 @@ function wearLimb(g, f, amount, move, dir) {
 }
 
 export const OBJECT_KINDS = {
-  crate:    {hp: 2, dmg: 14, swing: false, fly: 9},
+  crate:    {hp: 2, dmg: 14, swing: false, fly: 9, smash: true},
+  barrel:   {hp: 3, dmg: 17, swing: false, fly: 9, smash: true},
+  planter:  {hp: 2, dmg: 13, swing: false, fly: 10, smash: true},
   can:      {hp: 6, dmg: 16, swing: false, fly: 13},
   pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
   baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
@@ -77,14 +79,14 @@ export const OBJECT_KINDS = {
 export const KINDS = {
   mags:    {name: 'Mags', hp: 120, speed: 4.3, size: 1, team: 0},
   dez:     {name: 'Dez', hp: 130, speed: 4.1, size: 1.03, team: 0},
-  pigeon:  {name: 'Pigeon', hp: 38, speed: 3.3, size: 0.95, team: 1, dmg: 0.55, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
-  baker:   {name: 'Night Baker', hp: 72, speed: 2.5, size: 1.08, team: 1, dmg: 0.8, coins: [4, 7], wait: [0.8, 1.6], block: 0.3, moves: ['jab', 'upper', 'kick']},
-  karate:  {name: 'Accountant', hp: 66, speed: 4.0, size: 1.0, team: 1, dmg: 0.75, coins: [5, 9], wait: [0.5, 1.1], block: 0.2, moves: ['kick', 'kick', 'cross', 'jumpkick']},
-  presser: {name: 'Presser', hp: 96, speed: 3.6, size: 1.06, team: 1, dmg: 0.9, coins: [7, 11], wait: [0.5, 1.1], block: 0.28, moves: ['cross', 'kick', 'upper', 'jumpkick']},
-  bigcoo:  {name: 'Big Coo', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.9, coins: [45, 45], wait: [0.6, 1.2], block: 0.1, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
-  crumb:   {name: 'Mother Crumb', hp: 560, speed: 3.0, size: 1.42, team: 1, dmg: 1.0, coins: [70, 70], wait: [0.5, 1.1], block: 0.3, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
-  auditor: {name: 'The Auditor', hp: 700, speed: 4.3, size: 1.3, team: 1, dmg: 1.0, coins: [100, 100], wait: [0.35, 0.9], block: 0.4, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick']},
-  starch:  {name: 'Monsieur Starch', hp: 1100, speed: 3.9, size: 1.5, team: 1, dmg: 1.1, coins: [250, 250], wait: [0.35, 0.8], block: 0.35, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
+  pigeon:  {name: 'Pigeon', hp: 34, speed: 3.3, size: 0.95, team: 1, dmg: 0.45, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
+  baker:   {name: 'Night Baker', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick']},
+  karate:  {name: 'Accountant', hp: 54, speed: 4.0, size: 1.0, team: 1, dmg: 0.5, coins: [5, 9], wait: [0.8, 1.6], block: 0.12, moves: ['kick', 'kick', 'cross', 'jumpkick']},
+  presser: {name: 'Presser', hp: 72, speed: 3.6, size: 1.06, team: 1, dmg: 0.58, coins: [7, 11], wait: [0.8, 1.5], block: 0.16, moves: ['cross', 'kick', 'upper', 'jumpkick']},
+  bigcoo:  {name: 'Big Coo', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.7, coins: [45, 45], wait: [0.9, 1.7], block: 0.08, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
+  crumb:   {name: 'Mother Crumb', hp: 400, speed: 3.0, size: 1.42, team: 1, dmg: 0.58, coins: [70, 70], wait: [0.9, 1.7], block: 0.16, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
+  auditor: {name: 'The Auditor', hp: 480, speed: 4.3, size: 1.3, team: 1, dmg: 0.6, coins: [100, 100], wait: [0.7, 1.4], block: 0.2, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick']},
+  starch:  {name: 'Monsieur Starch', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
 };
 
 export const QUIPS = {
@@ -100,16 +102,16 @@ export const QUIPS = {
 
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3,
-           objects: [['can', 17, 0.7], ['crate', 27, 0.9], ['can', 35, 0.6]]},
+           objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'Pigeon Yards', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
-           objects: [['crate', 14, 0.8], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['can', 40, 0.9], ['crate', 46, 1.2]]},
+           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
   market: {name: 'Flourside Market', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
-           objects: [['baguette', 20, 1.6], ['crate', 33, 0.8], ['can', 48, 0.7]]},
+           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
-           objects: [['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['crate', 49, 1]]},
+           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Starch Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
-           objects: [['pipe', 16, 1.5], ['can', 26, 0.8]]},
+           objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
 };
 
 export const SHOPS = {
@@ -153,7 +155,7 @@ function makeFighter(g, kind, x, z) {
 
 export function newGame(opts = {}) {
   const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
-    money: 0, beaten: [], spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
+    money: 0, beaten: [], progress: {}, wounds: {}, downs: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
   addPlayer(g, 'mags');
   enterArea(g, opts.area ?? 'spin', opts.x);
   return g;
@@ -178,18 +180,19 @@ export function enterArea(g, id, x) {
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
-  g.coins = []; g.flying = []; g.spawned = 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
+  // whoever you have beaten here stays beaten
+  g.coins = []; g.flying = []; g.spawned = A.boss && !g.beaten.includes(A.boss) ? Math.min(A.total, g.progress[id] || 0) : 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
   g.events.push({type: 'area', id});
 }
 
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
-  return {v: 1, money: g.money, beaten: [...g.beaten], players: g.players.map((p) => ({kind: p.kind, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
 }
 export function loadData(g, d) {
   if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
-  g.money = d.money; g.beaten = [...d.beaten];
+  g.money = d.money; g.beaten = [...d.beaten]; g.progress = {...d.progress};
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
@@ -274,11 +277,23 @@ export function damage(g, f, amount, dir, kb, down, from) {
       for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
       const q = QUIPS[f.kind];
       g.events.push({type: 'quip', text: q[Math.floor(rand(g) * q.length)], x: f.x, z: f.z, id: f.id, kind: f.kind});
+      if (!k.boss) {
+        g.progress[g.area] = (g.progress[g.area] || 0) + 1;
+        if (++g.downs % 3 === 0) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.2, vx: 0, vz: 0.6, vy: 5, value: 0, heal: 30, t: 0});
+      }
       if (from) from.kills++;
-      if (k.boss && !g.beaten.includes(f.kind)) { g.beaten.push(f.kind); g.events.push({type: 'boss-down', kind: f.kind}); if (f.kind === 'starch') { g.won = true; g.events.push({type: 'won'}); } }
+      if (k.boss && !g.beaten.includes(f.kind)) {
+        for (const p of g.players) for (const s of ['punch', 'kick', 'strength', 'defence', 'stamina']) p.stats[s] += 4;   // you come out of it tougher
+        g.beaten.push(f.kind); g.events.push({type: 'boss-down', kind: f.kind}); if (f.kind === 'starch') { g.won = true; g.events.push({type: 'won'}); } }
     }
     g.events.push({type: 'ko', x: f.x, z: f.z, id: f.id, kind: f.kind});
     return true;
+  }
+  if (KINDS[f.kind].boss) {   // every fifth of a leader knocked off shakes a dumpling loose
+    const full = f.max || maxHp(f), mark = Math.ceil(f.hp / full * 5);
+    if (f.mark == null) f.mark = Math.ceil((f.hp + amount) / full * 5);
+    if (mark < f.mark) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.6, vx: -dir * 3, vz: 0.6, vy: 5, value: 0, heal: 40, t: 0});
+    f.mark = Math.min(f.mark, mark);
   }
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
@@ -311,7 +326,7 @@ function doHits(g, f) {
     }
   }
   if (f.team === 0) for (const ob of g.objects) {
-    if (f.hits.includes(ob.id) || ob.kind !== 'crate') continue;
+    if (f.hits.includes(ob.id) || !OBJECT_KINDS[ob.kind].smash) continue;
     const ahead = (ob.x - f.x) * f.face;
     if (ahead < -0.3 || ahead > reach || Math.abs(ob.z - f.z) > 0.75) continue;
     f.hits.push(ob.id);
@@ -323,7 +338,7 @@ function doHits(g, f) {
 function breakHit(g, ob) {
   ob.hp--;
   g.events.push({type: ob.hp > 0 ? 'thunk' : 'break', kind: ob.kind, x: ob.x, z: ob.z});
-  if (ob.hp <= 0 && ob.kind === 'crate') {
+  if (ob.hp <= 0 && OBJECT_KINDS[ob.kind].smash) {
     for (let i = 0; i < 3; i++) g.coins.push({id: g.nextId++, x: ob.x, z: ob.z, y: 0.6, vx: (rand(g) - 0.5) * 5, vz: (rand(g) - 0.5) * 2, vy: 4 + rand(g) * 2, value: 1, t: 0});
   }
 }
@@ -549,12 +564,12 @@ function flyingStep(g, dt) {
       if (f.team === o.team || o.hits.includes(f.id) || Math.abs(f.x - o.x) > 0.75 * KINDS[f.kind].size || Math.abs(f.z - o.z) > 0.85 || o.y > 2.6) continue;
       if (damage(g, f, o.dmg, Math.sign(o.vx), 6, true, g.fighters.find((p) => p.id === o.by))) {
         o.hits.push(f.id);
-        if (o.kind === 'crate') { o.hp = 0; o.done = true; breakHit(g, {...o, hp: 1}); break; }
+        if (OBJECT_KINDS[o.kind].smash) { o.hp = 0; o.done = true; breakHit(g, {...o, hp: 1}); break; }
       }
     }
     if (!o.done && (o.y <= 0 || o.x < 0 || o.x > AREAS[g.area].length)) {
       o.done = true;
-      o.hp -= o.kind === 'crate' ? 9 : 1;
+      o.hp -= OBJECT_KINDS[o.kind].smash ? 9 : 1;
       if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, ...(o.of && {of: o.of}), x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
       else breakHit(g, {...o, hp: 1});
       g.events.push({type: 'thunk', kind: o.kind, x: o.x, z: o.z});
@@ -573,7 +588,12 @@ function coinStep(g, dt) {
     for (const p of g.players) {
       if (p.state === 'ko') continue;
       const d = Math.hypot(p.x - c.x, p.z - c.z);
-      if (d < 0.75) { c.got = true; g.money += c.value; g.events.push({type: 'coin', x: c.x, z: c.z}); break; }
+      if (d < 0.75) {
+        c.got = true; g.money += c.value;
+        if (c.heal) { p.hp = Math.min(maxHp(p), p.hp + c.heal); g.events.push({type: 'eat', x: c.x, z: c.z}); }
+        else g.events.push({type: 'coin', x: c.x, z: c.z});
+        break;
+      }
       if (d < 2.3) { c.x += (p.x - c.x) / d * 6 * dt; c.z += (p.z - c.z) / d * 6 * dt; }
     }
   }
@@ -589,6 +609,10 @@ function spawnStep(g, dt) {
     g.bossOut = true;
     const b = makeFighter(g, A.boss, clamp(far + 7, 4, A.length + 1), 2.2);
     b.think = 1.2; g.fighters.push(b);
+    if (g.players.length > 1) { b.hp = Math.round(b.hp * 1.5); b.max = b.hp; }
+    b.max = b.hp;
+    if (g.wounds[A.boss] != null) b.hp = Math.min(b.max, Math.round(b.max * (g.wounds[A.boss] + 0.08)));   // a rematch: they have only caught a little of their breath
+    for (const p of g.players) if (p.state !== 'ko') p.hp = Math.min(maxHp(p), p.hp + Math.round(maxHp(p) * 0.4));
     g.events.push({type: 'boss', kind: A.boss});
     return;
   }
@@ -655,6 +679,7 @@ export function step(g, dt, inputs) {
 // after a knock-out: back on your feet at Nana's, a third of the quarters gone
 export function revive(g) {
   g.over = false;
+  for (const f of g.fighters) if (KINDS[f.kind].boss && f.state !== 'ko') g.wounds[f.kind] = f.hp / (f.max || maxHp(f));
   g.money -= Math.floor(g.money / 3);
   for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; }
   enterArea(g, 'spin', AREAS.spin.rest);

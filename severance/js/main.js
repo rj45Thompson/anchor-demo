@@ -1,638 +1,523 @@
-// SEVERANCE PACKAGE: the page. Loop, drawing, pointer input, screens. Rules are in core.js, blood in gore.js.
-import { Game, H, HIT, STAPLER, MAX_STRIKES, money } from './core.js';
-import { CAST, TAUNTS, PLEAS } from './cast.js';
-import { drawBody, drawStapler, drawOffice } from './art.js';
-import { Gore } from './gore.js';
-import { installBody } from './bodymode.js';
+// SEVERANCE PACKAGE: the page. Renderer, loop, HUD, screens, and dev-mode tapping. Camera control is in camera.js.
+import * as THREE from 'three';
+import { Game, FLOORS, KINDS, MAX_HP, MAG, RELOAD_TIME, SWIPE_WINDUP, aimAt } from './core.js';
+import { World, EYE } from './world.js';
+import { MonsterView, ready as modelsReady, MODELS } from './monsters.js';
+import { Gore, Lens } from './fx.js';
+import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const canvas = $('stage'), g = canvas.getContext('2d');
-const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
+const DEV = params.has('dev');
 const touchDevice = matchMedia('(pointer: coarse)').matches;
+const pick = (a) => a[(Math.random() * a.length) | 0];
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('severance.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('severance.' + k, JSON.stringify(v)); } catch { /* private window */ } },
 };
 
-let px = 1, W = 1000, office = null;
-let game = null, state = 'title', attract = null;
-let mode = 'pointer';
-const gore = new Gore();
-gore.blood = store.get('blood', true);
-gore.lite = touchDevice;
-let soundOn = store.get('sound', true);
-const hooks = { sfx: () => {}, music: () => {}, bodyFrame: () => {}, bodyDraw: () => null, drawBackdrop: () => false, onPause: () => {}, onLeave: () => {}, calibFrame: () => {}, calibDraw: () => {} };
-
-const sprites = new Map();
-function sprite(kind, mood = 'ok') {
-  const key = kind + mood;
-  let s = sprites.get(key);
-  if (!s) sprites.set(key, (s = drawBody(kind, mood)));
-  return s;
+const stage = $('stage'), lensCanvas = $('lens'), g = lensCanvas.getContext('2d');
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: !touchDevice, powerPreference: 'high-performance' });
+} catch (e) {
+  $('play').textContent = 'This browser has no 3D';
+  throw e;
 }
-const staplerImg = drawStapler();
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
+const world = new World(scene, camera, touchDevice);
+const gore = new Gore(scene);
+const lens = new Lens();
 
-// ---- size ----
+let soundOn = store.get('sound', true);
+let reduce = store.get('reduce', matchMedia('(prefers-reduced-motion: reduce)').matches);
+gore.setBlood(store.get('blood', true));
+world.reduce = lens.reduce = reduce;
+audio.setEnabled(soundOn);
+for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { capture: true });
+
+let W = 1, Hpx = 1, dpr = 1;
 function resize() {
-  const dpr = Math.min(devicePixelRatio || 1, touchDevice ? 1.5 : 2);
-  const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
-  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-  px = canvas.height / H;
-  W = H * w / h;
-  office = drawOffice(Math.round(canvas.width / 2), Math.round(canvas.height / 2));
-  gore.resize(W);
-  if (game) game.resize(W / H);
-  if (attract) attract.resize(W / H);
+  W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
+  dpr = Math.min(devicePixelRatio || 1, touchDevice ? 1.5 : 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W, Hpx, false);
+  camera.aspect = W / Hpx;
+  camera.fov = W < Hpx ? 78 : 62;
+  camera.updateProjectionMatrix();
+  lensCanvas.width = Math.round(W * dpr); lensCanvas.height = Math.round(Hpx * dpr);
 }
 addEventListener('resize', resize);
 
-// ---- words on screen ----
-const pops = [], bubbles = [], slashes = [];
-let shake = 0, flash = 0, flashColor = '255,30,30', banner = null;
-function pop(text, x, y, size = 64, color = '#f1e4bd', life = 1.2) { pops.push({ text, x, y, size, color, t: 0, life }); }
-function say(text, x, y, piece) { if (bubbles.length > 2) bubbles.shift(); bubbles.push({ text, x, y, piece, t: 0, life: 2.1 }); }
-const pick = (a) => a[(Math.random() * a.length) | 0];
+// state: title, warn, needcam, calib, play, pause, memo, over
+let state = 'title', game = null, mode = 'dev';
+let views = new Map(), fightFrame = null, figure = null;
+let shake = 0, bob = 0, T = 0, roll = 0, rollTarget = 0, dip = 0, dipTarget = 0, side = 0, sideTarget = 0;
+let subtitle = null, banner = null, overTimer = 0, memoTimer = 0, stepT = 0;
+const marks = [];          // where recent shots went, for the muzzle star
+let lookYaw = 0;           // how far the head has turned to face whatever is coming
+let devDodge = { d: null, t: 0 };
+const hooks = { aim: () => null, frame: () => {}, hud: () => {}, leave: () => {}, begin: () => {} };
 
-// ---- blades ----
-const trails = new Map();
-function trailPoint(id, x, y, now) {
-  let t = trails.get(id);
-  if (!t) trails.set(id, (t = []));
-  t.push({ x, y, t: now });
-}
-// A blade's cutting point moved from (x0,y0) to (x1,y1) in dt seconds. It cuts only when it moves fast enough.
-function bladeMove(id, x0, y0, x1, y1, dt, minSpeed, now, trail = true) {
-  if (trail) trailPoint(id, x1, y1, now);
-  const sp = Math.hypot(x1 - x0, y1 - y0) / Math.max(dt, 1e-3);
-  if (!game || state !== 'play') return 0;
-  if (sp < minSpeed) { if (sp < minSpeed * 0.5) game.rest(id); return 0; }
-  hooks.sfx('swish', sp);
-  return bladeSegs(id, [[x0, y0, x1, y1]]);
-}
-let overkillT = 0;
-function bladeSegs(id, segs) {
-  const again = gore.slicePieces(segs);
-  if (again) {
-    hooks.sfx('wound');
-    if (T - overkillT > 1.1) { overkillT = T; pop(pick(['OVERKILL', 'THOROUGH', 'HE WAS ALREADY GONE', 'DUE DILIGENCE', 'DICED']), segs[0][2], segs[0][3] - 90, 48, '#ff7d9a'); }
-  }
-  return game.swipeSegs(id, segs);
-}
-
-// ---- pointer input ----
-const pointers = new Map();
-const headToken = { x: 500, y: 885, drag: null };
-const keys = new Set();
-function toWorld(e) { return [e.clientX * H / innerHeight, e.clientY * H / innerHeight]; }
-canvas.addEventListener('pointerdown', (e) => {
-  const [x, y] = toWorld(e);
-  if (state === 'play' && mode === 'pointer' && headToken.drag === null && Math.hypot(x - headToken.x, y - headToken.y) < 105) headToken.drag = e.pointerId;
-  pointers.set(e.pointerId, { x, y, t: e.timeStamp / 1000 });
-  try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (state !== 'play' || mode !== 'pointer') return;
-  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-  for (const c of evs.length ? evs : [e]) {
-    const [x, y] = toWorld(c);
-    const t = c.timeStamp / 1000;
-    if (headToken.drag === e.pointerId) { headToken.x = Math.max(70, Math.min(W - 70, x)); headToken.y = Math.max(560, Math.min(930, y)); continue; }
-    let p = pointers.get(e.pointerId);
-    if (!p) { pointers.set(e.pointerId, (p = { x, y, t })); continue; }
-    const dt = Math.min(0.05, Math.max(0.004, t - p.t));
-    bladeMove('p' + e.pointerId, p.x, p.y, x, y, dt, 750, performance.now());
-    p.x = x; p.y = y; p.t = t;
-  }
-});
-function pointerEnd(e) {
-  if (headToken.drag === e.pointerId) headToken.drag = null;
-  if (e.pointerType !== 'mouse' || e.type !== 'pointerup') { pointers.delete(e.pointerId); game?.rest('p' + e.pointerId); }
-}
-canvas.addEventListener('pointerup', pointerEnd);
-canvas.addEventListener('pointercancel', pointerEnd);
-canvas.addEventListener('pointerleave', (e) => { pointers.delete(e.pointerId); game?.rest('p' + e.pointerId); });
-addEventListener('keydown', (e) => {
-  keys.add(e.code);
-  if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
-  if (state === 'calib') { if (e.code === 'Escape') toTitle(); return; }
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
-});
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
-
-function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  else document.documentElement.requestFullscreen?.().catch(() => {});
-}
-
-// ---- screens ----
 function show(id) {
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== id;
   $('pausebtn').hidden = state !== 'play';
+  $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
+function say(text, life = 2.6) { subtitle = { text, t: 0, life }; }
+function announce(big, small, life = 2.6, color = '#c4141b') { banner = { big, small, t: 0, life, color }; }
+
+function clearViews() {
+  for (const v of views.values()) v.dispose();
+  views.clear();
+  if (figure) { figure.view.dispose(); figure = null; }
+}
+
+function frameFor(s) {
+  return { s, room: world.length - s - 0.4, at: (d) => world.frameAt(s + d) };
+}
+
+function enterFloor(floor) {
+  clearViews();
+  gore.clear(); lens.clear();
+  world.build(FLOORS[floor]);
+  announce('FLOOR ' + FLOORS[floor].number, FLOORS[floor].name, 3.4, '#d9cfb8');
+  audio.setMood('calm');
+}
+
 function newGame(m) {
   mode = m;
-  game = new Game({ seed: params.has('seed') ? +params.get('seed') : (Math.random() * 1e9) | 0, aspect: W / H, body: m !== 'pointer' });
-  gore.clear(); trails.clear(); pops.length = bubbles.length = slashes.length = 0;
-  headToken.x = W / 2; headToken.y = 885; headToken.drag = null;
-  state = 'play'; show(null);
-  hooks.music('play');
+  const floor = Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
+  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.3 });
   api.game = game;
+  state = 'play'; show(null);
+  subtitle = banner = null; overTimer = memoTimer = 0;
+  hooks.begin(game);
 }
+
 function setPause(on) {
-  if (!game || game.over) return;
+  if (!game || game.phase === 'dead' || game.phase === 'won') return;
   state = on ? 'pause' : 'play';
   game.paused = on;
   show(on ? 'pause' : null);
-  $('recal').hidden = mode === 'pointer';
-  hooks.onPause(on);
-}
-function toTitle() {
-  state = 'title'; game = null; api.game = null;
-  gore.clear();
-  hooks.onLeave();
-  mode = 'pointer';
-  show('title'); hooks.music('title');
-  const b = store.get('best', 0);
-  $('best').textContent = b ? 'Employee of the month: ' + money(b) + ' saved' : '';
-}
-const WHY = {
-  miss: 'You let a manager reach the top floor.',
-  intern: 'You severed the intern. He was not even on payroll.',
-  dog: 'You severed Biscuit. There is no coming back from this.',
-  stapler: 'You took a stapler to the face. Workers comp denied.',
-  retired: 'You retired undefeated, to a farm upstate. You own the farm. You fired the cows.',
-};
-const EXIT_QUOTES = ['"We have decided to go in a different direction. The direction is out."', '"Your laptop will self-wipe in nine seconds."', '"Please enjoy this complimentary cardboard box."', '"We will treasure your unpaid overtime forever."', '"HR would like to remind you that blood is not an approved font color."'];
-let overTimer = 0, yearTimer = 0;
-function showYear() {
-  state = 'year'; show('year');
-  $('year-saved').textContent = money(game.saved);
-  $('year-head').textContent = 'Fiscal year ' + game.year + ' closed';
-  hooks.sfx('win');
-}
-function showOver(reason) {
-  state = 'over'; show('over');
-  const best = store.get('best', 0);
-  if (game.saved > best) store.set('best', Math.round(game.saved));
-  $('over-head').textContent = reason === 'retired' ? 'Happily retired' : game.saved > best && best > 0 ? 'Let go. New record' : "You've been let go";
-  $('over-why').textContent = WHY[reason] || '';
-  $('over-saved').textContent = money(game.saved);
-  const rows = [
-    `Reached Q${game.q + 1}, year ${game.year}`,
-    `${game.killCount} positions eliminated`,
-    `Best single swing: ${Math.max(game.bestCombo, game.killCount ? 1 : 0)}`,
-    `Staplers dodged: ${game.dodges}`,
-  ];
-  $('over-stats').replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
-  $('over-quote').textContent = pick(EXIT_QUOTES);
-  hooks.music('over');
+  $('recal').hidden = mode !== 'camera';
+  audio.suspend(on);
 }
 
-$('play-pointer').onclick = () => newGame('pointer');
-const CAM_STEPS = {
-  webcam: ['Put the laptop on a table with the camera looking at you. On a TV? Plug the laptop in and press F for full screen.',
-    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
-    'Swing your arms to slice. Fast swings cut, slow ones do not.',
-    'Staplers: move your head out of the red circle.'],
-  phone: ['Lean the phone on a shelf at about chest height, screen facing you. For a TV, start screen mirroring first.',
-    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
-    'Swing your arms to slice. Fast swings cut, slow ones do not.',
-    'Staplers: move your head out of the red circle.'],
-};
-function askCamera(kind) {
-  state = 'camask'; api.camKind = kind;
-  $('cam-steps').replaceChildren(...CAM_STEPS[kind].map((t) => Object.assign(document.createElement('li'), { textContent: t })));
-  $('cam-err').textContent = ''; show('camscreen');
+function toTitle() {
+  state = 'title'; game = null; api.game = null;
+  clearViews();
+  gore.clear(); lens.clear();
+  world.build(FLOORS[0]);
+  hooks.leave();
+  audio.suspend(false);
+  audio.setMood('calm');
+  show('title');
+  const b = store.get('best', 0);
+  $('best').textContent = b ? 'Furthest anyone on this device has made it: floor ' + b : '';
 }
-$('play-webcam').onclick = () => askCamera('webcam');
-$('play-phone').onclick = () => askCamera('phone');
-if (touchDevice) $('menu').prepend($('play-phone'));
+
+// ---- shooting ----
+const ray = new THREE.Raycaster();
+function fireAt(x, y, assist) {
+  if (!game || state !== 'play') return null;
+  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / Hpx * 2 - 1)), camera);
+  const targets = [];
+  for (const v of views.values()) v.targets(targets);
+  const hit = aimAt(ray.ray.origin.toArray(), ray.ray.direction.toArray(), targets, assist);
+  const res = game.shoot(hit);
+  if (res === 'hit' || res === 'kill' || res === 'miss') {
+    marks.push({ x, y, t: 0 });
+    world.muzzle.intensity = reduce ? 8 : 34;
+    lens.white = 1;
+    shake = Math.max(shake, 0.035);
+  }
+  if (res === 'dry' && mode === 'camera') say('EMPTY. Drop your hand to reload.', 1.6);
+  return res;
+}
+
+if (DEV) {
+  stage.addEventListener('pointerdown', (e) => {
+    if (state !== 'play' || mode !== 'dev') return;
+    fireAt(e.clientX, e.clientY, touchDevice ? 1 : 0.6);
+  });
+  $('dev-reload').addEventListener('click', () => game?.reload());
+  for (const b of document.querySelectorAll('[data-dodge]')) {
+    b.addEventListener('click', () => { devDodge = { d: b.dataset.dodge, t: 2.2 }; });
+  }
+}
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyF' && !e.repeat) {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
+  if (!DEV || state !== 'play' || mode !== 'dev') return;
+  if (e.code === 'KeyR') game.reload();
+  const d = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyS: 'duck', ArrowDown: 'duck' }[e.code];
+  if (d) devDodge = { d, t: 2.2 };
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
+
+// ---- screens ----
+function paintOptions() {
+  for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'on' : 'off');
+  for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+  for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).textContent = 'Flashing: ' + (reduce ? 'reduced' : 'full');
+}
+for (const id of ['opt-blood', 'opt-blood2']) $(id).onclick = () => { gore.setBlood(!gore.blood); store.set('blood', gore.blood); if (!gore.blood) lens.drops = []; paintOptions(); };
+for (const id of ['opt-sound', 'opt-sound2']) $(id).onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); audio.setEnabled(soundOn); paintOptions(); };
+for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).onclick = () => { reduce = !reduce; world.reduce = lens.reduce = reduce; store.set('reduce', reduce); paintOptions(); };
+paintOptions();
+
+$('play').onclick = () => { state = 'warn'; show('warn'); };
+$('warn-back').onclick = () => toTitle();
+$('warn-go').onclick = () => {
+  if (DEV) return newGame('dev');
+  state = 'needcam'; show('needcam');
+};
+$('cam-back').onclick = () => toTitle();
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
 $('home').onclick = () => toTitle();
-$('again').onclick = () => newGame(mode);
-$('year-more').onclick = () => { game.nextYear(); state = 'play'; show(null); };
-$('year-quit').onclick = () => { game.over = true; api.lastReason = 'retired'; showOver('retired'); };
-function paintOptions() {
-  for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'on' : 'off');
-  for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+$('again').onclick = () => {
+  if (game && game.phase === 'dead') { game.retry(); state = 'play'; show(null); }
+  else newGame(mode);
+};
+$('memo-go').onclick = () => { game.nextFloor(); state = 'play'; show(null); };
+
+const EPITAPHS = ['"Your laptop will self-wipe in nine seconds. So will you."', '"We have decided to go in a different direction. Down."', '"Please return your badge, your lanyard and your jaw."', '"You will be remembered as a line item."', '"HR reminds you that dying on company property voids your dental."'];
+function showOver(won) {
+  state = 'over'; show('over');
+  const s = game.stats, floor = FLOORS[game.floor];
+  if (floor.number > store.get('best', 0)) store.set('best', floor.number);
+  $('over-head').textContent = won ? 'You got your severance' : 'Terminated';
+  $('over-why').textContent = won ? 'The CEO is dead again. The lift is waiting. It is going down, and you are not alone in it.' : 'You were let go on floor ' + floor.number + ', ' + floor.name + '.';
+  const acc = s.shots ? Math.round(s.hits / s.shots * 100) : 0;
+  const rows = [s.kills + ' former colleagues re-terminated', s.headshots + ' headshots', acc + '% accuracy', s.dodges + ' swings dodged'];
+  if (api.fearLine) rows.push(api.fearLine());
+  $('over-stats').replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('over-quote').textContent = pick(EPITAPHS);
+  $('again').textContent = won ? 'Apply again' : 'Come back from the dead';
 }
-for (const id of ['opt-blood', 'opt-blood2']) $(id).onclick = () => { gore.blood = !gore.blood; store.set('blood', gore.blood); if (!gore.blood) { gore.lens.length = 0; gore.drops.length = 0; } paintOptions(); };
-for (const id of ['opt-sound', 'opt-sound2']) $(id).onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); paintOptions(); api.onSound?.(soundOn); };
-paintOptions();
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
+function showMemo(next) {
+  state = 'memo'; show('memo');
+  const f = FLOORS[next];
+  $('memo-head').textContent = f.memo[0];
+  $('memo-body').textContent = f.memo[1];
+  $('memo-go').textContent = 'Take the lift to ' + f.number;
+  audio.sfx('lift');
+  audio.setMood('calm');
+}
 
 // ---- game events ----
-function onEvent(ev, gm) {
-  const live = gm === game;
+const SCARES = {
+  breath() { audio.hush(3.2); audio.sfx('breath'); },
+  whisper() { audio.hush(2.4); audio.sfx('whisper'); },
+  printer() { audio.sfx('printer'); shake = Math.max(shake, 0.02); },
+  door() {
+    const f = world.frameAt(game.s + 3.5);
+    const d = world.door(f.pos, true);
+    audio.hush(3); audio.sfx('door');
+    if (d) setTimeout(() => { d.target = 0; d.speed = 14; }, 1400);
+  },
+  blackout() { world.blackout = 2.3; audio.hush(3); audio.sfx('blackout'); navigator.vibrate?.(80); },
+  figure() {
+    // something crosses the corridor at the edge of the light, and is gone
+    const fr = frameFor(game.s);
+    const mon = { id: -1, kind: 'temp', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
+    const view = new MonsterView(scene, mon, fr, world);
+    view.root.visible = true;
+    view.play('walk', 1.5);
+    figure = { view, t: 0, frame: fr };
+    audio.hush(3); audio.sfx('figure');
+  },
+};
+
+function onEvent(ev) {
   switch (ev.type) {
-    case 'kill': {
-      const e = ev.e, k = e.k, c = CAST[e.kind];
-      // Biscuit is never harmed on screen. He is promoted.
-      let parts = [];
-      if (e.kind === 'dog') { gore.ghost(e, sprite('dog'), 'i forgive you'); gore.confetti(e.x, e.y, 40); }
-      else parts = gore.split(e, sprite(e.kind, 'hurt'), ev.hit);
-      if (e.kind === 'intern') gore.ghost(e, sprite('intern'), 'do i still get credit?');
-      const dx = ev.hit.dx * Math.cos(e.rot) - ev.hit.dy * Math.sin(e.rot), dy = ev.hit.dx * Math.sin(e.rot) + ev.hit.dy * Math.cos(e.rot);
-      slashes.push({ x: e.x, y: e.y, dx, dy, t: 0, len: 340 * e.scale });
-      const big = k.boss ? 3 : e.kind === 'mini' ? 0.5 : 1;
-      if (e.kind !== 'dog') {
-        gore.spray(e.x, e.y, -dy, dx, 34 * big, 1.1);
-        gore.spray(e.x, e.y, dy, -dx, 34 * big, 1.1);
-        gore.splat(e.x, e.y, 70 * big * e.scale);
-        gore.confetti(e.x, e.y, 10 * big);
-        if (Math.random() < (k.boss ? 1 : 0.6)) gore.flingLimbs(e, k.boss ? 6 : 1 + (Math.random() < 0.35));
-        if (Math.random() < (k.boss ? 1 : 0.3)) gore.lensHit(k.boss ? 4 : 1);
+    case 'floor': enterFloor(ev.floor); break;
+    case 'scare': SCARES[ev.kind]?.(); api.onScare?.(ev.kind); break;
+    case 'fight':
+      fightFrame = frameFor(game.s);
+      clearViews();
+      audio.setMood(ev.boss ? 'boss' : 'fight');
+      if (!ev.boss) audio.hush(0.55);
+      break;
+    case 'jump': {
+      const m = ev.m;
+      if (m.from === 'door-l' || m.from === 'door-r') {
+        const fr = fightFrame.at(0);
+        world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, m.from === 'door-l' ? -2 : 2), true);
       }
-      gore.onKill(e);
-      shake = Math.max(shake, k.boss ? 42 : 14);
-      const top = parts.length > 1 && parts[0].cen[1] > parts[1].cen[1] ? parts[1] : parts[0];
-      if (e.kind !== 'dog' && (e.kind !== 'mini' || Math.random() < 0.4)) say(pick(c.words), e.x, e.y - 160 * e.scale, top);
-      if (live) {
-        if (!k.innocent) pop('+' + money(k.salary), e.x, e.y - 40, k.boss ? 90 : 46, '#9df08a');
-        const ang = Math.abs(Math.atan2(dy, Math.abs(dx)));
-        if (!k.innocent && !k.boss && ang < 0.3 && ev.hit.y < 190 && !c.dog) pop('EXECUTIVE DECISION', e.x, e.y - 190 * e.scale, 48, '#ffd23f');
+      if (m.boss) { audio.sfx('roar'); announce(KINDS[m.kind].name, 'It has seen you.', 3); }
+      else audio.sfx('jump');
+      shake = Math.max(shake, m.boss ? 0.14 : 0.075);
+      navigator.vibrate?.(m.boss ? 260 : 90);
+      api.onScare?.('jump');
+      break;
+    }
+    case 'lunge': audio.sfx('groan'); break;
+    case 'swipe': audio.sfx('swipe'); devDodge = { d: null, t: 0 }; break;
+    case 'dodged': audio.sfx('dodged'); announce('', 'It missed.', 1.1, '#d9cfb8'); break;
+    case 'hurt': case 'kill': {
+      const v = views.get(ev.m.id);
+      if (v) {
+        const p = v.point(ev.zone), back = camera.position.clone().sub(p).normalize().multiplyScalar(0.7);
+        gore.spray(p, back, ev.type === 'kill' ? 90 : 34, ev.type === 'kill' ? 1.25 : 1);
+        if (ev.severed) {
+          v.lost[ev.severed] = true;
+          gore.chunk(p, ev.severed === 'head' ? 0.12 : 0.085, ev.severed === 'head' ? 9 : 5);
+          audio.sfx('sever');
+          if (p.distanceTo(camera.position) < 3.6) lens.splash(W, Hpx, ev.severed === 'head' ? 9 : 4, gore.blood);
+        } else audio.sfx('flesh');
+        if (ev.type === 'hurt') v.flinch();
       }
-      hooks.sfx(k.boss ? 'bigkill' : 'kill', e.kind);
-      break;
-    }
-    case 'wound': {
-      const e = ev.e;
-      const dx = ev.hit.dx, dy = ev.hit.dy;
-      (e.gashes ||= []).push({ x: ev.hit.x, y: ev.hit.y, dx, dy });
-      if (e.gashes.length > 14) e.gashes.shift();
-      e.hurtT = 0.3; e.skin = null;
-      gore.spray(e.x, e.y, -dy, dx, 26, 1);
-      gore.splat(e.x, e.y, 48);
-      if (e.k.boss && Math.random() < 0.3) gore.flingLimbs(e, 1);
-      slashes.push({ x: e.x, y: e.y, dx, dy, t: 0, len: 280 * e.scale });
-      shake = Math.max(shake, 10);
-      if (e.kind === 'karl') { pop('CLIPBOARD BREACHED', e.x, e.y - 200, 40, '#ffd23f'); gore.confetti(e.x, e.y, 26); }
-      hooks.sfx('wound', e.kind);
-      break;
-    }
-    case 'strike':
-      if (!live) break;
-      flash = 0.6; flashColor = '255,20,20'; shake = Math.max(shake, 34);
-      pop(ev.reason === 'miss' ? 'STILL EMPLOYED' : ev.reason === 'intern' ? 'NOT THE INTERN' : ev.reason === 'dog' ? 'NOT BISCUIT' : 'STAPLED', Math.max(260, Math.min(W - 260, ev.x)), Math.min(ev.y, 800) - 60, 70, '#ff4b4b', 1.6);
-      if (ev.reason === 'stapler') gore.lensHit(3);
-      hooks.sfx('strike', ev.reason);
-      navigator.vibrate?.(120);
-      break;
-    case 'forgiven':
-      if (live) pop('ONE WRITE-UP SHREDDED', W / 2, 250, 54, '#9df08a', 2);
-      break;
-    case 'combo':
-      if (!live) break;
-      if (ev.n >= 3) gore.lensHit(ev.n - 1);
-      pop(ev.name, Math.max(280, Math.min(W - 280, ev.x)), Math.max(170, ev.y - 150), 58 + ev.n * 8, '#ffd23f', 1.5);
-      pop('x' + ev.n + '  +' + money(ev.bonus), Math.max(280, Math.min(W - 280, ev.x)), Math.max(240, ev.y - 70), 44, '#f1e4bd', 1.5);
-      hooks.sfx('combo', ev.n);
-      break;
-    case 'dodge':
-      if (!live) break;
-      pop('DODGED +$25K', ev.x, ev.y - 120, 46, '#7fe4ff');
-      hooks.sfx('dodge');
-      break;
-    case 'throw':
-      hooks.sfx('throw');
-      break;
-    case 'spawn':
-      if (live && ev.e.k.innocent && Math.random() < 0.75) { const e = ev.e; setTimeout(() => { if (game === gm && gm.ents.includes(e) && state === 'play') say(pick(PLEAS[e.kind]), e.x, e.y - 230 * e.scale, e); }, 650); }
-      break;
-    case 'shield':
-      if (live) pop(ev.kind === 'dog' ? 'HE IS HIDING BEHIND THE DOG' : 'HE IS HIDING BEHIND THE INTERN', W / 2, 330, 46, '#ffd23f', 2.2);
-      break;
-    case 'enrage':
-      if (!live) break;
-      pop(ev.e.kind === 'ceo' ? 'GOLDEN PARACHUTE ARMED' : 'RESTRUCTURING THEIR RAGE', W / 2, 340, 52, '#ff4b4b', 2);
-      hooks.sfx('boss');
-      break;
-    case 'year':
-      if (live) yearTimer = 0.1;
-      break;
-    case 'quarter':
-      if (!live) break;
-      gore.pool = 0;   // the night cleaner has been
-      banner = { big: 'Q' + (ev.q + 1), small: ev.year > 1 ? 'FISCAL YEAR ' + ev.year : ['Headcount reduction begins', 'Middle management season', 'The reorg', 'Earnings call'][ev.q], t: 0, life: 2.3, color: '#f1e4bd' };
-      break;
-    case 'boss': {
-      if (!live) break;
-      const c = CAST[ev.kind];
-      banner = { big: c.name.toUpperCase(), small: c.title + '  -  "' + c.taunt + '"', t: 0, life: 3, color: '#ff4b4b' };
-      hooks.music('boss'); hooks.sfx('boss');
-      break;
-    }
-    case 'bossdown':
-      if (!live) break;
-      banner = { big: 'POSITION ELIMINATED', small: ev.q < 3 ? 'Q' + (ev.q + 1) + ' closed. ' + money(gm.saved) + ' saved so far.' : 'The fiscal year is closed. ' + money(gm.saved) + ' saved.', t: 0, life: 3.8, color: '#9df08a' };
-      hooks.music('play'); hooks.sfx('win');
-      break;
-  }
-}
-
-// ---- drawing ----
-function skinFor(e) {
-  const mood = e.hp < e.maxHp ? 'hurt' : 'ok';
-  if (!e.gashes) return sprite(e.kind, mood);
-  if (e.skin && e.skinBlood === gore.blood) return e.skin;
-  const base = sprite(e.kind, mood), c = document.createElement('canvas');
-  c.width = base.width; c.height = base.height;
-  const q = c.getContext('2d');
-  q.drawImage(base, 0, 0);
-  q.globalCompositeOperation = 'source-atop'; q.lineCap = 'round';
-  for (const s of e.gashes) {
-    for (const [col, w] of gore.blood ? [['#5c0004', 26], ['#d40a13', 15]] : [['#8a8371', 16], ['#fdfaf0', 9]]) {
-      q.strokeStyle = col; q.lineWidth = w;
-      q.beginPath(); q.moveTo(s.x - s.dx * 90, s.y - s.dy * 90); q.lineTo(s.x + s.dx * 90, s.y + s.dy * 90); q.stroke();
-    }
-  }
-  e.skin = c; e.skinBlood = gore.blood;
-  return c;
-}
-
-function drawEntity(e, t) {
-  g.save();
-  g.translate(e.x, e.y);
-  if (e.k.innocent) {
-    const r = 235 * e.scale, p = 1 + Math.sin(t * 6) * 0.04;
-    g.strokeStyle = '#ffd23f'; g.lineWidth = 12; g.setLineDash([46, 30]); g.lineDashOffset = -t * 90;
-    g.beginPath(); g.arc(0, 0, r * p, 0, TAU); g.stroke(); g.setLineDash([]);
-    g.font = '400 46px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif'; g.textAlign = 'center';
-    g.lineWidth = 9; g.strokeStyle = '#000'; g.fillStyle = '#ffd23f';
-    g.strokeText('DO NOT', 0, -r - 14); g.fillText('DO NOT', 0, -r - 14);
-  }
-  g.rotate(e.rot);
-  if (e.k.boss) { const b = 1 + Math.sin(t * 5) * 0.02; g.scale(b, 1 / b); }
-  g.scale(e.scale, e.scale);
-  if (e.hurtT > 0) g.translate((Math.random() - 0.5) * 26, (Math.random() - 0.5) * 26);
-  g.drawImage(skinFor(e), -HIT.cx, -HIT.cy);
-  g.restore();
-}
-
-function drawStaplers(gm) {
-  for (const s of gm.staplers) {
-    if (s.t < 0) continue;
-    const u = s.t, k = u * u;
-    const x = s.x0 + (s.tx - s.x0) * u, y = s.y0 + (s.ty - s.y0) * u - Math.sin(u * Math.PI) * 180;
-    const rad = STAPLER.radius, r = rad * (1 + (1 - u) * 1.3);
-    g.save();
-    g.translate(s.tx, s.ty);
-    g.strokeStyle = `rgba(255,40,40,${0.5 + u * 0.5})`; g.lineWidth = 9;
-    g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
-    g.fillStyle = `rgba(255,0,0,${0.1 + u * 0.22})`; g.beginPath(); g.arc(0, 0, rad * u, 0, TAU); g.fill();
-    for (let i = 0; i < 4; i++) { g.rotate(TAU / 4); g.beginPath(); g.moveTo(r - 34, 0); g.lineTo(r + 34, 0); g.stroke(); }
-    g.font = '400 54px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif'; g.textAlign = 'center';
-    g.lineWidth = 9; g.strokeStyle = '#000'; g.fillStyle = '#fff';
-    g.strokeText('DODGE', 0, -r - 48); g.fillText('DODGE', 0, -r - 48);
-    g.restore();
-    g.save();
-    g.translate(x, y); g.rotate(u * 9); const sc = 0.5 + k * 1.5; g.scale(sc, sc);
-    g.drawImage(staplerImg, -120, -70);
-    g.restore();
-  }
-}
-
-function drawTrails(now) {
-  for (const [id, t] of trails) {
-    while (t.length && now - t[0].t > 140) t.shift();
-    if (!t.length) { trails.delete(id); continue; }
-    if (t.length < 2) continue;
-    for (const [w, col] of [[30, 'rgba(160,230,255,.22)'], [13, 'rgba(235,250,255,.85)']]) {
-      g.strokeStyle = col; g.lineCap = 'round';
-      for (let i = 1; i < t.length; i++) {
-        g.lineWidth = w * (i / t.length);
-        g.beginPath(); g.moveTo(t[i - 1].x, t[i - 1].y); g.lineTo(t[i].x, t[i].y); g.stroke();
+      if (ev.type === 'kill') {
+        audio.sfx(ev.m.boss ? 'roar' : 'die');
+        say('"' + pick(KINDS[ev.m.kind].words) + '"', ev.m.boss ? 3.6 : 2.2);
+        if (ev.m.boss) { shake = 0.16; lens.splash(W, Hpx, 26, gore.blood); }
       }
+      break;
     }
+    case 'bite':
+      audio.sfx('bite');
+      lens.crack(W, Hpx);
+      lens.splash(W, Hpx, 12, gore.blood);
+      shake = 0.24;
+      world.blackout = Math.max(world.blackout, 0.55);
+      navigator.vibrate?.([180, 60, 260]);
+      break;
+    case 'shot': audio.sfx('shot'); navigator.vibrate?.(25); break;
+    case 'dry': audio.sfx('dry'); break;
+    case 'reload': audio.sfx('reload'); break;
+    case 'clear': audio.setMood('calm'); break;
+    case 'dead': audio.setMood(null); audio.sfx('dead'); world.blackout = 3.5; overTimer = 2.4; break;
+    case 'won': audio.setMood(null); audio.sfx('won'); overTimer = 0.6; break;
+    case 'memo': memoTimer = 0.4; break;
   }
 }
 
-function drawHeadToken(gm, t) {
-  const { x, y } = headToken;
-  g.save();
-  g.translate(x, y);
-  g.globalAlpha = gm.staplers.length ? 1 : 0.55;
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 82, 92, 22, 0, 0, TAU); g.fill();
-  g.fillStyle = '#f1c3a0'; g.strokeStyle = '#1a100e'; g.lineWidth = 7;
-  g.beginPath(); g.arc(0, 0, 74, 0, TAU); g.fill(); g.stroke();
-  const scared = gm.staplers.length > 0;
-  for (const s of [-1, 1]) {
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * 27, -12, scared ? 24 : 19, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = '#1a100e'; g.beginPath(); g.arc(s * 27, scared ? -18 : -10, 8, 0, TAU); g.fill();
-  }
-  g.fillStyle = '#5b0f12'; g.beginPath(); g.ellipse(0, 38, scared ? 24 : 30, scared ? 26 : 8, 0, 0, TAU); g.fill(); g.stroke();
-  if (scared) { g.fillStyle = '#7fe4ff'; g.beginPath(); g.ellipse(70, -52 + Math.sin(t * 9) * 8, 16, 26, -0.4, 0, TAU); g.fill(); g.stroke(); }
-  g.font = '400 36px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif'; g.textAlign = 'center';
-  g.fillStyle = '#f1e4bd'; g.lineWidth = 7; g.strokeText('YOU', 0, -92); g.fillText('YOU', 0, -92);
-  g.restore();
+// ---- HUD, painted on the lens canvas in CSS pixels ----
+function fitFont(text, size, max, face = 'Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif', weight = 400) {
+  g.font = `${weight} ${size}px ${face}`;
+  const w = g.measureText(text).width;
+  if (w > max) { size *= max / w; g.font = `${weight} ${size}px ${face}`; }
+  return size;
 }
-
-function wrap(text, max) {
-  const words = text.split(' '), lines = [''];
-  for (const w of words) {
-    const l = lines[lines.length - 1];
-    if (l && (l + ' ' + w).length > max) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w;
+function drawHud(dt) {
+  const u = Math.min(W, Hpx) / 100;
+  if (game && (state === 'play' || state === 'pause')) {
+    // heartbeats left
+    for (let i = 0; i < MAX_HP; i++) {
+      const x = 14 + i * u * 6.4, y = 18, s = u * 2.5, on = i < game.hp;
+      g.fillStyle = on ? '#c4141b' : 'rgba(207,198,176,.16)';
+      g.beginPath();
+      g.moveTo(x + s, y + s * 1.9);
+      g.bezierCurveTo(x - s * 0.6, y + s * 0.7, x, y - s * 0.3, x + s, y + s * 0.55);
+      g.bezierCurveTo(x + s * 2, y - s * 0.3, x + s * 2.6, y + s * 0.7, x + s, y + s * 1.9);
+      g.fill();
+    }
+    // rounds
+    const bx = 16, by = Hpx - 16, rw = u * 1.7, rh = u * 6;
+    for (let i = 0; i < MAG; i++) {
+      const on = i < game.ammo, x = bx + i * rw * 1.55;
+      g.fillStyle = on ? '#b58a3a' : 'rgba(207,198,176,.14)';
+      g.fillRect(x, by - rh * 0.72, rw, rh * 0.72);
+      g.beginPath(); g.moveTo(x, by - rh * 0.72); g.quadraticCurveTo(x + rw / 2, by - rh * 1.25, x + rw, by - rh * 0.72); g.fillStyle = on ? '#8d8f94' : 'rgba(207,198,176,.14)'; g.fill();
+    }
+    if (game.reloadT > 0) {
+      g.fillStyle = '#d9cfb8'; g.font = `400 ${u * 3.4}px Impact, sans-serif`; g.textAlign = 'left';
+      g.fillText('RELOADING', bx, by - rh * 1.45);
+      g.fillRect(bx, by - rh * 1.35, MAG * rw * 1.5 * (1 - game.reloadT / RELOAD_TIME), 3);
+    } else if (game.ammo === 0) {
+      g.fillStyle = '#c4141b'; g.font = `400 ${u * 4.2}px Impact, sans-serif`; g.textAlign = 'left';
+      g.fillText(mode === 'camera' ? 'EMPTY: DROP YOUR HAND' : 'EMPTY: RELOAD', bx, by - rh * 1.45);
+    }
+    const boss = game.boss;
+    if (boss && boss.state !== 'pending') {
+      const bw = Math.min(W * 0.72, 520), x = (W - bw) / 2, y = 18 + u * 8;
+      g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x - 3, y - 3, bw + 6, u * 2.2 + 6);
+      g.fillStyle = '#7e0a0e'; g.fillRect(x, y, bw * Math.max(0, boss.hp / boss.maxHp), u * 2.2);
+      g.textAlign = 'center'; g.fillStyle = '#d9cfb8';
+      fitFont(KINDS[boss.kind].name, u * 3.6, bw);
+      g.fillText(KINDS[boss.kind].name, W / 2, y + u * 6.2);
+    }
+    // a swing is coming: say which way to go
+    const sw = game.monsters.find((m) => m.state === 'swipe');
+    if (sw) {
+      const k = sw.t / (SWIPE_WINDUP * game.ease), text = { duck: 'DUCK', left: 'LEAN LEFT', right: 'LEAN RIGHT' }[sw.swipe];
+      g.textAlign = 'center';
+      fitFont(text, u * 15, W * 0.86);
+      const ok = game.dodge === sw.swipe;
+      g.lineWidth = u; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = ok ? '#7fae7a' : '#ff2a1c';
+      const y = Hpx * 0.72;
+      g.strokeText(text, W / 2, y); g.fillText(text, W / 2, y);
+      g.fillRect(W * 0.2, y + u * 3, W * 0.6 * (1 - k), u * 1.2);
+    }
+    $('dev-dodge').hidden = !(mode === 'dev' && sw);
+    for (const b of document.querySelectorAll('[data-dodge]')) b.classList.toggle('on', game.dodge === b.dataset.dodge);
+    hooks.hud(g, W, Hpx, u, T);
   }
-  return lines;
-}
-
-function drawWords(dt) {
-  for (let i = bubbles.length - 1; i >= 0; i--) {
-    const b = bubbles[i];
-    b.t += dt;
-    if (b.t > b.life) { bubbles.splice(i, 1); continue; }
-    if (b.piece && b.t < (b.piece.k ? b.life : 0.75) && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
-    const lines = wrap(b.text, 19), fs = Math.round(38 * Math.min(1, W / 1300 + 0.33)), lh = fs + 4;
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const m = marks[i];
+    m.t += dt;
+    if (m.t > 0.22) { marks.splice(i, 1); continue; }
     g.save();
-    g.font = `700 ${fs}px "Courier New", monospace`;
-    const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 48, h = lines.length * lh + 30;
-    const x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, b.x)), y = Math.max(h / 2 + 100, Math.min(H - h, b.y));
-    g.globalAlpha = Math.min(1, (b.life - b.t) * 3);
-    const s = Math.min(1, b.t * 10);
-    g.translate(x, y); g.scale(s, s);
-    g.fillStyle = '#fdfaf0'; g.strokeStyle = '#1a100e'; g.lineWidth = 6;
-    g.beginPath();
-    g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(24, h / 2); g.lineTo(0, h / 2 + 34); g.lineTo(-18, h / 2); g.lineTo(-w / 2, h / 2); g.closePath();
-    g.fill(); g.stroke();
-    g.fillStyle = '#1a100e'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, j) => g.fillText(l, 0, (j - (lines.length - 1) / 2) * lh));
+    g.translate(m.x, m.y);
+    g.globalAlpha = 1 - m.t / 0.22;
+    g.strokeStyle = '#ffd9a0'; g.lineWidth = 2;
+    for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(u * (1 + m.t * 20), 0); g.lineTo(u * (3.4 + m.t * 34), 0); g.stroke(); }
     g.restore();
   }
-  for (let i = pops.length - 1; i >= 0; i--) {
-    const p = pops[i];
-    p.t += dt;
-    if (p.t > p.life) { pops.splice(i, 1); continue; }
-    g.save();
-    let size = p.size * Math.min(1, W / 1000 + 0.25);
-    g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`;
-    const tw = g.measureText(p.text).width;
-    if (tw > W * 0.94) { size *= W * 0.94 / tw; g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`; }
-    const half = Math.min(tw, W * 0.94) / 2;
-    g.translate(Math.max(half + 8, Math.min(W - half - 8, p.x)), p.y - p.t * 70);
-    const s = 1 + Math.max(0, 0.18 - p.t) * 3;
-    g.scale(s, s); g.rotate(-0.04);
-    g.globalAlpha = Math.min(1, (p.life - p.t) * 3);
-    g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = size * 0.18; g.strokeStyle = '#120807'; g.fillStyle = p.color;
-    g.strokeText(p.text, 0, 0); g.fillText(p.text, 0, 0);
-    g.restore();
+  if (subtitle) {
+    subtitle.t += dt;
+    if (subtitle.t > subtitle.life) subtitle = null;
+    else {
+      g.globalAlpha = Math.min(1, subtitle.t * 6, (subtitle.life - subtitle.t) * 3);
+      g.textAlign = 'center';
+      const size = fitFont(subtitle.text, Math.max(14, u * 3.8), W * 0.92, '"Courier New", monospace', 700);
+      const tw = g.measureText(subtitle.text).width, y = Hpx - 16 - u * 15;
+      g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(W / 2 - tw / 2 - 10, y - size, tw + 20, size * 1.45);
+      g.fillStyle = '#d9cfb8'; g.fillText(subtitle.text, W / 2, y);
+      g.globalAlpha = 1;
+    }
   }
   if (banner) {
     banner.t += dt;
     if (banner.t > banner.life) banner = null;
     else {
-      const a = Math.min(1, banner.t * 5, (banner.life - banner.t) * 4);
-      g.save();
-      g.globalAlpha = a;
-      g.fillStyle = 'rgba(8,4,2,.72)'; g.fillRect(0, 395, W, 225);
-      g.fillStyle = '#c8101a'; g.fillRect(0, 395, W, 10); g.fillRect(0, 610, W, 10);
-      let size = 140;
-      g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`;
-      const tw = g.measureText(banner.big).width;
-      if (tw > W * 0.92) { size *= W * 0.92 / tw; g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`; }
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = banner.color;
-      g.fillText(banner.big, W / 2, 480);
-      const lines = wrap(banner.small, W < 700 ? 28 : 70);
-      const fs = lines.length > 2 ? 24 : 30;
-      g.font = `700 ${fs}px "Courier New", monospace`; g.fillStyle = '#f1e4bd';
-      const n = Math.min(lines.length, 3);
-      lines.slice(0, 3).forEach((l, j) => g.fillText(l, W / 2, 568 + (j - (n - 1) / 2) * fs));
-      g.restore();
+      g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
+      g.textAlign = 'center';
+      if (banner.big) {
+        fitFont(banner.big, u * 15, W * 0.9);
+        g.lineWidth = u * 0.9; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = banner.color;
+        g.strokeText(banner.big, W / 2, Hpx * 0.27); g.fillText(banner.big, W / 2, Hpx * 0.27);
+      }
+      fitFont(banner.small, Math.max(13, u * 4), W * 0.9, '"Courier New", monospace', 700);
+      g.fillStyle = '#d9cfb8'; g.fillText(banner.small, W / 2, Hpx * 0.27 + u * 7.5);
+      g.globalAlpha = 1;
     }
   }
 }
 
-function drawHud(gm) {
-  g.save();
-  const top = 18;
-  g.textBaseline = 'top'; g.textAlign = 'left'; g.lineJoin = 'round';
-  g.font = '400 70px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif';
-  g.lineWidth = 12; g.strokeStyle = '#120807'; g.fillStyle = '#9df08a';
-  g.strokeText(money(gm.saved), 20, top); g.fillText(money(gm.saved), 20, top);
-  g.font = '700 26px "Courier New", monospace';
-  const sub = 'SALARIES SAVED  Q' + (gm.q + 1) + (gm.year > 1 ? ' FY' + gm.year : '');
-  g.lineWidth = 7; g.fillStyle = '#f1e4bd';
-  g.strokeText(sub, 22, top + 78); g.fillText(sub, 22, top + 78);
-  for (let i = 0; i < MAX_STRIKES; i++) {   // three pink slips
-    g.save();
-    g.translate(48 + i * 66, top + 158); g.rotate(-0.12 + i * 0.12);
-    const on = i < gm.strikes;
-    g.fillStyle = on ? '#ff7d9a' : 'rgba(241,228,189,.25)'; g.strokeStyle = '#120807'; g.lineWidth = 5;
-    g.beginPath(); g.rect(-26, -36, 52, 72); g.fill(); g.stroke();
-    if (on) { g.strokeStyle = '#8e0b10'; g.lineWidth = 9; g.beginPath(); g.moveTo(-15, -18); g.lineTo(15, 18); g.moveTo(15, -18); g.lineTo(-15, 18); g.stroke(); }
-    g.restore();
+// ---- loop ----
+// the head turns toward the nearest thing that wants you, so a jump from the side is on a phone's screen too
+function threatYaw(forward) {
+  if (!game || game.phase !== 'fight') return 0;
+  let best = null;
+  for (const m of game.monsters) if ((m.state === 'coming' || m.state === 'strike' || m.state === 'swipe') && (!best || m.u > best.u)) best = m;
+  const v = best && views.get(best.id);
+  if (!v || !v.root.visible) return lookYaw;
+  const dx = v.root.position.x - camera.position.x, dz = v.root.position.z - camera.position.z;
+  let a = Math.atan2(forward.x, forward.z) - Math.atan2(dx, dz);
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  return Math.max(-0.8, Math.min(0.8, -a));
+}
+function moveCamera(dt) {
+  let s;
+  if (game) s = game.s;
+  else s = 2 + (Math.sin(T * 0.05 - 1.2) + 1) * 9;   // the title screen drifts up and down the first corridor
+  const f = world.frameAt(s);
+  const walking = !game || (game.phase === 'walk' && game.hold <= 0);
+  bob += dt * (walking && game ? 7.4 : 1.6);
+  const amp = walking && game ? 0.035 : 0.012;
+  if (walking && game && state === 'play' && (stepT -= dt) <= 0) { stepT = 0.62; audio.sfx('step'); }
+  const k = Math.min(1, dt * 9);
+  dip += (dipTarget - dip) * k; side += (sideTarget - side) * k; roll += (rollTarget - roll) * k;
+  const eye = EYE - dip + Math.sin(bob) * amp;
+  camera.position.copy(f.pos).addScaledVector(f.right, side + Math.cos(bob * 0.5) * amp * 0.7);
+  camera.position.y = eye;
+  const look = world.frameAt(Math.min(world.length, s + 1.6)).fwd.lerp(f.fwd, 0.35).normalize();
+  lookYaw += (threatYaw(look) - lookYaw) * Math.min(1, dt * 5);
+  look.applyAxisAngle(camera.up, lookYaw);
+  const fall = game && game.phase === 'dead' ? 1 : 0;
+  camera.lookAt(camera.position.x + look.x, eye - 0.03 + fall * 0.9, camera.position.z + look.z);
+  camera.rotateZ(roll + fall * 0.5);
+  if (shake > 0.002) {
+    const s2 = reduce ? shake * 0.35 : shake;
+    camera.rotateX((Math.random() - 0.5) * s2); camera.rotateY((Math.random() - 0.5) * s2);
+    shake *= Math.exp(-dt * 6.5);
   }
-  const b = gm.bossEnt;
-  if (b) {
-    const bw = Math.min(520, W * 0.6), bx = (W - bw) / 2, by = W < 1500 ? 248 : 34;
-    g.fillStyle = '#120807'; g.fillRect(bx - 6, by - 6, bw + 12, 46);
-    g.fillStyle = '#4a0b0d'; g.fillRect(bx, by, bw, 34);
-    g.fillStyle = '#e0121c'; g.fillRect(bx, by, bw * Math.max(0, b.hp / b.maxHp), 34);
-    g.font = '700 26px "Courier New", monospace'; g.textAlign = 'center'; g.fillStyle = '#f1e4bd';
-    g.fillText(b.hp + ' cuts left', W / 2, by + 5);
-  }
-  g.restore();
 }
 
-// ---- the title screen plays itself ----
-function stepAttract(dt) {
-  if (!attract) { attract = new Game({ seed: 4, aspect: W / H, features: { staplers: false, bosses: false, innocents: false } }); attract.phase = 'waves'; attract.cutT = 0; }
-  attract.strikes = 0; attract.over = false; attract.spawned = Math.min(attract.spawned, 5);
-  attract.step(dt);
-  attract.cutT -= dt;
-  if (attract.cutT <= 0) {
-    const e = attract.ents.find((x) => x.age > 0.55 && x.y < H * 0.7);
-    if (e) {
-      const a = Math.random() * TAU, c = Math.cos(a) * 300, s = Math.sin(a) * 300;
-      attract.swipe('auto', e.x - c, e.y - s, e.x + c, e.y + s); attract.rest('auto');
-      attract.cutT = 0.7 + Math.random();
-    }
-  }
-  for (const ev of attract.drain()) if (ev.type === 'kill' || ev.type === 'wound') onEvent(ev, attract);
-}
-
-let last = performance.now(), T = 0, tauntT = 4;
+let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.034, (now - last) / 1000);
+  const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   tick(dt, now);
 }
 function tick(dt, now) {
   T += dt;
   const frozen = state === 'pause';
-  if (state === 'title') stepAttract(dt);
-  if (state === 'calib') hooks.calibFrame(dt, now);
+  hooks.frame(dt, now);
   if (game && state === 'play') {
-    if (mode === 'pointer') {
-      const kx = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA'));
-      const ky = (keys.has('ArrowDown') || keys.has('KeyS')) - (keys.has('ArrowUp') || keys.has('KeyW'));
-      headToken.x = Math.max(70, Math.min(W - 70, headToken.x + kx * 950 * dt));
-      headToken.y = Math.max(560, Math.min(930, headToken.y + ky * 950 * dt));
-      game.head.x = headToken.x; game.head.y = headToken.y; game.head.ok = true;
+    if (mode === 'dev') {
+      if (devDodge.t > 0 && (devDodge.t -= dt) <= 0) devDodge.d = null;
+      game.setDodge(devDodge.d);
     }
-    if (mode === 'pointer' || hooks.bodyFrame(game, dt, now)) game.step(dt);
+    if (!api.hold?.()) game.step(dt);
+    const d = game.dodge;
+    dipTarget = d === 'duck' ? 0.55 : 0; sideTarget = d === 'left' ? -0.55 : d === 'right' ? 0.55 : 0; rollTarget = d === 'left' ? 0.12 : d === 'right' ? -0.12 : 0;
   }
-  if (game && state === 'play' && game.bossEnt && (tauntT -= dt) <= 0) {
-    const b = game.bossEnt;
-    if (b.age > 3) say(pick(TAUNTS[b.kind]), b.x, b.y - 230 * b.scale, b);
-    tauntT = 4.5 + Math.random() * 3;
+  if (game) {
+    for (const ev of game.drain()) onEvent(ev);
+    if (overTimer > 0 && state === 'play' && (overTimer -= dt) <= 0) showOver(game.phase === 'won');
+    if (memoTimer > 0 && state === 'play' && (memoTimer -= dt) <= 0) showMemo(game.floor + 1);
   }
-  if (game) for (const ev of game.drain()) {
-    if (ev.type === 'gameover') { overTimer = 2.2; hooks.sfx('gameover'); api.lastReason = ev.reason; }
-    else onEvent(ev, game);
-  }
-  if (game && !game.over && state === 'play' && yearTimer > 0 && game.phase === 'yearend' && (yearTimer += dt) > 4) { yearTimer = 0; showYear(); }
-  if (game && game.over && state === 'play' && overTimer > 0 && (overTimer -= dt) <= 0) showOver(api.lastReason);
   if (!frozen) {
-    gore.step(dt);
-    for (const gm of [game, attract]) if (gm) for (const e of gm.ents) if (e.hurtT > 0 && (e.hurtT -= dt) <= 0) e.hurtT = 0;
+    moveCamera(dt);
+    world.update(dt, T);
+    gore.update(dt);
+    if (game && fightFrame) {
+      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, new MonsterView(scene, m, fightFrame, world));
+    }
+    for (const [id, v] of views) {
+      const m = game && game.monsters.find((x) => x.id === id);
+      v.update(m, camera, dt);
+      if (v.gone) { v.dispose(); views.delete(id); }
+    }
+    if (figure) {
+      figure.t += dt;
+      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.5;
+      figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
+      figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
+      figure.view.mixer.update(dt);
+      if (x > 2.6) { figure.view.dispose(); figure = null; }
+    }
   }
-
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  if (!((state === 'calib' || (state !== 'title' && mode !== 'pointer')) && hooks.drawBackdrop(g, canvas))) g.drawImage(office, 0, 0, canvas.width, canvas.height);
-  let sx = 0, sy = 0;
-  if (shake > 0.5 && !frozen) { sx = (Math.random() - 0.5) * shake; sy = (Math.random() - 0.5) * shake; shake *= Math.exp(-dt * 9); }
-  g.setTransform(px, 0, 0, px, sx * px, sy * px);
-  gore.drawDecals(g);
-  const gm = state === 'title' ? attract : state === 'calib' ? null : game;
-  if (gm) for (const e of gm.ents) drawEntity(e, T);
-  gore.drawFlying(g);
-  gore.drawOver(g);
-  if (state === 'calib') hooks.calibDraw(g, T);
-  else if (game && state !== 'title') {
-    drawStaplers(game);
-    if (mode === 'pointer') { if (state !== 'over') drawHeadToken(game, T); }
-    else hooks.bodyDraw(g, game, T);
-  }
-  for (let i = slashes.length - 1; i >= 0; i--) {
-    const s = slashes[i];
-    s.t += dt;
-    if (s.t > 0.22) { slashes.splice(i, 1); continue; }
-    const u = s.t / 0.22;
-    g.strokeStyle = `rgba(255,255,255,${1 - u})`; g.lineWidth = 16 * (1 - u); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(s.x - s.dx * s.len, s.y - s.dy * s.len); g.lineTo(s.x + s.dx * s.len, s.y + s.dy * s.len); g.stroke();
-  }
-  drawTrails(now);
-  gore.drawLens(g);
-  g.setTransform(px, 0, 0, px, 0, 0);
-  if (game && (state === 'play' || state === 'pause')) drawHud(game);
-  drawWords(frozen ? 0 : dt);
-  if (flash > 0) { g.fillStyle = `rgba(${flashColor},${flash * 0.55})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 1.8); }
+  renderer.render(scene, camera);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, Hpx);
+  if (state === 'calib') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); return; }
+  lens.draw(g, W, Hpx, frozen ? 0 : dt, T, game ? game.hp : MAX_HP);
+  drawHud(frozen ? 0 : dt);
 }
 
 const api = {
-  game: null, gore, hooks, store, $, pop, bladeMove, bladeSegs, newGame, setPause, toTitle, show, trailPoint,
+  game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene,
+  show, say, announce, newGame, setPause, toTitle, fireAt, tick,
   get state() { return state; }, set state(v) { state = v; },
-  get W() { return W; }, get mode() { return mode; }, get soundOn() { return soundOn; },
-  head: headToken, params, touchDevice, canvas,
+  get mode() { return mode; }, get views() { return views; }, get size() { return { W, H: Hpx }; },
 };
 window.__sev = api;
-installBody(api);
+
 resize();
 toTitle();
 requestAnimationFrame(frame);
+modelsReady().then(() => {
+  $('play').disabled = false;
+  $('play').textContent = DEV ? 'Clock in (dev)' : 'Clock in';
+  api.ready = true;
+}).catch((e) => {
+  console.error(e);
+  $('play').textContent = 'Could not load. Refresh.';
+});
+
+if (!DEV) import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));

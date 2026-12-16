@@ -313,6 +313,7 @@ function menuLayout() {
   const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
   else if (screen === 'ladder') { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
+  else if (screen === 'over' && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
   else if (screen === 'team') { top = H * (portrait ? 0.43 : 0.2); avail = H * 0.99 - top; }
   else if (screen === 'how') { top = H * (portrait ? 0.79 : 0.83); avail = H - top - 6; }
   else { top = H * (portrait ? 0.38 : 0.34); avail = H * 0.97 - top; }
@@ -525,7 +526,7 @@ function drawLadder() {
 
 function drawMenus() {
   if (screen === 'play') return;
-  if (screen !== 'title') { g.fillStyle = 'rgba(8,26,38,.45)'; g.fillRect(0, 0, W, H); }
+  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
   const lay = menuLayout();
   if (screen === 'title') {
     const lh = lay.logoH, lw = lh * 1000 / 470;
@@ -592,7 +593,7 @@ function frame(now) {
 }
 
 resize();
-load().then(() => world.init(document.getElementById('world'))).then(() => {
+Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
   worldOk = true; resize();
   document.getElementById('boot').remove();
   screen = 'title';

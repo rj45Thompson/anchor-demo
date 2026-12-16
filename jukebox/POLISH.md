@@ -13,11 +13,11 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 2. Build the top Next row. The list is ranked: what stops or confuses two people on a couch, then what looks unfinished, then fun extras.
 3. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. Run the tour again and compare the frames for the screen you changed.
 4. Ship, confirm the live files match, move the row to Done, add a Tick log line.
+Before building, write the row's "done when" as one sentence a player could check. A bug row is closed only with a check that would have caught it. AAA gate before shipping: would this frame pass in a trailer? (Master-Child loop, C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md)
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
-- [ ] Phone, setup screen: "TAP FOR FULL SCREEN" covers the game's name and progress marks, and BACK overlaps the panel's corner. (tour 10-phone-who)
 - [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
 - [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
 - [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
@@ -37,7 +37,12 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
 - [ ] On a phone playing by itself the top bar still offers "TV delay", which means nothing there. Hide it on touch devices.
 
+- [ ] Results from the couch: each player's stats line is about 12 px on the TV and unreadable from 3 m. Bigger, fewer numbers (accuracy and best run).
+- [ ] Phone, setup: "THE WHOLE BAND" wraps to two lines and its tile's text sits lower than the other two. Keep it on one line.
+- [ ] Results: the second button says "Back to the join screen"; it goes to the menu. Say "Back to the menu".
+
 ## Done
+- 12-16 tick 7: on a landscape phone the full-screen offer covered the setup's title and BACK overlapped the panel. The offer now waits until setup closes and the panel keeps right of BACK. New check in the join test failed before, passes after; tick.sh ALL GREEN.
 - 12-16 tick 6: Pause, Stop and the pause menu are amp plates (green Resume), readable on the TV and a landscape phone. tick.sh ALL GREEN incl. a new plate check in the join test; before/after frames read.
 - 12-16 tick 4: UI standard (a), the setup wizard: chrome amp plates (ui/*.png, 9-slice) for its card, buttons (normal, hover, pressed, disabled), Next, the seat rows and the QR box; no blur, no rounded corners. join 14/14 (new plate check), guitarpad 23/23, couch 30/30; before/after frames read.
 - 12-16 (RJ: "there's just a black sky", lasers, fog, fire, fireworks with the sound, crowd): night sky with moon and stars, lasers off the truss on the treble, fog on the bass, fire jets on kicks and every 4th downbeat, fireworks every 16 bars and on star power, all drawn in code (js/show.js, cues in js/showcues.js). Crowd is now a few hundred flat lit silhouettes (js/crowd.js). 57 fps split screen. Unity Asset Store skyboxes/VFX from Tami not usable on a public site.
@@ -46,6 +51,7 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
 
 ## Waiting on RJ
+- "All models from Meshy" rule (12-16): the five band members are Sketchfab CC-BY models and the crowd is flat art drawn in code. Replacing the band with Meshy models (rigged and animated) spends Meshy credits, so it needs an OK and a budget first.
 - More Meshy art for new skins (Kaleidoscope, Dance floor, Neon grid, Lava lamp): about 3 credits each.
 
 ## Tick log
@@ -55,3 +61,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 4: setup wizard converted to image plates (UI standard, part a). guitarpad 23, couch 30, join 14. Phone unchanged, no relay deploy.
 - 12-16 tick 5 (upgrade): the loop never looked at phone screens and its screenshot script lived in a temp folder. Added tests/tour.browser.mjs (13 screens, TV + landscape phone) and tests/tick.sh (every gate in one command, one retry for a single flaky red), wrote "How a tick runs" at the top, re-ranked Next. First tour found the full-screen prompt covering the setup title on a phone.
 - 12-16 tick 6: Pause/Stop/pause menu to image plates. tick.sh green, tour before/after. Phone guitar unchanged, no relay deploy.
+- 12-16 tick 7: phone setup no longer covered by the full-screen offer or BACK. tick.sh green (join 16), tour read. Phone guitar unchanged, no relay deploy.

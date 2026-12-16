@@ -1,32 +1,31 @@
 # SEVERANCE PACKAGE
 
-Terrible bosses fly up at you and you chop them apart. A phone or laptop camera watches you and your arms are the blades; a mouse or a finger works too.
+A dark horror, camera-only, on-rails shooter. 3 am in an office tower, by flashlight. Your bosses have come back from the dead.
 
 ## Rules
-- A boss who falls off the screen unsliced is a strike. So is slicing Timmy the Intern or Biscuit the office dog, and so is a stapler to the face.
-- Three strikes and you have been let go. Beating a quarter boss shreds one strike.
-- A year is four quarters. Each ends in a boss who takes many cuts: Tiffany Alignment, Dirk Deliverables, Gordon Clawback, Maximilian Goldenparachute III. After Q4 the next year is faster.
-- Several kills in one swing are a combo and pay extra.
-- Staplers fly at where your head was when they were thrown. Move your head off the mark before they land. Later bosses throw volleys, get angrier at half health, and two of them hide behind someone you must not cut.
-- After Q4 you can retire or work another year.
-- Gore: bodies split along the swing, pieces can be cut again, limbs, geysers, splatter on the lens, a pool on the floor, and words fall out of people. Biscuit is never shown hurt. Blood off turns all of it into paperwork.
+- The walk is automatic. It stops when something comes out. Shoot it before it reaches you.
+- A head shot kills most things. Arms and legs come off; a leg drops them to a crawl.
+- Five heartbeats. A monster that finishes its lunge takes one and cracks the lens.
+- Four floors (13, 27, 41, 66), each ending in a boss: HR Karl, Synergy Steve, Gordon Clawback, the CEO. Bosses announce a swing: duck or lean the way it says.
+- Dying restarts the floor.
 
 ## Ways to play
-- Laptop webcam, phone propped up (front camera), or mouse/finger. All three are the same page.
-- Phone as the camera with the game on another screen is not in yet: the PhonePad relay accepts phone sockets only from its own address (`allowedPhone` in its `rules.js`; checked against the deployed relay, a phone socket from github.io gets 403). Until then, screen mirroring from a propped phone puts it on a TV.
+- Camera. That is the game. Calibrate by pointing at three marks (or Skip). Your raised hand is the gun: point to aim, flick the hand up to fire, drop it to your side to reload, move your head down or sideways to duck or lean. If you leave the picture the game waits.
+- `?dev` in the address: tap or click to shoot, for development. Reload and dodge are buttons (keys R, A, S, D). `?dev&floor=3` starts on the third floor.
 
 ## Files
-- `js/core.js` rules, no DOM (tested in Node)
-- `js/cast.js` who the bosses are and what they say
-- `js/art.js` every picture, drawn with canvas paths
-- `js/gore.js` blood, splitting bodies, limbs, paperwork
-- `js/main.js` the page: loop, drawing, screens, mouse and touch
-- `js/body.js` pose landmarks to blades and a head, no DOM (tested in Node)
-- `js/pose.js` the camera and MediaPipe Pose Landmarker (Google, Apache 2.0, loaded from jsDelivr when the player turns the camera on)
-- `js/bodymode.js` calibration and the letter openers in your hands
-- `ui/` button plates, panel and logo, drawn by `tools/make-ui.mjs`
+- `js/floors.js` the tower as data: walks, scares, who jumps out when
+- `js/core.js` rules and aiming, no DOM (tested in Node)
+- `js/world.js` corridors, doors, light, fog
+- `js/monsters.js` rigged bodies: animation, hit zones, dismemberment
+- `js/fx.js` blood, gibs, lens cracks and splatter
+- `js/audio.js` all sound, synthesized
+- `js/gun.js` pose landmarks to aim, fire, reload, duck, lean, flinch; no DOM (tested in Node)
+- `js/camera.js` camera screens, calibration, reticle; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0, from jsDelivr)
+- `js/main.js` loop, HUD, screens, dev input
+- `ui/` plates and logo, drawn by `tools/make-ui.mjs`
 
 ## Tests
 - `node severance/tests/rules.test.mjs`
-- `node severance/tests/play.browser.mjs <screenshot folder>` (headless system Chrome)
-- `node severance/tools/make-person.mjs <person.mjpeg>` then `node severance/tests/body.browser.mjs <person.mjpeg> <screenshot folder>` (the real tracker, a fake camera filming a rigged character who raises and swings both arms)
+- `node severance/tests/play.browser.mjs <screenshot folder>` (headless system Chrome, plays through `?dev`)
+- `node severance/tools/make-person.mjs <person.mjpeg>` (with `SECONDS=26`), then `node severance/tests/camera.browser.mjs <person.mjpeg> <screenshot folder>` (the real tracker, a fake camera filming a rigged character who aims, flicks and reloads)

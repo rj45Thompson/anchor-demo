@@ -1,6 +1,6 @@
-// Suds & Thunder: sound effects and music, synthesised here. The tunes were written for this game.
-let ctx = null, master = null, musicGain = null, sfxGain = null, noiseBuf = null;
-let song = null, nextNote = 0, stepN = 0, timer = null;
+// Suds & Thunder: sound effects (synthesised here) and recorded music.
+let ctx = null, master = null, sfxGain = null, noiseBuf = null;
+let song = null;
 let muted = localStorage.getItem('suds.muted') === '1';
 
 export function unlock() {
@@ -9,17 +9,18 @@ export function unlock() {
   if (!AC) { console.warn('Suds & Thunder: this browser has no Web Audio, the game is silent'); return; }
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ctx.destination);
-  musicGain = ctx.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master);
   sfxGain = ctx.createGain(); sfxGain.gain.value = 0.55; sfxGain.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  timer = setInterval(pump, 40);
+  play();
+  setInterval(play, 500);
 }
 export function isMuted() { return muted; }
 export function toggleMute() {
   muted = !muted; localStorage.setItem('suds.muted', muted ? '1' : '0');
   if (master) master.gain.value = muted ? 0 : 0.8;
+  play();
   return muted;
 }
 
@@ -52,6 +53,7 @@ const SFX = {
   slam: () => { noise(380, 0.6, 1, sfxGain); tone('sine', 120, 35, 0.6, 0.8, sfxGain); },
   boss: () => { [196, 233, 311].forEach((f, i) => tone('sawtooth', f, f * 0.98, 0.45, 0.25, sfxGain, i * 0.22)); },
   buy: () => { [523, 659, 784].forEach((f, i) => tone('square', f, f, 0.12, 0.2, sfxGain, i * 0.08)); },
+  eat: () => { [494, 659, 880].forEach((f, i) => tone('triangle', f, f, 0.16, 0.25, sfxGain, i * 0.07)); },
   rest: () => { [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, 0.3, 0.25, sfxGain, i * 0.13)); },
   tired: () => { tone('square', 160, 120, 0.2, 0.2, sfxGain); },
   locked: () => { tone('square', 200, 190, 0.12, 0.25, sfxGain); tone('square', 160, 150, 0.2, 0.25, sfxGain, 0.14); },
@@ -64,32 +66,25 @@ export function sfx(events) {
 }
 export function click() { if (ctx && ctx.state === 'running') tone('triangle', 520, 780, 0.09, 0.22, sfxGain); }
 
-// ---- music: sixteen-step bars, notes as MIDI numbers, 0 is a rest ----
+// ---- music: one recording per place, from jukebox/songs/music (all CC0; credited on How to play), streamed once its place is reached ----
+const DIR = new URL('../jukebox/songs/music/', import.meta.url);
 const SONGS = {
-  title:  {bpm: 104, bass: [38,0,0,38, 0,0,45,0, 43,0,0,43, 0,0,41,0], lead: [62,0,65,0, 69,0,67,65, 67,0,0,62, 0,0,0,0], lead2: [62,0,65,0, 69,0,72,69, 70,0,69,0, 67,0,65,0]},
-  spin:   {bpm: 118, bass: [40,0,40,0, 47,0,40,0, 45,0,45,0, 43,0,47,0], lead: [64,0,0,67, 0,69,0,71, 69,0,67,0, 64,0,0,0], lead2: [71,0,0,74, 0,71,0,69, 67,0,69,0, 64,0,62,0]},
-  yards:  {bpm: 126, bass: [33,0,33,45, 0,33,0,40, 36,0,36,48, 0,36,0,43], lead: [57,0,60,0, 64,0,63,64, 0,0,60,0, 57,0,55,0], lead2: [69,0,67,0, 64,0,63,64, 0,67,0,64, 60,0,57,0]},
-  market: {bpm: 122, bass: [41,0,48,0, 41,0,48,0, 46,0,53,0, 48,0,43,0], lead: [65,69,72,0, 69,0,65,0, 67,70,74,0, 72,0,67,0], lead2: [77,0,74,72, 0,69,0,72, 74,0,72,70, 0,67,0,64]},
-  ledger: {bpm: 134, bass: [38,38,0,38, 0,38,45,0, 36,36,0,36, 0,36,43,0], lead: [62,0,0,65, 62,0,69,0, 60,0,0,64, 60,0,67,0], lead2: [74,0,72,69, 0,65,0,62, 72,0,70,67, 0,64,0,60]},
-  tower:  {bpm: 140, bass: [35,35,47,35, 35,35,47,35, 31,31,43,31, 33,33,45,33], lead: [59,0,62,0, 66,0,65,66, 55,0,59,0, 62,0,61,57], lead2: [71,74,78,0, 77,0,74,0, 67,71,74,0, 73,0,69,0]},
-  boss:   {bpm: 152, bass: [28,40,28,40, 29,41,29,41, 28,40,28,40, 31,43,30,42], lead: [64,0,64,65, 0,64,0,67, 64,0,64,65, 0,68,0,67], lead2: [76,75,76,0, 71,0,72,0, 76,75,76,0, 79,0,78,0]},
+  title: 'rock4_0.mp3', spin: '01_-_rock_city_ransom.mp3', yards: '04_-_artificial_devil.mp3', market: '02_-_poison_the_sultan_with_saltpeter.mp3',
+  ledger: 'steel_commander_0.mp3', tower: '03_-_hammer_of_the_berserker.mp3', boss: 'megasong.mp3',
 };
+let el = null, starting = false;
+function play() {
+  if (!el || !ctx || muted || document.hidden) { el?.pause(); return; }
+  if (!el.paused || starting) return;
+  starting = true;
+  const e = el;
+  e.play().catch((err) => { if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') console.error('Suds & Thunder: the music could not play', err); })
+    .finally(() => { if (e === el) starting = false; });
+}
 export function music(name) {
   if (name === song) return;
-  song = name; stepN = 0; if (ctx) nextNote = ctx.currentTime + 0.1;
+  song = name; el?.pause(); starting = false;
+  el = new Audio(new URL(SONGS[name], DIR)); el.loop = true; el.volume = 0.22;
+  play();
 }
-const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-function pump() {
-  if (!ctx || ctx.state !== 'running' || !song || muted) { if (ctx) nextNote = ctx.currentTime + 0.1; return; }
-  const S = SONGS[song], dt = 60 / S.bpm / 4;
-  if (nextNote < ctx.currentTime) nextNote = ctx.currentTime + 0.05;
-  while (nextNote < ctx.currentTime + 0.14) {
-    const i = stepN % 16, bar = Math.floor(stepN / 16) % 4, at = nextNote - ctx.currentTime;
-    const b = S.bass[i]; if (b) tone('triangle', hz(b), hz(b), dt * 1.8, 0.9, musicGain, at);
-    const l = (bar % 2 ? S.lead2 : S.lead)[i]; if (l) tone('square', hz(l), hz(l), dt * 1.7, 0.28, musicGain, at);
-    if (i % 8 === 0 || i === 10) tone('sine', 150, 45, 0.16, 1.1, musicGain, at);
-    if (i % 8 === 4) noise(2400, 0.13, 0.5, musicGain, at, 'highpass');
-    if (i % 2 === 0) noise(7000, 0.04, 0.16, musicGain, at, 'highpass');
-    nextNote += dt; stepN++;
-  }
-}
+document.addEventListener('visibilitychange', play);

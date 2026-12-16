@@ -31,7 +31,7 @@ const hold = (f) => { f.frozen = true; };
 // punch combo
 { const {g, p, e} = setup('baker'); hold(e);
   let ev = press(g, 'punch', 0.45);
-  check(ev.some((v) => v.type === 'hit') && e.hp < 72, 'a punch in reach hurts');
+  check(ev.some((v) => v.type === 'hit') && e.hp < C.KINDS.baker.hp, 'a punch in reach hurts');
   const moves = [];
   p.combo = 0; p.comboT = 0; e.hp = 999;
   for (let i = 0; i < 3; i++) { e.x = p.x + 1; e.state = 'idle'; e.y = 0; e.vx = 0; moves.push(...press(g, 'punch', 0.55).filter((v) => v.type === 'swing').map((v) => v.move)); }
@@ -39,16 +39,16 @@ const hold = (f) => { f.frozen = true; };
 
 // kick, reach
 { const {g, e} = setup('baker', 4); hold(e);
-  press(g, 'kick'); check(e.hp === 72, 'a kick out of reach misses'); }
+  press(g, 'kick'); check(e.hp === C.KINDS.baker.hp, 'a kick out of reach misses'); }
 { const {g, e} = setup('baker', 1.4); hold(e);
-  press(g, 'kick'); check(e.hp < 72, 'a kick in reach hurts'); }
+  press(g, 'kick'); check(e.hp < C.KINDS.baker.hp, 'a kick in reach hurts'); }
 
 // jump kick
 { const {g, p, e} = setup('baker', 1.6); hold(e);
   run(g, 0.05, {jump: true}); run(g, 0.15);
   check(p.y > 0.5, 'jump leaves the ground');
   const ev = [...run(g, 0.05, {kick: true}), ...run(g, 1)];
-  check(ev.some((v) => v.type === 'swing' && v.move === 'jumpkick') && e.hp < 72, 'kick in the air is a jump kick and hits');
+  check(ev.some((v) => v.type === 'swing' && v.move === 'jumpkick') && e.hp < C.KINDS.baker.hp, 'kick in the air is a jump kick and hits');
   check(p.y === 0, 'the player lands'); }
 
 // block
@@ -79,7 +79,7 @@ const hold = (f) => { f.frozen = true; };
   run(g, 0.05, {grab: true}); run(g, 0.1);
   check(p.held === e.id && e.state === 'held', 'grab holds the fighter in front');
   press(g, 'punch', 0.5);
-  check(p.held === null && e.hp < 72 && ['down', 'getup'].includes(e.state), 'punch while holding throws them down'); }
+  check(p.held === null && e.hp < C.KINDS.baker.hp && ['down', 'getup'].includes(e.state), 'punch while holding throws them down'); }
 
 // objects
 { const {g, p, e} = setup('baker', 5); hold(e);
@@ -87,11 +87,11 @@ const hold = (f) => { f.frozen = true; };
   run(g, 0.05, {grab: true}); run(g, 0.1);
   check(p.hold?.kind === 'can' && !g.objects.length, 'grab picks up a trash can');
   press(g, 'punch', 1.2);
-  check(!p.hold && e.hp < 72, 'the thrown can hits someone 5 m away'); }
+  check(!p.hold && e.hp < C.KINDS.baker.hp, 'the thrown can hits someone 5 m away'); }
 { const {g, p, e} = setup('baker', 1.7); hold(e);
   p.hold = {kind: 'pipe', hp: 8};
   const ev = press(g, 'punch', 0.7);
-  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < 72 && p.hold.hp === 7, 'a pipe is swung and wears'); }
+  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < C.KINDS.baker.hp && p.hold.hp === 7, 'a pipe is swung and wears'); }
 { const {g, p, e} = setup('baker', 9); hold(e);
   g.objects.push({id: 998, kind: 'crate', x: p.x + 1, z: p.z, hp: 2});
   press(g, 'kick', 0.6); check(g.objects.length === 1 && g.objects[0].hp === 1, 'a crate takes the first kick');
@@ -112,7 +112,7 @@ const hold = (f) => { f.frozen = true; };
   const b = addEnemy(g, 'baker', p.x - 1.2); hold(b);
   p.special = 'spin'; p.moves = ['spin'];
   press(g, 'special', 1.1);
-  check(e.hp < 72 && b.hp < 72, 'Spin Cycle hits both sides'); }
+  check(e.hp < C.KINDS.baker.hp && b.hp < C.KINDS.baker.hp, 'Spin Cycle hits both sides'); }
 
 // enemies fight back
 { const g = C.newGame(); const p = g.players[0]; g.objects = [];
@@ -362,9 +362,9 @@ for (const [lost, never] of [[['armR', 'armL'], ['jab', 'cross', 'upper']], [['l
   g.objects.push({id: 994, kind: 'arm', of: 'pigeon', x: p.x, z: p.z, hp: 4});
   run(g, 0.05, {grab: true}); run(g, 0.2);
   check(p.hold?.kind === 'arm' && p.hold.of === 'pigeon', 'grab picks up an arm');
-  e.x = p.x + 1.7; e.z = p.z; e.hp = 72;
+  e.x = p.x + 1.7; e.z = p.z; e.hp = C.KINDS.baker.hp;
   const ev = press(g, 'punch', 0.7);
-  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < 72, 'and you can hit people with it'); }
+  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < C.KINDS.baker.hp, 'and you can hit people with it'); }
 { const {g, p, e} = setup('baker', 9); hold(e);
   p.hold = {kind: 'leg', of: 'karate', hp: 4}; p.inv = 0;
   C.damage(g, p, 5, -1, 3, true, e);
@@ -384,6 +384,55 @@ import {Ragdoll, BODY_STICKS, BODY_PARTS} from './ragdoll.js';
   check([...Array(15)].every((_, i) => d.p[i * 3 + 1] >= 0.09), 'no part of it is under the pavement');
   check(d.sticks.every(([a, b, len]) => Math.abs(Math.hypot(d.p[a * 3] - d.p[b * 3], d.p[a * 3 + 1] - d.p[b * 3 + 1], d.p[a * 3 + 2] - d.p[b * 3 + 2]) - len) < len * 0.12 + 0.02), 'and it has not stretched');
   check(!d.step(1 / 60), 'asleep, it costs nothing'); }
+
+// street furniture breaks
+for (const kind of ['barrel', 'planter']) {
+  const {g, p, e} = setup('baker', 9); hold(e);
+  g.objects.push({id: 993, kind, x: p.x + 1, z: p.z, hp: C.OBJECT_KINDS[kind].hp});
+  const ev = [];
+  for (let i = 0; i < 6 && g.objects.some((o) => o.id === 993); i++) ev.push(...press(g, 'kick', 0.6));
+  check(ev.some((v) => v.type === 'break' && v.kind === kind), `a ${kind} can be kicked to pieces`);
+  check(Object.values(C.AREAS).some((A) => A.objects.some((o) => o[0] === kind)), `and there are ${kind}s in the town`);
+}
+for (const kind of Object.keys(C.OBJECT_KINDS).filter((k) => k !== 'arm' && k !== 'leg')) {
+  const vox = V.objectVoxels(kind);
+  check(vox.count > 15 && vox.count < 2500, `the ${kind} is made of ${vox.count} voxels`);
+}
+
+// a hard road that can be walked: progress is kept, dumplings drop, a leader's entrance is a breather
+{ const g = C.newGame(); C.enterArea(g, 'yards', 20); g.spawnT = 1e9;
+  for (let i = 0; i < 5; i++) { const f = addEnemy(g, 'pigeon', 30); C.damage(g, f, 1e6, 1, 5, true, g.players[0]); }
+  C.revive(g); C.enterArea(g, 'yards', 20);
+  check(g.spawned === 5, 'after a knock-out the five pigeons already beaten stay beaten'); }
+{ const {g, p, e} = setup('pigeon', 9); hold(e);
+  const heal = [];
+  for (let i = 0; i < 9; i++) { g.coins = []; const f = addEnemy(g, 'pigeon', 30); C.damage(g, f, 1e6, 1, 5, true, p); heal.push(g.coins.some((c) => c.heal)); }
+  check(heal.filter(Boolean).length === 3, 'every third fighter down drops a dumpling');
+  p.hp = 40; g.coins = [{id: 1, x: p.x, z: p.z, y: 0.2, vx: 0, vz: 0, vy: 0, value: 0, heal: 30, t: 1}];
+  run(g, 0.2); check(p.hp === 70 && !g.coins.length, 'and walking over it gives 30 health back'); }
+{ const g = C.newGame(); C.enterArea(g, 'yards', 20); const p = g.players[0];
+  p.hp = 20; g.spawned = C.AREAS.yards.total; g.spawnT = 0;
+  C.step(g, DT, [{}]);
+  check(p.hp === 20 + Math.round(C.maxHp(p) * 0.4), 'you catch your breath as the leader walks on'); }
+{ const hp = (n) => { const g = C.newGame(); if (n === 2) C.addPlayer(g, 'dez'); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}, {}]); return g.fighters.find((f) => f.kind === 'bigcoo').hp; };
+  check(hp(2) === Math.round(hp(1) * 1.5), 'with two players a leader is half as tough again'); }
+{ const g = C.newGame(); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}]);
+  let b = g.fighters.find((f) => f.kind === 'bigcoo'); const full = b.hp; b.hp = Math.round(full * 0.2);
+  C.revive(g); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}]);
+  b = g.fighters.find((f) => f.kind === 'bigcoo');
+  check(Math.abs(b.hp - full * 0.28) < 2, `a leader left on a fifth has only caught a little breath at the rematch: ${b.hp} of ${full}`); }
+{ const g = C.newGame(); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}]);
+  const b = g.fighters.find((f) => f.kind === 'bigcoo'); g.coins = [];
+  b.inv = 0; C.damage(g, b, b.max * 0.1, 1, 0, false, null); check(!g.coins.some((c) => c.heal), 'a scratch on a leader shakes nothing loose');
+  b.inv = 0; b.state = 'idle'; C.damage(g, b, b.max * 0.12, 1, 0, false, null); check(g.coins.filter((c) => c.heal).length === 1, 'every fifth of a leader knocked off shakes a dumpling loose'); }
+{ const g = C.newGame(); C.addPlayer(g, 'dez'); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}, {}]);
+  const b = g.fighters.find((f) => f.kind === 'bigcoo'); b.inv = 0; C.damage(g, b, 1e6, 1, 5, true, g.players[0]);
+  check(g.players.every((q) => ['punch', 'kick', 'strength', 'defence', 'stamina'].every((k) => q.stats[k] === 14)), 'beating a leader toughens both players up for the next one'); }
+import {fullRun} from './tests/fullrun.mjs';
+for (const [players, seed] of [[2, 7919], [2, 15838], [2, 23757]]) {
+  const r = fullRun(players, seed);
+  check(r.won, `two players can finish the whole game (seed ${seed}: ${r.won ? r.minutes.toFixed(1) + ' min, knocked out ' + r.downs + ' times' : 'stuck at ' + r.stuckAt})`);
+}
 
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';

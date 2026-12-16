@@ -14,11 +14,12 @@ let shore, city, lamps, hemi, sunLight, sandMat, venue = -1, skies = [], waterTi
 
 // where the match is played: the four stops of the cup
 const VENUES = [
-  {sky: ['#6fcdf0', '#c4eef0', '#fff0c4'], sand: 0xffffff, sea: 0xffffff, hemi: 1.55, sun: 2.3, sunCol: 0xfff0c8},                 // the beach
+  {sky: ['#6fcdf0', '#c4eef0', '#fff0c4'], sand: 0xffffff, sea: [0xeafffb, 0xbff3ee, 0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb], hemi: 1.55, sun: 2.3, sunCol: 0xfff0c8},                 // the beach
   {sky: ['#8fb8ee', '#cfe0f4', '#f6e6e0'], sand: 0xc9ccd6, city: true, hemi: 1.6, sun: 2.1, sunCol: 0xfff6e8},                     // a city rooftop
-  {sky: ['#7b5bb0', '#f08a7a', '#ffd08a'], sand: 0xd79a62, sea: 0xf2a590, hemi: 1.3, sun: 2.2, sunCol: 0xffb070},                  // the pier at sunset
-  {sky: ['#0d1238', '#232a66', '#4a4490'], sand: 0x9c93b8, sea: 0x5a64b8, lamps: true, hemi: 1.05, sun: 1.5, sunCol: 0xc8d4ff},    // the night boardwalk
+  {sky: ['#7b5bb0', '#f08a7a', '#ffd08a'], sand: 0xd79a62, sea: [0xffe0b0, 0xffc690, 0xe8857c, 0xd46f86, 0xf29a78, 0xb35f95], hemi: 1.3, sun: 2.2, sunCol: 0xffb070},                  // the pier at sunset
+  {sky: ['#0d1238', '#232a66', '#4a4490'], sand: 0x9c93b8, sea: [0x8b96c8, 0x6f7ab2, 0x1b4690, 0x173d86, 0x22508f, 0x12397a], lamps: true, hemi: 1.05, sun: 1.5, sunCol: 0xc8d4ff},    // the night boardwalk
 ];
+const _sea = new T.Color();
 function setVenue(n) {
   if (n === venue) return;
   venue = n;
@@ -30,7 +31,11 @@ function setVenue(n) {
   });
   scene.background = skies[n];
   sandMat.color.set(v.sand);
-  water.visible = !v.city; water.material.color.set(v.sea || 0xffffff);
+  water.visible = !v.city;
+  if (v.sea) {   // the first two colours are the foam along the shore, the other four the open water
+    waterTints.forEach(([foam, k], i) => water.setColorAt(i, _sea.set(v.sea[foam ? k % 2 : 2 + k])));
+    water.instanceColor.needsUpdate = true;
+  }
   city.visible = !!v.city; lamps.visible = !!v.lamps; shore.visible = !v.city;
   hemi.intensity = v.hemi; sunLight.intensity = v.sun; sunLight.color.set(v.sunCol);
 }
@@ -189,6 +194,11 @@ function poseRig(r, p, m, t, dt) {
   r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
   r.root.position.set(p.x, p.y, p.z);
   r.root.rotation.y = r.yaw;
+  if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
+    const side = p.i & 1 ? 1 : -1;
+    r.root.position.set(side * (portrait ? 1.25 : 3.55), 0, 4);
+    r.root.rotation.y = -side * 0.25 + Math.sin(tt * 3.5) * 0.35;
+  }
   r.tilt.rotation.x = r.tz; r.tilt.position.y = r.lift;
   for (const [b, s] of r.rest) { b.quaternion.copy(s.q); b.position.copy(s.p); }
   if (running) {
@@ -202,10 +212,10 @@ function poseRig(r, p, m, t, dt) {
     if (lR) leg(r, 'Right', lR[0], lR[1]);
   }
   for (const [b, s] of r.shown) { s.slerp(b.quaternion, running ? 0.6 : k); b.quaternion.copy(s); }
-  r.tag.visible = p.human !== null;
+  r.tag.visible = p.human !== null && m.phase !== 'over';
   if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
   r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
-  r.shadow.position.set(p.x, 0.02, p.z);
+  r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z);
   const s = (p.state === 'dive' || p.state === 'down' ? 1.5 : 1) * (1 + p.y * 0.08);
   r.shadow.scale.set(s, s, 1);
   r.shadow.material.opacity = Math.max(0.06, 0.25 - p.y * 0.06);
@@ -279,7 +289,8 @@ function buildBeach() {
   const c = new T.Color();
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     waterData.push({x: (i - cols / 2) * cell, z: -D - 8 - j * cell, k: rnd() * 6});
-    water.setColorAt(j * cols + i, c.set(j === 0 ? pick([0xeafffb, 0xbff3ee]) : pick([0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb])));
+    waterTints.push([j === 0, rnd() * 4 | 0]);
+    water.setColorAt(j * cols + i, c.set(0xffffff));
   }
   scene.add(water);
 
@@ -467,6 +478,9 @@ export function render(m, t, dt, cheer, shake, versus) {
     const me = m.players[0], lim = portrait ? 6 : 4.6;
     want = m.ball.x * 0.62 + (me.human !== null ? me.x * 0.22 : 0);
     want = Math.max(-lim, Math.min(lim, want));
+    // while your toss is up, pull back toward the net so the ring where the serve will land is on screen
+    const sv = m.players[m.server];
+    if (!portrait && m.phase === 'serve' && m.ball.tossed && sv.human !== null) want = sv.team ? 0.9 : -0.9;
   }
   camX += (want - camX) * (1 - Math.exp(-4 * dt));
   const up = portrait ? 1 : 0;
@@ -475,6 +489,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
   camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);
   camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + low * 0.3 + jy, 0);
+  if (m && m.phase === 'over') {
+    camera.position.set(0, 3.1, portrait ? 16 : 16.5);
+    camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
+  }
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {
@@ -508,7 +526,11 @@ export function render(m, t, dt, cheer, shake, versus) {
   ball.visible = ballShadow.visible = !!m;
   marker.visible = false;
   if (m) {
-    m.players.forEach((q, i) => poseRig(rigs[i], q, m, t, dt));
+    m.players.forEach((q, i) => {
+      poseRig(rigs[i], q, m, t, dt);
+      if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = q.team === m.winner;
+    });
+    if (m.phase === 'over') ball.visible = ballShadow.visible = false;
     const b = m.ball;
     ball.position.set(b.x, b.y, b.z);
     if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }

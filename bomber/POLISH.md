@@ -160,7 +160,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
 - [x] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
 - [x] Petals that drift close to the camera draw as big white balls; keep them small and pink.
-- [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
+- [x] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
 
 ## TOP: UI standard (12-16) - every button and panel is an image made for this game
@@ -255,10 +255,37 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: sudden death opens with a banner, a recorded gong (CC0) and a camera shake, for host and guests. Frame checked; banner and sound confirmed in the browser.
 - [x] The stones that fall in sudden death are plain grey cubes; use the lantern's stone look.
 - [x] Nothing marks the tile a sudden-death stone is about to hit; flash it first.
-- [ ] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
+- [x] Two name labels on the same tile print on top of each other ("KUsagie"); stack them.
 
 ## Tick 39 (12-16)
 - Done: the next three sudden-death landing tiles pulse red, from 1.5 s before the bell; falling stones are the lantern's light granite. Browser check: 0 tiles marked mid-round, 3 before the bell.
 - [ ] Couch mode on one keyboard is never tested end to end; add it to the browser checks.
 - [ ] A round that ends in a draw gives nobody a star and no reason; say "Draw - play it again".
 - [ ] Gamepad support is untested; verify with a mocked gamepad that stick and A work.
+
+## Loop rule (12-16): Master-Child loop
+Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the procedure file and this list between rows. Still code-built, to be replaced with Meshy models (credits are cleared through the producer first, about 38 each):
+- [ ] meshy-1 cherry trees around the board (faceted blobs; one model, plus bamboo and snow variants by tint or a second model).
+- [ ] meshy-2 torii gates behind the board (cylinders and boxes).
+- [ ] meshy-3 border wall segment (boxes with red caps), instanced.
+- [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
+- [x] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
+
+## Tick 40 (12-16)
+- Done: meshy-5, sudden-death stones are the Meshy lantern, instanced (one draw for all of them), no credits spent. Browser check: 19 drop and land, no page errors. Not re-run: multiplayer (drawing only).
+- Loop upgrade (5th tick): rows now start with a one-line "done when", per the Master-Child loop; drawing-only rows skip the multiplayer run and say so.
+- [ ] A landing stone's dust is white light that blooms; use grey dust with no glow.
+- [ ] CPU fighters often end up stacked on one tile in the middle; make a CPU prefer a free tile.
+- [x] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
+
+## Tick 41 (12-16)
+- Done when: fighters sharing a tile have readable names. Done: labels stack; frame checked with fighters on one tile. Not re-run: multiplayer (drawing only).
+- [ ] Fighters on one tile also draw inside each other's bodies; nudge them apart visually by a quarter tile.
+- [ ] After a tournament win the menu music keeps the battle track; drop it to half volume on the champion screen.
+- [ ] The online lobby shows "1 of 4 here" but not who: list the fighters that have joined with their badges.
+
+## Tick 42 (12-16)
+- Done when: someone who cannot read kanji can tell their bombs, flame length and speed. Done: drawn icons with numbers on the player cards (kick and shield icons appear when owned). Frame checked. Not re-run: multiplayer (HUD drawing only).
+- [ ] Your own stats are the ones that matter; make your card a little larger than the CPUs'.
+- [ ] A stat that just went up should flash on the card.
+- [ ] The charm legend on the menu uses the kanji chips; use these same icons so the two match.

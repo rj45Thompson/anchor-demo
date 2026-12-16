@@ -219,3 +219,7 @@ body:has(#menu:not(:empty)) #touch *{pointer-events:none}
 #boot{background:#1a0f24}
 body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s infinite}
 .panel,#banner,#netwait,#ff,.card,#clock{backdrop-filter:none;border-radius:0}
+.card .s{display:flex;align-items:center;gap:2px;opacity:1}
+.card .s .ic{width:15px;height:15px;margin-left:5px}
+.card .s .ic:first-child{margin-left:0}
+@media (max-width:640px),(pointer:coarse) and (orientation:landscape),(pointer:fine) and (max-height:520px){.card .s{display:none}}
