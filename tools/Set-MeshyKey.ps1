@@ -25,7 +25,12 @@ param(
   [string]$ServerName,
 
   # A config file to edit instead of searching the usual places.
-  [string]$ConfigPath
+  [string]$ConfigPath,
+
+  # The key itself, for a non-interactive run (an agent session driving this).
+  # Prefer leaving it off and typing it at the hidden prompt: a value passed here
+  # can be captured by PSReadLine history and by any transcript of the session.
+  [string]$Key
 )
 
 $ErrorActionPreference = 'Stop'
@@ -84,10 +89,24 @@ if (-not $target) {
 Write-Host ("Config : {0}" -f $target) -ForegroundColor Cyan
 Write-Host ("Server : {0}" -f $serverKey) -ForegroundColor Cyan
 
-$secure = Read-Host -Prompt 'Paste the Meshy API key (hidden, not saved to history)' -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
-finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+if ($Key) {
+  $plain = $Key
+  Write-Host 'Key supplied on the command line. Clearing it from PSReadLine history.' -ForegroundColor Yellow
+  try { Clear-History -ErrorAction SilentlyContinue } catch {}
+  try {
+    $hist = (Get-PSReadLineOption).HistorySavePath
+    if ($hist -and (Test-Path -LiteralPath $hist)) {
+      (Get-Content -LiteralPath $hist) |
+        Where-Object { $_ -notmatch [regex]::Escape($plain) } |
+        Set-Content -LiteralPath $hist
+    }
+  } catch { Write-Host '  could not scrub PSReadLine history; check it yourself.' -ForegroundColor Yellow }
+} else {
+  $secure = Read-Host -Prompt 'Paste the Meshy API key (hidden, not saved to history)' -AsSecureString
+  $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+  try { $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+}
 
 if ([string]::IsNullOrWhiteSpace($plain)) { throw 'No key entered. Nothing changed.' }
 $plain = $plain.Trim()
