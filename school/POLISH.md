@@ -11,6 +11,7 @@
 - [ ] school-test-flake - school.py sometimes fails once and passes on a rerun. It now prints the exception and the line. One failure was ERR_NO_BUFFER_SPACE (the PC short of sockets with many agents running) - done when the next bare desktop failure has been read and its cause fixed or named
 
 ## DONE
+- [x] vfx-swap (coils) - the Tesla coils spark with the professional effects from vfx/lib (tesla, plus a discharge every few seconds); the code-drawn arcs show only if the effects fail to load
 - [x] dr-start-here, dr-next-lesson, dr-progress - the welcome card has START LESSON 1, and a finished challenge says how many of the 8 are done and offers the next lesson; school/tests/done-mark.py plays it (design review 12-16, 12/24)
 - [x] lesson-done-mark - finish a lesson's challenge and its machine says FINISHED when you walk up to it; school/tests/done-mark.py plays it
 - [x] readme-board-layman - the READ ME board on the wall is three plain lines
@@ -54,3 +55,4 @@
 - 2026-12-16 UPGRADE TICK (15th). Read the last five: lessons are done bar Blueprint, the rest were small phone and wording fixes, each shipped with what proves it. The one thing wasting time is school.py failing with an empty message and being rerun blind, so a failure now prints the exception and the line. Loop file: a red run is read before it is rerun. Checked: school.py, layout.mjs, arcade.test.mjs.
 - 2026-12-16 lesson-done-mark. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone, a real device.
 - 2026-12-16 design review (12/24) and its top three, one path through the lab. Checked: done-mark.py, engine.py, lessons.py, school.py, layout.mjs, arcade.test.mjs. Not checked: a phone tap on the new buttons, a real teenager.
+- 2026-12-16 vfx-swap on the coils. Checked: frames at three sizes without errors, school.py, layout.mjs, arcade.test.mjs, hall.py. Not checked: flask smoke and machine glow (not done), phone frame rate.

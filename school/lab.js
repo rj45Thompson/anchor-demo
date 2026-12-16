@@ -45,7 +45,7 @@ function chalk(canvas) {
 }
 
 // add(geo, mat, x, y, z, ry) puts a still mesh in the room (it is merged later); `live` is a group that is never merged, for what moves
-export function dressLab({T, add, tex, canvas, lit, spill, live, high, HALL}) {
+export function dressLab({T, camera, scene, add, tex, canvas, lit, spill, live, high, HALL}) {
   const iron = new T.MeshStandardMaterial({color: 0x26302d, roughness: 0.45, metalness: 0.8});
   const copper = new T.MeshStandardMaterial({color: 0xb8692f, roughness: 0.35, metalness: 0.9, emissive: 0x3a1500});
   const wood = new T.MeshStandardMaterial({color: 0x3b2a18, roughness: 0.85});
@@ -86,6 +86,12 @@ export function dressLab({T, add, tex, canvas, lit, spill, live, high, HALL}) {
     }
   };
   strike();
+  // the sparks are the professional effects from vfx/lib (RJ 12-16 "use all the VFX packs"). The box arcs above are up only until they arrive
+  let fx = null, last = null, nextBolt = 2;
+  if (camera && scene) import('../vfx/lib/fx.js').then(({loadFx}) => loadFx(T, scene, high ? ['shock', 'fire'] : ['shock'])).then((f) => {
+    fx = f; arcs.forEach(({bits}) => bits.forEach((m) => { m.visible = false; }));
+    for (const c of coils) f.play('tesla', {position: live.localToWorld(new T.Vector3(c.x, c.y, c.z)), scale: 1.5});
+  }).catch((e) => console.warn('lab: the effects did not load, the plain arcs stay', e));
 
   // benches of flasks down both side walls, each flask with bubbles rising in it
   const cols = [0x7dff4f, 0xa46bff, 0xffb020, 0x36f5c5], bubbles = [];
@@ -114,6 +120,10 @@ export function dressLab({T, add, tex, canvas, lit, spill, live, high, HALL}) {
 
   let next = 0;
   return (t) => {
+    if (fx) {
+      fx.update(Math.min(0.1, last === null ? 0.016 : Math.max(0, t - last)), camera); last = t;
+      if (t > nextBolt) { nextBolt = t + 3 + Math.random() * 3; const c = coils[Math.random() < 0.5 ? 0 : 1]; fx.play('discharge', {position: live.localToWorld(new T.Vector3(c.x, c.y, c.z)), scale: 2.4}); }
+    }
     if (t >= next || t < next - 1) { strike(); next = t + 0.09 + Math.random() * 0.16; }
     arcMat.opacity = 0.55 + Math.random() * 0.45;
     for (const b of bubbles) { const u = (b.p + t * b.v) % 1; b.m.position.set(b.x + Math.sin(t * 2 + b.p * 9) * 0.09 * (1 - u), b.y0 + u * b.top, b.z + Math.cos(t * 1.7 + b.p * 7) * 0.09 * (1 - u)); b.m.scale.setScalar(0.6 + u); }

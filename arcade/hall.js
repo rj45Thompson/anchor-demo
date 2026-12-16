@@ -121,7 +121,7 @@ export function buildHall(V, root, {high}) {
   for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
   let labTick = null, live = null;
-  if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, add, tex, canvas, lit, spill, live, high, HALL}); }
+  if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, camera: V.camera, scene: V.scene, add, tex, canvas, lit, spill, live, high, HALL}); }
   mergeStatic(T, group, [group]);
   if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
   return {group, sign, spill, lit, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
