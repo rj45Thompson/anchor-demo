@@ -1,6 +1,6 @@
 // blood-flood: airborne blood never buries the fight
 import {readFileSync} from 'node:fs';
-import {BOSS_DROPS, LEAK_SHARE, BEHIND, BIRTH, leakRoom, birthAt, stretchAt} from './bloodrule.js';
+import {BOSS_DROPS, LEAK_SHARE, BEHIND, BIRTH, leakRoom, birthAt, stretchAt, REACH, reachAt} from './bloodrule.js';
 let bad = 0;
 const ok = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } };
 // clear-view: heroes stand at z 0 and are about .5 deep; a drop drawn at BEHIND or farther can never cover one, and both drop meshes must clamp to it
@@ -17,5 +17,8 @@ ok(side.reduce((a, b) => a + b) / 60 > .15, 'and off their own flight lines, so 
 ok(Math.max(...off) < 1.2, 'but still at the wound');
 ok(stretchAt(0) === 0 && stretchAt(BIRTH.grow) === 1 && stretchAt(9) === 1 && BIRTH.grow > 0, 'a drop is born short and grows its streak');
 ok(/function spray\([\s\S]{0,400}birthAt\(/.test(readFileSync(new URL('./bossblood.js', import.meta.url), 'utf8')), 'the boss spray starts its drops with birthAt');
+ok(reachAt(0, 8) === 1 && reachAt(REACH.full, 8) === 1 && reachAt(REACH.gone, 8) === 0 && reachAt(20, 8) === 0 && REACH.gone <= 5, 'seraph-blood-fan-in-sky: a spray drop is gone a few units from its wound');
+ok(reachAt(20, REACH.deck) === 1 && reachAt(20, 0) === 1, 'seraph-blood-fan-in-sky: a drop coming down on the deck is drawn');
+ok(/sprayed\[i\] \? reachAt\(/.test(readFileSync(new URL('./bossblood.js', import.meta.url), 'utf8')) && /R\(2, 3\.2\), 1\)/.test(readFileSync(new URL('./bossblood.js', import.meta.url), 'utf8')), 'seraph-blood-fan-in-sky: the boss spray marks its drops and draws them by reach');
 if (bad) process.exit(1);
 console.log('PASS blood-flood: drops drawn behind the heroes, short list, leak leaves room for hits; blood-rosette: no flower');

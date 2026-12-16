@@ -12,3 +12,7 @@ export const BIRTH = {spread: .45, head: .06, grow: .16};
 export function birthAt(x, y, z, vx, vy, vz, rnd) { const h = rnd() * BIRTH.head, s = BIRTH.spread;
   return [x + (rnd() - .5) * 2 * s + vx * h, y + (rnd() - .5) * 2 * s + vy * h, z + rnd() * s * .5 + vz * h]; }
 export const stretchAt = age => Math.max(0, Math.min(1, age / BIRTH.grow));
+/* seraph-blood-fan-in-sky: a hit's spray is drawn only near its wound: full size up to `full` world units from where the drop was born,
+   gone by `gone`. A drop that has come down under `deck` is drawn again, so blood is still seen landing. Drips from leaks have no reach. */
+export const REACH = {full: 2.2, gone: 3.8, deck: 1.1};
+export const reachAt = (dist, y) => y <= REACH.deck ? 1 : Math.max(0, Math.min(1, (REACH.gone - dist) / (REACH.gone - REACH.full)));
