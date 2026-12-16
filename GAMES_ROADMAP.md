@@ -35,7 +35,7 @@ management system." This file is that system. One board, one owner per game, one
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
 | Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | LIVE 12-16: profile card with 20 Meshy avatars, phone LOW speed-ups (154 -> 60 draws), fixes; live check PC + phone, 0 errors | next: real-phone fps check, party card portraits, front-page cards for Bakudan Bash, Résumé Galaga, Minebot | - |
-| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | RJ's own bug 12-16 FIRST: minions look janky and pop in/out during fights (routed to the loop); then: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
+| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | RJ's minion-popping bug FIXED 12-16 (4911d91); next: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; all 7 Meshy models live (loop 15); draw calls 522 -> 122 | explosion depth, phone layout, online waiting/reconnect states | - |
