@@ -360,11 +360,28 @@ export function damage(g, f, amount, dir, kb, down, from) {
     if (mark < f.mark) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1.6, vx: -dir * 3, vz: 0.6, vy: 5, value: 0, heal: 40, t: 0});
     f.mark = Math.min(f.mark, mark);
   }
+  if (KINDS[f.kind].boss && !f.enraged && !g.versus && f.hp <= (f.max || maxHp(f)) / 2) enrage(g, f);
+  if (f.enraged && f.inv >= 0.9) return true;
   if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
   else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; }
   return true;
+}
+
+// at half health a leader turns: throws back whoever is close, calls two of the gang, and from then on comes faster
+function enrage(g, f) {
+  f.enraged = true; f.inv = 1; set(f, 'idle'); f.goal = null; f.think = 1; f.vx = 0;
+  for (const p of g.players) {
+    if (p.state === 'ko' || Math.abs(p.x - f.x) > 3 || p.state === 'down') continue;
+    set(p, 'hurt'); p.vx = (p.x < f.x ? -1 : 1) * 7;
+  }
+  const A = AREAS[g.area];
+  for (const side of [-1, 1]) {
+    const h = makeFighter(g, A.gang[0], clamp(f.x + side * 8, -1, A.length + 1), side < 0 ? 0.8 : DEPTH - 0.6);
+    h.think = 1.2; g.fighters.push(h);
+  }
+  g.events.push({type: 'phase', kind: f.kind, id: f.id});
 }
 
 function power(f, m) {
@@ -488,7 +505,7 @@ function think(g, f, dt) {
   f.think -= dt;
   const dx = target.x - f.x, dz = target.z - f.z;
   if (f.think <= 0) {
-    f.think = k.wait[0] + rand(g) * (k.wait[1] - k.wait[0]);
+    f.think = (k.wait[0] + rand(g) * (k.wait[1] - k.wait[0])) * (f.enraged ? 0.65 : 1);
     const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
     f.goal = {move, patience: 3.5};
     // until the first leader falls only two come in at once; the rest circle and wait their turn
@@ -525,7 +542,7 @@ function think(g, f, dt) {
   const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
   f.face = dx < 0 ? -1 : 1;
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
-  const sp = k.speed * walkFactor(f) * (goal ? 1 : 0.6);
+  const sp = k.speed * walkFactor(f) * (goal ? 1 : 0.6) * (f.enraged ? 1.2 : 1);
   f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }

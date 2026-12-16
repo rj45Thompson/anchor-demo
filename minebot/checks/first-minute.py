@@ -37,6 +37,18 @@ with sync_playwright() as p:
                 if r[0] < 0 or r[1] > r[2]: raise AssertionError(f'with five rules and the page scrolled to the words box the battle is cut off: {r}')
                 if SHOTS: pg.screenshot(path=str(SHOTS / 'firstmin_desk_watch.png'))
         except Exception as e: why = str(e).splitlines()[0]; bad += 1
+        if not why and name != 'desk':
+            try:
+                pg.reload(); pg.wait_for_timeout(800); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1200)
+                press('#start'); press('#speed'); press('#speed')
+                pg.locator('#fix').wait_for(state='visible', timeout=60000)
+                said = pg.inner_text('#cover')
+                if 'no rule for pirates' not in said: raise AssertionError('the loss does not say what was missing: ' + said[:160])
+                if SHOTS: pg.locator('#cv').scroll_into_view_if_needed(); pg.screenshot(path=str(SHOTS / f'loss_{name}.png'))
+                press('#fix')
+                if not pg.evaluate("__minebot.rules.some(r => r.a === 'SHOOT')"): raise AssertionError('the press did not add the shooting rule')
+                if pg.locator('#cover').is_visible(): raise AssertionError('the press did not start the next shift')
+            except Exception as e: why = str(e).splitlines()[0]; bad += 1
         print(('FAIL ' if why else 'ok   ') + f'{name}: pirates arrive, one press teaches the drone, it kills one  {why}', flush=True)
         c.close()
     b.close()
