@@ -21,7 +21,7 @@ export const MOVES = {
   slam:    {a: 0.42, b: 0.54, dur: 0.95, dmg: 32, reach: 2.7,  stat: 'strength', kb: 7, down: true, both: true, wide: true},
   charge:  {a: 0.55, b: 1.20, dur: 1.55, dmg: 18, reach: 1.6,  stat: 'strength', kb: 8, down: true, dash: 7},
 };
-export const SPECIALS = {spin: 'Spin Cycle', cling: 'Static Cling', slam: 'Heavy Load'};
+export const SPECIALS = {spin: 'Whirlwind', cling: 'Blitz', slam: 'Ground Breaker'};
 
 // arms and legs have health of their own. A blow wears down the kind of limb it lands on; at nothing the limb comes off.
 export const LIMBS = ['armR', 'armL', 'legR', 'legL'];
@@ -96,56 +96,56 @@ export const OBJECT_KINDS = {
 export const KINDS = {
   mags:    {name: 'Mags', hp: 120, speed: 4.3, size: 1, team: 0},
   dez:     {name: 'Dez', hp: 130, speed: 4.1, size: 1.03, team: 0},
-  pigeon:  {name: 'Pigeon', hp: 34, speed: 3.3, size: 0.95, team: 1, dmg: 0.45, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
-  baker:   {name: 'Night Baker', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick']},
-  karate:  {name: 'Accountant', hp: 54, speed: 4.0, size: 1.0, team: 1, dmg: 0.5, coins: [5, 9], wait: [0.8, 1.6], block: 0.12, moves: ['kick', 'kick', 'cross', 'jumpkick']},
-  presser: {name: 'Presser', hp: 72, speed: 3.6, size: 1.06, team: 1, dmg: 0.58, coins: [7, 11], wait: [0.8, 1.5], block: 0.16, moves: ['cross', 'kick', 'upper', 'jumpkick']},
-  bigcoo:  {name: 'Big Coo', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.7, coins: [45, 45], wait: [0.9, 1.7], block: 0.08, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
-  crumb:   {name: 'Mother Crumb', hp: 400, speed: 3.0, size: 1.42, team: 1, dmg: 0.58, coins: [70, 70], wait: [0.9, 1.7], block: 0.16, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
+  pigeon:  {name: 'Dock Rat', hp: 34, speed: 3.3, size: 0.95, team: 1, dmg: 0.45, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
+  baker:   {name: 'Butcher', hp: 60, speed: 2.5, size: 1.08, team: 1, dmg: 0.55, coins: [4, 7], wait: [1.0, 2.0], block: 0.18, moves: ['jab', 'upper', 'kick']},
+  karate:  {name: 'Suit', hp: 54, speed: 4.0, size: 1.0, team: 1, dmg: 0.5, coins: [5, 9], wait: [0.8, 1.6], block: 0.12, moves: ['kick', 'kick', 'cross', 'jumpkick']},
+  presser: {name: 'Enforcer', hp: 72, speed: 3.6, size: 1.06, team: 1, dmg: 0.58, coins: [7, 11], wait: [0.8, 1.5], block: 0.16, moves: ['cross', 'kick', 'upper', 'jumpkick']},
+  bigcoo:  {name: 'Big Cole', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.7, coins: [45, 45], wait: [0.9, 1.7], block: 0.08, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
+  crumb:   {name: 'Mother Iron', hp: 400, speed: 3.0, size: 1.42, team: 1, dmg: 0.58, coins: [70, 70], wait: [0.9, 1.7], block: 0.16, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
   auditor: {name: 'The Auditor', hp: 480, speed: 4.3, size: 1.3, team: 1, dmg: 0.6, coins: [100, 100], wait: [0.7, 1.4], block: 0.2, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick']},
-  starch:  {name: 'Monsieur Starch', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
+  starch:  {name: 'Silas Stark', hp: 640, speed: 3.9, size: 1.5, team: 1, dmg: 0.62, coins: [250, 250], wait: [0.7, 1.3], block: 0.2, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
 };
 
 export const QUIPS = {
-  pigeon: ['I want my bread back...', 'Coo... ow.', 'This mask has no peripheral vision.', 'Tell the flock I tried.', 'I am molting with shame.'],
-  baker: ['I am overproofed.', 'Folded like a croissant.', 'My soufflé... my life...', 'I knead a minute.', 'Half-baked plan.'],
-  karate: ['This is not deductible.', 'I have been written off.', 'Depreciating rapidly.', 'File me under ouch.', 'Please hold my calls.'],
-  presser: ['I am creased.', 'Do not tumble dry me.', 'Delicate cycle next time.', 'My pleats!', 'I need to lie flat.'],
-  bigcoo: ['I was the biggest pigeon... in the world...'],
-  crumb: ['Take the recipe. Take it all.'],
-  auditor: ['My books... are finally balanced.'],
-  starch: ['Impossible. I was perfectly pressed!'],
+  pigeon: ['This is not over.', 'They will come for you.', 'You should have stayed home.', 'Walk away while you can.', 'Docks belong to us.'],
+  baker: ['She will hear about this.', 'You hit hard.', 'Meat Row never forgets.', 'Stay off this street.', 'Next time, bring more.'],
+  karate: ['You have made a mistake.', 'Mr Stark pays for worse.', 'Noted.', 'There are more of us.', 'You cannot reach the top.'],
+  presser: ['He is waiting for you.', 'Turn around.', 'You will not leave the tower.', 'I did my job.', 'It only gets worse.'],
+  bigcoo: ['Take the docks. You cannot keep them.'],
+  crumb: ['Nana raised you well.'],
+  auditor: ['Then the debt is yours.'],
+  starch: ['This city will make another me.'],
 };
 
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3,
            objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
-  yards:  {name: 'Pigeon Yards', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
+  yards:  {name: 'The Docks', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
            objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
-  market: {name: 'Flourside Market', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
+  market: {name: 'Meat Row', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
            objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
-  tower:  {name: 'Starch Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
+  tower:  {name: 'Stark Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
 };
 
 export const SHOPS = {
-  dumpling: {name: "Dumpling Dan's", hello: 'Eat first. Punch later.', items: [
+  dumpling: {name: 'Lucky Noodle', hello: 'Sit. Eat. Nobody followed you in.', items: [
     {id: 'bun', name: 'Pork bun', price: 6, heal: 25, stats: {punch: 1}},
     {id: 'noodles', name: 'Chili noodles', price: 12, heal: 40, stats: {kick: 2, agility: 1}},
     {id: 'pot', name: 'Family pot', price: 30, heal: 9999, stats: {stamina: 3, willpower: 2}},
   ]},
-  gym: {name: 'Iron Lung Gym', hello: 'Do not ask what is in it.', items: [
+  gym: {name: 'Iron Lung Gym', hello: 'Cash up front.', items: [
     {id: 'grip', name: 'Grip tonic', price: 16, stats: {weapon: 3, throw: 1}},
     {id: 'brick', name: 'Brick shake', price: 22, stats: {strength: 3, defence: 2}},
     {id: 'syrup', name: 'Wind syrup', price: 18, stats: {agility: 3, throw: 2}},
   ]},
-  books: {name: 'Dog-Eared Books', hello: 'Read it, then do it to somebody.', items: [
-    {id: 'spin', name: 'Spin Cycle', price: 40, move: 'spin'},
-    {id: 'cling', name: 'Static Cling', price: 60, move: 'cling'},
-    {id: 'slam', name: 'Heavy Load', price: 90, move: 'slam'},
+  books: {name: 'Back Room Dojo', hello: 'I teach it once.', items: [
+    {id: 'spin', name: 'Whirlwind', price: 40, move: 'spin'},
+    {id: 'cling', name: 'Blitz', price: 60, move: 'cling'},
+    {id: 'slam', name: 'Ground Breaker', price: 90, move: 'slam'},
   ]},
 };
 

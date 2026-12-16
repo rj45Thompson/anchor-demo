@@ -49,6 +49,8 @@ export class Gore {
     this.ray = new THREE.Raycaster();
   }
 
+  get floorY() { return this.world.interior?.kit ? 0.04 : 0; }
+
   setBlood(on) {
     this.blood = on;
     const c = on ? 0x6d0003 : 0x050505;
@@ -99,12 +101,12 @@ export class Gore {
   }
 
   land(p, speed) {
-    this.decal(new THREE.Vector3(p.x, 0, p.z), new THREE.Vector3(0, 1, 0), 0.5 + Math.min(1, speed * 0.12));
+    this.decal(new THREE.Vector3(p.x, this.floorY, p.z), new THREE.Vector3(0, 1, 0), 0.5 + Math.min(1, speed * 0.12));
     this.onLand?.();
   }
 
   pool(p, size) {
-    const d = this.decal(new THREE.Vector3(p.x, 0, p.z), new THREE.Vector3(0, 1, 0), 0.05);
+    const d = this.decal(new THREE.Vector3(p.x, this.floorY, p.z), new THREE.Vector3(0, 1, 0), 0.05);
     this.pools.push({ d, t: 0, size });
   }
 

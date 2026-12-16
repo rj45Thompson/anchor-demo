@@ -511,3 +511,26 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
   body:has(#fsBack) .wizard:not([hidden]) { padding: 0 8px 0 104px; }
   body:has(#fsBack) .wizard .wcard { width: min(980px, 100%); box-sizing: border-box; }
 }
+
+/* ---- Results: who won, readable from the couch, on amp plates. ---- */
+#results h1 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+#results.versus h1 { font-size: clamp(44px, 7.5vw, 96px); line-height: 1; color: #ffe27a; text-shadow: 0 0 30px rgba(255,200,60,.75); }
+.resultsub { margin: 0; font-size: clamp(16px, 1.9vw, 26px); color: var(--ink); letter-spacing: .06em; text-transform: uppercase; }
+.resultsub[hidden] { display: none; }
+#results.versus .verdict { display: none; }   /* one player's grade says nothing about a match */
+#results .scoreboard { width: min(820px, 94vw); }
+#results .scoreboard li { border-radius: 0; border-style: solid; border-color: transparent; border-width: 14px; border-image: url(ui/slot.png) 28 fill / 14px;
+  background: #0a0e1c padding-box; padding: 6px 10px; }
+#results .scoreboard li:first-child { border-color: transparent; border-image-source: url(ui/slot-on.png); background: #0a1e12 padding-box; }
+#results .scoreboard b { font-size: 22px; }
+#results .scoreboard .detail { display: block; font-size: clamp(15px, 1.5vw, 20px); color: #aab6dc; margin-top: 2px; }
+#results .scoreboard .pts { font-size: clamp(26px, 2.8vw, 38px); }
+#results .controls button { border-radius: 0; box-shadow: none; opacity: 1; animation: none; border-style: solid; border-color: transparent;
+  border-width: 14px; border-image: url(ui/btn.png) 32 fill / 14px; background: #10152a padding-box; color: #e8ecff; padding: 2px 22px; min-height: 58px;
+  font: 400 20px/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+#results .controls button:hover, #results .controls button:focus-visible { border-color: transparent; background: #152038 padding-box; border-image-source: url(ui/btn-hover.png); outline: none; }
+#results .controls button:active { border-image-source: url(ui/btn-press.png); }
+#results .controls #again { border-image-source: url(ui/go.png); background: #2fe064 padding-box; color: #04160a; }
+#results .controls #again:hover, #results .controls #again:focus-visible { border-image-source: url(ui/go-hover.png); background: #4dff80 padding-box; }
+#results .controls #again:active { border-image-source: url(ui/go-press.png); }
+@media (max-height: 520px) { #results.versus h1 { font-size: 40px; } .resultsub { font-size: 13px; } #results .scoreboard li { border-width: 10px; padding: 2px 8px; } }
