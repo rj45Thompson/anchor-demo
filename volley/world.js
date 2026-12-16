@@ -330,6 +330,9 @@ function buildBall() {
   });
   ball = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 14, 10), new T.MeshLambertMaterial({map: tex, flatShading: true, emissive: 0x2a2410}));
   ball.castShadow = true;
+  // an ink line around it, so it reads against the crowd and the scoreboard
+  const ink = new T.Mesh(ball.geometry, new T.MeshBasicMaterial({color: 0x26160e, side: T.BackSide}));
+  ink.scale.setScalar(1.17); ball.add(ink);
   ballGlow = new T.Mesh(new T.SphereGeometry(BALL_R * 2.1, 16, 12), new T.MeshBasicMaterial({color: 0xffcc33, transparent: true, opacity: 0.35, depthWrite: false}));
   ball.add(ballGlow);
   ballShadow = new T.Mesh(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.4, depthWrite: false}));

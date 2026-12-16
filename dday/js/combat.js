@@ -49,6 +49,24 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   const shots = [];
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
   let clock = 0;
+  // bombs falling from the box
+  const bombGeo = new THREE.CapsuleGeometry(0.3, 1.7, 4, 10);
+  const bombs = new THREE.InstancedMesh(bombGeo, new THREE.MeshStandardMaterial({color: 0x4b4f2c, roughness: 0.6, metalness: 0.4}), 240);
+  bombs.frustumCulled = false; bombs.count = 0; scene.add(bombs);
+  let falling = [], fallT = 0;
+  const up = new THREE.Vector3(0, 1, 0);
+  function stepBombs(dt) {
+    fallT += dt;
+    let n = 0;
+    for (const b of falling) {
+      const t = fallT - b.t0;
+      if (t < 0) continue;
+      p.set(b.x, b.y - 2.6 - 7 * t * t, b.z + 2.2 * t * t);
+      v.set(0, -14 * t - 1, 4.4 * t).normalize();
+      q.setFromUnitVectors(up, v); m.compose(p, q, one); bombs.setMatrixAt(n++, m);
+    }
+    bombs.count = n; bombs.instanceMatrix.needsUpdate = true;
+  }
   const boom = (at, size) => {
     p.fromArray(at);
     for (let i = 0; i < 14; i++) {
@@ -59,6 +77,21 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   };
   return {
     boom,
+    flak(at, near) {
+      p.fromArray(at);
+      const s = near ? 11 : 26;
+      fire.add(p, v.set(0, 0, 70), 0.3, s, s * 2.6, 1);
+      for (let i = 0; i < (near ? 8 : 4); i++) {
+        v.randomDirection().multiplyScalar(s * 0.7);
+        v.z += 75;
+        smoke.add(p, v, 3 + Math.random() * 2.5, s, s * (2.6 + Math.random() * 1.6), 0.85, 0x6b6764);
+      }
+    },
+    drop(ships) {
+      falling = []; fallT = 0;
+      for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.6 : -0.6), y: s[1], z: s[2] + 1.5, t0: i * 0.28 + Math.random() * 0.2});
+    },
+    clear() { falling = []; bombs.count = 0; shots.length = 0; },
     spark(at) {
       p.fromArray(at);
       v.randomDirection().multiplyScalar(20);
@@ -100,6 +133,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
       }
       tr.count = n; tr.instanceMatrix.needsUpdate = true;
+      if (falling.length) stepBombs(dt);
       smoke.update(dt); fire.update(dt);
     },
     // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view
