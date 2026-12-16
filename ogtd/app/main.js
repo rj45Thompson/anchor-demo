@@ -1,6 +1,6 @@
 // The page: title, HUD, build and tower sheets, input. All game changes go through command().
 import * as S from '../rules/sim.js';
-import { ELS } from '../rules/elements.js';
+import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
 import * as T from './text.js';
@@ -135,12 +135,17 @@ function menu() {
   const was = paused; paused = true;
   const m = openModal('menu');
   m.append(el('h2', '', 'Paused'));
-  m.append(el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p><p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
+  m.append(el('div', 'help', `<p>Tap grass to build. Tap a tower to upgrade or sell it.</p><p>Each element does <b>double</b> damage to the next and <b>half</b> to the one before:<br>${['light', 'dark', 'water', 'fire', 'nature', 'earth', 'light'].map((e) => `<span style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]} ${T.EL_NAME[e]}</span>`).join(' › ')}</p>${armourTable()}<p>You earn 2% interest on your gold every 15 s. A leak stops it until that wave is dead.</p><p class="keys">Keys: 1-9 pick a tower, click to place, Q W E R upgrades, S sell, T targeting, N next wave, Space pause, F speed.</p>`));
   const row = el('div', 'go col');
   row.append(btn('Resume', () => { closeModal(); paused = was; }, 'big'));
   row.append(btn(snd.muted ? 'Sound: off' : 'Sound: on', () => { const off = snd.toggleMute(); row.children[1].textContent = off ? 'Sound: off' : 'Sound: on'; }));
   row.append(btn('Quit to title', () => { paused = false; title(); }));
   m.append(row);
+}
+
+function armourTable() {
+  const k = ['composite', ...ELS], mark = (e) => `<th style="color:${T.EL_COLOR[e]}" title="${T.EL_NAME[e]}">${T.EL_MARK[e]}</th>`;
+  return `<table class="armour"><caption>Damage dealt: tower (down) against armour (across)</caption><tr><th></th>${k.map(mark).join('')}</tr>${k.map((a) => `<tr>${mark(a)}${k.map((b) => { const m = multiplier(a, b); return `<td class="${m > 1 ? 'good' : m < 0.9 ? 'bad' : ''}">${m}</td>`; }).join('')}</tr>`).join('')}</table>`;
 }
 
 function endScreen(won) {
@@ -188,7 +193,7 @@ function hud() {
   hudSig = sig;
   $('#gold').textContent = T.fmt(g.gold);
   $('#lives').textContent = g.lives;
-  $('#wave').textContent = g.wave > g.last ? 'Boss ' + (g.wave - g.last) : `${Math.max(1, nextN)}/${g.last}`;
+  $('#wave').textContent = nextN > g.last && !g.opts.waves ? 'Boss ' + (nextN - g.last) : `${Math.min(g.last, Math.max(1, nextN))}/${g.last}`;
   const s = $('#interest');
   s.classList.toggle('locked', it.leaked.length > 0);
   s.querySelector('span').textContent = g.completed >= 55 ? '' : it.leaked.length ? 'interest locked' : !it.on ? '2% interest' : `+${Math.floor(g.gold * 0.02)} in ${Math.ceil(it.t)}s`;
@@ -232,6 +237,8 @@ function statLine(def, t) {
   bits.push(`<b>${t ? +S.intervalOf(g, t).toFixed(2) : def.interval}</b>s`);
   bits.push(`<b>${t ? S.rangeOf(g, t) : def.range}</b> range`);
   bits.push(`<span style="color:${T.EL_COLOR[def.el]}">${T.EL_MARK[def.el]} ${T.EL_NAME[def.el]}</span>`);
+  const now = S.waveInfo(g, g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave)), m = multiplier(def.el, now.armor);
+  if (m !== 1) bits.push(`<span class="mul ${m > 1 ? 'good' : 'bad'}">\u00d7${m} vs ${T.EL_NAME[now.armor]}</span>`);
   return `<div class="statline">${bits.join('<span class="dot">·</span>')}</div>`;
 }
 

@@ -11,7 +11,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [x] Step 2, first playable: one road, Watchtower + its six element upgrades, waves 1-10, gold, 2% interest (locked by leaks), 50 lives, element picks and guardians, touch and PC.
 
 ## Next
-- [ ] Step 3: all 144 tower states with their specials, all 55 waves and the boss waves.
+- [x] Step 3: all 144 tower states with their specials (one test per family), damage/armour table, all 55 waves, endless boss waves, difficulties, 30-wave game, shuffled / rush / random rules.
 - [ ] Step 4: maze field (towers are walls, never sealed, checkpoints, flyers).
 - [ ] Step 5 (later run): multiplayer. Commands already go through `command(g, cmd)` and the whole game is one JSON object.
 

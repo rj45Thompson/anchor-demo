@@ -5,7 +5,7 @@ import { ELS, multiplier } from './elements.js';
 import { rand } from './rng.js';
 import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
-import { SPECIALS, DEFAULT_MODE } from './specials.js';
+import { SPECIALS, DEFAULT_MODE, AREAS } from './specials.js';
 
 export const HZ = 30, DT = 1 / HZ;
 export const TOWER = Object.fromEntries(TOWERS.map((t) => [t.id, t]));
@@ -213,7 +213,7 @@ function creepTick(g) {
         }
         break;
       case 'mechanical':
-        if (g.t >= c.next) { c.next = g.t + 8; c.slows = {}; c.dots = []; c.amps = {}; c.stunUntil = 0; delete c.jinx; delete c.napalm; c.immuneUntil = g.t + 2; g.events.push({ e: 'shield', id: c.id }); }
+        if (g.t >= c.next) { c.next = g.t + 8; c.slows = {}; c.dots = []; c.amps = {}; c.stunUntil = 0; c.purgedAt = g.t; delete c.napalm; c.immuneUntil = g.t + 2; g.events.push({ e: 'shield', id: c.id }); }
         break;
       case 'image':
         if (g.t >= c.next && c.kind !== 'image') { c.next = g.t + 15; spawnCreep(g, { wave: c.wave, armor: c.armor, kind: 'image', hp: c.max, expire: g.t + 10, at: { d: c.d, x: c.x, y: c.y, leg: c.leg } }); }
@@ -430,6 +430,7 @@ function areaTick(g) {
   const keep = [];
   for (const a of now) {
     const t = towerById(g, a.src);
+    if (AREAS[a.kind]) { if (AREAS[a.kind](g, a, t)) keep.push(a); continue; }
     if (a.kind === 'boom' || a.kind === 'aftershock') {
       if (g.t < a.at) { keep.push(a); continue; }
       if (a.kind === 'boom') for (const c of inRadius(g, a.x, a.y, a.r)) hurt(g, c, a.dmg, a.el, t);
