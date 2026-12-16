@@ -8,12 +8,13 @@ Rules per tick
 - Every third tick: polish an existing prototype from the log instead of adding a game.
 
 Queue (take the top)
-1. Geometry Wars: Retro Evolved 2 (2008) style neon twin-stick
-2. Polish Swarmbreak: ammo/pickups, hit numbers, boss health bar, hero picker
-3. Burnout Paradise (2008) style arcade racer
-4. Orcs Must Die (2011) style trap defence, Tidewall models
-5. Left 4 Dead (2008) style third-person run to the safe room
-6. Mirror's Edge (2008) style rooftop runner
+1. Polish Swarmbreak: ammo/pickups, hit numbers, boss health bar, hero picker
+2. Burnout Paradise (2008) style arcade racer
+3. Orcs Must Die (2011) style trap defence, Tidewall models
+4. Left 4 Dead (2008) style third-person run to the safe room
+5. Mirror's Edge (2008) style rooftop runner
 
 Log
 - 2026-12-16 Swarmbreak (Alien Swarm 2010 style), prototype. Reused: Boss Ripper hero + knight boss, Tidewall goblin, knight and sounds.
+- 2026-12-16 Neon Undertow (Geometry Wars RE2 2008 style), prototype. Reused: Tidewall sounds; canvas, no models.
+- The hall wings are nearly full (16 machines + Boss Ripper). Before adding more, give places.js a second row or retire the weakest prototype.
