@@ -1,5 +1,5 @@
-// Films a fake player for tests/body.browser.mjs: a rigged character from this repository (houseofcars) standing,
-// raising both arms, then swinging them, rendered headless and saved as an MJPEG that Chrome can use as its camera.
+// Films a fake player for tests/camera.browser.mjs: a rigged character from this repository (houseofcars) aiming,
+// flicking a hand up to fire, then dropping it to reload, rendered headless and saved as an MJPEG that Chrome can use as its camera.
 //   node severance/tools/make-person.mjs <out.mjpeg> [preview folder]
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -66,21 +66,22 @@ try {
   await page.waitForFunction('window.ready', null, { timeout: 60000 });
   const D = Math.PI / 180, fps = 30, frames = [];
   const smooth = (u) => u * u * (3 - 2 * u);
-  // angles in the picture plane: 0 = to the figure's left (screen right), 90 = up
-  const down = [-75, 255, -80, 260], up = [78, 102, 84, 96];
-  const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+  // angles in the picture plane: 0 = picture right, 90 = up. The player's right arm is on the picture's left.
+  // [left upper arm, right upper arm, left forearm, right forearm]
   const at = (t) => {
-    if (t < 2) return down;
-    if (t < 2.8) return mix(down, up, smooth((t - 2) / 0.8));
-    if (t < 7) return up;
-    if (t < 7.6) return mix(up, down, smooth((t - 7) / 0.6));
-    const s = t - 7.6, w = Math.sin(s * Math.PI * 2 * 0.85);
-    const L = 8 + 80 * w, R = 172 + 80 * Math.sin(s * Math.PI * 2 * 0.85 + 1.3);
-    return [L, R, L + 14, R - 14];
+    let R, F;
+    if (t < 10) { R = 200 + 32 * Math.sin(t * 1.25); F = R - 10; }                        // aiming about, slowly
+    else if (t < 19) {                                                                     // a flick up every two seconds
+      const s = (t - 10) % 2;
+      const k = s < 0.9 ? 0 : s < 1.07 ? smooth((s - 0.9) / 0.17) : s < 1.35 ? 1 : 1 - smooth((s - 1.35) / 0.65);
+      R = 205; F = 205 - 95 * k;
+    } else if (t < 23) { R = 258; F = 264; }                                               // at the side: reload
+    else { R = 200; F = 190; }
+    return [-78, R, -82, F];
   };
   const dur = +(process.env.SECONDS || 20);
   for (let i = 0; i < dur * fps; i++) {
-    if (preview && !(i === 30 || i === 150 || i === 250 || i === 270)) continue;
+    if (preview && !(i === 30 || i === 150 || i === 333 || i === 630)) continue;
     const a = at(i / fps).map((v) => v * D);
     const url = await page.evaluate((a) => window.pose(a[0], a[1], a[2], a[3]), a);
     const buf = Buffer.from(url.split(',')[1], 'base64');

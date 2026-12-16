@@ -1,4 +1,5 @@
 // node severance/tests/rules.test.mjs
+import { Gun, Calibrator, Fear, read, SPOTS } from '../js/gun.js';
 import { Game, FLOORS, KINDS, MAG, MAX_HP, RELOAD_TIME, WINDUP, SWIPE_WINDUP, rayCapsule, pickHit, aimAt, rng } from '../js/core.js';
 
 let pass = 0; const bad = [];
@@ -129,6 +130,80 @@ ok('every floor ends on its boss', FLOORS.every((f) => KINDS[f.beats.at(-1).figh
 ok('every beat is on the walk', FLOORS.every((f) => f.beats.every((b, i) => b.at < f.path.length * 4 - 3 && (!i || b.at > f.beats[i - 1].at))));
 const a1 = rng(5), a2 = rng(5);
 ok('the same seed deals the same game', a1() === a2() && a1() === a2());
+
+// ---- the camera gun, fed made-up bodies ----
+const bodyAt = ({ hand = [0.42, 0.45], head = [0.5, 0.25] } = {}) => {
+  const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }));
+  const set = (i, x, y) => { p[i] = { x, y, visibility: 0.99 }; };
+  set(0, head[0], head[1]); set(11, 0.6, 0.4); set(12, 0.4, 0.4);
+  set(16, hand[0], hand[1]); set(20, hand[0], hand[1]);   // the player's right hand
+  set(15, 0.66, 0.85); set(19, 0.66, 0.85);               // the left hangs down
+  return p;
+};
+const feed = (gun, frames, secs) => { let fire = null, reload = false; for (let t = 0; t < secs; t += 1 / 30) { const o = gun.update(frames(t), 1, 1 / 30); fire ||= o.fire; reload ||= o.reload; } return { fire, reload }; };
+let gun = new Gun();
+feed(gun, () => bodyAt(), 0.6);
+ok('a raised hand gives an aim', gun.aim && gun.aim.x > 0 && gun.aim.x < 1);
+let ax = gun.aim.x, ay = gun.aim.y;
+feed(gun, () => bodyAt({ hand: [0.34, 0.45] }), 0.9);
+ok('moving the hand to your right moves the aim right', gun.aim.x > ax + 0.08, ax + ' -> ' + gun.aim.x);
+feed(gun, (t) => bodyAt({ hand: [0.34, 0.45 - t * 0.04] }), 2);
+ok('raising it slowly moves the aim up', gun.aim.y < ay - 0.05);
+gun = new Gun();
+let res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.5 - t * 0.04] }), 1.5);
+ok('a slow raise does not fire', !res2.fire);
+feed(gun, () => bodyAt({ hand: [0.3, 0.44] }), 0.8);
+ay = gun.aim.y;
+res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.44 - Math.min(t, 0.15) * 0.75] }), 0.3);
+ok('a quick flick up fires', !!res2.fire);
+ok('the shot goes where the hand was before the flick', res2.fire && Math.abs(res2.fire.y - ay) < 0.07, res2.fire && res2.fire.y + ' vs ' + ay);
+res2 = feed(gun, () => bodyAt({ hand: [0.3, 0.33] }), 0.3);
+ok('one flick is one shot', !res2.fire);
+feed(gun, () => bodyAt({ hand: [0.3, 0.44] }), 1);
+res2 = feed(gun, (t) => bodyAt({ hand: [0.3, 0.44 - Math.min(t, 0.15) * 0.75] }), 0.3);
+ok('after settling, a second flick fires again', !!res2.fire);
+gun = new Gun();
+feed(gun, () => bodyAt(), 0.5);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 0.2);
+ok('a hand down for a moment is not a reload', !res2.reload);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 0.5);
+ok('a hand kept at your side reloads', res2.reload && gun.aim === null);
+res2 = feed(gun, () => bodyAt({ hand: [0.36, 0.76] }), 1);
+ok('and reloads once, not forever', !res2.reload);
+gun = new Gun();
+feed(gun, () => bodyAt(), 0.5);
+ok('standing normally is no dodge', gun.dodge === null);
+feed(gun, () => bodyAt({ head: [0.5, 0.36] }), 0.2);
+ok('dropping your head is a duck', gun.dodge === 'duck');
+gun = new Gun(); feed(gun, () => bodyAt(), 0.5);
+feed(gun, () => bodyAt({ head: [0.61, 0.25] }), 0.2);
+ok('leaning to your left is left', gun.dodge === 'left');
+gun = new Gun(); feed(gun, () => bodyAt(), 0.5);
+feed(gun, () => bodyAt({ head: [0.39, 0.25] }), 0.2);
+ok('leaning to your right is right', gun.dodge === 'right');
+gun.update(null, 1, 0.6);
+ok('nobody in the picture: no aim, no dodge, time lost counts', gun.lost === 0.6 && !gun.aim && !gun.dodge);
+const cal = new Calibrator(0.5);
+let got = null;
+for (const hand of [[0.42, 0.45], [0.58, 0.25], [0.24, 0.60]]) {
+  for (let t = 0; t < 1.2 && !got; t += 1 / 30) { const before = cal.i; got = cal.update(read(bodyAt({ hand }), 1, null), 1 / 30); if (cal.i > before) break; }
+}
+ok('three held points calibrate the gun', got && got.gx > 0.12 && got.gy > 0.12, JSON.stringify(got));
+gun = new Gun(got);
+feed(gun, () => bodyAt({ hand: [0.58, 0.25] }), 2);
+ok('after calibration, pointing top left aims top left', gun.aim.x < 0.3 && gun.aim.y < 0.33, JSON.stringify(gun.aim));
+feed(gun, () => bodyAt({ hand: [0.24, 0.60] }), 2);
+ok('and bottom right aims bottom right', gun.aim.x > 0.7 && gun.aim.y > 0.67, JSON.stringify(gun.aim));
+const still2 = new Calibrator(0.5);
+for (let t = 0; t < 4; t += 1 / 30) still2.update(read(bodyAt(), 1, null), 1 / 30);
+ok('holding one spot forever does not fill in the other two', still2.pts.length === 1);
+const fear = new Fear();
+ok('moving about with no scare is not a flinch', !fear.update(5, 0.1) && fear.flinches === 0);
+fear.scare();
+ok('a jerk right after a scare is a flinch', fear.update(3, 0.1) && fear.flinches === 1 && fear.level > 0.2);
+fear.scare();
+for (let i = 0; i < 30; i++) fear.update(0.4, 0.05);
+ok('standing firm is not', fear.flinches === 1);
 
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
 for (const b of bad) console.log('FAIL ' + b);
