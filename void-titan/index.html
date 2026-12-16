@@ -155,6 +155,13 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 /* two players on one device: each edge gets a full set */
 .two{width:min(20vw,200px);grid-template-columns:repeat(6,1fr)}
 .two .sp{grid-column:span 2}.two .btn{grid-column:span 3;height:clamp(46px,12vh,70px)}.two .move{grid-column:span 6;height:clamp(46px,13vh,74px)}
+/* team-surge-ready-silent: a round TEAM SURGE button over the super while the team meter is full; a ring steps outward, no glow */
+.tsb{--col:clamp(48px,7.4vw,64px);position:absolute;left:calc(2*(var(--col) + 7px));bottom:calc(var(--col) + 24px);width:var(--col);height:var(--col);border-radius:50%;border:2px solid #67e8f9;background:#0e7490e6;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 9px var(--disp);letter-spacing:.04em;line-height:1.15;cursor:pointer;touch-action:none;animation:tsbring 1.2s ease-out infinite}
+.tsb[hidden]{display:none}.tsb.on{transform:scale(.92)}
+.tsb .k{font:700 8px var(--body);font-style:normal;color:#fffa}body:not(.desk) .tsb .k{display:none}
+.desk .tsb{--col:52px}
+body.vs .tsb{display:none!important}
+@keyframes tsbring{0%{outline:2px solid #67e8f9cc;outline-offset:0}100%{outline:2px solid #67e8f900;outline-offset:8px}}
 /* keyboard: just the ability icons */
 .desk .move,.desk .btn{display:none}
 .desk .ctl.one.L{display:none}.desk .one.R{grid-template-columns:repeat(3,52px)}.desk .two{width:170px}
