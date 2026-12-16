@@ -249,12 +249,6 @@ function startMatch(c) {
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
 
-function burst(x, y, z, n, col, speed = 5) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * 6.283, v = speed * (0.3 + Math.random());
-    fx.push({x, y, z, vx: Math.cos(a) * v, vy: Math.abs(Math.sin(a)) * v + 1, t: 0, life: 0.4 + Math.random() * 0.5, col, r: 0.05 + Math.random() * 0.09});
-  }
-}
 function word(str, x, y, z, col, size = 0.8) { fx.push({x, y, z, t: 0, life: 0.95, word: str, col, size}); }
 
 function takeEvents() {
@@ -264,24 +258,24 @@ function takeEvents() {
     const p = e.who !== undefined ? m.players[e.who] : null;
     switch (e.type) {
       case 'toss': case 'jump': sfx(e.type); break;
-      case 'dive': sfx('dive'); burst(p.x, 0.1, p.z, 10, '#e9c987', 3); break;
+      case 'dive': sfx('dive'); world.effect('dust', p.x, 0.2, p.z, 0.9); break;
       case 'serve': if (e.type === 'serve') trail.length = 0; break;
-      case 'bump': sfx('bump'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
-      case 'free': sfx('free'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); break;
+      case 'bump': sfx('bump'); world.effect('sparks', e.x, e.y, e.z, 0.55); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
+      case 'free': sfx('free'); world.effect('sparks', e.x, e.y, e.z, 0.55); break;
       case 'set':
-        sfx('set'); burst(e.x, e.y, e.z, 6, '#fffae8', 3);
+        sfx('set'); world.effect(e.perfect ? 'stars' : 'sparks', e.x, e.y, e.z, e.perfect ? 0.8 : 0.45);
         if (e.perfect) { sfx('perfect'); word('PERFECT!', e.x, e.y + 1, e.z, 'gold', 0.75); }
         else word('NICE!', e.x, e.y + 1, e.z, 'aqua', 0.6);
         break;
-      case 'dig': sfx('dig'); burst(e.x, e.y, e.z, 14, '#e9c987', 5); say('dig'); break;
-      case 'shank': sfx('shank'); burst(e.x, e.y, e.z, 10, '#fffae8', 5); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
-      case 'crush': sfx('crush'); shake = 0.5; burst(e.x, e.y, e.z, 26, '#e9c987', 7); say('crush'); break;
-      case 'spike': sfx('spike'); shake = 0.25; burst(e.x, e.y, e.z, 16, '#ffcc33', 7); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
-      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
-      case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
+      case 'dig': sfx('dig'); world.effect('dust', e.x, 0.3, e.z, 1); say('dig'); break;
+      case 'shank': sfx('shank'); world.effect('sparks', e.x, e.y, e.z, 0.6); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
+      case 'crush': sfx('crush'); shake = 0.5; world.effect('dust', e.x, 0.3, e.z, 1.5); world.effect('stars', e.x, e.y, e.z, 0.9); say('crush'); break;
+      case 'spike': sfx('spike'); shake = 0.25; world.effect('sparks', e.x, e.y, e.z, 1); word('SMASH!', e.x, e.y + 0.9, e.z, 'white', 0.8); break;
+      case 'super': sfx('super'); sfx('roar'); shake = 0.7; flash = 0.5; world.effect('explosion-small', e.x, e.y, e.z, 1.8); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
+      case 'block': sfx('block'); shake = 0.3; world.effect('sparks', e.x, e.y, e.z, 0.9); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
-      case 'land': sfx('land'); if (!e.inside) sfx('ohh'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
+      case 'land': sfx('land'); if (!e.inside) sfx('ohh'); world.effect('dust', e.x, 0.2, e.z, e.sup ? 1.8 : 1); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
@@ -644,19 +638,11 @@ function drawFx(dt) {
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt;
     if (f.t > f.life) { fx.splice(i, 1); continue; }
-    const a = 1 - f.t / f.life;
-    if (f.word) {
-      const pop = Math.min(1, f.t * 9), size = S * f.size * (0.6 + 0.4 * pop);
-      const half = textW(f.word, size) / 2 + 6;
-      g.globalAlpha = Math.min(1, a * 2.5);
-      const [wx, wy] = project(f.x, f.y + f.t * 0.9, f.z);
-      text(f.word, Math.min(W - half, Math.max(half, wx)), Math.max(size, wy), size, f.col);
-    } else {
-      f.vy -= 16 * dt; f.x += f.vx * dt; f.y = Math.max(0, f.y + f.vy * dt);
-      g.globalAlpha = a; g.fillStyle = f.col;
-      const [px, py] = project(f.x, f.y, f.z);
-      g.beginPath(); g.arc(px, py, f.r * S, 0, 7); g.fill();
-    }
+    const a = 1 - f.t / f.life, pop = Math.min(1, f.t * 9), size = S * f.size * (0.6 + 0.4 * pop);
+    const half = textW(f.word, size) / 2 + 6;
+    g.globalAlpha = Math.min(1, a * 2.5);
+    const [wx, wy] = project(f.x, f.y + f.t * 0.9, f.z);
+    text(f.word, Math.min(W - half, Math.max(half, wx)), Math.max(size, wy), size, f.col);
   }
   g.globalAlpha = 1;
 }
@@ -813,4 +799,4 @@ Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
 });
 
 // for the play script
-window.__slam = {get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};
+window.__slam = {fx: () => world.fxProbe(), get net() { return net; }, get m() { return m; }, get screen() { return screen; }, buttons() { return menuLayout().rects.map((r, i) => ({...r, label: menuItems()[i].label})); }, pad: padLayout};

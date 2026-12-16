@@ -4,9 +4,11 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+import {loadFx} from '../vfx/lib/fx.js';
 import {L, D, NET, BALL_R, whenAt} from './core.js';
 
 let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
+let fx = null, fxFired = {};
 let ball, ballGlow, ballShadow, marker, rigs = [], rigKey = null, models = null;
 let crowd = [], crowdParts = [], crowdData = [], water = null, waterData = [], clouds = [], gulls = [];
 let boardTex = null, boardText = '';
@@ -417,7 +419,17 @@ export async function init(canvas) {
   Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
   scene.add(sun);
   buildBeach(); buildBall(); setVenue(0);
+  // the effects come in behind the title: a match is playable before they arrive
+  loadFx(T, scene, ['fire', 'impact']).then((f) => { fx = f; }, (e) => console.warn('Saltwater Slam: the effects did not load', e));
 }
+
+// one baked effect (vfx/lib) at a place on the court
+export function effect(name, x, y, z, scale) {
+  if (!fx) return;
+  fx.play(name, {position: new T.Vector3(x, y, z), scale});
+  fxFired[name] = (fxFired[name] || 0) + 1;
+}
+export function fxProbe() { return {loaded: !!fx, fired: {...fxFired}}; }
 
 export function resize(w, h, dpr, up) {
   W = w; H = h; portrait = up;
@@ -514,6 +526,7 @@ export function render(m, t, dt, cheer, shake, versus) {
     camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
   }
   camera.updateMatrixWorld();
+  if (fx) fx.update(dt, camera);
 
   waterData.forEach((q, i) => {
     dummy.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z);

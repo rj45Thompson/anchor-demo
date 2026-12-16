@@ -260,6 +260,8 @@ def whole_match():
             hi, lo = max(st['score']), min(st['score'])
             check((hi >= 15 and hi - lo >= 2) or hi == 19, f"{name}: {st['score']} is a legal final score")
             check(st['score'][st['winner']] == hi, f'{name}: the winner is the side with more points')
+            fx = page.evaluate('window.__slam.fx()')
+            check(fx['loaded'] and fx['fired'].get('dust') and fx['fired'].get('sparks'), f'{name}: the baked effects loaded and played on hits and landings {fx}')
             time.sleep(1.5)
             page.screenshot(path=f'{OUT}/whole-match-over.png')
             page.evaluate('window.__slamSpeed = 1')

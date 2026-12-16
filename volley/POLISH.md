@@ -10,7 +10,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 5. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 6. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
 7. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
-8. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
+8. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti is drawn in code; replace with professional art and effects.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -53,6 +53,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Online with four players: HOST: FOUR PLAYERS, up to three friends by the same code, a kid each.
 - Design review (15/24), top three fixed: a serve clock, a missed swing costs a moment so mashing loses, and FIRST TO 15 / GAME POINT under the score.
 - All sound is recorded: effects with 2 to 6 takes each, the crowd, the sea, and both music tracks. Nothing synthesised.
+- Hits, digs, dives, landings and super slams use effects baked from the professional VFX packs; the code-drawn particles are gone.
 
 ## WAITING ON RJ
 
@@ -103,3 +104,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 35: four-player online. Checked: unit tests, full play.py, tests/online.py with three friends, a fifth refused and one leaving. Not checked: four real phones.
 - 2026-12-16 tick 36: design review and its top 3. Checked: unit tests, full play.py, tests/online.py, tests/masher.mjs (masher wins went from 28% to 0%), a game-point frame. Not checked: how the whiff feels to a person.
 - 2026-12-16 tick 37: audio agent's sound row: every sound cut from licensed recordings with variance, music and sea ambience included, played by the shared audio/sound.js. Checked: unit tests, full play.py with a new check that nothing synthesises sound and every moment plays one. Not checked: how it sounds to an ear, iPhone audio.
+- 2026-12-16 tick 38: vfx row: dust, sparks, stars and a small explosion from vfx/lib, in the 3D scene. No splash: the ball never reaches the sea. Checked: unit tests, full play.py with a new check that effects load and fire, four frames. Not checked: frame rate on a real phone.
