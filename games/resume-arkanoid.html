@@ -435,10 +435,20 @@ function runProps(dt){
     if(xs.length){ const m = sprite(K.tex, 1, .5); m.scale.set(K.size / 4, K.size, 1);
       m.position.set(xs[Math.floor(Math.random() * xs.length)], 22, .5);
       if(!K.own) m.rotation.z = (Math.random() - .5) * 1.2;
-      props.push({ m, v: GROUND_SPEED - K.own }); }
+      props.push({ m, v: GROUND_SPEED - K.own, ship: !!K.own, look: 0 }); }
   }
   for(let i = props.length - 1; i >= 0; i--){ const o = props[i]; o.m.position.y -= o.v * dt;
-    if(o.m.position.y < -24){ kill(o); props.splice(i, 1); } }
+    if(o.ship){
+      // look ahead of the bow a few times a second; with land coming, slip away before reaching it
+      if(!o.fading && (o.look -= dt) <= 0){ o.look = .35; if(isLand(o.m.position.x, o.m.position.y + PROP.ship.size * .5 + 1.5)){ o.fading = true; o.v = GROUND_SPEED; } }
+      if(o.fading) o.m.material.opacity -= dt * 1.1;
+    }
+    if(o.m.position.y < -24 || o.m.material.opacity <= 0){ kill(o); props.splice(i, 1); } }
+}
+function isLand(x, y){
+  landXs(y);
+  const px = new Uint8Array(4), i = Math.max(0, Math.min(PROBE_N - 1, Math.floor((x / W + .5) * PROBE_N)));
+  renderer.readRenderTargetPixels(probeRT, i, 0, 1, 1, px); return px[1] < 127;
 }
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
@@ -831,6 +841,8 @@ window.__g = {
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
   guns(){ return foes.filter(f => f.kind === 'turret' && Math.abs(f.m.position.y) < 14).map(f => landXs(f.m.position.y).some(x => Math.abs(x - f.m.position.x) < W / PROBE_N * 2.5)); },
   rounds(){ return shots.length + enemyShots.length; },
+  ships(){ const v = props.filter(o => o.ship && o.m.material.opacity > .5 && Math.abs(o.m.position.y) < 14); landXs(0);
+    return v.map(o => { landXs(o.m.position.y + 3); const px = new Uint8Array(4); renderer.readRenderTargetPixels(probeRT, Math.floor((o.m.position.x / W + .5) * PROBE_N), 0, 1, 1, px); return px[0] > 127; }); },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
