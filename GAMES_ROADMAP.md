@@ -30,6 +30,7 @@ management system." This file is that system. One board, one owner per game, one
    let the all-games review lane carry them one at a time?
 5. (closed 12-16) Bakudan Bash Meshy models 2-7 are done and live, about 38 credits each; about 845 credits left.
 6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
+7. Boss Ripper's week queue keeps fixing other lanes' games (lobby, Juke Box, Drag Race, Résumé Breakout, Tidewall), still after being asked to stop at 07:27 UTC. Allow it to polish games whose lane is idle, or keep it to Boss Ripper only?
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
