@@ -445,6 +445,11 @@ function runProps(dt){
     }
     if(o.m.position.y < -24 || o.m.material.opacity <= 0){ kill(o); props.splice(i, 1); } }
 }
+function inlandXs(y){
+  // land at this spot, above it and below it, and a gun's width to each side
+  const cell = W / PROBE_N, k = Math.ceil(1.1 / cell), sets = [-1.2, 0, 1.2].map(d => new Set(landXs(y + d).map(x => Math.round(x / cell - .5))));
+  return [...sets[1]].filter(i => { for(let j = -k; j <= k; j++) if(!sets[1].has(i + j)) return false; return sets[0].has(i) && sets[2].has(i); }).map(i => (i + .5) * cell);
+}
 function isLand(x, y){
   landXs(y);
   const px = new Uint8Array(4), i = Math.max(0, Math.min(PROBE_N - 1, Math.floor((x / W + .5) * PROBE_N)));
@@ -701,7 +706,7 @@ function step(dt){
   for(let i = spawnQ.length - 1; i >= 0; i--) if(spawnQ[i].at <= t){
     const q = spawnQ.splice(i, 1)[0], K = KIND[q.kind];
     if(K.ground){
-      const xs = landXs(18);
+      const xs = inlandXs(18);
       if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 8){ q.at = t + .8; spawnQ.push(q); } continue; }
       const x = xs[Math.floor(Math.random() * xs.length)]; q.path = u => [x, 18 - u * GROUND_SPEED];
     }
