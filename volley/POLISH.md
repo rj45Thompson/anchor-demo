@@ -3,14 +3,13 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. A "MINE!" press to take the ball when the computer teammate owns it.
-2. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
-3. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-4. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-5. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-6. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-7. The sea at the sunset pier renders dark green; give it a warm reflection.
-8. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+1. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
+2. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
+3. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
+4. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+5. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+6. The sea at the sunset pier renders dark green; give it a warm reflection.
+7. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -26,6 +25,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Serve aim cue: a ring where the serve will land, or an edge arrow when that spot is off screen.
 - Super slams fly in slow motion with the camera dropped low until they are met or land.
 - Touch team picker: first tap shows the team's stats, second tap picks it.
+- MINE!: press hit early on your teammate's ball and it becomes yours for that flight.
 
 ## WAITING ON RJ
 
@@ -49,3 +49,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 8: serve aim cue. Checked: unit tests (a clean serve lands on the ring, three stick positions), play.py on three sizes, a toss frame on PC. Not checked: aiming with a real gamepad.
 - 2026-12-16 tick 9: super slam slow motion with a low camera. Checked: unit tests, play.py on three sizes, a forced super slam frame on PC. Not checked: the same on a phone screen.
 - 2026-12-16 tick 10: two-tap team picker on touch. Checked: unit tests, play.py on three sizes, which now asserts the first tap does not pick. Not checked: a real phone.
+- 2026-12-16 tick 11: call for the ball. Checked: unit tests (the call takes the ball and lasts one flight), play.py on three sizes. Not checked: how it feels with a real gamepad.
