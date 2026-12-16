@@ -3,13 +3,14 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
-2. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-3. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-4. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-5. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-6. The sea at the sunset pier renders dark green; give it a warm reflection.
-7. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+1. The game fetches three.js from a CDN before it can show its title, and a load has timed out at 40 s more than once; serve three from volley/vendor/ and time the load.
+2. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
+3. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
+4. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
+5. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+6. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+7. The sea at the sunset pier renders dark green; give it a warm reflection.
+8. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
