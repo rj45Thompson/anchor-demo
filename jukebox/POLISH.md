@@ -9,6 +9,9 @@ D:/_phonepad-guitar) and must match.
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## Next
+- [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
+- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
+- [ ] Split screen: the two score cards sit on top of the stage's BEACH PARTY sign at 1280x720. Move them clear of it.
 3. [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row
    the pad "faints" (X eyes, tilts, BOING back) - art only.
 4. [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song
@@ -20,6 +23,7 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 7. [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
 
 ## Done
+- 12-16 tick 3: the setup's first screen was unreadable (dark text on a dark "Just me", grey captions on light blue): its choice buttons shared the class "big" with the solid call-to-action button. Renamed; join test now measures contrast (all 5.9:1 or better). join 13/13, guitarpad 23/23, couch 30/30.
 - 12-16 tick 2: beat pulse. The game sends each phone the tempo and where it is in the beat, as the room sees it (TV delay taken off), from the count-in on (label b15 "bpm:174@345", every 6 s and on mood changes); the neck's edge glows on every beat in the skin's colour and stays in step without restarts; still after the song. guitarpad 23/23 (both pads at 174 bpm, 1 restart each), couch 30/30, join 12/12.
 - 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
 
@@ -29,3 +33,4 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 ## Tick log
 - 12-16 tick 1: Melt + Trippy skins, thumb bursts. guitarpad 20, couch 30, join 12. Live.
 - 12-16 tick 2: beat pulse on the phone from the game's tempo. guitarpad 23, couch 30, join 12. Live.
+- 12-16 tick 3: first screen readable again (class clash), contrast check added. guitarpad 23, couch 30, join 13; before/after screenshots read. Phone unchanged, no relay deploy.

@@ -32,9 +32,9 @@ export function createWizard(root, api) {
       card.append(h("h1", null, "Who's playing?"));
       const row = h("div", "wchoices");
       row.append(
-        btn("Just me", "wbtn big", () => go("players", "me"), "One highway"),
-        btn("Two of us", "wbtn big", () => go("players", "two"), "A highway each, side by side"),
-        btn("The whole band", "wbtn big", () => go("players", "band"), "Three or four, one can sing"));
+        btn("Just me", "wbtn pick", () => go("players", "me"), "One highway"),
+        btn("Two of us", "wbtn pick", () => go("players", "two"), "A highway each, side by side"),
+        btn("The whole band", "wbtn pick", () => go("players", "band"), "Three or four, one can sing"));
       card.append(row, btn("Skip to the menu", "wlink", close));
     } else if (st.step === "players") {
       const n = need();
@@ -68,8 +68,8 @@ export function createWizard(root, api) {
       card.append(h("h1", null, "Where's the picture?"));
       const row = h("div", "wchoices");
       row.append(
-        btn("On this screen", "wbtn big", () => { api.setDelay(0); finish(); }, "No delay"),
-        btn("Cast or mirrored to a TV", "wbtn big", () => go("check"), "A quick check of how late the TV is"));
+        btn("On this screen", "wbtn pick", () => { api.setDelay(0); finish(); }, "No delay"),
+        btn("Cast or mirrored to a TV", "wbtn pick", () => go("check"), "A quick check of how late the TV is"));
       card.append(row);
       if (api.delayMs()) card.append(btn(`Keep the TV delay I set before (${api.delayMs()} ms)`, "wlink", finish));
       card.append(btn("Back", "wlink", () => go("players")));
@@ -101,7 +101,7 @@ export function createWizard(root, api) {
     if (who) st.who = who;
     st.step = step;
     render();
-    const first = root.querySelector(".wbtn.go:not(:disabled), .wbtn.big") || root.querySelector("button");
+    const first = root.querySelector(".wbtn.go:not(:disabled), .wbtn.pick") || root.querySelector("button");
     if (first) first.focus({ preventScroll: true });
   }
 
@@ -154,7 +154,7 @@ export function createWizard(root, api) {
   function close() { stopCheck(); root.hidden = true; api.onClose(); }
 
   return {
-    open() { root.hidden = false; st.step = "who"; st.who = null; render(); root.querySelector(".wbtn.big")?.focus({ preventScroll: true }); },
+    open() { root.hidden = false; st.step = "who"; st.who = null; render(); root.querySelector(".wbtn.pick")?.focus({ preventScroll: true }); },
     close,
     get isOpen() { return !root.hidden; },
     get capturing() { return !root.hidden && !!st.check; },
