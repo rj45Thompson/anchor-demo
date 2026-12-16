@@ -114,8 +114,34 @@
   </div>
 </div>
 
+<div id="age" class="screen" hidden>
+  <div class="card small" role="dialog" aria-labelledby="ageTitle">
+    <h2 id="ageTitle">You must be 18 or over to play</h2>
+    <p class="sub">This is a war game for adults: strong language, war violence and men killed in action. World War II was no joke.</p>
+    <button class="btn" id="ageYes">I am 18 or over</button>
+    <button class="btn" id="ageNo">Leave</button>
+  </div>
+</div>
+
 <div id="boot">Warming the engines</div>
 <script type="module">
+// the age gate comes before anything is loaded; the answer is remembered on this device
+const adult = () => { try { return localStorage.getItem('dday-18') === '1'; } catch { return false; } };
+if (!adult()) {
+  document.body.classList.remove('booting');
+  document.body.dataset.mode = 'age';
+  const gate = document.getElementById('age');
+  gate.hidden = false;
+  document.getElementById('ageNo').onclick = () => {
+    if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
+    else location.href = '../arcade/';
+  };
+  await new Promise((yes) => { document.getElementById('ageYes').onclick = yes; });
+  try { localStorage.setItem('dday-18', '1'); } catch (e) { console.warn('D-Day: the age answer could not be remembered', e); }
+  gate.hidden = true;
+  document.body.classList.add('booting');
+  document.body.dataset.mode = 'boot';
+}
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
 const load = async () => {
   // before the game makes any texture: make sure this browser can put pictures on the GPU

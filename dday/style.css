@@ -9,6 +9,8 @@ html, body { height: 100%; overflow: hidden; background: #0b0d0b; color: var(--p
 body.booting #boot { display: grid; }
 
 .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: flex-start; padding: 0 6vw; }
+#age:not([hidden]) { display: flex; justify-content: center; z-index: 80; }
+#age h2 { font-size: 30px; color: var(--amber); line-height: 1.15; }
 body[data-mode=title] #title, body[data-mode=pause] #pause, #pcOnly:not([hidden]) { display: flex; }
 #pause, #pcOnly { justify-content: center; }
 #pause { background: #000a; }

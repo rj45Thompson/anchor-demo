@@ -48,6 +48,54 @@ def check(ok, what):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
                           args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+    # the age gate: before anything loads, on a PC and on a phone, and remembered
+    ctx = b.new_context(viewport={'width': 1280, 'height': 720})
+    ag = ctx.new_page()
+    ag.goto(URL)
+    ag.wait_for_timeout(2500)
+    ag.screenshot(path=str(OUT / '00-age-gate.png'))
+    check(ag.locator('#age').is_visible() and '18 or over' in ag.inner_text('#age'), 'a first visit is asked whether you are 18 or over')
+    check(ag.evaluate('!window.__dday && !performance.getEntriesByType("resource").some(e => e.name.includes("main.js"))'), 'and nothing of the game loads before the answer')
+    ag.click('#ageYes')
+    ag.wait_for_function('window.__dday', timeout=60000)
+    check(not ag.locator('#age').is_visible(), 'I AM 18 OR OVER loads the game')
+    ag.reload()
+    ag.wait_for_function('window.__dday', timeout=60000)
+    check(not ag.locator('#age').is_visible(), 'and the answer is remembered')
+    ctx.close()
+    ctx = b.new_context(viewport={'width': 915, 'height': 412}, is_mobile=True, has_touch=True)
+    ag = ctx.new_page()
+    ag.goto(URL)
+    ag.wait_for_timeout(1500)
+    ag.screenshot(path=str(OUT / '00-age-gate-phone.png'))
+    check(ag.locator('#age').is_visible() and not ag.locator('#pcOnly').is_visible(), 'on a phone the age gate comes before the PC ONLY card')
+    ag.tap('#ageYes')
+    ag.wait_for_timeout(600)
+    check(ag.locator('#pcOnly').is_visible() and ag.locator('#anyway').is_visible(), 'and the PC ONLY card follows it')
+    ctx.close()
+    ctx = b.new_context(viewport={'width': 1280, 'height': 720})
+    ag = ctx.new_page()
+    ag.goto(URL)
+    ag.wait_for_timeout(1500)
+    ag.click('#ageNo')
+    ag.wait_for_url('**/arcade/**', timeout=15000)
+    check('/arcade/' in ag.url, 'LEAVE goes back to the arcade')
+    ctx.close()
+    # everything below has answered it already
+    ADULT = "try { localStorage.setItem('dday-18', '1') } catch {}"
+    _page, _context = b.new_page, b.new_context
+
+    def new_page(**kw):
+        q = _page(**kw)
+        q.add_init_script(ADULT)
+        return q
+
+    def new_context(**kw):
+        c = _context(**kw)
+        c.add_init_script(ADULT)
+        return c
+    b.new_page, b.new_context = new_page, new_context
+
     page = b.new_page(viewport={'width': 1280, 'height': 720})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
