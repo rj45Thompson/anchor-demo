@@ -12,6 +12,7 @@ let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
+let phones = null;   // phones as controllers: the PhonePad room, once it is open
 let net = null, remote = {}, remoteAt = 0, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
 const latch = new Set();   // a guest's taps, held until the host's game has seen them once
 
@@ -41,7 +42,9 @@ function readPlayer(i) {
     if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
-  const gp = (navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [])[i];
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  // with phones in the room, the first phone is Mags and the second is Dez
+  const gp = phones ? pads.find((q) => q.seat === i) : pads[i];
   if (gp) {
     const b = (n) => !!gp.buttons[n]?.pressed;
     const ax = gp.axes[0] + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), az = gp.axes[1] + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
@@ -139,9 +142,11 @@ function showTitle() {
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
       <div class="two"><button class="plate" id="two">2 players, here</button><button class="plate" id="online">2 players, online</button></div>
-      <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="how">How to play</button></div>
+      <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="phones">Phones as pads</button></div>
+      <button class="plate" id="how">How to play</button>
     </div>`, 'title');
   $('#versus').onclick = showVersus;
+  $('#phones').onclick = showPhones;
   if (save) $('#cont').onclick = () => begin(1, save);
   $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
   $('#two').onclick = () => begin(2, save);
@@ -178,13 +183,53 @@ function showMatch(winner) {
   $('#title').onclick = () => toTitle();
 }
 
+// ---- phones as controllers: a QR code on this screen, a gamepad on each phone ----
+const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+async function showPhones() {
+  panel(`<h2>Phones as pads</h2><p>Put this on the big screen. Each player scans the code and their phone becomes their gamepad.</p>
+    <div id="qrbox"><canvas id="qr" hidden></canvas><b id="qrcode"></b></div>
+    <p class="small" id="seats">Opening a room...</p>
+    <div class="rows">
+      <div class="two"><button class="plate red" id="pcoop" disabled>Co-op</button><button class="plate red" id="pvs" disabled>Versus</button></div>
+      <button class="plate" id="back">Back</button>
+    </div><div class="msg"></div>`);
+  $('#back').onclick = () => { closePhones(); showTitle(); };
+  $('#pcoop').onclick = () => begin(2, readSave());
+  $('#pvs').onclick = () => beginVersus();
+  const seated = () => {
+    if (!phones || !$('#seats')) return;
+    const n = [...phones.pads.values()].filter((q) => q.connected).length;
+    $('#seats').textContent = n ? `${n} phone${n > 1 ? 's' : ''} in. First is Mags, second is Dez.` : 'Scan the code with a phone camera.';
+    $('#pcoop').disabled = $('#pvs').disabled = !n;
+  };
+  try {
+    if (!phones) {
+      const {PhonePad} = await import(`${RELAY}/phonepad-host.js`);
+      phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Jump', b1: 'Kick', b2: 'Punch', b3: 'Grab', b4: 'Special', b5: 'Block'}, onJoin: seated, onLeave: seated});
+    }
+    if (!$('#qr')) return;
+    phones.drawQR($('#qr'), 5);
+    $('#qr').hidden = false; $('#qrcode').textContent = phones.code;
+    seated();
+  } catch (e) {
+    console.error('Suds & Thunder: phone controllers did not open', e);
+    closePhones();
+    if ($('#seats')) { $('#seats').textContent = ''; $('#panel .msg').textContent = 'Phone controllers are offline right now. Check your connection and try again.'; }
+  }
+}
+function closePhones() {
+  if (!phones) return;
+  phones.close();
+  phones = null;
+}
+
 // ---- online ----
 function leaveNet() {
   if (net) net.room.leave();
   net = null; remote = {}; latch.clear(); outEvents = []; sentInput = '';
 }
 function toTitle(message) {
-  leaveNet(); g = C.newGame(); view.areaId = null; showTitle();
+  leaveNet(); closePhones(); g = C.newGame(); view.areaId = null; showTitle();
   if (message) banner(message);
 }
 function showOnline(message = '') {

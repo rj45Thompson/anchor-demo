@@ -329,6 +329,12 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
 const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3 };
+try {   // the last map, mode and tournament length you picked
+  const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
+  if (Number.isInteger(s.map) && s.map >= -1 && s.map < MAPS.length) cfg.map = s.map;
+  if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
+  if ([1, 3, 5].includes(s.target)) cfg.target = s.target;
+} catch { /* nothing saved, or storage blocked */ }
 const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
 const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM_COLOR = [0xff5a7a, 0x4aa8ff], TEAM_CSS = ['#ff5a7a', '#4aa8ff'], TEAM_NAME = ['Red team', 'Blue team'];
 function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
@@ -338,6 +344,7 @@ function pickMap() {   // -1 is Random: a different stage every round
   if (cfg.map >= 0) return cfg.map;
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
+const readyBanner = (v) => { const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
   const t = v?.t || 0;
@@ -347,7 +354,7 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
 function newRound() {
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
-  buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
+  buildLevel(g); view = g; readyBanner(g);
 }
 function showBanner(big, small, color, ms) { banner.style.setProperty('--bc', color); banner.innerHTML = `${big}<small>${small}</small>`; banner.classList.add('on'); clearTimeout(showBanner.t); if (ms) showBanner.t = setTimeout(() => banner.classList.remove('on'), ms); }
 function simStep() {
@@ -412,7 +419,7 @@ let lastSnap = 0;
 function onSnap(s) {
   lastSnap = performance.now();
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
-  const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100); }
+  const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); readyBanner(v); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
   if (v.winner !== null && prev === null) sfx.win();
 }
@@ -445,6 +452,7 @@ function optionsHtml() {
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
     const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
+    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target })); } catch { /* storage blocked */ }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
