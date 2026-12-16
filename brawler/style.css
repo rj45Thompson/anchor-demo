@@ -44,6 +44,9 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   border: 0; border-bottom: 4px dashed #ff2d6f; padding: 6px 0 4px; outline: none; user-select: text; -webkit-user-select: text; }
 #code:focus { border-bottom-style: solid; }
 #code::placeholder { color: rgba(34, 228, 255, .3); }
+#qrbox { display: flex; align-items: center; justify-content: center; gap: 18px; }
+#qr { width: min(34vw, 30vh, 190px); height: auto; image-rendering: pixelated; border: 3px solid #22e4ff; }
+#qrcode { font: 900 34px "Arial Black", Impact, sans-serif; letter-spacing: .2em; color: #22e4ff; }
 #panel .msg { min-height: 1.35em; font-weight: 700; color: #ff6b9a; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }

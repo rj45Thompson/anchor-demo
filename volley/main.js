@@ -586,9 +586,15 @@ function drawLadder() {
   ladder(cup.team).forEach((t, i) => {
     const y = top + bh * (0.43 + i * 0.115), col = i < cup.round ? 'aqua' : i === cup.round ? 'gold' : 'white';
     g.globalAlpha = i > cup.round ? 0.55 : 1;
-    text(i === 4 ? 'FINAL' : `ROUND ${i + 1}`, W / 2 - bw * 0.4, y, fs * 0.82, col, 'left', bw * 0.22);
-    text(TEAMS[t].name, W / 2 - bw * 0.14, y, fs * 0.82, col, 'left', bw * 0.4);
-    text(i < cup.round ? 'WON' : i === cup.round ? '< NEXT' : '', W / 2 + bw * 0.4, y, fs * 0.82, col, 'right', bw * 0.14);
+    const ph = Math.min(bh * 0.112, bw * 0.15), pw = ph * 1.4, px = W / 2 - bw * 0.155;
+    text(i === 4 ? 'FINAL' : `ROUND ${i + 1}`, W / 2 - bw * 0.42, y, fs * 0.72, col, 'left', bw * 0.25);
+    g.drawImage(world.teamPicture(TEAMS[t]), px, y - ph * 0.52, pw, ph);
+    const nx = px + pw + bw * 0.015;
+    const nw = text(TEAMS[t].name, nx, y, fs * 0.72, col, 'left', bw * 0.34);
+    if (i < cup.round) {   // beaten: struck through
+      g.strokeStyle = '#e63946'; g.lineWidth = Math.max(2.5, fs * 0.1); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(nx - 3, y + fs * 0.1); g.lineTo(nx + nw + 3, y - fs * 0.12); g.stroke();
+    } else if (i === cup.round) text('<', W / 2 + bw * 0.42, y, fs * 0.8, col, 'right');
     g.globalAlpha = 1;
   });
 }

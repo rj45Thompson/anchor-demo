@@ -115,6 +115,30 @@ st = await pg.evaluate(() => { clearAll(); startWave(5); inv = 999;
 ok(st.wrecks === 1 && st.smoke > 0, 'R8', 'a blown-off gun leaves fire and smoke on the deck', JSON.stringify(st));
 ok(st.flash, 'R8', 'the hull flashes when it is hit');
 await pg.close();
+// R18: a new job repairs one hull light, so an ordinary player gets to see the later jobs
+pg = await game(1280, 720, false);
+st = await pg.evaluate(() => { clearInterval(__god); clearAll(); lives = 3; startWave(6); const up = lives; lives = 5; startWave(7); return { up, cap: lives }; });
+ok(st.up === 4 && st.cap === 5, 'R18', 'starting a new job repairs one hull light, up to five', JSON.stringify(st));
+await pg.close();
+// R18: all 17 jobs' text fits its deck and stays inside the screen for the whole time the tank is up, on a phone
+pg = await game(412, 860, true);
+st = await pg.evaluate(() => { const out = { tall: [], clipped: [] };
+  for (let i = 0; i < 17; i++) {
+    clearAll(); startWave(i); inv = 999;
+    for (let k = 0; k < 6; k++) step(.04);
+    const h = foes.find(f => f.part && f.part.hull), img = h.l.material.map.image, px = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+    let x0 = img.width, x1 = 0, y0 = img.height, y1 = 0;
+    for (let y = 0; y < img.height; y += 2) for (let x = 0; x < img.width; x += 2) if (px[(y * img.width + x) * 4 + 3] > 140 && px[(y * img.width + x) * 4] > 120) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (y0 < 6 || y1 > img.height - 6 || x0 < 3 || x1 > img.width - 3) out.tall.push(i + 1);
+    const s = h.l.scale.x / img.width, left = (x0 - img.width / 2) * s, right = (x1 - img.width / 2) * s;
+    let worst = 0;
+    for (let u = 3.2; u < 14; u += .1) { const x = h.path(u)[0]; worst = Math.max(worst, -(x + left) - W / 2, (x + right) - W / 2); }
+    if (worst > .05) out.clipped.push(`${i + 1}:${worst.toFixed(1)}`);
+  }
+  return out; });
+ok(!st.tall.length, 'R18', "phone: every job's text fits inside its deck label", st.tall.join(' '));
+ok(!st.clipped.length, 'R18', "phone: no job's text is cut off by the screen edge as the tank sways", st.clipped.join(' '));
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

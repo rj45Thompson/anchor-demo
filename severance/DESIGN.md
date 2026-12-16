@@ -13,7 +13,7 @@ A horror game played with your body. You walk down through three levels by flash
 
 ## Ways to play
 - Camera and microphone. That is the game. The microphone can be refused.
-- `?dev` in the address: swipe to slash, a finger on the glass is movement, hold the glass to creep, the "Make noise" button is your voice (tap: a sound, hold: a scream). `?dev&floor=3` starts on the third level.
+- Play with swipe (on the menu, for everyone): swipe to slash, a finger on the glass is movement, finger off is don't-move, hold the glass to creep, the "Make noise" button is your voice (tap: a sound, hold: a scream). `?dev&floor=3` starts on the third level.
 
 - Quality is MAX by default, phones included (shadows, clearcoat, breathing walls, up to 2.5x resolution). `Quality: light` on the title screen is the opt-out.
 
