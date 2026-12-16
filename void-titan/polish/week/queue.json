@@ -578,8 +578,10 @@
    "id": "arcade-games-no-exit",
    "title": "Arcade, phone held sideways: GAMES opens the menu scrolled past RESUME, so there is no way out on screen (and the list is mixed in with chat/sound/graphics)",
    "check": "py -3 polish/week/checks/arcade_hall.py games-close",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 20:45",
+   "done_at": "2026-12-15 20:46"
   },
   {
    "id": "arcade-fullscreen-on-sign",
