@@ -96,5 +96,4 @@ if(existsSync(new URL('ambience.js',game))){const {createAmbience,ambienceFor}=a
  const on=new Set(),amb=createAmbience({sfx:{loop:k=>({set(){on.add(k)},stop(){on.delete(k)}})}});
  amb.frame('amb_town');amb.frame('amb_arena');ok(on.size===1&&on.has('amb_arena'),'two ambiences at once');amb.frame(null);ok(!on.size,'the ambience does not stop')}
 else ok(false,'no ambience.js');
-console.log('note: the boss music is unchanged (synthesized, comes round every 12 bars); it waits for recorded tracks');
 console.log(fails?`FAIL sound variety: ${fails}`:'PASS sound variety');process.exit(fails?1:0);

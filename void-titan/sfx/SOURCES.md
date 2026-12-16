@@ -4,7 +4,7 @@ Every file here but card_deal_* and chip_* is cut from sounds in the Sonniss #Ga
 
 Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integrated, peak under -1 dBTP (transients pass a look-ahead limiter with at most 9 dB of reduction; a cut that still peaks over is turned down, so it reads quieter than -16). The ab_<Hero>_<slot> files are layered composites, one per hero special (UC-SBF12). Each name has a .ogg (Vorbis) and a .mp3 (Safari).
 
-What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is synthesized in the browser.
+What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is CC0 recordings from jukebox/songs/music.
 
 | game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |
 |---|---|---|---|---|

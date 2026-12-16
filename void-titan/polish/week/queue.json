@@ -891,12 +891,22 @@
    "done_at": "2026-12-16"
   },
   {
+   "id": "music-boss-ripper-recorded",
+   "title": "Boss Ripper boss fights play synthesized music: six credited CC0 recordings from the jukebox instead",
+   "check": "py -3 polish/week/checks/boss_music_recorded.py",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:46",
+   "done_at": "2026-12-16 04:47"
+  },
+  {
    "id": "sweep-music",
    "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
   },
   {
    "id": "sweep-sound",
@@ -1125,6 +1135,22 @@
   {
    "id": "sweep-models-2",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "music-sweep-downloads",
+   "title": "Music from the sweep that only a new download can fix (one list for RJ)",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs RJ to say yes to the downloads. 1) Doom Mods: Freedoom music is MIDI played by a synthesizer: six CC0 recorded metal/industrial loops (opengameart, CC0 only) to play instead. 2) Guitar trainer: the example strings and chords it plays are computed plucks (guitar/js/synth.js): a CC0 recorded acoustic guitar sample set, six open strings plus the open chords it teaches. Not listed: Doom, Jazz, OMF and Tyrian DOS games and Quake play their own original music."
+  },
+  {
+   "id": "sweep-music-2",
+   "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
    "check": "",
    "state": "open",
    "kind": "review",
