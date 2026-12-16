@@ -88,3 +88,5 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Fixed: models rendered black/dark. Meshy exports fully metallic materials; now non-metal with a little self-light, and the lanterns are light stone. Compared before/after in real Chrome on WebGPU.
 - Fixed: hard to move on the thumbstick. It was four buttons, and lifting off the bomb button cancelled movement. Now a floating stick. Tested with touch events: walk, bomb while walking, slide to reverse, lift to stop.
 - Now: end-to-end multiplayer test, joining especially.
+- Done: multiplayer end to end on the live site, 18/18 (12-15): short code, lowercase code, join before start, join mid-match, 4 players, 5th told "full", phone stick + bomb over the network, both sides see each other, friends leaving, rejoin into a freed seat, wrong code, host leaving. One machine, one network.
+- Open: players on different networks. There is STUN only, no TURN relay, so strict NATs (some cellular and office networks) will fail to connect. Needs a TURN server.
