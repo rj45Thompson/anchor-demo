@@ -4,15 +4,16 @@ Live: https://rj45thompson.github.io/anchor-demo/brawler/ and the SUDS & THUNDER
 Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. A whole game on the rules with scripted players, with times and knock-outs: `node brawler/tests/fullrun.mjs 2`. Frame rate with a full street: `py -3 brawler/tests/fps.py`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
 
 ## NEXT
-The cozy voxel remake is live through step 7; online co-op is the last piece of it, then the polish rows.
+The cozy voxel remake is live through step 7. Loop: MASTER_CHILD_LOOP.md.
 
 1. Online co-op through the arcade lobby (couch co-op is finishable now; this is the second half of step 6).
-2. Landscape phone with two players: the area banner covers Dez's health bar.
-3. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
-4. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
-5. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
-6. The area name top right has no backing; put it on a small plate.
-7. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
+2. Replace with Meshy: every fighter voxelised from a Meshy model (ten: Mags, Dez, four gang types, four leaders), then the street props and landmarks; the code-built voxel bodies are scaffolding. Done when a player sees Meshy-made fighters that still lose voxels and limbs. Pilot with Mags first (about 30 credits). Blocked until the games producer releases credits; take the next row meanwhile.
+3. Landscape phone with two players: the area banner covers Dez's health bar.
+4. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
+5. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
+6. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
+7. The area name top right has no backing; put it on a small plate.
+8. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
