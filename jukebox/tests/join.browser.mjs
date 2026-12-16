@@ -100,6 +100,8 @@ try {
   const st = await game.evaluate(() => ({ running: window.jukebox.running, split: window.jukebox.split }));
   check("green on 'On this screen' starts the song with both: two highways", st.running && JSON.stringify(st.split) === "[1,2]", JSON.stringify(st));
 
+  const hud = await game.evaluate(() => ["pausebtn", "quit", "resume", "restart", "quit2"].map((id) => { const c = getComputedStyle(document.getElementById(id)); return { id, image: c.borderImageSource.includes("/ui/"), radius: c.borderTopLeftRadius }; }));
+  check("Pause, Stop and the pause menu's buttons are image plates", hud.every((x) => x.image && x.radius === "0px"), JSON.stringify(hud.filter((x) => !x.image || x.radius !== "0px")));
   // a third phone mid-song: told on the TV; Restart (from a phone: Start, then green on Restart) brings it in
   const p3 = await phone();
   await game.waitForFunction(() => /Player 3/.test(document.getElementById("latejoin")?.textContent || ""), null, { timeout: 8000, polling: 200 }).catch(() => {});

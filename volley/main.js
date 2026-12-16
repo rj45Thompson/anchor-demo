@@ -1,5 +1,5 @@
 // Saltwater Slam: drawing, input and menus. The game itself is core.js.
-import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget} from './core.js';
 import {play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
 const project = world.project;
@@ -108,6 +108,7 @@ function startMatch(c) {
   const foe = TEAMS[c.foe], mine = TEAMS[c.mine ?? 1];
   m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: c.cup ? 11 : 15});
   call = null;
+  m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   for (const p of m.players) p.skill = p.team ? c.skill : 0.78;
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
@@ -141,6 +142,7 @@ function takeEvents() {
       case 'super': sfx('super'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
+      case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
@@ -178,7 +180,8 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (screen === 'play' && !window.__slamTest) open('pause'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') open('pause'); });
 
-function open(s) { screen = s; focus = 0; keys.clear(); resetTouch(); }
+let armed = -1;   // on a touch screen, the team whose stats a first tap brought up
+function open(s) { screen = s; focus = 0; armed = -1; keys.clear(); resetTouch(); }
 function resetTouch() { stick.id = null; stick.x = stick.y = 0; btnTouch.hit = btnTouch.jump = btnTouch.pause = null; }
 
 function padLayout() {
@@ -223,7 +226,10 @@ function pointerEnd(e) {
   for (const k in btnTouch) if (btnTouch[k] === e.pointerId) btnTouch[k] = null;
   if (screen !== 'play' && down >= 0) {
     const i = buttonAt(e.clientX, e.clientY), d = down; down = -1;
-    if (i === d && e.type === 'pointerup') choose(i);
+    if (i === d && e.type === 'pointerup') {
+      if (screen === 'team' && e.pointerType === 'touch' && menuItems()[i].team !== undefined && armed !== i) { armed = i; sfx('ui'); }
+      else choose(i);
+    }
   }
 }
 cv.addEventListener('pointerup', pointerEnd);
@@ -366,6 +372,7 @@ function drawMarks() {
     const a = clock * 4 + i * 2.1, [x, y] = project(p.x, 1.5, p.z);
     text('*', x + Math.cos(a) * S * 0.6, y - S * 0.55 + Math.sin(a) * S * 0.18, S * 0.55, 'gold');
   }
+  drawServeAim();
   // the timing ring for the player you hold: it closes on the ball as the ball comes into reach
   if (b.held || b.tossed || m.phase !== 'rally') return;
   const me = m.players[0];
@@ -377,6 +384,23 @@ function drawMarks() {
       g.strokeStyle = now ? '#ffcc33' : 'rgba(255,250,232,.85)'; g.lineWidth = S * 0.07;
       g.beginPath(); g.arc(bx, by, S * (0.5 + at.t * 1.7), 0, 7); g.stroke();
     }
+  }
+}
+
+// while your toss is up: a ring on the sand where the serve will come down, or an arrow at the edge if that is off screen
+function drawServeAim() {
+  const p = m.players[m.server];
+  if (screen !== 'play' || m.phase !== 'serve' || !m.ball.tossed || p.human === null) return;
+  const inp = humanInputs(lastPads)[p.human], t = serveTarget(p.team, inp.mx, inp.mz);
+  const [px, py] = project(t.x, 0.05, t.z);
+  g.strokeStyle = '#ffcc33'; g.lineWidth = S * 0.09;
+  if (px > 24 && px < W - 24) {
+    const r = S * (0.75 + 0.1 * Math.sin(clock * 9));
+    g.beginPath(); g.ellipse(px, py, r, r * 0.42, 0, 0, 7); g.stroke();
+    g.beginPath(); g.ellipse(px, py, r * 0.45, r * 0.19, 0, 0, 7); g.stroke();
+  } else {
+    const d = px < W / 2 ? -1 : 1, x = d < 0 ? 18 : W - 18, y = Math.min(H * 0.8, Math.max(H * 0.25, py)), k = S * 0.55;
+    blob(() => { g.moveTo(x, y); g.lineTo(x - d * k, y - k * 0.7); g.lineTo(x - d * k, y + k * 0.7); g.closePath(); }, '#ffcc33');
   }
 }
 
@@ -455,15 +479,15 @@ function drawFx(dt) {
 
 const HOW = () => touchy ? [
   'DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP, AND BLOCK AT THE NET', 'RED BUOY WHEN IT IS TOO FAR: DIVE',
-  'PUSH THE STICK AS YOU HIT TO AIM', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
+  'STICK TO AIM. RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
 ] : [
   'WASD OR ARROWS: RUN', 'J OR SPACE: BUMP, SET, SPIKE', 'K OR X: JUMP, AND BLOCK AT THE NET', 'J WHEN THE BALL IS TOO FAR: DIVE',
-  'HOLD A DIRECTION AS YOU HIT TO AIM', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
+  'HOLD A DIRECTION AS YOU HIT TO AIM. J EARLY: MINE!', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
 ];
 
 function drawTeam() {
   const lay = menuLayout(), it = lay.items[focus], t = TEAMS[it && it.team !== undefined ? it.team : 0];
-  text('PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
+  text(armed >= 0 ? 'TAP AGAIN TO PICK' : 'PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
   const box = portrait ? {x: W * 0.04, y: H * 0.12, w: W * 0.92, h: H * 0.28} : {x: W * 0.5, y: H * 0.22, w: W * 0.46, h: H * 0.7};
   board(box.x, box.y, box.w, box.h);
   const fs = Math.min(box.h * 0.13, box.w * 0.075);
@@ -525,12 +549,13 @@ function drawMenus() {
 }
 
 // ---------- the loop ----------
-let last = performance.now(), acc = 0, demo = null;
+let last = performance.now(), acc = 0, demo = null, lastPads = [{mx: 0, mz: 0}, {mx: 0, mz: 0}];
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
-  const pads = readPads();
+  const pads = lastPads = readPads();
   if (screen === 'play' || screen === 'over') {
-    acc += dt * (window.__slamSpeed || 1);
+    // a super slam flies in slow motion until somebody meets it or it lands
+    acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
