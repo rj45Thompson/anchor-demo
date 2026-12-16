@@ -1,7 +1,7 @@
 # Suds & Thunder: polish list
 
 Live: https://rj45thompson.github.io/anchor-demo/brawler/ and the SUDS & THUNDER cabinet in the arcade.
-Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`.
+Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
 
 ## NEXT
 1. Fighters stand inside each other when they trade punches: faces and gloves merge into one shape (seen on PC, landscape and upright). Keep a body's width between them.
@@ -35,3 +35,4 @@ None spent (budget about 300).
 - 2026-12-16 slice 7: landmarks, impact stars, banner plate. Checked: 66 rule checks, play.py on all three shapes, tour.py on PC, landmark frames read. Not checked: music and sound by ear.
 - 2026-12-16 eased the start of each gang street. Checked: 78 rule checks (12 new, red before the fix), enemy counts and frames before and after walking into the market on all three shapes, play.py on all three, tour.py on PC. Not checked: leader difficulty, a real phone.
 - 2026-12-16 knocked-out partner comes back on the next street. Checked: 86 rule checks (8 new, 2 red before the fix), Dez down and Mags walking into the market before and after on all three shapes, frames read, play.py on all three, tour.py on PC. Not checked: two gamepads.
+- 2026-12-16 upgrade tick. The last four ticks each changed something a player sees, but each rewrote a throwaway browser script for its before and after frames: added tests/look.py (one scene, three screens, one picture) and put it in the procedure, with the nonstop rule and a guard against silent list edits. NEXT order stands (it is the order in GAMES_PLAN.md).
