@@ -107,10 +107,10 @@ for (const id of ['gL', 'gR']) $('#' + id).onclick = () => {
 };
 $('#go').onclick = async () => {
   if (busy) return;
-  busy = true; $('#go').disabled = true; $('#said').textContent = 'Watch the paddle…';
+  busy = true; $('#go').disabled = $('#next').disabled = true; $('#said').textContent = 'Watch the paddle…';
   let caught = 0, pad = 50;
   for (const x of ROUNDS[round].balls) { const r = await drop(x, pad); caught += r.caught; pad = 50; await new Promise((z) => setTimeout(z, 350)); }
-  busy = false; $('#go').disabled = false;
+  busy = false; $('#go').disabled = $('#next').disabled = false;
   const n = ROUNDS[round].balls.length;
   if (caught < n) { $('#said').textContent = 'It caught ' + caught + ' of ' + n + '. Which question does it need to be able to answer yes to? Flip a switch and drop again.'; return; }
   $('#dots').children[round].classList.add('on');
