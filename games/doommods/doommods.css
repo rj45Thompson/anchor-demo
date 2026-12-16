@@ -16,4 +16,5 @@
 #status{max-width:86vw}
 /* on a phone held sideways the list is taller than the screen: PLAY stays in view at the bottom */
 #start{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 8px #0a0716}
-@media (max-height:480px){#start{font-size:18px;padding:7px 44px}#intro{justify-content:flex-start}#intro h1{font-size:22px}#mods small{font-size:11px}}
+@media (orientation:landscape) and (max-height:480px){#intro #mods,#intro #byo{width:min(560px,calc(100% - 272px))}#start{position:fixed;right:10px;bottom:12px;padding:12px 0;width:114px;box-shadow:none}}
+@media (max-height:480px){#start{font-size:18px}#intro{justify-content:flex-start}#intro h1{font-size:22px}#mods small{font-size:11px}}

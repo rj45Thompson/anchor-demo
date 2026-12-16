@@ -11,6 +11,8 @@
 #mainwindow{position:fixed;left:0;top:0;display:none;outline:none;touch-action:none}
 #loading,#progress{display:none!important}
 body.touch #top{top:6px}
+@media (pointer:coarse){#intro .keys.desk{display:none}}
+body:has(#intro:not([hidden])) #fsPrompt{display:none!important}
 </style>
 </head>
 <body>
@@ -39,7 +41,7 @@ body.touch #top{top:6px}
   <p class="credit">Shareware episode "Dimension of the Doomed", version 1.06. © 1996 id Software. Free to play here; the game package is id’s own release, unchanged.</p>
   <p class="note">Content note: violent. Shooting, blood and gore, gruesome monsters and dark occult imagery.</p>
   <button id="start" type="button">PLAY</button>
-  <p class="keys">Keys: W A S D walk · mouse look (click the picture) · click or Ctrl fire · Space jump · E next weapon · 1-8 weapons · Esc menu</p>
+  <p class="keys desk">Keys: W A S D walk · mouse look (click the picture) · click or Ctrl fire · Space jump · E next weapon · 1-8 weapons · Esc menu</p>
   <p class="keys">Phone, held sideways: left stick walks and strafes · drag the picture to look · FIRE, JUMP, WEAPON · walk into doors to open them. About 9 MB to load.</p>
   <p class="legal">Licence: <a href="SLICNSE.TXT" target="_blank" rel="noopener">id shareware licence</a> · <a href="quake106.zip">original quake106.zip</a> · Engine: <a href="engine/README.txt" target="_blank" rel="noopener">WebQuake (GPL-2.0), source</a></p>
   <p class="legal">Not affiliated with or endorsed by id Software. Quake is a trademark of its owner. No charge, and no commercial use of the game.</p>
