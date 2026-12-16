@@ -217,6 +217,7 @@ function sync(v, dt, now) {
 
 /* ---------------------------------------------------------------------------------------- input */
 const held = new Set(), vkeys = new Set();
+const tapped = [false, false], remoteTap = {};   // a bomb press is kept until a game step has seen it: a quick tap is shorter than a step
 const P1 = { u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], b: ['Space', 'Enter', 'KeyE', 'KeyJ', 'KeyZ'] };
 const C1 = { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], b: ['Space', 'KeyE'] }, C2 = { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], b: ['Enter', 'Slash', 'Numpad0'] };
 const readKeys = (m) => ({ u: +m.u.some((k) => held.has(k)), d: +m.d.some((k) => held.has(k)), l: +m.l.some((k) => held.has(k)), r: +m.r.some((k) => held.has(k)), b: +m.b.some((k) => held.has(k)) });
@@ -228,12 +229,13 @@ function localInput(i) {
 }
 addEventListener('keydown', (e) => {
   startAudio(); if (e.code === 'Escape') { if (mode === 'play') togglePause(); return; }
+  if (!e.repeat && e.target.tagName !== 'INPUT' && mode === 'play' && !paused) { if ((cfg.couch ? C1 : P1).b.includes(e.code)) tapped[0] = true; else if (cfg.couch && C2.b.includes(e.code)) tapped[1] = true; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.target.tagName !== 'INPUT') held.add(e.code);
 });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear());
 $('touch').addEventListener('pointerdown', (e) => { const t = e.target.closest('[data-k]'); if (!t) return; startAudio(); vkeys.add(t.dataset.k); t.classList.add('on'); e.preventDefault(); }, true);
 const bombBtn = $('bombBtn'), bombUp = () => { vkeys.delete('b'); bombBtn.classList.remove('on'); };   // the bomb finger never touches the stick's state
-bombBtn.addEventListener('pointerdown', (e) => { try { bombBtn.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
+bombBtn.addEventListener('pointerdown', (e) => { if (mode === 'play' && !paused) tapped[0] = true; try { bombBtn.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.addEventListener(t, bombUp);
 (() => {   // a floating thumbstick: it appears under the thumb, follows it, and a slide changes direction without lifting
   const zone = $('stickZone'), stick = $('stick'), knob = stick.firstElementChild, REACH = 52, DEAD = 10;
@@ -263,7 +265,7 @@ const cfg = { couch: false, online: false };
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
 function newRound() {
-  round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -276,6 +278,9 @@ function simStep() {
     else if (!cfg.online && cfg.couch && s === 1) inp[s] = localInput(1);
     else if (cfg.online && remote[s] && performance.now() - remoteAt[s] < 1500) inp[s] = remote[s];
     else { memos[s].cool -= DT; inp[s] = botInput(g, p, memos[s]); }
+    const local = s === 0 ? 0 : !cfg.online && cfg.couch && s === 1 ? 1 : -1;
+    if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
+    if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
   }
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
@@ -349,7 +354,7 @@ async function hostRoom() {
   const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio();
   try {
     const { openRoom, newCode } = await import('./net.js'); const code = newCode(); let roster = 1;
-    net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
     <div class="sub">Friends choose Online, then Join, and type the code. Up to 3 can join, before or during a match.</div><div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
@@ -370,7 +375,7 @@ let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
   if (mode === 'play' && !paused && g && isHost) { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
-  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0), s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
+  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);

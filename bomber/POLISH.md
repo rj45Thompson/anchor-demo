@@ -114,3 +114,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 18 (12-15)
 - Done: music.mp3 (220 KB) for browsers without ogg (Safari). Checked in Chrome with ogg support switched off: 10/10 sounds load as mp3 and play. Not tried on an actual iPhone.
 - Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 19 (12-15)
+- Fixed: a quick tap on the bomb button or Space was dropped (input was only sampled 30 times a second). Presses are latched until a game step sees them, for local players and online guests. Headless: 0/20 before, 20/20 after on both keyboard and touch; multiplayer e2e 18/18.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
