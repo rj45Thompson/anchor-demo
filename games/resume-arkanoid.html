@@ -530,9 +530,15 @@ function downFoe(f, i){
 }
 
 /* ---- the boss: the Deadline, a flying carrier. Three phases, then a long death. */
+function softShadow(tex){
+  // a blurred silhouette, inset so the blur never reaches the sprite's edge (a hard copy reads as a box)
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.filter = 'blur(16px)'; g.drawImage(tex.image, 48, 48, 160, 160);
+  return new THREE.CanvasTexture(c);
+}
 function startBoss(){
   boss = { m: sprite(TEX.boss, 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
-  boss.s = sprite(TEX.boss, 4, 2, 0x000000); boss.s.material.opacity = .35;
+  boss.s = sprite(softShadow(TEX.boss), 4, 2, 0x000000); boss.s.material.opacity = .35;
   boss.parts = [[-.36, .1], [-.21, .02], [.21, .02], [.36, .1]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
   $('warn').classList.add('on'); play('warp', .5); setMusic('musicBattle');
 }
