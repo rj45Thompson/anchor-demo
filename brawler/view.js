@@ -256,7 +256,7 @@ function landmark(g, id, x) {
 const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 // streets that have their painted level art (generated in Meshy): the wall behind the fighters and the ground they stand on
-const PAINTED = {spin: 'meat-row', market: 'meat-row'};
+const PAINTED = {spin: 'meat-row', market: 'meat-row', yards: 'docks'};
 const texLoader = new T.TextureLoader();
 function paintedArea(id, L) {
   const g = new T.Group(), name = PAINTED[id], W = 11.9, span = L + 60, from = -30;
@@ -280,7 +280,7 @@ function paintedArea(id, L) {
       more.position.set(x + W / 2, W * 512 / 1144 * (up + 0.5), -0.45); g.add(more);
     }
   }
-  weather(g, wallT, W, from, span);
+  weather(g, wallT, W, from, span, LAMPS[name]);
   return {group: g, sky: ['#05060a', '#0b0a10']};
 }
 
@@ -294,8 +294,11 @@ function puff() {
   });
 }
 // where the light comes from on one copy of the painting: how far across (0..1), how high (m), colour, strength
-const LAMPS = [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]];
-function weather(g, wallT, W, from, span) {
+const LAMPS = {
+  'meat-row': [[0.29, 3.6, 0xff4f9d, 1], [0.43, 3.7, 0x35e6ff, 0.7], [0.74, 3.2, 0xffa53a, 1], [0.94, 3.7, 0xff3fc2, 0.9]],
+  docks: [[0.78, 4.3, 0x35e6ff, 0.8], [0.78, 2.9, 0xffa53a, 1]],
+};
+function weather(g, wallT, W, from, span, lamps) {
   const H = W * 512 / 1144, tick = [], clock = {value: 0};
   const phone = matchMedia('(pointer: coarse)').matches;
   // the painting again, upside down in the water, moving with the ripples
@@ -317,7 +320,7 @@ function weather(g, wallT, W, from, span) {
     const m = new T.Mesh(new T.PlaneGeometry(W, 3.4), wet);
     m.position.set(x + W / 2, -0.28 - 1.7, -0.43); if (i % 2) m.rotation.y = Math.PI;
     g.add(m);
-    for (const [u, h, color, power] of LAMPS) {
+    for (const [u, h, color, power] of lamps) {
       const lx = x + W * (i % 2 ? 1 - u : u);
       const mat = new T.MeshBasicMaterial({map: puff(), color, transparent: true, opacity: 0.2 * power, depthWrite: false, blending: T.AdditiveBlending});
       const ray = new T.Mesh(new T.PlaneGeometry(2.6, h * 2.4), mat);

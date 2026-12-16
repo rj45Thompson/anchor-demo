@@ -42,7 +42,10 @@ def guid_index(folders):
 
 
 def r4(v):
-    v = round(float(v), 4)
+    v = float(v)
+    if not math.isfinite(v):   # Unity writes Infinity for "forever" lifetimes and HDR overflows
+        v = 0.0 if math.isnan(v) else math.copysign(1e6, v)
+    v = round(v, 4)
     return int(v) if v == int(v) else v
 
 

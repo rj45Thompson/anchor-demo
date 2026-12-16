@@ -6,7 +6,7 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. RJ liked the painted level: the same treatment for the Docks, Ledger Row, Stark Tower and the Pit (Meshy image, about 3 credits each, frontal elevation prompt with no reference image), and give Spin Street its own.
+1. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
 2. Rain and thunder sound under the weather, from recordings in the asset index (find.py rain --kind audio --usable), thunder on the lightning flash. Reflections of the fighters in the wet ground.
 3. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
 4. Sounds: replace anything still synthesised with recordings (audio/README.md).
@@ -47,15 +47,17 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - RJ: "fog, god rays ... rain, make the ground wet ... neon glow of signs reflect on the water ... steam out gutters". All in on the painted streets (the Tami effect packs are Asset Store, not shippable here, so these are native). 3840005b
 - RJ: close-up mode (button, or C) with jab, cross, hook, uppercut, body, roundhouse and front kick buttons (keys 1 to 7), and a theatrical camera: in on heavy hits, knockouts, counters, a boss walking on or turning, and whoever is talking. 56291308
 - RJ: character select. Six fighters, each pictured from their own model; two players pick in turn, versus too; the pick is saved. c701b93f
+- Painted level art for the Docks, with its own light positions. b2cc05b5
 
 ## WAITING ON RJ
+- OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
 
 ## FOR OTHER LANES
 - arcade/fit.js: on a landscape phone its TAP FOR FULL SCREEN pill sits on top of this game's title (covers the word SUDS).
 
 ## MESHY CREDITS
-12 spent on 12-16: cast concept 3, street concept 3, two tries at the side-on street 6. 14 left in the account.
+12 spent on 12-16: cast concept 3, street concept 3, two tries at the side-on street 6. 14 left in the account. Then 3 for the Docks art: 11 left.
 
 ## TICK LOG
 - 2026-12-16 slices 1 to 6 built. Checked: 66 rule checks, play.py and tour.py on 1280x720, 915x412 and 412x915, frames read. Not checked: sound by ear, a real gamepad, a full run without scene set-up, a real phone.
@@ -90,3 +92,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 weather and wet street. Checked: frames at two moments, fps.py, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 close-up and theatrical camera. Checked: 269 rule checks (7 new, one per strike button), film strip into a knockout, the buttons on PC, landscape and upright, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 character select. Checked: 270 rule checks, the select screen on PC, play.py, tour.py, online.py. Not checked: a gamepad or phone pad driving the select screen.
+- 2026-12-16 painted Docks. Checked: frames in game, 270 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
