@@ -22,13 +22,14 @@ async function game(w, h, touch) {
 }
 const wait = (pg, ms) => pg.waitForTimeout(ms);
 let pg = await game(1280, 720, false);
-// R7 / R18: a name must stay up, whole, long enough to read, even for a player holding fire under it
-const n = await pg.evaluate(() => { clearAll(); startWave(13); return spawnQ.filter(q => q.kind === 'letter').length; });
+// R7 / R18: each job arrives on one giant tank, and its text stays up long enough to read even with fire held
+await pg.evaluate(() => { clearAll(); startWave(13); });
 await pg.keyboard.down('Space');
-await pg.evaluate(() => { window.__sweep = setInterval(() => { ship.m.position.x = Math.sin(t * 3) * 8; ship.m.position.y = 2; }, 30); });
-await wait(pg, 4300);
-const left = await pg.evaluate(() => foes.filter(f => f.kind === 'letter').length);
-ok(left === n, 'R18', 'the company name is still whole two seconds after it lines up, with fire held', `${left} of ${n} letters`);
+await pg.evaluate(() => { window.__sweep = setInterval(() => { ship.m.position.x = Math.sin(t * 3) * 8; ship.m.position.y = -9; }, 30); });
+await wait(pg, 7500);
+let tk = await pg.evaluate(() => { const h = foes.find(f => f.part && f.part.hull); return h ? { text: !!h.l, onScreen: Math.abs(h.m.position.x) < W / 2 && Math.abs(h.m.position.y) < H / 2 } : null; });
+ok(tk && tk.text && tk.onScreen, 'R18', 'the job is still readable on its tank after 7 seconds with fire held', JSON.stringify(tk));
+ok(await pg.evaluate(() => !foes.some(f => f.kind === 'letter') && !spawnQ.some(q => q.kind === 'letter' || q.block)), 'R7', 'no letter planes or word blocks: the resume comes in only on the tank');
 await pg.keyboard.up('Space'); await pg.evaluate(() => clearInterval(__sweep));
 // R15: pause freezes the game
 await pg.evaluate(() => { clearAll(); startWave(2); }); await wait(pg, 3500);
@@ -62,8 +63,8 @@ await pg.close();
 pg = await game(860, 412, true);
 await pg.evaluate(() => { clearAll(); startWave(13); }); await wait(pg, 3000);
 await pg.setViewportSize({ width: 412, height: 860 }); await wait(pg, 700);
-st = await pg.evaluate(() => ({ out: foes.filter(f => f.kind === 'letter' && f.u < HOLD && Math.abs(f.m.position.x) > W / 2).length, all: foes.filter(f => f.kind === 'letter').length, ship: Math.abs(ship.m.position.x) <= W / 2 }));
-ok(st.out === 0, 'R17', 'after rotating to portrait the whole company name is on screen', `${st.out} of ${st.all} letters off screen`);
+st = await pg.evaluate(() => { const h = foes.find(f => f.part && f.part.hull); return { centre: h ? Math.abs(h.m.position.x) <= W / 2 : false, ship: Math.abs(ship.m.position.x) <= W / 2 }; });
+ok(st.centre, 'R17', 'after rotating to portrait the job tank is still on screen');
 ok(st.ship, 'R17', 'after rotating the plane is on screen');
 await pg.close();
 // R16: drag with one finger, roll with another, keep steering
@@ -91,14 +92,15 @@ ok(jump < 1, 'R15', 'resuming does not teleport the plane to where the finger wa
 await pg.close();
 // R9: the arcade cabinet points at this game
 ok(/id: 'breakout'[^\n]*title: 'RÉSUMÉ SQUADRON'[^\n]*url: '..\/games\/resume-arkanoid.html'/.test(fs.readFileSync(path.join(ROOT, 'arcade/room.js'), 'utf8')), 'R9', 'the arcade cabinet opens this game under its own name');
-// R8: the achievement tank assembles fully on screen, every block, on a phone and on a desktop, for the longest sentence
+// R8: the giant tank fits the screen on a phone and a desktop, has three guns, and its hull only breaks after them
 for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
   pg = await game(w, h, t2);
-  await pg.evaluate(() => { clearAll(); startWave(16); });
-  await wait(pg, 7300);
-  st = await pg.evaluate(() => { const bl = foes.filter(f => f.block); return { n: bl.length, want: SAY[16].split(' ').length + 1,
-    out: bl.filter(f => Math.abs(f.m.position.x) + f.block.w / 2 > W / 2 + .05 || Math.abs(f.m.position.y) + f.block.h / 2 > H / 2).length }; });
-  ok(st.n === st.want && st.out === 0, 'R8', `${name}: every word block of the longest tank is assembled and on screen`, JSON.stringify(st));
+  await pg.evaluate(() => { clearAll(); startWave(16); inv = 999; });
+  await wait(pg, 5200);
+  st = await pg.evaluate(() => { const hu = foes.find(f => f.part && f.part.hull), g = foes.filter(f => f.part && !f.part.hull);
+    return { hull: !!hu, guns: g.length, fits: hu ? hu.part.w <= W : false, safe: hu ? hu.safe > hu.u : false }; });
+  ok(st.hull && st.guns === 3 && st.fits, 'R8', `${name}: one giant tank with three guns, fitting the screen`, JSON.stringify(st));
+  ok(st.safe, 'R8', `${name}: the hull cannot be broken while its guns are up`);
   await pg.close();
 }
 // R11: tanks and guns on the ground attack
