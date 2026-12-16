@@ -144,6 +144,10 @@ li.gr>ul .row{padding-left:34px}
 #menuFoot p{margin:0}
 #menuFoot a{color:var(--soft)}
 
+#fsPrompt{display:none!important}/* a page to read: the full-screen pill sat on the arcade banner */
+/* a phone held sideways: the whole menu scrolls, or the header leaves the contents a two-row slot */
+@media (max-height:520px) and (min-width:761px){#menu{overflow-y:auto}#menuHead{flex:none}#tree{flex:none;overflow:visible}}
+
 /* phone bar: the fly-through's Contents button */
 #bar{display:none}
 #scrim{display:none}
@@ -409,7 +413,7 @@ h3 a:hover{color:var(--accent)}
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
           <li class="leaf"><a class="row" href="school/?at=blueprint" data-card="shatterbelt"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Shatterbelt</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=bossripper" data-card="voidtitan"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">BossRipperPro</span></a></li>
-          <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Galaga</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/?at=breakout" data-card="breakout"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Résumé Squadron</span></a></li>
           <li class="leaf"><a class="row" href="arcade/play.html?g=pong" data-card="bpgames"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Blueprint games</span></a></li>
         </ul></li>
       <li class="gr" data-sec="broken"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Broken games"><span>&#9656;</span></button><a class="row" href="#broken"><span class="g" style="--c:var(--c-games)"></span><span class="l">Broken games</span><span class="n"></span></a></div>
@@ -446,6 +450,7 @@ h3 a:hover{color:var(--accent)}
     </ul>
   </nav>
   <div id="menuFoot"><p>Updated <time datetime="2026-11-18">18 November 2026</time> · <a href="https://github.com/rj45Thompson/anchor-demo" rel="noopener">Source</a></p></div>
+  <script>(function(){var d=new Date(document.lastModified),t=document.querySelector("#menuFoot time");if(isNaN(d))return;t.textContent=d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});t.dateTime=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})();</script>
 </aside>
 <div id="scrim"></div>
 
@@ -458,7 +463,7 @@ h3 a:hover{color:var(--accent)}
 <div class="wrap">
 
 <section id="top" class="hero" aria-labelledby="h-top">
-  <a class="arcadetop" href="arcade/"><img src="thumbs/arcade.jpg" width="640" height="360" alt="A neon arcade hall with a cabinet for every game"><span><span class="kick">Play</span><b>Walk into the arcade</b><span>Every game on this site has its own machine: my own games, Doom and the other classics.</span></span></a>
+  <a class="arcadetop" href="arcade/"><img src="thumbs/arcade.jpg" width="640" height="310" alt="A neon arcade hall with a cabinet for every game"><span><span class="kick">Play</span><b>Walk into the arcade</b><span>Every game on this site has its own machine: my own games, Doom and the other classics.</span></span></a>
   <div>
     <p class="kick">Sample work and experiments</p>
     <h1 id="h-top">R.J. Thompson</h1>
@@ -680,7 +685,7 @@ h3 a:hover{color:var(--accent)}
       </div>
     </article>
     <article id="memsentinel" class="card" data-node="Memory Sentinel">
-      <a class="shot" href="memsentinel/" tabindex="-1" aria-hidden="true"><img src="thumbs/memsentinel.jpg" width="640" height="400" loading="lazy" alt=""></a>
+      <a class="shot" href="memsentinel/" tabindex="-1" aria-hidden="true"><img src="thumbs/memsentinel.jpg" width="640" height="352" loading="lazy" alt=""></a>
       <div class="body">
         <p class="meta"><span class="state s-proto">Draft prototype</span><span>Unreal plugin</span></p>
         <h3><a href="memsentinel/">Memory Sentinel</a></h3>
@@ -776,15 +781,15 @@ h3 a:hover{color:var(--accent)}
         <p class="links"><a class="go" href="arcade/?at=bossripper">Play BossRipperPro</a></p>
       </div>
     </article>
-    <article id="breakout" class="card" data-node="Résumé Galaga">
+    <article id="breakout" class="card" data-node="Résumé Squadron">
       <a class="shot" href="arcade/?at=breakout" tabindex="-1" aria-hidden="true"><img src="thumbs/breakout.jpg" width="640" height="400" loading="lazy" alt=""></a>
       <div class="body">
         <p class="meta"><span class="state s-play">Playable</span><span>Runs in the browser</span></p>
-        <h3><a href="arcade/?at=breakout">Résumé Galaga</a></h3>
-        <p class="line">My CV is printed at you a line at a time, and every letter of it breaks. Cut a line to read that job.</p>
+        <h3><a href="arcade/?at=breakout">Résumé Squadron</a></h3>
+        <p class="line">My CV as a vertical plane shooter. Each company flies in as planes that spell its name, and each job locks together into a tank made of words.</p>
         <p class="more">Keyboard and mouse, or touch. The PDF résumé is one click away when a round ends.</p>
         <ul class="tags"><li>three.js</li><li>WebGL</li><li>Touch controls</li></ul>
-        <p class="links"><a class="go" href="arcade/?at=breakout">Play Résumé Galaga</a><a href="games/RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">PDF résumé</a></p>
+        <p class="links"><a class="go" href="arcade/?at=breakout">Play Résumé Squadron</a><a href="games/RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">PDF résumé</a></p>
       </div>
     </article>
     <article id="bpgames" class="card" data-node="Blueprint games">

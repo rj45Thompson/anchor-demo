@@ -8,7 +8,7 @@
 //                Nothing here touches the screen (screenblood.js, the lens): step 4.
 import * as THREE from 'three';
 import {getGore, lerp3} from './goremeter.js';
-import {BOSS_DROPS, leakRoom, BEHIND, birthAt, stretchAt} from './bloodrule.js';   // blood-flood
+import {BOSS_DROPS, leakRoom, BEHIND, birthAt, stretchAt, reachAt, dropShape} from './bloodrule.js';   // blood-flood
 
 import {levelOf} from './bosslevel.js';   // UC-SBF30 1: the five damage levels (80 / 60 / 40 / 20 / 10 % health)
 export {LEVELS, levelOf} from './bosslevel.js';
@@ -127,6 +127,7 @@ void main(){float fres=1.-abs(dot(normalize(vN),vV));gl_FragColor=vec4(stormLigh
   const dMesh = new THREE.InstancedMesh(dGeo, dMat, MAXD); dMesh.name = 'bossBloodDrops';
   dMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dMesh.frustumCulled = false; dMesh.count = 0; dMesh.raycast = () => {}; scene.add(dMesh);
   const p = new Float32Array(MAXD * 3), v = new Float32Array(MAXD * 3), life = new Float32Array(MAXD), size = new Float32Array(MAXD), age = new Float32Array(MAXD);
+  const born = new Float32Array(MAXD * 3), sprayed = new Uint8Array(MAXD);   // seraph-blood-fan-in-sky: where a hit's drop was born; 0 = a drip
   let n = 0;
   /* pools: flat quads on the deck, a wobbly round blob drawn in the shader, growing as more blood lands near them */
   const pGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -145,8 +146,8 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _a = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
   let turn = 0;   // blood-flood: a full list hands out its slots in turn, so a new hit always sprays
-  function addDrop(x, y, z, vx, vy, vz, s, l) { const i = n < MAXD ? n++ : turn++ % MAXD, j = i * 3; p[j] = x; p[j + 1] = y; p[j + 2] = z; v[j] = vx; v[j + 1] = vy; v[j + 2] = vz; size[i] = s; life[i] = l; age[i] = 0; }
-  function kill(i) { const l = --n; if (i === l) return; for (let k = 0; k < 3; k++) { p[i * 3 + k] = p[l * 3 + k]; v[i * 3 + k] = v[l * 3 + k]; } size[i] = size[l]; life[i] = life[l]; age[i] = age[l]; }
+  function addDrop(x, y, z, vx, vy, vz, s, l, hit = 0) { const i = n < MAXD ? n++ : turn++ % MAXD, j = i * 3; sprayed[i] = hit; born[j] = x; born[j + 1] = y; born[j + 2] = z; p[j] = x; p[j + 1] = y; p[j + 2] = z; v[j] = vx; v[j + 1] = vy; v[j + 2] = vz; size[i] = s; life[i] = l; age[i] = 0; }
+  function kill(i) { const l = --n; if (i === l) return; for (let k = 0; k < 3; k++) { p[i * 3 + k] = p[l * 3 + k]; v[i * 3 + k] = v[l * 3 + k]; born[i * 3 + k] = born[l * 3 + k]; } sprayed[i] = sprayed[l]; size[i] = size[l]; life[i] = life[l]; age[i] = age[l]; }
   function land(x, z, s) {   // a drop reaches the deck: it feeds a pool nearby or starts a new one
     let best = null, bd = 1e9; for (const q of pools) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } }
     if (best && bd < best.r * .9) { best.r = Math.min(best.max, best.r + s * .5); best.age = Math.min(best.age, 2); return; }
@@ -160,7 +161,7 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
     const k = Math.round(count * lerp3(L, 0, .6, 1) * dens);
     for (let i = 0; i < k; i++) { const sp = speed * R(.35, 1.1); _a.set(dx + R(-.7, .7), dy + R(-.5, .7), dz + R(-.7, .7)).normalize();
       const vx = _a.x * sp, vy = _a.y * sp, vz = _a.z * sp, b = birthAt(x, y, z, vx, vy, vz, Math.random);   // blood-rosette
-      addDrop(b[0], b[1], b[2], vx, vy, vz, R(.06, .15) * (o.size || 1) * lerp3(L, 1, 1, 1.25), R(2, 3.2)); }
+      addDrop(b[0], b[1], b[2], vx, vy, vz, R(.06, .15) * (o.size || 1) * lerp3(L, 1, 1, 1.25), R(2, 3.2), 1); }
   }
   /* step 2: the wounds leak. srcs: world points on the boss (its wound decals); level 0..5. Spurts arc forward onto the deck, dribbles fall */
   let leakAcc = 0;
@@ -182,11 +183,11 @@ void main(){vec2 c=vUv-.5;float a=atan(c.y,c.x),r=length(c)*2.;float s=vI.x;
       const x = p[j], y = p[j + 1], z = p[j + 2];
       if (y <= .02 && y > -1 && Math.abs(x) < DECK.x && z > DECK.z0 && z < DECK.z1 && v[j + 1] < 0) { land(x, z, size[i]); kill(i); continue; }
       if (y < -9 || z > 4.5 || life[i] <= 0) kill(i); }   // z > 4.5: nothing between the camera and the arena
-    for (let i = 0; i < n; i++) { const j = i * 3, sp = Math.hypot(v[j], v[j + 1], v[j + 2]) || 1e-3, s = size[i], f = Math.min(1, life[i] * 3);
+    for (let i = 0; i < n; i++) { const j = i * 3, sp = Math.hypot(v[j], v[j + 1], v[j + 2]) || 1e-3, s = size[i], f = Math.min(1, life[i] * 3) * (sprayed[i] ? reachAt(Math.hypot(p[j] - born[j], p[j + 1] - born[j + 1], p[j + 2] - born[j + 2]), p[j + 1]) : 1);
       const cd = Math.hypot(p[j] - camera.position.x, p[j + 1] - camera.position.y, p[j + 2] - camera.position.z), near = clamp(cd / 12, .15, 1);
       _a.set(v[j] / sp, v[j + 1] / sp, v[j + 2] / sp); _q.setFromUnitVectors(UP, _a);
-      const g = stretchAt(age[i]), w = Math.min(s, .25) * f * near * .34 * (.45 + .55 * g), ln = Math.min(w * (1.8 + (.6 + Math.min(sp * .2, 4.5)) * g), .26 * near);   // clear-view: thin streaks, not paper ovals; as many as before
-      _s.set(w, Math.max(w * (1.8 + .6 * g), ln), w); _m.compose(_p.set(p[j], p[j + 1], Math.min(p[j + 2], BEHIND)), _q, _s); dMesh.setMatrixAt(i, _m); }
+      const [w, ln] = dropShape(s, sp, stretchAt(age[i]), near, f);   // blood-petals-oversized: droplets and streaks, not petals; as many as before
+      _s.set(w, ln, w); _m.compose(_p.set(p[j], p[j + 1], Math.min(p[j + 2], BEHIND)), _q, _s); dMesh.setMatrixAt(i, _m); }
     dMesh.count = n; dMesh.instanceMatrix.needsUpdate = true;
     for (let i = pools.length - 1; i >= 0; i--) { const q = pools[i]; q.age += dt; if (q.age > q.life) pools.splice(i, 1); }
     for (let i = 0; i < pools.length; i++) { const q = pools[i], grow = 1 - Math.exp(-q.age * 3), fade = clamp((q.life - q.age) / 5, 0, 1), d = q.r * 2 * (.4 + .6 * grow);

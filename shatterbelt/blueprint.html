@@ -19,6 +19,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/
 .top button{font:700 12px system-ui,sans-serif;letter-spacing:.06em;color:#cfe6ff;background:#0d2a4a;border:1px solid var(--blue);border-radius:6px;padding:0 11px;min-height:28px;cursor:pointer}
 .top button[aria-pressed=true]{background:#1d5aa6;border-color:#fff}
 .embedded .top .home{display:none}
+body:has(>#fsBack) .top{padding-left:calc(max(8px,env(safe-area-inset-left)) + 106px)}
+body:has(>#fsBack) .top .home{display:none}
+body>#fsBack{top:2px;height:30px}
 .split{height:calc(100% - 38px);display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
 @media (max-aspect-ratio:1/1){.split{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}}
 .pane{position:relative;min-width:0;min-height:0;overflow:hidden}
@@ -53,6 +56,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/
 @media (max-height:500px){.top{height:34px}.split{height:calc(100% - 34px);grid-template-columns:1fr 1fr}#legend{display:none}#code{max-height:62%;width:min(360px,calc(100% - 16px))}#codeSrc{font-size:10.5px}#codeDoc{display:none}.tag{font-size:10px}}
 .say{position:absolute;left:8px;right:8px;bottom:6px;z-index:2;font-size:11px;color:var(--muted);pointer-events:none;text-shadow:0 1px 2px #000}
 @media (max-height:500px),(max-width:700px){.say,#stat,#legend{display:none}}
+.played #fsPrompt{display:none!important}
+@media (max-width:600px){.top{height:72px;flex-wrap:wrap;align-content:center;row-gap:6px}.top .sp{flex-basis:100%}.split{height:calc(100% - 72px)}body>#fsBack{top:5px}}
 </style>
 <script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
 </head>
@@ -81,6 +86,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/
     <p class="say">Each box is a method of the game's <code>Game</code> class and each wire a call, read from core.js. A box lights when the real code runs. Tap one to read it.</p>
   </section>
 </main>
+<script>/* once the game is touched, the full-screen offer is out of the way */
+document.getElementById('game').addEventListener('load', function () {
+  var on = function () { document.documentElement.classList.add('played'); };
+  try { ['pointerdown', 'keydown'].forEach(function (t) { this.contentDocument.addEventListener(t, on, true); }, this); } catch (e) {}
+});</script>
 <script type="module" src="blueprint.js"></script>
 </body>
 </html>

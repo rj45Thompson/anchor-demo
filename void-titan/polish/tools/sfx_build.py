@@ -494,8 +494,7 @@ def main():
                 "Each name has a .ogg (Vorbis) and a .mp3 (Safari).\n\n")
         f.write("What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another "
                 "at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds "
-                "are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is synthesized "
-                "in the browser.\n\n")
+                "are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is CC0 recordings from jukebox/songs/music.\n\n")
         f.write("| game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |\n|---|---|---|---|---|\n")
         for name, prov, dur, lufs, tp, limited in rows:
             f.write(f"| {name} | {prov} | {dur:.2f} | {lufs:.1f} | {tp:.1f}{' limited' if limited else ''} |\n")

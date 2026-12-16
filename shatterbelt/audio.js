@@ -6,6 +6,8 @@ const FILES = {
   shot: 'assets/sound/shot.ogg',
   hunterShot: 'assets/sound/hunter_shot.ogg',
   rock: 'assets/sound/rock.ogg',
+  rock_2: 'assets/sound/rock_2.ogg',
+  rock_3: 'assets/sound/rock_3.ogg',
   hunter: 'assets/sound/hunter.ogg',
   ship: 'assets/sound/ship.ogg',
   warp: 'assets/sound/warp.ogg',
@@ -13,6 +15,7 @@ const FILES = {
 };
 const MUSIC = '../games/assets/audio/arcade.ogg'; // shared with Résumé Breakout
 
+const TAKES = { rock: ['rock', 'rock_2', 'rock_3'] }; // a sound with several recordings takes them in turn
 const MAX_VOICES = 6; // per sound: a held fire button must not stack up dozens of copies
 
 export class Sound {
@@ -78,7 +81,13 @@ export class Sound {
     const playing = (this.voices[name] = (this.voices[name] || []).filter(v => v.endsAt > this.context.currentTime));
     if (playing.length >= MAX_VOICES) return;
     const source = this.context.createBufferSource();
-    source.buffer = this.buffers[name];
+    let take = name;
+    if (TAKES[name]) {
+      const have = TAKES[name].filter(t => this.buffers[t]);
+      this.turn = (this.turn || 0) + 1;
+      take = have[this.turn % have.length];
+    }
+    source.buffer = this.buffers[take];
     source.playbackRate.value = rate;
     const level = this.context.createGain();
     level.gain.value = gain;

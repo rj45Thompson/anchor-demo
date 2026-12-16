@@ -61,13 +61,22 @@ export const SCREENS = {
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   breakout(g, t) {
-    g.fillStyle = '#0c0a1e'; g.fillRect(0, 0, 256, 192);
-    const cols = ['#ff6f91', '#ffb000', '#ffd166', '#39e75f', '#2fd3c6'], gone = Math.floor(t * 3) % 30;
-    for (let i = 0; i < 40; i++) if ((i * 7) % 40 >= gone) { g.fillStyle = cols[Math.floor(i / 8)]; g.fillRect(12 + (i % 8) * 29.5, 34 + Math.floor(i / 8) * 15, 26, 11); }
-    const tri = (v) => Math.abs((v % 2) - 1), bx = 20 + tri(t * 0.9) * 216, by = 112 + tri(t * 1.7) * 44;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill();
-    g.fillStyle = '#59e6ff'; g.fillRect(Math.max(8, Math.min(196, bx - 26)), 164, 52, 8);
-    label(g, 'PRESS PLAY', 128, 20, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+    g.fillStyle = '#0a3550'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2f6b2a';
+    for (let i = 0; i < 4; i++) { const y = (i * 70 + t * 22) % 280 - 50; g.beginPath(); g.ellipse(i % 2 ? 222 : 30, y, 52, 34, 0.4, 0, 7); g.fill(); }
+    const words = ['1996-97', 'QA', 'ON', 'NHL', '98'], k = (t % 6) / 6;
+    g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    words.forEach((w, n) => {
+      const e = 1 - Math.pow(1 - Math.min(1, Math.max(0, k * 3.2 - n * 0.22)), 3), x = 128 + (n % 2 ? 1 : -1) * 190 * (1 - e), y = 38 + n * 23;
+      g.fillStyle = '#1c1e0d'; g.fillRect(x - 68, y - 11, 136, 22);
+      g.fillStyle = n ? '#5c6330' : '#8d2a1f'; g.fillRect(x - 56, y - 10, 112, 20);
+      g.fillStyle = '#f6ecd0'; g.fillText(w, x, y + 1);
+    });
+    const px = 128 + Math.sin(t * 1.4) * 70;
+    g.fillStyle = '#dfe8f0'; g.fillRect(px - 3, 152, 6, 30); g.fillRect(px - 22, 162, 44, 7); g.fillRect(px - 10, 178, 20, 5);
+    g.fillStyle = '#9fe8ff'; for (let i = 0; i < 2; i++) g.fillRect(px - 1, 146 - ((t * 190 + i * 50) % 100), 3, 12);
+    g.textBaseline = 'alphabetic';
+    label(g, 'PRESS PLAY', 128, 16, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   starfighter(g, t) {
     g.fillStyle = '#05081c'; g.fillRect(0, 0, 256, 192);
@@ -268,6 +277,76 @@ export const SCREENS = {
     if (k < 0.7) { g.fillStyle = '#14141c'; g.beginPath(); g.arc(bx, by + 4, 11 + Math.sin(t * 20) * 1.5, 0, 7); g.fill(); g.fillStyle = '#ffc040'; g.beginPath(); g.arc(bx + 6, by - 9, 3 + Math.sin(t * 30), 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(bx - 6, by, 4, 5); g.fillRect(bx + 2, by, 4, 5); }
     else { g.fillStyle = '#ffa040'; for (let i = -big - 1; i <= big + 1; i++) { g.fillRect(bx - 12 + i * 30, by - 8, 26, 22); g.fillRect(bx - 13, by - 8 + i * 26, 26, 22); } g.fillStyle = '#fff4c0'; g.fillRect(bx - 8, by - 4, 16, 14); }
     g.fillStyle = '#ff5a7a'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('BAKUDAN BASH', 128, 20);
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  // our own drawing: a gloved fighter and a beaked one trading punches under a washing line
+  brawler(g, t) {
+    g.fillStyle = '#3b2a6b'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ff9e6d'; g.fillRect(0, 92, 256, 56);
+    g.fillStyle = '#b7a99a'; g.fillRect(0, 148, 256, 44);
+    g.fillStyle = '#14101c'; g.fillRect(0, 42, 256, 3);
+    ['#ff6b6b', '#ffd23f', '#4ecdc4', '#f7f7f7', '#b388ff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(16 + i * 48 + Math.sin(t * 2 + i) * 4, 45, 28, 26); });
+    const hit = Math.max(0, Math.sin(t * 4)), back = Math.max(0, -Math.sin(t * 4));
+    const man = (x, way, top, head, glove, reach, beak) => {
+      g.fillStyle = top; g.fillRect(x - 18, 104, 36, 46);
+      g.fillStyle = head; g.beginPath(); g.arc(x, 86, 28, 0, 7); g.fill();
+      g.fillStyle = '#14101c'; g.fillRect(x + way * 10 - 3, 76, 6, 12);
+      if (beak) { g.fillStyle = '#ff7b29'; g.beginPath(); g.moveTo(x + way * 22, 88); g.lineTo(x + way * 48, 98); g.lineTo(x + way * 20, 104); g.fill(); }
+      else { g.fillStyle = '#e63946'; g.fillRect(x - 28, 62, 56, 10); }
+      g.fillStyle = glove; g.beginPath(); g.arc(x + way * (30 + reach * 34), 120, 17, 0, 7); g.fill();
+    };
+    man(70 - back * 14, 1, '#1fb5ab', '#f2b08a', '#ffd23f', hit, false);
+    man(186 + hit * 14, -1, '#7d8597', '#c9ccd6', '#eef', back, true);
+    if (hit > 0.9 || back > 0.9) { g.fillStyle = '#fff2a8'; const x = hit > back ? 148 : 110; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 12 : 30; g.lineTo(x + Math.cos(a) * r, 114 + Math.sin(a) * r); } g.fill(); }
+    label(g, 'SUDS & THUNDER', 128, 22, 27, '#ffc43d', 244);
+    label(g, 'PRESS PLAY', 128, 180, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  volley(g, t) {
+    g.fillStyle = '#4fc3e8'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(206, 52, 22, 0, 7); g.fill();
+    g.fillStyle = '#1b9fc0'; g.fillRect(0, 84, 256, 34);
+    g.fillStyle = '#f0cf88'; g.fillRect(0, 118, 256, 74);
+    g.fillStyle = '#26160e'; g.fillRect(126, 78, 5, 88);
+    g.fillStyle = '#fffae8'; g.fillRect(122, 76, 13, 7);
+    const k = (t * 0.55) % 2, u = k % 1, way = k < 1 ? u : 1 - u;
+    const bx = 62 + way * 132, by = 112 - Math.sin(u * Math.PI) * 68;
+    const guy = (x, shirt, hair, jump) => {
+      const y = 162 - jump;
+      g.fillStyle = 'rgba(70,40,10,.3)'; g.beginPath(); g.ellipse(x, 165, 20, 5, 0, 0, 7); g.fill();
+      g.fillStyle = shirt; g.fillRect(x - 13, y - 30, 26, 26);
+      g.fillStyle = '#26160e'; g.beginPath(); g.arc(x, y - 50, 25, 0, 7); g.fill();
+      g.fillStyle = '#e0ac69'; g.beginPath(); g.arc(x, y - 50, 22, 0, 7); g.fill();
+      g.fillStyle = hair; g.beginPath(); g.arc(x, y - 56, 22, Math.PI, 0); g.fill();
+      g.fillStyle = '#26160e'; g.fillRect(x - 10, y - 52, 5, 11); g.fillRect(x + 5, y - 52, 5, 11);
+    };
+    const hop = (near) => Math.max(0, 1 - near * 4) * 26;
+    guy(48, '#ff6b35', '#2b1a12', hop(Math.abs(way))); guy(208, '#1f2a44', '#ffb000', hop(Math.abs(1 - way)));
+    g.fillStyle = '#26160e'; g.beginPath(); g.arc(bx, by, 14, 0, 7); g.fill();
+    ['#e63946', '#fffae8', '#1e88be', '#fffae8', '#ffcc33', '#fffae8'].forEach((c, i) => {
+      g.fillStyle = c; g.beginPath(); g.moveTo(bx, by); g.arc(bx, by, 11.5, t * 3 + i * 1.047, t * 3 + (i + 1) * 1.047); g.fill();
+    });
+    g.fillStyle = '#f03e3c'; g.strokeStyle = '#26160e'; g.lineWidth = 4; g.lineJoin = 'round'; g.font = '900 25px sans-serif'; g.textAlign = 'center';
+    g.strokeText('SALTWATER SLAM', 128, 26); g.fillText('SALTWATER SLAM', 128, 26);
+    label(g, 'PRESS PLAY', 128, 185, 15, Math.floor(t * 2) % 2 ? '#e63946' : '#26160e');
+  },
+  undertow(g, t) {
+    g.fillStyle = '#02030a'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#2b3fd866'; g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i <= 16; i++) { const b = Math.sin(t * 2 + i) * 5; g.moveTo(i * 16, 0); g.quadraticCurveTo(i * 16 + b, 96, i * 16, 192); if (i < 13) { g.moveTo(0, i * 16); g.quadraticCurveTo(128, i * 16 + b, 256, i * 16); } }
+    g.stroke();
+    const p = (x, y, r, n, a, c) => { g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(x + Math.cos(a + i * 6.283 / n) * r, y + Math.sin(a + i * 6.283 / n) * r); g.stroke(); };
+    p(128, 108, 13, 3, t * 1.5, '#fff');
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + t * 0.4, r = 88 - ((t * 20 + i * 13) % 50); p(128 + Math.cos(a) * r, 108 + Math.sin(a) * r * 0.75, 10, 3 + i % 3, -t * 2, ['#4df3ff', '#ff3b6b', '#7dff4d'][i % 3]); }
+    g.fillStyle = '#4df3ff'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('NEON UNDERTOW', 128, 26);
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  swarmbreak(g, t) {
+    g.fillStyle = '#0b0910'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#ff5a1f'; g.lineWidth = 3; g.beginPath(); g.arc(128, 108, 82, 0, 7); g.stroke();
+    for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 80 - ((t * 26 + i * 17) % 58); g.fillStyle = '#7bc043'; g.beginPath(); g.arc(128 + Math.cos(a) * r, 108 + Math.sin(a) * r, 5, 0, 7); g.fill(); }
+    g.fillStyle = '#eef'; g.beginPath(); g.arc(128, 108, 10, 0, 7); g.fill();
+    g.strokeStyle = '#ffe08a'; g.lineWidth = 3; for (let k = -1; k < 2; k++) { const a = t * 2 + k * 0.18, r = 22 + (t * 90 % 40); g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 108 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * (r + 14), 108 + Math.sin(a) * (r + 14)); g.stroke(); }
+    g.fillStyle = '#ffb03b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 128, 26);
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   minebot(g, t) {

@@ -297,7 +297,7 @@ export class MatchController {
     if (m.onBeach && (m.phase === Phase.Raid || m.player(s).heroAt !== null)) { this._raidInput(s, p); return; }
     const g = m.grid;
     const px = this._qx[s], py = this._qy[s];
-    if (p.hasPointer) { this._qx[s] = p.pointer.x * 65536 + 32768; this._qy[s] = p.pointer.y * 65536 + 32768; }
+    if (p.hasPointer) { const to = this._pointedSquare(s, p.pointer); this._qx[s] = to.x * 65536 + 32768; this._qy[s] = to.y * 65536 + 32768; }
     else if (this.stepCursor && STEP_PHASES.has(m.phase)) this._step(s, p);
     else {
       const dz = m.rules.padDeadZone;
@@ -370,6 +370,18 @@ export class MatchController {
         this._pending.push(Command.placeWall(s, ++this._seq[s], m.heldShapeId(s), this._turns[s], at, this._pending.length));
         break;
     }
+  }
+
+  /** POLISH_UC.md UC-PL28 step 6: the cursor for a pointed square. A cannon is 2 x 2 from its top-left, so a person pointing at any
+   *  square of a place where it fits gets that place (the pointed square as top-left first, then the three others that cover it). */
+  _pointedSquare(s, at) {
+    const m = this.model;
+    if (!this.stepCursor || m.phase !== Phase.Cannons || this._place[s] !== PlaceKind.Cannon || m.player(s).cannonsToPlace <= 0) return at;
+    for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) {
+      const tl = new Cell(at.x + dx, at.y + dy);
+      if (m.grid.in(tl.x, tl.y) && m.cannonVerdict(s, tl, null).result < 0) return tl;
+    }
+    return at;
   }
 
   /** STEP_CONTROLS_UC.md UC-C1: in CLAIM, CANNONS and REPAIR a stick or a key moves the cursor one SQUARE at a time, as a grid game
@@ -487,7 +499,8 @@ export class MatchController {
     }
     // A: a bomb, at once at the hero's feet, or (a pointer's click on another square) when the hero gets there
     let drop = p.drop || p.confirm;
-    if (drop && p.confirm && p.hasPointer && pl.carrying === 0 && (p.pointer.x !== at.x || p.pointer.y !== at.y)) {
+    // UC-PL28 steps 2, 2b: while a way is held a click or tap is "bomb, here, now": a walk-there would be cancelled by the push
+    if (drop && p.confirm && p.hasPointer && !pushed && pl.carrying === 0 && (p.pointer.x !== at.x || p.pointer.y !== at.y)) {
       this._arm[s] = { cell: p.pointer, left: DROP_WALK_TICKS }; this._dest[s] = p.pointer; drop = false;
     }
     const arm = this._arm[s];

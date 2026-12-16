@@ -14,6 +14,7 @@ import { createDrummer } from "./drummer.js";
 import { createMountains, createTrack } from "./track3d.js";
 import { BACK_RISER, CORRIDOR, DECK, KIT, buildVenue } from "./venue.js";
 import { SING_PANEL, VOCAL_PANEL } from "./scene.js";
+import { createShow } from "./show.js";
 
 // Where each character stands, in highway units (a lane is 0.95 wide, the fretboard runs from x = -2.4 to 2.4, the
 // hit line is z = 0 and the chart comes in from -z). `face` turns the character toward the road, in radians about y;
@@ -109,6 +110,9 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   scene.add(venue.root);
   const track = createTrack();
   scene.add(track.group);
+  const show = createShow();
+  scene.add(show.sky, show.fx);
+  let sound = null;
   const mountains = createMountains();
   mountains.group.visible = false;
   scene.add(mountains.group);
@@ -265,7 +269,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     warm = 0;
     post = null;
     key.castShadow = false;
-    if (level >= 2) venue.setCrowd(false);
+    if (level >= 2) { venue.setCrowd(false); show.fx.visible = false; }
     if (level >= 3) {
       scene.environment = null;
       for (const part of PARTS) members[part].spot.visible = false;
@@ -305,6 +309,9 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     venue,
     track,
     drummer,
+    // What the playing song sounds like right now: a function returning { bass, high } (0..1), or null.
+    setSound(read) { sound = read; },
+    get show() { return show.stats(); },
     // Puts the playing seats onto the characters. `seats` is the game's active seat list.
     cast(seats) {
       const { cast, unplaced } = castBand(seats);
@@ -372,6 +379,12 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       let hype = 0;
       if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
       venue.update(now, state.bpm, hype);
+      show.fx.visible = state.quality < 2 && !roadMode;
+      if (show.fx.visible) {
+        let star = false;
+        if (play) for (const p of play.seats.values()) if (p.starUntil > now) star = true;
+        show.update(now, { bpm: state.bpm, sound: play && sound ? sound() : null, hype, star, playing: !!play });
+      }
       if (split) {
         track.group.visible = true;
         shade.visible = false;

@@ -4,7 +4,7 @@ Every file here but card_deal_* and chip_* is cut from sounds in the Sonniss #Ga
 
 Built by `void-titan/polish/tools/sfx_build.py`: mono, 44.1 kHz, -16 LUFS integrated, peak under -1 dBTP (transients pass a look-ahead limiter with at most 9 dB of reduction; a cut that still peaks over is turned down, so it reads quieter than -16). The ab_<Hero>_<slot> files are layered composites, one per hero special (UC-SBF12). Each name has a .ogg (Vorbis) and a .mp3 (Safari).
 
-What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is synthesized in the browser.
+What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is CC0 recordings from jukebox/songs/music.
 
 | game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |
 |---|---|---|---|---|
@@ -201,3 +201,5 @@ What is heard is more than these files: `takes.js` plays them with other pitches
 | ab_Sketch_0_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/The Chris Alan - Analog Synthesized UI & SFX/Analog Synthesized UI - Bend Cancel Disengage.wav [0.06 + 0.90] | 0.90 | -16.0 | -4.7 |
 | ab_Sketch_1_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 5of8/SoundBits - Tiny Transitions 2/Tiny-Transitions-2_281.wav [0.03 + 1.10] at +0.00 s, +0 dB<br>Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/Total Khéops - Dark Atmo And Digital Glitch Vol.2/BR_Glitch 047.wav [0.00 + 0.60] at +0.20 s, -6 dB | 1.10 | -16.0 | -6.8 |
 | ab_Sketch_2_1 | Sonniss.com - GDC 2019 - Game Audio Bundle Part 1of8/3maze - Sci-Fi FX/scifi_glit_fx_007.wav [0.03 + 1.60] at +0.00 s, +0 dB<br>Sonniss.com - GDC 2019 - Game Audio Bundle Part 6of8/The Chris Alan - Gliss Bliss/Marimba Gliss Up Down Flourish Slow 04.wav [0.22 + 1.40] at +0.60 s, -4 dB | 2.00 | -16.0 | -4.7 |
+
+`crowd_cheer.wav` (the Pit's crowd, played by betsui.js outside the bank): Wikimedia Commons, File:Clapping hurray (cropped).oga, public domain; the same file as jukebox/sfx/cheer.wav.

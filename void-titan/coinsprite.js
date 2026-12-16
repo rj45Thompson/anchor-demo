@@ -81,6 +81,12 @@ const hash = i => {let t = Math.imul(i ^ i >>> 16, 0x45d9f3b); t = Math.imul(t ^
 // coins-edge-on: a coin lying on the floor shows a whole face (front or back by id) and flips over once every REST_EVERY seconds, each coin on
 // its own beat. Spinning without pause, a row of them was half edges and slivers at any moment and read as broken lettering.
 export const REST_EVERY = 2.8, REST_SPIN_FPS = 16;
+// coins-line-the-walkway: a coin that has lain t seconds is drawn smaller, so a wave's coins do not line the fight. Still collectable: the sim is untouched.
+export const REST_SHRINK_AT = 1.5, REST_SHRINK_T = .35, REST_SMALL = .5;
+export function restScale(t) {
+ const u = Math.min(1, Math.max(0, (t - REST_SHRINK_AT) / REST_SHRINK_T));
+ return 1 - (1 - REST_SMALL) * u * u * (3 - 2 * u)}
+
 export function restFrame(now, id) {
  const base = id & 1 ? FRAMES / 2 : 0, t = ((now + id * .618 * REST_EVERY) % REST_EVERY + REST_EVERY) % REST_EVERY, n = Math.floor(t * REST_SPIN_FPS);
  return n < FRAMES ? {k: (base + n) % FRAMES, held: false} : {k: base, held: true}}
@@ -110,11 +116,13 @@ export function coinSprites(THREE, {R, max, fly}) {
  // coin c (drawn at c.dx, c.dy, c.z, scale c.sc) into slot n
  function put(n, c, dt, now) {
   if (c.fa === undefined) c.fa = c.ph / 6.283 * FRAMES;
+   if (c.rest && c.fly < 0) c.rt = (c.rt || 0) + dt;   // coins-line-the-walkway: time lying still
+   const rs = restScale(c.rt || 0), sink = c.fly < 0 ? VR * (1 - rs) : 0;   // a shrunk coin still sits on its surface
   c.fa += dt * (c.fly >= 0 ? FPS_FLY : FPS_AIR + c.id % 4);
   const lying = c.rest && c.fly < 0 ? restFrame(now, c.id) : null;
   const k = lying ? lying.k : Math.floor(c.fa) % FRAMES, bob = c.rest && c.fly < 0 ? (Math.sin(now * 3 + c.ph) + 1) * .025 : 0;
   const z = c.z - BACK;
-  P.set(c.dx, c.dy + LIFT + bob, z); SC.setScalar(c.sc); M.compose(P, q, SC);
+  P.set(c.dx, c.dy + LIFT + bob - sink, z); SC.setScalar(c.sc * rs); M.compose(P, q, SC);
   coin.m.setMatrixAt(n, M); coin.fr.setX(n, k);
   const g = ((k === 0 || k === FRAMES / 2) && !(lying && lying.held) ? .22 : 0) + (c.fly >= 0 ? .4 : 0);
   coin.m.instanceColor.setXYZ(n, TINT + g, TINT + g, TINT + g * .7);
@@ -128,8 +136,8 @@ export function coinSprites(THREE, {R, max, fly}) {
   if (u >= 1) return;
   const hs = hash(c.id * 131 + cyc);
   if (hs % 4 > 0) return;
-  const ang = (.25 + (hs >>> 4) % 100 / 100 * .5) * Math.PI, rr = VR * (.6 + (hs >>> 12) % 40 / 100);
-  starAt(c.dx, c.dy + LIFT + bob, z, Math.cos(ang) * rr, Math.sin(ang) * rr, TW_SEQ[Math.floor(u * TW_SEQ.length)], 1.5);
+  const ang = (.25 + (hs >>> 4) % 100 / 100 * .5) * Math.PI, rr = VR * rs * (.6 + (hs >>> 12) % 40 / 100);
+  starAt(c.dx, c.dy + LIFT + bob - sink, z, Math.cos(ang) * rr, Math.sin(ang) * rr, TW_SEQ[Math.floor(u * TW_SEQ.length)], 1.5);
   stats.twinkles++}
 
  // after the coins: counts, uploads, and the pickup pops (they fly out in the screen's plane and shrink away)

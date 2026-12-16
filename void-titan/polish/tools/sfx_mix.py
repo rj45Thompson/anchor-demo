@@ -78,15 +78,20 @@ LIVE 5-hero fight, 25 s, boss trim .75 / move .7 / hit 1 / voice 1 (class analys
   -> hits (17 a second, overlapping) were 5.4 dB LOUDER than the voices: the table said voices were above hits, the fight said the opposite."""
 
 MUSIC_JS = r"""async()=>{
- const {createSfx,TRIM}=await import('./sfx.js'),{createMusic,STAGES}=await import('./music.js');const SR=44100,res={};Math.random=()=>.5;
+ const {createSfx,TRIM}=await import('./sfx.js'),{STAGES,gainFor,cutoffFor}=await import('./music.js');const SR=44100,SECS=62,res={};Math.random=()=>.5;
  ${KW}
  const W=Math.round(.4*SR),H=Math.round(.1*SR);
- for(const st in STAGES)for(const I of [.35,.65,1]){
-  const oc=new OfflineAudioContext(1,SR*16,SR),sfx=createSfx('./sfx/',{ctx:oc}),mus=createMusic(()=>sfx.musicOut(),{manual:true});
-  mus.start(st,I,0);mus.schedule(16);const x=(await oc.startRendering()).getChannelData(0),kw=bq(hp,bq(sh,x.subarray(SR*2)));
+ // each stage's recording (jukebox/songs/music), its first minute, through the low-pass and level music.js gives it at that intensity and the real music bus
+ for(const st in STAGES){const r=await fetch('../jukebox/songs/music/'+STAGES[st].file);if(!r.ok)return {error:STAGES[st].file+': HTTP '+r.status};
+  const rec=await new OfflineAudioContext(1,1,SR).decodeAudioData(await r.arrayBuffer());
+  for(const I of [.35,.65,1]){
+  const oc=new OfflineAudioContext(1,SR*SECS,SR),sfx=createSfx('./sfx/',{ctx:oc}),o=sfx.musicOut();
+  const src=oc.createBufferSource(),lp=oc.createBiquadFilter(),lv=oc.createGain();src.buffer=rec;src.loop=true;
+  lp.type='lowpass';lp.frequency.value=cutoffFor(I);lv.gain.value=gainFor(I);src.connect(lp);lp.connect(lv);lv.connect(o.dest);src.start();
+  const x=(await oc.startRendering()).getChannelData(0),kw=bq(hp,bq(sh,x.subarray(SR*2)));
   let best=-1e9,sum=0,nb=0,pk=0;for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));
   for(let s=0;s+W<=kw.length;s+=H){let sq=0;for(let i=s;i<s+W;i++)sq+=kw[i]*kw[i];const l=-.691+10*Math.log10(sq/W+1e-12);best=Math.max(best,l);sum+=sq/W;nb++}
-  res[st+'@'+I]={max:best,mean:-.691+10*Math.log10(sum/nb+1e-12),peak:20*Math.log10(pk+1e-6)}}
+  res[st+'@'+I]={max:best,mean:-.691+10*Math.log10(sum/nb+1e-12),peak:20*Math.log10(pk+1e-6)}}}
  return {music:res,trim:TRIM.music}}"""
 MUSIC_JS = MUSIC_JS.replace('${KW}', KW)
 
@@ -133,7 +138,10 @@ def table():
             pg.add_init_script("localStorage.setItem('sbf-title-seen','1')")
             pg.goto(url); pg.wait_for_function("window.__sbf&&window.__sbf.view", timeout=30000)
             r = pg.evaluate(TABLE_JS)
-            r["music"] = pg.evaluate(MUSIC_JS)["music"]
+            mj = pg.evaluate(MUSIC_JS)
+            if "error" in mj:
+                raise SystemExit(mj["error"])
+            r["music"] = mj["music"]
         finally:
             br.close(); srv.shutdown()
     if "error" in r:

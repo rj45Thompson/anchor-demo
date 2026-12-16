@@ -602,34 +602,176 @@
    "done_at": "2026-12-15 21:46"
   },
   {
+   "id": "bp-back-over-home",
+   "title": "Blueprint on a phone: the shell BACK button is drawn on top of the All projects link (two back controls stacked)",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/blueprint_page.py back",
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:45",
+   "done_at": "2026-12-15 22:46"
+  },
+  {
+   "id": "bp-fullscreen-offer-in-play",
+   "title": "Blueprint on a phone: TAP FOR FULL SCREEN floats over the panes during play (over SHIPS and the graph)",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/blueprint_page.py offer",
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:46",
+   "done_at": "2026-12-15 22:47"
+  },
+  {
+   "id": "bp-title-clipped",
+   "title": "Blueprint at 412x800: the page title is cut to \"Shatter...\"",
+   "kind": "polish",
+   "check": "py -3 polish/week/checks/blueprint_page.py title",
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:47",
+   "done_at": "2026-12-15 22:48"
+  },
+  {
+   "id": "bp-code-doc-runon",
+   "title": "Blueprint CODE panel: the description runs two comment lines together (\"the main loop One fixed step\")",
+   "kind": "polish",
+   "check": "py -3 polish/week/checks/blueprint_page.py doc",
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:48",
+   "done_at": "2026-12-15 22:49"
+  },
+  {
    "id": "review-school",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15 22:19"
+  },
+  {
+   "id": "juke-back-over-title",
+   "title": "Juke Box: the BACK button lies on the game's name in the menu (phone sideways and desktop)",
+   "check": "py -3 polish/week/checks/jukebox_page.py brand",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 23:45",
+   "done_at": "2026-12-15 23:48"
+  },
+  {
+   "id": "juke-fullscreen-offer-on-menu",
+   "title": "Juke Box: on a phone held upright, TAP FOR FULL SCREEN lies on the instrument and difficulty buttons",
+   "check": "py -3 polish/week/checks/jukebox_page.py offer",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 23:45",
+   "done_at": "2026-12-15 23:48"
+  },
+  {
+   "id": "juke-keys-on-phone",
+   "title": "Juke Box: a phone is told to press A S D F G, Space, and Esc or P; say what a thumb does",
+   "check": "py -3 polish/week/checks/jukebox_page.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-15 23:46",
+   "done_at": "2026-12-15 23:49"
+  },
+  {
+   "id": "juke-mode-tap-targets",
+   "title": "Juke Box: the mode buttons (Join the band, Song Road...) are 30-36 px tall on a phone; make them 40",
+   "check": "py -3 polish/week/checks/jukebox_page.py taps",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-15 23:46",
+   "done_at": "2026-12-15 23:49"
   },
   {
    "id": "review-juke-box",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15 23:18"
   },
   {
    "id": "review-drag-race",
    "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 00:21"
+  },
+  {
+   "id": "drag-slip-raw-error",
+   "title": "Drag Race: with no signal the time slip says \"Failed to fetch. Your run is not on it.\" (the browser's own error text, houseofcars/app.js:2736); say it in the game's words",
+   "check": "py -3 polish/week/checks/drag_review.py fetch",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 00:46",
+   "done_at": "2026-12-16 00:49"
+  },
+  {
+   "id": "drag-keys-on-phone",
+   "title": "Drag Race: on a touch screen START is captioned \"Space\" and RACE AGAIN is captioned \"R\"; a phone has neither key",
+   "check": "py -3 polish/week/checks/drag_review.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 00:46",
+   "done_at": "2026-12-16 00:50"
+  },
+  {
+   "id": "drag-gfx-note-over-garage",
+   "title": "Drag Race: the \"Lower picture quality\" note stays up over the open garage and covers its title and top (dragrace/strip.js gfxNotice)",
+   "check": "py -3 polish/week/checks/drag_review.py toast",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 00:47",
+   "done_at": "2026-12-16 00:51"
+  },
+  {
+   "id": "tide-settings-close",
+   "title": "Tidewall, phone held sideways: SETTINGS shows four rows and says BACK closes, but BACK is below the fold; no visible way out",
+   "check": "py -3 polish/week/checks/tidewall_review.py close",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:20",
+   "done_at": "2026-12-16 01:23"
+  },
+  {
+   "id": "tide-esc",
+   "title": "Tidewall on desktop: Escape does nothing to SETTINGS or CONTROLS & CREDITS",
+   "check": "py -3 polish/week/checks/tidewall_review.py esc",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:21",
+   "done_at": "2026-12-16 01:24"
+  },
+  {
+   "id": "tide-touch-words",
+   "title": "Tidewall on a phone: the controls page opens with two paragraphs of keyboard bindings, touch is fifth; the join screen says (C switches)",
+   "check": "py -3 polish/week/checks/tidewall_review.py words",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:21",
+   "done_at": "2026-12-16 01:24"
+  },
+  {
+   "id": "tide-hint-twice",
+   "title": "Tidewall first match: the hint strip reads \"Pick a castle  tap one  o Pick a castle\"",
+   "check": "py -3 polish/week/checks/tidewall_review.py hint",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:22",
+   "done_at": "2026-12-16 01:26"
   },
   {
    "id": "review-tidewall",
    "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -637,7 +779,7 @@
    "id": "review-breakout",
    "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -645,77 +787,184 @@
    "id": "review-astro-miner",
    "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 02:25"
   },
   {
    "id": "review-classics",
    "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "classics-fs-pill",
+   "title": "Classics: TAP FOR FULL SCREEN sits on the DOOM/QUAKE titles and the 2048 board",
+   "check": "py -3 polish/week/checks/classics_review.py pill",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:49"
+  },
+  {
+   "id": "classics-mods-play",
+   "title": "Doom Mods sideways: the floating PLAY covers a mod and its description",
+   "check": "py -3 polish/week/checks/classics_review.py play",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:50"
+  },
+  {
+   "id": "classics-raw-error",
+   "title": "Classics: with no signal PLAY shows the browser error text and no way to retry",
+   "check": "py -3 polish/week/checks/classics_review.py error",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 02:47",
+   "done_at": "2026-12-16 02:54"
+  },
+  {
+   "id": "classics-keys-on-phone",
+   "title": "Classics: phone start screens list Ctrl, Shift, Esc",
+   "check": "py -3 polish/week/checks/classics_review.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 02:48",
+   "done_at": "2026-12-16 02:51"
   },
   {
    "id": "review-front-page",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 03:16"
   },
   {
    "id": "review-bomber-minebot",
    "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 03:50"
+  },
+  {
+   "id": "hawk-portrait",
+   "title": "Arcade profile: Hawk's avatar picture is a render of exploded triangles (the 3D model is fine)",
+   "check": "py -3 polish/week/checks/models_sweep.py hawk",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
+  },
+  {
+   "id": "jb-amp-logo",
+   "title": "Juke Box stage: all six amp stacks say Meshy on the front, the name of the AI generator",
+   "check": "py -3 polish/week/checks/models_sweep.py amp",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
+  },
+  {
+   "id": "fp-memsentinel-strip",
+   "title": "Front page: the Memory Sentinel card picture has a grey and black strip baked under it",
+   "check": "py -3 polish/week/checks/models_sweep.py thumb",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
   },
   {
    "id": "sweep-models",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
+  },
+  {
+   "id": "music-boss-ripper-recorded",
+   "title": "Boss Ripper boss fights play synthesized music: six credited CC0 recordings from the jukebox instead",
+   "check": "py -3 polish/week/checks/boss_music_recorded.py",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:46",
+   "done_at": "2026-12-16 04:47"
   },
   {
    "id": "sweep-music",
    "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
+  },
+  {
+   "id": "sound-pit-crowd",
+   "title": "The Pit crowd is generated brown noise: use the public-domain cheer recording already in the repo",
+   "check": "py -3 polish/week/checks/sound_sweep.py crowd",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:18"
+  },
+  {
+   "id": "sound-rock-takes",
+   "title": "Shatterbelt: every rock breaks with the same single recording: take turns between three CC0 bangs",
+   "check": "py -3 polish/week/checks/sound_sweep.py rocks",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:18"
+  },
+  {
+   "id": "sound-drag-pop",
+   "title": "Drag Race: the upshift exhaust pop is filtered white noise: use a recording already in the repo",
+   "check": "py -3 polish/week/checks/sound_sweep.py crack",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 05:16",
+   "done_at": "2026-12-16 05:19"
   },
   {
    "id": "sweep-sound",
    "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 05:23"
   },
   {
    "id": "sweep-menus",
    "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 05:57"
   },
   {
    "id": "sweep-words",
    "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
   },
   {
    "id": "review-bossripper-2",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "check": "",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
@@ -724,12 +973,515 @@
   {
    "id": "drag-back-over-brand",
    "title": "Drag Race: the BACK button is drawn on top of the HOUSE OF CARS title at 844x390 and 1280x640 (houseofcars/)",
-   "check": "",
-   "state": "open"
+   "check": "py -3 polish/week/checks/drag_review.py brand",
+   "state": "done",
+   "red_at": "2026-12-16 00:48",
+   "done_at": "2026-12-16 00:53"
   },
   {
    "id": "review-arcade-hall-2",
    "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 07:27"
+  },
+  {
+   "id": "review-school-2",
+   "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
+  },
+  {
+   "id": "review-juke-box-2",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 08:16"
+  },
+  {
+   "id": "review-drag-race-2",
+   "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-tidewall-2",
+   "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "bk-shield-words",
+   "title": "Breakout: phone banner says a second finger is the shield; it is the bomb sight",
+   "check": "py -3 polish/week/checks/breakout_review.py shield",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:47",
+   "done_at": "2026-12-16 01:50"
+  },
+  {
+   "id": "bk-fs-over-name",
+   "title": "Breakout: TAP FOR FULL SCREEN covers RJ's name on a landscape phone",
+   "check": "py -3 polish/week/checks/breakout_review.py pill",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:47",
+   "done_at": "2026-12-16 01:51"
+  },
+  {
+   "id": "bk-about-keys",
+   "title": "Breakout: About on a phone lists keyboard and mouse controls, never says how to bomb",
+   "check": "py -3 polish/week/checks/breakout_review.py keys",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:48",
+   "done_at": "2026-12-16 01:51"
+  },
+  {
+   "id": "bk-about-esc",
+   "title": "Breakout: Esc does not close About",
+   "check": "py -3 polish/week/checks/breakout_review.py esc",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:48",
+   "done_at": "2026-12-16 01:52"
+  },
+  {
+   "id": "review-breakout-2",
+   "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
+   "check": "",
+   "state": "done",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "astro-tap-word",
+   "title": "Astro miner: cards say tap to a mouse player",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/tap-word.py",
+   "state": "done",
+   "red_at": "2026-12-16 02:17",
+   "done_at": "2026-12-16 02:22"
+  },
+  {
+   "id": "astro-menu-not-itself",
+   "title": "Astro miner: pause menu says MENU shows this again",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/menu-not-itself.py",
+   "state": "done",
+   "red_at": "2026-12-16 02:17",
+   "done_at": "2026-12-16 02:21"
+  },
+  {
+   "id": "astro-win-truth",
+   "title": "Astro miner: a 4-of-7 win says You own everything",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/win-truth.py",
+   "state": "done",
+   "red_at": "2026-12-16 02:18",
+   "done_at": "2026-12-16 02:21"
+  },
+  {
+   "id": "sq-win",
+   "title": "Squadron: a stray round can show SHOT DOWN after the Deadline is beaten",
+   "check": "py -3 polish/week/checks/squadron_review.py win",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:47"
+  },
+  {
+   "id": "sq-blast",
+   "title": "Squadron: the SHOT DOWN card covers the last explosion the instant you die",
+   "check": "py -3 polish/week/checks/squadron_review.py blast",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:48"
+  },
+  {
+   "id": "sq-enter",
+   "title": "Squadron: a keyboard player cannot start or play again without the mouse",
+   "check": "py -3 polish/week/checks/squadron_review.py enter",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:48"
+  },
+  {
+   "id": "review-astro-miner-2",
+   "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-classics-2",
+   "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "fp-fs-pill",
+   "title": "Front page: TAP FOR FULL SCREEN sits on the arcade banner (sideways) and on Play the arcade (upright)",
+   "check": "py -3 polish/week/checks/front_review.py pill",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 03:16",
+   "done_at": "2026-12-16 03:17"
+  },
+  {
+   "id": "fp-landscape-menu",
+   "title": "Front page: on a phone held sideways the contents list is a two-row slot under the menu header",
+   "check": "py -3 polish/week/checks/front_review.py menu",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 03:16",
+   "done_at": "2026-12-16 03:18"
+  },
+  {
+   "id": "fp-arcade-black-strip",
+   "title": "Front page: the arcade banner picture has a black strip baked in under it",
+   "check": "py -3 polish/week/checks/front_review.py thumb",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 03:17",
+   "done_at": "2026-12-16 03:18"
+  },
+  {
+   "id": "fp-updated-date",
+   "title": "Front page: the menu says Updated 18 November, a month old, on a page changed this week",
+   "check": "py -3 polish/week/checks/front_review.py date",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 03:17",
+   "done_at": "2026-12-16 03:19"
+  },
+  {
+   "id": "review-front-page-2",
+   "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-bomber-minebot-2",
+   "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "models-sweep-replacements",
+   "title": "Models from the sweep that only a new model can fix (one list for RJ)",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs a CC0 download or Meshy credits, RJ to say yes. 1) Juke Box drummer is the same man as the bassist (same model twice): a CC0 seated drummer. 2) Juke Box guitarist is a cartoon boy in a striped shirt, next to a realistic singer: a realistic standing guitarist. 3) Juke Box keyboard player is a box robot with a smiley screen: a realistic keyboardist. 4) Boss Ripper grunt and shield minions look like plastic toys next to the heroes and bosses: two Meshy fantasy foot soldiers in the heroes style (one with a tower shield), rigged. 5) Tidewall bush is three untextured neon green blobs: a textured voxel bush. 6) Tidewall rock_large and rock_small are blank grey putty: textured voxel rocks matching its knight and ship. 7) Juke Box amp stacks are a Marshall JCM 800 copy (lettering now painted out): an unbranded CC0 amp stack."
+  },
+  {
+   "id": "sweep-models-2",
+   "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "music-sweep-downloads",
+   "title": "Music from the sweep that only a new download can fix (one list for RJ)",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs RJ to say yes to the downloads. 1) Doom Mods: Freedoom music is MIDI played by a synthesizer: six CC0 recorded metal/industrial loops (opengameart, CC0 only) to play instead. 2) Guitar trainer: the example strings and chords it plays are computed plucks (guitar/js/synth.js): a CC0 recorded acoustic guitar sample set, six open strings plus the open chords it teaches. Not listed: Doom, Jazz, OMF and Tyrian DOS games and Quake play their own original music."
+  },
+  {
+   "id": "sweep-music-2",
+   "title": "SWEEP: EVERY piece of music and song in every game: synthesized or AI-made music out; list real, legal recordings to replace it (RJ must approve downloads)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sweep-sound-2",
+   "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sound-sweep-downloads",
+   "title": "Sound effects that need a recording the repo does not have",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs an OK to download CC0 recordings: (1) a tyre squeal loop for Drag Race, now two oscillator tones plus filtered noise (houseofcars/audio.js); (2) a real laser or cannon shot for Shatterbelt, whose ship fires with a Kenney menu click (select_001), and a hyperspace whoosh instead of a menu confirm; (3) a longer arena crowd (roar and boos) for the Pit, the cheer in the repo is a short clap; (4) any effects at all for Sniper Shot, Headhunt and Gate Fly, which are silent."
+  },
+  {
+   "id": "menu-back-over-text",
+   "title": "BACK is laid over the title or breadcrumb of Head Hunt, Snipershot, Memory Sentinel, PhonePad and other read/set-up pages",
+   "check": "py -3 polish/week/checks/menus_sweep.py back",
+   "state": "done",
+   "red_at": "2026-12-16 05:52",
+   "done_at": "2026-12-16 05:54"
+  },
+  {
+   "id": "menu-pill-on-pages",
+   "title": "TAP FOR FULL SCREEN lies over the titles and controls of pages that are read or set up first",
+   "check": "py -3 polish/week/checks/menus_sweep.py pill",
+   "state": "done",
+   "red_at": "2026-12-16 05:53",
+   "done_at": "2026-12-16 05:55"
+  },
+  {
+   "id": "menu-phonepad-raw-error",
+   "title": "PhonePad with no relay shows a fetch error and a workers.dev address",
+   "check": "py -3 polish/week/checks/menus_sweep.py relay",
+   "state": "done",
+   "red_at": "2026-12-16 05:53",
+   "done_at": "2026-12-16 05:56"
+  },
+  {
+   "id": "sweep-menus-2",
+   "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "words-drag-contractions",
+   "title": "Drag Story: racers talk without contractions, so the dialogue reads machine-written",
+   "check": "py -3 polish/week/checks/words_sweep.py drag",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 06:16",
+   "done_at": "2026-12-16 06:17"
+  },
+  {
+   "id": "words-guitar-judge",
+   "title": "Chord game tells players about its \"judge\"",
+   "check": "py -3 polish/week/checks/words_sweep.py guitar",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 06:16",
+   "done_at": "2026-12-16 06:17"
+  },
+  {
+   "id": "words-devtalk",
+   "title": "Shatterbelt replay label says seed and inputs; Juke Box demo says \"a touch human\"",
+   "check": "py -3 polish/week/checks/words_sweep.py devtalk",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 06:16",
+   "done_at": "2026-12-16 06:17"
+  },
+  {
+   "id": "sweep-words-2",
+   "title": "SWEEP: ALL player-facing text in every game and doc: AI-sounding prose, jokes that do not land, confusing names, inconsistent names",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "br-pause-app-switch",
+   "kind": "bug",
+   "state": "done",
+   "title": "Switching apps mid solo fight leaves it running on the worker timer (the boss kills you while you read a message): open the pause menu when the page is hidden",
+   "check": "py -3 polish/week/checks/bossripper_review.py hidden",
+   "red_at": "2026-12-16 06:46",
+   "done_at": "2026-12-16 06:48"
+  },
+  {
+   "id": "br-rotate-back-unpause",
+   "kind": "bug",
+   "state": "done",
+   "title": "On a phone held upright, Back twice (pause opened and closed under the TURN SIDEWAYS card) un-pauses the fight behind the card",
+   "check": "py -3 polish/week/checks/bossripper_review.py rotate",
+   "red_at": "2026-12-16 06:47",
+   "done_at": "2026-12-16 06:48"
+  },
+  {
+   "id": "review-bossripper-3",
+   "state": "open",
+   "kind": "review",
+   "check": "",
+   "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "arcade-cancel-walk-launches",
+   "title": "Stopping a walk to a chosen game starts the machine you are standing at",
+   "check": "py -3 polish/week/checks/arcade_hall2.py cancel",
+   "state": "done",
+   "red_at": "2026-12-16 07:17",
+   "done_at": "2026-12-16 07:25"
+  },
+  {
+   "id": "arcade-invite-closes-game",
+   "title": "Another player's invite shuts the game you are playing",
+   "check": "py -3 polish/week/checks/arcade_hall2.py invite",
+   "state": "done",
+   "red_at": "2026-12-16 07:17",
+   "done_at": "2026-12-16 07:25"
+  },
+  {
+   "id": "arcade-keys-stuck-on-blur",
+   "title": "A walk key held while switching windows keeps the hero walking",
+   "check": "py -3 polish/week/checks/arcade_hall2.py blur",
+   "state": "done",
+   "red_at": "2026-12-16 07:17",
+   "done_at": "2026-12-16 07:26"
+  },
+  {
+   "id": "arcade-ctrl-keys",
+   "title": "The hall swallows Ctrl+F, Ctrl+D, Cmd+S",
+   "check": "py -3 polish/week/checks/arcade_hall2.py ctrl",
+   "state": "done",
+   "red_at": "2026-12-16 07:17",
+   "done_at": "2026-12-16 07:27"
+  },
+  {
+   "id": "review-arcade-hall-3",
+   "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "state": "open"
+  },
+  {
+   "id": "bp-keys-stolen",
+   "title": "Blueprint: after FIT, FOLLOW, CODE or a click on a box, Space and the arrows no longer fly the ship",
+   "check": "py -3 polish/week/checks/school_review2.py keys",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 07:46",
+   "done_at": "2026-12-16 07:47"
+  },
+  {
+   "id": "bp-esc-code",
+   "title": "Blueprint: Esc does not shut the code panel",
+   "check": "py -3 polish/week/checks/school_review2.py esc",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 07:47",
+   "done_at": "2026-12-16 07:48"
+  },
+  {
+   "id": "review-school-3",
+   "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "juke-song-race",
+   "title": "Juke Box: changing song twice quickly plays one recording with the other song's notes",
+   "check": "py -3 polish/week/checks/jukebox_review2.py race",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:16",
+   "done_at": "2026-12-16 08:18"
+  },
+  {
+   "id": "juke-song-fail",
+   "title": "Juke Box: a song that fails to download leaves Play dead until another song loads",
+   "check": "py -3 polish/week/checks/jukebox_review2.py fail",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:18"
+  },
+  {
+   "id": "juke-best-per-part",
+   "title": "Juke Box: bass and drums show and overwrite the guitar personal best",
+   "check": "py -3 polish/week/checks/jukebox_review2.py best",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:19"
+  },
+  {
+   "id": "juke-start-hidden",
+   "title": "Juke Box: a song that finishes loading after the player switched apps plays on unseen",
+   "check": "py -3 polish/week/checks/jukebox_review2.py hidden",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:19"
+  },
+  {
+   "id": "review-juke-box-3",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "drag-neutral-key",
+   "title": "Manual gearbox: N is neutral (it changed the radio station)",
+   "check": "py -3 polish/week/checks/drag_review2.py neutral",
+   "state": "done",
+   "red_at": "2026-12-16 08:49",
+   "done_at": "2026-12-16 08:50"
+  },
+  {
+   "id": "drag-garage-keys",
+   "title": "Garage open: Space does not start the race behind it, Esc shuts it",
+   "check": "py -3 polish/week/checks/drag_review2.py garage",
+   "state": "done",
+   "red_at": "2026-12-16 08:46",
+   "done_at": "2026-12-16 08:48"
+  },
+  {
+   "id": "drag-keys-stuck-on-blur",
+   "title": "Gas does not stick after switching windows",
+   "check": "py -3 polish/week/checks/drag_review2.py blur",
+   "state": "done",
+   "red_at": "2026-12-16 08:47",
+   "done_at": "2026-12-16 08:49"
+  },
+  {
+   "id": "review-drag-race-3",
+   "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-tidewall-3",
+   "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-breakout-3",
+   "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
    "check": "",
    "state": "open",
    "kind": "review",

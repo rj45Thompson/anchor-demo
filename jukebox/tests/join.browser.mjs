@@ -1,0 +1,120 @@
+// Two people join one at a time, the way it happens on a couch: player 1 scans and starts tapping frets (to try
+// the buttons) while player 2 is still finding the camera. Nothing may start until both are in; then one press of
+// green moves on, and the song starts with two highways. Also: a phone that joins during a song is told on the TV
+// and in with one Restart. Phones on the real relay's guitar page.
+//   node jukebox/tests/join.browser.mjs           (env PW, CHROME as couch.browser.mjs; REAL=1 for the live site)
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, extname } from "node:path";
+
+const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
+let pw;
+try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const LIVE = "https://rj45thompson.github.io/anchor-demo/";
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".glb": "model/gltf-binary",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".svg": "image/svg+xml" };
+const results = [];
+const check = (label, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `: ${detail}` : ""}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+try {
+  const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  await tv.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  if (process.env.REAL !== "1") await tv.route(LIVE + "**", async (route) => {
+    let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length));
+    if (rel === "" || rel.endsWith("/")) rel += "index.html";
+    try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); }
+    catch { await route.fulfill({ status: 404, body: "not found" }); }
+  });
+  const game = await tv.newPage();
+  const errors = [];
+  game.on("pageerror", (e) => errors.push(e.message));
+  await game.goto(LIVE + "jukebox/", { waitUntil: "domcontentloaded" });
+  await game.waitForFunction(() => window.jukebox?.pads?.code && window.jukebox.bundle && window.jukebox.backend && window.jukebox.stage, null, { timeout: 90000, polling: 250 });
+  const join_ = await game.evaluate(() => window.jukebox.pads.join);
+  const wiz = () => game.evaluate(() => ({ ...window.jukebox.wizard.state, open: window.jukebox.wizard.isOpen, running: window.jukebox.running,
+    next: [...document.querySelectorAll("#wizard button")].find((b) => b.classList.contains("go"))?.textContent || null,
+    nextOn: !![...document.querySelectorAll("#wizard button.go:not(:disabled)")].length }));
+  // the first screen is readable: each choice's title and caption against what is painted behind them (WCAG ratio)
+  const contrast = await game.evaluate(() => {
+    const rgba = (s) => { const n = (s.match(/[\d.]+/g) || []).map(Number); return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const out = [];
+    for (const b of document.querySelectorAll("#wizard .wchoices button")) {
+      let bg = over(rgba(getComputedStyle(document.querySelector("#wizard .wcard")).backgroundColor), [4, 6, 15, 1]);
+      bg = over(rgba(getComputedStyle(b).backgroundColor), bg);
+      for (const el of b.querySelectorAll("b, span")) {
+        const fg = over(rgba(getComputedStyle(el).color), bg), [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+        out.push({ text: el.textContent, ratio: +((hi + 0.05) / (lo + 0.05)).toFixed(1) });
+      }
+    }
+    return out;
+  });
+  check("the first screen's choices are readable (contrast 4.5 or more)", contrast.length === 6 && contrast.every((c) => c.ratio >= 4.5), JSON.stringify(contrast));
+  // RJ's UI standard: the setup's buttons are art plates, not rounded CSS buttons
+  const plates = await game.evaluate(() => [...document.querySelectorAll("#wizard button, #wizard .wcard")].map((el) => { const c = getComputedStyle(el); return { what: el.textContent.trim().slice(0, 24), image: c.borderImageSource.includes("/ui/"), radius: c.borderTopLeftRadius }; }));
+  check("the setup's buttons and card are image plates with no rounded corners", plates.length >= 5 && plates.every((x) => x.image && x.radius === "0px"), JSON.stringify(plates.filter((x) => !x.image || x.radius !== "0px")));
+  await game.locator("#wizard button", { hasText: "Two of us" }).click();
+
+  const phone = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await p.goto(join_, { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelector("#controls [data-button]"), null, { timeout: 20000, polling: 200 });
+    return p;
+  };
+  const tapButton = async (p, i) => { const xy = await p.evaluate((i) => { const r = document.querySelector(`#controls [data-button="${i}"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, i); await p.touchscreen.tap(...xy); };
+
+  // player 1 joins and plays with the buttons for six seconds: green (A) a lot, and the others
+  const p1 = await phone();
+  const mash = [0, 0, 1, 0, 3, 0, 2, 0, 5, 0, 0, 4, 0, 0, 1, 0, 0, 0, 3, 0];
+  for (const b of mash) { await tapButton(p1, b); await wait(300); }
+  let w = await wiz();
+  check("with one of two joined, player 1's buttons do not move the setup on", w.open && w.step === "players" && !w.running, JSON.stringify(w));
+  check("and Next waits for player 2", !w.nextOn && /waiting/i.test(w.next || ""), JSON.stringify({ next: w.next, on: w.nextOn }));
+  const list1 = await game.evaluate(() => [...document.querySelectorAll("#wizard .wseats li")].map((li) => li.className + ":" + li.textContent));
+  check("the TV shows player 1 in and player 2 waiting", list1.length === 2 && list1[0].startsWith("in:") && !list1[1].startsWith("in:"), list1.join(" | "));
+
+  // player 2 joins: Next comes alive and takes the ring; one green moves on; still nothing plays
+  const p2 = await phone();
+  await game.waitForFunction(() => !![...document.querySelectorAll("#wizard button.go:not(:disabled)")].length, null, { timeout: 8000, polling: 100 }).catch(() => {});
+  w = await wiz();
+  check("player 2 joining makes Next ready", w.nextOn && w.next === "Next", JSON.stringify(w));
+  const ringOnNext = await game.evaluate(() => { const r = document.querySelector(".padring"); return document.activeElement?.textContent === "Next" && r && !r.hidden; });
+  check("the ring is on Next, so one green presses it", ringOnNext);
+  await tapButton(p2, 0); await wait(80); await tapButton(p2, 0); await wait(400);   // a quick double tap
+  w = await wiz();
+  check("a double tap of green moves on one screen only: where's the picture, song not started", w.step === "screen" && !w.running, JSON.stringify(w));
+  // on that step, red and orange do nothing (red is not "back" in the setup); blue and yellow only move the ring
+  for (const b of [1, 5, 1]) { await tapButton(p1, b); await wait(250); }
+  w = await wiz();
+  check("red and orange taps neither start the song nor go back", w.step === "screen" && !w.running, JSON.stringify(w));
+  check("the ring is still on 'On this screen'", await game.evaluate(() => document.activeElement?.textContent.startsWith("On this screen")));
+  await tapButton(p1, 0); await wait(300);
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 30000, polling: 200 }).catch(() => {});
+  const st = await game.evaluate(() => ({ running: window.jukebox.running, split: window.jukebox.split }));
+  check("green on 'On this screen' starts the song with both: two highways", st.running && JSON.stringify(st.split) === "[1,2]", JSON.stringify(st));
+
+  // a third phone mid-song: told on the TV; Restart (from a phone: Start, then green on Restart) brings it in
+  const p3 = await phone();
+  await game.waitForFunction(() => /Player 3/.test(document.getElementById("latejoin")?.textContent || ""), null, { timeout: 8000, polling: 200 }).catch(() => {});
+  const note = await game.evaluate(() => { const el = document.getElementById("latejoin"); return el && !el.hidden ? el.textContent : null; });
+  check("a phone that joins mid-song is told on the TV how to get in", note && /Player 3/.test(note) && /Restart/i.test(note), String(note));
+  await tapButton(p3, 9); await wait(400);                 // Start: pause
+  await game.evaluate(() => document.getElementById("restart").focus());
+  await tapButton(p3, 0); await wait(300); await tapButton(p3, 0);
+  await game.waitForFunction(() => window.jukebox.running && window.jukebox.play.seats.has(3), null, { timeout: 30000, polling: 200 }).catch(() => {});
+  const st3 = await game.evaluate(() => ({ seats: [...window.jukebox.play.seats.keys()], split: window.jukebox.split }));
+  check("Restart brings the late phone in: three highways", JSON.stringify(st3.split) === "[1,2,3]", JSON.stringify(st3));
+  check("no page errors", errors.length === 0, errors.join(" | "));
+} finally {
+  await browser.close();
+}
+const failed = results.filter((r) => !r).length;
+console.log(`join: ${results.length} checks, ${failed} failed.`);
+process.exit(failed ? 1 : 0);

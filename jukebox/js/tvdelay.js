@@ -40,3 +40,24 @@ export function suggestDelay(offsets, currentMs) {
   if (suggestMs === clampDelayMs(currentMs)) return null;
   return { lateMs, suggestMs };
 }
+
+// The setup wizard's check: a ring flashes (and clicks) every beat, and the players press when they see it on the
+// TV. Each press counts against the latest beat before it, if it came within `CAL_WINDOW` of it; the median of
+// those delays is the TV delay. `taps` and `beats` are times in seconds on one clock. Null with fewer than
+// CAL_MIN usable presses.
+export const CAL_WINDOW = 0.65;
+export const CAL_MIN = 5;
+export function calibrate(taps, beats) {
+  const sorted = [...beats].sort((a, b) => a - b);
+  const lags = [];
+  for (const t of taps) {
+    let beat = null;
+    for (const b of sorted) if (b <= t + 0.08) beat = b; else break;   // a hair early still counts for that beat
+    if (beat !== null && t - beat <= CAL_WINDOW) lags.push(t - beat);
+  }
+  if (lags.length < CAL_MIN) return null;
+  lags.sort((a, b) => a - b);
+  const mid = lags.length >> 1;
+  const median = lags.length % 2 ? lags[mid] : (lags[mid - 1] + lags[mid]) / 2;
+  return { ms: clampDelayMs(Math.round((median * 1000) / 10) * 10), used: lags.length };
+}

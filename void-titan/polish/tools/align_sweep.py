@@ -142,8 +142,13 @@ def sweep(br, url, w, h, touch, findings, errors):
         click(pg, "pmMoves"); wait_card(pg, "movelist", "move list"); measure("movelist", "movelist")   # UC-SBF32 3: the move list is in the fight's settings
         # the end card: back to the fight, the boss dies the way bossDie leaves it (menu_flow kill_boss); the sim ends the fight ~4.2 s later
         click(pg, "mlBack"); wait_card(pg, "settings", "move list back"); click(pg, "stBack"); wait_card(pg, "pausemenu", "settings back"); click(pg, "pmResume"); pg.wait_for_timeout(400)
+        # seraph-red-slab-on-shoulder (gate): a portrait phone holds the fight behind TURN SIDEWAYS, so it is turned for the kill and turned back to measure the card
+        portrait = touch and w < h
+        if portrait: pg.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen()}"); pg.wait_for_timeout(400); pg.set_viewport_size({"width": h, "height": w}); pg.wait_for_timeout(600)
         pg.evaluate("(()=>{const b=__sbf.app.S.boss;b.hp=0;b.state='dying';b.st=0})()")
-        wait_card(pg, "end", "end card", tries=200); pg.wait_for_timeout(1500); measure("end", "end")
+        wait_card(pg, "end", "end card", tries=200)
+        if portrait: pg.evaluate("async()=>{if(document.fullscreenElement)await document.exitFullscreen()}"); pg.wait_for_timeout(400); pg.set_viewport_size({"width": w, "height": h}); wait_card(pg, "end", "end card turned back")
+        pg.wait_for_timeout(1500); measure("end", "end")
     except RuntimeError as e:
         errors.append(f"{w}x{h} {e}")
     ctx.close()

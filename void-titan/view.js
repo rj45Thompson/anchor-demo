@@ -216,6 +216,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
  // otherwise draws them back-then-front, flagging the material for a rebuild twice per draw, every frame (measured 2026-12-10)
  const flat=(col,o=1)=>new THREE.MeshBasicMaterial({color:col,fog:false,transparent:o<1,opacity:o,depthWrite:o>=1});
+  /* sovereign-flat-purple-squares: a crystal whose eight faces each carry a baked shade, so it reads as a gem and not a flat quad (unlit, no glow) */ /* sovereign-black-shard-at-edge: lo is the shade of the face turned from the light; the dark crystals keep it high so none reads as a black hole in the sky */ const crystal=(r,col,lo=.14)=>{const geo=new THREE.OctahedronGeometry(r,0),p=geo.attributes.position,c=new Float32Array(p.count*3),L=new THREE.Vector3(-.55,.75,.6).normalize(),n=new THREE.Vector3();for(let i=0;i<p.count;i+=3){n.set(p.getX(i)+p.getX(i+1)+p.getX(i+2),p.getY(i)+p.getY(i+1)+p.getY(i+2),p.getZ(i)+p.getZ(i+1)+p.getZ(i+2)).normalize();const k=lo+(1-lo)*Math.pow(.5+.5*n.dot(L),1.6);c.fill(k,i*3,i*3+9)}geo.setAttribute('color',new THREE.BufferAttribute(c,3));return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,fog:false,vertexColors:true}))};
  const disc=(r,tex,col)=>new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({map:tex,color:col||0xffffff,fog:false,transparent:true,depthWrite:false}));
  const radial=(stops)=>canvasTex(256,256,(g,w)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(([u,c])=>gr.addColorStop(u,c));g.fillStyle=gr;g.fillRect(0,0,w,w)});
  const BUILD={
@@ -247,8 +248,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   throne(){const g=new THREE.Group();const throne=new THREE.Group();const m=flat(0x1b0f33);
    const seat=new THREE.Mesh(new THREE.BoxGeometry(40,10,20),m);seat.position.y=-6;const back=new THREE.Mesh(new THREE.BoxGeometry(40,80,8),m);back.position.set(0,30,-10);throne.add(seat,back);
    for(const x of [-26,26]){const sp=new THREE.Mesh(new THREE.ConeGeometry(5,60,4),m);sp.position.set(x,40,-8);throne.add(sp)}
-   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(5,0),flat(0xc084fc));gem.position.set(0,58,-5);throne.add(gem);throne.position.set(0,-8,-200);g.add(throne);
-   const shards=[];for(let i=0;i<18;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(2+Math.random()*4,0),flat(i%3?0x2e1065:0x7c3aed));s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
+   const gem=crystal(5,0xc084fc);gem.position.set(0,58,-5);throne.add(gem);throne.position.set(0,-8,-200);g.add(throne);
+   const shards=[];for(let i=0;i<18;i++){const s=crystal(2+Math.random()*4,i%3?0x43208f:0x7c3aed,i%3?.6:.14);s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
    g.userData.shards=shards;return g},
   doom(){const g=new THREE.Group();const tex=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#3a0a05';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,${80+Math.random()*120|0},20,${.4+Math.random()*.6})`;c.lineWidth=1+Math.random()*3;c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*40;c.lineTo(x,y)}c.stroke()}});
    const planet=new THREE.Mesh(new THREE.SphereGeometry(60,48,32),new THREE.MeshBasicMaterial({map:tex,fog:false}));planet.position.set(70,10,-230);g.add(planet);g.userData.spin=planet;
@@ -344,14 +345,14 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // lag (RJ 12-13): measuring an element makes the browser lay the page out again; the HUD barely moves, so each box is measured 5 times a second
  const rects=new Map();function rectOf(el){const now=performance.now();let c=rects.get(el);if(!c||now-c.t>200){c={t:now,r:el.getBoundingClientRect()};rects.set(el,c)}return c.r}
  function floatText(txt,x,y,z,col='#fff',size=18,cls=''){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
-  e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
+  e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e._side=0;e._hid=null;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}return e}
  // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
  // tag-numbers: a number that reaches a hero's name tag is drawn just above it, so the tag stays readable. Both are screen-space and redone every frame.
  const partyEl=document.getElementById('party'),bossbarEl=document.getElementById('bossbar');   // aaa-numbers-lane
- function updText(dt){const live=[];
-  for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);
+ function critDx(e,v){/* crit-word-over-own-body: clear of the body's projected half width and of the pop's 1.35x; the other side when the screen edge would push it back onto the hero */const q=e._p.clone();q.x+=.8;q.project(camera);const d=Math.abs(q.x-v.x)/2*innerWidth+e._w*(e._t<.42?.68:.5)+4,cx=(v.x+1)/2*innerWidth,at=cx+e._side*d,m=e._w/2+4;return(at<m||at>innerWidth-m?-e._side:e._side)*d}function updText(dt){const live=[];
+  for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;if(e._side){/* crit-word-over-own-body: the word rides with its hero, or a hero who runs walks under it */const o=lastS&&lastS.h.find(q=>q.id===e._hid);if(o){e._p.x=o.x;e._p.y=(o.y||0)+1.2+e._t*2.2}}const v=e._p.clone().project(camera);
    if(e._t>.9){e._on=false;e.style.display='none';continue}
-   e._x=(v.x+1)/2*innerWidth;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*(e.classList.contains('crit')?1.9:1.3);if(!e._m){e._m=1;e._w=e.offsetWidth||e._w}live.push(e)}
+   e._x=(v.x+1)/2*innerWidth+(e._side?critDx(e,v):0)/* critical-word-on-boss-chest: the word hangs beside the hero */;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*(e.classList.contains('crit')?1.9:1.3);if(!e._m){e._m=1;e._w=e.offsetWidth||e._w}live.push(e)}
   live.sort((a,b)=>a._n-b._n);
   const tags=[];for(const h of heroes.values()){const T=h.tag;if(T._sx===undefined)continue;if(!T._w)T._w=T.offsetWidth;tags.push(T)}
   for(let i=0;i<live.length;i++){const e=live[i];
@@ -785,9 +786,12 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
   for(let i=0;i<TRN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
   return {m,pts:[],col:new THREE.Color(col).multiplyScalar(.9)}}
+ // sovereign-straight-cyan-line: a thrust moves the tip along its own blade and the ribbon collapses into a straight line, so a sample is lit by how much its tip moved across the blade
+ function trailSweep(p,i){if(p.length<2)return 0;const j=Math.min(i,p.length-2),a=p[j],b=p[j+1],mx=a[1].x-b[1].x,my=a[1].y-b[1].y,bx=a[1].x-a[0].x+b[1].x-b[0].x,by=a[1].y-a[0].y+b[1].y-b[0].y,L=Math.hypot(mx,my)*Math.hypot(bx,by);
+  if(L<1e-9)return 0;const t=Math.min(1,Math.max(0,(Math.abs(mx*by-my*bx)/L-.3)/.35));return t*t*(3-2*t)}
  function updTrail(T,base,tip,on){if(on)T.pts.unshift([base.clone(),tip.clone()]);else if(T.pts.length)T.pts.pop();if(T.pts.length>TRN)T.pts.length=TRN;
   const P=T.m.geometry.attributes.position,Cc=T.m.geometry.attributes.color;T.m.visible=T.pts.length>1;
-  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1));
+  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1))*trailSweep(T.pts,i);
    P.setXYZ(i*2,e[0].x,e[0].y,e[0].z);P.setXYZ(i*2+1,e[1].x,e[1].y,e[1].z);Cc.setXYZ(i*2,T.col.r*fade*.15,T.col.g*fade*.15,T.col.b*fade*.15);Cc.setXYZ(i*2+1,T.col.r*fade,T.col.g*fade,T.col.b*fade)}
   P.needsUpdate=true;Cc.needsUpdate=true}
 
@@ -856,7 +860,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
- const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
+ const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA,dirty:markDirty});globalThis.__sbfMinions=mobs;
  // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
   if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
    Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
@@ -880,8 +884,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
    for(let n=0;n<6;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else if(h.id==='gore')x=h.r.left-w/2-2;else if(h.id==='chest')x=x<(h.r.left+h.r.right)/2?h.r.left-w/2-2:h.r.right+w/2+2;else y=h.r.bottom+th/2+1}
-   let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;const up=on(x,hit.y-gap);if(up&&(up.id==='face'||up.id==='chest')){x=x<(up.r.left+up.r.right)/2?up.r.left-w/2-2:up.r.right+w/2+2;continue}if(step<0&&up)step=1;y=hit.y+step*gap;const b=on(x,y);if(b&&(b.id==='face'||b.id==='chest'))x=x<(b.r.left+b.r.right)/2?b.r.left-w/2-2:b.r.right+w/2+2}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
-   placed.push({x,y,w,th});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
+   /* ally-tags-stack-in-fight: two allies on one spot wear their plates side by side on the higher plate's line, left body's plate on the left; while the two are within 28 px the order they took is kept. No free room beside: the step below */
+    if(!o.tag.classList.contains('me')){const q=placed.find(p=>!p.me&&!p.paired&&Math.abs(p.o.ty-o.ty)<40&&Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<p.th+th+6);
+     if(q){const T=o.tag,U=q.o.tag,left=T._pw===U&&U._pw===T&&Math.abs(o.tx-q.o.tx)<28?T._pl:o.tx<q.o.tx,c=(o.tx+q.o.tx)/2,W=w+q.w+3,d=left?-1:1,ox=c+d*(W-w)/2,qx=c-d*(W-q.w)/2,ly=Math.min(y,q.y);
+      const free=(px,pw,ph)=>px-pw/2>2&&px+pw/2<innerWidth-2&&!hud.some(({r})=>px+pw/2>r.left&&px-pw/2<r.right&&ly+ph/2>r.top&&ly-ph/2<r.bottom)&&!placed.some(p=>p!==q&&Math.abs(p.x-px)<(p.w+pw)/2&&Math.abs(p.y-ly)<(p.th+ph)/2);
+      if(free(ox,w,th)&&free(qx,q.w,q.th)){T._pw=U;U._pw=T;T._pl=left;U._pl=!left;q.x=qx;q.y=ly;q.paired=true;U._sy=ly;U._sx=qx;U.style.transform=`translate(${qx}px,${q.y}px) translate(-50%,-50%)`;
+       placed.push({x:ox,y:q.y,w,th,o,me:false,paired:true});T._sx=ox;T._sy=q.y;T.style.transform=`translate(${ox}px,${q.y}px) translate(-50%,-50%)`;continue}}}
+    let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;const up=on(x,hit.y-gap);if(up&&(up.id==='face'||up.id==='chest')){x=x<(up.r.left+up.r.right)/2?up.r.left-w/2-2:up.r.right+w/2+2;continue}if(step<0&&up)step=1;y=hit.y+step*gap;const b=on(x,y);if(b&&(b.id==='face'||b.id==='chest'))x=x<(b.r.left+b.r.right)/2?b.r.left-w/2-2:b.r.right+w/2+2}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
+   placed.push({x,y,w,th,o,me:o.tag.classList.contains('me')});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
  // TEAM VERSUS (versus.js): hero ids that are out of play right now are hidden (the hero keeps its model for the respawn); a glowing pad under each respawning hero
  const vsPads=[];let vsHid=new Set();
  function vsFrame(S){const V=S.vs,gone=new Set(V?V.h.filter(v=>v[7]||v[9]).map(v=>v[0]):[]);
@@ -894,13 +904,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
   vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
    const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
- function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
+ function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
   // move); online guests and everyone else keep the smoothing that hides network and step jitter
   const k=mine&&!asClient?1:1-Math.exp(-dt*(mine?30:18)),px=o.x;o.x+=(h.x-o.x)*k;o.y+=(h.y-o.y)*k;if(Math.abs(h.x-o.x)>3)o.x=h.x;
   const vx=(o.x-px)/Math.max(dt,1e-3),acc=(vx-o.vx)/Math.max(dt,1e-3);o.vx+=(vx-o.vx)*Math.min(1,dt*12);
-  const f=h.face||1,z=((h.id%5)-2)*.22,floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
+  /* allies-stack-one-body: allies standing on one spot are drawn side by side (around your hero when you are on it); view only, taken off o.x again at the end */let st=0;if(!mine&&h.ground&&!h.down&&!h.sup&&Math.abs(h.vx)<1){const near=all.filter(b=>!b.down&&Math.abs(b.x-h.x)<.6&&Math.abs(b.y-h.y)<.6).sort((a,b)=>ids.includes(b.id)-ids.includes(a.id)||a.id-b.id);if(near.length>1){const i=near.findIndex(b=>b.id===h.id),slot=ids.includes(near[0].id)?(i%2?-1:1)*Math.ceil(i/2):i-(near.length-1)/2;st=near[0].x+slot*.95-h.x}}o.sx=(o.sx||0)+(st-(o.sx||0))*(1-Math.exp(-dt*8));o.x+=o.sx;
+  const f=h.face||1,zt=mine&&!h.down?1.2+(h.id%5)*.06:((h.id%5)-2)*.22,z=o.z=o.z==null?zt:o.z+(zt-o.z)*(1-Math.exp(-dt*10)),/* own-hero-behind-ally: a standing hero of yours is drawn in front of every ally's lane, so a body on your spot never hides it */floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
   // new action / new hit: counters the animation keys and the hit jolt read
   const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
   if((h.hurtT||0)>o.lastHurt+1e-4){o.n++;o.jolt.v+=9}o.lastHurt=h.hurtT||0;
@@ -951,7 +962,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.35+o.y,z);const bw=1+.04*Math.sin(clock*12);o.bubble.scale.set(.62*bw,1.02*bw,.62*bw);o.bubble.material.opacity=mine?.45:.18;/* clear-view: a close faint outline, fainter on the party */o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
-  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine)}
+  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine);o.x-=o.sx}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
@@ -1084,7 +1095,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
-    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&!(a.k==='shoot'&&r.el==='phys')/* hawk-pale-slab-on-back: phys.cast is a sword slash, not drawn for a shot */&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
     fxAct[h.id]=a?a.t:null;
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
@@ -1127,7 +1138,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
   else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
-  else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?18:24,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
+  else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */{/* critical-word-on-boss-chest: smaller, at body height, on the side away from the boss (the boss stands at x 0) */const hx=h?h.x:a[1],e=floatText('CRITICAL!',hx,h?(h.y||0)+1.2:a[2],0,'#ff3d6e',coarse?15:19,'crit');if(e){e._side=hx>0?1:-1;e._hid=a[0]}}flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
@@ -1174,7 +1185,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
-  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id),S.h,myIds)}
   contact=-1;updContactStar(rdt);
   vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);

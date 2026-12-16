@@ -78,7 +78,7 @@ def main():
         # the character rigged Humanoid"; bets3d.js, hall3d.js, trainer3d.js name the files)
         "dioramas": "The Pit's betting booth, the game hall and its bookie, the training yard and its coach: generated for this game with Meshy (concept image, image-to-3D, remeshed; the bookie and the coach rigged).",
         "sound": {"bundle": "Sonniss #GameAudioGDC 2019 Game Audio Bundle", "licence": "royalty-free, no attribution required (credited anyway)", "publishers": sound_publishers(),
-                  "also": [{"author": "Kenney", "what": "Casino Audio (cards and chips)", "licence": "CC0"}]},
+                  "also": [{"author": "Kenney", "what": "Casino Audio (cards and chips)", "licence": "CC0"}, {"author": "Wikimedia Commons", "what": "Clapping hurray (the crowd in the Pit)", "licence": "public domain"}, {"author": "Ragnar Random", "what": "Boss music: Rock City Ransom, Hammer of the Berserker, Poison the Sultan with Saltpeter, Artificial Devil", "licence": "CC0"}, {"author": "vitalezzz", "what": "Boss music: Steel Commander", "licence": "CC0"}, {"author": "Emma_MA", "what": "Boss music: Megasong", "licence": "CC0"}]},
         "vfx": [{"publisher": "Hovl Studio", "packs": ["AAA Projectiles Vol 1", "3D Lasers Pack", "AOE Magic spells Vol.1", "Magic circles", "RPG VFX Bundle"]},
                 {"publisher": "Piloto Studio", "packs": ["Elemental VFX Mega Bundle"]},
                 {"publisher": "Vefects", "packs": ["Pixel Craft VFX URP"]}],

@@ -83,12 +83,12 @@ async function toggleMic() {
     micStream = null;
     micSource = null;
     $("mic-btn").textContent = "Turn on mic";
-    deviceStatus("The mic is off. Nothing is judged until it is on.");
+    deviceStatus("The mic is off. Turn it on to score.");
     return;
   }
   await ensureAudio();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    deviceStatus("This browser gives the page no microphone (it needs https and a current browser). Nothing can be judged; the demo, Listen and the diagrams still work.");
+    deviceStatus("This browser gives the page no microphone (it needs https and a current browser). You can't score here, but the demo, Listen and the diagrams still work.");
     return;
   }
   try {
@@ -96,7 +96,7 @@ async function toggleMic() {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
   } catch (e) {
-    deviceStatus(`The mic could not start (${e.name}: ${e.message}). Nothing can be judged without it; the demo, Listen and the diagrams still work.`);
+    deviceStatus(`The mic could not start (${e.name}: ${e.message}). You need it to score, but the demo, Listen and the diagrams still work.`);
     return;
   }
   micSource = ctx.createMediaStreamSource(micStream);
@@ -301,7 +301,7 @@ async function startRun(demo) {
   $("stop").disabled = false;
   $("results").hidden = true;
   feedback(demo
-    ? "Demo: the page is strumming the chords itself, into the same judge your guitar goes to."
+    ? "Demo: the game is playing the chords for you."
     : `Count-in: ${COUNT_IN} clicks, then ${esc(events[0].chord)} on the next beat.`);
   updateScore();
 }

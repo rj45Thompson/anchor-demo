@@ -531,7 +531,11 @@ class Game {
     } else {
       // UC-PL1 steps 1-3: the controller put the cursor on a square of its own, so a resting mouse lets go until it moves or clicks
       const offers = this.controller.offers[this.mouseSlot];
-      if (offers !== this.offersSeen) { this.offersSeen = offers; this.pointerMode = false; }
+      if (offers !== this.offersSeen) {
+        // UC-PL28 step 6: after a cannon the mouse PLACED, the preview stays under the mouse; moving it away made the next click land elsewhere
+        if (!(this.pointerMode && this.model.phase === core.Phase.Cannons && this.model.phase === this.offerPhase)) this.pointerMode = false;
+        this.offersSeen = offers; this.offerPhase = this.model.phase;
+      }
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
       const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
@@ -692,8 +696,8 @@ class Game {
     if (act && touch) {
       const tools = !bombs && (act.phase === 'Battle' || act.phase === 'Repair');
       this.touchpad.setCaptions({ confirm: PLACE_ACTION.label(act).toUpperCase(),
-                                  rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : '',
-                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : '' });
+                                  rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : act.phase === 'Battle' && act.full ? 'KITE' : '',   // UC-PL32
+                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : 'LEAVE') : '' });   // UC-PL29
     }
     if (bar) {
       this.bar.setCompact(touch);
@@ -774,7 +778,8 @@ class Game {
         const d = (k) => { const c = mid(k.cells); return Math.hypot(c.x - cur.x, c.y - cur.y); };
         return at(mid(free.sort((a, b) => d(a) - d(b))[0].cells), 'Pick this castle');
       }
-      case 'cannons': return home ? at(mid(home.cells), 'Place a cannon inside your walls') : null;
+      case 'cannons': return home && this.guide.placed === 0 ?   // UC-PL27: said once; after the first cannon it only covered the keep
+         at(mid(home.cells), 'Place a cannon inside your walls') : null;
       case 'fire': case 'sink': {
         if (!home) return null;
         const c = mid(home.cells), ships = m.ships.filter((s) => s.alive && grid.in(s.at.x, s.at.y));

@@ -82,6 +82,13 @@
    "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
    "url": "https://sonniss.com/gameaudiogdc"
   },
+  "big_1": {
+   "from": "void-titan/sfx/big_1.mp3",
+   "title": "Bluezone_BC0244_explosion_009_01 (the upshift's exhaust pop)",
+   "author": "BlueZone",
+   "licence": "Sonniss #GameAudioGDC 2019, royalty-free",
+   "url": "https://sonniss.com/gameaudiogdc"
+  },
   "saw_cut_1": {
    "from": "void-titan/sfx/saw_cut_1.mp3",
    "author": "Airborne Sound - Tools",

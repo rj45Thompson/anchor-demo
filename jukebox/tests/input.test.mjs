@@ -122,10 +122,12 @@ t.deep("edges come out sorted", edges(set(), set(4, 0, 2)), { pressed: [0, 2, 4]
     { id: "PhonePad player 2 (relay)", connected: true, buttons: held(2, 4) },
     { id: "PhonePad player 3 (relay)", connected: false, buttons: held(0) },
     { id: "Some Other Pad", connected: true, buttons: held(0) },
+    { id: "Xbox Wireless Controller (STANDARD GAMEPAD)", mapping: "standard", index: 0, connected: true, buttons: held(1) },
     null,
   ];
   const read = readPads(() => pads);
-  t.eq("only connected PhonePads are read", read.size, 2);
+  t.eq("connected PhonePads and standard gamepads are read", read.size, 3);
+  t.deep("a gamepad on this computer is seat 11, B is red", sorted(read.get(11).down), [1]);
   t.deep("seat 1's lane", sorted(read.get(1).down), [0]);
   t.deep("seat 2's lane", sorted(read.get(2).down), [3]);
   t.eq("seat 2 is holding star power", read.get(2).starDown, true);

@@ -283,6 +283,14 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
   .credits summary { display: flex; align-items: center; }
 }
 
+/* The arcade's BACK has the top left corner, and its full-screen offer keeps off the menu's buttons. */
+body:has(#fsBack) .topbar { padding-left: max(108px, calc(env(safe-area-inset-left) + 108px)); }
+@media (orientation: portrait) { #fsPrompt { top: 38% !important; } }
+@media (pointer: coarse) {
+  #join .modes button { min-height: 40px; }
+  #pause .small { display: none; }
+}
+
 /* A short screen: a phone on its side. */
 @media (max-height: 520px) and (min-width: 560px) {
   .topbar { padding: 6px 10px; gap: 6px 10px; flex-wrap: nowrap; }
@@ -291,6 +299,7 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
   .pill.song { display: none; }
   .pill { padding: 6px 8px; font-size: 12px; max-width: 120px; }
   .brand b { display: none; }
+  body:has(#fsBack) .brand { display: none; }   /* no room for BACK, the name and the choices on one line */
   .topbar .levels button { padding: 5px 7px; font-size: 11.5px; }
   .modes { left: 10px; top: 56px; gap: 4px; width: 158px; }
   .modes button { padding: 7px 10px; font-size: 13px; }
@@ -308,6 +317,8 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
 @media (max-width: 759px) and (min-height: 521px), (max-width: 559px) {
   .topbar { padding: 8px 10px; gap: 6px; justify-content: center; }
   .brand { font-size: 15px; width: 100%; text-align: center; }
+  body:has(#fsBack) .topbar { padding: 19px 10px 8px; }
+  body:has(#fsBack) .brand { padding-left: 98px; font-size: 13px; letter-spacing: .08em; margin-bottom: 8px; }
   .pills { width: 100%; justify-content: center; gap: 6px; }
   .pill.song { display: none; }
   .modes { left: 10px; right: 10px; width: auto; top: auto; bottom: 78px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
@@ -398,3 +409,84 @@ body:not(.split) .callout.side { display: none; }
 .delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
   background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
 .delayhint button { margin-left: 8px; }
+
+/* The pad's focus ring: where A will press, and whose pad has the menus. */
+.padring { position: fixed; z-index: 50; pointer-events: none; border: 3px solid #ffe27a; border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(4,6,15,.85), 0 0 22px rgba(255,226,122,.7); transition: left .08s, top .08s, width .08s, height .08s; }
+.padring[hidden] { display: none; }
+.padtag { position: absolute; left: -3px; top: -22px; font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase;
+  color: #1b1230; background: #ffe27a; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+.padtag:empty { display: none; }
+
+/* The setup wizard: one big card over the stage. */
+.wizard { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(4,6,15,.62); backdrop-filter: blur(3px); }
+.wizard[hidden] { display: none; }
+.wcard { width: min(980px, 94vw); max-height: 94vh; overflow: auto; background: rgba(10,14,34,.94); border: 1px solid var(--line);
+  border-radius: 22px; padding: 26px 30px; box-shadow: 0 20px 80px rgba(0,0,0,.6); text-align: center; }
+.wbrand { margin: 0; font: 800 13px/1 ui-sans-serif, system-ui; letter-spacing: .3em; color: #ff4fd8; }
+.wdots { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; }
+.wdots i { width: 34px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.wdots i.on { background: var(--accent); }
+.wcard h1 { margin: 10px 0 6px; font: 800 clamp(26px, 3.4vw, 44px)/1.1 ui-sans-serif, system-ui; }
+.wsub { color: var(--dim); margin: 0 auto 16px; max-width: 62ch; font-size: 16px; }
+.wchoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.wbtn { font: inherit; color: var(--ink); background: rgba(255,255,255,.06); border: 2px solid var(--line); border-radius: 16px;
+  padding: 12px 22px; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.wbtn b { font-size: 18px; }
+.wbtn span { font-size: 13px; color: var(--dim); }
+.wbtn.pick { padding: 26px 18px; }
+.wbtn.pick b { font-size: 24px; }
+.wbtn:hover, .wbtn:focus-visible { border-color: var(--accent); background: rgba(106,215,255,.12); outline: none; }
+.wbtn.go { background: #31f261; color: #04121a; border-color: #31f261; }
+.wbtn.go span { color: #04121a; }
+.wbtn:disabled { opacity: .45; cursor: default; }
+.wlink { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 10px; text-decoration: underline; }
+.wnav { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.wplayers { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; text-align: left; }
+.wplayers .joinbox { margin: 0; }
+.wseats { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wseats li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 2px dashed var(--line); color: var(--dim); }
+.wseats li.in { border-style: solid; border-color: #31f261; color: var(--ink); background: rgba(49,242,97,.08); }
+.wseats li b { font-size: 18px; }
+.wring { width: 160px; height: 160px; margin: 18px auto; border-radius: 50%; border: 10px solid rgba(255,255,255,.18); cursor: pointer; }
+.wring.flash { animation: wflash .45s ease-out; }
+.wring.hit { box-shadow: 0 0 0 6px rgba(49,242,97,.6); }
+@keyframes wflash { 0% { border-color: #ffe27a; background: rgba(255,226,122,.55); transform: scale(1.08); } 100% { border-color: rgba(255,255,255,.18); background: transparent; transform: scale(1); } }
+.wcount { color: var(--dim); min-height: 1.4em; }
+@media (max-width: 700px) { .wplayers { grid-template-columns: 1fr; } }
+.wslot .seats, .wslot .small a#joinhere { display: none; }
+.wslot .joinbox { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.latejoin { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 12px;
+  background: rgba(10,14,34,.9); border: 2px solid #ffe27a; color: #ffe27a; font: 700 18px/1.3 ui-sans-serif, system-ui; text-align: center; z-index: 5; }
+.latejoin[hidden] { display: none; }
+.wlink.short { display: block; margin: 8px auto 0; font-size: 14px; }
+
+/* ---- UI plates: the setup wizard (RJ's UI standard: image buttons and panels, ui/*.png, 9-slice). ---- */
+.wizard { backdrop-filter: none; background: rgba(3,4,10,.78); }
+.wcard, .wbtn, .wlink, .wseats li, .wslot .joinbox { border-radius: 0; box-shadow: none; border-style: solid; border-color: transparent;
+  background-clip: padding-box; border-image-repeat: stretch; }
+.wcard { border-width: 20px; border-image: url(ui/panel.png) 40 fill / 20px; background-color: #0a0d1c; padding: 10px 14px; }
+.wcard h1 { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+.wbtn { border-width: 16px; border-image: url(ui/btn.png) 32 fill / 16px; background: #10152a padding-box; padding: 0 10px; min-height: 58px; justify-content: center; }
+.wbtn b { font-family: Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; font-size: 19px; }
+.wbtn.pick { padding: 14px 6px; }
+.wbtn.pick b { font-size: 26px; }
+.wbtn:hover, .wbtn:focus-visible { border-color: transparent; background: #152038 padding-box; border-image-source: url(ui/btn-hover.png); }
+.wbtn:active { border-image-source: url(ui/btn-press.png); }
+.wbtn:active > * { transform: translateY(1px); }
+.wbtn.go { border-image-source: url(ui/go.png); background: #2fe064 padding-box; color: #04160a; }
+.wbtn.go:hover, .wbtn.go:focus-visible { border-image-source: url(ui/go-hover.png); background: #4dff80 padding-box; }
+.wbtn.go:active { border-image-source: url(ui/go-press.png); }
+.wbtn:disabled, .wbtn.go:disabled { opacity: 1; border-image-source: url(ui/btn-off.png); background: #10131f padding-box; color: #7b849f; }
+.wbtn:disabled span, .wbtn.go:disabled span { color: #7b849f; }
+.wlink { border-width: 12px; border-image: url(ui/btn.png) 32 fill / 12px; background: #10152a padding-box; text-decoration: none; padding: 2px 12px;
+  color: #9fe4ff; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; margin-top: 10px; }
+.wlink:hover, .wlink:focus-visible { border-image-source: url(ui/btn-hover.png); outline: none; }
+.wlink:active { border-image-source: url(ui/btn-press.png); }
+.wseats li { border-width: 14px; border-image: url(ui/slot.png) 28 fill / 14px; background-color: #0a0e1c; padding: 4px 6px; }
+.wseats li.in { border-style: solid; border-color: transparent; border-image-source: url(ui/slot-on.png); background: #0a1e12 padding-box; }
+.wslot .joinbox { border-width: 16px; border-image: url(ui/panel.png) 40 fill / 16px; background-color: #0a0d1c; padding: 6px; }
+.wslot #qr { border-radius: 0; }
+.wdots i { border-radius: 0; height: 6px; transform: skewX(-24deg); }
+.wdots i.on { background: #6ad7ff; box-shadow: 0 0 8px #6ad7ff; }
+.padring, .padtag { border-radius: 0; }

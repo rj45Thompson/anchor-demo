@@ -12,7 +12,7 @@ const CSS = `
 #lerr button{min-width:180px;min-height:56px;font:800 18px 'Open Sans',system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#f25827;border:2px solid #ffb38f;border-radius:14px;padding:10px 22px;touch-action:manipulation}
 #dgfx{position:fixed;z-index:2147482500;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(460px,calc(100vw - 16px));display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;
   border-radius:14px;background:rgba(16,16,16,.96);border:1px solid #ffb38f;color:#d5dade;font:13px/1.35 'Open Sans',system-ui,sans-serif;box-sizing:border-box}
-#dgfx[hidden]{display:none}#dgfx p{margin:0;flex:1}#dgfx b{color:#fff}
+#dgfx[hidden],body:has(#dgarage:not([hidden])) #dgfx{display:none}#dgfx p{margin:0;flex:1}#dgfx b{color:#fff}
 #dgfx button{min-height:44px;min-width:76px;font:800 14px 'Open Sans',system-ui,sans-serif;color:#fff;background:#f25827;border:0;border-radius:10px;padding:0 14px;touch-action:manipulation}
 @media (pointer:coarse){html.touchui #dgfx{left:auto;right:8px;top:8px;transform:none;width:min(330px,calc(100vw - 2 * 8px - 300px));z-index:2147482500}html.touchui #dgfx button{min-height:56px}}
 `;

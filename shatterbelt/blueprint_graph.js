@@ -21,6 +21,7 @@ export function extractGraph(src, className = 'Game', root = 'step') {
       cur = {id: m[1], params: m[2].split(',').map((p) => p.trim().replace(/\s*=.*$/, '')).filter(Boolean), line: i + 1, end: i + 1, doc: doc.join(' '), calls: [], pure: PURE.test(m[1]), callers: new Set()};
       nodes.set(cur.id, cur); doc = []; continue;
     }
+    if (/^\s*\/\/\s*----/.test(l)) { doc = []; continue; } // a section heading is not the next method's description
     if (/^\s*\/\//.test(l) && /^  \S/.test(l)) { { const t = l.replace(/^\s*\/\/\s?/, '').replace(/^-+\s*|\s*-+$/g, '').trim(); if (t) doc.push(t); } continue; }
     if (l.trim() === '') { if (!cur || cur.end > 0) doc = doc.length && /^  \/\//.test(lines[i + 1] || '') ? doc : []; }
     if (/^  \}\s*$/.test(l) && cur) { cur.end = i + 1; cur = null; doc = []; continue; }

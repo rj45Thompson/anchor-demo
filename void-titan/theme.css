@@ -165,3 +165,36 @@ body .stick b{color:#fff;font-size:10px;width:fit-content;margin:0 auto;padding:
 body .sp{overflow:visible}
 body .sp .nm{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:calc(100% + 18px);font:700 9px var(--body);font-style:normal;letter-spacing:0;color:#fffe;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 body .ctl.one.R,body .ctl.two{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 13px)}
+
+/* rj-front-menu (RJ 12-16 "redo that menu so that it works the same as it did before"): the title and Boss Ripper's main menu wear the look they had
+   before the arcade became the shared lobby - painted frame, gold divider, carved buttons with PLAY / FIGHT lit. Only these two cards. */
+body #title .in,body #gamemenu .in{--pf:44px;--pfb:15px;--bwid:25px;border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;background:linear-gradient(180deg,#201b27f0,#0d0a13f2)}
+body #title .in{padding:calc(var(--pf)*.55) calc(var(--pf)*.7)}
+body #gamemenu .in{width:min(94vw,640px);max-width:min(94vw,640px)!important;padding:16px 26px 12px!important}
+#title h1::after,#gamemenu h2::after{height:12px;width:min(100%,340px);margin:6px auto 4px;background:url(ui/divider.webp) center/contain no-repeat}
+body #title .in button,body #gamemenu .in button:not(#gmClose),body #gamemenu .gmgrid button{font-family:var(--disp);font-weight:700;color:var(--fg);text-shadow:0 1px 0 #000a;
+ border-style:solid;border-color:transparent;border-width:0 var(--bwid);border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% calc(var(--bwid)*1.44) 16% round stretch;border-radius:3px;
+ background:linear-gradient(180deg,var(--stone-2),var(--ink));background-clip:padding-box;box-shadow:none}
+body #gamemenu .gmgrid button{--bwid:17px;min-height:44px;padding:4px 0;font-size:13px}
+body #title .in button:hover:not(:disabled),body #gamemenu .in button:not(#gmClose):hover:not(:disabled),body #gamemenu .gmgrid button:is(:hover,:focus-visible,.kf){border-image-source:url(ui/btn_hover.webp);border-color:transparent;color:#fff;background:linear-gradient(180deg,#3a2c14,#171009);background-clip:padding-box}
+body #title .in button:active:not(:disabled),body #gamemenu .in button:not(#gmClose):active:not(:disabled){border-image-source:url(ui/btn_pressed.webp)}
+body #title .in button.go,body #gamemenu .in button#gmFight.go,body #title .in button.go:hover:not(:disabled),body #gamemenu .in button#gmFight.go:hover:not(:disabled){border-image-source:url(ui/btn_hover.webp);background:linear-gradient(180deg,#6d4c1a,#33230c);background-clip:padding-box;color:#fff3d0;box-shadow:inset 0 0 0 1px #f0cd7a}
+body #title .in button.go:hover:not(:disabled),body #gamemenu .in button#gmFight.go:hover:not(:disabled){filter:brightness(1.22)}
+body #title .in button.go small{color:#e8dcc0}
+body #title #gfx button{--bwid:15px}
+body #title #gfx button[aria-pressed="true"]{border-image-source:url(ui/btn_hover.webp)}
+@media (min-height:560px) and (min-width:621px){body #gamemenu .gmgrid{grid-template-columns:repeat(3,minmax(0,1fr))}body #gamemenu .gmgrid button:last-child{grid-column:2}body #gamemenu .gmgrid button{--bwid:22px}}
+@media (max-width:620px){body #gamemenu .in{padding:14px 12px 10px!important}body #title .in,body #gamemenu .in{--pf:30px;--pfb:10px}}
+@media (max-height:470px){body #title .in,body #gamemenu .in{--pf:28px;--pfb:9px;--bwid:18px}body #title .in{padding:8px 20px}body #gamemenu .in{padding:8px 16px 6px!important}body #gamemenu .gmgrid button{--bwid:9px;min-height:40px;font-size:12px;letter-spacing:.02em}}
+/* rj-menu-2: the screens the main menu and the pause menu open wear the same frame, divider and buttons */
+body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in.mpanel{--pf:44px;--pfb:15px;--bwid:21px;border:var(--pfb) solid transparent;border-image:url(ui/panel.webp) 112 / var(--pf) / 0 round;border-radius:0;background:linear-gradient(180deg,#201b27f0,#0d0a13f2)}
+:is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) h2::after{content:'';display:block;height:12px;width:min(100%,340px);margin:6px auto 4px;background:url(ui/divider.webp) center/contain no-repeat}
+body :is(#hubsheet,#profile) .in button,body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button,body #vsset .in :is(#vsGo,#vsBack){font-family:var(--disp);font-weight:700;color:var(--fg);text-shadow:0 1px 0 #000a;border-style:solid;border-color:transparent;border-width:0 var(--bwid);border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% calc(var(--bwid)*1.44) 16% round stretch;border-radius:3px;background:linear-gradient(180deg,var(--stone-2),var(--ink));background-clip:padding-box;box-shadow:none}
+body :is(#hubsheet,#profile) .in button:is(:hover,:focus-visible,.kf):not(:disabled),body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button:is(:hover,:focus-visible,.kf):not(:disabled),body #vsset .in :is(#vsGo,#vsBack):is(:hover,:focus-visible,.kf):not(:disabled){border-image-source:url(ui/btn_hover.webp);border-color:transparent;color:#fff;background:linear-gradient(180deg,#3a2c14,#171009);background-clip:padding-box}
+body :is(#hubsheet,#profile) .in button:active:not(:disabled),body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button:active:not(:disabled),body #vsset .in :is(#vsGo,#vsBack):active:not(:disabled){border-image-source:url(ui/btn_pressed.webp)}
+body :is(#hubsheet,#profile) .in button.go,body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button.go,body #vsset .in #vsGo.go,body :is(#hubsheet,#profile) .in button.go:hover:not(:disabled),body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button.go:hover:not(:disabled),body #vsset .in #vsGo.go:hover:not(:disabled){border-image-source:url(ui/btn_hover.webp);background:linear-gradient(180deg,#6d4c1a,#33230c);background-clip:padding-box;color:#fff3d0;box-shadow:inset 0 0 0 1px #f0cd7a}
+body :is(#hubsheet,#profile) .in button.go:hover:not(:disabled),body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in .mlist button.go:hover:not(:disabled),body #vsset .in #vsGo.go:hover:not(:disabled){filter:brightness(1.22)}
+body :is(#profile,#vsset) .in button{--bwid:13px}
+@media (max-width:620px){body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in.mpanel{--pf:30px;--pfb:10px;--bwid:15px}}
+@media (max-height:470px){body :is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) .in.mpanel{--pf:28px;--pfb:9px;--bwid:15px}:is(#hubsheet,#vsset,#profile,#settings,#pausemenu,#movelist) h2::after{height:7px;margin:2px auto}}
+/* end rj-front-menu */

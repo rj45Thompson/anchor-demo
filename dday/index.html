@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../arcade/fit.js" data-back="none"></script>
+<title>D-Day: Gunner</title>
+<meta name="description" content="D-Day: one bomb run over Normandy from the gun turrets of a B-17 Flying Fortress. PC only, drawn with WebGPU.">
+<meta property="og:title" content="D-Day: Gunner">
+<meta property="og:description" content="6 June 1944. One bomb run from the turrets of a B-17. PC only.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Special+Elite&display=swap">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js",
+  "three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.webgpu.js",
+  "three/tsl":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.tsl.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="booting" data-mode="boot">
+<canvas id="view"></canvas>
+<div id="fade"></div>
+
+<div id="hud">
+  <svg id="sight" viewBox="-100 -100 200 200" aria-hidden="true">
+    <g fill="none" stroke="#ffb03a" stroke-width="1.1" opacity=".92">
+      <circle r="58"/><circle r="29" opacity=".6"/>
+      <path d="M-78 0H-12M12 0H78M0 -78V-12M0 12V78"/>
+      <path d="M-58 -5V5M58 -5V5M-5 -58H5M-5 58H5M-29 -3V3M29 -3V3M-3 -29H3M-3 29H3" opacity=".75"/>
+    </g>
+    <circle r="1.8" fill="#ffcf7a"/>
+  </svg>
+  <div id="stName"></div>
+  <div id="call" role="status"></div>
+  <div id="arrow" hidden><i></i><span></span></div>
+  <div id="stations">
+    <button data-st="ball"><b>1</b> Ball</button>
+    <button data-st="top"><b>2</b> Top</button>
+    <button data-st="tail"><b>3</b> Tail</button>
+  </div>
+  <div id="readout" class="plate">
+    <label>Rounds</label><output id="ammo"></output>
+    <label>Azimuth</label><output id="az"></output>
+    <label>Elevation</label><output id="el"></output>
+    <label>Barrels</label><div id="heat"><i id="heatFill"></i></div>
+    <label>Kills</label><output id="kills"></output>
+    <label>Airframe</label><output id="hull"></output>
+  </div>
+  <div id="gunMsg" role="status"></div>
+  <div id="keys">Mouse aim · Click or Space fire · Right button zoom · 1 2 3 change guns · Esc pause</div>
+</div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <p class="date">6 June 1944 · 05:56 · English Channel</p>
+    <h1>D-DAY</h1>
+    <p class="sub">One bomb run. You have the guns of a B-17 Flying Fortress.</p>
+    <button class="btn" id="go">Man the guns</button>
+    <button class="btn" id="back">Back to the arcade</button>
+  </div>
+</div>
+
+<div id="pause" class="screen">
+  <div class="card small">
+    <h2>Standing by</h2>
+    <button class="btn" id="resume">Back to the guns</button>
+    <button class="btn" id="quit">End the run</button>
+  </div>
+</div>
+
+<div id="pcOnly" class="screen" hidden>
+  <div class="card small">
+    <h2>PC only</h2>
+    <p class="sub" id="pcWhy">D-Day needs a mouse, a keyboard or gamepad and a desktop graphics card. Open it on a computer.</p>
+    <a class="btn" href="../arcade/">Back to the arcade</a>
+  </div>
+</div>
+
+<div id="boot">Warming the engines</div>
+<script type="module">
+const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+const block = (why) => {
+  document.querySelector('#pcOnly a').onclick = (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.postMessage({arcade: 'close'}, location.origin); } };
+  document.body.classList.remove('booting');
+  document.body.dataset.mode = 'blocked';
+  if (why) document.getElementById('pcWhy').textContent = why;
+  document.getElementById('pcOnly').hidden = false;
+};
+if (phone) block();
+else if (!navigator.gpu || !await navigator.gpu.requestAdapter().catch(() => null)) block('D-Day draws with WebGPU, and this browser is not offering it. Use an up to date Chrome or Edge on a PC, with graphics acceleration switched on in the browser settings.');
+else import('./js/main.js').catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '. Check your connection and reload.'); });
+</script>
+</body>
+</html>

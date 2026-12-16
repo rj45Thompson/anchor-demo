@@ -30,7 +30,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   const V = view.showcase, T = V.THREE, scene = V.scene, cam = V.camera, $ = (s) => document.querySelector(s);
   const root = new T.Group(); root.position.set(...ORG); root.visible = false; scene.add(root);
   const avs = new Map();   // id -> {id,name,ch,holder,hero,loading,x,z,tx,tz,f,tf,m,party,tag,ring}
-  let built = false, open = false, board = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null;
+  let built = false, open = false, board = null, link = null, myId = null, ch = 0, t = 0, sendT = 0, lastKey = '', parties = [], invite = null, noteT = 0, target = null, arrived = false;
   let pendId = null, carry = null, dialing = null, dialTok = 0;
   // our party's way back after a matched fight: the fight is another page, so the ticket waits in this tab
   const PARTY = 'arcade-party'; let ticket = null; try { ticket = JSON.parse(sessionStorage.getItem(PARTY)); } catch (_) {}
@@ -213,6 +213,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function key(e, down) {
     if (paused) return true;   // a game is up over the town
     if (!open || $('#lobby').hidden || e.target.tagName === 'INPUT') return false;
+    if (down && (e.ctrlKey || e.metaKey || e.altKey)) return false;   // the browser's own shortcuts (Ctrl+F, Ctrl+D, Cmd+S)
     if (MOVE[e.code]) { held[MOVE[e.code]] = down; if (down) target = null; e.preventDefault(); return true; }
     if (!down || e.repeat) return true;
     if (e.code === 'Enter' && link && chatOn) { e.preventDefault(); chatIn.focus(); return true; }
@@ -221,6 +222,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const k = {KeyE: 'emote', KeyF: 'invite', KeyY: 'accept', KeyQ: 'find'}[e.code]; if (k) { e.preventDefault(); act[k](); }
     return true;
   }
+  addEventListener('blur', () => { for (const k in held) held[k] = false; });   // the keyup goes to the other window
   // lobby-phone: a touch stick (index.html #lStick, shown only on touch screens): its direction walks like the keys, analog
   const padV = {x: 0, z: 0}, focus = {x: 0, z: 0, k: 0};   // UC-HUB 3b: the gamepad's left stick (hub.js setPad), analog like the touch stick
   const stickV = {x: 0, z: 0}, stickEl = $('#lStick'), knob = stickEl && stickEl.querySelector('i');let stickId = null;
@@ -249,7 +251,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
     const a = me();
     if (a) {   // walk this player's hero: keys, or towards the clicked spot
       let vx = (held.r ? 1 : 0) - (held.l ? 1 : 0) + stickV.x + padV.x, vz = (held.d ? 1 : 0) - (held.u ? 1 : 0) + stickV.z + padV.z;
-      if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; vx = vz = 0; } }
+      if (!vx && !vz && target) { vx = target.x - a.x; vz = target.z - a.z; if (Math.hypot(vx, vz) < 0.25) { target = null; arrived = true; vx = vz = 0; } }
       const L = Math.hypot(vx, vz), push = stickV.x || stickV.z || padV.x || padV.z ? Math.min(1, L) : 1; a.m = L > 0 ? 1 : 0;   // lobby-run-anim: only the stick is analog
       if (L) { const sp = walkSpeed(push), to = {x: a.x + vx / L * sp * dt, z: a.z + vz / L * sp * dt}, p = walkRound(a, to); a.tf = Math.atan2(p.x - a.x || vx, p.z - a.z || vz); a.x = p.x; a.z = p.z; a.x = Math.max(-STREET.x, Math.min(STREET.x, a.x)); a.z = Math.max(STREET.z0, Math.min(STREET.z1, a.z)); }
       a.tx = a.x; a.tz = a.z;
@@ -323,12 +325,12 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   function setName(v) { send({t: 'name', name: v}); const a = me(); if (a) a.name = v; }
   const setPad = (x, z) => { padV.x = x; padV.z = z; if (x || z) target = null; };
   // UC-HUB 3a-3c: walk by itself to a spot, stand a hero at a door, and lean the camera to a door
-  const walkTo = (x, z) => { target = {x, z}; };
+  const walkTo = (x, z) => { target = {x, z}; arrived = false; };
   function place(x, z, f) { const a = me(); if (!a) return; a.x = a.tx = x; a.z = a.tz = z; a.f = a.tf = f; a.m = 0; target = null; }
   const setFocus = (x, z, k) => { focus.x = x; focus.z = z; focus.k = Math.max(0, Math.min(1, k)); };
   // lobby-cabs: stop walking and drawing while a game covers the town
   const pause = (on) => { paused = on; stop(); if (stickEl) { stickId = null; knob.style.transform = ''; } };
-  const api = {onMsg, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
+  const api = {onMsg, get partyN() { const p = myParty(); return p ? p[2].length : 0; }, get hall() { build(); return hall; }, enterLocal, goOnline, leave, key, setHero, setShot, setName, setPad, walkTo, place, setFocus, halt: stop, pause, get target() { return target; }, get arrived() { return arrived; }, note, P, ORG, root, get online() { return !!link; }, get open() { return open; }, get id() { return myId; }, get me() { return me(); }, get avs() { return avs; }, get parties() { return parties; }, act};
   window.__sbfLobby = api;
   return api;
 }

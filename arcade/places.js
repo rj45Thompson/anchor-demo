@@ -34,7 +34,7 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
     return {cab, ...p, h, front: {x: +(p.x + Math.sin(p.yaw) * d + Math.cos(p.yaw) * k).toFixed(2), z: +Math.max(WALK.z0, p.z + Math.cos(p.yaw) * d - Math.sin(p.yaw) * k).toFixed(2)}};
   };
   // out of order: off the row, against the right wall by the door
-  const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 6.75 + i * 0.45, z: 6 + i * 1.6, yaw: -1.2}, CAB_H));
+  const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 8.05 + i * 0.45, z: 7.1 + i * 1.6, yaw: -1.45}, CAB_H));
   return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...broken];
 }
 export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at

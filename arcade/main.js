@@ -58,7 +58,7 @@ function start() {
     // a found fight is Boss Ripper's page: the whole party goes to the same room
     onMatch(room, ch) { leaving = true; location.assign(carry(GAME + '?match=' + encodeURIComponent(room) + '&ch=' + ch)); },
     hub: {onEsc: () => menu(true), onAct: () => { if (!cab) return false; play(cab); return true; }, onFrame, pick,
-      onInvite: () => { if (game.cab) game.close(); else menu(false); },
+      onInvite: () => { if (!game.cab) menu(false); },   // during a game the invite waits for the hall
       onLost: (w) => { setNet('offline', w); lobby.note('Offline: ' + w); }}});
   const game = createGameOverlay({
     // the hall stands still and silent under a game, and comes back as it was
@@ -146,7 +146,7 @@ function start() {
       last1 = {x: a.x, z: a.z};
       const c = machines.at(a.x, a.z);
       if (c !== cab) { cab = c; prompt(); if (c) sfx.play('station'); }
-      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab) play(cab); } }
+      if (auto) { if (cab === auto) { auto = null; play(cab); } else if (!lobby.target) { auto = null; if (cab && lobby.arrived) play(cab); } }   // a walk that was called off starts nothing
     }
     drawLabels();
   }

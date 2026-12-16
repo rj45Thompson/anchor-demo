@@ -210,7 +210,7 @@ addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { touch 
 addEventListener('blur', releaseAll);
 addEventListener('pagehide', () => { if (running) Host.WriteConfiguration(); });   // key bindings and options
 
-$('start').addEventListener('click', () => boot().catch((e) => { console.error(e); say('This game did not start: ' + e.message, 'TRY AGAIN'); }));
+$('start').addEventListener('click', () => boot().catch((e) => { console.error(e); say('This game did not load. Check your connection.', 'TRY AGAIN'); }));
 
 // for the browser check
 window.__quake = {

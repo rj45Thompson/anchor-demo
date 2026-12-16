@@ -8,7 +8,7 @@ export function createSoundTest({root,btn,now,sfx,BANK,classOf,CLASSES,music,STA
   if(built)return;built=true;const by={};for(const k of Object.keys(BANK)){(by[classOf(k)]=by[classOf(k)]||[]).push(k)}
   let h='<div class="stnow" id="stNow" role="status">Pick a sound</div>';
   for(const c of CLASSES){
-   if(c==='music'){h+=`<h4>MUSIC (${Object.keys(STAGES).length} stages, procedural)</h4><div class="stb">`+Object.keys(STAGES).map(s=>[['low',.35],['mid',.65],['full',1]].map(([n,i])=>`<button data-m="${s}" data-i="${i}" title="the ${s} bed at ${n} intensity">${esc(s)} ${n}</button>`).join('')).join('')+'</div>';continue}
+   if(c==='music'){h+=`<h4>MUSIC (${Object.keys(STAGES).length} bosses, recordings)</h4><div class="stb">`+Object.keys(STAGES).map(s=>[['low',.35],['mid',.65],['full',1]].map(([n,i])=>`<button data-m="${s}" data-i="${i}" title="the ${s} bed at ${n} intensity">${esc(s)} ${n}</button>`).join('')).join('')+'</div>';continue}
    if(!by[c])continue;h+=`<h4>${c.toUpperCase()} (${by[c].length})</h4><div class="stb">`+by[c].map(k=>`<button data-k="${k}">${esc(k)}</button>`).join('')+'</div>'}
   root.innerHTML=h}
  function say(t){const el=root.querySelector('#stNow');if(el)el.textContent=t}

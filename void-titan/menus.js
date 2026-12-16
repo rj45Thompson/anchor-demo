@@ -71,10 +71,12 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   function closePause() {
     soundTest.show(false);
     hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false; document.body.classList.remove('incard');
-    if (app.role === 'local') app.paused = false;
+    if (app.role === 'local') app.paused = rotPaused && rotMq.matches;   // br-rotate-back-unpause: closing the menu under TURN SIDEWAYS does not run the fight
   }
   const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) { hideCard('#movelist'); openFightSettings(); } else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
+  // br-pause-app-switch: the fight ticks on a worker timer, so a solo or couch fight left for another app would be lost unseen
+  document.addEventListener('visibilitychange', () => { if (document.hidden && app.role === 'local') openPause(); });
   // UC-SBF32 3: SETTINGS in a fight carries the MOVE LIST (the Shrine's settings card has no fight to list moves for)
   function openFightSettings() { buildSettings(); $('#pmMoves').hidden = false; showCard('#settings'); }
   $('#pmSet').onclick = () => { hideCard('#pausemenu'); openFightSettings(); };
