@@ -114,6 +114,31 @@ await pg.evaluate(() => { clearAll(); for (let i = 0; i < 12; i++) bullet(-9 + i
 await wait(pg, 2600);
 st = await pg.evaluate(() => ({ zoom: +cam.zoom.toFixed(2), bullets: enemyShots.length }));
 ok(st.bullets === 0 || Math.abs(st.zoom - 1) < .03, 'R6', 'the boss close-up does not start while bullets are still flying at the player', JSON.stringify(st));
+await pg.close();
+// R11: ground guns do not spawn on top of each other
+pg = await game(412, 860, true);
+st = await pg.evaluate(() => { let worst = 1e9, pairs = 0;
+  for (let k = 0; k < 40; k++) { clearAll(); state = 'play'; scroll = k * .83; boss = null; waveT = 0; inv = 999;
+    for (let j = 0; j < 3; j++) spawn('turret', null, 0);
+    for (let f = 0; f < 12; f++) { waveT = 0; step(.04); }
+    const g = foes.filter(f => f.kind === 'turret');
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { pairs++; worst = Math.min(worst, Math.hypot(g[i].m.position.x - g[j].m.position.x, g[i].m.position.y - g[j].m.position.y)); } }
+  return { pairs, closest: +worst.toFixed(2) }; });
+ok(st.pairs === 0 || st.closest > 2.4, 'R11', 'two ground guns never stand on top of each other', JSON.stringify(st));
+await pg.close();
+// R18 / R2: a whole run, fast-forwarded, no hooks into the flow: every job starts once, in order, then the boss
+pg = await game(1280, 720, false);
+const errs = []; pg.on('pageerror', e => errs.push(e.message));
+st = await pg.evaluate(() => { const seen = []; const real = startWave; startWave = function(i){ seen.push(i); return real(i); };
+  clearAll(); startWave(0); let frames = 0, most = 0;
+  while (!boss && frames < 60000) { lives = 5; inv = 999; step(.04); frames++;
+    for (let i = fx.length - 1; i >= 0; i--) if ((fx[i].life -= .04) <= 0) { kill(fx[i]); fx.splice(i, 1); }
+    most = Math.max(most, scene.children.length); }
+  return { seen: seen.join(','), boss: !!boss, minutes: +(frames * .04 / 60).toFixed(1), most }; });
+ok(st.seen === Array.from({ length: 17 }, (_, i) => i).join(','), 'R18', 'a whole run plays jobs 1 to 17 once each, in order', st.seen);
+ok(st.boss, 'R2', 'a whole run reaches the boss on its own', st.minutes + ' min');
+ok(st.most < 700, 'R14', 'a whole run does not pile up objects', 'most at once: ' + st.most);
+ok(!errs.length, 'R18', 'a whole run raises no errors', errs.join(' | '));
 await b.close(); srv.close();
 console.log(bad ? `\n${bad} failing` : '\nall pass');
 process.exit(bad ? 1 : 0);
