@@ -152,6 +152,32 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
     await pg.close();
   }
 }
+// sound: silent when off, heard when on, over when the game is over, never in a hidden tab
+pg = await game(1280, 720, false);
+st = await pg.evaluate(() => {
+  const heard = []; HTMLMediaElement.prototype.play = function(){ heard.push(this.src.split('/').pop()); return Promise.resolve(); };
+  const r = {};
+  clearInterval(__god); clearAll(); startWave(4); inv = 999;
+  muted = true; heard.length = 0; boom(0, 0, 3); setMusic('combat'); r.off = heard.length;
+  muted = false; for (const k in last) delete last[k];
+  heard.length = 0; boom(0, 0, 3); r.boom = heard.includes('bigBombBlast.ogg');
+  for (let k = 0; k < 100; k++) step(.04);
+  const g = foes.find(f => f.part && !f.part.hull);
+  for (const k in last) delete last[k];
+  for (let j = shots.length - 1; j >= 0; j--) { kill(shots[j]); shots.splice(j, 1); }
+  keys[' '] = false; heard.length = 0;
+  g.u = 9; g.safe = 0; const [gx, gy] = g.path(9.01); const m = sprite(tracerTex, 1, 11); m.position.set(gx, gy - .2, 11); shots.push({ m, vx: 0, vy: 1 });
+  step(.01); r.hit = heard.includes('hitWall.ogg');
+  end(true); r.winLoops = music && music.loop;
+  Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
+  heard.length = 0; musicName = ''; setMusic('combat'); r.hidden = heard.length;
+  return r; });
+ok(st.off === 0, 'snd', 'with sound off nothing plays');
+ok(st.boom, 'snd', 'with sound on a big explosion is heard');
+ok(st.hit, 'snd', "with sound on a hit on the tank's guns is heard", JSON.stringify(st));
+ok(st.winLoops === false, 'snd', 'the victory music plays once and stops', String(st.winLoops));
+ok(st.hidden === 0, 'snd', 'no music starts while the tab is hidden');
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

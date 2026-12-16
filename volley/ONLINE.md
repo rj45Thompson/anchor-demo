@@ -20,7 +20,7 @@ The Suds & Thunder shape. It fits this game exactly: `core.js` is already a pure
 ## Steps
 1. This document.
 2. Co-op: host is seat 0, the friend is seat 1 (your teammate). Tested with two headless pages in `tests/online.py`.
-3. Versus by room code (guest takes seat 2), then four phones, one kid each (up to three guests, one input per seat).
+3. Versus by room code (guest takes seat 2), and four players: up to three guests in one room, one kid and one input each; the host presses START. All in `tests/online.py`.
 
 ## Known limits
 - Public relays can be slow to pair (a few seconds) and some strict networks block WebRTC without a TURN server.

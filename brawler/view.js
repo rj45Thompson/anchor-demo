@@ -417,7 +417,9 @@ function buildArea(id) {
     for (let k = -4; k <= 4; k++) part(g, box(), mix(c, 0x000000, 0.25), [0.1, 1.7, 0.05], [px + k * 0.48, 0.95, 0.06], 0);
   }
   // cables sagging between the buildings
-  for (let px = 1; px < L; px += 7) for (let k = 0; k < 8; k++) part(g, box(), 0x07070a, [0.8, 0.035, 0.035], [px + k * 0.78, 5.45 - Math.sin((k + 0.5) / 8 * Math.PI) * 0.55, -0.4], 0);
+  const cables = new Bricks();   // one mesh for all of them: a phone pays for every separate object
+  for (let px = 1; px < L; px += 7) for (let k = 0; k < 8; k++) cables.add(px + k * 0.78, 5.45 - Math.sin((k + 0.5) / 8 * Math.PI) * 0.55, -0.4, 0.8, 0.035, 0.035, 0x07070a);
+  g.add(cables.mesh(r));
   landmark(g, id, LANDMARK_X[id]);
   // exits
   const arrow = (ax, dir) => {
@@ -449,7 +451,8 @@ export class View {
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
     // night: a cold fill, a sodium key light from the left and a magenta rim from the right; soft shadows where the machine can afford them
     this.scene.add(new T.HemisphereLight(0x5c6da6, 0x241626, 0.6));
-    const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); this.scene.add(rim, rim.target);
+    const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); rim.target.position.set(0, 1, 2);
+    if (!this.touch) this.scene.add(rim, rim.target);   // a second light is a second pass over every pixel: not on a phone
     const sun = this.sun = new T.DirectionalLight(0xffb066, 0.88); sun.position.set(-5, 9, 7);
     this.scene.add(sun, sun.target);
     if (!matchMedia('(pointer: coarse)').matches) {
@@ -692,7 +695,7 @@ export class View {
     this.feel.release(this.cam);
   }
   rainStep(dt) {
-    const n = this.touch ? 140 : 420;
+    const n = this.touch ? 70 : 420;
     if (!this.rain) {
       this.rain = new T.InstancedMesh(box(), new T.MeshBasicMaterial({color: 0x9fb8e0, transparent: true, opacity: 0.32, depthWrite: false}), n);
       this.rain.frustumCulled = false;

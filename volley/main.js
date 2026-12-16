@@ -100,9 +100,9 @@ const LEVELS = [
   {label: 'NORMAL', foe: 2, skill: 0.6},
   {label: 'HARD', foe: 5, skill: 0.88},
 ];
-const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null], onlineVs: [0, null, 1, null]};
+const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versus: [0, null, 1, null], online: [0, 1, null, null], onlineVs: [0, null, 1, null], onlineParty: [0, null, null, null]};
 let mode = 'solo';
-const isOnline = () => mode === 'online' || mode === 'onlineVs';
+const isOnline = () => mode === 'online' || mode === 'onlineVs' || mode === 'onlineParty';
 const oneHere = () => mode === 'solo' || isOnline();   // one person at this screen
 
 // ---------- playing with a friend online (ONLINE.md) ----------
@@ -113,26 +113,37 @@ function leaveRoom() {
   net = null; codeBox.hidden = true;
 }
 function toTitle() { leaveRoom(); m = null; versus = null; setTune('menu'); open('title'); }
+// which kids friends get, in the order they arrive
+const SEATS = {online: [1], onlineVs: [2], onlineParty: [2, 1, 3]};
 function startOnline() {
   startMatch({foe: 2, mine: 1, skill: 0.6, mode: net.kind});
-  net.id++; net.out = []; net.input = {mx: 0, mz: 0, a: false, b: false};
+  for (const [seat, f] of net.friends) m.players[seat].human = f.slot;
+  net.id++; net.out = [];
 }
 async function hostOnline(kind) {
-  open('online'); net = {host: true, kind, seat: kind === 'onlineVs' ? 2 : 1, say: 'OPENING A ROOM...', id: 0, sent: 0};
-  const mine = net;
+  open('online'); net = {host: true, kind, friends: new Map(), say: 'OPENING A ROOM...', id: 0, sent: 0};
+  const mine = net, party = kind === 'onlineParty';
+  const count = () => { mine.say = party ? `${mine.friends.size + 1} OF 4 ARE IN` : 'GIVE THIS CODE TO YOUR FRIEND'; };
   try {
     mine.N = await import('./net.js');
     mine.code = mine.N.newCode();
-    const room = await mine.N.openRoom(mine.code, true, {
-      onGuest() { mine.friend = true; startOnline(); },
-      onGuestGone() {
-        mine.friend = false;
-        if (m && isOnline()) { const q = m.players[mine.seat]; q.human = null; word('YOUR FRIEND LEFT', q.x, 3.4, q.z, 'coral', 0.6); }
+    const room = await mine.N.openRoom(mine.code, true, SEATS[kind], {
+      onGuest(seat) {
+        const taken = new Set([...mine.friends.values()].map((f) => f.slot));
+        const slot = [1, 2, 3].find((n) => !taken.has(n));
+        mine.friends.set(seat, {slot, input: {mx: 0, mz: 0, a: false, b: false}});
+        count();
+        if (m && isOnline()) m.players[seat].human = slot;   // somebody arriving mid-match takes their kid at once
+        else if (!party) startOnline();
       },
-      onInput(d) { const i = mine.input; if (!i) return; i.mx = +d.mx || 0; i.mz = +d.mz || 0; i.a = i.a || !!d.a; i.b = i.b || !!d.b; },
+      onGuestGone(seat) {
+        mine.friends.delete(seat); count();
+        if (m && isOnline()) { const q = m.players[seat]; q.human = null; word('A FRIEND LEFT', q.x, 3.4, q.z, 'coral', 0.6); }
+      },
+      onInput(seat, d) { const f = mine.friends.get(seat); if (!f) return; const i = f.input; i.mx = +d.mx || 0; i.mz = +d.mz || 0; i.a = i.a || !!d.a; i.b = i.b || !!d.b; },
     });
     if (net !== mine) { room.leave(); return; }
-    mine.room = room; mine.say = 'GIVE THIS CODE TO YOUR FRIEND';
+    mine.room = room; count();
   } catch (e) { mine.say = 'COULD NOT OPEN A ROOM. CHECK YOUR CONNECTION.'; console.warn(e); }
 }
 function joinOnline() {
@@ -145,10 +156,10 @@ async function connectOnline() {
   mine.typing = false; mine.code = code; mine.say = 'LOOKING FOR THEM...'; codeBox.hidden = true; codeBox.blur();
   try {
     mine.N = await import('./net.js');
-    const room = await mine.N.openRoom(code, false, {
-      onWelcome() { mine.say = 'FOUND THEM!'; },
+    const room = await mine.N.openRoom(code, false, [], {
+      onWelcome() { mine.say = 'YOU ARE IN! WAITING FOR THE HOST'; },
       onSnap(s) { if (net === mine) mine.snaps = [...(mine.snaps || []), s]; },
-      onFull() { mine.say = 'THAT GAME ALREADY HAS TWO PLAYERS'; },
+      onFull() { mine.say = 'THAT GAME IS FULL'; },
       onHostGone() { if (net !== mine) return; leaveRoom(); m = null; setTune('menu'); open('online'); net = {host: false, say: 'YOUR FRIEND LEFT THE GAME', over: true}; },
     });
     if (net !== mine) { room.leave(); return; }
@@ -159,7 +170,7 @@ async function connectOnline() {
 function guestFrame(dt, pads) {
   for (const s of net.snaps || []) {
     if (s.id !== net.id || !m) {
-      net.id = s.id; mode = s.seat === 2 ? 'onlineVs' : 'online'; setTune('match');
+      net.id = s.id; mode = s.kind; setTune('match');
       m = newMatch({teams: s.teams.map((i) => TEAMS[i]), humans: HUMANS[mode]});
       m.me = s.seat; m.events.length = 0; fx.length = 0; trail.length = 0; call = null; did = null;
       if (screen !== 'pause') open('play');
@@ -442,8 +453,9 @@ function menuItems() {
   const home = toTitle;
   const guest = net && !net.host;
   switch (screen) {
-    case 'online': return net && net.typing ? [{label: 'JOIN', fn: connectOnline}, {label: 'BACK', fn: home}] : [{label: 'BACK', fn: home}];
-    case 'friend': return [{label: 'HOST: TEAM UP', fn() { hostOnline('online'); }}, {label: 'HOST: VERSUS', fn() { hostOnline('onlineVs'); }}, {label: 'JOIN A GAME', fn: joinOnline}, {label: 'BACK', fn() { open('modes'); }}];
+    case 'online': return net && net.typing ? [{label: 'JOIN', fn: connectOnline}, {label: 'BACK', fn: home}]
+      : [...(net && net.host && net.kind === 'onlineParty' && net.friends.size ? [{label: 'START THE MATCH', fn: startOnline}] : []), {label: 'BACK', fn: home}];
+    case 'friend': return [{label: 'HOST: TEAM UP', fn() { hostOnline('online'); }}, {label: 'HOST: VERSUS', fn() { hostOnline('onlineVs'); }}, {label: 'HOST: FOUR PLAYERS', fn() { hostOnline('onlineParty'); }}, {label: 'JOIN A GAME', fn: joinOnline}, {label: 'BACK', fn() { open('modes'); }}];
     case 'modes': return [{label: 'TOURNAMENT', fn() { open(cup ? 'ladder' : 'team'); }}, {label: 'QUICK MATCH', fn() { pending = 'solo'; open('level'); }},
       // two people on one screen need keys or gamepads
       {label: 'PLAY WITH A FRIEND', fn() { open('friend'); }},
@@ -745,9 +757,9 @@ function frame(now) {
     let first = true;
     while (acc >= DT) {
       const inp = humanInputs(pads);
-      if (online && net.input) {   // seat 1 is the friend's
-        inp[1] = {...net.input, a: first && net.input.a, b: first && net.input.b};
-        if (first) net.input.a = net.input.b = false;
+      if (online && net.friends) for (const f of net.friends.values()) {   // each friend's kid gets that friend's presses
+        inp[f.slot] = {...f.input, a: first && f.input.a, b: first && f.input.b};
+        if (first) f.input.a = f.input.b = false;
       }
       if (!first) inp[0].a = inp[0].b = false;
       if (!first && !online) for (const q of inp) q.a = q.b = false;
@@ -767,8 +779,8 @@ function frame(now) {
     if (!demo || demo.phase === 'over') demo = newMatch({teams: [TEAMS[0], TEAMS[5]], humans: [null, null, null, null], seed: (Math.random() * 1e9) | 0});
     for (let t = 0; t < dt; t += DT) { step(demo, []); const e = demo.events.find((x) => x.type === 'point'); if (e) demo.wonBy = e.team; demo.events.length = 0; }
   }
-  if (online && net.host && net.friend && clock - net.sent > 0.033) {
-    net.room.sendSnap(net.N.encode(m, net.id, net.seat, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
+  if (online && net.host && net.friends.size && clock - net.sent > 0.033) {
+    net.room.sendSnap(net.N.encode(m, net.id, net.kind, m.teams.map((t) => TEAMS.indexOf(t)), net.out.splice(0)));
     net.sent = clock;
   }
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);

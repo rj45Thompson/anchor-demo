@@ -1,11 +1,11 @@
 // Bomber rules, no DOM and no clock: one fixed step (DT) moves everything. The host runs it; clients only draw snapshots.
 // Level 1 only: 15 x 13 tiles, stone pillars on every odd/odd tile, crates elsewhere, four corners to start from.
 export const W = 15, H = 13, DT = 1 / 30;
-export const ROUND = 120, STONE_EVERY = 0.35;   // sudden death: after ROUND seconds, stones fall in a spiral from the outside in
-export const SPIRAL = (() => { const out = []; for (let k = 1; k <= 4; k++) { const x0 = k, y0 = k, x1 = W - 1 - k, y1 = H - 1 - k;
+export const ROUND = 75, STONE_EVERY = 0.3;   // sudden death: after ROUND seconds, stones fall in a spiral from the outside in
+export const SPIRAL = (() => { const out = []; for (let k = 1; k <= 6; k++) { const x0 = k, y0 = k, x1 = W - 1 - k, y1 = H - 1 - k;
   for (let x = x0; x <= x1; x++) out.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) out.push([x1, y]);
   for (let x = x1 - 1; x >= x0; x--) out.push([x, y1]); for (let y = y1 - 1; y > y0; y--) out.push([x0, y]); }
-  return out.filter(([x, y]) => x % 2 || y % 2); })();
+  return out.filter(([x, y], i) => (x % 2 || y % 2) && out.findIndex(([a, b]) => a === x && b === y) === i); })();   // all the way to the centre: no round can stall
 export const FUSE = 2.4, FLAME = 0.55, R = 0.36;
 export const ITEMS = ['bomb', 'fire', 'speed', 'kick', 'shield', 'megafire'];
 const SPAWNS = [[1, 1], [W - 2, H - 2], [W - 2, 1], [1, H - 2]];

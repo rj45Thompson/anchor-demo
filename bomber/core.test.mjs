@@ -84,4 +84,8 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   assert.equal(s.players[0].alive, false); assert.equal(s.players[0].dead > 0, true); }
 { const s = makeGame(5, 2); s.players[0].x = 5; s.players[0].y = 1; s.flames.push({ x: 5, y: 1, t: 0.4, owner: 1 }); step(s, {});
   assert.equal(s.events.find((e) => e.e === 'die')?.by, 1, 'die event carries the bomb owner'); }
+// 16. every round ends: sudden death covers the whole board
+{ const s = makeGame(5, 4); s.t = ROUND; for (const q of s.players) { q.x = 7; q.y = 5; }
+  for (let i = 0; i < 30 * 60 && s.winner === null; i++) { for (const q of s.players) if (q.alive) { q.shield = 1; q.hurtCool = 99; } s.bombs = []; step(s, {}); }
+  assert.notEqual(s.winner, null, 'four players standing still in the middle are resolved within a minute of the bell'); }
 console.log('core ok');
