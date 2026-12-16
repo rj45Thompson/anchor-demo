@@ -155,6 +155,8 @@ function showSelect(players, done, picked = []) {
     if (next.length < players) showSelect(players, done, next); else done(next);
   });
 }
+// what to call a player: the fighter they picked
+const nameOf = (p) => ROSTER.find(([k]) => k === p.look)?.[1] ?? C.KINDS[p.kind].name;
 function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
 
 function begin(players, save, looks) {
@@ -217,7 +219,7 @@ function beginVersus(looks) {
 }
 function showMatch(winner) {
   mode = 'won';
-  panel(`<h2>${C.KINDS[g.players[winner].kind].name} wins</h2><p>${g.versus.wins[0]} to ${g.versus.wins[1]}</p>
+  panel(`<h2>${nameOf(g.players[winner])} wins</h2><p>${g.versus.wins[0]} to ${g.versus.wins[1]}</p>
     <div class="rows"><button class="plate red" id="again">Rematch</button><button class="plate" id="title">Title</button></div>`);
   $('#again').onclick = beginVersus;
   $('#title').onclick = () => toTitle();
@@ -377,7 +379,7 @@ function showHow(back) {
 }
 
 function statsHtml() {
-  return g.players.map((p) => `<p><b>${C.KINDS[p.kind].name}</b> &middot; health ${Math.ceil(p.hp)} / ${C.maxHp(p)}${p.special ? ' &middot; special: ' + C.SPECIALS[p.special] : ''}</p>
+  return g.players.map((p) => `<p><b>${nameOf(p)}</b> &middot; health ${Math.ceil(p.hp)} / ${C.maxHp(p)}${p.special ? ' &middot; special: ' + C.SPECIALS[p.special] : ''}</p>
     <div class="statgrid">${C.STAT_NAMES.map((s) => `<span>${s}<b>${p.stats[s]}</b></span>`).join('')}</div>`).join('');
 }
 
@@ -412,7 +414,7 @@ function showShop(id, buyer = 0, msg = '') {
   const S = C.SHOPS[id], p = g.players[buyer];
   const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
   panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>$${g.money}</b>.</p>
-    ${g.players.length > 1 && net?.role !== 'guest' ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
+    ${g.players.length > 1 && net?.role !== 'guest' ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${nameOf(q)}</button>`).join('')}</div>` : ''}
     <div class="items">${S.items.map((it) => {
       const known = it.move && p.moves.includes(it.move);
       return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : '$' + it.price}</em></button>`;
@@ -465,7 +467,7 @@ function showWon() {
 
 // ---- HUD ----
 function buildBars() {
-  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${C.KINDS[p.kind].name}</b><div class="meter"><u></u><i></i></div></div>`).join('');
+  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${nameOf(p)}</b><div class="meter"><u></u><i></i></div></div>`).join('');
 }
 let bannerT = 0;
 function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
@@ -489,8 +491,8 @@ function handle(events) {
     if (e.type === 'rank') banner(`Rank ${e.rank}  \u00B7  ${e.score.toLocaleString('en-US')}`);
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();
-    if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
-    if (e.type === 'match') { if (net?.role === 'guest') banner(`${C.KINDS[g.players[e.winner].kind].name} wins the match`); else showMatch(e.winner); }
+    if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${nameOf(g.players[e.winner])} takes the round`);
+    if (e.type === 'match') { if (net?.role === 'guest') banner(`${nameOf(g.players[e.winner])} wins the match`); else showMatch(e.winner); }
   }
 }
 function hud(dt) {
@@ -504,7 +506,7 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   $('#money b').textContent = g.money;
-  $('#place').textContent = g.versus ? `Mags ${g.versus.wins[0]} : ${g.versus.wins[1]} Dez` : C.AREAS[g.area].name;
+  $('#place').textContent = g.versus ? `${nameOf(g.players[0])} ${g.versus.wins[0]} : ${g.versus.wins[1]} ${nameOf(g.players[1])}` : C.AREAS[g.area].name;
   $('#money').hidden = !!g.versus;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
