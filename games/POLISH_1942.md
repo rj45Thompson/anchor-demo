@@ -54,6 +54,17 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - [x] ui-images - every button is an image plate with hover and pressed states
 - [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
 - [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+## CURRENT DIRECTION (RJ 12-16, replaces the AAA/globe plan below)
+"There's like so many bugs in Resume Squadron. Can we use the requirements loop and then let's put it back to 1942 clone for now?
+... a better space fighter ... an arcade game and there was 3 players and they each had different ships ... high tech, with like high
+tech tanks and stuff coming out. Let's do that and just use the meshy models for that ... the only models that are good is the plane.
+The Earth is terrible."
+- [x] r0 live game back to the flat top-down 1942-style version (no globe)
+- [ ] r1 requirements loop: write the game's use cases and requirements as data, play every one of them, list every bug with a repro
+- [ ] r2 fix every bug r1 finds, each with a check that failed before the fix
+- [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
+Rows from the AAA plan and older are parked unless RJ brings them back.
+
 ## AAA plan (RJ 12-16: "This is my resume. This one has to be like one of the best." Nonstop, push live, Meshy up to 150 credits)
 - [x] a1 3D: small round planet, perspective camera, 3D aircraft (models shared with dday/, made with Meshy), real barrel roll, B-17 boss, orbiting death camera
 - [x] a2 ground tanks: a Meshy rocket Sherman (44 credits of the 150) rides over the horizon and fires homing missiles that can be shot down
