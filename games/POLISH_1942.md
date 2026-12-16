@@ -66,7 +66,8 @@ The Earth is terrible."
 - [x] r2c whole-run check (17 jobs in order to the boss, no errors, no pile-up); fixed ground guns spawning on top of each other
 - [x] r2d RJ 12-16 "I don't love how my resume is coming in ... put it like credits ... transparent text on top of a really big tank": each job is one giant Sherman (Meshy, rendered top-down) with three guns and see-through text on its deck; letter planes and word blocks are out
 - [x] r2e giant tank feel: blown-off guns burn and smoke on the deck, harder as the hull weakens; hull flashes on hits (rolling tracks need art, parked)
-- [ ] r2f play jobs 10-17 for difficulty on a phone (how many hull lights a plain dragging player loses per job) and ease what is unfair
+- [x] r2f difficulty measured on a phone: 0.8 to 2.0 hull lights per job for a player who never dodges, no spike late; each new job now repairs one light so they can see the whole resume
+- [ ] r2g look at a full phone run in frames: every job's text fits on its tank (longest company names and longest sentences), nothing clipped
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.
