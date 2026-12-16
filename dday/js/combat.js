@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {makePlane} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
+import {HIDDEN} from './guns.js';
 
 function blob(inner, outer) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -45,21 +46,25 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
   const glintMap = blob('rgba(255,244,214,1)', 'rgba(255,200,120,0)');
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
-  const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 240);
-  tr.frustumCulled = false; tr.count = 0; scene.add(tr);
+  const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
+  tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
+  for (let i = 0; i < 1024; i++) tr.setMatrixAt(i, HIDDEN);
+  let trDrawn = 0;
   const shots = [];
   const v = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), fwd = new THREE.Vector3(0, 0, -1);
   let clock = 0;
   // bombs falling from the box
   const bombGeo = new THREE.CapsuleGeometry(0.3, 1.7, 4, 10);
-  const bombs = new THREE.InstancedMesh(bombGeo, new THREE.MeshStandardMaterial({color: 0x4b4f2c, roughness: 0.6, metalness: 0.4}), 240);
-  bombs.frustumCulled = false; bombs.count = 0; scene.add(bombs);
+  const bombs = new THREE.InstancedMesh(bombGeo, new THREE.MeshStandardMaterial({color: 0x4b4f2c, roughness: 0.6, metalness: 0.4}), 1024);
+  bombs.frustumCulled = false; bombs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(bombs);
+  for (let i = 0; i < 1024; i++) bombs.setMatrixAt(i, HIDDEN);
   let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
   // parachutes out of a ship going down: they lose the formation's speed and drop behind
   const canopyGeo = new THREE.SphereGeometry(2.6, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.42);
-  const chutes = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({color: 0xf1ead6, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x4a4436}), 48);
-  chutes.frustumCulled = false; chutes.count = 0; scene.add(chutes);
+  const chutes = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({color: 0xf1ead6, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x4a4436}), 1024);
+  chutes.frustumCulled = false; chutes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chutes);
+  for (let i = 0; i < 1024; i++) chutes.setMatrixAt(i, HIDDEN);
   let jumpers = [];
   function stepChutes(dt) {
     let n = 0;
@@ -70,7 +75,8 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       q.setFromAxisAngle(v.set(0, 0, 1), Math.sin(c.t * 1.7 + c.ph) * 0.22);
       m.compose(p, q, v.setScalar(0.15 + 0.85 * open)); chutes.setMatrixAt(n++, m);
     }
-    chutes.count = n; chutes.instanceMatrix.needsUpdate = true;
+    for (let i = n; i < 48; i++) chutes.setMatrixAt(i, HIDDEN);
+    chutes.instanceMatrix.needsUpdate = true;
   }
   function stepBombs(dt) {
     fallT += dt;
@@ -82,7 +88,8 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       v.set(0, -14 * t - 1, 4.4 * t).normalize();
       q.setFromUnitVectors(up, v); m.compose(p, q, one); bombs.setMatrixAt(n++, m);
     }
-    bombs.count = n; bombs.instanceMatrix.needsUpdate = true;
+    for (let i = n; i < 240; i++) bombs.setMatrixAt(i, HIDDEN);
+    bombs.instanceMatrix.needsUpdate = true;
     // near the end of the shot the first sticks land: fire lights the cloud from underneath
     if (fallT > 7.2) {
       flashT -= dt;
@@ -129,7 +136,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
       }
     },
-    clear() { falling = []; bombs.count = 0; shots.length = 0; jumpers = []; chutes.count = 0; },
+    clear() { falling = []; shots.length = 0; jumpers = []; for (const im of [bombs, chutes]) { for (let i = 0; i < 1024; i++) im.setMatrixAt(i, HIDDEN); im.instanceMatrix.needsUpdate = true; } },
     chute(at) { if (jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
     // one of ours in trouble: smoke streaming back from her, and flame once she is alight
     burn(at, alight, dt, small) {
@@ -193,7 +200,8 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         if (s.life <= 0) { shots.splice(i, 1); continue; }
         q.setFromUnitVectors(fwd, s.d); m.compose(s.p, q, one); tr.setMatrixAt(n++, m);
       }
-      tr.count = n; tr.instanceMatrix.needsUpdate = true;
+      for (let i = n; i < trDrawn; i++) tr.setMatrixAt(i, HIDDEN);
+      trDrawn = n; tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
       if (jumpers.length || chutes.count) stepChutes(dt);
       smoke.update(dt); fire.update(dt);

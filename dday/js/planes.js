@@ -13,7 +13,33 @@ const MODELLED = {
   bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
   fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
 };
-const models = new Map(), hubs = new Map();
+const models = new Map();
+// The modelled propellers cannot turn, so they come off: every triangle of blade ahead of the cowling and outside the spinner is dropped.
+function removeProps(kind, root, span) {
+  const b17 = kind === 'b17', spinner = b17 ? 0.34 : kind === 'bf109' ? 0.3 : kind === 'p47' ? 0.3 : 0.34;
+  const slab = b17 ? 0.62 : kind === 'p47' ? 0.62 : 0.68;
+  const found = findHubs(kind, root, span), v = new THREE.Vector3();
+  root.traverse((n) => {
+    if (!n.isMesh) return;
+    const geo = n.geometry, a = geo.attributes.position, idx = geo.index, keep = [];
+    const blade = new Uint8Array(a.count);
+    for (let i = 0; i < a.count; i++) {
+      v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld);
+      for (const [x, y, z, r] of found) {
+        const d = Math.hypot(v.x - x, v.y - y);
+        // right at the front everything outside the spinner is blade; further back only what reaches past the cowling
+        const ahead = v.z - (z - 0.12);
+        if (d < r + 0.45 && ((ahead < slab && d > spinner) || (b17 && ahead < 1.25 && d > 0.8 && d < r + 0.2))) { blade[i] = 1; break; }
+      }
+    }
+    const at = (i) => (idx ? idx.getX(i) : i), count = idx ? idx.count : a.count;
+    for (let i = 0; i < count; i += 3) {
+      const p = at(i), q = at(i + 1), s = at(i + 2);
+      if (blade[p] + blade[q] + blade[s] < 2) keep.push(p, q, s);
+    }
+    geo.setIndex(keep);
+  });
+}
 // where each propeller turns on a modelled airframe: the middle of the most forward metal near each engine
 function findHubs(kind, root, span) {
   const pts = [], v = new THREE.Vector3();
@@ -42,7 +68,7 @@ export async function loadModels() {
     scene.rotation.y = m.yaw;
     const root = new THREE.Group();
     root.add(scene);
-    hubs.set(kind, findHubs(kind, root, m.span));
+    removeProps(kind, root, m.span);
     paintMarkings(kind, root, m.span);
     models.set(kind, root);
   }));
@@ -264,12 +290,7 @@ export function makePlane(kind, mat) {
   const G = geos(kind), g = new THREE.Group();
   g.add(models.has(kind) ? models.get(kind).clone() : new THREE.Mesh(G.skin, mat));
   const spin = [];
-  for (const [x, y, z, r] of hubs.get(kind) || G.props) {
-    const h = new THREE.Group(); h.position.set(x, y, z);
-    h.add(new THREE.Mesh(G.disc, propDiscMat), new THREE.Mesh(G.blades, bladeMat));
-    if (hubs.has(kind)) h.scale.setScalar(r / G.props[0][3]);
-    g.add(h); spin.push(h);
-  }
+  // no propellers are drawn, on the modelled aircraft or the others
   g.userData = {kind, spin};
   return g;
 }
@@ -278,12 +299,7 @@ export function makeOwnShip(mat) {
   const {parts, props} = fortressParts({own: true}), g = new THREE.Group();
   g.add(models.has('b17') ? models.get('b17').clone() : new THREE.Mesh(mergeGeometries(parts), mat));
   const spin = [];
-  for (const [x, y, z, r] of hubs.get('b17') || props) {
-    const h = new THREE.Group(); h.position.set(x, y, z);
-    h.add(new THREE.Mesh(new THREE.CircleGeometry(r, 40), propDiscMat));
-    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.24, r), bladeMat); b.geometry.translate(0, r / 2, 0); b.rotation.z = i * Math.PI * 2 / 3; h.add(b); }
-    g.add(h); spin.push(h);
-  }
+
   g.userData = {kind: 'b17', spin};
   return g;
 }

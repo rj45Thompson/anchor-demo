@@ -117,12 +117,20 @@
 <div id="boot">Warming the engines</div>
 <script type="module">
 const phone = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+const load = async () => {
+  // before the game makes any texture: make sure this browser can put pictures on the GPU
+  const {ensureImageUploads} = await import('./js/images.js');
+  const uploads = await ensureImageUploads();
+  document.body.dataset.uploads = uploads;
+  if (uploads === 'failed') throw new Error('this browser is blocking the pictures the game draws with. In Brave, click the lion icon and turn Shields off for this page, then reload');
+  await import('./js/main.js');
+};
 const run = () => {
   document.getElementById('pcOnly').hidden = true;
   document.body.classList.add('booting');
   document.body.dataset.mode = 'boot';
   // without WebGPU three.js draws with WebGL 2 by itself; if that fails too, the card says why
-  import('./js/main.js').catch((e) => { console.error(e); block('D-Day could not start here: ' + e.message, false); });
+  load().catch((e) => { console.error(e); block('D-Day could not start here: ' + e.message, false); });
 };
 document.getElementById('anyway').onclick = run;
 const block = (why, anyway = true) => {
@@ -135,7 +143,7 @@ const block = (why, anyway = true) => {
 };
 if (phone) block();
 else if (!navigator.gpu || !await navigator.gpu.requestAdapter().catch(() => null)) block('D-Day draws with WebGPU, and this browser is not offering it. Use an up to date Chrome or Edge on a PC, with graphics acceleration switched on in the browser settings.');
-else import('./js/main.js').catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '. Check your connection and reload.', false); });
+else load().catch((e) => { console.error(e); block('D-Day did not load: ' + e.message + '.', false); });
 </script>
 </body>
 </html>
