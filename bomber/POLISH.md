@@ -269,4 +269,11 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - [ ] meshy-2 torii gates behind the board (cylinders and boxes).
 - [ ] meshy-3 border wall segment (boxes with red caps), instanced.
 - [ ] meshy-4 the six omamori charm pickups (procedural; one Meshy amulet with the six faces as decals would cost one model).
-- [ ] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
+- [x] meshy-5 sudden-death falling stone (a box; could reuse the lantern model at no cost).
+
+## Tick 40 (12-16)
+- Done: meshy-5, sudden-death stones are the Meshy lantern, instanced (one draw for all of them), no credits spent. Browser check: 19 drop and land, no page errors. Not re-run: multiplayer (drawing only).
+- Loop upgrade (5th tick): rows now start with a one-line "done when", per the Master-Child loop; drawing-only rows skip the multiplayer run and say so.
+- [ ] A landing stone's dust is white light that blooms; use grey dust with no glow.
+- [ ] CPU fighters often end up stacked on one tile in the middle; make a CPU prefer a free tile.
+- [ ] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
