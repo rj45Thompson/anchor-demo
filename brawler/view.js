@@ -66,6 +66,29 @@ export async function loadCast(onProgress) {
   return out;
 }
 
+// the fighter again, upside down under the pavement: the same skeleton, flipped about the ground in the shader
+function reflect(model) {
+  const out = [], skins = [];
+  model.traverse((o) => { if (o.isSkinnedMesh) skins.push(o); });
+  for (const o of skins) {
+    const mat = new T.MeshBasicMaterial({map: o.material.map || null, color: 0x9a86a8, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide, skinning: true});
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 wp = modelMatrix * vec4(transformed, 1.0);
+        wp.x += sin(wp.y * 26.0) * 0.012;
+        wp.y = -wp.y * 0.82;
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;`);
+    };
+    const r = new T.SkinnedMesh(o.geometry, mat);
+    r.position.copy(o.position); r.quaternion.copy(o.quaternion); r.scale.copy(o.scale);
+    o.parent.add(r);
+    r.bind(o.skeleton, o.bindMatrix);
+    r.frustumCulled = false;
+    out.push(r);
+  }
+  return out;
+}
+
 function buildPuppet(kind, cast, clips) {
   const root = new T.Group(), model = T.SkeletonUtils.clone(cast[kind]), turn = new T.Group();
   turn.rotation.y = Math.PI / 2;   // the models face +Z, the game's fighters face +X
@@ -77,7 +100,8 @@ function buildPuppet(kind, cast, clips) {
     o.material = o.material.clone(); mats.push(o.material);   // its own, so a hit can flash it alone
   });
   const actor = new Actor(T, root, clips);
-  const p = {root, actor, mats, kind, scale: 0.84 / actor.size, holding: null, held: null, was: null, clip: null, stateT: 0};
+  const p = {root, actor, mats, kind, mirror: reflect(model), scale: 0.84 / actor.size, holding: null, held: null, was: null, clip: null, stateT: 0};
+  p.mirror.forEach((m) => mats.push(m.material));
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; sh.scale.setScalar(1 / p.scale); root.add(sh); p.shadow = sh;
   return p;
@@ -660,6 +684,7 @@ export class View {
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
+      for (const m of p.mirror) m.visible = this.raining;
       const fl = f.flash > 0 ? 0.75 : 0;
       for (const m of p.mats) m.emissive?.setRGB(fl * 0.35, fl * 0.12, fl * 0.1);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
@@ -774,7 +799,7 @@ export class View {
     const r = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
     r.setSize(240, 320); r.outputEncoding = T.sRGBEncoding;
     const s = new T.Scene(), p = buildPuppet(kind, this.cast, this.clips);
-    p.shadow.visible = false;
+    p.shadow.visible = false; p.mirror.forEach((m) => { m.visible = false; });
     p.actor.play('guard', {fade: 0}); p.actor.update(0.4);
     p.root.scale.setScalar(p.scale); p.root.rotation.y = -1.25;
     s.add(p.root, new T.HemisphereLight(0xaab8ff, 0x3a2030, 1.15));

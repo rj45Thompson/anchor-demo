@@ -76,7 +76,7 @@ export function createGarage(hooks) {
   };
   const paint = () => {
     const cur = G.CARS.find((c) => c.key === save.car);
-    box.innerHTML = '<div class="gp"><div class="gh"><h2>GARAGE</h2><span class="gcash">' + money(save.cash) + '</span><button type="button" data-close>DONE</button></div>' +
+    box.innerHTML = '<div class="gp"><div class="gh"><h2>GARAGE</h2><span class="gcash">' + money(save.cash) + '</span><button type="button" data-close>' + (hooks.race() && hooks.race().garage && hooks.race().garage.test ? 'END TEST DRIVE' : 'DONE') + '</button></div>' +
       '<div class="tabs"><button type="button" data-tab="cars" aria-pressed="' + (tab === 'cars') + '">CARS</button><button type="button" data-tab="up" aria-pressed="' + (tab === 'up') + '">UPGRADES · ' + esc(cur.short) + '</button></div>' +
       '<div class="gl">' + (tab === 'cars' ? G.CARS.map(carCard).join('') + '<p class="note">The Ghost is free. Cars are bought with cash from races: nothing here costs real money. Each car keeps its own upgrades.</p>'
         : G.UPGRADE_KEYS.map(upgRow).join('') + '<p class="note">Upgrades change how the car drives (torque, grip, weight, the top end) or the run (nitrous: one shot a run, after the green). TRY IT is a free test drive with the next level fitted. A run on an upgraded car stays off the leaderboard.</p>') + '</div>' +
@@ -86,7 +86,8 @@ export function createGarage(hooks) {
   const open = (t) => { if (t) tab = t; paint(); box.hidden = false; box.querySelector('[data-close]').focus(); };
   const close = (drive = true) => {
     box.hidden = true;
-    if (drive && dirty) { dirty = false; hooks.drive(save.car, {}); }
+    const r = hooks.race(), testing = !!(r && r.garage && r.garage.test);   // a test drive ends when the garage is shut: back to your own car
+    if (drive && (dirty || testing)) { dirty = false; hooks.drive(save.car, {}); }
   };
   // on the window, first: a repaint drops the focused button, and the keys would reach the strip behind the garage
   addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') close(); }, true);

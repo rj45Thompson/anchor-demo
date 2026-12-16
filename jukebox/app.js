@@ -446,6 +446,17 @@ function feel(seat, ok) {
   setTimeout(() => el.remove(), 420);
 }
 
+// While a song plays there is no way out to hit by accident: the arcade's Close (on its page, same site) and the
+// Back button of this page on its own are put away, and come back on pause, on the results and in the menus.
+function guardExits() {
+  const away = app.running && !app.paused;
+  for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
+    if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
+  }
+}
+setInterval(guardExits, 150);
+window.addEventListener("pagehide", () => { app.running = false; guardExits(); });
+
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
 // which presses off the clock itself, nor a song from a shared tab, which has its own lead).
 function judgeTime(t) {

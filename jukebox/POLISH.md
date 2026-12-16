@@ -41,14 +41,18 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Phone guitar: fret boxes, Star Power, Pause and the skin picker are still rounded CSS. Plates in the game's style, positions unchanged (UI standard, part e).
 
 - [ ] Per-phone latency check: if one player's hits keep landing late, offer that player alone a 10-second tap test (the TV delay is shared, phone lag is not).
-- [ ] The arcade's BACK stays live top-left during a two-player song: one stray click leaves the game for both. Hide it while a song is running (Pause and Stop are there).
 - [ ] Split screen: nothing on a highway itself says whose it is. Tint each player's rails in their card's colour (blue left, pink right).
 
 - [ ] Split screen: the new score plates lost the players' colours. Name in blue for Player 1 and pink for Player 2 (with the rails tint row).
 - [ ] The name tag over your character ("YOU") is still an orange pill. Small plate in the game's style.
 - [ ] A streak has no moment until 25. Make the multiplier punch (scale up and settle) each time it goes up, on that player's plate.
 
+- [ ] If the TV page is refreshed, both phones are dead ("The game has closed") and both must scan again. Keep the room code across a refresh so the phones just come back.
+- [ ] Count-in: the song title is in a system font with a pink gradient and the artist line under it is too dim to read. Title in the game's face, artist legible.
+- [ ] Count-in, two players: the big number sits on the divider between the two highways. Put a count over each highway.
+
 ## Done
+- 12-16 tick 13: Back and the arcade's Close are put away while a song plays (one stray click used to end it for both) and return on pause, results and menus. Couch-test check failed before, passes after; "both hit Play it again at once" tested (already one song). tick.sh ALL GREEN.
 - 12-16 tick 12: score and streak are big, on a plate beside each player's highway, off the stage sign (TV and landscape phone). New check failed before (34 px at the top), passes after; couch scenario "one pauses, the other unpauses" added to the rejoin test (already worked). tick.sh ALL GREEN.
 - 12-16 tick 11: hit feel. A hit buzzes the phone and flashes the fret pressed; a miss buzzes longer, flashes the pad red and flashes that player's half of the TV. Flashes are opacity-only (a first version repainted shadows and dropped taps). guitarpad 25 (new checks for both), rematch added to the rejoin test (second song, no refresh: works), tick.sh ALL GREEN.
 - 12-16 tick 9: couch reliability. A phone whose tab was closed and re-scanned mid-song came back as Player 3, locked out of the song (seat token was per tab). Token is now per phone. New rejoin.browser.mjs (reload, 5 s screen lock, close and re-scan), in tick.sh; failed before, passes after.
@@ -78,3 +82,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 10 (upgrade): last five found the worst bugs by acting out couch scenarios, not by looking, and the loop had never looked at the phone guitar or phone results. Tour now shoots both (13, 14); "act out one untested couch scenario" is step 2 of every tick; REAL=1 re-check for join/phone fixes. Three rows added from the new frames.
 - 12-16 tick 11: hit and miss feedback on phone and TV; couch scenario tested: a second song without refreshing (already worked, now a check). Not felt on a real phone; iPhone Safari cannot vibrate, so there it is the flash only.
 - 12-16 tick 12: big score/streak by each highway; pause-by-one, resume-by-the-other tested. tour frames read at 1280x720 and 915x412. Not checked: 3-4 player split, upright phone. No relay deploy.
+- 12-16 tick 13: no accidental exit mid-song. Couch scenario: simultaneous rematch press. No relay deploy.

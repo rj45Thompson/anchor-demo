@@ -102,6 +102,17 @@ try {
   await wait(4500);
   check("and player 2's frets reach the second song", second.running && await reaches(p2));
 
+  // both players hit "Play it again" at the same moment: one song starts, once
+  await game.evaluate(() => document.getElementById("quit").click());
+  await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
+  await game.evaluate(() => { document.getElementById("again").focus(); window.__starts = 0; const run = Object.getOwnPropertyDescriptor(window.jukebox, "running"); let v = window.jukebox.running; Object.defineProperty(window.jukebox, "running", { configurable: true, get: () => v, set: (x) => { if (x && !v) window.__starts++; v = x; } }); });
+  await wait(900);
+  await Promise.all([green(p1), green(p2)]);
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 30000, polling: 200 }).catch(() => {});
+  await wait(4500);
+  const both = await game.evaluate(() => ({ starts: window.__starts, running: window.jukebox.running, paused: window.jukebox.paused }));
+  check("both phones hitting Play it again at once start one song, once", both.starts === 1 && both.running && !both.paused, JSON.stringify(both));
+
   // one player pauses mid-song, the other one unpauses
   const startBtn = async (p) => { const xy = await p.evaluate(() => { const r = document.querySelector('#controls [data-button="9"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.touchscreen.tap(...xy); };
   await startBtn(p1);
