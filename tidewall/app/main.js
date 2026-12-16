@@ -117,6 +117,13 @@ class Game {
     this.who = Object.freeze({ get demo() { return game.demo || game.sw.attract; }, isHuman: (slot) => !game.controller.isBot(slot) });
     this.touchpad = new TouchPad(document.body);
     // the first match's hint strip (overlay.js HintStrip): the match and the round it speaks in, set when a player's first match starts
+    // the mode badge: in the BATTLE under the bomb rules the player is either on foot or on the guns, and the mouse means something different
+    // in each (RJ 12-15: "hard to control between the guy walking and your cursor"). It says which, and what the keys do there.
+    this.modeBadge = document.createElement('div');
+    this.modeBadge.dataset.nogame = '1'; this.modeBadge.id = 'modebadge'; this.modeBadge.hidden = true;
+    this.modeBadge.style.cssText = 'position:fixed;left:8px;top:34px;z-index:5;pointer-events:none;padding:3px 10px;border-radius:12px;'
+      + 'font:800 12px/1.2 system-ui,sans-serif;color:#fff;text-align:left;text-shadow:0 1px 2px #000;border:2px solid #f3d27a;white-space:nowrap;max-width:96vw;overflow:hidden';
+    document.body.appendChild(this.modeBadge);
     this.hint = new HintStrip(document.body); this.coach = new CoachArrow(document.body); this.hintMatch = null; this.hintRound = 0; this.guide = null;
     this.input.attachTouch(this.touchpad);
     // the action bar: labelled buttons for the mouse and keyboard player (touch has its own on-screen buttons)
@@ -170,6 +177,8 @@ class Game {
     this.stopped = false;
     this.phonesOpened = false;
     this.shopOpen = false;         // a touch screen's shop row is open
+    this.aimedByMouse = false;
+    this.wasFoot = false;          // the mouse player's hero was on foot at their last tick (a change re-picks the pointer's square)
     this.pointerMode = false;      // the mouse player's hero follows the pointer (set when it moves in play, cleared by their stick)
     this.mouseSquare = new PointerSquare();   // UC-C2: the square the mouse names, picked when it moves, not again under a moving camera
     /** The page check's brake: when set, it is asked after every tick whether to stop there; the page then keeps drawing without
@@ -542,11 +551,19 @@ class Game {
       // UC-PL1 steps 1-3: the controller put the cursor on a square of its own, so a resting mouse lets go until it moves or clicks
       const offers = this.controller.offers[this.mouseSlot];
       if (offers !== this.offersSeen) { this.offersSeen = offers; this.pointerMode = false; }
+      // walking <-> the guns: the camera changes, so the square the pointer named is stale. On the way to the guns the aim re-picks under
+      // the pointer every tick (follow); on the way to the hero a resting mouse lets go until it moves or clicks (it must not walk the hero)
+      const onFoot = this.model.onBeach && this.model.player(this.mouseSlot).heroAt !== null;
+      if (onFoot !== this.wasFoot) {
+        this.wasFoot = onFoot; this.mouseSquare.cell = null;
+        if (onFoot) { this.aimedByMouse = this.pointerMode; this.pointerMode = false; }
+        else if (this.aimedByMouse) this.pointerMode = true;                  // the guns again: the aim goes back under a mouse that was aiming
+      }
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
-      const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
+      const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y), !onFoot && this.pointerMode);
       // WALK_UC.md UC-W2: the lone player on foot has a camera that follows the hero, so a resting mouse would lead it on: a click walks
-      const soloFoot = this.model.onBeach && this.model.player(this.mouseSlot).heroAt !== null && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
+      const soloFoot = onFoot && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
       if ((this.pointerMode || p.click) && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
     }
     out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = fields.swap || p.swap;
@@ -598,6 +615,8 @@ class Game {
       for (const a of acts) this.act(a);
       if (where() !== before) this.sound.menu('move', this.ticks);
     }
+    // Esc (pause), a menu, or the window losing focus: the pointer lets go of the hero and the aim, so it does not act on the way back
+    if (this.input.takeBlur() || !wasPlaying || this.menu.screen !== Screen.Playing) { this.pointerMode = false; this.mouseSquare.cell = null; }
     const sc = this.menu.screen;
     const run = this.sw.attract || (this.demo ? sc === Screen.Title || sc === Screen.Setup || sc === Screen.HighScores
                                               : sc === Screen.Playing || sc === Screen.Decide || sc === Screen.Results);
@@ -685,6 +704,15 @@ class Game {
     this.touchpad.setShop(playing && bombs && repair && touch && this.menu.screen === Screen.Playing, this.shopOpen);
     const bar = playing && inPlay && (!touch || this.shopOpen || (bombs && this.model.phase === core.Phase.Battle));   // POLISH_UC.md UC-PL8 step 1
     this.bar.show(bar);
+    {
+      const mp0 = playing && this.menu.screen === Screen.Playing && this.model.options.bombs && this.model.phase === core.Phase.Battle ? this.model.player(this.mouseSlot) : null;
+      const foot = mp0 !== null && mp0.heroAt !== null, t = this.controls.showsTouch, k = (a) => this.keyBindings.label(0, a);
+      const text = mp0 === null ? '' : foot ? (t ? 'ON FOOT: stick or tap walks - Y: man the guns' : 'ON FOOT: ' + k('up') + k('left') + k('down') + k('right') + ' or click walks - ' + k('swap') + ': man the guns')
+        : (t ? 'ON THE GUNS: tap aims and fires - Y: leave castle' : 'ON THE GUNS: mouse aims, click fires - ' + k('swap') + ': leave castle');
+      if (this.modeBadge.textContent !== text) { this.modeBadge.textContent = text; this.modeBadge.dataset.mode = text === '' ? '' : foot ? 'foot' : 'guns'; }
+      this.modeBadge.hidden = text === ''; this.modeBadge.style.top = (window.innerWidth < 700 || window.innerHeight < 500 ? 34 : 46) + 'px';
+      this.modeBadge.style.background = foot ? 'rgba(70,110,40,0.88)' : 'rgba(150,50,30,0.88)';
+    }
     this.touchpad.setBombs(bombs);
     const mp = playing ? this.model.player(this.mouseSlot) : null;
     const act = mp && {
