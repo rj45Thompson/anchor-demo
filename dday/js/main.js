@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 const sound = makeSound();
@@ -334,6 +334,7 @@ function step(dt) {
       own.rotation.set(-k * 0.09, 0, -k * 0.22);
       if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
     }
+    if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage)) combat.trail(f.x, f.fire, dt);
     document.body.classList.toggle('cine', battle.phase !== 'run');
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
