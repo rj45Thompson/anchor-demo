@@ -5,14 +5,16 @@
 ## NEXT
 - [ ] lab-props-meshy - the Tesla coils, flasks and benches are shapes built in code, which is scaffolding under the Master-Child rule - replace with Meshy models, after credits are free and the producer says yes - done when every prop in the room is a Meshy model and the phone frame rate holds
 - [ ] lesson-blueprint - the Blueprint machine drops you beside a graph of a game's code. It is also where Shatterbelt lives (the front page and school.py both expect the machine to open Shatterbelt beside its graph), so its lesson has to sit in front of that page without replacing it - done when a first challenge (make one box light up by jumping) can be finished and Shatterbelt is still one press away
-- [ ] welcome-layman - the welcome card says "token", "represents", "interpretability" - it is the first thing a 13-year-old reads and it is homework - done when it says what the lab is in three short sentences with no word they would have to look up
 - [ ] readme-board-layman - the READ ME board says "next-token prediction" and "the inner plan" - jargon on the wall - done when its lines are plain and readable at 1280x720
 - [ ] lab-upright-props - on an upright phone none of the coils, flasks or chalkboard is in frame, only tiles and the sign - half the players miss the lab - done when a coil or flask is visible in the 412x915 opening frame
 - [ ] lab-door - the door back to the arcade is still a pink neon pane and the Blueprint dais has arcade gold rings - reads as leftover arcade - done when both belong to the lab
 - [ ] ui-plates-bar - the top bar, WALK IN and WAVE are rounded CSS buttons - UI standard - done when they are iron lab plates with hover, pressed and disabled states
-- [ ] touch-hint - a landscape phone shows "or click the floor to walk ... press ... menu" with the key names missing - broken sentence - done when touch screens show a touch sentence or none
+- [ ] avatar-chip-upright - on an upright phone the school's top bar squeezes the profile button until only the picture shows, overflowing its frame - it looks broken - done when the picture sits inside its button at 412x915
+- [ ] school-test-flake - school.py sometimes fails on desktop with an empty message and passes on a rerun - a test that fails for no stated reason trains us to rerun red tests - done when the failure prints what timed out, and its cause is fixed
 
 ## DONE
+- [x] welcome-layman - the welcome card is in plain words, with "token" explained where it appears
+- [x] touch-hint - fixed with the hall's (bd249a70)
 - [x] lesson-snipershot - lesson 8, One good shot (school/lessons/snipershot/): pick the cheapest telling move three times, then watch halving beat one-by-one
 - [x] lesson-fly - lesson 7, Bug detective (school/lessons/fly/): find the promise with no test in three games, the last with a test that checks the wrong thing
 - [x] lesson-gatefly - lesson 6, A brain made of switches (school/lessons/gatefly/): flip switches until a paddle catches the ball, three rounds
@@ -45,3 +47,4 @@
 - 2026-12-16 lesson 6, A brain made of switches; the Gate Fly machine opens it. Checked: school/tests/gatefly.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson 7, Bug detective; the Loop Fly machine opens it. Checked: school/tests/fly.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson 8, One good shot; the Snipershot machine opens it. Eight of nine machines now open a lesson (Blueprint is left). Checked: school/tests/snipershot.py at three sizes, lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
+- 2026-12-16 welcome-layman. Checked: school.py (includes the card's word count and fit at three sizes), layout.mjs, arcade.test.mjs; the upright card read full size. Not checked: a real phone, a real teenager.

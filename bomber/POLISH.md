@@ -338,3 +338,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] When the map changes between rounds nothing says where you are; show the map name under READY.
 - [ ] The wrong-code check in the multiplayer test is timing-sensitive; give it the same poll-until approach as the bomb check.
 - [ ] Remember the last map, mode and tournament length between visits.
+
+## RJ 12-16: "In the Brave browser, all the guys seem black"
+- Not reproduced on this PC: fighters render correctly in Brave on WebGPU, on the WebGL 2 fallback, and with strict fingerprinting protection on. Shipped the likely cause for other GPUs: normal maps on meshes without tangents removed (also roughness map and double-sided). No visible change where it already worked.
+- [ ] Confirm with RJ on the device where it was black.
