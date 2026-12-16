@@ -5,8 +5,8 @@ import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeCombat} from './combat.js';
-import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
-import {makeWorld} from './world.js';
+import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
+import {makeWorld, skyEnvironment} from './world.js';
 import {makeMount, makeRounds} from './guns.js';
 
 const $ = (s) => document.querySelector(s);
@@ -21,6 +21,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 90000);
 scene.add(camera);
 const world = makeWorld(scene);
+scene.environment = skyEnvironment(renderer);
+scene.environmentIntensity = 0.75;
+await loadModels();
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -276,20 +279,28 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// for the play script: one aircraft alone, nose to -z, seen from its starboard rear quarter
+let subject = null;
+function inspect(kind) {
+  if (subject) scene.remove(subject);
+  subject = null;
+  if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : 2.4); scene.add(subject); }
+}
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   step(dt);
+  if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title';
+  for (const c of camera.children) c.visible = S.mode !== 'title' && !subject;
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

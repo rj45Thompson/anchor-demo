@@ -47,6 +47,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     check(page.evaluate('__dday.S.mode') == 'play', 'the run starts')
 
+    # close looks at each modelled aircraft, to read which way its nose points
+    page.evaluate('__dday.S.mode = "look"')
+    for kind in ['b17', 'p47', 'bf109', 'fw190']:
+        page.evaluate('k => __dday.inspect(k)', kind)
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT / f'00-model-{kind}.png'))
+    page.evaluate('__dday.inspect(null); __dday.S.mode = "play"')
+    page.wait_for_timeout(500)
+
     views = {'ball': [(1.65, -0.2), (0.35, -0.75)], 'top': [(-0.95, 0.28), (2.75, 0.45)], 'tail': [(3.14, 0.1)]}
     for i, (st, aims) in enumerate(views.items()):
         page.keyboard.press(f'Digit{i + 1}')

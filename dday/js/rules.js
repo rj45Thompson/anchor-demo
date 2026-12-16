@@ -7,7 +7,7 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const STATIONS = {
   // pivot: where the gunner's eye is, in the bomber's frame (x right, y up, z toward the tail, metres)
-  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -2.15, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
+  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -3.45, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
   top: {name: 'TOP TURRET', key: '2', pivot: [0, 2.25, -4.6], az: null, el: [-3 * D2R, 85 * D2R], home: [-55 * D2R, 16 * D2R], slew: 2.1, ammo: 1100},
   tail: {name: 'TAIL GUNS', key: '3', pivot: [0, 0.6, 14.5], az: [180 * D2R, 62 * D2R], el: [-32 * D2R, 42 * D2R], home: [180 * D2R, 6 * D2R], slew: 2.8, ammo: 1000},
 };

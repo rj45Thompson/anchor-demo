@@ -1,6 +1,28 @@
 // The aircraft, built in code: lathed fuselages, airfoil-thick wings, nacelles, props. Nose to -z, metres, span on x.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+
+// the kinds that have a modelled airframe (models/, Meshy). span in metres sets the scale; yaw turns the file's nose to -z.
+const MODELLED = {
+  b17: {file: 'dday-b17.glb', span: 31.6, yaw: -Math.PI / 2},
+  p47: {file: 'dday-escort-fighter.glb', span: 12.4, yaw: -Math.PI / 2},
+  bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
+  fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
+};
+const models = new Map();
+export async function loadModels() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  await Promise.all(Object.entries(MODELLED).map(async ([kind, m]) => {
+    const scene = (await loader.loadAsync(new URL('../models/' + m.file, import.meta.url).href)).scene;
+    const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
+    scene.rotation.y = m.yaw;
+    models.set(kind, scene);
+  }));
+}
 
 const OLIVE = 0x555a36, BELLY = 0x8d9399, METAL = 0xaeb6bd, DARK = 0x191a1a, GLASS = 0x6f93a3,
   GREY = 0x7d8583, PALE = 0xa9b6bd, GREEN = 0x4b5540, STRIPE_W = 0xe8e6dc, STRIPE_B = 0x17181a;
@@ -213,7 +235,7 @@ function geos(kind) {
 // one aircraft: a merged skin and its turning props (group.userData.spin)
 export function makePlane(kind, mat) {
   const G = geos(kind), g = new THREE.Group();
-  g.add(new THREE.Mesh(G.skin, mat));
+  g.add(models.has(kind) ? models.get(kind).clone() : new THREE.Mesh(G.skin, mat));
   const spin = [];
   for (const [x, y, z] of G.props) {
     const h = new THREE.Group(); h.position.set(x, y, z);
@@ -226,7 +248,7 @@ export function makePlane(kind, mat) {
 
 export function makeOwnShip(mat) {
   const {parts, props} = fortressParts({own: true}), g = new THREE.Group();
-  g.add(new THREE.Mesh(mergeGeometries(parts), mat));
+  g.add(models.has('b17') ? models.get('b17').clone() : new THREE.Mesh(mergeGeometries(parts), mat));
   const spin = [];
   for (const [x, y, z, r] of props) {
     const h = new THREE.Group(); h.position.set(x, y, z);
