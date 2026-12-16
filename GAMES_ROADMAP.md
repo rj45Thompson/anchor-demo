@@ -57,6 +57,7 @@ gradient presets, emoji icons or blur panels. In every loop's procedure (C:/User
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
+| D-Day (NEW 12-16) | D-Day build loop (scheduled, Sonnet; procedure C:/Users/r_jay/.claude/games-polish/dday-build-loop.md) | not started: RJ's idea, a PC-only, first-person B-17 bomber (he said B-52; B-17s flew on D-Day): walk between stations (pilot, bombardier, ball / tail / top / nose guns), AI gunners when you fly, bomb the target to win | slices: design + walk inside; stations; flight + flak; fighters + guns; bomb run + results; Meshy B-17; damage, sound, music | the loop's scheduled task waits on RJ's approval in the app |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
