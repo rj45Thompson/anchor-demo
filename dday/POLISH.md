@@ -72,6 +72,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The title holds our B-17 in the clear half of the screen, right of the menu.
 - In split screen the guns sit inward, whole in each half.
 - In split screen the interphone plate sits at the bottom, above the ammo plates.
+- Design review (16/24), top three: the run opens by saying how to win; the first bandits come at five seconds; a clear sky runs on to the next contact by itself after nine seconds.
 
 ## TICK LOG
 
@@ -113,6 +114,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: title framing. Checked: play.py, frame read.
 - 2026-12-16: split gun spacing. Checked: play.py, frame read.
 - 2026-12-16: split interphone position. Checked: play.py, frame read.
+- 2026-12-16: design review run on the live build and its top three built. Checked: rules test, play.py, frame read. Not checked: whether a person wants a second run.
 
 ## MESHY CREDITS
 
