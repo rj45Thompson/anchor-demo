@@ -62,6 +62,7 @@
           <button type="button" data-level="hard" aria-pressed="false">Hard</button>
         </div>
         <select class="pill" id="songsel" aria-label="Song"></select>
+        <select class="pill" id="tvdelay" aria-label="TV delay: how late the TV shows the game" title="Casting to a TV shows the game late. If your presses keep landing late, raise this."></select>
         <span class="pill song" id="songline"></span>
         <details class="credits">
           <summary class="pill">Credits</summary>
@@ -174,6 +175,7 @@
   <section id="results" class="panel" hidden>
     <h1>How that went</h1>
     <div id="verdict" class="verdict" hidden></div>
+    <p id="delayhint" class="delayhint" hidden><span></span> <button type="button" class="ghost"></button></p>
     <ol id="scoreboard" class="scoreboard"></ol>
     <div class="controls">
       <button id="again" type="button" class="big">Play it again</button>
