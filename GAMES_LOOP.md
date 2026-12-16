@@ -33,3 +33,5 @@ The loop every game agent runs, and how the producer (the master) watches them. 
 ## Choosing a different loop
 
 This loop is for shipping games. For other work see https://rj45thompson.github.io/anchor-demo/harness/loops/ (all the loops, and when to use which).
+
+Putting two games or mechanics together? Run the Remix loop first: C:/Users/r_jay/.claude/games-polish/REMIX_LOOP.md (requirements, seams, and a separate designer agent that scores whether they gel).
