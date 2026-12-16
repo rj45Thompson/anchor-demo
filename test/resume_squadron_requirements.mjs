@@ -220,6 +220,12 @@ st = await pg.evaluate(() => { setPause(true); state = 'play'; let worst = 0, n 
   return { frames: n, farthest: +worst.toFixed(1), reach: +(W / 2 - 1.3 + .45).toFixed(1) }; });
 ok(st.frames > 200 && st.farthest < st.reach, 'R2', 'phone: every boss gun stays within reach as the boss sways', JSON.stringify(st));
 await pg.close();
+// R8: the tank's guns change pattern as the career goes on
+pg = await game(1280, 720, false);
+st = await pg.evaluate(() => { setPause(true); state = 'play';
+  return [0, 8, 14].map(j => { clearAll(); wave = j; ship.m.position.set(0, -10, 10); const f = {}; tankVolley(f, 0, 5, -Math.PI / 2); return enemyShots.length; }); });
+ok(JSON.stringify(st) === '[1,3,8]', 'R8', 'tank guns fire aimed shots early, a fan in the middle jobs and a ring at the end', JSON.stringify(st));
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

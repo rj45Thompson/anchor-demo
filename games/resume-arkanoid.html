@@ -438,6 +438,16 @@ function megaTank(r){
     Object.assign(spawnQ[spawnQ.length - 1], { part: { hp: 7, w: w * .25, h: w * .25, tex: TEX.turret } });
   });
 }
+/* The tank's guns grow up with the career: aimed shots early on, fans in the middle years, slow rings at the end.
+   Returns the seconds until this gun fires again. */
+function tankVolley(f, x, y, a){
+  f.volley = (f.volley || 0) + 1;
+  if(wave < 6){ bullet(x, y, a, 9.5); return 3.4 + Math.random() * 2.5; }
+  if(wave < 12){ for(let k = -1; k <= 1; k++) bullet(x, y, a + k * .3, 8.8, 1, 0xff4fa0); return 4.2 + Math.random() * 2.5; }
+  if(f.volley % 2){ for(let k = 0; k < 8; k++) bullet(x, y, k * Math.PI / 4 + f.volley * .2, 6.5, 1, 0xffd23c); }
+  else bullet(x, y, a, 11);
+  return 3.8 + Math.random() * 2;
+}
 function nameFlight(r){
   const step = Math.min(2.05, (W - 1.6) / 10), per = Math.floor((W - 1.2) / step);
   const rows = [];
@@ -854,7 +864,8 @@ function step(dt){
     if(f.cool <= 0 && !(f.part && f.part.hull) && y < 15 && y > p.y + 4 && Math.abs(x) < W / 2){
       f.cool = f.kind === 'fighter' ? 2.8 + Math.random() * 3 : f.kind === 'letter' || f.kind === 'tank' ? 4 + Math.random() * 4 : 1.8;
       const a = aim(x, y);
-      if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);
+      if(f.part){ f.cool = tankVolley(f, x, y, a); }
+      else if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);
       else bullet(x, y, a, f.kind === 'ace' ? 12 : 9.5);
     }
     if(!K.ground && f.kind !== 'tank' && f.u > (f.safe || 0) && Math.hypot(x - p.x, y - p.y) < K.size * .36 + .7 && roll <= 0 && inv <= 0){ hurt(); if(f.kind !== 'bomber'){ downFoe(f, i); continue; } }
