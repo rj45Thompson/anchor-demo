@@ -135,6 +135,21 @@ export function voxelCastle() {
   return group;
 }
 
+/** A rock (POLISH_UC.md UC-PL24 step 3): a few big boulders of cubes, lighter on their shoulders, moss on their tops. `large` adds a
+ *  third boulder. Indexed, with vertex colours (render/models.js parts() bakes it). */
+export function voxelRock(large) {
+  const g = new VoxGrid(12, 9, 12), col = (h) => new THREE.Color(h), lo = col(0x8b8478), hi = col(0xa79f90), moss = col(0x6f9a3c);
+  const boulder = (x, z, w, h, d) => {
+    g.box(x + 1, 0, z, x + w - 1, h, z + d, lo).box(x, 0, z + 1, x + w, h - 1, z + d - 1, lo);
+    g.box(x + 1, h - 1, z + 1, x + w - 1, h, z + d - 1, hi).box(x + 2, h, z + 2, x + w - 2, h + 1, z + d - 2, moss);
+  };
+  boulder(1, 2, 7, large ? 6 : 4, 7); boulder(6, 5, 6, 3, 6);
+  if (large) boulder(6, 0, 5, 4, 5);
+  const geo = g.geometry(0.1);
+  geo.setIndex([...Array(geo.attributes.position.count).keys()]);
+  return new THREE.Group().add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 })));
+}
+
 /** The cannon (POLISH_UC.md UC-PL4, UC-PL23): a ship's gun on the castle's own cube size - a stepped iron barrel with brass bands and a
  *  dark mouth, on a wooden carriage with four round wheels. Muzzle toward -x, centred on x and z (render/units.js turns it to aim). */
 export function voxelCannon() {

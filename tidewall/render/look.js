@@ -293,10 +293,25 @@ export function trapGeometry() {
 /** A grass tuft: seven thin blades leaning out from one root, dark at the root and light at the tip (vertex colours), about a fifth of
  *  a square tall. y = 0 is the ground; the blades' height is TUFT_H (the sway in board.js bends them more toward the tip). */
 export const TUFT_H = 0.24;
-export function tuftGeometry() {
-  // UC-PL23 step 4: blades of stacked cubes, dark at the root and light at the tip, TUFT_H tall
-  const g = new VoxGrid(5, 3, 5), shade = (x, y) => C.grassDark.clone().lerp(C.grassTip, (y + 0.5) / 4);
-  for (const [x, z, h] of [[2, 2, 3], [1, 2, 2], [3, 3, 2], [2, 0, 1], [0, 4, 1], [4, 1, 1]]) g.box(x, 0, z, x + 1, h, z + 1, shade);
+export const PLANT_FORMS = 4;
+export function tuftGeometry(form) {
+  // UC-PL24 step 2: four plants of cubes - grass, a fern, a low shrub, a flowering stem - dark at the root and light at the tip
+  const g = new VoxGrid(7, 6, 7), green = (a, b, top) => (x, y) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, (y + 0.5) / top));
+  const cells = (list, paint) => { for (const [x, z, h] of list) g.box(x, 0, z, x + 1, h, z + 1, paint); };
+  if (form === 0) cells([[3, 3, 4], [2, 3, 2], [4, 4, 3], [3, 1, 2], [1, 5, 1], [5, 2, 1]], (x, y) => C.grassDark.clone().lerp(C.grassTip, (y + 0.5) / 4));
+  else if (form === 1) {
+    const p = green(0x3f8f3a, 0x8ccf4e, 4);
+    g.box(2, 0, 2, 5, 3, 5, p).box(3, 3, 3, 4, 5, 4, p);
+    g.box(1, 1, 3, 2, 3, 4, p).box(0, 0, 3, 1, 2, 4, p).box(5, 1, 3, 6, 4, 4, p).box(6, 1, 3, 7, 2, 4, p);
+    g.box(3, 1, 1, 4, 4, 2, p).box(3, 0, 0, 4, 2, 1, p).box(3, 1, 5, 4, 3, 6, p).box(3, 0, 6, 4, 1, 7, p);
+  } else if (form === 2) {
+    const p = green(0x3b7d33, 0x79bb45, 4);
+    g.box(1, 0, 2, 6, 2, 5, p).box(2, 0, 1, 5, 2, 6, p).box(2, 2, 2, 5, 3, 5, p).box(3, 3, 3, 4, 4, 4, p);
+  } else if (form === 3) {
+    const p = green(0x4c9a3a, 0x86cf45, 4);
+    cells([[2, 3, 3], [4, 2, 4], [3, 5, 2]], p);
+    g.box(2, 3, 3, 3, 4, 4, C.flowerA).box(4, 4, 2, 5, 5, 3, C.flowerB).box(3, 2, 5, 4, 3, 6, C.flowerA);
+  } else throw new Error('look.js: there is no plant form ' + form);
   return g.geometry(0.065);
 }
 

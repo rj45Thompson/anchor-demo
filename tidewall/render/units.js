@@ -617,6 +617,11 @@ export class Units {
         const side = [['s', c.z + half - tz - CASTLE_SOUTH], ['n', tz - (c.z - half)], ['e', c.x + half - tx], ['w', tx - (c.x - half)]].sort((a, b) => a[1] - b[1])[0][0];
         if (side === 's') tz = c.z + half; else if (side === 'n') tz = c.z - half; else if (side === 'e') tx = c.x + half; else tx = c.x - half;
       }
+      // UC-PL24 step 4: nor does it stand inside a cannon (the two models drew as one blob): it waits on the cannon's camera side
+      if (!raid) for (const k of this.cannons.values()) {
+        const c = k.g.position, half = k.model.size / 2 + 0.2;
+        if (Math.abs(tx - c.x) < half && Math.abs(tz - c.z) < half) tz = c.z + half + 0.25;
+      }
       e.adjusted = tx !== t0x || tz !== t0z || sx !== Math.floor(tx) || sy !== Math.floor(tz);   // drawn away from the rules' point (a page check reads it)
       // UC-P3: the drawn hero is a body with a velocity pulled to that point by a critically damped spring (HERO_OMEGA): it speeds
       // up from a stand, slows into a stop, carries no step of the rules' grid, and at a steady walk keeps a steady small lag. A
@@ -645,6 +650,7 @@ export class Units {
       // turning: toward the way it walks, eased (no snap round when the input turns)
       if (moving) e.yaw = yawTo(e.yaw, Math.atan2(e.vel.x, e.vel.z), Math.min(1, dt * TURN_RATE));
       else if (aiming) e.yaw = yawTo(e.yaw, Math.atan2(cur.x - e.pos.x, cur.y - e.pos.z), Math.min(1, dt * 8));
+      else if (!raid) e.yaw = yawTo(e.yaw, 0, Math.min(1, dt * 4));   // UC-PL24 step 4: standing, it turns its face to the camera
       // the clip from the REAL speed: the stance standing, walking, running; each played at the rate its feet need (AUTHORED rates)
       e.swing = Math.max(0, e.swing - dt);
       if (e.state === 'Right_Hand_Sword_Slash' && e.swing > 0) { /* the slash plays out */ }
@@ -667,7 +673,8 @@ export class Units {
       // the tool in hand: the sword (bombs, in the bomb rule set) when it is out (REPAIR and BATTLE), else the phase's tool
       const slashing = !bombs && e.state === 'Right_Hand_Sword_Slash' && e.swing > 0;  // a slash shows the sword to its end
       const sword = slashing || (p.sword && (m.phase === Phase.Repair || m.phase === Phase.Battle) && !(bombs && p.carrying > 0));   // a carried bomb floats over the hand
-      e.armed.visible = sword || (raid && p.carrying === 0 && p.bombs > 0);   // the RAID's one tool: a bomb in hand while one is free e.hammer.visible = !sword && (m.phase === Phase.Repair || m.phase === Phase.Cannons); e.torch.visible = aiming && !sword;
+      e.armed.visible = sword || (raid && p.carrying === 0 && p.bombs > 0);   // the RAID's one tool: a bomb in hand while one is free
+      e.hammer.visible = !sword && (m.phase === Phase.Repair || m.phase === Phase.Cannons); e.torch.visible = aiming && !sword;
       if (aiming) {
         e.reticle.visible = true;
         const wetC = !g.in(cx, cy) || g.terrainAt(cx, cy) === Terrain.Water;
