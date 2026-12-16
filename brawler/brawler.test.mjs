@@ -385,6 +385,20 @@ import {Ragdoll, BODY_STICKS, BODY_PARTS} from './ragdoll.js';
   check(d.sticks.every(([a, b, len]) => Math.abs(Math.hypot(d.p[a * 3] - d.p[b * 3], d.p[a * 3 + 1] - d.p[b * 3 + 1], d.p[a * 3 + 2] - d.p[b * 3 + 2]) - len) < len * 0.12 + 0.02), 'and it has not stretched');
   check(!d.step(1 / 60), 'asleep, it costs nothing'); }
 
+// street furniture breaks
+for (const kind of ['barrel', 'planter']) {
+  const {g, p, e} = setup('baker', 9); hold(e);
+  g.objects.push({id: 993, kind, x: p.x + 1, z: p.z, hp: C.OBJECT_KINDS[kind].hp});
+  const ev = [];
+  for (let i = 0; i < 6 && g.objects.some((o) => o.id === 993); i++) ev.push(...press(g, 'kick', 0.6));
+  check(ev.some((v) => v.type === 'break' && v.kind === kind), `a ${kind} can be kicked to pieces`);
+  check(Object.values(C.AREAS).some((A) => A.objects.some((o) => o[0] === kind)), `and there are ${kind}s in the town`);
+}
+for (const kind of Object.keys(C.OBJECT_KINDS).filter((k) => k !== 'arm' && k !== 'leg')) {
+  const vox = V.objectVoxels(kind);
+  check(vox.count > 15 && vox.count < 2500, `the ${kind} is made of ${vox.count} voxels`);
+}
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
