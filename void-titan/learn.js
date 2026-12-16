@@ -2,7 +2,7 @@
 // Everything here READS the sim (attackData, RANGED, ROSTER, the snapshot) and draws on the page; nothing here changes a sim rule.
 // The training room is the normal fight with a passive dummy: main.js starts it, trainStep() keeps the dummy still after every sim step.
 import {ic} from './icons.js';
-import {ROSTER, attackData, RANGED, ACTION_SPEED} from './sim.js';
+import {ROSTER, attackData, RANGED, ACTION_SPEED, STRINGS, STR_KEYS, STR_WIN, STR_DIR} from './sim.js';
 import {save} from './save.js';
 import {lowHpLevel} from './heartbeat.js';
 import {PAD_HELP} from './pad.js';
@@ -62,6 +62,18 @@ export function frameRows(r) {
 const fdText = (x) => x.ranged ? `fires at once, ${x.recovery} frames to recover` : `${x.startup} / ${x.active} / ${x.recovery}`;
 const btn = (slot, k, i) => { const L = LABELS[slot], P = L.pad; return k === 's' ? `${L.s[i]} · pad ${P.s[i]}` : `${L[k]} · pad ${P[k]} · touch ${TOUCH[k]}`; };
 
+// rj-chain-4 (RJ 12-16): the hero's four input strings and the direction variants, named, with the presses. Two columns, so a phone can read it.
+export function stringsHtml(r, slot = 0) {
+  const s = STRINGS[r.n], L = LABELS[slot] || LABELS[0], P = L.pad;
+  if (!s) throw new Error('move list: no strings for ' + r.n);
+  const does = {LLL: 'the finisher: more damage, a short stagger', LLH: 'the launcher: minions fly up for a teammate to juggle, you hop after them',
+    LHL: 'the turn: breaks a minion’s guard, a longer stagger', HHH: 'the ender: the most damage, breaks a guard'};
+  const rows = Object.entries(STR_KEYS).map(([k, id]) => `<tr><th>${esc(s[id])}</th><td><b class="mlin">${[...k].map((c) => c === 'L' ? 'LIGHT' : 'HEAVY').join(' › ')}</b> ${does[k]}</td></tr>`).join('');
+  return `<table class="ml mls"><caption>STRINGS <small>each press must land, the next one inside ${STR_WIN} s</small></caption><tbody>${rows}`
+    + `<tr><th>ON THE LAST PRESS</th><td>hold forward: ${STR_DIR.f.n}, closes the gap · hold back: ${STR_DIR.b.n}, hits and backs off · hold up: ${STR_DIR.u.n}, rises into what is above</td></tr>`
+    + `<tr><th>BUTTONS</th><td>light: ${esc(L.a)} · pad ${esc(P.a)} · touch ${esc(TOUCH.a)}<br>heavy: ${esc(L.hv)} · pad ${esc(P.hv)} · touch ${esc(TOUCH.hv)}</td></tr></tbody></table>`;
+}
+
 // the pause menu's move list for one hero: every verb, its button on keyboard, pad and touch, its frames and damage
 export function moveListHtml(ch, slot = 0) {
   const r = ROSTER[ch], L = LABELS[slot] || LABELS[0], rows = frameRows(r);
@@ -72,6 +84,7 @@ export function moveListHtml(ch, slot = 0) {
   const sp = r.ab.map((a, i) => `<tr><th>${ic(a.ic)} ${esc(a.n)}</th><td>${esc(btn(slot, 's', i))}</td><td>${a.cd} s</td><td>${esc(a.d)}</td></tr>`).join('');
   return `<div class="mlh" style="--c:${r.col}"><b>${ic(r.ic)} ${esc(r.n)}</b><span>${esc(r.role)} · ${r.melee ? 'melee' : 'ranged'}</span></div>`
     + `<div class="mlt">${esc(r.tip)}</div>`
+    + stringsHtml(r, slot)
     + `<table class="ml"><caption>ATTACKS <small>${r.melee ? 'frames: startup / active / recovery' : ''}</small></caption><thead><tr><th></th><th>button</th><th>${r.melee ? 'frames' : 'speed'}</th><th>damage</th></tr></thead><tbody>${basic}</tbody></table>`
     + `<table class="ml"><caption>SPECIALS</caption><thead><tr><th></th><th>button</th><th>cooldown</th><th>does</th></tr></thead><tbody>${sp}</tbody></table>`
     + `<table class="ml"><caption>MOVEMENT AND TEAMWORK</caption><tbody>`

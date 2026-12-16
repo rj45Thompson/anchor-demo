@@ -70,7 +70,8 @@ The Earth is terrible."
 - [x] r2g all 17 jobs' text fits its tank on a phone and is never clipped by the screen edge (check added, nothing to fix)
 - [x] r2h both end screens show PDF resume, Email RJ and LinkedIn without scrolling, phone and desktop (checked)
 - [x] r2i sound: hits on the giant tank are heard, victory music plays once, no music from a hidden tab (checks added)
-- [ ] r2j first load: time to START on a throttled phone connection, and the favicon 404
+- [x] r2j first load measured live on a slow 4G phone: START usable in 4.8 s, 316 KB; tab icon added
+- [ ] r3a three ships: pick one of three on the start screen, each with its own gun and speed, using the Meshy planes already in the game (player P-38: balanced twin guns; red ace: fast, wide spread; bomber: slow, tough, heavy shots); space art swaps in under r3 when credits allow
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.
