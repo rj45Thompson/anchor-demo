@@ -279,6 +279,28 @@ export const SCREENS = {
     g.fillStyle = '#ff5a7a'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('BAKUDAN BASH', 128, 20);
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  // our own drawing: a gloved fighter and a beaked one trading punches under a washing line
+  brawler(g, t) {
+    g.fillStyle = '#3b2a6b'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#ff9e6d'; g.fillRect(0, 92, 256, 56);
+    g.fillStyle = '#b7a99a'; g.fillRect(0, 148, 256, 44);
+    g.fillStyle = '#14101c'; g.fillRect(0, 42, 256, 3);
+    ['#ff6b6b', '#ffd23f', '#4ecdc4', '#f7f7f7', '#b388ff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(16 + i * 48 + Math.sin(t * 2 + i) * 4, 45, 28, 26); });
+    const hit = Math.max(0, Math.sin(t * 4)), back = Math.max(0, -Math.sin(t * 4));
+    const man = (x, way, top, head, glove, reach, beak) => {
+      g.fillStyle = top; g.fillRect(x - 18, 104, 36, 46);
+      g.fillStyle = head; g.beginPath(); g.arc(x, 86, 28, 0, 7); g.fill();
+      g.fillStyle = '#14101c'; g.fillRect(x + way * 10 - 3, 76, 6, 12);
+      if (beak) { g.fillStyle = '#ff7b29'; g.beginPath(); g.moveTo(x + way * 22, 88); g.lineTo(x + way * 48, 98); g.lineTo(x + way * 20, 104); g.fill(); }
+      else { g.fillStyle = '#e63946'; g.fillRect(x - 28, 62, 56, 10); }
+      g.fillStyle = glove; g.beginPath(); g.arc(x + way * (30 + reach * 34), 120, 17, 0, 7); g.fill();
+    };
+    man(70 - back * 14, 1, '#1fb5ab', '#f2b08a', '#ffd23f', hit, false);
+    man(186 + hit * 14, -1, '#7d8597', '#c9ccd6', '#eef', back, true);
+    if (hit > 0.9 || back > 0.9) { g.fillStyle = '#fff2a8'; const x = hit > back ? 148 : 110; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 12 : 30; g.lineTo(x + Math.cos(a) * r, 114 + Math.sin(a) * r); } g.fill(); }
+    label(g, 'SUDS & THUNDER', 128, 22, 27, '#ffc43d', 244);
+    label(g, 'PRESS PLAY', 128, 180, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   undertow(g, t) {
     g.fillStyle = '#02030a'; g.fillRect(0, 0, 256, 192);
     g.strokeStyle = '#2b3fd866'; g.lineWidth = 1; g.beginPath();

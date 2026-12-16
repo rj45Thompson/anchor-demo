@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script src="../arcade/fit.js"></script>
+<title>Suds & Thunder</title>
+<meta name="description" content="Suds & Thunder: a side-scrolling brawler for one or two players. Punch through a town of gangs, eat dumplings to get stronger, take back Nana's washboard.">
+<meta property="og:title" content="Suds & Thunder">
+<meta property="og:description" content="Punch through a town of gangs, eat dumplings to get stronger, take back Nana's washboard.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="booting">
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="bars"></div>
+  <div id="top"><div id="place"></div><div id="money"><img src="ui/quarter.png" alt="quarters"><b>0</b></div></div>
+  <div id="boss" hidden><b></b><div class="meter"><i></i></div></div>
+  <button id="pauseBtn" class="pad" data-pad="pause" aria-label="Pause"></button>
+</div>
+<div id="says"></div>
+<div id="banner"></div>
+<button id="prompt" class="plate" hidden></button>
+<div id="touch" hidden>
+  <div id="stickZone"><div id="stick"><i></i></div></div>
+  <div id="pads">
+    <button class="pad" data-pad="special" aria-label="Special move" hidden></button>
+    <button class="pad" data-pad="block" aria-label="Block"></button>
+    <button class="pad" data-pad="grab" aria-label="Grab, pick up or throw"></button>
+    <button class="pad" data-pad="jump" aria-label="Jump"></button>
+    <button class="pad" data-pad="kick" aria-label="Kick"></button>
+    <button class="pad" data-pad="punch" aria-label="Punch"></button>
+  </div>
+</div>
+<div id="screen" hidden><div id="panel"></div></div>
+<div id="boot">LOADING</div>
+<script>function bootFail(){var e=document.getElementById('boot');if(e&&document.body.classList.contains('booting'))e.textContent='Suds & Thunder did not load: a file it needs could not be fetched. Check your connection and reload.';}</script>
+<script src="../three.min.js" onerror="bootFail()"></script>
+<script type="module" src="main.js" onerror="bootFail()"></script>
+</body>
+</html>
