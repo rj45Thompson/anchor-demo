@@ -128,6 +128,12 @@ function struck(m, p, kind, extra = {}) {
   m.events.push({type: kind, who: p.i, team: p.team, x: b.x, y: b.y, z: b.z, ...extra});
 }
 
+// where a cleanly hit serve comes down, for the stick as it is held now
+export function serveTarget(team, mx, mz) {
+  const opp = -sideOf(team);
+  return {x: opp * clamp(5.6 + 2.4 * clamp(mx, -1, 1) * opp, 2.4, L - 0.5), z: clamp(clamp(mz, -1, 1) * 3.3, -D + 0.5, D - 0.5)};
+}
+
 function hit(m, p, inp, dist) {
   const b = m.ball, s = sideOf(p.team), opp = -s, mate = m.players[p.i ^ 1];
   const touch = m.poss === p.team ? m.touches : 0;
