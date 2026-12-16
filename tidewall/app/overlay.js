@@ -237,6 +237,7 @@ export class Overlay {
         'Depth charge: on foot in BATTLE, throw a bomb into the sea by a ship to hit it',
         // the how-to rows past the keys (both clusters are listed in full above): the mouse or touch, and phones where they can join
         ...howtoDevices(s.phonesAllowed ? 'both' : 'local', s.touchFirst).filter((k) => k !== 'keys').map((k) => HOWTO_LABEL[k] + ': ' + howtoRow(k, s))];
+      if (s.touchFirst) lines.sort((a, b) => b.startsWith(HOWTO_LABEL.touch + ':') - a.startsWith(HOWTO_LABEL.touch + ':'));   // POLISH_UC.md UC-PL46 step 1: a phone's own line first
       body = lines.map((l) => '<div class="iline">' + esc(l) + '</div>').join('');
     } else {
       const link = (c) => (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' : esc(c.title)) + ' by ' + esc(c.author);
