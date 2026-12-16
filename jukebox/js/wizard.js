@@ -56,11 +56,14 @@ export function createWizard(root, api) {
       body.lastChild.append(list, btn(kb ? "Stop using the keyboard" : "Play on this keyboard", "wlink", () => { api.keyboard(!kb); render(); }));
       card.append(body);
       const nav = h("div", "wnav");
+      // Next only once everyone the choice needs is in: a player trying their buttons must not start without the rest.
+      // Starting short-handed is a separate, deliberate link the ring never lands on by itself.
       const ready = seats.length >= n;
       nav.append(btn("Back", "wbtn", () => go("who")),
-        btn(ready ? "Next" : seats.length ? `Next with ${seats.length}` : "Waiting for a player", "wbtn go", () => go("screen"), null));
-      nav.lastChild.disabled = !seats.length;
+        btn(ready ? "Next" : `Waiting for ${n - seats.length} more`, "wbtn go", () => go("screen"), null));
+      nav.lastChild.disabled = !ready;
       card.append(nav);
+      if (!ready && seats.length) card.append(btn(`Start with just ${seats.length}`, "wlink short", () => go("screen")));
     } else if (st.step === "screen") {
       card.append(h("h1", null, "Where's the picture?"));
       const row = h("div", "wchoices");
@@ -94,6 +97,7 @@ export function createWizard(root, api) {
   }
 
   function go(step, who) {
+    st.changedAt = performance.now();
     if (who) st.who = who;
     st.step = step;
     render();
@@ -154,6 +158,10 @@ export function createWizard(root, api) {
     close,
     get isOpen() { return !root.hidden; },
     get capturing() { return !root.hidden && !!st.check; },
+    // on the players step until everyone the choice needs has joined: pads do nothing to the menus then
+    // a screen that has just changed takes no press for a moment, so one double tap cannot skip a screen
+    get settling() { return !root.hidden && performance.now() - (st.changedAt || 0) < 600; },
+    get waiting() { return !root.hidden && st.step === "players" && api.seats().length < need(); },
     get state() { return { step: st.step, who: st.who, cal: st.cal, taps: st.check ? st.check.taps.length : st.lastTaps, beats: st.check ? st.check.beats : null }; },
     // Called a few times a second: redraws the players step only when who has joined changed.
     refresh() {

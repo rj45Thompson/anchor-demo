@@ -60,7 +60,7 @@ const els = {
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   duet: $("duet"), songsel: $("songsel"), modes: $("modes"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
-  tvdelay: $("tvdelay"), delayhint: $("delayhint"), wizard: $("wizard"), setup: $("setup"),
+  tvdelay: $("tvdelay"), delayhint: $("delayhint"), latejoin: $("latejoin"), wizard: $("wizard"), setup: $("setup"),
 };
 
 const app = {
@@ -677,6 +677,7 @@ async function startSong(live = null) {
   app.lyricIndex = -2;
   app.tracker = createTracker();
 
+  els.latejoin.hidden = true;
   els.hudseats.replaceChildren(...final.map(hudFor));
   els.hudseats.style.setProperty("--n", String(app.split ? app.split.length : 1));
   els.hud.querySelectorAll(".splitline").forEach((el) => el.remove());
@@ -1373,6 +1374,10 @@ async function boot() {
     }
     if (!els.join.hidden) renderSeats();
     if (app.wizard) app.wizard.refresh();
+    // someone joined during a song: they are in from the next one, and the TV says how to bring them in now
+    const late = app.running && app.play ? activeSeats().filter((s) => !app.play.seats.has(s.id)).map((s) => s.name) : [];
+    els.latejoin.hidden = !late.length;
+    if (late.length) els.latejoin.textContent = `${late.join(" and ")} joined. Pause (Start on a phone) and Restart to play together.`;
   }, 300);
   renderSeats();
 }
@@ -1613,9 +1618,14 @@ function navPoll() {
       const order = x && !st.x ? 1 : y && !st.y ? -1 : 0;    // blue / yellow: next / previous (the phone guitar has no stick)
       if (step || order || (a && !st.a) || (b && !st.b)) nav.owner = who;
       const targets = navTargets();
+      // the page's own focus (a mouse click, a screen that just changed) is where the ring is
+      if (targets.includes(document.activeElement)) nav.focus = document.activeElement;
+      // while the setup waits for players, the ones already in are trying their frets: no menu moves at all
+      const hold = app.wizard && app.wizard.waiting;
+      const settling = app.wizard && app.wizard.settling;
       // the screen changed under the ring: it moves to what the page highlighted, so the next A presses that
       if (!targets.includes(nav.focus)) nav.focus = nav.focus && targets.includes(document.activeElement) ? document.activeElement : null;
-      if (step) {
+      if (step && !hold) {
         if (!nav.focus) nav.focus = [document.activeElement, els.maction, els.resume, els.again].find((el) => targets.includes(el)) || targets[0] || null;
         else {
           const i = nextInDirection(targets.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }),
@@ -1624,18 +1634,19 @@ function navPoll() {
         }
         nav.focus?.focus({ preventScroll: false });
       }
-      if (order && !(app.wizard && app.wizard.capturing)) {
+      if (order && !hold && !(app.wizard && app.wizard.capturing)) {
         const i = stepOrder(nav.focus ? targets.indexOf(nav.focus) : targets.indexOf(document.activeElement), targets.length, order);
         if (i >= 0) { nav.focus = targets[i]; nav.focus.focus({ preventScroll: false }); }
       }
-      if (app.wizard && app.wizard.capturing) {
+      if (hold) { /* waiting for players */ } else if (app.wizard && app.wizard.capturing) {
         if (a && !st.a) for (const cb of nav.padA) cb();
-      } else if (a && !st.a) {
+      } else if (a && !st.a && !settling) {
         // the first press only shows where the ring is; the next one presses it
-        if (!nav.focus) { nav.focus = [document.activeElement, els.maction, els.resume, els.again].find((el) => targets.includes(el)) || targets[0] || null; nav.focus?.focus(); }
+        if (!nav.focus) { nav.focus = [document.activeElement, els.maction, els.resume, els.again].find((el) => targets.includes(el) && !el.classList.contains("short")) || targets.find((el) => !el.classList.contains("short")) || null; nav.focus?.focus(); }
         else navPress(nav.focus);
       }
-      if (b && !st.b) navBack();
+      // red is a fret too: in the setup it does not go back (the Back buttons do)
+      if (b && !st.b && !hold && !(app.wizard && app.wizard.isOpen)) navBack();
     } else st.rep.dir = null;
     st.a = a; st.b = b; st.x = x; st.y = y; st.start = start;
   }
