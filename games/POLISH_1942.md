@@ -62,7 +62,8 @@ The Earth is terrible."
 - [x] r0 live game back to the flat top-down 1942-style version (no globe)
 - [x] r1 requirements loop (18 requirements; play checks in test/resume_squadron_requirements.mjs): write the game's use cases and requirements as data, play every one of them, list every bug with a repro
 - [x] r2 first pass: name shot apart before it can be read; WARNING stuck on the lost screen; plane teleporting after a pause
-- [ ] r2b keep going: play the requirements not yet checked (R4 hints, R6 camera, R8 tank words readable on phone, R9 arcade cabinet, R11 tanks) and add a failing check for each new bug before fixing it
+- [x] r2b checks for R6, R8, R9, R11 added; found and fixed: the boss close-up started with bullets still in the air
+- [ ] r2c soak: play whole runs on phone and desktop with the frames looked at (long names on a phone, difficulty of jobs 10-17, the end of a real run without test hooks); a failing check before each fix
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 Rows from the AAA plan and older are parked unless RJ brings them back.
 

@@ -576,6 +576,7 @@ function softShadow(tex){
   return new THREE.CanvasTexture(c);
 }
 function startBoss(){
+  enemyShots.forEach(kill); enemyShots.length = 0;   // the close-up is only theatre if nothing can hit you during it
   boss = { m: sprite(TEX.boss, 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
   boss.s = sprite(softShadow(TEX.boss), 4, 2, 0x000000); boss.s.material.opacity = .35;
   boss.parts = [[-.36, .1], [-.21, .02], [.21, .02], [.36, .1]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));

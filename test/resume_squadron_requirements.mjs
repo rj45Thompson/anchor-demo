@@ -88,6 +88,32 @@ const x1 = await pg.evaluate(() => ship.m.position.x);
 await touch('touchMove', [[378, 700, 3]]); await wait(pg, 300);
 const jump = Math.abs(await pg.evaluate(() => ship.m.position.x) - x1);
 ok(jump < 1, 'R15', 'resuming does not teleport the plane to where the finger wandered while paused', jump.toFixed(1) + ' units');
+await pg.close();
+// R9: the arcade cabinet points at this game
+ok(/id: 'breakout'[^\n]*title: 'RÉSUMÉ SQUADRON'[^\n]*url: '..\/games\/resume-arkanoid.html'/.test(fs.readFileSync(path.join(ROOT, 'arcade/room.js'), 'utf8')), 'R9', 'the arcade cabinet opens this game under its own name');
+// R8: the achievement tank assembles fully on screen, every block, on a phone and on a desktop, for the longest sentence
+for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
+  pg = await game(w, h, t2);
+  await pg.evaluate(() => { clearAll(); startWave(16); });
+  await wait(pg, 7300);
+  st = await pg.evaluate(() => { const bl = foes.filter(f => f.block); return { n: bl.length, want: SAY[16].split(' ').length + 1,
+    out: bl.filter(f => Math.abs(f.m.position.x) + f.block.w / 2 > W / 2 + .05 || Math.abs(f.m.position.y) + f.block.h / 2 > H / 2).length }; });
+  ok(st.n === st.want && st.out === 0, 'R8', `${name}: every word block of the longest tank is assembled and on screen`, JSON.stringify(st));
+  await pg.close();
+}
+// R11: tanks and guns on the ground attack
+pg = await game(1280, 720, false);
+await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
+  spawn('turret', null, 0); waveT = -999; });
+await pg.waitForFunction(() => __shots > 0 || !spawnQ.length && !foes.length, null, { timeout: 25000 }).catch(() => {});
+ok(await pg.evaluate(() => __shots > 0), 'R11', 'a gun on the ground appears and fires at the player');
+// R6: the camera is fixed whenever something can hit the player
+await pg.evaluate(() => { clearAll(); startWave(3); }); await wait(pg, 2500);
+ok(await pg.evaluate(() => Math.abs(cam.zoom - 1) < .02 && Math.abs(cam.rotation.z) < .02), 'R6', 'the view is fixed during a normal wave');
+await pg.evaluate(() => { clearAll(); for (let i = 0; i < 12; i++) bullet(-9 + i * 1.5, 14, -Math.PI / 2, .6); startBoss(); });
+await wait(pg, 2600);
+st = await pg.evaluate(() => ({ zoom: +cam.zoom.toFixed(2), bullets: enemyShots.length }));
+ok(st.bullets === 0 || Math.abs(st.zoom - 1) < .03, 'R6', 'the boss close-up does not start while bullets are still flying at the player', JSON.stringify(st));
 await b.close(); srv.close();
 console.log(bad ? `\n${bad} failing` : '\nall pass');
 process.exit(bad ? 1 : 0);
