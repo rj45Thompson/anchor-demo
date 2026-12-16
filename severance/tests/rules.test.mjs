@@ -63,6 +63,17 @@ ok('the last heart ends it', g.phase === 'dead');
 g.retry();
 ok('retry is the same level with full health', g.phase === 'walk' && g.hp === MAX_HP);
 
+// ---- each one has its own rule ----
+g = fight('gaunt'); run(g, 0.1); m = g.monsters[0];
+cut(g, ['torso']); cut(g, ['torso']);
+ok('the gaunt one feels nothing in the body', m.hp === KINDS.gaunt.hp);
+cut(g, ['lArm']);
+ok('but its arm comes off', m.lost.lArm && m.hp < KINDS.gaunt.hp);
+let calm = fight('hollow', 10), wild = fight('hollow', 10);
+run(calm, 2); run(wild, 2, 0.9);
+ok('the hollow one comes faster when you move', wild.monsters[0].u > calm.monsters[0].u * 1.8);
+ok('the bloated one bursts', KINDS.bloated.bursts);
+
 // ---- don't move ----
 const still = () => beat({ at: 0, still: { kind: 'flayed', hold: 3 } });
 g = still(); run(g, 1.5); m = g.monsters[0];
@@ -144,7 +155,7 @@ while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
   if (g.phase === 'descend') g.descend();
   if (ticks % 25 === 0) {
     const t = g.monsters.find((x) => x.mode === 'fight' && (x.state === 'coming' || x.state === 'strike'));
-    if (t && g.phase === 'fight') { t.cool = 0; g.slash(t.id, ['head']); }
+    if (t && g.phase === 'fight') { t.cool = 0; g.slash(t.id, t.kind === 'gaunt' ? ['head', 'torso'] : ['head']); }
   }
   for (const v of g.drain()) { seen.add(v.type === 'scare' ? v.kind : v.type); if (v.type === 'floor') floors.push(v.floor); }
 }
