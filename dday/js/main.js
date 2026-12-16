@@ -81,7 +81,7 @@ let hitT = 0;
 const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
-post.outputNode = color.add(bloom(color, 0.32, 0.35, 0.92));
+post.outputNode = color.add(bloom(color, 0.22, 0.28, 1.02));
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 62, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
