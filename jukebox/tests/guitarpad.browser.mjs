@@ -92,14 +92,20 @@ try {
   const zero = await game.evaluate(() => { const a = []; for (let i = 0; i < 5; i++) a.push(Date.now() - window.jukebox.audio.now() * 1000); return a.sort((x, y) => x - y)[2]; });
   const gems = await game.evaluate((s) => window.jukebox.gems.filter((g) => g.t < s).map((g) => ({ t: g.t, lane: g.lane })), SECONDS);
   const plan = [];
-  for (const g of gems) { plan.push({ at: zero + g.t * 1000 - 8, phone: 0, lane: g.lane }); plan.push({ at: zero + g.t * 1000 - 8, phone: 1, lane: 1 }); }
+  // player 1 lets gem 15 go (a run of 15 breaks: melt) and spends star power after gem 32 (trippy)
+  gems.forEach((g, i) => {
+    if (i !== 15) plan.push({ at: zero + g.t * 1000 - 8, phone: 0, lane: g.lane });
+    if (i === 32) plan.push({ at: zero + g.t * 1000 + 150, phone: 0, star: true });
+    plan.push({ at: zero + g.t * 1000 - 8, phone: 1, lane: 1 });
+  });
+  const starAt = await phones[0].evaluate(() => { const r = document.querySelector('#controls [data-button="4"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   plan.sort((a, b) => a.at - b.at);
   const worn = { 0: new Set(), 1: new Set() };
   let moved = false;
   for (const step of plan) {
     const dt = step.at - Date.now();
     if (dt > 2) await wait(dt - 1);
-    phones[step.phone].touchscreen.tap(...centres[step.lane]).catch(() => {});
+    phones[step.phone].touchscreen.tap(...(step.star ? starAt : centres[step.lane])).catch(() => {});
   }
   // what each pad wore along the way: sampled after the run (skins hold for seconds), plus a layout check per skin
   for (let k = 0; k < 2; k++) for (const p of phones) {
@@ -109,14 +115,16 @@ try {
   }
   const st = await game.evaluate(() => Object.fromEntries([...window.jukebox.play.seats].map(([id, s]) => [id, { caught: s.hits.perfect + s.hits.great + s.hits.good, miss: s.hits.miss, best: s.bestCombo }])));
   console.log(JSON.stringify(st), "skins seen", JSON.stringify({ p1: [...worn[0]], p2: [...worn[1]] }), "moods sent", await game.evaluate(() => window.jukebox.moodSent));
-  check("player 1 played on the guitar's frets", st[1] && st[1].caught >= gems.length * 0.9, JSON.stringify(st[1]));
+  check("player 1 played on the guitar's frets", st[1] && st[1].caught >= (gems.length - 1) * 0.9, JSON.stringify(st[1]));
   const log = await Promise.all(phones.map((p) => p.evaluate(() => window.__skins || [])));
   check("Scripted: player 1's pad caught fire on the streak", worn[0].has("fire") || log[0].includes("fire"), JSON.stringify({ worn: [...worn[0]], log: log[0] }));
+  check("Scripted: player 1's pad melted when their run broke", log[0].includes("melt"), JSON.stringify(log[0]));
+  check("Scripted: player 1's pad went trippy on star power", log[0].includes("trippy"), JSON.stringify(log[0]));
   check("Scripted: player 2's pad went chicken on the misses", worn[1].has("chicken") || log[1].includes("chicken"), JSON.stringify({ worn: [...worn[1]], log: log[1] }));
   if (SHOT_DIR) { await phones[0].screenshot({ path: join(SHOT_DIR, "guitar-p1.png") }); await phones[1].screenshot({ path: join(SHOT_DIR, "guitar-p2.png") }); }
 
   // a hand-picked skin stays, and no skin moves a button
-  for (const skin of ["fire", "chicken", "stage"]) {
+  for (const skin of ["fire", "chicken", "melt", "trippy", "stage"]) {
     await phones[0].selectOption("#skin", skin);
     const L = await layout(phones[0]);
     if (SHOT_DIR) await phones[0].screenshot({ path: join(SHOT_DIR, `guitar-pick-${skin}.png`) });
