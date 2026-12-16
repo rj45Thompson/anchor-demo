@@ -410,10 +410,11 @@ function drawHud() {
   if (screen === 'play') g.drawImage(IMG[btnTouch.pause !== null ? 'pause-down' : 'pause'], P.pause.x - P.pause.r, P.pause.y - P.pause.r, P.pause.r * 2, P.pause.r * 2);
   if (screen !== 'play') return;
   const h = hint(), fs = Math.min(30, W * (portrait ? 0.055 : 0.028));
-  if (h) text(h, W / 2, portrait ? sh + 34 : sh * 1.42 + fs * 0.5, fs, 'gold', 'center', W * 0.94);
+  // on a wide screen the hint sits on the sand, between the thumbs: the top belongs to the scoreboard and the ball
+  if (h) text(h, W / 2, portrait ? sh + 34 : H - fs * 0.95, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
   if (lineT > 0 && line) {
     g.globalAlpha = Math.min(1, lineT * 3);
-    text(line, W / 2, portrait ? H * 0.69 : (touchy ? sh * 1.42 + fs * 1.8 : H - fs * 0.8), fs, 'white', 'center', W * 0.92);
+    text(line, W / 2, portrait ? H * 0.69 : H - fs * 2.4, fs, 'white', 'center', W * 0.92);
     g.globalAlpha = 1;
   }
   if (touchy) {
