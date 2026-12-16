@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neon Undertow</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#02030a;font:600 15px system-ui,sans-serif;color:#eef;touch-action:none;user-select:none}
+canvas{display:block}
+#cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#02030ac0;text-align:center;padding:20px}
+#cover[hidden]{display:none}
+#cover h1{font-size:clamp(32px,7vw,70px);margin:0;letter-spacing:5px;color:#4df3ff;text-shadow:0 0 30px #4df3ff}
+#cover p{max-width:520px;line-height:1.5}
+button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#e12bff;color:#fff;cursor:pointer}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br>WASD to move, mouse to aim and click to fire, Space for a bomb. On a phone: left thumb moves, right thumb fires, two-finger tap bombs. M mutes.</p><button id="go">Play</button></div>
+<script>
+const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
+let W, H, S; const AW = 1400, AH = 900;
+function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0); S = Math.max(W / AW, H / AH) * (W < H ? .8 : 1.15); }
+addEventListener('resize', size); size();
+const snd = {}; let muted = false;
+for (const [k, f] of Object.entries({shot: 'bombThrown', boom: 'bombBlast-2', big: 'bigBombBlast', over: 'gameOver'})) snd[k] = new Audio(`../tidewall/assets/sound/${f}.ogg`);
+const last = {};
+function play(k, v, gap) { const n = performance.now(); if (muted || n - (last[k] || 0) < gap) return; last[k] = n; const a = snd[k].cloneNode(); a.volume = v; a.play().catch(() => {}); }
+const me = {x: 0, y: 0, a: 0, cd: 0, inv: 0};
+let foes = [], shots = [], bits = [], state = 'menu', score = 0, mult = 1, lives = 3, bombs = 3, t = 0, spawnT = 0, shake = 0;
+let best = +localStorage.getItem('undertow-best') || 0;
+const KINDS = {
+  drifter: {col: '#4df3ff', r: 16, sp: 120, hp: 1, pts: 50, sides: 4},
+  hunter: {col: '#ff3b6b', r: 15, sp: 230, hp: 1, pts: 100, sides: 3},
+  dodger: {col: '#7dff4d', r: 16, sp: 280, hp: 1, pts: 200, sides: 5},
+  well: {col: '#ffb020', r: 34, sp: 25, hp: 18, pts: 1500, sides: 12},
+};
+const N = 40, M = 26, grid = [];
+for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) grid.push({hx: (i / N - .5) * AW, hy: (j / M - .5) * AH, x: (i / N - .5) * AW, y: (j / M - .5) * AH, vx: 0, vy: 0});
+function ripple(x, y, f, rad) { for (const p of grid) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad && d > 1) { const k = f * (1 - d / rad) / d; p.vx += dx * k; p.vy += dy * k; } } }
+function burst(x, y, col, n) { for (let i = 0; i < n && bits.length < 700; i++) { const a = Math.random() * 6.283, s = 100 + Math.random() * 520; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .4 + Math.random() * .6, col}); } }
+function spawn(kind) {
+  let x, y; do { x = (Math.random() - .5) * (AW - 60); y = (Math.random() - .5) * (AH - 60); } while (Math.hypot(x - me.x, y - me.y) < 330);
+  const k = KINDS[kind]; foes.push({kind, k, x, y, vx: 0, vy: 0, hp: k.hp, t: Math.random() * 9, born: .7});
+}
+function kill(f) {
+  f.dead = true; score += f.k.pts * mult; mult = Math.min(10, mult + .1);
+  burst(f.x, f.y, f.k.col, f.kind === 'well' ? 160 : 28); ripple(f.x, f.y, f.kind === 'well' ? 1400 : 420, f.kind === 'well' ? 520 : 230);
+  shake = Math.max(shake, f.kind === 'well' ? 16 : 4); play(f.kind === 'well' ? 'big' : 'boom', .22, 100);
+}
+function bomb() { if (state !== 'play' || bombs < 1) return; bombs--; for (const f of foes) kill(f); foes = []; ripple(me.x, me.y, 2600, 900); shake = 22; }
+function hurt() {
+  burst(me.x, me.y, '#fff', 220); ripple(me.x, me.y, 2200, 800); shake = 26; foes = []; mult = 1; lives--; me.inv = 2; me.x = me.y = 0;
+  if (lives < 1) {
+    state = 'over'; play('over', .4, 0); best = Math.max(best, Math.round(score)); localStorage.setItem('undertow-best', best);
+    $('#msg').textContent = `Pulled under after ${Math.round(t)} seconds. Score ${Math.round(score)}. Best ${best}.`; $('#go').textContent = 'Play again'; $('#cover').hidden = false;
+  }
+}
+function start() { foes = []; shots = []; Object.assign(me, {x: 0, y: 0, inv: 1.5}); score = 0; mult = 1; lives = 3; bombs = 3; t = 0; spawnT = 1; state = 'play'; $('#cover').hidden = true; $('#go').blur(); }
+$('#go').onclick = start;
+const keys = new Set(), mouse = {x: 1, y: 0, down: false}, sticks = {l: null, r: null};
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bomb(); } if (e.code === 'KeyM') muted = !muted; keys.add(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+c.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') { mouse.down = true; return; }
+  const k = e.clientX < W / 2 ? 'l' : 'r'; if (sticks[k]) return bomb();
+  sticks[k] = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0}; c.setPointerCapture(e.pointerId);
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; return; }
+  for (const s of Object.values(sticks)) if (s && s.id === e.pointerId) { s.x = Math.max(-1, Math.min(1, (e.clientX - s.x0) / 55)); s.y = Math.max(-1, Math.min(1, (e.clientY - s.y0) / 55)); }
+});
+const up = (e) => { if (e.pointerType !== 'touch') mouse.down = false; else for (const k of ['l', 'r']) if (sticks[k]?.id === e.pointerId) sticks[k] = null; };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+let cx = 0, cy = 0;
+function update(dt) {
+  t += dt; me.cd -= dt; me.inv -= dt;
+  let mx = (keys.has('KeyD') || keys.has('ArrowRight')) - (keys.has('KeyA') || keys.has('ArrowLeft')), my = (keys.has('KeyS') || keys.has('ArrowDown')) - (keys.has('KeyW') || keys.has('ArrowUp'));
+  if (sticks.l) { mx = sticks.l.x; my = sticks.l.y; }
+  const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+  me.x += mx * 430 * dt; me.y += my * 430 * dt;
+  let fire = mouse.down;
+  if (sticks.r) { if (Math.hypot(sticks.r.x, sticks.r.y) > .25) { me.a = Math.atan2(sticks.r.y, sticks.r.x); fire = true; } }
+  else me.a = Math.atan2((mouse.y - H / 2) / S + cy - me.y, (mouse.x - W / 2) / S + cx - me.x);
+  if (fire && me.cd <= 0) { me.cd = .1; play('shot', .05, 160); const n = score > 40000 ? 5 : score > 10000 ? 3 : 2; for (let i = 0; i < n; i++) { const a = me.a + (i - (n - 1) / 2) * .09; shots.push({x: me.x, y: me.y, vx: Math.cos(a) * 1050, vy: Math.sin(a) * 1050}); } }
+  if ((spawnT -= dt) <= 0) {
+    spawnT = Math.max(.55, 1.8 - t * .012);
+    const n = 2 + Math.floor(t / 22);
+    for (let i = 0; i < n && foes.length < 90; i++) { const r = Math.random(); spawn(t > 45 && r < .2 ? 'dodger' : t > 15 && r < .55 ? 'hunter' : 'drifter'); }
+    if (t > 30 && Math.random() < .12 && foes.filter((f) => f.kind === 'well').length < 3) spawn('well');
+  }
+  for (const f of foes) {
+    f.t += dt; if (f.born > 0) { f.born -= dt; continue; }
+    const dx = me.x - f.x, dy = me.y - f.y, d = Math.hypot(dx, dy) || 1;
+    let tx = dx / d, ty = dy / d;
+    if (f.kind === 'drifter') { tx = tx * .5 + Math.cos(f.t * 1.7); ty = ty * .5 + Math.sin(f.t * 1.3); }
+    if (f.kind === 'dodger') for (const s of shots) { const ex = f.x - s.x, ey = f.y - s.y, q = ex * ex + ey * ey; if (q < 130 * 130) { tx += ex / 40; ty += ey / 40; } }
+    const tl = Math.hypot(tx, ty) || 1, k = Math.min(1, 5 * dt);
+    f.vx += (tx / tl * f.k.sp - f.vx) * k; f.vy += (ty / tl * f.k.sp - f.vy) * k;
+    f.x += f.vx * dt; f.y += f.vy * dt;
+    f.x = Math.max(-AW / 2 + f.k.r, Math.min(AW / 2 - f.k.r, f.x)); f.y = Math.max(-AH / 2 + f.k.r, Math.min(AH / 2 - f.k.r, f.y));
+    if (f.kind === 'well') {
+      ripple(f.x, f.y, -26, 300);
+      if (d < 520) { const p = 190 * (1 - d / 520) * dt; me.x -= dx / d * p; me.y -= dy / d * p; }
+      for (const s of shots) { const ex = f.x - s.x, ey = f.y - s.y, e = Math.hypot(ex, ey) || 1; if (e < 340) { s.vx += ex / e * 2400 * dt; s.vy += ey / e * 2400 * dt; } }
+    }
+  }
+  me.x = Math.max(-AW / 2 + 14, Math.min(AW / 2 - 14, me.x)); me.y = Math.max(-AH / 2 + 14, Math.min(AH / 2 - 14, me.y));
+  for (const s of shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (Math.abs(s.x) > AW / 2 || Math.abs(s.y) > AH / 2) { s.dead = true; ripple(s.x, s.y, 90, 110); continue; }
+    for (const f of foes) if (!f.dead && f.born <= 0 && (f.x - s.x) ** 2 + (f.y - s.y) ** 2 < (f.k.r + 8) ** 2) { s.dead = true; if (--f.hp <= 0) kill(f); else burst(s.x, s.y, f.k.col, 4); break; }
+  }
+  shots = shots.filter((s) => !s.dead).slice(-300); foes = foes.filter((f) => !f.dead);
+  if (me.inv <= 0) for (const f of foes) if (f.born <= 0 && (f.x - me.x) ** 2 + (f.y - me.y) ** 2 < (f.k.r + 11) ** 2) { hurt(); break; }
+}
+function poly(x, y, r, n, a, col, w) {
+  g.beginPath(); for (let i = 0; i < n; i++) g.lineTo(x + Math.cos(a + i * 6.283 / n) * r, y + Math.sin(a + i * 6.283 / n) * r); g.closePath();
+  g.strokeStyle = col; g.globalAlpha = .22; g.lineWidth = w * 4; g.stroke(); g.globalAlpha = 1; g.lineWidth = w; g.stroke();
+}
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - prev) / 1000); prev = now;
+  if (state === 'play') update(dt);
+  const damp = Math.exp(-4 * dt);
+  for (const p of grid) { p.vx = (p.vx + (p.hx - p.x) * 40 * dt) * damp; p.vy = (p.vy + (p.hy - p.y) * 40 * dt) * damp; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= damp; b.vy *= damp; }
+  bits = bits.filter((b) => b.t > 0); shake *= Math.exp(-7 * dt);
+  cx += (me.x * .75 - cx) * Math.min(1, 6 * dt); cy += (me.y * .75 - cy) * Math.min(1, 6 * dt);
+  g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate(W / 2 + (Math.random() - .5) * shake, H / 2 + (Math.random() - .5) * shake); g.scale(S, S); g.translate(-cx, -cy);
+  g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = '#2b3fd855'; g.lineWidth = 1.4; g.beginPath();
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) { const p = grid[i * (M + 1) + j]; if (j) { const q = grid[i * (M + 1) + j - 1]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } if (i) { const q = grid[(i - 1) * (M + 1) + j]; g.moveTo(q.x, q.y); g.lineTo(p.x, p.y); } }
+  g.stroke();
+  g.strokeStyle = '#e12bff'; g.lineWidth = 3; g.strokeRect(-AW / 2, -AH / 2, AW, AH);
+  for (const b of bits) { g.strokeStyle = b.col; g.globalAlpha = Math.min(1, b.t * 2); g.lineWidth = 2.4; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * .03, b.y - b.vy * .03); g.stroke(); }
+  g.globalAlpha = 1; g.strokeStyle = '#fff6a0'; g.lineWidth = 3.5; g.beginPath();
+  for (const s of shots) { g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .018, s.y - s.vy * .018); }
+  g.stroke();
+  for (const f of foes) { g.save(); if (f.born > 0) g.globalAlpha = .3; poly(f.x, f.y, f.k.r * (1 + Math.max(0, f.born) * 2), f.k.sides, f.t * 2, f.k.col, 2.6); if (f.kind === 'well') poly(f.x, f.y, f.k.r * (.45 + .12 * Math.sin(f.t * 6)), 8, -f.t * 3, '#fff', 2); g.restore(); }
+  if (state === 'play' && (me.inv <= 0 || (now / 90 & 1))) { poly(me.x, me.y, 18, 3, me.a, '#fff', 2.8); poly(me.x, me.y, 9, 3, me.a + 3.1416, '#4df3ff', 2); }
+  g.restore();
+  if (state === 'play') { g.fillStyle = '#eef'; g.font = '700 17px system-ui'; g.fillText(`${Math.round(score)}   x${mult.toFixed(1)}   ships ${lives}   bombs ${bombs}`, 12, 24); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__undertow = {me, mouse, start, bomb, get foes() { return foes; }, get state() { return state; }, get score() { return score; }, get lives() { return lives; }, scr: (x, y) => [(x - cx) * S + W / 2, (y - cy) * S + H / 2]};
+</script></body></html>
