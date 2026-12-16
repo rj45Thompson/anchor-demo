@@ -8,7 +8,7 @@ export const COLORS = [0xff6f91, 0x59e6ff, 0xffd166, 0x9be564];
 export const CSS = ['#ff6f91', '#59e6ff', '#ffd166', '#9be564'];
 export const KEYS = ['tanuki', 'kitsune', 'neko', 'usagi', 'bomb', 'crate', 'pillar', 'i_bomb', 'i_fire', 'i_speed', 'i_kick', 'i_shield', 'i_megafire'];
 // how tall each loaded model should stand, in tiles
-const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 0.8, crate: 0.95, pillar: 1.15, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
+const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 1.08, crate: 0.95, pillar: 1.15, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
 const loaded = {};   // key -> {scene, clips}
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, ...o });
 const mesh = (g, m, s = [1, 1, 1], p = [0, 0, 0]) => { const x = new THREE.Mesh(g, m); x.scale.set(...s); x.position.set(...p); x.castShadow = true; x.receiveShadow = true; return x; };

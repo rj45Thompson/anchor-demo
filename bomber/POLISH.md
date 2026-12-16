@@ -90,3 +90,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Now: end-to-end multiplayer test, joining especially.
 - Done: multiplayer end to end on the live site, 18/18 (12-15): short code, lowercase code, join before start, join mid-match, 4 players, 5th told "full", phone stick + bomb over the network, both sides see each other, friends leaving, rejoin into a freed seat, wrong code, host leaving. One machine, one network.
 - Open: players on different networks. There is STUN only, no TURN relay, so strict NATs (some cellular and office networks) will fail to connect. Needs a TURN server.
+
+## Loop 13 (12-15)
+- Done: Meshy model 5 of 7, the bomb (`models/bomb.glb`, 65 KB, about 38 credits).
+- Next: Meshy crate, stone lantern (many on screen at once: keep them low-poly and check the frame time); site card + thumbnail; music.mp3 for Safari.
