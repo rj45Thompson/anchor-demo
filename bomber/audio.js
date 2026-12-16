@@ -26,4 +26,5 @@ function play(name) {
   g.gain.value = VOL[name]; s.connect(g); g.connect(master); s.start();
 }
 export const sfx = Object.fromEntries(NAMES.map((n) => [n, () => play(n)]));
+export const musicLabel = () => (musicOn ? 'Music: on' : 'Music: off');
 export const toggleMusic = () => { musicOn = !musicOn; try { localStorage.setItem('bakudan.music', musicOn ? 'on' : 'off'); } catch { /* storage blocked */ } if (musicGain) musicGain.gain.value = musicOn ? 0.28 : 0; return musicOn; };

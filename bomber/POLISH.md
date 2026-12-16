@@ -237,7 +237,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: name labels float above the fighters' heads instead of on their faces (frame checked); music on/off is remembered (checked across a reload).
 - [ ] A name label can sit on a crate face and get lost; give labels a small plate.
 - [x] A fighter standing directly behind a lantern is completely hidden; draw a silhouette or their ring through it.
-- [ ] Music button says "Music on / off"; it should say which it is now.
+- [x] Music button says "Music on / off"; it should say which it is now.
 
 ## Tick 36 (12-16)
 - Done: a fighter behind a lantern, crate or wall shows their coloured ring through it. Frames checked, no page errors. Not re-run: multiplayer (drawing only).
@@ -398,6 +398,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 57 (12-16)
 - Done when: a new player starts gently and can reread the rules. Done: a first visit defaults to Easy CPUs (your own choice sticks after that); How to play is in the pause menu. Browser check 3/3; multiplayer 18/18.
-- [ ] The pause menu has no music toggle; add it there.
+- [x] The pause menu has no music toggle; add it there.
 - [ ] After beating Easy CPUs in a tournament, offer "Try Normal" on the champion screen.
 - [ ] The champion screen does not say how long the tournament took or who got the most knockouts.
+
+## Tick 58 (12-16)
+- Done when: you can turn the music off mid-game and can see whether it is on. Done: music toggle in the pause menu; both buttons read "Music: on" or "Music: off". Browser check; multiplayer 18/18.
+- [ ] Sound effects have no separate toggle.
+- [ ] The music keeps playing while the game is paused; duck it.
+- [ ] The music keeps playing when the tab is in the background; pause it.
