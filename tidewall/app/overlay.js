@@ -288,7 +288,7 @@ export class Overlay {
     const phones = !s.phonesAllowed ? 'Phones unavailable: ' + s.phonesWhy + ' Keyboard and gamepads still work.'
       : s.phones.state === 'open' ? 'Phones: scan the code, then press A on the phone to join its seat.'
       : s.phones.state === 'opening' ? 'Phones: opening a room...'
-      : s.phones.state === 'off' ? 'Phones: off. Choose PHONES or BOTH to let phones join with a QR code (C switches).'
+      : s.phones.state === 'off' ? 'Phones: off. Choose PHONES or BOTH to let phones join with a QR code' + (globalThis.matchMedia?.('(pointer: coarse)').matches ? '.' : ' (C switches).')   // POLISH_UC.md UC-PL45
       : 'Phones cannot connect right now. Keyboard and gamepads still work.';   // UC-PL9 step 3
     const off = (k) => (!s.phonesAllowed && k !== 'local' ? ' disabled title="phones: ' + esc(s.phonesWhy) + '"' : '');
     const ctl = '<div class="ctl">CONTROLS ' + ['local', 'phones', 'both'].map((k) => '<button data-controls="' + k + '" class="'
