@@ -7,11 +7,11 @@
 - [ ] ui-plates-doommods - Doom Mods has its own stylesheet, not yet checked against the UI standard - done when its launcher and touch buttons are plates, frames on PC and phone
 - [ ] upright-dead-space - upright, the DOS picture takes the top third and a third of the screen below it is empty - done when the picture or the controls use it
 - [ ] tyrian-credit-strip - sideways, the shareware notice at the foot of Tyrian's title runs into the very bottom edge - done when the picture has a safe margin on a phone with a home bar
-- [ ] exit-full-orphan - sideways, EXIT FULL sits alone on a third row under MENU and OK - done when the three share a tidy row or grid
 - [ ] sound-label-state - SOUND ON reads as a command and as a state - done when it is a speaker icon with a struck-through off state
 - [ ] mode-no-arrow - Doom's Co-op / Deathmatch box no longer shows that it opens - done when it has a drawn chevron
 
 ## DONE
+- [x] exit-full-orphan - sideways, EXIT FULL takes the whole row under MENU and OK; checks/labels.py fails if a menu key sits alone at half width
 - [x] weapon-label-tight - touch button words keep clear of their plates in all four DOS games; games/dos/checks/labels.py measures it
 - [x] doom-net-fields - Doom's mode dropdown and CODE box are recessed VGA fields between the plates, and the four controls stay on one line on an upright phone
 - [x] back-on-menu - sideways, MENU and OK now start under the arcade's BACK button in Doom, Tyrian, Jazz and One Must Fall
@@ -27,3 +27,4 @@
 - 2026-12-16 back-on-menu. Checked: arcade.test.mjs; all four DOS games booted at 915x412 with no touch control under BACK (measured), a Tyrian frame read. Not checked: a real phone.
 - 2026-12-16 doom-net-fields. Checked: arcade.test.mjs; Doom's start screen at 1280x720 and 412x915 (computed styles and an upright frame). Not checked: hosting or joining a game, a real phone.
 - 2026-12-16 weapon-label-tight. Checked: arcade.test.mjs, checks/labels.py (failed before in Doom, Jazz and One Must Fall; passes in all four, upright and sideways); an upright Jazz frame read. Not checked: a real phone.
+- 2026-12-16 UPGRADE TICK (5th). Read the four ticks: all were things seen in a phone frame, and until the labels check nothing would have caught them coming back. Loop file now runs games/dos/checks/labels.py in its verify step; the check also measures the menu rows, which caught exit-full-orphan, fixed here. Checked: arcade.test.mjs, labels.py in four games at two sizes. Not checked: a real phone, Quake, Doom Mods.

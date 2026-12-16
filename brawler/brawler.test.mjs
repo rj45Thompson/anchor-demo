@@ -523,6 +523,26 @@ const pressure = (beaten) => {
 check(pressure([]) === 2, `four suits, no leader down yet: never more than two coming in (${pressure([])})`);
 check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
 
+// waves: the screen locks until they are down, then GO
+{ const g = C.newGame(); C.enterArea(g, 'market', 25); const p = g.players[0], ev = [];
+  const run1 = (s, inp = {}) => { for (let i = 0; i < 60 * s; i++) { p.hp = 120; p.inv = 9; C.step(g, DT, [inp]); ev.push(...g.events); } };
+  check(!g.lock, 'a street is open when you walk in');
+  run1(5);
+  check(g.lock && g.lock.lo < 25 && g.lock.hi > 25, 'the first man through locks the screen around you');
+  run1(8, {x: 1}); check(p.x <= g.lock.hi + 0.01, 'you cannot walk out of a fight to the right');
+  run1(10, {x: -1}); check(p.x >= g.lock.lo - 0.01, 'or to the left');
+  for (let k = 0; k < 40 && !ev.some((v) => v.type === 'go'); k++) {
+    for (const f of g.fighters) if (f.team === 1 && f.state !== 'ko') { f.inv = 0; f.state = 'idle'; C.damage(g, f, 1e6, 1, 5, true, p); }
+    ev.push(...g.events); run1(1);
+  }
+  check(g.spawned === 3, `the first wave is three: ${g.spawned}`);
+  check(ev.some((v) => v.type === 'go') && !g.lock, 'with the last of them down it says GO and the screen unlocks');
+  const x = p.x; run1(2, {x: 1}); check(p.x > x + 3, 'and you can walk on');
+  run1(12);
+  check(g.spawned > 3 && g.lock, 'further on the next wave comes and locks it again'); }
+{ const g = C.newGame(); C.enterArea(g, 'market', 25); for (let i = 0; i < 300; i++) { g.players[0].inv = 9; C.step(g, DT, [{}]); }
+  C.revive(g); check(!g.lock, 'going down unlocks the street'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
