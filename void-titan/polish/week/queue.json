@@ -855,12 +855,40 @@
    "done_at": "2026-12-16 03:50"
   },
   {
+   "id": "hawk-portrait",
+   "title": "Arcade profile: Hawk's avatar picture is a render of exploded triangles (the 3D model is fine)",
+   "check": "py -3 polish/week/checks/models_sweep.py hawk",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
+  },
+  {
+   "id": "jb-amp-logo",
+   "title": "Juke Box stage: all six amp stacks say Meshy on the front, the name of the AI generator",
+   "check": "py -3 polish/week/checks/models_sweep.py amp",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
+  },
+  {
+   "id": "fp-memsentinel-strip",
+   "title": "Front page: the Memory Sentinel card picture has a grey and black strip baked under it",
+   "check": "py -3 polish/week/checks/models_sweep.py thumb",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 04:17",
+   "done_at": "2026-12-16 04:20"
+  },
+  {
    "id": "sweep-models",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
   },
   {
    "id": "sweep-music",
@@ -1081,6 +1109,22 @@
   {
    "id": "review-bomber-minebot-2",
    "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "models-sweep-replacements",
+   "title": "Models from the sweep that only a new model can fix (one list for RJ)",
+   "check": "",
+   "state": "blocked",
+   "kind": "polish",
+   "why": "Needs a CC0 download or Meshy credits, RJ to say yes. 1) Juke Box drummer is the same man as the bassist (same model twice): a CC0 seated drummer. 2) Juke Box guitarist is a cartoon boy in a striped shirt, next to a realistic singer: a realistic standing guitarist. 3) Juke Box keyboard player is a box robot with a smiley screen: a realistic keyboardist. 4) Boss Ripper grunt and shield minions look like plastic toys next to the heroes and bosses: two Meshy fantasy foot soldiers in the heroes style (one with a tower shield), rigged. 5) Tidewall bush is three untextured neon green blobs: a textured voxel bush. 6) Tidewall rock_large and rock_small are blank grey putty: textured voxel rocks matching its knight and ship. 7) Juke Box amp stacks are a Marshall JCM 800 copy (lettering now painted out): an unbranded CC0 amp stack."
+  },
+  {
+   "id": "sweep-models-2",
+   "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
    "state": "open",
    "kind": "review",
