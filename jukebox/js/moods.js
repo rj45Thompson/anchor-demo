@@ -1,29 +1,39 @@
-// The phone guitar's "Scripted" skin: what mood each player's pad wears, from how they are playing. Fire on a hot
-// streak (25 in a row) or under star power; chicken on a run of misses (3 of the last 5 notes); else the stage. A
-// mood holds a few seconds so the pad does not flicker. Pure (tests/moods.test.mjs).
-export const STREAK = 25, MISS_RUN = 3, OF = 5, HOLD = { fire: 1.5, chicken: 4 };
+// The phone guitar's "Scripted" skin: what mood each player's pad wears, from how they are playing. In order of
+// priority: trippy under star power; melt for a moment when a run of 10 or more breaks; chicken on a run of misses
+// (3 of the last 5 notes); fire on a hot streak (25 in a row); else the stage. A mood holds a few seconds so the pad
+// does not flicker. Pure (tests/moods.test.mjs).
+export const STREAK = 25, MISS_RUN = 3, OF = 5, MELT_RUN = 10;
+export const HOLD = { fire: 1.5, chicken: 4, melt: 2 };
 
-export function createMoods() { return { seats: new Map() }; }
+const fresh = () => ({ recent: [], run: 0, mood: "stage", until: 0 });
 // After a press or a missed gem for `seat` at song time t: ok = caught it.
 export function noteResult(moods, seat, ok, t) {
-  const s = moods.seats.get(seat) || { recent: [], mood: "stage", until: 0 };
-  s.recent = [...s.recent, ok].slice(-OF);
+  const s = moods.seats.get(seat) || fresh();
   moods.seats.set(seat, s);
-  if (s.recent.filter((x) => !x).length >= MISS_RUN) { s.mood = "chicken"; s.until = t + HOLD.chicken; s.recent = []; }
+  s.recent = [...s.recent, ok].slice(-OF);
+  if (ok) { s.run += 1; return s.mood; }
+  const broke = s.run >= MELT_RUN;
+  s.run = 0;
+  if (broke) { s.mood = "melt"; s.until = t + HOLD.melt; }
+  else if (s.recent.filter((x) => !x).length >= MISS_RUN) { s.mood = "chicken"; s.until = t + HOLD.chicken; s.recent = []; }
   return s.mood;
 }
+export function createMoods() { return { seats: new Map() }; }
 // Each player's mood at t, from the play state ({ combo, starUntil } per seat).
 export function moodAt(moods, seat, player, t) {
-  const s = moods.seats.get(seat) || { recent: [], mood: "stage", until: 0 };
+  const s = moods.seats.get(seat) || fresh();
   moods.seats.set(seat, s);
-  const hot = player && (player.combo >= STREAK || player.starUntil > t);
-  if (hot) { s.mood = "fire"; s.until = t + HOLD.fire; }
+  if (player && player.starUntil > t) return "trippy";            // star power wins while it lasts, then back
+  if (s.mood === "melt" && t <= s.until) return s.mood;
+  if (player && player.combo >= STREAK) { s.mood = "fire"; s.until = t + HOLD.fire; }      // a hot streak beats the chicken
+  else if (s.mood === "chicken" && t <= s.until) return s.mood;
   else if (t > s.until) s.mood = "stage";
   return s.mood;
 }
 // The label PhonePad carries to every phone (the relay takes at most 16 characters): "mood:" and a letter per phone
-// seat, 1 to 4 in order: s stage, f fire, c chicken, - nobody there. "mood:fc--" = player 1 on fire, 2 chicken.
-export const MOOD_LETTER = { stage: "s", fire: "f", chicken: "c" };
+// seat, 1 to 4 in order: s stage, f fire, c chicken, m melt, t trippy, - nobody there. "mood:fc--" = player 1 on
+// fire, 2 chicken.
+export const MOOD_LETTER = { stage: "s", fire: "f", chicken: "c", melt: "m", trippy: "t" };
 export function moodLabel(map) {
   let out = "mood:";
   for (let seat = 1; seat <= 4; seat++) out += map.has(seat) ? MOOD_LETTER[map.get(seat)] || "s" : "-";
