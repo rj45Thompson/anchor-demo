@@ -197,10 +197,17 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
   if (k === 'shield' && guard > 0 && !(wind > 0) && Math.abs(o.vx) > .6) {P.a1 = 1.4; P.e1 = .95}   // the guard stays up while it walks
   return P}
 
- function draw(list, dt, heroes) {clock += dt; const seen = new Set();
+ // minions-stack-into-one-body: the sim lets minions share one x (one cleave takes them all, and the fights are tuned to that), so the view
+ // stands the ones on their feet .55 apart, at most .9 off where the sim has them: a wave is several bodies you can count
+ function spread(list) {const out = new Map(), L = (list || []).filter(r => !deadIds.has(r[0]) && r[3] <= .05 && objs.get(r[0])?.state !== 'rag').sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+  const n = L.length, p = [], q = [], G = .55;
+  for (let i = 0; i < n; i++) p[i] = i ? Math.max(L[i][2], p[i - 1] + G) : L[i][2];
+  for (let i = n - 1; i >= 0; i--) q[i] = i < n - 1 ? Math.min(L[i][2], q[i + 1] - G) : L[i][2];
+  L.forEach((r, i) => out.set(r[0], Math.max(-.9, Math.min(.9, (p[i] + q[i]) / 2 - r[2])))); return out}
+ function draw(list, dt, heroes) {clock += dt; const seen = new Set(), apart = spread(list);
   for (const row of list || []) {const [id, k, x, y, face, hp, guard, wind, hurt, stun] = row; if (deadIds.has(id)) continue; seen.add(id);
    let o = objs.get(id); if (!o) {o = make(id, k); objs.set(id, o)}
-   o.t += dt; if (o.x == null) o.x = x; const px = o.x; o.x += (x - o.x) * Math.min(1, dt * 20); o.vx = (o.x - px) / Math.max(dt, 1e-3); o.ph += dt * (2 + Math.abs(o.vx) * 2.2); o.face = face || o.face;
+   o.t += dt; if (o.x == null) o.x = x; o.off = (o.off || 0) + ((apart.get(id) || 0) - (o.off || 0)) * Math.min(1, dt * 6); const px = o.x; o.x += (x + o.off - o.x) * Math.min(1, dt * 20); o.vx = (o.x - px) / Math.max(dt, 1e-3); o.ph += dt * (2 + Math.abs(o.vx) * 2.2); o.face = face || o.face;
    o.prev = o.pts ? Float64Array.from(o.pts) : null; o.prevDt = dt;
    if (o.state === 'rag') {const r = o.rag; o.ragT += dt;
     // UC-SBF31 3: alive and launched - it tumbles, its pelvis steered toward where the sim has it; down on the walkway it lies a moment
