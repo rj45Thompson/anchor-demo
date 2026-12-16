@@ -6,6 +6,53 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
 import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
 
+// Until the Giger creatures are made (POLISH.md), the four bodies wear the walls: the Meshy bone-and-cable texture wrapped
+// over them in their bind pose, black and oiled, with the face kept in shadow.
+let hide = null;
+export function setHide(texture) { hide = texture; }
+const uniformsFor = new Map();
+function measure(mesh) {
+  // which way is up in this mesh's own units, from where its head skin and its foot skin are
+  const geo = mesh.geometry, p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, bones = mesh.skeleton.bones;
+  const head = V(), feet = V(), v = V(); let nh = 0, nf = 0;
+  for (let i = 0; i < p.count; i++) {
+    let best = 0;
+    for (let j = 1; j < 4; j++) if (sw.getComponent(i, j) > sw.getComponent(i, best)) best = j;
+    const n = norm(bones[si.getComponent(i, best)].name);
+    if (/^head/.test(n)) { head.add(v.fromBufferAttribute(p, i)); nh++; }
+    else if (/foot|toe/.test(n)) { feet.add(v.fromBufferAttribute(p, i)); nf++; }
+  }
+  const up = head.divideScalar(nh || 1).sub(feet.divideScalar(nf || 1));
+  const a = [Math.abs(up.x), Math.abs(up.y), Math.abs(up.z)], k = a.indexOf(Math.max(...a)), axis = V();
+  axis.setComponent(k, Math.sign(up.getComponent(k)) || 1);
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < p.count; i++) { const d = v.fromBufferAttribute(p, i).dot(axis); if (d < lo) lo = d; if (d > hi) hi = d; }
+  return { uUp: { value: axis }, uLow: { value: lo }, uTall: { value: Math.max(1e-6, hi - lo) }, uHide: { value: hide } };
+}
+function wear(mat, U) {
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, U);
+    shader.vertexShader = 'varying vec3 vBindP; varying vec3 vBindN;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBindP = position; vBindN = normal;`);
+    let f = 'varying vec3 vBindP; varying vec3 vBindN; uniform sampler2D uHide; uniform vec3 uUp; uniform float uLow; uniform float uTall;\n' + shader.fragmentShader;
+    f = f.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 hp = vBindP / uTall * 2.6;
+      vec3 hw = pow(abs(normalize(vBindN)), vec3(4.0)); hw /= hw.x + hw.y + hw.z;
+      vec3 bone = texture2D(uHide, hp.yz).rgb * hw.x + texture2D(uHide, hp.xz).rgb * hw.y + texture2D(uHide, hp.xy).rgb * hw.z;
+      float bl = dot(bone, vec3(0.3, 0.59, 0.11));
+      float own = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      vec3 chitin = mix(vec3(0.010, 0.011, 0.013), vec3(0.105, 0.09, 0.07), pow(clamp(bl * 1.7, 0.0, 1.0), 1.7)) * (0.5 + 1.3 * sqrt(own));
+      diffuseColor.rgb = mix(chitin, diffuseColor.rgb * vec3(0.55, 0.1, 0.08), 0.16);
+      float high = (dot(vBindP, uUp) - uLow) / uTall;
+      diffuseColor.rgb *= mix(1.0, 0.3, smoothstep(0.855, 0.9, high));`);
+    f = f.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      roughnessFactor = mix(0.48, 0.27, clamp(bl * 2.0, 0.0, 1.0));`);
+    shader.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => 'hide';
+  return mat;
+}
+
 // where the soles and the fallen rest: the top of the floor ribs
 const GROUND = 0.03;
 let clips = null;
@@ -181,6 +228,12 @@ export class MonsterView {
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
       if ('metalness' in o.material) { o.material.metalness = 0.05; o.material.metalnessMap = null; }
       o.material.color?.multiplyScalar(0.82);
+      if (hide && o.isSkinnedMesh) {
+        const key = this.def.model + '/' + this.meshes.length;
+        if (!uniformsFor.has(key)) uniformsFor.set(key, measure(o));
+        o.material.userData.hide = uniformsFor.get(key);
+        wear(o.material, o.material.userData.hide);
+      }
       this.materials.push(o.material);
       if (o.isSkinnedMesh) { o.geometry = o.geometry.clone(); this.meshes.push(o); }
     });
@@ -439,6 +492,7 @@ export class MonsterView {
       g2.setIndex(take);
       m2.geometry = g2;
       m2.material = mesh.material.clone(); m2.material.side = THREE.DoubleSide;
+      if (hide) wear(m2.material, uniformsFor.get(this.def.model + '/' + this.meshes.indexOf(mesh)));
       m2.visible = true; m2.castShadow = mesh.castShadow;
       geo.setIndex(keep);
     }
