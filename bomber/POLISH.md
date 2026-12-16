@@ -159,7 +159,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Tick 25 (12-16)
 - Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
 - [ ] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
-- [ ] Petals that drift close to the camera draw as big white balls; keep them small and pink.
+- [x] Petals that drift close to the camera draw as big white balls; keep them small and pink.
 - [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
 
@@ -181,8 +181,8 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 ## From producer QA (12-16, played live on PC and phone)
 - [x] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
 - [x] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
-- [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
-- [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
+- [x] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
+- [x] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
 
 ## Tick 27 (12-16)
 - Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
@@ -208,3 +208,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] A fighter wearing a shield is hidden inside a big cream bubble; thin it to a rim.
 - [ ] Explosion sparks and fuse sparks are the same cream as the petals; make fire sparks orange so they read as fire.
 - [ ] Red border caps are as saturated as the bomb warning; dull them so red on the board means danger.
+
+## Tick 31 (12-16)
+- Done: qa-3, petals are pink petal shapes that turn as they fall, spawned beside and behind the board. qa-4, "WebGPU" is off the title card. Checked close-up frames; modes 12/12, no page errors.
+- [ ] The cherry tree crowns are faceted blobs that fill both top corners; petals get lost against them. Real tree models or smoother crowns.
+- [ ] Snow Shrine should drop round snowflakes; it now gets petal shapes in white.
+- [ ] Menu footer text is 11px at 55% opacity; either make it readable or drop it.
