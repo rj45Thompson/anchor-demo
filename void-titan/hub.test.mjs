@@ -9,6 +9,9 @@ for (const want of ['gate', 'armory', 'party', 'pit', 'training', 'mirror', 'not
 const menu = [...page.slice(page.indexOf('id="gamemenu"'), page.indexOf('id="hubsheet"')).matchAll(/data-st="(\w+)"/g)].map((m) => m[1]);
 ok(ids.every((id) => menu.includes(id)) && menu.every((id) => byId[id]), 'the game menu has one entry for every screen: ' + menu);
 for (const s of STATIONS) ok(['sheet', 'direct'].includes(s.open) && s.label && (s.open !== 'sheet' || s.text), s.id + ': has a label, an open kind and, for a sheet, its words');
+// rj-menu-3 step 2: every entry of the menu says what it does, in one short line
+for (const id of menu) ok(typeof byId[id]?.hint === 'string' && byId[id].hint.length > 10 && byId[id].hint.length <= 60, id + ': the menu has a hint line for it, 60 characters at most');
+ok(page.includes('id="gmHint"'), 'the menu has the line the hint is written into');
 // UC-HUB 1a-test: automation never dials the production lobby
 ok(netMode('', true) === 'off', 'automation with no ?server stays offline');
 ok(netMode('?server=wss://sbf-rooms.tami-play.workers.dev', true) === 'off', 'automation with a non-local ?server stays offline');

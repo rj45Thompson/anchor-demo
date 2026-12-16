@@ -50,8 +50,33 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 ## Name
 The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
 
+## NEXT (12-16, in order)
+- [x] ui-images - every button is an image plate with hover and pressed states
+- [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
+- [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+- [ ] globe - fly over a smaller round world you can see curving away, not a flat scroll (RJ, passed on by the games producer 12-16)
+- [ ] ground-tanks-missiles - tanks on the ground that fire missiles at you (same source; Meshy art for them waits for his OK on credits)
+- [ ] flak-dodge - a FLAK button or event: bursts you have to dodge (same source)
+- [ ] radar-fly-low - radar coverage you slip under by flying low (same source)
+- [ ] first-wave-phone - 3 of 5 lives gone in 18 s with plain dragging; measure wave 1 on touch and ease it
+- [ ] favicon - one 404 on every load
+- [ ] ui-panels - the menu card, pause card, end card and job card are still soft rounded CSS boxes; give them the same riveted frame
+- [ ] name-planes-hidden - the letter discs on the name planes are so big the Meshy plane under them is invisible; paint the letter on the wing or shrink the disc
+- [ ] art-size - with the Meshy art in, the planes draw much smaller and thinner than the stand-ins did; player and fighters should read at a glance
+- [ ] boss-guns-doubled - the boss art has its own painted guns and the four destructible turrets sit on top as shiny discs; line them up with the painted mounts
+- [ ] sound - music and engines are still the space game's; use credited CC0 sounds already in the repo first
+
+## FOR OTHER LANES
+- the shared BACK button (arcade) is still a rounded purple preset button
+
 ## WAITING ON RJ
-- OK to download the Meshy sprite sheet (one PNG from his Meshy account)
-- OK to download free CC0 music and engine sounds (credit each)
-- OK to merge h-1942 and push main (go live)
+- OK in this session to spend Meshy credits (up to 150) on models
+- OK in this session to merge h-1942 and push the finished fixes
+- OK in this session to run the loop nonstop
+- Sound starts off (site default). QA suggests START should turn music on; that is his call
 - Play a round on a real phone
+
+## TICK LOG
+- 2026-12-16 image buttons: all buttons on riveted plates; checked menu and play at 1280x720 and 412x860, 18 checks pass. Not checked: hover and pressed by eye on a real device. Branch only.
+- 2026-12-16 phone-under-thumb: merged main first (f243ece), planes level off and peel sideways on a phone; measured 9.8% -> 0.0% in the thumb rows, 18 checks pass. Not checked: a real phone. Branch only.
+- 2026-12-16 which-plane-is-me: bigger player with a cyan light, smaller fighters; looked at 1280x720 and 412x860 mid-wave, 18 checks pass. Branch only.

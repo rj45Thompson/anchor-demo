@@ -243,4 +243,10 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: a fighter behind a lantern, crate or wall shows their coloured ring through it. Frames checked, no page errors. Not re-run: multiplayer (drawing only).
 - [ ] A dropped bomb does not show whose it is; tint its ring with the owner's colour.
 - [ ] Kicking a bomb has no visual: no dust or motion streak while it slides.
-- [ ] When you die your fighter just vanishes in a puff; spin and pop them off the board.
+- [x] When you die your fighter just vanishes in a puff; spin and pop them off the board.
+
+## Tick 37 (12-16)
+- Done: a knocked-out fighter is blasted into the air, spinning, and is gone by the top of the arc. Frame checked mid-air; modes 12/12, no page errors.
+- [ ] The winner just stands there when the round ends; have them hop.
+- [ ] Sudden death starts silently except for the clock text; give it a banner and a gong.
+- [ ] The last 10 seconds before sudden death have no tension cue; tick the clock audibly.

@@ -17,7 +17,7 @@ export const LOOKS = {
 export const PART_NAMES = ['hips', 'torso', 'head', 'upperR', 'foreR', 'upperL', 'foreL', 'thighR', 'shinR', 'thighL', 'shinL'];
 const SIZE = {head: 0.043, torso: 0.055};   // cube edge in metres: the face gets finer cubes, so it can have a face
 const LIMB = 0.05;
-export const STUFFING = 0xf3dfc4;           // what a fighter is made of under the paint: they are toys, they lose stuffing
+export const STUFFING = 0xb79bd6;           // what a fighter is made of under the paint: they are toys, they lose stuffing
 
 // a shape: centre c, half sizes h, roundness n (2 is an egg, 4 a soft box, 8 nearly a box), colour (number, or a function of x, y, z)
 const S = (c, h, color, n = 4) => ({c, h, color, n});
@@ -104,6 +104,31 @@ export function voxelsFor(kind, part) {
   }
   const out = {size: v, count: colors.length, pos: new Float32Array(pos), cells: new Int16Array(cells), colors: new Uint32Array(colors)};
   cache.set(key, out);
+  return out;
+}
+
+// Where a blow lands, as a height on a fighter of size 1. Which arm or leg it takes cubes from follows from that.
+export const BLOW_HEIGHT = {jab: 1.5, cross: 1.38, upper: 1.66, kick: 0.72, jumpkick: 1.5, swing: 1.45, spin: 1.25, cling: 1.2, slam: 0.95, charge: 1.0};
+export const blowSize = (amount) => Math.min(90, Math.max(14, Math.round(amount * 4.5)));
+export const KEEP = 0.45;   // the share of a part that ordinary punishment leaves on it
+
+// takes up to n cubes off, nearest first. parts: [{vox, alive, toLocal(point) -> [x, y, z]}]. Returns [{part, n}] for what came off.
+export function knock(parts, point, n) {
+  const near = [];
+  parts.forEach((pt, part) => {
+    const [x, y, z] = pt.toLocal(point), {vox, alive} = pt;
+    for (let i = 0; i < vox.count; i++) if (alive[i]) {
+      const dx = vox.pos[i * 3] - x, dy = vox.pos[i * 3 + 1] - y, dz = vox.pos[i * 3 + 2] - z;
+      near.push([dx * dx + dy * dy + dz * dz, part, i]);
+    }
+  });
+  near.sort((a, b) => a[0] - b[0]);
+  const left = parts.map((pt) => pt.alive.reduce((s, v) => s + v, 0)), out = [];
+  for (const [, part, i] of near) {
+    if (out.length >= n) break;
+    if (left[part] <= Math.ceil(parts[part].vox.count * KEEP)) continue;
+    left[part]--; parts[part].alive[i] = 0; out.push({part, n: i});
+  }
   return out;
 }
 
