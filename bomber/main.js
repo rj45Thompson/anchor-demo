@@ -330,6 +330,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
 const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal' };
 try {   // the last map, mode and tournament length you picked
+  if (!localStorage.getItem('bakudan.match') && !localStorage.getItem('bakudan.seen')) localStorage.setItem('bakudan.match', JSON.stringify({ cpu: 'easy' }));   // a first visit starts against Easy CPUs
   const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
   if (Number.isInteger(s.map) && s.map >= -1 && s.map < MAPS.length) cfg.map = s.map;
   if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
@@ -346,11 +347,11 @@ function pickMap() {   // -1 is Random: a different stage every round
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
 const readyBanner = (v) => { const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
-function howTo() {   // three lines, the first round anyone ever plays here
-  try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
+function howTo(asked = false) {   // three lines: by themselves on the first round anyone plays here, and from the pause menu after that
+  if (!asked) try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
   const touch = matchMedia('(pointer:coarse)').matches, el = $('howto');
   el.innerHTML = [touch ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
-  el.hidden = false; setTimeout(() => { el.hidden = true; }, 9000);
+  el.hidden = false; clearTimeout(howTo.t); howTo.t = setTimeout(() => { el.hidden = true; }, 9000);
 }
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
@@ -488,7 +489,8 @@ function togglePause() {
     return;
   }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
-  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
+  menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b alt" id="pH">How to play</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
+  $('pH').onclick = () => { togglePause(); howTo(true); };
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
 function leaveNet() { try { net?.leave(); } catch { /* already gone */ } net = null; cfg.online = false; for (const k of Object.keys(remote)) delete remote[k]; }

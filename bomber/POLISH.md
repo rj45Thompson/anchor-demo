@@ -392,6 +392,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 56 (12-16)
 - Done when: someone who has never played knows what to press and how to win without asking. Done: three lines on the very first round, worded for touch or keyboard, gone after 9 s and never shown again. Checked at 1280x720 and 412x915. Not re-run: multiplayer (overlay only).
-- [ ] No way to see the three lines again; add "How to play" to the pause menu.
+- [x] No way to see the three lines again; add "How to play" to the pause menu.
 - [ ] The first charm a new player picks up could name what it does a bit longer.
-- [ ] On the very first visit, default the CPUs to Easy.
+- [x] On the very first visit, default the CPUs to Easy.
+
+## Tick 57 (12-16)
+- Done when: a new player starts gently and can reread the rules. Done: a first visit defaults to Easy CPUs (your own choice sticks after that); How to play is in the pause menu. Browser check 3/3; multiplayer 18/18.
+- [ ] The pause menu has no music toggle; add it there.
+- [ ] After beating Easy CPUs in a tournament, offer "Try Normal" on the champion screen.
+- [ ] The champion screen does not say how long the tournament took or who got the most knockouts.
