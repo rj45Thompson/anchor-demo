@@ -168,7 +168,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [x] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
 - [x] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
 - [x] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
-- [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
+- [x] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
 - [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
 - [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
 
@@ -186,7 +186,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## Tick 27 (12-16)
 - Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
-- [ ] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
+- [x] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
 - [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
 - [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
 
@@ -214,3 +214,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] The cherry tree crowns are faceted blobs that fill both top corners; petals get lost against them. Real tree models or smoother crowns.
 - [ ] Snow Shrine should drop round snowflakes; it now gets petal shapes in white.
 - [ ] Menu footer text is 11px at 55% opacity; either make it readable or drop it.
+
+## Tick 32 (12-16)
+- Done: ui-4, thumbstick and bomb button are art (brass octagons, arrows, a drawn bomb) with a pressed state, and they are hidden while a menu is up. Frames at 915x412 and 412x915; touch test 5/5.
+- [ ] The stick knob has no pressed art; light it while held.
+- [ ] The bomb button looks the same when you have no bombs left; grey it until one is back.
+- [ ] Landscape phone: the Back button and first player card crowd each other at the top left.
