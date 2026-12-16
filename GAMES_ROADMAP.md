@@ -31,6 +31,7 @@ RJ 12-16: "You decide the okay finish them all polished": the producer decides t
 5. Meshy credits for Bakudan Bash: spent, models live (closed).
 6. Résumé game (branch h-1942): yes to the Meshy sprite download, CC0 sounds and going live, AFTER it gets an original name ("1942" and "Galaga" are other games' titles). Its own session is back on it with a loop.
 7. Boss Ripper's week queue: Boss Ripper's own files only, now that every game has its own loop.
+8. The scheduled Minebot, Star Fighter and classic-game loops stop at a permission prompt 5 seconds into their first run (they start in the app's default mode). RJ: approve one run of each in the app, or set the tasks to Auto mode (Edit on the task's page).
 Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
