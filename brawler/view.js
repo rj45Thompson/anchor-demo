@@ -116,6 +116,14 @@ const lerp = (a, b, k) => a + (b - a) * k;
 // What each state and each move of the rules looks like: a motion-capture clip from anim/.
 const STRIKES = {hook: 'hook_left', body: 'body_cross', front: 'kick_front', jab: 'jab', cross: 'cross', upper: 'uppercut_right', kick: 'kick_roundhouse', jumpkick: 'kick_push', headbutt: 'body_cross',
   swing: 'overhand', toss: 'overhand', hurl: 'overhand', spin: 'hook_right', cling: 'cross', slam: 'overhand', charge: 'advance'};
+// how far (metres) the body drives into each strike, out and back again around the moment it lands
+const LUNGE = {jab: 0.24, cross: 0.32, hook: 0.26, upper: 0.24, body: 0.28, kick: 0.16, front: 0.2, headbutt: 0.3, swing: 0.26};
+function lunge(f) {
+  if (f.state !== 'attack' || !LUNGE[f.move]) return 0;
+  const m = MOVES[f.move], u = f.t < m.a ? f.t / m.a : 1 - (f.t - m.a) / (m.dur - m.a);
+  const k = Math.max(0, Math.min(1, u));
+  return LUNGE[f.move] * (f.t < m.a ? k * k * k : k * k * (3 - 2 * k)) * f.face;
+}
 const PART_HIT = {head: 'head', torso: 'body', hips: 'gut', upperR: 'shoulder_r', foreR: 'shoulder_r', upperL: 'shoulder_l', foreL: 'shoulder_l', thighR: 'leg_r', shinR: 'leg_r', thighL: 'leg_l', shinL: 'leg_l'};
 // the clip that goes with what the rules say the fighter is doing
 function animate(p, f, dt) {
@@ -129,7 +137,7 @@ function animate(p, f, dt) {
   } else if (s === 'attack') {
     if (fresh || p.was !== 'attack') {
       const m = MOVES[f.move];
-      a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: 0.1});
+      a.play(STRIKES[f.move], {hitIn: Math.max(0.05, m.a - f.t), fade: ['jab', 'cross', 'body'].includes(f.move) ? 0.045 : 0.09});
       p.clip = null;
     }
   } else if (a.state !== 'ragdoll') {
@@ -675,7 +683,7 @@ export class View {
       if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
-      p.root.position.set(f.x, f.y, f.z);
+      p.root.position.set(f.x + lunge(f), f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
       p.root.rotation.y = f.face > 0 ? -0.38 : Math.PI + 0.38;
       animate(p, f, g.hitstop > 0 ? 0 : dt);
