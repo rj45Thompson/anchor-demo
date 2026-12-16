@@ -34,6 +34,32 @@ function jacketTexture() {
 // only these two take the heat of a long burst
 const barrelMat = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.38, metalness: 0.9});
 
+const parker = new THREE.MeshStandardMaterial({color: 0x4a4e4b, roughness: 0.58, metalness: 0.7});
+const worn = new THREE.MeshStandardMaterial({color: 0x9a9b93, roughness: 0.3, metalness: 0.95});
+const chuteMat = new THREE.MeshStandardMaterial({color: 0x5b6036, roughness: 0.55, metalness: 0.6});
+// the receiver of one Browning: body, feed cover with worn edges, rivets, charging handle and the chute that brings the belt up
+function receiver(s) {
+  const g = new THREE.Group();
+  const part = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  part(new THREE.BoxGeometry(0.072, 0.105, 0.42), parker, 0, -0.006, 0.02);
+  part(new THREE.BoxGeometry(0.066, 0.022, 0.25), steel, 0, 0.057, -0.045);
+  part(new THREE.BoxGeometry(0.05, 0.014, 0.14), parker, 0, 0.053, 0.155);
+  for (const x of [-0.0365, 0.0365]) {
+    part(new THREE.BoxGeometry(0.004, 0.004, 0.42), worn, x, 0.047, 0.02);
+    for (let i = 0; i < 6; i++) { const r = part(new THREE.SphereGeometry(0.0055, 8, 6), worn, x, 0.012, -0.15 + i * 0.066); r.scale.x = 0.5; }
+  }
+  part(new THREE.BoxGeometry(0.058, 0.005, 0.005), worn, 0, 0.07, -0.168);
+  part(new THREE.BoxGeometry(0.058, 0.005, 0.005), worn, 0, 0.07, 0.078);
+  part(new THREE.CylinderGeometry(0.009, 0.009, 0.014, 12), worn, 0, 0.075, -0.01);
+  const h = part(new THREE.CylinderGeometry(0.008, 0.008, 0.055, 10), worn, -s * 0.062, 0.02, -0.02); h.rotation.z = Math.PI / 2;
+  // the chute, in hinged links, curving out and down
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.155, l = part(new THREE.BoxGeometry(0.044, 0.026, 0.125), chuteMat, s * (0.052 + Math.sin(a) * 0.23), 0.018 - (1 - Math.cos(a)) * 0.23, 0.035);
+    l.rotation.z = -s * a;
+  }
+  return g;
+}
+
 function bar(a, b, r, mat) {
   const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
   m.position.copy(a).addScaledVector(d, 0.5);
@@ -50,7 +76,7 @@ export function makeMount(camera) {
   const sleeveMat = new THREE.MeshStandardMaterial({color: 0x3a3d3b, roughness: 0.4, metalness: 0.88, alphaMap: jacketTexture(), alphaTest: 0.5, side: THREE.DoubleSide});
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
-    const rec = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.12, 0.42), steel); rec.position.z = 0.02; g.add(rec);
+    g.add(receiver(s));
     const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.62, 28, 1, true), sleeveMat); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; g.add(jacket);
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.64, 12), barrelMat); core.rotation.x = Math.PI / 2; core.position.z = -0.5; g.add(core);
     for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; g.add(collar); }

@@ -4,21 +4,21 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. The receivers are two flat dark blocks in the bottom corners; add the spade grips, ammo chutes and some lit edges.
-2. The top turret looking into the sun whites out half the view; hold the glare down.
-3. Prop discs on the near aircraft read as grey plates from the front quarter; make them a blur that fades with angle.
-4. Tracers can pass through our own wing and tail; add the gun cut-out for our own airframe.
-5. A fighter more than 700 m out is a few pixels; give distant bandits a glint or a silhouette boost so they can be found.
-6. Nothing tells you which side the hits on our ship come from; add a damage flash on that edge of the screen.
-7. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
-8. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
-9. The modelled aircraft are plain: add the US star, the invasion stripes on the P-47 and the straight cross on the 109 and 190.
-10. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
-11. P-51, P-38, Spitfire and B-24 are still code-built and look plainer beside the modelled four; model them or upgrade their skins.
-12. The bomb drop shot shows one or two bombs on empty cloud; frame our ship with the whole stick falling and flashes under the cloud at the end.
-13. A run is six minutes with a quiet stretch between waves; let the player skip to the next contact when the sky is clear.
-14. Hits from flak and fighters leave no mark on our ship; add holes of light and an engine trailing smoke as the airframe drops.
-15. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. The top turret looking into the sun whites out half the view; hold the glare down.
+2. Prop discs on the near aircraft read as grey plates from the front quarter; make them a blur that fades with angle.
+3. Tracers can pass through our own wing and tail; add the gun cut-out for our own airframe.
+4. A fighter more than 700 m out is a few pixels; give distant bandits a glint or a silhouette boost so they can be found.
+5. Nothing tells you which side the hits on our ship come from; add a damage flash on that edge of the screen.
+6. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
+7. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
+8. The modelled aircraft are plain: add the US star, the invasion stripes on the P-47 and the straight cross on the 109 and 190.
+9. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
+10. P-51, P-38, Spitfire and B-24 are still code-built and look plainer beside the modelled four; model them or upgrade their skins.
+11. The bomb drop shot shows one or two bombs on empty cloud; frame our ship with the whole stick falling and flashes under the cloud at the end.
+12. A run is six minutes with a quiet stretch between waves; let the player skip to the next contact when the sky is clear.
+13. Hits from flak and fighters leave no mark on our ship; add holes of light and an engine trailing smoke as the airframe drops.
+14. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+15. The left receiver runs under the three position plates; move the plates up clear of the gun.
 
 ## WAITING ON RJ
 
@@ -36,6 +36,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - Slice 6: sound and music, synthesised in the page: four engines, the .50s, flak by distance, explosions, hit pings, the interphone click and a slow march on the title and report; M or the title plate mutes.
 - Perforated cooling jackets on the .50s.
 - Overheating lights the barrels through their jackets and leaves the receivers dark.
+- Browning receivers with feed covers, worn edges, rivets, charging handles and ammo chutes.
 
 ## TICK LOG
 
@@ -47,6 +48,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - 2026-12-16: slice 6 built and shipped. Checked: play.py hears the engines, mutes and unmutes, and counts every sound firing during a run. Not checked: how the mix sounds to an ear.
 - 2026-12-16: gun barrels redone and the overheat glow confined to them. Checked: play.py, cold and overheated frames read. Not checked: the ball position's barrels up close while zoomed.
 - 2026-12-16: same ship: the orange receiver row closed by the barrel work, seen in the overheated frame.
+- 2026-12-16: receivers modelled. Checked: play.py, top turret frame read. Not checked: a 4:3 window.
 
 ## MESHY CREDITS
 
