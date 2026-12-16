@@ -380,7 +380,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 54 (12-16)
 - Done when: choosing Easy does not saddle you with a useless partner. Done: in co-op and team battle only the other team goes easy. Browser check. Not re-run: multiplayer (CPU flag only).
 - [x] A CPU partner sometimes bombs right next to you; give it a rule against dropping when its blast would cover its teammate.
-- [ ] In team battle the HUD does not say which team is yours; mark "Your team" on the plate.
+- [x] In team battle the HUD does not say which team is yours; mark "Your team" on the plate.
 - [ ] Team battle's ring colours replace the fighters' own colours, so Tanuki and Usagi look alike; keep a small fighter-colour notch.
 
 ## Tick 55 (12-16)
@@ -479,3 +479,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 70 (12-16) - loop upgrade
 - Loop upgrade: the last five ticks were small self-generated rows that browser checks could not fail on. Added a soak test to core.test.mjs: 40 whole CPU matches (5 maps x free-for-all and co-op) asserting nobody is inside stone or a crate, no NaN, every round ends. About 8 s.
 - Fixed, found by it on the first run: sudden death never dropped stones on even/even tiles, which are open on Bamboo Crossroads and Moon Courtyard, so a round could last forever there. Not re-run: multiplayer (rules only, host-side).
+
+## Tick 71 (12-16)
+- Done when: in a team game you know which character is on your side. Done: your teammate's card says "partner". Browser check over co-op, team battle and free for all. Not re-run: multiplayer (HUD text only).
+- [ ] The partner's name label over the board looks the same as a rival's; mark it too.
+- [ ] In team battle, a knocked-out partner's card gives no nudge that you are alone now.
+- [ ] The feed lines and the how-to panel can overlap on a short desktop window.
