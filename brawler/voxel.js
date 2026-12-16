@@ -90,7 +90,11 @@ const cache = new Map();
 export function voxelsFor(kind, part) {
   const key = kind + '/' + part.replace(/[RL]$/, '');
   if (cache.has(key)) return cache.get(key);
-  const shapes = shapesFor(kind, part), v = SIZE[part] || LIMB;
+  const out = voxelise(shapesFor(kind, part), SIZE[part] || LIMB);
+  cache.set(key, out);
+  return out;
+}
+function voxelise(shapes, v) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const s of shapes) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], Math.floor((s.c[a] - s.h[a]) / v)); hi[a] = Math.max(hi[a], Math.ceil((s.c[a] + s.h[a]) / v)); }
   const pos = [], colors = [], cells = [];
@@ -102,9 +106,7 @@ export function voxelsFor(kind, part) {
     pos.push(x, y, z); cells.push(i, j, k);
     colors.push(typeof hit.color === 'function' ? hit.color(x, y, z) : hit.color);
   }
-  const out = {size: v, count: colors.length, pos: new Float32Array(pos), cells: new Int16Array(cells), colors: new Uint32Array(colors)};
-  cache.set(key, out);
-  return out;
+  return {size: v, count: colors.length, pos: new Float32Array(pos), cells: new Int16Array(cells), colors: new Uint32Array(colors)};
 }
 
 // Where a blow lands, as a height on a fighter of size 1. Which arm or leg it takes cubes from follows from that.
@@ -130,6 +132,24 @@ export function knock(parts, point, n) {
     left[part]--; parts[part].alive[i] = 0; out.push({part, n: i});
   }
   return out;
+}
+
+// the things in the street, in the same cubes as the people
+function objectShapes(kind) {
+  switch (kind) {
+    case 'crate': return [S([0, 0.36, 0], [0.41, 0.36, 0.36], (x, y, z) => (Math.abs(y - 0.6) < 0.06 || Math.abs(y - 0.12) < 0.06 || (Math.abs(x) > 0.33 && Math.abs(z) > 0.28)) ? 0x8a5a2b : 0xc98f4a, 10)];
+    case 'can': return [S([0, 0.41, 0], [0.33, 0.43, 0.33], (x, y) => (Math.floor(y / 0.12) % 2 ? 0x8fa3ad : 0x7d929d), 3), S([0, 0.88, 0], [0.37, 0.07, 0.37], 0x5f707a, 3), S([0, 0.99, 0], [0.11, 0.07, 0.06], 0x5f707a, 6)];
+    case 'barrel': return [S([0, 0.47, 0], [0.37, 0.5, 0.37], (x, y) => (Math.abs(y - 0.24) < 0.055 || Math.abs(y - 0.7) < 0.055) ? 0x4e545c : 0xa6522f, 3)];
+    case 'planter': return [S([0, 0.22, 0], [0.38, 0.24, 0.32], 0xc4704f, 6), S([0, 0.66, 0], [0.42, 0.33, 0.36], (x, y, z) => ((Math.floor(x / 0.09) * 7 + Math.floor(y / 0.09) * 13 + Math.floor(z / 0.09) * 5) % 9 === 0 ? 0xf2c14e : (Math.floor(x / 0.09) + Math.floor(z / 0.09)) % 2 ? 0x5d8a4a : 0x4b7a3f), 2.6)];
+    case 'pipe': return [S([0, 0.08, 0], [0.63, 0.075, 0.075], (x) => x > 0.46 ? 0xd97a2b : 0xaab3bf, 8)];
+    case 'baguette': return [S([0, 0.11, 0], [0.68, 0.11, 0.12], (x, y) => (y > 0.14 && Math.abs((x + 2) % 0.24 - 0.12) < 0.04) ? 0xf2d091 : 0xcf8f3c, 3)];
+    default: throw new Error('no voxels for ' + kind);
+  }
+}
+export function objectVoxels(kind) {
+  const key = 'object/' + kind;
+  if (!cache.has(key)) cache.set(key, voxelise(objectShapes(kind), kind === 'pipe' || kind === 'baguette' ? 0.045 : 0.065));
+  return cache.get(key);
 }
 
 const cellKey = (i, j, k) => ((i + 64) * 128 + (j + 64)) * 128 + (k + 64);

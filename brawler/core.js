@@ -66,7 +66,9 @@ function wearLimb(g, f, amount, move, dir) {
 }
 
 export const OBJECT_KINDS = {
-  crate:    {hp: 2, dmg: 14, swing: false, fly: 9},
+  crate:    {hp: 2, dmg: 14, swing: false, fly: 9, smash: true},
+  barrel:   {hp: 3, dmg: 17, swing: false, fly: 9, smash: true},
+  planter:  {hp: 2, dmg: 13, swing: false, fly: 10, smash: true},
   can:      {hp: 6, dmg: 16, swing: false, fly: 13},
   pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
   baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
@@ -100,16 +102,16 @@ export const QUIPS = {
 
 export const AREAS = {
   spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3,
-           objects: [['can', 17, 0.7], ['crate', 27, 0.9], ['can', 35, 0.6]]},
+           objects: [['planter', 12, 0.6], ['can', 17, 0.7], ['crate', 27, 0.9], ['planter', 31, 0.6], ['can', 35, 0.6]]},
   yards:  {name: 'Pigeon Yards', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
-           objects: [['crate', 14, 0.8], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['can', 40, 0.9], ['crate', 46, 1.2]]},
+           objects: [['crate', 14, 0.8], ['barrel', 19, 0.6], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['barrel', 36, 0.6], ['can', 40, 0.9], ['crate', 46, 1.2]]},
   market: {name: 'Flourside Market', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
            shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
-           objects: [['baguette', 20, 1.6], ['crate', 33, 0.8], ['can', 48, 0.7]]},
+           objects: [['planter', 10, 0.6], ['baguette', 20, 1.6], ['barrel', 23, 0.6], ['crate', 33, 0.8], ['planter', 45, 0.6], ['can', 48, 0.7]]},
   ledger: {name: 'Ledger Row', length: 58, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
-           objects: [['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['crate', 49, 1]]},
+           objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Starch Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
-           objects: [['pipe', 16, 1.5], ['can', 26, 0.8]]},
+           objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
 };
 
 export const SHOPS = {
@@ -311,7 +313,7 @@ function doHits(g, f) {
     }
   }
   if (f.team === 0) for (const ob of g.objects) {
-    if (f.hits.includes(ob.id) || ob.kind !== 'crate') continue;
+    if (f.hits.includes(ob.id) || !OBJECT_KINDS[ob.kind].smash) continue;
     const ahead = (ob.x - f.x) * f.face;
     if (ahead < -0.3 || ahead > reach || Math.abs(ob.z - f.z) > 0.75) continue;
     f.hits.push(ob.id);
@@ -323,7 +325,7 @@ function doHits(g, f) {
 function breakHit(g, ob) {
   ob.hp--;
   g.events.push({type: ob.hp > 0 ? 'thunk' : 'break', kind: ob.kind, x: ob.x, z: ob.z});
-  if (ob.hp <= 0 && ob.kind === 'crate') {
+  if (ob.hp <= 0 && OBJECT_KINDS[ob.kind].smash) {
     for (let i = 0; i < 3; i++) g.coins.push({id: g.nextId++, x: ob.x, z: ob.z, y: 0.6, vx: (rand(g) - 0.5) * 5, vz: (rand(g) - 0.5) * 2, vy: 4 + rand(g) * 2, value: 1, t: 0});
   }
 }
@@ -549,12 +551,12 @@ function flyingStep(g, dt) {
       if (f.team === o.team || o.hits.includes(f.id) || Math.abs(f.x - o.x) > 0.75 * KINDS[f.kind].size || Math.abs(f.z - o.z) > 0.85 || o.y > 2.6) continue;
       if (damage(g, f, o.dmg, Math.sign(o.vx), 6, true, g.fighters.find((p) => p.id === o.by))) {
         o.hits.push(f.id);
-        if (o.kind === 'crate') { o.hp = 0; o.done = true; breakHit(g, {...o, hp: 1}); break; }
+        if (OBJECT_KINDS[o.kind].smash) { o.hp = 0; o.done = true; breakHit(g, {...o, hp: 1}); break; }
       }
     }
     if (!o.done && (o.y <= 0 || o.x < 0 || o.x > AREAS[g.area].length)) {
       o.done = true;
-      o.hp -= o.kind === 'crate' ? 9 : 1;
+      o.hp -= OBJECT_KINDS[o.kind].smash ? 9 : 1;
       if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, ...(o.of && {of: o.of}), x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
       else breakHit(g, {...o, hp: 1});
       g.events.push({type: 'thunk', kind: o.kind, x: o.x, z: o.z});

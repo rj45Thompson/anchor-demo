@@ -54,7 +54,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   const bombGeo = new THREE.CapsuleGeometry(0.3, 1.7, 4, 10);
   const bombs = new THREE.InstancedMesh(bombGeo, new THREE.MeshStandardMaterial({color: 0x4b4f2c, roughness: 0.6, metalness: 0.4}), 240);
   bombs.frustumCulled = false; bombs.count = 0; scene.add(bombs);
-  let falling = [], fallT = 0;
+  let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
   function stepBombs(dt) {
     fallT += dt;
@@ -67,6 +67,16 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       q.setFromUnitVectors(up, v); m.compose(p, q, one); bombs.setMatrixAt(n++, m);
     }
     bombs.count = n; bombs.instanceMatrix.needsUpdate = true;
+    // near the end of the shot the first sticks land: fire lights the cloud from underneath
+    if (fallT > 7.2) {
+      flashT -= dt;
+      while (flashT <= 0) {
+        flashT += 0.045;
+        p.set((Math.random() - 0.5) * 900, -1780, -500 + Math.random() * 1500);
+        const s = 120 + Math.random() * 260;
+        fire.add(p, v.set(0, 8, 95), 0.7 + Math.random() * 0.9, s * 0.4, s, 0.95, 0xffa050);
+      }
+    }
   }
   const boom = (at, size) => {
     p.fromArray(at);
@@ -90,7 +100,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
     },
     drop(ships) {
       falling = []; fallT = 0;
-      for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.6 : -0.6), y: s[1], z: s[2] + 1.5, t0: i * 0.28 + Math.random() * 0.2});
+      for (const s of ships) for (let i = 0; i < 10 && falling.length < 240; i++) falling.push({x: s[0] + (i % 2 ? 0.7 : -0.7), y: s[1] - 1.2, z: s[2] + 1.5, t0: i * 0.16 + Math.random() * 0.08});
     },
     clear() { falling = []; bombs.count = 0; shots.length = 0; },
     spark(at) {

@@ -34,6 +34,8 @@
 <table>
 <tr><th>If the job is&hellip;</th><th>Use</th></tr>
 <tr><td>Make a game better and ship it, with several agents at once</td><td><a href="#master-child">Master-Child</a></td></tr>
+<tr><td>Move a game to another engine without losing anything</td><td><a href="#port">Port</a></td></tr>
+<tr><td>Put two games or two mechanics together</td><td><a href="#remix">Remix</a></td></tr>
 <tr><td>Nothing specific, just make what exists nicer</td><td><a href="#polish">Polish</a></td></tr>
 <tr><td>A list of known bugs</td><td><a href="#bugfix">Bugfix</a></td></tr>
 <tr><td>A long list of tasks, finish them while I'm away</td><td><a href="#autonomous">Autonomous worker</a></td></tr>
@@ -55,6 +57,43 @@
 <ul><li>You have more than one thing being built at once and you want to talk to one agent, from your phone.</li></ul>
 <h3>Use something else when</h3>
 <ul><li>It's one small job (just ask), or a wrong answer is expensive (use heavy).</li></ul>
+
+<h2 id="port">Port loop (Unity to Unreal)</h2>
+<h3>What it does</h3>
+<ul>
+<li>Writes down all the requirements first, as use case steps, and chains them: every stage is carried by a use case, so a stage with nothing under it is a hole you can see before reading code.</li>
+<li>Pulls the game's rules out into a model with no engine in it, with seams where the engine plugs in.</li>
+<li>Runs both engines on the same rules and compares the answers on numbers. On the reference port, 383 of 383 rule results agree.</li>
+<li>Prices the job before it starts.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>The right answer already exists and runs: a port, a rewrite, a move to a new engine or language.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>You want it to come out <em>different</em> from the original (that's a remix).</li></ul>
+<p><a href="../../u2ue/">More on the Unity to Unreal toolkit</a></p>
+
+<h2 id="remix">Remix loop</h2>
+<h3>What it does</h3>
+<ul>
+<li>Takes the requirements of game A and game B and sorts every one: keep it, bend it, or drop it on purpose.</li>
+<li>Writes the <strong>seams</strong> as requirements of their own: what one game hands the other, and when. Each seam gets a test, and every kept requirement is re-run after each seam is built.</li>
+<li>A separate <strong>game designer agent</strong>, one that isn't writing the code, plays it and scores whether the two gel. "These don't gel" is an allowed answer.</li>
+</ul>
+<h3>How "gel" is measured</h3>
+<table>
+<tr><th>Dial</th><th>The question, scored 0 to 5</th></tr>
+<tr><td>Feeds</td><td>Does what you do in one game change the other?</td></tr>
+<tr><td>Hands</td><td>Same controls and instincts, or do you relearn everything?</td></tr>
+<tr><td>Pace</td><td>Is switching between them a breath, or a brake?</td></tr>
+<tr><td>Feeling</td><td>Do they create the same emotion, or cancel each other out?</td></tr>
+<tr><td>Choice</td><td>Does having both give you a new decision to make?</td></tr>
+<tr><td>One sentence</td><td>Can a player tell a friend what the game is?</td></tr>
+</table>
+<p>It's adjustable: you set the weight of each dial and the score needed to ship. A horror game weights Feeling; a party game weights Pace. Default is 20 out of 30, and Feeds can't be under 3, because if nothing carries over it's just two games in a row.</p>
+<h3>Use it when</h3>
+<ul><li>"It's Rampart, but with a Bomberman phase." "House of the Dead, but your hand is the gun."</li></ul>
+<h3>Use something else when</h3>
+<ul><li>It's one game getting better (polish), or one game moving engines (port).</li></ul>
 
 <h2 id="polish">Polish loop</h2>
 <h3>What it does</h3>

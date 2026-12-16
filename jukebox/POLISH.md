@@ -13,6 +13,7 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 2. Build the top Next row. The list is ranked: what stops or confuses two people on a couch, then what looks unfinished, then fun extras.
 3. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. Run the tour again and compare the frames for the screen you changed.
 4. Ship, confirm the live files match, move the row to Done, add a Tick log line.
+Before building, write the row's "done when" as one sentence a player could check. A bug row is closed only with a check that would have caught it. AAA gate before shipping: would this frame pass in a trailer? (Master-Child loop, C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md)
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
@@ -46,6 +47,7 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
 
 ## Waiting on RJ
+- "All models from Meshy" rule (12-16): the five band members are Sketchfab CC-BY models and the crowd is flat art drawn in code. Replacing the band with Meshy models (rigged and animated) spends Meshy credits, so it needs an OK and a budget first.
 - More Meshy art for new skins (Kaleidoscope, Dance floor, Neon grid, Lava lamp): about 3 credits each.
 
 ## Tick log
