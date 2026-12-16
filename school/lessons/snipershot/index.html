@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js" data-back="none" data-page></script>
+<title>One good shot: how to solve a hard problem cheaply</title>
+<meta name="description" content="A five-minute lesson from the lab: pick the question that solves the problem fastest.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{justify-content:flex-start;text-align:left;font-weight:500}
+#said{min-height:52px;text-align:center}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+#line{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:10px 0}
+#line i{height:26px;background:#2c6b18}#line i.out{background:#0f2a1f}#line i.hit{background:#ffb020}
+#count{margin-top:10px;min-height:28px}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 8</div>
+  <h1>One good shot</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>Your game won't start. You could reinstall everything and lose your evening. Or you could <strong>look at whether it's plugged in</strong>.</p>
+    <p>The best problem solvers, human or AI, aren't the ones who try the most things. They're the ones who pick <strong>the cheapest move that tells them the most</strong>.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div class="opts" id="opts"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>List the suspects.</strong> What could be causing this?</li>
+      <li><strong>Price each check.</strong> Five seconds, five minutes or five hours?</li>
+      <li><strong>Ask what you'd learn.</strong> A great check crosses off half the suspects whichever way it comes out.</li>
+      <li><strong>Feel how strong halving is.</strong> A treasure is hidden in one of 16 boxes. Compare opening them one by one with asking "is it in the left half?"
+        <div id="line"></div>
+        <div class="row"><button id="one">Open them one by one</button><button id="half">Ask "left half?"</button></div>
+        <p id="count"></p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>Snipershot takes one hard problem and lays out every decision in it as a tree, with what each choice costs.</p>
+    <div class="row"><a class="btn" href="../../../snipershot/">Open Snipershot</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../fly/">Lesson 7: Bug detective</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Binary_search_algorithm" target="_blank" rel="noopener">The halving trick has a name</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Decision_tree" target="_blank" rel="noopener">What a decision tree is</a>
+    </div>
+  </section>
+</main>
+<script src="../back.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ROUNDS = [
+  {ask: 'Your controller does nothing. What do you try first?', best: 1,
+   opts: [['Reinstall the game (40 minutes)', 'It might work. But it costs 40 minutes and it is not the likely problem.'], ['Press a button and see if its light comes on (2 seconds)', 'Two seconds, and it splits the world in half: a dead controller, or a game that is not listening.'], ['Buy a new controller ($70)', 'Expensive, and you have not learned anything yet.']]},
+  {ask: 'I am thinking of a number from 1 to 100. Which question is worth the most?', best: 2,
+   opts: [['Is it 7?', 'If you are very lucky, you win. Almost certainly you have crossed off one number out of a hundred.'], ['Is it a nice number?', 'Cheap, but the answer tells you nothing.'], ['Is it bigger than 50?', 'Yes or no, fifty numbers are gone. Keep doing that and you have it in seven questions.']]},
+  {ask: 'Your game lags only in the boss room. Best first move?', best: 0,
+   opts: [['Delete the boss and walk back in (1 minute)', 'One minute. If the lag is gone it is the boss; if not, it is the room. Half the suspects are cleared either way.'], ['Rewrite the graphics code (2 weeks)', 'Two weeks on a guess.'], ['Read every file in the game (3 days)', 'You would find it eventually. There is a much cheaper question.']]},
+];
+let round = 0;
+function ask() {
+  const r = ROUNDS[round];
+  $('#ask').textContent = r.ask; $('#said').textContent = ''; $('#next').hidden = true;
+  $('#opts').replaceChildren(...r.opts.map(([t], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = t; b.onclick = () => tap(b, i);
+    return b;
+  }));
+}
+function tap(b, i) {
+  const r = ROUNDS[round];
+  $('#said').textContent = r.opts[i][1];
+  if (i !== r.best) { b.classList.add('wrong'); b.disabled = true; return; }
+  for (const x of $('#opts').children) x.onclick = null;
+  b.classList.add('right');
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) $('#next').hidden = false;
+  else $('#said').textContent += ' That is one good shot, three times in a row.';
+}
+$('#next').onclick = ask;
+const TREASURE = 13; let run = 0;
+function boxes(state) { $('#line').replaceChildren(...Array.from({length: 16}, (_, k) => { const e = document.createElement('i'); e.className = state(k); return e; })); }
+async function search(halving) {
+  const mine = ++run, wait = () => new Promise((z) => setTimeout(z, halving ? 650 : 230));
+  let lo = 0, hi = 15, n = 0;
+  const say = (end) => { $('#count').textContent = end ? 'Found it in ' + n + (halving ? ' questions.' : ' tries.') : n + (halving ? ' questions so far…' : ' tries so far…'); };
+  while (lo < hi) {
+    await wait(); if (mine !== run) return;
+    n++;
+    if (halving) { const mid = (lo + hi) >> 1; if (TREASURE <= mid) hi = mid; else lo = mid + 1; }
+    else if (lo === TREASURE) break; else lo++;
+    boxes((k) => (k < lo || k > hi ? 'out' : '')); say(false);
+  }
+  boxes((k) => (k === TREASURE ? 'hit' : 'out')); say(true);
+}
+$('#one').onclick = () => { boxes(() => ''); search(false); };
+$('#half').onclick = () => { boxes(() => ''); search(true); };
+boxes(() => ''); ask();
+</script>
+</body>
+</html>

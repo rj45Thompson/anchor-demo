@@ -19,8 +19,8 @@ export const SCHOOL = [
    about: 'teach the robot: give it one rule and see if it reaches the flag'},
   {id: 'fly', released: '2026-11-04', title: 'LOOP FLY', url: '../school/lessons/fly/', keepEsc: true, color: 0xfacc15, body: 0x3a3208,
    about: 'bug detective: find the promise nobody tested, before a player does'},
-  {id: 'snipershot', released: '2026-10-30', title: 'SNIPERSHOT', url: '../snipershot/', keepEsc: true, color: 0x94a3b8, body: 0x1f2937,
-   about: 'every decision in a hard problem, laid out by cost'},
+  {id: 'snipershot', released: '2026-10-30', title: 'SNIPERSHOT', url: '../school/lessons/snipershot/', keepEsc: true, color: 0x94a3b8, body: 0x1f2937,
+   about: 'one good shot: pick the cheapest move that solves the problem'},
 ];
 // the sign on the wall and the card at the door: plain words, what is known, what is not, what is here
 export const INTRO = {
