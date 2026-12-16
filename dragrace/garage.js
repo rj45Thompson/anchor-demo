@@ -27,7 +27,7 @@ export const UPGRADES = {
   weight: { name: 'Weight', prices: [1200, 2600, 4800], what: ['6 % lighter', '12 % lighter', '18 % lighter'], note: 'Stripped seats, thinner glass' },
   engine: { name: 'Engine', prices: [1800, 3800, 6500], what: ['+10 % torque', '+20 % torque', '+32 % torque'], note: 'Tune, intake, exhaust' },
   turbo: { name: 'Turbo', prices: [3000, 6500], what: ['more top-end pull', 'much more top-end pull'], note: 'Needs Engine 1', needs: { engine: 1 } },
-  nitrous: { name: 'Nitrous', prices: [2000, 4500], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Press N or the NOS button once per run' },
+  nitrous: { name: 'Nitrous', prices: [2000, 4500], what: ['a 2.5 s shot a run', 'a 4 s shot a run'], note: 'Once a run: X or the NOS button' },
 };
 export const UPGRADE_KEYS = Object.keys(UPGRADES);
 const TORQUE = [1, 1.1, 1.2, 1.32], GRIP = [1, 1.12, 1.25, 1.4], MASS = [1, 0.94, 0.88, 0.82], BOOST = [0, 0.2, 0.4];
