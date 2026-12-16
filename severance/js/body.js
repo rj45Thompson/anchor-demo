@@ -67,7 +67,7 @@ function median(list) {
 // ref (from calibration) -> the one scale and offset that put the player on the screen: shoulders a bit below the
 // middle, a raised hand near the top. The camera picture is drawn with the same numbers, so blades sit in your hands.
 export function view(ref, W) {
-  const k = H * 0.34 / ref.arm;
+  const k = Math.min(H * 0.34, W * 0.52) / ref.arm;   // a narrow phone screen gets a shorter reach, so hands stay on it
   return { k, ox: W / 2 - ref.cx * k, oy: H * 0.57 - ref.cy * k };
 }
 

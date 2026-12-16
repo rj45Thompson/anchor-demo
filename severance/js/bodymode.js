@@ -47,6 +47,8 @@ export function installBody(api) {
   async function useThisCamera() {
     const btn = $('cam-go'), err = $('cam-err');
     btn.disabled = true; err.textContent = 'Waking up the security camera...';
+    // a propped phone wants the whole screen; browsers that cannot (iPhone) just stay as they are
+    if (api.camKind === 'phone' && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     try {
       if (!(await cam.start())) return;
       err.textContent = '';
@@ -91,7 +93,7 @@ export function installBody(api) {
       if (tracker.lost < 0.9) for (const s of strokes) {
         const h = tracker.hands[s.id === 'hand0' ? 0 : 1];
         api.trailPoint(s.id, h.tx, h.ty, now);
-        if (s.speed > CUT_SPEED) { hooks.sfx('swish', s.speed); game.swipeSegs(s.id, s.segs); }
+        if (s.speed > CUT_SPEED) { hooks.sfx('swish', s.speed); api.bladeSegs(s.id, s.segs); }
         else if (s.speed < REST_SPEED) game.rest(s.id);
       }
     }

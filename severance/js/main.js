@@ -1,6 +1,6 @@
 // SEVERANCE PACKAGE: the page. Loop, drawing, pointer input, screens. Rules are in core.js, blood in gore.js.
 import { Game, H, HIT, STAPLER, MAX_STRIKES, money } from './core.js';
-import { CAST } from './cast.js';
+import { CAST, TAUNTS, PLEAS } from './cast.js';
 import { drawBody, drawStapler, drawOffice } from './art.js';
 import { Gore } from './gore.js';
 import { installBody } from './bodymode.js';
@@ -52,7 +52,7 @@ addEventListener('resize', resize);
 const pops = [], bubbles = [], slashes = [];
 let shake = 0, flash = 0, flashColor = '255,30,30', banner = null;
 function pop(text, x, y, size = 64, color = '#f1e4bd', life = 1.2) { pops.push({ text, x, y, size, color, t: 0, life }); }
-function say(text, x, y, piece) { if (bubbles.length > 5) bubbles.shift(); bubbles.push({ text, x, y, piece, t: 0, life: 2.1 }); }
+function say(text, x, y, piece) { if (bubbles.length > 2) bubbles.shift(); bubbles.push({ text, x, y, piece, t: 0, life: 2.1 }); }
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 // ---- blades ----
@@ -69,7 +69,16 @@ function bladeMove(id, x0, y0, x1, y1, dt, minSpeed, now, trail = true) {
   if (!game || state !== 'play') return 0;
   if (sp < minSpeed) { if (sp < minSpeed * 0.5) game.rest(id); return 0; }
   hooks.sfx('swish', sp);
-  return game.swipe(id, x0, y0, x1, y1);
+  return bladeSegs(id, [[x0, y0, x1, y1]]);
+}
+let overkillT = 0;
+function bladeSegs(id, segs) {
+  const again = gore.slicePieces(segs);
+  if (again) {
+    hooks.sfx('wound');
+    if (T - overkillT > 1.1) { overkillT = T; pop(pick(['OVERKILL', 'THOROUGH', 'HE WAS ALREADY GONE', 'DUE DILIGENCE', 'DICED']), segs[0][2], segs[0][3] - 90, 48, '#ff7d9a'); }
+  }
+  return game.swipeSegs(id, segs);
 }
 
 // ---- pointer input ----
@@ -106,11 +115,17 @@ canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('pointerleave', (e) => { pointers.delete(e.pointerId); game?.rest('p' + e.pointerId); });
 addEventListener('keydown', (e) => {
   keys.add(e.code);
+  if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
   if (state === 'calib') { if (e.code === 'Escape') toTitle(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
 
 // ---- screens ----
 function show(id) {
@@ -148,14 +163,21 @@ const WHY = {
   intern: 'You severed the intern. He was not even on payroll.',
   dog: 'You severed Biscuit. There is no coming back from this.',
   stapler: 'You took a stapler to the face. Workers comp denied.',
+  retired: 'You retired undefeated, to a farm upstate. You own the farm. You fired the cows.',
 };
 const EXIT_QUOTES = ['"We have decided to go in a different direction. The direction is out."', '"Your laptop will self-wipe in nine seconds."', '"Please enjoy this complimentary cardboard box."', '"We will treasure your unpaid overtime forever."', '"HR would like to remind you that blood is not an approved font color."'];
-let overTimer = 0;
+let overTimer = 0, yearTimer = 0;
+function showYear() {
+  state = 'year'; show('year');
+  $('year-saved').textContent = money(game.saved);
+  $('year-head').textContent = 'Fiscal year ' + game.year + ' closed';
+  hooks.sfx('win');
+}
 function showOver(reason) {
   state = 'over'; show('over');
   const best = store.get('best', 0);
   if (game.saved > best) store.set('best', Math.round(game.saved));
-  $('over-head').textContent = game.saved > best && best > 0 ? 'Let go. New record' : "You've been let go";
+  $('over-head').textContent = reason === 'retired' ? 'Happily retired' : game.saved > best && best > 0 ? 'Let go. New record' : "You've been let go";
   $('over-why').textContent = WHY[reason] || '';
   $('over-saved').textContent = money(game.saved);
   const rows = [
@@ -170,12 +192,31 @@ function showOver(reason) {
 }
 
 $('play-pointer').onclick = () => newGame('pointer');
-$('play-body').onclick = () => { state = 'camask'; $('cam-err').textContent = ''; show('camscreen'); };
+const CAM_STEPS = {
+  webcam: ['Put the laptop on a table with the camera looking at you. On a TV? Plug the laptop in and press F for full screen.',
+    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
+    'Swing your arms to slice. Fast swings cut, slow ones do not.',
+    'Staplers: move your head out of the red circle.'],
+  phone: ['Lean the phone on a shelf at about chest height, screen facing you. For a TV, start screen mirroring first.',
+    'Stand 6 to 8 feet back, until your head fits with both arms raised. Clear some space.',
+    'Swing your arms to slice. Fast swings cut, slow ones do not.',
+    'Staplers: move your head out of the red circle.'],
+};
+function askCamera(kind) {
+  state = 'camask'; api.camKind = kind;
+  $('cam-steps').replaceChildren(...CAM_STEPS[kind].map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('cam-err').textContent = ''; show('camscreen');
+}
+$('play-webcam').onclick = () => askCamera('webcam');
+$('play-phone').onclick = () => askCamera('phone');
+if (touchDevice) $('menu').prepend($('play-phone'));
 $('resume').onclick = () => setPause(false);
 $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
 $('home').onclick = () => toTitle();
 $('again').onclick = () => newGame(mode);
+$('year-more').onclick = () => { game.nextYear(); state = 'play'; show(null); };
+$('year-quit').onclick = () => { game.over = true; api.lastReason = 'retired'; showOver('retired'); };
 function paintOptions() {
   for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'on' : 'off');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
@@ -191,20 +232,26 @@ function onEvent(ev, gm) {
   switch (ev.type) {
     case 'kill': {
       const e = ev.e, k = e.k, c = CAST[e.kind];
-      const parts = gore.split(e, sprite(e.kind, 'hurt'), ev.hit);
+      // Biscuit is never harmed on screen. He is promoted.
+      let parts = [];
+      if (e.kind === 'dog') { gore.ghost(e, sprite('dog'), 'i forgive you'); gore.confetti(e.x, e.y, 40); }
+      else parts = gore.split(e, sprite(e.kind, 'hurt'), ev.hit);
+      if (e.kind === 'intern') gore.ghost(e, sprite('intern'), 'do i still get credit?');
       const dx = ev.hit.dx * Math.cos(e.rot) - ev.hit.dy * Math.sin(e.rot), dy = ev.hit.dx * Math.sin(e.rot) + ev.hit.dy * Math.cos(e.rot);
       slashes.push({ x: e.x, y: e.y, dx, dy, t: 0, len: 340 * e.scale });
       const big = k.boss ? 3 : e.kind === 'mini' ? 0.5 : 1;
-      gore.spray(e.x, e.y, -dy, dx, 34 * big, 1.1);
-      gore.spray(e.x, e.y, dy, -dx, 34 * big, 1.1);
-      gore.splat(e.x, e.y, 70 * big * e.scale);
-      gore.confetti(e.x, e.y, 10 * big);
-      if (Math.random() < (k.boss ? 1 : 0.6)) gore.flingLimbs(e, k.boss ? 6 : 1 + (Math.random() < 0.35));
-      if (Math.random() < (k.boss ? 1 : 0.3)) gore.lensHit(k.boss ? 4 : 1);
-      gore.onKill?.(e, parts);
+      if (e.kind !== 'dog') {
+        gore.spray(e.x, e.y, -dy, dx, 34 * big, 1.1);
+        gore.spray(e.x, e.y, dy, -dx, 34 * big, 1.1);
+        gore.splat(e.x, e.y, 70 * big * e.scale);
+        gore.confetti(e.x, e.y, 10 * big);
+        if (Math.random() < (k.boss ? 1 : 0.6)) gore.flingLimbs(e, k.boss ? 6 : 1 + (Math.random() < 0.35));
+        if (Math.random() < (k.boss ? 1 : 0.3)) gore.lensHit(k.boss ? 4 : 1);
+      }
+      gore.onKill(e);
       shake = Math.max(shake, k.boss ? 42 : 14);
       const top = parts.length > 1 && parts[0].cen[1] > parts[1].cen[1] ? parts[1] : parts[0];
-      if (e.kind !== 'mini' || Math.random() < 0.4) say(pick(c.words), e.x, e.y - 160 * e.scale, top);
+      if (e.kind !== 'dog' && (e.kind !== 'mini' || Math.random() < 0.4)) say(pick(c.words), e.x, e.y - 160 * e.scale, top);
       if (live) {
         if (!k.innocent) pop('+' + money(k.salary), e.x, e.y - 40, k.boss ? 90 : 46, '#9df08a');
         const ang = Math.abs(Math.atan2(dy, Math.abs(dx)));
@@ -241,6 +288,7 @@ function onEvent(ev, gm) {
       break;
     case 'combo':
       if (!live) break;
+      if (ev.n >= 3) gore.lensHit(ev.n - 1);
       pop(ev.name, Math.max(280, Math.min(W - 280, ev.x)), Math.max(170, ev.y - 150), 58 + ev.n * 8, '#ffd23f', 1.5);
       pop('x' + ev.n + '  +' + money(ev.bonus), Math.max(280, Math.min(W - 280, ev.x)), Math.max(240, ev.y - 70), 44, '#f1e4bd', 1.5);
       hooks.sfx('combo', ev.n);
@@ -253,8 +301,23 @@ function onEvent(ev, gm) {
     case 'throw':
       hooks.sfx('throw');
       break;
+    case 'spawn':
+      if (live && ev.e.k.innocent && Math.random() < 0.75) { const e = ev.e; setTimeout(() => { if (game === gm && gm.ents.includes(e) && state === 'play') say(pick(PLEAS[e.kind]), e.x, e.y - 230 * e.scale, e); }, 650); }
+      break;
+    case 'shield':
+      if (live) pop(ev.kind === 'dog' ? 'HE IS HIDING BEHIND THE DOG' : 'HE IS HIDING BEHIND THE INTERN', W / 2, 330, 46, '#ffd23f', 2.2);
+      break;
+    case 'enrage':
+      if (!live) break;
+      pop(ev.e.kind === 'ceo' ? 'GOLDEN PARACHUTE ARMED' : 'RESTRUCTURING THEIR RAGE', W / 2, 340, 52, '#ff4b4b', 2);
+      hooks.sfx('boss');
+      break;
+    case 'year':
+      if (live) yearTimer = 0.1;
+      break;
     case 'quarter':
       if (!live) break;
+      gore.pool = 0;   // the night cleaner has been
       banner = { big: 'Q' + (ev.q + 1), small: ev.year > 1 ? 'FISCAL YEAR ' + ev.year : ['Headcount reduction begins', 'Middle management season', 'The reorg', 'Earnings call'][ev.q], t: 0, life: 2.3, color: '#f1e4bd' };
       break;
     case 'boss': {
@@ -313,6 +376,7 @@ function drawEntity(e, t) {
 
 function drawStaplers(gm) {
   for (const s of gm.staplers) {
+    if (s.t < 0) continue;
     const u = s.t, k = u * u;
     const x = s.x0 + (s.tx - s.x0) * u, y = s.y0 + (s.ty - s.y0) * u - Math.sin(u * Math.PI) * 180;
     const rad = STAPLER.radius, r = rad * (1 + (1 - u) * 1.3);
@@ -382,11 +446,11 @@ function drawWords(dt) {
     const b = bubbles[i];
     b.t += dt;
     if (b.t > b.life) { bubbles.splice(i, 1); continue; }
-    if (b.piece && b.t < 0.75 && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
-    const lines = wrap(b.text, 19);
+    if (b.piece && b.t < (b.piece.k ? b.life : 0.75) && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
+    const lines = wrap(b.text, 19), fs = Math.round(38 * Math.min(1, W / 1300 + 0.33)), lh = fs + 4;
     g.save();
-    g.font = '700 38px "Courier New", monospace';
-    const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 48, h = lines.length * 42 + 30;
+    g.font = `700 ${fs}px "Courier New", monospace`;
+    const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 48, h = lines.length * lh + 30;
     const x = Math.max(w / 2 + 10, Math.min(W - w / 2 - 10, b.x)), y = Math.max(h / 2 + 100, Math.min(H - h, b.y));
     g.globalAlpha = Math.min(1, (b.life - b.t) * 3);
     const s = Math.min(1, b.t * 10);
@@ -396,7 +460,7 @@ function drawWords(dt) {
     g.moveTo(-w / 2, -h / 2); g.lineTo(w / 2, -h / 2); g.lineTo(w / 2, h / 2); g.lineTo(24, h / 2); g.lineTo(0, h / 2 + 34); g.lineTo(-18, h / 2); g.lineTo(-w / 2, h / 2); g.closePath();
     g.fill(); g.stroke();
     g.fillStyle = '#1a100e'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, j) => g.fillText(l, 0, (j - (lines.length - 1) / 2) * 42));
+    lines.forEach((l, j) => g.fillText(l, 0, (j - (lines.length - 1) / 2) * lh));
     g.restore();
   }
   for (let i = pops.length - 1; i >= 0; i--) {
@@ -491,7 +555,7 @@ function stepAttract(dt) {
   for (const ev of attract.drain()) if (ev.type === 'kill' || ev.type === 'wound') onEvent(ev, attract);
 }
 
-let last = performance.now(), T = 0;
+let last = performance.now(), T = 0, tauntT = 4;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.034, (now - last) / 1000);
@@ -513,10 +577,16 @@ function tick(dt, now) {
     }
     if (mode === 'pointer' || hooks.bodyFrame(game, dt, now)) game.step(dt);
   }
+  if (game && state === 'play' && game.bossEnt && (tauntT -= dt) <= 0) {
+    const b = game.bossEnt;
+    if (b.age > 3) say(pick(TAUNTS[b.kind]), b.x, b.y - 230 * b.scale, b);
+    tauntT = 4.5 + Math.random() * 3;
+  }
   if (game) for (const ev of game.drain()) {
     if (ev.type === 'gameover') { overTimer = 2.2; hooks.sfx('gameover'); api.lastReason = ev.reason; }
     else onEvent(ev, game);
   }
+  if (game && !game.over && state === 'play' && yearTimer > 0 && game.phase === 'yearend' && (yearTimer += dt) > 4) { yearTimer = 0; showYear(); }
   if (game && game.over && state === 'play' && overTimer > 0 && (overTimer -= dt) <= 0) showOver(api.lastReason);
   if (!frozen) {
     gore.step(dt);
@@ -532,6 +602,7 @@ function tick(dt, now) {
   const gm = state === 'title' ? attract : state === 'calib' ? null : game;
   if (gm) for (const e of gm.ents) drawEntity(e, T);
   gore.drawFlying(g);
+  gore.drawOver(g);
   if (state === 'calib') hooks.calibDraw(g, T);
   else if (game && state !== 'title') {
     drawStaplers(game);
@@ -555,7 +626,7 @@ function tick(dt, now) {
 }
 
 const api = {
-  game: null, gore, hooks, store, $, pop, bladeMove, newGame, setPause, toTitle, show, trailPoint,
+  game: null, gore, hooks, store, $, pop, bladeMove, bladeSegs, newGame, setPause, toTitle, show, trailPoint,
   get state() { return state; }, set state(v) { state = v; },
   get W() { return W; }, get mode() { return mode; }, get soundOn() { return soundOn; },
   head: headToken, params, touchDevice, canvas,
