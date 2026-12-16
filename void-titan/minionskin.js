@@ -22,10 +22,11 @@ export function makeSkin(template, height) {
   const bone = n => body.getObjectByName('mixamorig' + n) || body.getObjectByName('mixamorig:' + n);
   const mixer = new THREE.AnimationMixer(body), acts = {};
   for (const n in template.clips) if (template.clips[n]) acts[n] = mixer.clipAction(template.clips[n]);
-  let cur = null;
+  let cur = null, fresh = true;
   function play(name, speed, once, dt) {
     const next = acts[name];
-    if (next !== cur) { next.reset(); next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = true; next.fadeIn(.12).play(); if (cur) cur.fadeOut(.12); cur = next; }
+    // minions-janky-popping: the very first clip starts at full weight; faded in, it blended with the bind pose (arms out) for its first frames
+    if (next !== cur) { next.reset(); next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = true; if (!fresh) next.fadeIn(.12); fresh = false; next.play(); if (cur) cur.fadeOut(.12); cur = next; }
     next.timeScale = speed; mixer.update(dt);
   }
   // tumbling: each bone turns so it lies along its two points, the hips sit on the pelvis point

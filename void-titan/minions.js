@@ -91,7 +91,7 @@ function buildKind(kind) {const K = KINDS[kind], s = K.scale, D = DIMS, skin = c
  return {body: out, glow: gl, shield, scale: s}}
 
 /* ---- the manager ---- */
-export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena}) {
+export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena, dirty}) {
  const geos = {grunt: buildKind('grunt'), shield: buildKind('shield')}, objs = new Map(), deadIds = new Set(), dead = [];
  const cap = coarse ? CAP.phone : CAP.desktop, maxSub = coarse ? SUBSTEPS.phone : SUBSTEPS.desktop;
  const box = [-arena - 1, arena + 1, -3.8, 3];
@@ -100,11 +100,16 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
  let clock = 0;
  // the skinned bodies, once view.js has loaded them; a minion made before that keeps the shape-built body for its short life
  const skins = {};
- const setSkin = (k, template) => {skins[k] = template};
+ // minions-janky-popping: one hidden body per kind stays in the scene from load, so its shader is linked before the first wave; unwarmed, the
+ // shader gate hid the first minion of each kind for ~0.7 s while it was already walking
+ const setSkin = (k, template) => {skins[k] = template; const w = makeSkin(template, 1); w.root.visible = false; scene.add(w.root); if (dirty) dirty()};
  // draw the skin from the minion's state: clips while it is on its feet, its bones along the points while it tumbles
  function skinDraw(o, row, dt) {const S = o.skin, y = row ? row[3] : 0, stun = row ? row[9] : 0, hurt = row ? row[8] : 0;
+  // minions-janky-popping: it grows in over .35 s, and turns round through the camera side in .16 s (it used to flip 180 degrees in one frame)
+  o.born += dt; const gk = o.state === 'anim' ? 1 - .92 * Math.pow(1 - Math.min(1, o.born / .35), 3) : 1; S.root.scale.setScalar(gk);
+  const ty = o.face > 0 ? Math.PI / 2 : -Math.PI / 2; if (o.yaw == null || o.state !== 'anim') o.yaw = ty; else {const s = dt * Math.PI / .16; o.yaw += Math.max(-s, Math.min(s, ty - o.yaw))}
   if (o.state !== 'anim') S.aim(o.pts);
-  else {S.root.position.set(o.x, y, o.z); S.root.rotation.set(0, o.face > 0 ? Math.PI / 2 : -Math.PI / 2, 0); const v = Math.abs(o.vx || 0);
+  else {S.root.position.set(o.x, y, o.z); S.root.rotation.set(0, o.yaw, 0); const v = Math.abs(o.vx || 0);
    if (stun > 0 || o.flash > 0) S.play('hit', 1.3, true, dt);
    else if (row && (row[7] > 0 || o.strikeT > 0)) S.play('strike', 1.6, true, dt);
    else if (v > 2.2) S.play('run', Math.min(1.6, v / 4), false, dt);
@@ -113,7 +118,7 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
   S.glow(o.flash > 0 ? .25 : hurt > 0 ? .12 : 0);
   // the shield rides the skin's own left forearm, its face to the front
   if (o.sh && !o.shieldBody && o.state === 'anim') {S.root.updateMatrixWorld(true); const b = S.root.getObjectByName('mixamorigLeftHand') || S.root.getObjectByName('mixamorig:LeftHand');
-   if (b) {b.getWorldPosition(_o); _x.set(o.face, 0, .35).normalize(); _y.set(0, 1, 0); _z.crossVectors(_x, _y).normalize(); _x.crossVectors(_y, _z); o.sh.matrix.makeBasis(_x, _y, _z).setPosition(_o.x + o.face * .12, _o.y, _o.z + .12); o.sh.matrixWorldNeedsUpdate = true}}}
+   if (b) {b.getWorldPosition(_o); _x.set(o.face, 0, .35).normalize(); _y.set(0, 1, 0); _z.crossVectors(_x, _y).normalize(); _x.crossVectors(_y, _z); o.sh.matrix.makeBasis(_x, _y, _z).setPosition(_o.x + o.face * .12, _o.y, _o.z + .12); if (gk < 1) o.sh.matrix.scale(_x.setScalar(gk)); o.sh.matrixWorldNeedsUpdate = true}}}
  function make(id, k) {const G = geos[k], K = KINDS[k], skin = skins[k] ? makeSkin(skins[k], 2.35 * G.scale) : null;
   const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .5, metalness: .35}), gmat = new THREE.MeshBasicMaterial({color: K.glow});
   const g = new THREE.Group(), parts = {};
@@ -124,7 +129,7 @@ export function createMinions({scene, MOB, floor, coarse, reduce, puff, Z, arena
   scene.add(g);
   const pips = K.shield ? [0, 1, 2].map(() => {const p = new THREE.Mesh(pipGeo, pipMat); p.visible = false; scene.add(p); return p}) : [];
   const ang = {}, av = {};
-  return {skin, id, k, g, parts, mat, gmat, sh, pips, ang, av, x: null, z: Z + ((id % 3) - 1) * .16, t: 0, ph: 0, state: 'anim', wind: 0, strikeT: 0, flash: 0,
+  return {born: 0, yaw: null, skin, id, k, g, parts, mat, gmat, sh, pips, ang, av, x: null, z: Z + ((id % 3) - 1) * .16, t: 0, ph: 0, state: 'anim', wind: 0, strikeT: 0, flash: 0,
    hr: {lean: {x: 0, v: 0}, tilt: {x: 0, v: 0}, tw: {x: 0, v: 0}, arm: {x: 0, v: 0}}, pts: null, prev: null, face: 1, rag: null, shieldBody: null, scale: G.scale}}
  const spring = (o, k, d, dt) => {let t = Math.min(dt, .1); while (t > 0) {const h = Math.min(t, 1 / 120); t -= h; o.v += (-k * o.x - 2 * Math.sqrt(k) * d * o.v) * h; o.x += o.v * h} if (!(Math.abs(o.x) < 2)) {o.x = Math.max(-2, Math.min(2, o.x || 0)); o.v = 0}};
 
