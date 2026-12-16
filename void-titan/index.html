@@ -269,7 +269,7 @@ body.vs .tsb{display:none!important}
 /* the turn-sideways card only guards the FIGHT (touch + portrait); the menus, selects and the shop are laid out for a tall screen */
 @media (orientation:portrait) and (pointer:coarse){#rot{display:none}body:has(#hud:not([hidden])):not(:has(.card.menu:not([hidden]):not(.ghost))) #rot{display:grid;z-index:9;background:#05030f}body:has(#end:not([hidden])) #rot{display:none}}   /* align-sweep-2: the results card is a menu and reads upright; TURN SIDEWAYS drew over its text */
 /* ui-movelist: the header and BACK stay put; only the rows scroll, with a fade on the cut edge (UI_REVIEW Boss Ripper 2) */
-#movelist .in{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);box-sizing:border-box}#mlBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:18px}#movelist .mlist{flex:none;margin-top:6px}
+#select.mlover{visibility:hidden}/* rj-chain-4 */table.ml.mls th{width:34%;white-space:normal;text-align:left;vertical-align:top;color:#ffd166}table.ml.mls td{vertical-align:top;text-align:left;line-height:1.35}.mlin{display:block;color:#fff;letter-spacing:.06em}#movelist .in{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);box-sizing:border-box}#mlBody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:18px}#movelist .mlist{flex:none;margin-top:6px}
 /* UC-SBF19 menus, House of Cars style: glass panels, neon frame, a focus ring that is always drawn, buttons that slide in one by one */
 .card.menu{animation:cardin .32s ease both}.card.menu.ghost{animation:cardout .2s ease both;pointer-events:none;z-index:4}
 @keyframes cardin{from{opacity:0}to{opacity:1}}@keyframes cardout{to{opacity:0;transform:scale(1.03)}}
@@ -545,7 +545,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
     <div id="dmore"><div id="dtip"></div><div id="dstory"></div></div>
   </aside>
   <button class="arrow L" id="hPrev" aria-label="Previous hero">&#8249;</button><button class="arrow R" id="hNext" aria-label="Next hero">&#8250;</button>
-  <div class="s3foot"><div id="hcount" aria-live="polite"></div><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button class="go" id="bFight">FIGHT</button></div></div>
+  <div class="s3foot"><div id="hcount" aria-live="polite"></div><div id="hdots"></div><div class="row"><button id="bBack">BACK</button><button id="bMoves">MOVES</button><button class="go" id="bFight">FIGHT</button></div></div>
 </div>
 
 <div class="card s3" id="bosssel" hidden>

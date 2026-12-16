@@ -33,7 +33,7 @@ import {createGore,prepareWound,meshHeight,getBlood} from './gore.js';   // UC-S
 import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat up, and their ragdolls
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
-import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
+import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V,STRINGS,STR_DIR} from './sim.js';
 import {LEDGES,buildSkinnedLedge,underLedge,ledgeFade} from './ledges.js';
 import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
@@ -377,6 +377,10 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   if(w2T>0&&big===w2Big){w2N++;setBanner(warn2El,big+' ×'+w2N,small);w2T=1.8;return}
   const q=w2Q.find(o=>o.big===big);if(q){q.n++;q.small=small;return}
   w2Q.push({big,small,n:1});if(w2Q.length>2)w2Q.shift()}   // a callout that waited behind two newer ones is stale: drop it
+ // rj-chain-4 (RJ 12-16): a landed string's name. It was floating hero-colour text across the boss's chest; it is a callout on the name line
+ // now, white with the hero's colour either side, at once (it does not wait in the callout queue). shownTx has already kept it to your own hero.
+ const MOVE_NAMES=new Set(Object.values(STRINGS).flatMap(s=>[s.n,s.up,s.mid,s.end]).flatMap(n=>[n,...Object.values(STR_DIR).map(d=>n+' \u00b7 '+d.n)]));
+ function moveCall(txt,col){const m='<i style="font-style:normal;color:'+col+'">\u25c6</i>';w2Big=txt;w2N=1;setBanner(warn2El,m+' <b style="color:#fff">'+txt+'</b> '+m,'');warn2El.style.opacity=1;w2T=1.3;w2Age=0}
  function updWarn(dt){if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
   if(w2Q.length&&w2Age>=W2MIN){const o=w2Q.shift();w2Big=o.big;w2N=o.n;setBanner(warn2El,o.big+(o.n>1?' ×'+o.n:''),o.small);warn2El.style.opacity=1;w2T=1.8;w2Age=0}
@@ -1137,7 +1141,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
-  else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
+  else if(k==='tx'){if(shownTx(a)){if(MOVE_NAMES.has(a[0]))moveCall(a[0],a[4]);else floatText(a[0],a[1],a[2],a[3],a[4],a[5])}}
   else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */{/* critical-word-on-boss-chest: smaller, at body height, on the side away from the boss (the boss stands at x 0) */const hx=h?h.x:a[1],e=floatText('CRITICAL!',hx,h?(h.y||0)+1.2:a[2],0,'#ff3d6e',coarse?15:19,'crit');if(e){e._side=hx>0?1:-1;e._hid=a[0]}}flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
