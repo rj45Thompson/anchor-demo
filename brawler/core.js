@@ -329,6 +329,11 @@ export function damage(g, f, amount, dir, kb, down, from) {
   }
   if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
   if (f.stats) amount *= 10 / f.stats.defence;
+  if (f.player >= 0) f.grey = 0;   // health spent on a special is lost for good if you are hit before winning it back
+  if (from?.player >= 0 && from.grey > 0 && f.team !== from.team && !SPECIALS[from.move]) {
+    const back = Math.min(from.grey, amount * 0.6);
+    from.grey -= back; from.hp = Math.min(maxHp(from), from.hp + back);
+  }
   if (g.fight && f.player >= 0) g.fight.hurt += amount * (blocking && !down ? 0.12 : 1);
   if (blocking && !down) {
     f.hp -= amount * 0.12; f.vx = dir * 1.5;
@@ -486,9 +491,9 @@ function act(g, f, inp) {
       const v = arms(f) ? nearestGrab(g, f) : null;
       if (v) { dropHeldObject(g, v); set(v, 'held'); v.by = f.id; v.vx = v.vz = 0; f.held = v.id; f.holdT = 1.8; g.events.push({type: 'grab', x: f.x, z: f.z}); return; }
     }
-    if (b.k === 'special' && f.special && !f.hold && f.held == null) {
+    if (b.k === 'special' && !f.hold && f.held == null) {   // everybody has one; a book teaches a better one
       const cost = 14;
-      if (f.hp > cost) { f.hp -= cost; startMove(g, f, usable(f, f.special)); return; }
+      if (f.hp > cost) { f.hp -= cost; f.grey = (f.grey || 0) + cost; startMove(g, f, usable(f, f.special || 'spin')); return; }
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
   }

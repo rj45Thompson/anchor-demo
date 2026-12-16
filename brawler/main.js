@@ -465,7 +465,7 @@ function showWon() {
 
 // ---- HUD ----
 function buildBars() {
-  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${C.KINDS[p.kind].name}</b><div class="meter"><i></i></div></div>`).join('');
+  $('#bars').innerHTML = g.players.map((p) => `<div class="bar"><b>${C.KINDS[p.kind].name}</b><div class="meter"><u></u><i></i></div></div>`).join('');
 }
 let bannerT = 0;
 function banner(text) { const b = $('#banner'); b.textContent = text; b.classList.add('on'); bannerT = 2.2; }
@@ -500,6 +500,7 @@ function hud(dt) {
     const b = bars[i]; if (!b) return;
     const k = Math.max(0, p.hp / C.maxHp(p));
     b.querySelector('i').style.transform = `scaleX(${k})`;
+    b.querySelector('u').style.transform = `scaleX(${Math.min(1, k + (p.grey || 0) / C.maxHp(p))})`;
     b.classList.toggle('low', k < 0.3);
   });
   $('#money b').textContent = g.money;
@@ -536,7 +537,7 @@ function hud(dt) {
     const text = (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
-  $('[data-pad=special]').hidden = !(net?.role === 'guest' ? g.players[1] : g.players[0])?.special;
+  $('[data-pad=special]').hidden = false;
 }
 
 // ---- loop ----
