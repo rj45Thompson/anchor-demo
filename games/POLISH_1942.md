@@ -68,7 +68,7 @@ The Earth is terrible."
 - [x] r2e giant tank feel: blown-off guns burn and smoke on the deck, harder as the hull weakens; hull flashes on hits (rolling tracks need art, parked)
 - [x] r2f difficulty measured on a phone: 0.8 to 2.0 hull lights per job for a player who never dodges, no spike late; each new job now repairs one light so they can see the whole resume
 - [x] r2g all 17 jobs' text fits its tank on a phone and is never clipped by the screen edge (check added, nothing to fix)
-- [ ] r2h the game-over and win screens: a recruiter who finishes should get an obvious way to the PDF resume and to RJ's contact details; check on phone and desktop
+- [x] r2h both end screens show PDF resume, Email RJ and LinkedIn without scrolling, phone and desktop (checked)
 - [ ] r2i sound: with sound on, check every event has one and nothing loops after the game ends; credited CC0 files already in the repo only
 - [ ] r2j first load: time to START on a throttled phone connection, and the favicon 404
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
