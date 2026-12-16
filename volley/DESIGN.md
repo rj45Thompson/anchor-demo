@@ -2,12 +2,14 @@
 
 2-on-2 arcade beach volleyball for the arcade. An original game: our own name, teams, athletes, courts, art and sound.
 
-## Look
-RJ (12-16): River City Ransom art style, in 3D. So: squat athletes with huge heads, big mitts and big shoes, heavy eyebrows that do the
-acting, toon shading in three steps and an ink outline on everything, on a bright toy beach. UI is driftwood planks, rope and buoys.
+## Look and feel (RJ, 12-16, decided)
+- Look: voxel, cozy, cute, River City Ransom style. Two rigged voxel kids generated in Meshy (`models/boy.glb`, `models/girl.glb`, Mixamo
+  skeleton), recoloured per team, on a voxel beach. NOT muscular or realistic athletes, and not the Spike V'Ball look. UI is driftwood planks.
+- How it plays: copied from watching Super Spike V'Ball (gameplay only): close side camera that scrolls with the ball, scoreboard standing
+  behind the net, packed crowd behind ad boards, high floaty passes into very fast spikes, receivers bowled over, a POINT card after every rally.
 
 ## Rules
-- Rally scoring to 7, win by 2, capped at 11. Three touches a side; nobody touches twice in a row. A block is not a touch.
+- Rally scoring to 15 (cup rounds to 11), win by 2, capped 4 points past that. Three touches a side; nobody touches twice in a row. A block is not a touch.
 - A ball that lands in your court is their point; a ball that lands outside is a point against whoever hit it last.
 
 ## Moves (two buttons and a direction)
@@ -33,7 +35,7 @@ and two players on one screen, together or against each other: P1 WASD + J/K, P2
 
 ## Files
 - `core.js` rules, ball physics, computer players. No DOM. `node volley/volley.test.mjs`
-- `world.js` the 3D beach and athletes (three.js r128 from the repo root). Draws the match, changes nothing in it.
+- `world.js` the 3D beach and the kids (three.js 0.160 from jsdelivr). Draws the match, changes nothing in it.
 - `main.js` menus, HUD, input (keys, mouse, gamepad, touch). `audio.js` synthesised sound.
 - `ui/` art plates and bitmap fonts, drawn by `tests/make_ui.py`.
 - `tests/play.py` plays it in headless Chrome at PC, phone and upright sizes.

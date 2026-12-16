@@ -69,7 +69,7 @@ export function whenAt(b, y) {
 
 const HOME = [[-6, 1.4], [-2.6, -1.4], [6, -1.4], [2.6, 1.4]];
 
-export function newMatch({teams = [TEAMS[0], TEAMS[1]], humans = [0, null, null, null], seed = 1, to = 7, serving = 0} = {}) {
+export function newMatch({teams = [TEAMS[0], TEAMS[1]], humans = [0, null, null, null], seed = 1, to = 15, serving = 0} = {}) {
   const m = {
     teams, to, rand: rng(seed), t: 0, phase: 'serve', phaseT: 0,
     score: [0, 0], serving, serveWho: [0, 0], server: 0,
@@ -153,8 +153,8 @@ function hit(m, p, inp, dist) {
     kind = sup ? 'super' : 'spike';
     v = drive(b, opp * clamp(deep - 0.6 + jx, 1.6, L - 0.45), 0, clamp(line + jz, -D + 0.45, D - 0.45), sup ? p.spikeT * 0.66 : p.spikeT);
     b.sup = sup; b.hot = true; b.perfect = false;
-  } else if (wasHot && touch === 0 && !wasSuper && (human ? dist > 1.05 : m.rand() < 0.74 - 0.5 * p.skill + m.rally * 0.012)) {
-    // a spike met badly comes off the arms wild
+  } else if (touch === 0 && !wasSuper && (human ? wasHot && dist > 1.05 : m.rand() < (wasHot ? 0.74 - 0.5 * p.skill + m.rally * 0.012 : (m.rally - 9) * 0.035))) {
+    // a spike met badly, or tired arms in a long rally: it comes off wild
     kind = 'shank';
     v = lob(b, s * (L * 0.6 + 6 * m.rand()), 0, (m.rand() * 2 - 1) * (D + 3), 5.5);
     b.perfect = false;
@@ -165,12 +165,13 @@ function hit(m, p, inp, dist) {
     p.state = 'down'; p.st = 0; b.perfect = false;
   } else if (touch === 0) {
     kind = p.state === 'dive' ? 'dig' : 'bump';
-    v = lob(b, s * clamp(2.7 + jx, 0.5, L - 1), 0, clamp(mate.z * 0.5 + jz, -D + 0.6, D - 0.6), 6.1);
+    v = lob(b, s * clamp(2.7 + jx, 0.5, L - 1), 0, clamp(mate.z * 0.5 + jz, -D + 0.6, D - 0.6), 7);
     b.perfect = false;
+    if (wasHot && m.rand() < 0.3) { p.state = 'down'; p.st = 0.45; extra.bowled = true; }   // up, but it took them off their feet
   } else if (touch === 1) {
     kind = 'set';
     const perfect = dist < (human ? 0.62 : 0.25 + 0.4 * p.skill) && p.state !== 'dive';
-    v = lob(b, s * clamp(1.25 + jx * 0.6, 0.6, 3), 0, clamp(mate.z * 0.6 + jz * 0.7, -D + 0.8, D - 0.8), 6);
+    v = lob(b, s * clamp(1.25 + jx * 0.6, 0.6, 3), 0, clamp(mate.z * 0.6 + jz * 0.7, -D + 0.8, D - 0.8), 6.8);
     b.perfect = perfect; extra.perfect = perfect;
   } else {
     kind = 'free';
