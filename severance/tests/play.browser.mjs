@@ -42,7 +42,7 @@ const freezeAt = (p, u) => p.evaluate((u) => { for (const m of window.__sev.game
 const swipeAt = (p, zone) => p.evaluate((zone) => {
   const api = window.__sev, v = [...api.views.values()].find((x) => !x.dead);
   const all = v.targets([], api.camera, innerWidth, innerHeight);
-  const c = all.filter((t) => t.zone === zone).pop();
+  const c = /Arm/.test(zone) ? all.find((t) => t.zone === zone) : all.filter((t) => t.zone === zone).pop();   // arms by the upper arm: a hanging hand is in front of a thigh
   const mx = (c.a[0] + c.b[0]) / 2, my = (c.a[1] + c.b[1]) / 2;
   let nx = -(c.b[1] - c.a[1]), ny = c.b[0] - c.a[0];
   const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
@@ -93,6 +93,7 @@ try {
   await swipe(page, 'lArm');
   ok('a swipe across an arm cuts it off', await until(page, () => window.__sev.game.stats.limbs === 1, null, 6000), JSON.stringify(await mon(page)));
   ok('the severed piece is its own object in the world', await page.evaluate(() => [...window.__sev.views.values()][0].parts.length >= 1));
+  ok('and it is a loose limb with joints, which falls', await until(page, () => { const q = [...window.__sev.views.values()][0].parts[0]; return q.bones.length >= 2 && q.p.every((v) => v.y < 0.6); }, null, 9000));
   ok('blood is on the lens', await page.evaluate(() => window.__sev.lens.drops.length > 0));
   ok('the stump is squirting', await page.evaluate(() => window.__sev.gore.wounds.length > 0));
   ok('with splashes from the baked atlas in the air', await until(page, () => window.__sev.gore.p.length > 4 && !!window.__sev.gore.uniforms.uMap.value, null, 4000));
@@ -120,7 +121,7 @@ try {
   ok('the body becomes a ragdoll', await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.rag), null, 6000));
   await wait(page, 450);
   await page.screenshot({ path: join(shots, '06-falling.png') });
-  ok('it comes to rest on the floor', await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.rag && v.rag.p.hips && v.rag.p.hips.y < 0.45), null, 15000));
+  ok('it comes to rest on the floor', await until(page, () => [...window.__sev.views.values(), ...window.__sev.bodies].some((v) => v.rag && v.actor.point('hips').y < 0.45), null, 15000));
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '07-on-the-floor.png') });
 
@@ -151,12 +152,17 @@ try {
   await page.evaluate(() => { window.__sev.game.enc.next = 9999; });
   await wait(page, 1500);
   await page.screenshot({ path: join(shots, '09-asleep.png') });
+  const headY = () => page.evaluate(() => [...window.__sev.views.values()].find((v) => !v.dead).actor.point('head').y);
+  const down = await headY();
+  ok('and it looks asleep: it is lying on the floor, head down', down < 0.6, down.toFixed(2));
   await page.mouse.move(300, 500); await page.mouse.down();
   ok('holding the screen creeps you forward', await until(page, () => window.__sev.game.enc?.p > 0.12, null, 10000));
   await page.mouse.up();
   await page.evaluate(() => { const e = window.__sev.game.enc; e.look = 'turning'; e.t = 0; });
   ok('its head turns', await until(page, () => window.__sev.game.enc?.look === 'looking', null, 6000));
   await wait(page, 600);
+  await wait(page, 700);
+  ok('it lifts itself to look', (await headY()) > down + 0.12);
   await page.screenshot({ path: join(shots, '10-freeze.png') });
   await page.mouse.down();
   ok('moving while it looks wakes it', await until(page, () => window.__sev.game.phase === 'fight', null, 6000));

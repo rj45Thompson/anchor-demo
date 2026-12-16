@@ -4,6 +4,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { KINDS } from './floors.js';
+import { loadClips, clipUrl, Actor } from '../../anim/anim.js';
+
+// where the soles and the fallen rest: the top of the floor ribs
+const GROUND = 0.03;
+let clips = null;
 
 export const MODELS = {
   flayed: 'models/flayed.glb',
@@ -12,21 +17,17 @@ export const MODELS = {
   gaunt: 'models/gaunt.glb',
 };
 
-const ROLES = {
-  run: [/run/i, /walk/i],
-  walk: [/walk/i, /run/i],
-  attack: [/attack|punch|swipe|slash|claw|bite|combo/i, /run/i],
-};
-
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const loaded = new Map();
 
 // Loads every body that exists. A kind whose file is not there yet wears the first one that is.
 export async function ready() {
+  const all = loadClips(clipUrl('horror'), clipUrl('fight'), clipUrl('move'));
   await Promise.all(Object.entries(MODELS).map(async ([k, url]) => {
     try { loaded.set(k, await loader.loadAsync(url)); } catch (e) { console.info('no body for', k, 'yet'); }
   }));
+  clips = await all;
   if (!loaded.size) throw new Error('no monster models could be loaded');
 }
 
@@ -79,104 +80,85 @@ function cap(radius) {
   return new THREE.Mesh(geo, meat());
 }
 
-// ---- a piece that has come off: a rigid lump that falls, bounces once or twice and lies there ----
+// ---- a piece that has come off: its own skin and bones, loose. A verlet point on each joint, so an arm folds at the
+// elbow and a leg at the knee on the way down and where it lands. ----
+const TRAIL = { lArm: ['lArm', 'lFore', 'lHand'], lFore: ['lFore', 'lHand'], rArm: ['rArm', 'rFore', 'rHand'], rFore: ['rFore', 'rHand'],
+  lUp: ['lUp', 'lLeg', 'lFoot'], lLeg: ['lLeg', 'lFoot'], rUp: ['rUp', 'rLeg', 'rFoot'], rLeg: ['rLeg', 'rFoot'], head: ['head'] };
+
 class Part {
-  constructor(scene, mesh, vel, spin) {
-    this.scene = scene; this.mesh = mesh; this.v = vel; this.w = spin;
-    mesh.geometry.computeBoundingSphere();
-    this.r = Math.min(0.11, mesh.geometry.boundingSphere.radius * 0.33);
-    this.t = 0; this.rest = false;
-    scene.add(mesh);
+  constructor(scene, holder, bones, size, vel) {
+    this.scene = scene; this.mesh = holder; this.bones = bones; this.t = 0; this.rest = false;
+    scene.add(holder);
+    holder.updateMatrixWorld(true);
+    this.p = bones.map((b) => b.getWorldPosition(V()));
+    // the far end, so the last bone has a direction
+    const last = bones[bones.length - 1];
+    const tipDir = bones.length > 1 ? this.p[bones.length - 1].clone().sub(this.p[bones.length - 2]).normalize() : new THREE.Vector3(0, 1, 0).applyQuaternion(last.getWorldQuaternion(new THREE.Quaternion()));
+    this.p.push(this.p[bones.length - 1].clone().addScaledVector(tipDir, (bones.length > 1 ? 0.16 : 0.2) * size));
+    this.dir0 = bones.map((b, i) => b.worldToLocal(this.p[i + 1].clone()).normalize());
+    this.len = bones.map((b, i) => this.p[i].distanceTo(this.p[i + 1]));
+    const h = 1 / 120;
+    this.q = this.p.map((x, i) => x.clone().addScaledVector(vel.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(2.2 + i * 0.6)), -h));
+    this.r = (bones.length > 1 ? 0.065 : 0.11) * size;
+    this.acc = 0; this.landed = false;
   }
+  get position() { return this.p[0]; }
   update(dt, fx) {
     this.t += dt;
     if (this.rest) return;
-    this.v.y -= 9.8 * dt;
-    this.mesh.position.addScaledVector(this.v, dt);
-    const s = this.w.length();
-    if (s > 1e-3) this.mesh.rotateOnWorldAxis(this.w.clone().divideScalar(s), s * dt);
-    if (this.mesh.position.y < this.r) {
-      this.mesh.position.y = this.r;
-      if (this.v.y < -1.6) fx?.land(this.mesh.position, -this.v.y);
-      this.v.set(this.v.x * 0.45, -this.v.y * 0.18, this.v.z * 0.45);
-      this.w.multiplyScalar(0.4);
-      if (this.v.lengthSq() < 0.08 && this.t > 0.6) { this.rest = true; fx?.pool(this.mesh.position, 0.34); }
-    }
-    if (fx && this.t < 1.4 && Math.random() < dt * 24) fx.drip(this.mesh.position);
-  }
-  dispose() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); }
-}
-
-// ---- a whole body with the strings cut: verlet points on the joints, sticks between them ----
-const RAG = ['hips', 'chest', 'neck', 'head', 'headTop', 'lArm', 'lFore', 'lHand', 'rArm', 'rFore', 'rHand', 'lUp', 'lLeg', 'lFoot', 'rUp', 'rLeg', 'rFoot'];
-const STICKS = [['hips', 'chest'], ['chest', 'neck'], ['neck', 'head'], ['head', 'headTop'], ['neck', 'lArm'], ['neck', 'rArm'], ['lArm', 'rArm'], ['chest', 'lArm'], ['chest', 'rArm'],
-  ['lArm', 'lFore'], ['lFore', 'lHand'], ['rArm', 'rFore'], ['rFore', 'rHand'], ['hips', 'lUp'], ['hips', 'rUp'], ['lUp', 'rUp'], ['chest', 'lUp'], ['chest', 'rUp'],
-  ['lUp', 'lLeg'], ['lLeg', 'lFoot'], ['rUp', 'rLeg'], ['rLeg', 'rFoot']];
-// bone -> the joint it points at, in the order they must be solved
-const AIM = [['hips', 'chest'], ['chest', 'neck'], ['neck', 'head'], ['head', 'headTop'], ['lArm', 'lFore'], ['lFore', 'lHand'], ['rArm', 'rFore'], ['rFore', 'rHand'], ['lUp', 'lLeg'], ['lLeg', 'lFoot'], ['rUp', 'rLeg'], ['rLeg', 'rFoot']];
-
-class Ragdoll {
-  constructor(b, impulse) {
-    this.b = b;
-    this.p = {}; this.q = {}; this.sticks = []; this.t = 0; this.done = false;
-    for (const k of RAG) {
-      if (!b[k]) continue;
-      this.p[k] = b[k].getWorldPosition(V());
-      const push = impulse.clone().multiplyScalar(0.012 + (/head|neck|chest|Arm/.test(k) ? 0.022 : 0.006) + Math.random() * 0.008);
-      this.q[k] = this.p[k].clone().sub(push);
-    }
-    for (const [x, y] of STICKS) if (this.p[x] && this.p[y]) this.sticks.push([x, y, this.p[x].distanceTo(this.p[y])]);
-  }
-  update(dt, fx) {
-    if (this.done) return;
-    this.t += dt;
-    const h = Math.min(dt, 1 / 40), g = -9.8 * h * h;
-    let energy = 0;
-    for (const k in this.p) {
-      const p = this.p[k], q = this.q[k];
-      const vx = (p.x - q.x) * 0.99, vy = (p.y - q.y) * 0.99, vz = (p.z - q.z) * 0.99;
-      energy += vx * vx + vy * vy + vz * vz;
-      q.copy(p);
-      p.x += vx; p.y += vy + g; p.z += vz;
-    }
-    for (let it = 0; it < 7; it++) {
-      for (const [x, y, len] of this.sticks) {
-        const a = this.p[x], c = this.p[y];
-        const dx = c.x - a.x, dy = c.y - a.y, dz = c.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - len) / d * 0.5;
-        a.x += dx * k; a.y += dy * k; a.z += dz * k; c.x -= dx * k; c.y -= dy * k; c.z -= dz * k;
+    this.acc = Math.min(this.acc + dt, 0.05);
+    const h = 1 / 120, P = this.p, Q = this.q, floor = GROUND + this.r;
+    let speed = 0;
+    while (this.acc >= h) {
+      this.acc -= h;
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i], q = Q[i];
+        const vx = (p.x - q.x) * 0.996, vy = (p.y - q.y) * 0.996, vz = (p.z - q.z) * 0.996;
+        q.copy(p);
+        p.x += vx; p.y += vy - 9.8 * h * h; p.z += vz;
       }
-      for (const k in this.p) {
-        const p = this.p[k], q = this.q[k];
-        if (p.y < 0.07) {
-          if (it === 0 && q.y - p.y > 0.035 && k === 'chest') fx?.land(p, 4);
-          p.y = 0.07; q.x += (p.x - q.x) * 0.3; q.z += (p.z - q.z) * 0.3;
+      for (let it = 0; it < 5; it++) {
+        for (let i = 0; i < this.len.length; i++) {
+          const a = P[i], b = P[i + 1], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6, k = (d - this.len[i]) / d * 0.5;
+          a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k;
+        }
+        // a joint does not fold flat
+        for (let i = 0; i + 2 < P.length; i++) {
+          const a = P[i], b = P[i + 2], min = (this.len[i] + this.len[i + 1]) * 0.45, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz) || 1e-6;
+          if (d < min) { const k = (d - min) / d * 0.25; a.x += dx * k; a.y += dy * k; a.z += dz * k; b.x -= dx * k; b.y -= dy * k; b.z -= dz * k; }
+        }
+        for (let i = 0; i < P.length; i++) {
+          const p = P[i], q = Q[i];
+          if (p.y < floor) {
+            if (it === 0 && q.y - p.y > 0.018 && !this.landed) { this.landed = true; fx?.land(p, (q.y - p.y) / h); }
+            p.y = floor;
+            q.x += (p.x - q.x) * 0.07; q.z += (p.z - q.z) * 0.07;
+          }
         }
       }
-    }
-    if ((this.t > 1.2 && energy < 2e-4) || this.t > 6) { this.done = true; if (this.p.hips) fx?.pool(this.p.hips, 1.15); }
-  }
-  // turn the bones so the skeleton follows the points
-  apply() {
-    const b = this.b;
-    if (b.hips && this.p.hips) {
-      b.hips.parent.updateWorldMatrix(true, false);
-      b.hips.position.copy(b.hips.parent.worldToLocal(this.p.hips.clone()));
+      speed = 0;
+      for (let i = 0; i < P.length; i++) speed = Math.max(speed, P[i].distanceTo(Q[i]) / h);
     }
     const from = V(), to = V(), qd = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion();
-    for (const [k, c] of AIM) {
-      const bone = b[k], child = b[c];
-      if (!bone || !child || !this.p[c]) continue;
-      bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
-      bone.getWorldPosition(from); child.getWorldPosition(to); to.sub(from);
-      if (to.lengthSq() < 1e-10) continue;
-      to.normalize();
-      from.copy(this.p[c]).sub(this.p[k]);
-      if (from.lengthSq() < 1e-10) continue;
-      qd.setFromUnitVectors(to, from.normalize());
-      bone.parent.getWorldQuaternion(qp);
+    const b0 = this.bones[0];
+    b0.parent.updateWorldMatrix(true, false);
+    b0.position.copy(b0.parent.worldToLocal(P[0].clone()));
+    this.bones.forEach((bone, i) => {
+      bone.updateWorldMatrix(true, false);
       bone.getWorldQuaternion(qw);
+      from.copy(this.dir0[i]).applyQuaternion(qw).normalize();
+      to.copy(P[i + 1]).sub(P[i]);
+      if (to.lengthSq() < 1e-12) return;
+      qd.setFromUnitVectors(from, to.normalize());
+      bone.parent.getWorldQuaternion(qp);
       bone.quaternion.copy(qp.invert().multiply(qd.multiply(qw)));
-    }
+    });
+    if (fx && this.t < 1.5 && Math.random() < dt * 20) fx.drip(P[0]);
+    if (this.t > 1.2 && (speed < 0.25 || this.t > 6)) { this.rest = true; fx?.pool(P[0], 0.34); }
+  }
+  dispose() {
+    this.scene.remove(this.mesh);
+    this.mesh.traverse((o) => { if (o.isSkinnedMesh) { o.geometry.dispose(); o.material.dispose(); o.skeleton.dispose(); } });
   }
 }
 
@@ -207,25 +189,20 @@ export class MonsterView {
     this.body.traverse((o) => { if (o.isBone) byName[norm(o.name)] ??= o; });
     for (const [k, names] of Object.entries(BONES)) this.b[k] = names.map((n) => byName[n]).find(Boolean) || null;
 
-    this.mixer = new THREE.AnimationMixer(this.body);
-    this.actions = {};
-    for (const [role, tests] of Object.entries(ROLES)) {
-      for (const re of tests) {
-        const clip = gltf.animations.find((a) => re.test(a.name));
-        if (clip) { this.actions[role] = this.mixer.clipAction(inPlace(clip)); break; }
-      }
-    }
-    this.playing = null;
-    this.play('walk', 1);
-    this.mixer.update(0.01);
-
-    this.body.updateMatrixWorld(true);
+    this.root.updateMatrixWorld(true);
     const box = new THREE.Box3(), p = V();
     this.body.traverse((o) => { if (o.isBone) box.expandByPoint(o.getWorldPosition(p)); });
     const s = this.def.height / Math.max(0.001, box.max.y - box.min.y) * 0.97;
     this.body.scale.multiplyScalar(s);
     this.body.position.y -= box.min.y * s;
     this.size = this.def.height / 1.8;
+    this.root.updateMatrixWorld(true);
+    // real motion capture drives the body, and physics takes whatever is hit (anim/ is shared by the arcade's games)
+    this.actor = new Actor(THREE, this.root, clips, { groundY: GROUND, fists: 0.35 });
+    this.track = null;
+    this.play('zombie_walk');
+    this.actor.update(0.01);
+    this.lastAt = null; this.speed = 0;
 
     this.cutBones = []; this.parts = []; this.stumps = [];
     this.lost = {}; this.dead = false; this.deadT = 0; this.rag = null;
@@ -236,14 +213,10 @@ export class MonsterView {
     scene.add(this.root);
   }
 
-  play(role, speed = 1) {
-    const a = this.actions[role] || this.actions.walk;
-    if (!a) return;
-    if (this.playing === a) { a.timeScale = speed; return; }
-    a.reset(); a.timeScale = speed;
-    if (this.playing) a.crossFadeFrom(this.playing, 0.2, false);
-    a.play();
-    this.playing = a;
+  play(name, speed = 1, opts = {}) {
+    if (this.track && this.track.clip.name === name && this.actor.playing === name && !opts.again) { this.track.speed = speed; return this.track; }
+    this.track = this.actor.play(name, { fade: 0.28, speed, ...opts });
+    return this.track;
   }
 
   anchor(mon) {
@@ -267,8 +240,7 @@ export class MonsterView {
     let yaw = null, lean = 0, roll = 0, sink = 0;
     if (mon.state === 'asleep') {
       this.pos.copy(this.spawnAt);
-      yaw = Math.atan2(-fwd.x, -fwd.z);
-      roll = mon.lane * 1.42; sink = 0.28;
+      yaw = Math.atan2(-fwd.x, -fwd.z) - mon.lane * 0.55;
     } else if (mon.state === 'staring' || mon.state === 'opening') {
       this.pos.copy(this.spawnAt).addScaledVector(fwd, (this.size - 1) * 0.3);
       lean = 0.16;
@@ -278,7 +250,8 @@ export class MonsterView {
       this.pos.copy(this.spawnAt).addScaledVector(fwd, Math.max(0, mon.t - 0.9) * 2.6);
     } else {
       const goal = pos.clone().addScaledVector(fwd, 1.08).addScaledVector(right, mon.lane * 0.28);
-      const u = mon.u, e = u * u * (1.6 - 0.6 * u);
+      // one that was asleep has to get off the floor before it can come at you
+      const u = mon.from === 'sleep' ? Math.max(0, (mon.u - 0.42) / 0.58) : mon.u, e = u * u * (1.6 - 0.6 * u);
       if (mon.from === 'dark' && this.frame.room > 2.5) {
         const d = Math.min(10, this.frame.room) * (1 - e) + 1.08 * e;
         this.pos.copy(this.frame.at(d).pos).addScaledVector(right, mon.lane * 0.6 * (1 - e) + mon.lane * 0.28 * e);
@@ -291,8 +264,7 @@ export class MonsterView {
         const out = this.spawnAt.clone().lerp(goal, 0.34); out.y = 0;
         this.pos.lerpVectors(this.spawnAt, out, k);
       } else if (mon.from === 'ceiling' || mon.from === 'low') this.pos.y *= Math.max(0, 1 - (u + 0.1) * 6);
-      if (mon.state === 'strike') { this.pos.addScaledVector(fwd, -0.3 * Math.min(1, mon.t / 0.9)); lean = 0.3; }
-      if (mon.crawling) lean = 1.25;
+      if (mon.state === 'strike') { this.pos.addScaledVector(fwd, -0.3 * Math.min(1, mon.t / 0.9)); lean = mon.crawling ? 0 : 0.12; }
     }
     this.root.position.copy(this.pos);
     const face = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z);
@@ -305,7 +277,11 @@ export class MonsterView {
 
   update(mon, camera, dt, enc) {
     for (const p of this.parts) p.update(dt, this.fx);
-    if (this.rag) { this.rag.update(dt, this.fx); this.rag.apply(); this.deadT += dt; return; }
+    if (this.rag) {
+      this.actor.update(dt);
+      for (const bone of this.cutBones) bone.scale.setScalar(0.001);
+      this.deadT += dt; return;
+    }
     if (!mon) { this.gone = !this.dead && !this.parts.length; if (this.dead) this.deadT += dt; return; }
     if (mon.state === 'pending') { this.root.visible = false; return; }
     if (mon.state === 'dead') {
@@ -315,46 +291,90 @@ export class MonsterView {
     this.root.visible = true;
     this.clock += dt;
     this.place(mon, camera, dt, enc);
-    const s = mon.state;
-    if (s === 'asleep' || s === 'staring') this.play('walk', 0.02);
-    else if (s === 'strike') this.play('attack', 1.35);
-    else if (s === 'leave') this.play('walk', 0.8);
-    else if (s === 'opening') this.play('walk', 0.3);
-    else if (mon.crawling) this.play('walk', 0.8);
-    else {
-      // a lurch: dragging, then a few quick steps, then dragging again; the last metres are a run
-      const lurch = 0.45 + 1.25 * Math.pow(Math.max(0, Math.sin(this.clock * 2.1)), 3);
-      this.play(mon.u > 0.72 ? 'run' : 'walk', mon.u > 0.72 ? 1.2 : lurch);
+    // how fast it is really crossing the floor, so the feet keep up with it
+    if (this.lastAt && dt > 1e-4) {
+      const v = Math.hypot(this.root.position.x - this.lastAt.x, this.root.position.z - this.lastAt.z) / dt;
+      if (v < 12) this.speed += (v - this.speed) * Math.min(1, dt * 5);
     }
-    this.mixer.update(dt);
+    (this.lastAt ||= V()).copy(this.root.position);
+    this.perform(mon, dt, enc);
+    this.actor.update(dt);
     this.pose(mon, camera, enc);
     for (const bone of this.cutBones) bone.scale.setScalar(0.001);
   }
 
+  // which take it is acting out right now
+  perform(mon, dt, enc) {
+    const s = mon.state, lie = clips.getup_front;
+    const pace = (name, lo, hi) => Math.min(hi, Math.max(lo, this.speed / Math.max(0.2, clips[name].speed * this.actor.size)));
+    if (s === 'asleep') {
+      // asleep it lies where it dropped. as its head turns it pushes itself up onto its arms, and sinks back after
+      const look = enc ? (enc.look === 'looking' ? 1 : enc.look === 'turning' ? enc.t / 0.95 : 0) : 0;
+      this.lookK = (this.lookK || 0) + (look - (this.lookK || 0)) * Math.min(1, dt * (look ? 3.2 : 1.4));
+      const tr = this.play('getup_front', 0);
+      tr.t = lie.duration * SLEEP.rest + (SLEEP.look - SLEEP.rest) * lie.duration * this.lookK * this.lookK * (3 - 2 * this.lookK);
+      if ((this.twitch = (this.twitch ?? 1.5) - dt) <= 0) {
+        this.twitch = 1.6 + Math.random() * 2.6;
+        const part = ['leg_l', 'leg_r', 'shoulder_l', 'shoulder_r', 'head'][Math.random() * 5 | 0];
+        this.actor.hit({ part, dir: { x: Math.random() - 0.5, y: 0.7, z: Math.random() - 0.5 }, power: 0.16 + Math.random() * 0.14 });
+      }
+      return;
+    }
+    if (mon.from === 'sleep' && !this.up) {
+      // it wakes: the rest of the same take, fast
+      this.up = this.play('getup_front', 2.5, { again: true, from: lie.duration * SLEEP.rest + (SLEEP.look - SLEEP.rest) * lie.duration * (this.lookK || 0) });
+      return;
+    }
+    if (this.up && this.up.t < lie.duration * SLEEP.up && mon.u < 0.55) return;
+    if (s === 'strike') {
+      if (mon.crawling) this.play('crawl', 2);
+      else if (this.track?.clip.name !== 'hook_right') this.play('hook_right', 1, { hitIn: 1.05, fade: 0.16 });
+    } else if (s === 'staring') this.play('creep', 0.04, { fade: 0 });
+    else if (s === 'opening') this.play('creep', 0.22);
+    else if (s === 'leave') this.play('zombie_walk', pace('zombie_walk', 0.6, 2.4));
+    else if (mon.crawling) this.play('crawl', pace('crawl', 0.7, 2.6));
+    else {
+      const name = mon.u > 0.72 ? 'limp' : mon.hp < mon.maxHp ? 'wounded_walk' : 'zombie_walk';
+      const lurch = 0.8 + 0.55 * Math.pow(Math.max(0, Math.sin(this.clock * 2.1)), 3);
+      this.play(name, pace(name, 0.55, 2.4) * lurch);
+    }
+  }
+
   pose(mon, camera, enc) {
     const h = this.b.head;
-    if (!h || this.lost.head) return;
+    if (!h || this.lost.head || this.actor.physics) return;
     const t = this.clock, jerk = Math.pow(Math.max(0, Math.sin(t * 2.3 + this.id)), 14);
     if (mon.state === 'asleep') {
-      const look = enc ? (enc.look === 'looking' ? 1 : enc.look === 'turning' ? enc.t / 0.95 : 0) : 0;
-      this.lookK = (this.lookK || 0) + (look - (this.lookK || 0)) * 0.12;
-      h.rotateY(-mon.lane * 1.25 * this.lookK); h.rotateX(-0.5 * this.lookK);
-      this.body.scale.z = this.body.scale.x * (1 + Math.sin(t * 1.5) * 0.02);
+      h.rotateY(-mon.lane * 0.7 * this.lookK);
     } else if (mon.state === 'staring') {
       h.rotateZ(Math.sin(t * 0.7) * 0.35 + jerk * 0.5); h.rotateX(0.12 + jerk * 0.2);
-      this.body.scale.z = this.body.scale.x * (1 + Math.sin(t * 2.6) * 0.025);
     } else {
       h.rotateZ(0.42 * Math.sin(t * 1.3 + this.id) + jerk * 0.7);
       h.rotateX(0.18);
     }
+    // it breathes: slow while it sleeps, hard when it has you
+    const chest = this.b.chest;
+    if (chest) chest.scale.setScalar(1 + Math.sin(t * (mon.state === 'asleep' ? 1.3 : 2.8)) * (mon.state === 'asleep' ? 0.035 : 0.022));
   }
 
-  fall() {
+  // a blow that does not put it down still moves it
+  flinch(zones, dir) {
+    if (this.dead || this.rag || !this.root.visible) return;
+    this.actor.hit({ part: PART[zones[0]] || 'body', dir: { x: dir.x, y: 0, z: dir.z || 0.01 }, power: 0.85 });
+  }
+
+  fall(zones = []) {
     this.dead = true; this.deadT = 0;
-    this.mixer.stopAllAction();
-    this.root.updateMatrixWorld(true);
-    this.mixer.update(0);
-    this.rag = new Ragdoll(this.b, this.impulse.lengthSq() ? this.impulse : new THREE.Vector3(0, 0, -1));
+    this.rag = this.actor;
+    const d = this.impulse.lengthSq() ? this.impulse : new THREE.Vector3(0, 0, -1);
+    this.actor.onSettle = (a) => this.fx?.pool(a.point('hips'), 1.15);
+    let thump = false;
+    const up = this.actor.update.bind(this.actor);
+    this.actor.update = (dt) => {
+      up(dt);
+      if (!thump && this.actor.point('chest').y < GROUND + 0.3) { thump = true; this.fx?.land(this.actor.point('chest'), 5); }
+    };
+    this.actor.knockout({ part: PART[this.killZone] || 'body', dir: { x: d.x, y: 0, z: d.z || 0.01 }, power: 0.85, tone: 0.35 });
   }
 
   // Cut `zone` off at the joint nearest `at` (a world position). Returns where the wound is.
@@ -373,8 +393,9 @@ export class MonsterView {
     const joint = best.getWorldPosition(V());
     const gone = new Set();
     best.traverse((o) => { if (o.isBone) gone.add(o); });
+    const key = Object.keys(this.b).find((k) => this.b[k] === best);
+    let piece = null;
     for (const mesh of this.meshes) {
-      mesh.skeleton.update();
       const geo = mesh.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index;
       if (!si || !idx) continue;
       const bones = mesh.skeleton.bones, off = new Uint8Array(geo.attributes.position.count);
@@ -389,31 +410,52 @@ export class MonsterView {
         (n >= 2 ? take : keep).push(src[i], src[i + 1], src[i + 2]);
       }
       if (!take.length) continue;
-      const pos = new Float32Array(take.length * 3), uv = geo.attributes.uv ? new Float32Array(take.length * 2) : null;
-      const v = V(), c = V();
-      for (let i = 0; i < take.length; i++) {
-        mesh.getVertexPosition(take[i], v);
-        mesh.localToWorld(v);
-        pos[i * 3] = v.x; pos[i * 3 + 1] = v.y; pos[i * 3 + 2] = v.z;
-        c.add(v);
-        if (uv) { uv[i * 2] = geo.attributes.uv.getX(take[i]); uv[i * 2 + 1] = geo.attributes.uv.getY(take[i]); }
+      if (!piece) {
+        const clone = cloneSkinned(this.body);
+        piece = { holder: new THREE.Group(), clone, meshes: [] };
+        this.tilt.matrixWorld.decompose(piece.holder.position, piece.holder.quaternion, piece.holder.scale);
+        piece.holder.add(clone);
+        clone.traverse((o) => { if (o.isSkinnedMesh) { piece.meshes.push(o); o.visible = false; o.frustumCulled = false; } });
       }
-      c.divideScalar(take.length);
-      for (let i = 0; i < take.length; i++) { pos[i * 3] -= c.x; pos[i * 3 + 1] -= c.y; pos[i * 3 + 2] -= c.z; }
+      const m2 = piece.meshes[this.meshes.indexOf(mesh)];
+      if (!m2) continue;
+      // only this part's triangles, hanging on this part's bones alone
       const g2 = new THREE.BufferGeometry();
-      g2.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      if (uv) g2.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      g2.computeVertexNormals();
-      const mat = mesh.material.clone(); mat.side = THREE.DoubleSide;
-      const piece = new THREE.Mesh(g2, mat);
-      piece.position.copy(c);
-      const end = cap((zone === 'head' ? 0.065 : /Up|Leg/.test(zone) || /Leg/.test(zone) ? 0.08 : 0.055) * this.size);
-      end.position.copy(joint).sub(c);
-      piece.add(end);
-      const vel = (push || V()).clone().multiplyScalar(2.4);
-      vel.y += zone === 'head' ? 2.6 : 1.4;
-      this.parts.push(new Part(this.scene, piece, vel, new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(14)));
+      for (const [name, a] of Object.entries(geo.attributes)) if (name !== 'skinIndex' && name !== 'skinWeight') g2.setAttribute(name, a.clone());
+      const root = bones.indexOf(best), ni = new Uint16Array(si.count * 4), nw = new Float32Array(si.count * 4);
+      for (let i = 0; i < si.count; i++) {
+        let sum = 0;
+        for (let j = 0; j < 4; j++) {
+          const b = si.getComponent(i, j), w = sw.getComponent(i, j);
+          ni[i * 4 + j] = gone.has(bones[b]) ? b : root; nw[i * 4 + j] = w; sum += w;
+        }
+        if (!sum) { ni[i * 4] = root; nw[i * 4] = 1; }
+      }
+      g2.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
+      g2.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
+      g2.setIndex(take);
+      m2.geometry = g2;
+      m2.material = mesh.material.clone(); m2.material.side = THREE.DoubleSide;
+      m2.visible = true; m2.castShadow = mesh.castShadow;
       geo.setIndex(keep);
+    }
+    if (piece) {
+      let top = null;
+      const names = BONES[key];
+      const find = (k) => { let out = null; piece.clone.traverse((o) => { if (!out && o.isBone && BONES[k].includes(norm(o.name))) out = o; }); return out; };
+      const chain = (TRAIL[key] || [key]).map(find).filter(Boolean);
+      top = chain[0];
+      if (top) {
+        piece.holder.updateMatrixWorld(true);
+        const end = cap((zone === 'head' ? 0.065 : /Leg/.test(zone) ? 0.08 : 0.055) * this.size);
+        this.scene.add(end);
+        end.position.copy(top.getWorldPosition(V()));
+        end.updateMatrixWorld(true);
+        top.attach(end);
+        const vel = (push || V()).clone().multiplyScalar(2.4);
+        vel.y += zone === 'head' ? 2.6 : 1.4;
+        this.parts.push(new Part(this.scene, piece.holder, chain, this.size, vel));
+      }
     }
     const stump = cap((zone === 'head' ? 0.07 : /Leg/.test(zone) ? 0.085 : 0.058) * this.size);
     const parent = best.parent;
@@ -475,7 +517,6 @@ export class MonsterView {
 
   dispose() {
     this.scene.remove(this.root);
-    this.mixer.stopAllAction();
     this.materials.forEach((m) => m.dispose());
     this.meshes.forEach((m) => m.geometry.dispose());
     this.parts.forEach((p) => p.dispose());
@@ -483,14 +524,6 @@ export class MonsterView {
   }
 }
 
-function inPlace(clip) {
-  const c = clip.clone();
-  for (const t of c.tracks) {
-    if (/hips\.position$/i.test(t.name)) {
-      const v = t.values;
-      for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
-    }
-  }
-  c.tracks = c.tracks.filter((t) => !/\.scale$/.test(t.name));
-  return c;
-}
+// where in the get-up take it sleeps, how far it rises to look, and when it is on its feet (fractions of the take)
+const SLEEP = { rest: 0, look: 0.3, up: 0.8 };
+const PART = { head: 'head', torso: 'body', lArm: 'shoulder_l', rArm: 'shoulder_r', lLeg: 'leg_l', rLeg: 'leg_r' };
