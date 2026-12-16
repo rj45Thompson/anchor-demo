@@ -98,3 +98,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 14 (12-15)
 - Done: Meshy model 6 of 7, the crate (`models/crate.glb`, 50 KB, 1,938 triangles, about 38 credits). Full board: median frame +13% on the software renderer (384 -> 434 ms).
 - Next: Meshy stone lantern (last one); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 15 (12-15)
+- Done: Meshy model 7 of 7, the stone lantern (`models/pillar.glb`, 31 KB, 1,632 triangles, about 38 credits). All planned Meshy models are in. Full board: median frame +15% on the software renderer (434 -> 501 ms).
+- Next: check frame rate on a real phone or draw the crates and lanterns instanced; site card + thumbnail; music.mp3 for Safari.
