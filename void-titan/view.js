@@ -1180,6 +1180,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const br=Math.sin(clock*1.3);
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
   if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
+  if(S.ph==='end'&&S.win){boss.pivot.position.set(innerWidth>innerHeight?-15:0,REST-2,0);boss.pivot.rotation.set(.3,.3,.14)}   // br-victory-next: the beaten boss, slumped, stays in the picture behind the victory card
   if(b.id&&curId===b.id&&!S.vs)bossDmg.frame(b,boss.mats,dt);   // UC-SBF30 1: the damage levels, drawn at every gore level
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires

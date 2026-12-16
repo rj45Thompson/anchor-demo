@@ -521,11 +521,13 @@
   },
   {
    "id": "br-victory-next",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/victory_next.py",
    "title": "Victory screen is a form whose gold default button is BACK TO MENU: make CHOOSE NEXT BOSS the primary and show the beaten boss behind the panel as the defeat screen does",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png",
+   "red_at": "2026-12-15 18:46",
+   "done_at": "2026-12-15 18:52"
   },
   {
    "id": "br-versus-prefill",
