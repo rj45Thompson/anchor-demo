@@ -125,3 +125,5 @@ body.cine .coopSight, body.cine #coopHud > div { display: none !important; }
 body.coop #calls { left: 50%; transform: translateX(-50%); top: 10px; width: min(330px, 30vw); }
 body.coop #calls p:not(:last-child) { display: none; }
 body.coop #skip { top: auto; bottom: 110px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair .btn { font-size: 15px; }

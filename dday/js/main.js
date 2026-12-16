@@ -154,6 +154,9 @@ function results() {
 const muteLabel = () => { $('#mute').textContent = sound.muted ? 'Sound off' : 'Sound on'; };
 $('#mute').onclick = (e) => { sound.toggle(); muteLabel(); e.currentTarget.blur(); };
 muteLabel();
+const volLabel = () => { $('#volume').textContent = 'Volume: ' + sound.volume; };
+$('#volume').onclick = (e) => { sound.nextVolume(); volLabel(); e.currentTarget.blur(); };
+volLabel();
 const firstGesture = () => { sound.wake(); if (S.mode === 'title' || S.mode === 'results') sound.mood('music'); };
 addEventListener('pointerdown', firstGesture);
 addEventListener('keydown', (e) => {
