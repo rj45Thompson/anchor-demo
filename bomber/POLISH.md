@@ -361,6 +361,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 51 (12-16)
 - Done when: the moment you are knocked out you know whose bomb it was. Done: a line at the edge says "Neko's bomb got you", "Your own bomb got you", "You got Usagi!" and so on. Core test for the owner on the event; browser check of the three wordings plus a frame. Not re-run: multiplayer (same events, one extra field).
-- [ ] dr-slow-round (design review): first knockout can take a minute and a round over two; median solo round should end under 75 s.
+- [x] dr-slow-round (design review): first knockout can take a minute and a round over two; median solo round should end under 75 s.
 - [ ] After your own bomb kills you, show for a second which tile you should have run to.
 - [ ] The knockout line could show the fighters' badges instead of only names.
+
+## Tick 52 (12-16)
+- Done when: no round drags. Found: sudden death stopped four rings in, so some rounds never ended. Stones now close to the centre and the bell is at 1:15. 120 bot rounds: median 52 s, 90th percentile 148 -> 99 s, longest 300+ (stalled) -> 109 s. Core test: four players standing still are resolved within a minute of the bell. Not re-run: multiplayer (rules only, host-side).
+- [ ] The clock turns red at 15 s left but the music does not change; lift the tempo for the last 15 s.
+- [ ] A round where nobody has broken a crate for 20 s is dead air; drop a charm in a random open tile.
+- [ ] CPU difficulty is one level; add Easy for new players.
