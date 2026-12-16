@@ -131,7 +131,7 @@ export function enterArea(g, id, x) {
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
-  g.coins = []; g.flying = []; g.spawned = 0; g.spawnT = 1.6; g.bossOut = false;
+  g.coins = []; g.flying = []; g.spawned = 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
   g.events.push({type: 'area', id});
 }
 
@@ -525,7 +525,7 @@ function spawnStep(g, dt) {
   if (g.bossOut && alive) return;
   // a gang whose leader is down only sends stragglers
   const cleared = !A.boss || g.beaten.includes(A.boss);
-  const cap = cleared && A.boss ? 1 : A.max;
+  const cap = cleared && A.boss ? 1 : Math.min(A.max, 1 + Math.floor(g.spawned / 3));   // one at a time, then pairs, then the crowd
   if (alive >= cap || g.spawnT > 0 || (!cleared && g.spawned >= A.total)) return;
   const kind = A.gang[Math.floor(rand(g) * A.gang.length)];
   let side = rand(g) < 0.65 ? 1 : -1;

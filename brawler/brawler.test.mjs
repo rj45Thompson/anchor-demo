@@ -150,6 +150,24 @@ for (const [area, boss] of [['yards', 'bigcoo'], ['market', 'crumb'], ['ledger',
   if (boss === 'starch') check(g.won, 'beating Monsieur Starch wins the game');
 }
 
+// a gang's street starts gently: one at a time, then pairs, then the full crowd
+for (const area of ['yards', 'market', 'ledger', 'tower']) {
+  const g = C.newGame(); g.beaten = []; C.enterArea(g, area, 20);
+  const p = g.players[0], most = [];
+  let first = null;
+  for (let t = 0; t < 120 && g.spawned < C.AREAS[area].total; t += DT) {
+    p.inv = 9; p.hp = 999; C.step(g, DT, [{}]);
+    const foes = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko');
+    if (first === null && foes.length) first = t;
+    if (g.spawned) most[g.spawned - 1] = Math.max(most[g.spawned - 1] || 0, foes.length);
+    // beat the oldest once the street has held this many for a while, so the next can come
+    if (foes.length && Math.floor(t / DT) % 240 === 239) C.damage(g, Object.assign(foes[0], {inv: 0, state: 'idle'}), 1e6, 1, 5, true, p);
+  }
+  check(first >= 2.5, `${area}: nobody comes for the first moments after walking in (${first?.toFixed(1)} s)`);
+  check(Math.max(...most.slice(0, 3)) === 1, `${area}: the first three come one at a time: ${most}`);
+  check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
+}
+
 // two players
 { const g = C.newGame(); g.spawnT = 1e9;
   const d = C.addPlayer(g, 'dez');

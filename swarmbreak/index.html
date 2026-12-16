@@ -25,7 +25,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
-<div id="hud"></div><div id="room"></div><div id="say"></div>
+<div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none"></div><div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
 <div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
@@ -164,6 +164,19 @@ const ROOMS = [
   {name: 'LATE SHOW', grunt: 160, gunner: 16, brute: 5, orb: 26}, {name: 'RATINGS WAR', grunt: 190, gunner: 22, brute: 7, orb: 32},
   {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 1500},
 ];
+let exitDoor = null, trans = null;
+const arrow = new T.Group();
+{ const am = new T.MeshBasicMaterial({color: 0x3bff7a}); mesh(new T.ConeGeometry(.85, 1.3, 4).rotateX(Math.PI / 2), am, 0, 0, .75, arrow); mesh(new T.BoxGeometry(.6, .35, 1.3), am, 0, 0, -.5, arrow); }
+arrow.visible = false; root.add(arrow);
+function stepTrans(dt) {
+  trans.t += dt / 1.3;
+  if (!trans.swapped && trans.t >= .5) {
+    trans.swapped = true; room++; clearField(); startRoom();
+    const d = trans.d, nx = Math.sign(d.x), nz = Math.sign(d.z);
+    for (const q of players) if (q.alive) { const o = (q.i - 1.5) * 1.3; q.x = -d.x + nx * 1.6 + (nx ? 0 : o); q.z = -d.z + nz * 1.6 + (nz ? 0 : o); q.inv = 2; q.a.g.position.set(q.x, 0, q.z); }
+  }
+  if (trans.t >= 1) trans = null;
+}
 let best = +localStorage.getItem('swarmbreak-best') || 0;
 function join(dev) {
   let p = players.find((q) => q.dev === dev); if (p) return p;
@@ -246,7 +259,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp, max: R.hp, pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
-  clearT = 0; spawnT = 1.2; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
@@ -265,7 +278,7 @@ function end(won) {
 function start() {
   clearField(); room = 0;
   for (const p of players) { p.dev = null; p.alive = false; p.lives = 0; p.cash = 0; p.a.g.visible = false; }
-  state = 'play'; $('#cover').hidden = true; $('#go').blur();
+  state = 'play'; trans = null; exitDoor = null; arrow.visible = false; $('#cover').hidden = true; $('#go').blur();
   const pad = navigator.getGamepads ? [...navigator.getGamepads()].findIndex((g) => g) : -1;
   join(touchSeen ? 'touch' : pad >= 0 ? pad : 'keys'); startRoom();
   if (!muted) { snd.music.currentTime = 0; snd.music.play().catch(() => {}); }
@@ -380,9 +393,9 @@ function update(dt, pads) {
     }
   }
   if (!queue.length && !foes.length) {
-    if (!clearT) { if (room === ROOMS.length - 1) return end(true); jumbo('ROOM CLEAR', 'run through a door'); say('ROOM CLEAR. TAKE A DOOR!', 2.5); for (const d of DOORS) d.m.material.color.set(0x3bff7a); }
+    if (!clearT) { if (room === ROOMS.length - 1) return end(true); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
-    if (clearT > 1.2) for (const p of live) { const d = DOORS.find((d) => Math.hypot(p.x - d.x, p.z - d.z) < 1.7); if (d) { room++; clearField(); players.forEach((q) => { if (q.alive) { q.x = (q.i - 1.5) * 2; q.z = 1.5; q.inv = 2; } }); startRoom(); break; } }
+    if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
   }
 }
 
@@ -399,8 +412,13 @@ function sticksUI() {
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  if (state === 'play') update(dt, pads);
+  if (state === 'play') { if (trans) stepTrans(dt); else update(dt, pads); }
   else { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
+  if (state !== 'play') trans = null;
+  let ox = 0, oz = 0, dark = 0;
+  if (trans) { const t = trans.t, e = t < .5 ? (t * 2) ** 2 : -(((1 - t) * 2) ** 2); ox = Math.sign(trans.d.x) * e * 16; oz = Math.sign(trans.d.z) * e * 12; dark = Math.max(0, 1 - Math.abs(t - .5) * 5); }
+  $('#fade').style.opacity = dark;
+  if (arrow.visible && exitDoor) { const b = Math.sin(performance.now() / 180) * .45, k = (exitDoor.x ? AX : AZ) - 2 + b; arrow.position.set(Math.sign(exitDoor.x) * k, 1.7, Math.sign(exitDoor.z) * k); }
   for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t -= dt; p.vy -= 24 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.t <= 0) { root.remove(p.m); sparks.splice(i, 1); } }
   for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; it.t -= dt; it.g.rotation.y += dt * 2; it.g.position.y = .7 + Math.sin(clock * 3 + i) * .15; it.g.visible = it.t > 2 || (clock * 8 & 1) === 1; if (it.t <= 0) { root.remove(it.g); items.splice(i, 1); } }
   tickFx(dt);
@@ -409,7 +427,7 @@ V.setHook((dt) => {
   shake *= Math.exp(-7 * dt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
   const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 1.2) / (half * cam.aspect), (AZ + 4.6) / half);
-  cam.position.set((Math.random() - .5) * shake, dist * .84, dist * .56 + (Math.random() - .5) * shake); cam.lookAt(0, 0, -.8);
+  cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8);
   hud(dt); sticksUI();
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
   V.draw();
