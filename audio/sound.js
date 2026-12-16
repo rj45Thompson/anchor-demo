@@ -1,0 +1,235 @@
+// Sound effects for the games on this site: named events with several recorded takes each.
+// No dependencies. How to use it: audio/README.md. Clips and sfx.json are made by audio/tools/make_sfx.py.
+//
+//   import { Sound } from '../audio/sound.js';
+//   const snd = new Sound(new URL('./sfx/', import.meta.url));
+//   snd.play('cut');  snd.play('flayed.die', { at: [2, 1.5, -6] });  snd.loop('room', 'room.calm');
+
+const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
+const rand = (a, b) => a + Math.random() * (b - a);
+const xyz = (p) => (Array.isArray(p) ? p : [p.x, p.y, p.z]);
+
+export class Sound {
+  constructor(base, { manifest = 'sfx.json', volume = 0.9, reverb = 1.6, unlock = true } = {}) {
+    this.base = String(base);
+    this.volume = volume; this.reverbSeconds = reverb;
+    this.events = {}; this.buffers = new Map(); this.failed = [];
+    this.fired = {}; this.lastFile = {}; this.live = {}; this.bags = {};
+    this.ctx = null; this.buses = {}; this.loops = {}; this.want = {};
+    this.enabled = true; this.paused = false; this.timer = null;
+    this.ready = this.load(manifest);
+    if (unlock && globalThis.addEventListener) {
+      const go = () => this.unlock();
+      for (const t of ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click']) addEventListener(t, go, { capture: true, passive: true });
+    }
+  }
+
+  async load(manifest) {
+    if (!AC) return false;
+    try {
+      const r = await fetch(this.base + manifest);
+      if (!r.ok) throw new Error(r.status + ' ' + manifest);
+      this.events = (await r.json()).events;
+    } catch (e) { console.warn('sound:', e); this.failed.push(manifest); return false; }
+    // decoding does not need the player to have touched anything, so it starts now
+    let dec;
+    try { dec = new OAC(1, 1, 32000); } catch { dec = new OAC(1, 1, 44100); }
+    const files = [...new Set(Object.values(this.events).flatMap((e) => e.files))];
+    this.total = files.length;
+    let i = 0;
+    const worker = async () => {
+      while (i < files.length) {
+        const f = files[i++];
+        try {
+          const r = await fetch(this.base + f);
+          if (!r.ok) throw new Error(r.status);
+          const data = await r.arrayBuffer();
+          this.buffers.set(f, await new Promise((ok, no) => dec.decodeAudioData(data, ok, no)));
+        } catch (e) { console.warn('sound:', f, e); this.failed.push(f); }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    this._loops();
+    return !this.failed.length;
+  }
+
+  // Call from any touch, click or key (the constructor already listens). iPhone and Android only allow sound after one.
+  unlock() {
+    if (!AC) return;
+    if (!this.ctx) this._build();
+    const c = this.ctx;
+    if (c.state !== 'running' && !this.paused && !document.hidden) {
+      c.resume().catch(() => {});
+      const s = c.createBufferSource();           // older iOS wants a sound started inside the gesture
+      s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0);
+    }
+  }
+
+  _build() {
+    const c = (this.ctx = new AC());
+    this.master = c.createGain(); this.master.gain.value = this.enabled ? this.volume : 0;
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.ratio.value = 6;
+    this.meter = c.createAnalyser(); this.meter.fftSize = 2048;
+    this.master.connect(comp); comp.connect(this.meter); this.meter.connect(c.destination);
+    if (this.reverbSeconds > 0) {
+      this.verb = c.createConvolver();
+      const n = Math.floor(c.sampleRate * this.reverbSeconds), ir = c.createBuffer(2, n, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 3.4);
+      }
+      this.verb.buffer = ir;
+      this.verb.connect(this.master);
+    }
+    c.addEventListener('statechange', () => this._loops());
+  }
+
+  bus(name = 'sfx') {
+    if (!this.buses[name]) { const g = this.ctx.createGain(); g.connect(this.master); this.buses[name] = g; }
+    return this.buses[name];
+  }
+
+  _take(name, ev) {
+    let bag = this.bags[name];
+    if (!bag || !bag.length) {
+      bag = this.bags[name] = ev.files.slice().sort(() => Math.random() - 0.5);
+      // never the same take twice in a row, including across a reshuffle
+      if (bag.length > 1 && bag[bag.length - 1] === this.lastFile[name]) bag.unshift(bag.pop());
+    }
+    return (this.lastFile[name] = bag.pop());
+  }
+
+  // Play one take of an event. Options: at [x,y,z] or {x,y,z} for 3D, ref (metres of full volume),
+  // gain (times the event's own), rate (times the event's own), delay (seconds).
+  // Returns { file, duration, stop() }, or null if nothing could play.
+  play(name, { at = null, ref = 1.6, gain = 1, rate = 1, delay = 0 } = {}) {
+    const c = this.ctx, ev = this.events[name];
+    if (!ev || !c || c.state !== 'running' || !this.enabled) return null;
+    const file = this._take(name, ev), buf = this.buffers.get(file);
+    if (!buf) return null;
+    const live = (this.live[name] ||= []);
+    while (live.length >= (ev.max ?? 4)) live.shift().stop();
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf;
+    const p = ev.pitch ?? 0.05;
+    src.playbackRate.value = rate * (1 + rand(-p, p));
+    g.gain.value = gain * (ev.gain ?? 1) * Math.pow(10, rand(-1, 1) * (ev.vol ?? 1.5) / 20);
+    src.connect(g);
+    let out = g;
+    if (at) {
+      const pan = c.createPanner(), [x, y, z] = xyz(at);
+      pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = ref; pan.rolloffFactor = 0.9;
+      if (pan.positionX) { pan.positionX.value = x; pan.positionY.value = y; pan.positionZ.value = z; } else pan.setPosition(x, y, z);
+      g.connect(pan); out = pan;
+    }
+    out.connect(this.bus(ev.bus));
+    if (ev.verb && this.verb) { const s = c.createGain(); s.gain.value = ev.verb; out.connect(s); s.connect(this.verb); }
+    const h = {
+      file, duration: buf.duration / src.playbackRate.value + delay,
+      stop: () => { const i = live.indexOf(h); if (i >= 0) live.splice(i, 1); try { g.gain.setTargetAtTime(0, c.currentTime, 0.03); src.stop(c.currentTime + 0.15); } catch { /* already over */ } },
+    };
+    src.onended = () => { const i = live.indexOf(h); if (i >= 0) live.splice(i, 1); g.disconnect(); if (out !== g) out.disconnect(); };
+    live.push(h);
+    src.start(c.currentTime + delay);
+    this.fired[name] = (this.fired[name] || 0) + 1;
+    return h;
+  }
+
+  // Put a looping event in a named slot ('room', 'music', 'engine'...). Whatever was in the slot fades out as the
+  // new one fades in. null fades the slot out. The loop crossfades into itself, so there is no click at the seam.
+  loop(slot, name, { fade = 2 } = {}) {
+    this.want[slot] = { name, fade };
+    this._loops();
+  }
+
+  _loops() {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    for (const [slot, w] of Object.entries(this.want)) {
+      const cur = this.loops[slot];
+      if (cur && cur.name === w.name) continue;
+      const ev = w.name && this.events[w.name], buf = ev && this.buffers.get(ev.files[0]);
+      if (w.name && !buf) continue;                  // not decoded yet: load() calls back in here
+      const t = c.currentTime;
+      if (cur) {
+        cur.g.gain.cancelScheduledValues(t); cur.g.gain.setTargetAtTime(0, t, w.fade / 3);
+        const old = cur;
+        setTimeout(() => { old.srcs.forEach((s) => { try { s.stop(); } catch { /* over */ } }); old.g.disconnect(); }, w.fade * 1500 + 200);
+        delete this.loops[slot];
+      }
+      if (!buf) continue;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(ev.gain ?? 1, t + w.fade);
+      g.connect(this.bus(ev.bus || 'amb'));
+      this.loops[slot] = { name: w.name, buf, g, srcs: [], next: t, first: true };
+      this.fired[w.name] = (this.fired[w.name] || 0) + 1;
+    }
+    this._pump();
+    if (!this.timer) this.timer = setInterval(() => this._pump(), 250);
+  }
+
+  _pump() {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    for (const l of Object.values(this.loops)) {
+      const d = l.buf.duration, x = Math.min(2.5, d / 4);
+      while (l.next < c.currentTime + 1) {
+        const t = Math.max(l.next, c.currentTime), s = c.createBufferSource(), g = c.createGain();
+        s.buffer = l.buf;
+        const up = new Float32Array(33), down = new Float32Array(33);
+        for (let k = 0; k < 33; k++) { up[k] = Math.sin(k / 32 * Math.PI / 2); down[k] = Math.cos(k / 32 * Math.PI / 2); }
+        if (l.first) g.gain.value = 1; else g.gain.setValueCurveAtTime(up, t, x);
+        g.gain.setValueCurveAtTime(down, t + d - x, x);
+        s.connect(g); g.connect(l.g); s.start(t);
+        s.onended = () => { g.disconnect(); const i = l.srcs.indexOf(s); if (i >= 0) l.srcs.splice(i, 1); };
+        l.srcs.push(s);
+        l.first = false;
+        l.next = t + d - x;
+      }
+    }
+  }
+
+  // Turn a bus ('sfx', 'voice', 'amb', ...) down to `to` for `seconds`, then back up.
+  duck(name, to, seconds) {
+    if (!this.ctx) return;
+    const g = this.bus(name).gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.15); g.setTargetAtTime(1, t + seconds, 0.6);
+  }
+
+  // Where the player's ears are. Pass a three.js camera, every frame or so. Only needed if you use `at`.
+  listen(camera) {
+    const c = this.ctx;
+    if (!c) return;
+    const e = camera.matrixWorld.elements, L = c.listener;
+    const v = [e[12], e[13], e[14], -e[8], -e[9], -e[10], e[4], e[5], e[6]];
+    if (L.positionX) {
+      const k = [L.positionX, L.positionY, L.positionZ, L.forwardX, L.forwardY, L.forwardZ, L.upX, L.upY, L.upZ];
+      for (let i = 0; i < 9; i++) k[i].value = v[i];
+    } else { L.setPosition(v[0], v[1], v[2]); L.setOrientation(...v.slice(3)); }
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (this.master) this.master.gain.value = on ? this.volume : 0;
+  }
+  suspend(on) {
+    this.paused = on;
+    if (!this.ctx) return;
+    if (on) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {});
+  }
+
+  // For tests: context state, output level right now, what is loaded and what has played.
+  probe() {
+    let rms = 0;
+    if (this.meter) {
+      const d = new Float32Array(this.meter.fftSize);
+      this.meter.getFloatTimeDomainData(d);
+      for (const s of d) rms += s * s;
+      rms = Math.sqrt(rms / d.length);
+    }
+    return { state: this.ctx ? this.ctx.state : 'none', rms, loaded: this.buffers.size, total: this.total || 0,
+      failed: this.failed.slice(), fired: { ...this.fired }, loops: Object.fromEntries(Object.entries(this.loops).map(([k, l]) => [k, l.name])) };
+  }
+}

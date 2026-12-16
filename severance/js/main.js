@@ -46,6 +46,7 @@ let reduce = store.get('reduce', matchMedia('(prefers-reduced-motion: reduce)').
 gore.setBlood(store.get('blood', true));
 world.reduce = lens.reduce = reduce;
 audio.setEnabled(soundOn);
+audio.attach(() => ({ camera, views, game, state }));
 for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { capture: true });
 
 let W = 1, Hpx = 1, dpr = 1;
@@ -179,7 +180,7 @@ function wound(ev) {
     const [a, b] = v.cutScreen, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     lens.splash(W, Hpx, kill ? 26 : 12, gore.blood, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]);
   }
-  audio.sfx('cut');
+  audio.sfx('cut', ev);
   hitStop = kill ? 0.14 : 0.085;
   shake = Math.max(shake, kill ? 0.085 : 0.05);
   navigator.vibrate?.(kill ? 90 : 45);
@@ -361,32 +362,32 @@ function onEvent(ev) {
     }
     case 'helped': announce('', 'Footsteps. Then a door unlocks ahead of you.', 3.4, '#d9cfb8'); audio.sfx('door'); break;
     case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
-    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump'); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
+    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
         world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, ev.m.from === 'door-l' ? -2 : 2), true);
       }
-      audio.sfx('jump');
+      audio.sfx('jump', ev.m);
       shake = Math.max(shake, 0.085);
       navigator.vibrate?.(110);
       break;
-    case 'lunge': audio.sfx('groan'); break;
-    case 'turning': audio.sfx('groan'); break;
-    case 'wake': audio.sfx('wake'); break;
-    case 'leaves': audio.sfx('sniff'); break;
-    case 'opening': audio.sfx('sniff'); break;
+    case 'lunge': audio.sfx('groan', ev.m); break;
+    case 'turning': audio.sfx('turning', ev.m); break;
+    case 'wake': audio.sfx('wake', ev.m); break;
+    case 'leaves': audio.sfx('sniff', ev.m); break;
+    case 'opening': audio.sfx('sniff', ev.m); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'hurt': wound(ev); break;
     case 'kill': {
-      wound(ev); audio.sfx('die');
+      wound(ev); audio.sfx('die', ev.m);
       const v = views.get(ev.m.id);
       if (v && v.def.bursts) {
         const p = v.point ? v.point() : v.root.position.clone().setY(1.1);
         for (const d of [[1, 0.6, 0], [-1, 0.6, 0], [0, 1, 0], [0, 0.4, 1], [0, 0.4, -1]]) gore.spray(p, new THREE.Vector3(...d), 200, 1.4);
         lens.splash(W, Hpx, 50, gore.blood);
-        audio.sfx('bite');
+        audio.sfx('burst', ev.m);
       }
       break;
     }

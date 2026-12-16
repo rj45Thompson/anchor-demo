@@ -14,3 +14,5 @@
 /* nobody else walks here, so the bar drops the online chip, the room name and the name box */
 #lobby #hubChip,#lobby #lName{display:none!important}
 @media (max-width:700px){#lobby #lShard{display:none}}
+/* an upright phone: six things share this bar, so the profile button is its picture and nothing else */
+@media (max-width:560px){body #lobby .ltop.ltop #lMe{flex:none!important;width:42px;min-width:42px;max-width:42px;border-width:4px!important;padding:0!important;justify-content:center;gap:0}#lobby #lMeName{display:none}#lobby #lMePic{width:30px;height:30px}}
