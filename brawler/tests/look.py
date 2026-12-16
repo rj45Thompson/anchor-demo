@@ -26,7 +26,9 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e, errors=errors: errors.append(str(e)))
         pg.goto(f'http://127.0.0.1:{PORT}/brawler/')
         pg.wait_for_function('window.__suds && !document.body.classList.contains("booting")', timeout=30000)
-        (pg.tap if touch else pg.click)('#two' if PLAYERS == '2' else '#one')
+        press = pg.tap if touch else pg.click
+        press('#two' if PLAYERS == '2' else '#one'); press('[data-pick=mags]')
+        if PLAYERS == '2': press('[data-pick=dez]')
         pg.wait_for_timeout(500)
         pg.evaluate('() => { const g = __suds.g, C = __suds.core, p = g.players[0], q = g.players[1]; ' + JS + ' }')
         pg.wait_for_timeout(WAIT)

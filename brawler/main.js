@@ -141,13 +141,31 @@ function readSave() {
 }
 function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
-function begin(players, save) {
+// ---- character select ----
+const ROSTER = [['mags', 'Mags'], ['dez', 'Dez'], ['auditor', 'Kai'], ['karate', 'Vex'], ['pigeon', 'Ren'], ['baker', 'Bear']];
+function showSelect(players, done, picked = []) {
+  mode = 'title';
+  const who = players > 1 ? `Player ${picked.length + 1}, pick` : 'Pick';
+  panel(`<h2>${who} your fighter</h2>
+    <div class="roster">${ROSTER.map(([k, n]) => `<button data-pick="${k}" class="${picked.includes(k) ? 'taken' : ''}"><img alt="" src="${view.portrait(k)}"><b>${n}</b></button>`).join('')}</div>
+    <div class="rows"><button class="plate" id="back">Back</button></div>`, 'wide');
+  $('#back').onclick = showTitle;
+  document.querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
+    const next = [...picked, b.dataset.pick];
+    if (next.length < players) showSelect(players, done, next); else done(next);
+  });
+}
+function dress(looks) { g.players.forEach((p, i) => { if (looks[i]) p.look = looks[i]; }); }
+
+function begin(players, save, looks) {
+  if (!save && !looks) { showSelect(players, (picked) => begin(players, null, picked)); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff});
   if (save) {
     C.loadData(g, save);
     g.players = g.players.slice(0, players); g.fighters = [...g.players];
   }
   if (players === 2 && g.players.length < 2) { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; }
+  if (looks) dress(looks);
   view.areaId = null;
   buildBars(); resume();
   banner(C.AREAS[g.area].name);
@@ -189,8 +207,10 @@ function showVersus() {
   $('#joinv').onclick = () => showOnline();
   $('#back').onclick = showTitle;
 }
-function beginVersus() {
+function beginVersus(looks) {
+  if (!Array.isArray(looks)) { showSelect(2, beginVersus); return; }
   g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true});
+  dress(looks);
   view.areaId = null;
   buildBars(); resume();
   banner('Round one');

@@ -78,6 +78,9 @@ def play(name, page):
     page.screenshot(path=f'{OUT}/{name}-1-title.png')
     pad = Keys(page) if name == 'pc' else Touch(page)
     pad.click('#one')
+    page.wait_for_selector('[data-pick]', timeout=15000)
+    page.screenshot(path=f'{OUT}/{name}-1b-select.png')
+    pad.click('[data-pick=mags]')
     page.wait_for_timeout(600)
     check(page.evaluate(STATE)['mode'] == 'play', f'{name}: New game starts the game')
     x0 = page.evaluate(STATE)['x']

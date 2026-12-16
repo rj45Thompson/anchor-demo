@@ -40,6 +40,8 @@ with sync_playwright() as p:
     host.wait_for_function("document.querySelector('#go') && !document.querySelector('#go').disabled", timeout=60000)
     check(True, 'the friend joins with the code')
     host.click('#go')
+    if host.locator('[data-pick]').count():
+        host.click('[data-pick=mags]'); host.click('[data-pick=dez]')
     host.evaluate('() => { __suds.g.spawnT = 1e9; }')
     guest.bring_to_front()
     guest.wait_for_function("__suds.mode === 'play' && __suds.g.players.length === 2", timeout=20000)

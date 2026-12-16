@@ -631,8 +631,9 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
-      if (!p) { p = buildPuppet(f.kind, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
+      const look = f.look || f.kind;
+      if (p && p.kind !== look) { dropPuppet(this.scene, p); p = null; }
+      if (!p) { p = buildPuppet(look, this.cast, this.clips); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       p.root.position.set(f.x, f.y, f.z);
       p.root.scale.setScalar(p.scale * size);
@@ -748,6 +749,27 @@ export class View {
       this.rain.setMatrixAt(i, tmpM);
     }
     this.rain.instanceMatrix.needsUpdate = true;
+  }
+  // a fighter's picture for the select screen, drawn from their own model
+  portrait(kind) {
+    this.shots ||= {};
+    if (this.shots[kind]) return this.shots[kind];
+    const r = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+    r.setSize(240, 320); r.outputEncoding = T.sRGBEncoding;
+    const s = new T.Scene(), p = buildPuppet(kind, this.cast, this.clips);
+    p.shadow.visible = false;
+    p.actor.play('guard', {fade: 0}); p.actor.update(0.4);
+    p.root.scale.setScalar(p.scale); p.root.rotation.y = -1.25;
+    s.add(p.root, new T.HemisphereLight(0xaab8ff, 0x3a2030, 1.15));
+    const key = new T.DirectionalLight(0xffc890, 1.3); key.position.set(-2, 3, 4);
+    const rim = new T.DirectionalLight(0xff3fa0, 1.2); rim.position.set(3, 2, -2);
+    s.add(key, rim);
+    const cam = new T.PerspectiveCamera(27, 240 / 320, 0.1, 20);
+    cam.position.set(0, 1.15, 4.1); cam.lookAt(0, 0.98, 0);
+    r.render(s, cam);
+    const url = r.domElement.toDataURL('image/png');
+    p.mats.forEach((m) => m.dispose()); r.dispose(); r.forceContextLoss();
+    return (this.shots[kind] = url);
   }
   // a point in the world as CSS pixels
   screen(x, y, z) {
