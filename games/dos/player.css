@@ -75,3 +75,5 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 #status{border-radius:0;border:6px solid transparent;border-image:url(ui/key.svg) 6 fill;background:none}
 #dpad{border-radius:0;border:0;background:url(ui/dpad.svg) center/100% 100% no-repeat}
 #dpad i{border-radius:0}
+/* sideways, the arcade's BACK button has the top-left corner: MENU and OK start under it */
+@media (orientation:landscape){ body.touch:has(#fsBack) #menu{top:calc(max(8px,env(safe-area-inset-top)) + 50px)} }
