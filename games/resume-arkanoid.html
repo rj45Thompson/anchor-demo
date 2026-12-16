@@ -72,6 +72,17 @@
     #stats{position:absolute;left:10px;top:58px;margin:0;gap:12px;font-size:11px;white-space:nowrap}
     #lives i{width:10px;height:10px;margin-left:3px}
     #bossbar{top:80px} #banner{top:104px} }
+  #turret{position:fixed;inset:0;z-index:3;pointer-events:none}
+  #turret[hidden]{display:none}
+  #turret svg{width:100%;height:100%}
+  #sight{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px;border:2px solid #ffb03a;border-radius:50%;box-shadow:0 0 0 1px #000a}
+  #sight:before,#sight:after{content:"";position:absolute;background:#ffb03a}
+  #sight:before{left:-18px;right:-18px;top:47px;height:2px} #sight:after{top:-18px;bottom:-18px;left:47px;width:2px}
+  #sight i{position:absolute;left:44px;top:44px;width:8px;height:8px;border-radius:50%;background:#ff3b30;z-index:1}
+  #gunInfo{position:absolute;left:0;right:0;bottom:16px;text-align:center;letter-spacing:.3em;font-weight:800;font-size:13px;color:#f3e7c6;text-shadow:0 1px 3px #000}
+  #gunInfo span{display:block;margin-top:4px;color:#ffb03a}
+  body:not([data-s="play"]):not([data-s="paused"]) #turret{display:none}
+  body:has(#turret:not([hidden])) #rollBtn{display:none !important}
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>
@@ -85,6 +96,15 @@
 <div id="bossbar"><small>THE DEADLINE</small><div><i id="bossfill"></i></div></div>
 <div id="warn"><b>WARNING</b><span>THE DEADLINE IS COMING</span></div>
 <div id="flash"></div>
+<div id="turret" hidden>
+  <svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path fill="#05070a" fill-rule="evenodd" d="M-200-200H200V200H-200ZM0-96A96 96 0 1 0 0 96A96 96 0 1 0 0-96Z"/>
+    <g fill="none" stroke="#3d4230" stroke-width="4"><circle r="97"/><path d="M0-97V-72M0 97V72M-97 0H-72M97 0H72M-69-69L-52-52M69-69L52-52M-69 69L-52 52M69 69L52 52"/></g>
+    <g fill="none" stroke="#c9a35a" stroke-width=".8"><circle r="93"/></g>
+  </svg>
+  <div id="sight"><i></i></div>
+  <div id="gunInfo"><b>BALL TURRET</b><span></span></div>
+</div>
 <button class="tbtn" id="rollBtn">ROLL</button>
 
 <div class="screen" id="start"><div class="card">
@@ -325,6 +345,108 @@ function runMissiles(dt){
     if(gone){ kill(o); missiles.splice(i, 1); }
   }
 }
+/* Flak: a ring marks where a shell will burst, aimed where you are heading. Be out of it when it closes. */
+let flak = [], flakT = 14;
+const flakRing = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.strokeStyle = '#ff4a3a'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 118, 0, 7); g.stroke();
+  g.lineWidth = 6; for(let i = 0; i < 4; i++){ g.beginPath(); g.moveTo(128 + Math.cos(i * 1.5708) * 80, 128 + Math.sin(i * 1.5708) * 80); g.lineTo(128 + Math.cos(i * 1.5708) * 124, 128 + Math.sin(i * 1.5708) * 124); g.stroke(); }
+  return new THREE.CanvasTexture(c); })();
+const FLAK_R = 2.7, FLAK_FUSE = 1.25;
+function runFlak(dt){
+  const p = ship.m.position;
+  if(!boss && wave >= 1 && (flakT -= dt) <= 0){
+    flakT = Math.max(5.5, 11 - wave * .3);
+    const n = 2 + Math.min(3, wave >> 2);
+    banner('FLAK');
+    for(let i = 0; i < n; i++){
+      const m = sprite(flakRing, FLAK_R * 2, 10);
+      m.position.set(Math.max(-W / 2 + 2, Math.min(W / 2 - 2, p.x + (i ? (Math.random() - .5) * 15 : 0))),
+                     Math.max(-12, Math.min(8, p.y + (i ? (Math.random() - .5) * 11 : 0))), 10);
+      flak.push({ m, t: -i * .3 });
+    }
+  }
+  for(let i = flak.length - 1; i >= 0; i--){
+    const o = flak[i]; o.t += dt;
+    const k = Math.max(0, o.t / FLAK_FUSE);
+    o.m.visible = o.t > 0; o.m.scale.setScalar(FLAK_R * 2 * (1.7 - .7 * Math.min(1, k)));
+    o.m.rotation.z += dt * 1.6; o.m.material.opacity = .35 + .65 * k;
+    if(o.t >= FLAK_FUSE){
+      const x = o.m.position.x, y = o.m.position.y;
+      boom(x, y, 2.4);
+      for(let j = 0; j < 5; j++){ const s2 = sprite(fireFrames[11], 3.2, 13); s2.position.set(x + (Math.random() - .5) * 3.5, y + (Math.random() - .5) * 3.5, 13);
+        fx.push({ m: s2, vx: 0, vy: 1, life: 1, max: 2.6, book: true }); }
+      if(Math.hypot(p.x - x, p.y - y) < FLAK_R) hurt();
+      kill(o); flak.splice(i, 1);
+    }
+  }
+}
+/* THE BALL TURRET: twice a run you drop into the gun under a B-17 and hold the fighters off from below. */
+let gunner = null;
+const GUN_AT = [4, 10], GUN_SECS = 22, GUN_EYE = new THREE.Vector3(0, 0, 44);
+function startGunner(next){
+  clearAll();
+  gunner = { t: 0, next, foes: [], spawn: .8, aim: new THREE.Vector2(0, 0), fire: 0, down: 0, bomber: plane3d('bomber', 26, 58) };
+  ship.m.visible = false; $('turret').hidden = false; $('readout').classList.remove('on');
+  banner('BALL TURRET'); play('warp', .4);
+}
+function stopGunner(){
+  gunner.foes.forEach(kill); kill({ m: gunner.bomber }); gunner = null;
+  $('turret').hidden = true; if(ship) ship.m.visible = true;
+}
+function gunHurt(){
+  lives--; hud(); shake = 1.3; play('wallBroken-1', .4);
+  $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 90);
+  if(lives <= 0){ stopGunner(); end(false); }
+}
+function runGunner(dt){
+  const g = gunner; t += dt; g.t += dt;
+  const left = Math.max(0, GUN_SECS - g.t);
+  $('gunInfo').lastElementChild.textContent = Math.ceil(left) + 's   ' + g.down + ' DOWN';
+  const kx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), ky = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+  g.aim.x = Math.max(-.92, Math.min(.92, g.aim.x + kx * 1.5 * dt)); g.aim.y = Math.max(-.92, Math.min(.92, g.aim.y + ky * 1.5 * dt));
+  const sight = $('sight'); sight.style.left = (g.aim.x + 1) * innerWidth / 2 + 'px'; sight.style.top = (1 - g.aim.y) * innerHeight / 2 + 'px';
+  if((g.spawn -= dt) <= 0 && left > 2.5){
+    g.spawn = Math.max(.55, 1.25 - g.t * .03);
+    const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 16, kind = Math.random() < .25 ? 'ace' : 'fighter';
+    const m = plane3d(kind, 5, 0);
+    const from = new THREE.Vector3(Math.cos(a) * r * Math.min(1.4, cam.aspect + .3), Math.sin(a) * r, -4 - Math.random() * 6);
+    g.foes.push({ m, from, u: 0, T: 4.2 + Math.random() * 1.5, hp: kind === 'ace' ? 5 : 3, ph: Math.random() * 7 });
+  }
+  g.fire -= dt;
+  const shoot = g.fire <= 0;
+  if(shoot){ g.fire = .11; play('shot', .1); }
+  const v = new THREE.Vector3();
+  let best = null, bd = 1e9;
+  for(let i = g.foes.length - 1; i >= 0; i--){
+    const f = g.foes[i]; f.u += dt / f.T;
+    const k = f.u * f.u * .55 + f.u * .45, weave = Math.sin(f.u * 7 + f.ph) * 4 * (1 - f.u);
+    f.m.position.set(f.from.x * (1 - k) + weave, f.from.y * (1 - k) + weave * .6, f.from.z + (GUN_EYE.z - 3 - f.from.z) * k);
+    f.m.lookAt(GUN_EYE); f.m.rotateX(Math.PI / 2); f.m.rotateY(weave * .12);
+    if(f.u >= 1){ kill(f); g.foes.splice(i, 1); gunHurt(); if(!gunner) return; continue; }
+    v.copy(f.m.position).project(cam);
+    const d = Math.hypot((v.x - g.aim.x) * cam.aspect, v.y - g.aim.y), near = 5 / f.m.position.distanceTo(cam.position);
+    if(d < .09 + near * .75 && d < bd){ bd = d; best = f; }
+  }
+  if(shoot){
+    const tip = new THREE.Vector3(g.aim.x, g.aim.y, .5).unproject(cam).sub(cam.position).normalize();
+    const hit = best ? best.m.position.clone() : cam.position.clone().addScaledVector(tip, 34);
+    for(let j = 1; j <= 3; j++){
+      const m = sprite(glowTex, .5 + j * .12, 0, 0xffd27a, true);
+      m.position.copy(cam.position).addScaledVector(hit.clone().sub(cam.position), j * .28); m.position.z -= .5; m.quaternion.copy(cam.quaternion);
+      fx.push({ m, vx: 0, vy: 0, life: .09, max: .09 });
+    }
+    if(best && --best.hp <= 0){
+      const p = best.m.position; boom(p.x, p.y, 3);
+      fx.slice(-12).forEach(o => { o.m.position.z = p.z + 1; o.m.quaternion.copy(cam.quaternion); });
+      kill(best); g.foes.splice(g.foes.indexOf(best), 1); g.down++; kills++; hud();
+    }
+  }
+  if(left <= 0){
+    const next = g.next, bonus = g.down >= 10 && lives < 5;
+    stopGunner(); if(bonus){ lives++; hud(); }
+    inv = 1.5; startWave(next); banner(bonus ? 'GOOD SHOOTING  +1 HULL' : 'BACK IN THE COCKPIT');
+  }
+}
 function plane3d(kind, size, z){
   const m = new THREE.Group(); m.rotation.order = 'ZXY';
   m.add(MODELS[kind].clone()); m.scale.setScalar(size); m.position.z = z; m.renderOrder = z;
@@ -383,7 +505,7 @@ let state = 'menu', t = 0, scroll = 0, lives, kills, wave, waveT, ship, roll, ro
 let foes = [], shots = [], enemyShots = [], fx = [], drops = [], boss = null, spawnQ = [];
 const kill = o => { scene.remove(o.m); o.m.material.dispose(); if(o.s){ scene.remove(o.s); o.s.material.dispose(); } if(o.l){ scene.remove(o.l); o.l.material.dispose(); } };
 function clearAll(){
-  [foes, shots, enemyShots, fx, drops, props, missiles].forEach(a => { a.forEach(kill); a.length = 0; });
+  [foes, shots, enemyShots, fx, drops, props, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; });
   if(boss){ boss.parts.forEach(kill); kill(boss); boss = null; }
   spawnQ = [];
 }
@@ -399,7 +521,7 @@ function card(i){
 }
 let cardT = 0;
 function reset(){
-  clearTimeout(cardT); clearAll();
+  clearTimeout(cardT); if(gunner) stopGunner(); clearAll();
   t = 0; lives = 5; kills = 0; wave = 0; waveT = 0; roll = 0; rollCool = 0; inv = 1.5; fireT = 0; power = 1; shake = 0; slow = 1;
   if(!ship){ ship = { m: plane3d('player', 3.9, 10), s: sprite(glowTex, 1, 2, 0x000000), bank: 0 }; ship.s.material.opacity = 0; addProp(ship.m);
     // the one plane with a light under it is yours
@@ -409,7 +531,7 @@ function reset(){
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
   ['start', 'end', 'pause', 'about'].forEach(i => $(i).classList.add('hide'));
-  intro = INTRO; startWave(0); hud(); setMusic('combat');
+  intro = INTRO; flakT = 14; startWave(0); hud(); setMusic('combat');
 }
 
 /* ---- enemies. One wave per job on the resume; the shape of the squadron changes each time. */
@@ -738,7 +860,17 @@ cv.addEventListener('pointerdown', e => {
   else if(!drag){ drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }
   else doRoll();
 });
+addEventListener('pointermove', e => {
+  if(!gunner || state !== 'play') return;
+  if(e.pointerType === 'mouse') gunner.aim.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2);
+  else if(drag && e.pointerId === drag.id){
+    gunner.aim.x = Math.max(-.92, Math.min(.92, gunner.aim.x + (e.clientX - drag.x) / innerWidth * 2.6));
+    gunner.aim.y = Math.max(-.92, Math.min(.92, gunner.aim.y - (e.clientY - drag.y) / innerHeight * 2.6));
+    drag.x = e.clientX; drag.y = e.clientY;
+  }
+}, true);
 cv.addEventListener('pointermove', e => {
+  if(gunner) return;
   if(drag && e.pointerId === drag.id && state === 'play'){
     const k = H / innerHeight * 1.25;
     ship.m.position.x += (e.clientX - drag.x) * k; ship.m.position.y -= (e.clientY - drag.y) * k;
@@ -756,7 +888,7 @@ function setPause(on){
   document.body.dataset.s = state;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ setPause(true); if(music) music.pause(); } });
-function clearRounds(){ [shots, enemyShots, missiles].forEach(a => { a.forEach(kill); a.length = 0; }); }
+function clearRounds(){ [shots, enemyShots, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; }); }
 function end(win){
   clearRounds();
   state = 'over'; document.body.dataset.s = 'over'; slow = 1;
@@ -772,7 +904,7 @@ function end(win){
 
 /* ---- loop */
 function step(dt){
-  t += dt; waveT += dt; runProps(dt); runMissiles(dt);
+  t += dt; waveT += dt; runProps(dt); runMissiles(dt); runFlak(dt);
   const p = ship.m.position;
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
@@ -896,7 +1028,7 @@ function step(dt){
   }
   if(boss) runBoss(dt);
   else if(state === 'play' && waveT > 16.5){
-    if(wave + 1 < ROLES.length) startWave(wave + 1);
+    if(wave + 1 < ROLES.length){ if(GUN_AT.includes(wave + 1)) startGunner(wave + 1); else startWave(wave + 1); }
     else if(!foes.length && !spawnQ.length) startBoss();
   }
 }
@@ -906,6 +1038,7 @@ const ease = k => k * k * (3 - 2 * k);
 /* theatrical only while nothing can hit the player: the drop from orbit, the boss arriving, the boss dying */
 function director(dt){
   const p = HOME.clone(), l = LOOK.clone(); let r = 0;
+  if(gunner){ view.p.lerp(GUN_EYE, 1 - Math.pow(.01, dt)); view.l.lerp(new THREE.Vector3(0, 6, CZ), 1 - Math.pow(.01, dt)); view.r += (0 - view.r) * .1; return; }
   if(state === 'menu'){ const w = innerWidth > 900; p.set(w ? -62 : 0, w ? -34 : -72, w ? 96 : 118); l.set(w ? -62 : 0, w ? 0 : -46, CZ); }
   else if(intro > 0){ const k = ease(intro / INTRO); p.lerp(new THREE.Vector3(48, -55, 130), k); l.lerp(new THREE.Vector3(0, 0, CZ), k); r = k * -.35; }
   else if(boss && boss.dying){ const b = boss.m.position, a = boss.dying * .5; p.set(b.x + Math.sin(a) * 26, b.y - 30, 34); l.set(b.x, b.y, 4); }
@@ -921,7 +1054,8 @@ function tick(now){
     SPIN = boss ? .085 : .055;
     groundU.uT.value += dt; groundU.uRot.value += SPIN * dt; ground.rotation.x = groundU.uRot.value;
     if(state === 'play'){
-      if(intro > 0){ intro = Math.max(0, intro - raw); const k = ease(intro / INTRO);
+      if(gunner) runGunner(dt);
+      else if(intro > 0){ intro = Math.max(0, intro - raw); const k = ease(intro / INTRO);
         ship.m.position.y = -11 - k * 14; ship.s.position.set(1.4, ship.m.position.y - 2.2, 3); inv = 1.5; }
       else step(dt);
     }
@@ -959,6 +1093,10 @@ window.__g = {
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
   rounds(){ return shots.length + enemyShots.length; },
   get missiles(){ return missiles.length; },
+  get flak(){ return flak.length; },
+  get gunner(){ return gunner; },
+  autoAim(){ if(!gunner || !gunner.foes.length) return; const f = gunner.foes.reduce((a, b) => b.u > a.u ? b : a), v = f.m.position.clone().project(cam); gunner.aim.set(v.x, v.y); },
+  turret(){ intro = 0; startGunner(4); },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },

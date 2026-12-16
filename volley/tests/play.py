@@ -40,11 +40,19 @@ def play(name, vp, touch):
         page = ctx.new_page()
         errors = []
         outside = set()
+        pending = set()
+        page.on('request', lambda r: pending.add(r.url))
+        page.on('requestfinished', lambda r: pending.discard(r.url))
+        page.on('requestfailed', lambda r: pending.discard(r.url))
         page.on('request', lambda r: outside.add(r.url) if r.url.startswith('http') and not r.url.startswith(BASE) else None)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script('window.__slamTest = true')
         page.goto(URL)
-        page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        try:
+            page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        except Exception:
+            print('  never reached the title. boot text:', page.evaluate("(document.getElementById('boot') || {}).textContent"), '| errors:', errors[:3], '| still loading:', sorted(pending)[:8], flush=True)
+            raise
         time.sleep(0.6)
         page.screenshot(path=f'{OUT}/{name}-1-title.png')
         def press_button(label):

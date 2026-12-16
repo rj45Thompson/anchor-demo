@@ -4,34 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>SEVERANCE PACKAGE</title>
-<meta name="description" content="Terrible bosses fly up at you. Chop them apart with your arms. A gory, satirical browser game.">
+<meta name="description" content="3 am. Your bosses are dead. They would like a word. A horror shooter where your hand is the gun.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"
+}}
+</script>
 </head>
 <body>
 <canvas id="stage"></canvas>
+<canvas id="lens"></canvas>
 <video id="cam" playsinline muted></video>
 
 <div id="title" class="screen">
   <img class="logo" src="ui/logo.png" alt="Severance Package">
-  <p class="tag">Terrible bosses fly up at you. Give them what they deserve.</p>
-  <div class="menu" id="menu">
-    <button class="btn" id="play-webcam">Laptop webcam<small>your arms are the blades</small></button>
-    <button class="btn" id="play-phone">Phone, propped up<small>your arms are the blades</small></button>
-    <button class="btn" id="play-pointer">Mouse or finger<small>no camera needed</small></button>
-  </div>
+  <p class="tag">3 AM. Every boss who ever worked here is dead. They would like a word.</p>
+  <button class="btn" id="play" disabled>Loading</button>
   <div class="opts">
     <button class="btn small" id="opt-blood">Blood: on</button>
     <button class="btn small" id="opt-sound">Sound: on</button>
+    <button class="btn small" id="opt-flash">Flashing: full</button>
   </div>
   <p class="fine" id="best"></p>
-  <p class="fine"><a href="../">anchor-demo</a> &middot; all characters are made up &middot; cartoon gore &middot; body tracking: <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker" rel="noopener">MediaPipe</a> (Google, Apache 2.0)</p>
+  <p class="fine"><a href="../">anchor-demo</a> &middot; all characters are made up &middot; three.js (MIT) &middot; body tracking by MediaPipe (Google, Apache 2.0) &middot; all sound is made by the game itself</p>
 </div>
 
-<div id="camscreen" class="screen dim" hidden>
+<div id="warn" class="screen dim" hidden>
   <div class="panel">
-    <h2>Your arms are the weapon</h2>
-    <ol id="cam-steps"></ol>
+    <h2>Before you clock in</h2>
+    <p>This is a horror game. It has jump scares, sudden loud sounds, flickering light, flashes and gore.</p>
+    <p>If you are photosensitive or have ever had a seizure, do not play it, or switch flashing to reduced first. Stop at once if you feel unwell.</p>
+    <button class="btn small" id="warn-flash">Flashing: full</button>
+    <button class="btn" id="warn-go">I accept the terms</button>
+    <button class="btn" id="warn-back">Go home</button>
+  </div>
+</div>
+
+<div id="needcam" class="screen dim" hidden>
+  <div class="panel">
+    <h2>This game needs a camera</h2>
+    <ol id="cam-steps">
+      <li>Prop your phone or laptop where it can see you from the waist up.</li>
+      <li>Your hand is the gun. Point at them.</li>
+      <li>Flick your hand up to fire. Drop it to your side to reload.</li>
+      <li>When something swings at you: duck, or lean.</li>
+    </ol>
     <p class="privacy">Your camera picture stays on this device. The tracking runs right here in your browser. Nothing is recorded or uploaded.</p>
     <button class="btn" id="cam-go">Turn on the camera</button>
     <p id="cam-err" role="status"></p>
@@ -49,39 +69,45 @@
 <div id="pause" class="screen dim" hidden>
   <div class="panel">
     <h2>On a break</h2>
-    <p>This break is unpaid.</p>
+    <p>They are still in here with you.</p>
     <button class="btn" id="resume">Back to work</button>
     <button class="btn" id="recal" hidden>Recalibrate</button>
     <button class="btn" id="opt-blood2">Blood: on</button>
     <button class="btn" id="opt-sound2">Sound: on</button>
+    <button class="btn" id="opt-flash2">Flashing: full</button>
     <button class="btn" id="quit">Quit</button>
+  </div>
+</div>
+
+<div id="memo" class="screen dim" hidden>
+  <div class="panel">
+    <p class="small" id="memo-to">INTEROFFICE MEMO</p>
+    <h2 id="memo-head"></h2>
+    <p id="memo-body"></p>
+    <button class="btn" id="memo-go">Take the lift</button>
   </div>
 </div>
 
 <div id="over" class="screen dim" hidden>
   <div class="panel">
-    <h2 id="over-head">You've been let go</h2>
+    <h2 id="over-head">Terminated</h2>
     <p id="over-why"></p>
-    <p class="big">You saved the company<b id="over-saved">$0</b>in salaries</p>
     <ul id="over-stats"></ul>
     <p class="quote" id="over-quote"></p>
-    <button class="btn" id="again">Reapply</button>
+    <button class="btn" id="again">Come back from the dead</button>
     <button class="btn" id="home">Main menu</button>
   </div>
 </div>
 
-<div id="year" class="screen dim" hidden>
-  <div class="panel">
-    <h2 id="year-head">Fiscal year closed</h2>
-    <p>Everyone above you is gone. The board would like to thank you with a lanyard.</p>
-    <p class="big">You saved the company<b id="year-saved">$0</b>in salaries</p>
-    <p>They have already hired replacements. They are faster.</p>
-    <button class="btn" id="year-more">Work another year</button>
-    <button class="btn" id="year-quit">Retire</button>
+<button id="pausebtn" hidden aria-label="Pause"></button>
+<div id="devbar" hidden>
+  <button class="btn small" id="dev-reload">Reload</button>
+  <div id="dev-dodge" hidden>
+    <button class="btn small" data-dodge="left">Lean left</button>
+    <button class="btn small" data-dodge="duck">Duck</button>
+    <button class="btn small" data-dodge="right">Lean right</button>
   </div>
 </div>
-
-<button id="pausebtn" hidden aria-label="Pause"></button>
 
 <script type="module" src="js/main.js"></script>
 </body>
