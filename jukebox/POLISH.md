@@ -18,8 +18,14 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 6. [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks
    that skin family for it.
 7. [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
-8. [ ] More Meshy art (Kaleidoscope, Dance floor, Neon grid, Lava lamp): ask RJ for the credits first.
 
 ## Done
 - 12-16 tick 2: beat pulse. The game sends each phone the tempo and where it is in the beat, as the room sees it (TV delay taken off), from the count-in on (label b15 "bpm:174@345", every 6 s and on mood changes); the neck's edge glows on every beat in the skin's colour and stays in step without restarts; still after the song. guitarpad 23/23 (both pads at 174 bpm, 1 restart each), couch 30/30, join 12/12.
 - 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
+
+## Waiting on RJ
+- More Meshy art for new skins (Kaleidoscope, Dance floor, Neon grid, Lava lamp): about 3 credits each.
+
+## Tick log
+- 12-16 tick 1: Melt + Trippy skins, thumb bursts. guitarpad 20, couch 30, join 12. Live.
+- 12-16 tick 2: beat pulse on the phone from the game's tempo. guitarpad 23, couch 30, join 12. Live.
