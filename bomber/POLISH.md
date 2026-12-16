@@ -71,3 +71,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 9 (12-15)
 - Fixed: Back button overlapped the first HUD card in desktop windows under ~1000 px. Measured 0 overlaps at 640, 780, 900, 1000, 1280.
 - Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 10 (12-15)
+- Done: Meshy model 2 of 7, kitsune (`models/kitsune.glb`, 160 KB, about 38 credits). Faces +z like the tanuki; loads in game.
+- Next: Meshy neko, usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
