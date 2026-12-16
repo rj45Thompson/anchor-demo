@@ -32,11 +32,18 @@ management system." This file is that system. One board, one owner per game, one
 6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
 7. Boss Ripper's week queue keeps fixing other lanes' games (lobby, Juke Box, Drag Race, Résumé Breakout, Tidewall), still after being asked to stop at 07:27 UTC. Allow it to polish games whose lane is idle, or keep it to Boss Ripper only?
 
+## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
+One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
+Boss Ripper: scheduled aaa-game-loop. Tidewall: scheduled tidewall-polish-loop. Bakudan Bash and Juke Box Legend: their own sessions' timers.
+Drag Race, Minebot, Star Fighter / Astro Miner, the classic-game wrappers, the arcade lobby / school / front page and the Résumé games: the
+all-games reviewer session's timer, one game per tick. The scheduled copies (*-polish-loop) are paused so no game has two writers.
+The producer's half-hourly check wakes a quiet loop, or starts a session for one that cannot be woken.
+
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
 | Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | LIVE 12-16: profile card with 20 Meshy avatars, phone LOW speed-ups (154 -> 60 draws), fixes; live check PC + phone, 0 errors | next: real-phone fps check, party card portraits, front-page cards for Bakudan Bash, Résumé Galaga, Minebot | - |
-| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | RJ's minion-popping bug FIXED 12-16 (4911d91); next: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
+| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | RJ 12-16 FIRST: (1) bring back Boss Ripper's own front menu, made better, working with the shared arcade lobby; (2) chain attacks / combos for every hero (genre mechanic, original moves); both in the loop's standing prompt. Earlier: minion-popping bug FIXED (4911d91); then: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; all 7 Meshy models live (loop 15); draw calls 522 -> 122 | explosion depth, phone layout, online waiting/reconnect states | - |
