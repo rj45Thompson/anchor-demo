@@ -1,4 +1,4 @@
-// Saltwater Slam in 3D: two rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
+// Saltwater Slam in 3D: four rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
 // Draws the match core.js is playing; it changes nothing in it.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -33,6 +33,8 @@ const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const pick = (a) => a[rnd() * a.length | 0];
 
 // ---------- the kids ----------
+const KIDS = ['boy', 'girl', 'ginger', 'blonde'];
+const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], witches: [3, 1], levs: [2, 1]};
 const B = (n) => 'mixamorig' + n;
 function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
@@ -54,7 +56,7 @@ function teamMaterial(src, team) {
 }
 
 function buildRig(p, team) {
-  const src = models[p.i & 1];
+  const src = models[ROSTER[team.id][p.i & 1]];
   const body = cloneSkinned(src.scene);
   body.traverse((o) => {
     if (!o.isMesh) return;
@@ -328,6 +330,9 @@ function buildBall() {
   });
   ball = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 14, 10), new T.MeshLambertMaterial({map: tex, flatShading: true, emissive: 0x2a2410}));
   ball.castShadow = true;
+  // an ink line around it, so it reads against the crowd and the scoreboard
+  const ink = new T.Mesh(ball.geometry, new T.MeshBasicMaterial({color: 0x26160e, side: T.BackSide}));
+  ink.scale.setScalar(1.17); ball.add(ink);
   ballGlow = new T.Mesh(new T.SphereGeometry(BALL_R * 2.1, 16, 12), new T.MeshBasicMaterial({color: 0xffcc33, transparent: true, opacity: 0.35, depthWrite: false}));
   ball.add(ballGlow);
   ballShadow = new T.Mesh(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.4, depthWrite: false}));
@@ -339,7 +344,7 @@ function buildBall() {
 
 export async function init(canvas) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  models = await Promise.all(['boy', 'girl'].map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
+  models = await Promise.all(KIDS.map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
@@ -362,7 +367,7 @@ export function resize(w, h, dpr, up) {
 }
 function fitCamera() {
   // a close camera that scrolls with the ball; two people against each other need the whole court
-  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 6.2 : 9.3), dist = 24;
+  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 5.3 : 9.3), dist = 24;
   let tan = half / dist / camera.aspect;
   if (!portrait) tan = Math.max(tan, 5.1 / dist);
   camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
@@ -388,8 +393,8 @@ export function render(m, t, dt, cheer, shake, versus) {
   camX += (want - camX) * (1 - Math.exp(-4 * dt));
   const up = portrait ? 1 : 0;
   const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
-  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 2.6 + jy, 22.6);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.0 + jy, 0);
+  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 + jy, 22.6 - up * 2.4);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + jy, 0);
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {

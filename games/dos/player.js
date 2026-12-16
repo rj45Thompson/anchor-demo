@@ -64,6 +64,7 @@ export function cabinet(g) {
 
   let ci = null, ac = null, gain = null, soundAt = 0, isPaused = false, muted = false, frames = 0, soundSamples = 0, soundPeak = 0, ended = false, net = null;
   const down = new Map();   // key number -> how many sources hold it
+  const unlock = [];        // puts each toggle button (RUN, AUTO) back to off
   const log = [];           // the last keys sent, for the browser check
 
   function press(k) {
@@ -77,7 +78,7 @@ export function cabinet(g) {
     if (n > 1) down.set(k, n - 1);
     else { down.delete(k); if (ci) ci.sendKeyEvent(k, false); if (k === KEY.enter) setTimeout(save, 700); }   // a save-game menu ends with Enter
   }
-  function releaseAll() { for (const k of [...down.keys()]) { down.set(k, 1); release(k); } }
+  function releaseAll() { unlock.forEach((f) => f()); for (const k of [...down.keys()]) { down.set(k, 1); release(k); } }
 
   // ---------- touch buttons ----------
   const MIN_HOLD = 90;   // the game reads keys once a tick: a quicker tap would be missed
@@ -85,6 +86,7 @@ export function cabinet(g) {
     const b = el('button', {type: 'button', class: 'key ' + (spec.cls || ''), 'data-name': spec.label}, spec.label);
     parent.append(b);
     let held = null, since = 0, locked = false, at = 0;
+    if (spec.toggle) unlock.push(() => { locked = false; b.classList.remove('on'); });
     const off = () => {
       if (!held) return;
       const keys = held; held = null;

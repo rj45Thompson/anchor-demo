@@ -7,7 +7,7 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const STATIONS = {
   // pivot: where the gunner's eye is, in the bomber's frame (x right, y up, z toward the tail, metres)
-  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -2.15, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
+  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -3.45, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
   top: {name: 'TOP TURRET', key: '2', pivot: [0, 2.25, -4.6], az: null, el: [-3 * D2R, 85 * D2R], home: [-55 * D2R, 16 * D2R], slew: 2.1, ammo: 1100},
   tail: {name: 'TAIL GUNS', key: '3', pivot: [0, 0.6, 14.5], az: [180 * D2R, 62 * D2R], el: [-32 * D2R, 42 * D2R], home: [180 * D2R, 6 * D2R], slew: 2.8, ammo: 1000},
 };
@@ -87,7 +87,10 @@ export function escorts() {
 }
 
 // ---- the fighters. Positions and velocities are in the bomber's frame, metres and metres a second.
-export const ENEMY = {speed: 185, hp: {bf109: 12, fw190: 16}, radius: 8, spawn: 1900, fireFrom: 720, fireTo: 170, breakAt: 165, dps: 1.6, fall: 6.5};
+export const ENEMY = {speed: 185, hp: {bf109: 12, fw190: 16}, radius: 8, spawn: 1900, fireFrom: 720, fireTo: 170, breakAt: 165, dps: 0.8, fall: 6.5};
+export const TARGET_AT = 360;   // seconds from the start of the run to the drop
+export const FLAK = {from: 208, perSec: [2, 8], nearChance: 0.0125, hit: [3, 6]};
+export const FALL_TIME = 11, LOST_TIME = 5;
 
 export const WAVES = [
   {t: 12, kind: 'bf109', n: 3, az: 0, el: 22, call: "Bandits, twelve o'clock high"},
@@ -105,7 +108,7 @@ export function makeRandom(seed) {
 }
 
 export function newBattle(seed = 1944) {
-  return {t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), kills: 0, hits: 0, damage: 0};
+  return {t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
 }
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -120,7 +123,17 @@ function launch(b, w, i) {
 // one frame of the air battle. Returns what happened, for the screen and the sound.
 export function stepBattle(b, dt) {
   const ev = [];
+  if (b.phase === 'won' || b.phase === 'dead') return ev;
   b.t += dt;
+  if (b.phase === 'run') {
+    if (b.damage >= 100) { b.damage = 100; b.phase = 'lost'; b.phaseT = 0; ev.push({type: 'lost'}); }
+    else if (b.t >= TARGET_AT) { b.phase = 'drop'; b.phaseT = 0; ev.push({type: 'drop'}); }
+    else if (b.t >= FLAK.from) flak(b, dt, ev);
+  } else {
+    b.phaseT += dt;
+    if (b.phase === 'drop' && b.phaseT >= FALL_TIME) { b.phase = 'won'; ev.push({type: 'end'}); }
+    if (b.phase === 'lost' && b.phaseT >= LOST_TIME) { b.phase = 'dead'; ev.push({type: 'end'}); }
+  }
   while (b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
     const w = WAVES[b.wave++];
     for (let i = 0; i < w.n; i++) launch(b, w, i);
@@ -140,7 +153,7 @@ export function stepBattle(b, dt) {
         const to = e.aim.map((c, k) => c - e.p[k]), l = len3(to) || 1;
         for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed - e.v[k]) * Math.min(1, 1.6 * dt);
         e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * dt;
-        if (d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; b.damage += ENEMY.dps * dt; }
+        if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; b.damage += ENEMY.dps * dt; }
         if (d < ENEMY.breakAt || l < 40) {
           e.state = 'away'; e.t = 0;
           const s = b.rnd() < 0.5 ? -1 : 1, out = [e.v[0] * 0.55 + s * 120, (e.p[1] < 0 ? -1 : 1) * 95, e.v[2] * 0.55], ol = len3(out);
@@ -160,6 +173,19 @@ export function stepBattle(b, dt) {
   return ev;
 }
 
+function flak(b, dt, ev) {
+  const k = (b.t - FLAK.from) / (TARGET_AT - FLAK.from), r = b.flakRnd;
+  b.flakT -= dt;
+  while (b.flakT <= 0) {
+    b.flakT += (0.5 + r()) / (FLAK.perSec[0] + (FLAK.perSec[1] - FLAK.perSec[0]) * k);
+    const near = r() < FLAK.nearChance, dist = near ? 28 + r() * 40 : 160 + r() * 640;
+    const d = dirOf(r() * Math.PI * 2, (r() - 0.5) * (near ? 2.2 : 0.9)), p = d.map((c) => c * dist);
+    const hurt = near ? FLAK.hit[0] + r() * (FLAK.hit[1] - FLAK.hit[0]) : 0;
+    b.damage += hurt;
+    ev.push({type: 'flak', p, near});
+  }
+}
+
 // a round flew from a to c this frame: does it strike a fighter that is still flying?
 export function strike(b, a, c) {
   const s = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], ss = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
@@ -169,7 +195,7 @@ export function strike(b, a, c) {
     const k = ss ? clamp((w[0] * s[0] + w[1] * s[1] + w[2] * s[2]) / ss, 0, 1) : 0;
     if (Math.hypot(w[0] - s[0] * k, w[1] - s[1] * k, w[2] - s[2] * k) > ENEMY.radius) continue;
     b.hits++;
-    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
+    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; b.downed.push(e.kind); return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
     return {id: e.id, kill: false, kind: e.kind, p: [...e.p]};
   }
   return null;
@@ -181,4 +207,57 @@ export function clockOf(p) {
   const el = Math.atan2(p[1], Math.hypot(p[0], p[2]));
   const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   return `${words[h]} o'clock${el > 12 * D2R ? ' high' : el < -12 * D2R ? ' low' : ''}`;
+}
+
+// ---- the instruments and the crew on the interphone
+
+export function instruments(t, damage) {
+  const hurt = clamp(damage / 100, 0, 1);
+  return {
+    altitude: 20000 + Math.sin(t * 0.13) * 140 + Math.sin(t * 0.41) * 45 - hurt * 1600,
+    airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28,
+    toTarget: Math.max(0, TARGET_AT - t),
+  };
+}
+
+export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+
+const SCHEDULE = [
+  [1.5, 'PILOT', 'Pilot to crew. Test your guns, then keep your eyes open.'],
+  [30, 'NAVIGATOR', 'Five and a half minutes to the target.'],
+  [120, 'NAVIGATOR', 'Four minutes. That is the invasion fleet under this cloud.'],
+  [180, 'NAVIGATOR', 'Three minutes to the target.'],
+  [240, 'RADIO', 'Two minutes. Group says the landing craft are running in.'],
+  [300, 'BOMBARDIER', 'One minute. Bomb bay doors coming open.'],
+  [330, 'BOMBARDIER', 'Bombardier has the ship. Keep them off me.'],
+  [350, 'BOMBARDIER', 'Ten seconds.'],
+  [FLAK.from + 2, 'PILOT', 'Flak. That is the coast. Hold on to something.'],
+  [TARGET_AT, 'BOMBARDIER', 'Bombs away! Bombs away!'],
+].sort((a, b) => a[0] - b[0]);
+const WAVE_WHO = ['TOP', 'WAIST', 'BALL', 'TAIL', 'BALL', 'PILOT', 'TAIL'];
+const HURT = [
+  [25, 'WAIST', "We're taking hits back here."],
+  [50, 'PILOT', 'Number three is streaming oil. Get those fighters off us.'],
+  [75, 'PILOT', "She won't take much more of this."],
+];
+const KILLS = ['Got him! {} going down', 'Scratch one {}', '{} is on fire, he is finished', 'You got him. {} breaking up', 'That {} is out of it'];
+const NAMES = {bf109: 'one-oh-nine', fw190: 'Focke-Wulf'};
+
+export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false}; }
+
+// what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
+export function stepCrew(c, b, ev, gun) {
+  const out = [];
+  while (c.at < SCHEDULE.length && b.t >= SCHEDULE[c.at][0]) { const [, who, text] = SCHEDULE[c.at++]; out.push({who, text}); }
+  let w = b.wave - ev.filter((e) => e.type === 'wave').length;
+  for (const e of ev) if (e.type === 'wave') out.push({who: WAVE_WHO[w++], text: e.call});
+  while (c.kills < b.kills) {
+    const kind = b.downed[c.kills], line = KILLS[c.kills++ % KILLS.length].replace('{}', NAMES[kind]);
+    out.push({who: 'CREW', text: line.replace(/(^|! )[a-z]/g, (m) => m.toUpperCase())});
+  }
+  if (ev.some((e) => e.type === 'lost')) out.push({who: 'PILOT', text: "We've had it. Everybody out, bail out!"});
+  while (c.hurt < HURT.length && b.phase === 'run' && b.damage >= HURT[c.hurt][0]) { const [, who, text] = HURT[c.hurt++]; out.push({who, text}); }
+  if (gun.locked && !c.hot) out.push({who: 'ENGINEER', text: 'Ease off, your barrels are cooking. Short bursts.'});
+  c.hot = gun.locked;
+  return out;
 }

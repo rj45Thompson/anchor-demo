@@ -142,6 +142,7 @@ check(sound, 'the ball never leaves the numbers');
 check(finished === 30, 'thirty computer matches all finish');
 console.log(`  ${rallies} points, ${(touches / rallies).toFixed(1)} touches a point, longest ${worst}`);
 check(touches / rallies > 2.5 && touches / rallies < 16, 'rallies are rallies, and short');
+check(worst <= 28, `no rally drags on (the longest was ${worst} touches)`);
 for (const t of ['serve', 'bump', 'set', 'spike', 'block', 'dive', 'super', 'point']) check(seen.has(t), `computer matches contain a ${t}`);
 
 let strong = 0;

@@ -2,10 +2,13 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT} from './rules.js';
+import {makeGauges} from './gauges.js';
+import {makeSound} from './sound.js';
+const sound = makeSound();
 import {makeCombat} from './combat.js';
-import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
-import {makeWorld} from './world.js';
+import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
+import {makeWorld, skyEnvironment} from './world.js';
 import {makeMount, makeRounds} from './guns.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,6 +23,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 90000);
 scene.add(camera);
 const world = makeWorld(scene);
+scene.environment = skyEnvironment(renderer);
+scene.environmentIntensity = 0.75;
+await loadModels();
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -40,24 +46,33 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 const combat = makeCombat(scene, camera, skin, $('#arrow'));
 let battle = newBattle();
-let callT = 0, shownDamage = 0;
-function call(text) {
-  $('#call').textContent = text; callT = 3.6;
+let crew = newCrew(), shownDamage = 0;
+const gauges = makeGauges($('#gauges')), said = [];
+function call(who, text) {
+  sound.radio();
+  const p = document.createElement('p'), b = document.createElement('b');
+  b.textContent = who; p.append(b, document.createTextNode(text));
+  $('#calls').append(p);
+  said.push({p, t: 5.5});
+  while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle();
+  battle = newBattle(); crew = newCrew();
+  while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; combat.update(battle, 0); setStation('ball'); $('#call').textContent = '';
+  rounds.live.length = 0; combat.clear(); combat.update(battle, 0); setStation('ball');
+  own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
-  if (h.kill) { combat.boom(h.p, 9); call(h.kind === 'fw190' ? 'Got him! Focke-Wulf going down' : 'Got him! One-oh-nine going down'); }
+  if (h.kill) combat.boom(h.p, 9);
   else combat.spark(h.p);
+  sound.hit();
   hitT = 0.12;
   return true;
 }
@@ -89,25 +104,53 @@ setStation('ball');
 // ---- input
 const lock = () => { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
-  if (S.mode === 'title') reset();
+  if (S.mode === 'title' || S.mode === 'results') reset();
   S.mode = 'play';
   document.body.dataset.mode = 'play';
+  sound.wake(); sound.mood('fly');
   lock();
 }
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
+  sound.mood('paused');
   document.body.dataset.mode = 'pause';
   document.exitPointerLock?.();
 }
 function toTitle() {
   S.mode = 'title';
   document.body.dataset.mode = 'title';
+  sound.mood('music');
 }
 function leave() {
   if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
   else location.href = '../arcade/';
 }
+function results() {
+  const won = battle.phase === 'won';
+  S.mode = 'results'; S.firing = false;
+  sound.mood('music');
+  document.body.dataset.mode = 'results';
+  document.exitPointerLock?.();
+  const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
+  const by = (k) => battle.downed.filter((x) => x === k).length;
+  $('#resTitle').textContent = won ? 'Bombs on target' : 'Ship lost';
+  $('#resLine').textContent = won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
+  const rows = [['Fighters shot down', battle.kills], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
+    ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
+  $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
+}
+const muteLabel = () => { $('#mute').textContent = sound.muted ? 'Sound off' : 'Sound on'; };
+$('#mute').onclick = (e) => { sound.toggle(); muteLabel(); e.currentTarget.blur(); };
+muteLabel();
+const firstGesture = () => { sound.wake(); if (S.mode === 'title' || S.mode === 'results') sound.mood('music'); };
+addEventListener('pointerdown', firstGesture);
+addEventListener('keydown', (e) => {
+  firstGesture();
+  if (e.code === 'KeyM' && !e.repeat) { sound.toggle(); muteLabel(); }
+});
+$('#again').onclick = start;
+$('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = start;
 $('#resume').onclick = start;
 $('#quit').onclick = toTitle;
@@ -138,7 +181,7 @@ addEventListener('keydown', (e) => {
     if (id) moveTo(id);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
-  } else if (S.mode === 'title' && e.code === 'Enter') start();
+  } else if ((S.mode === 'title' || S.mode === 'results') && e.code === 'Enter' && !e.repeat) start();
 });
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') S.firing = false; });
 
@@ -164,8 +207,16 @@ function gamepad(dt) {
 // ---- the frame
 const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
 let shake = 0;
+const flying = () => S.mode === 'play' && battle.phase === 'run';
 function aimCamera(t) {
   const st = STATIONS[S.station], a = S.aim[S.station];
+  if (S.mode !== 'title' && battle.phase !== 'run') {
+    // the end of the run is watched from outside: the load falling away, or the ship going down
+    const k = battle.phaseT, lost = battle.phase === 'lost' || battle.phase === 'dead';
+    if (lost) { camera.position.set(62, 26, 70); camera.lookAt(own.position); }
+    else { camera.position.set(-15, -2 - k * k * 4.6, -9 + k * k * 1.2); camera.lookAt(0, -7 - k * k * 6.6, 7 + k * k * 2.1); }
+    return;
+  }
   let px, py, pz, az = a.az, el = a.el;
   if (S.mode === 'title') {
     // the title drifts round the ship
@@ -211,13 +262,13 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  const fired = stepGun(g, S.mode === 'play' && (S.firing || padFire) && S.moving <= 0, dt);
+  const fired = stepGun(g, flying() && (S.firing || padFire) && S.moving <= 0, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
   camera.visible = true;
   aimCamera(t);
   camera.updateMatrixWorld();
   if (fired) {
-    mount.fired(); shake = 1;
+    mount.fired(); sound.gun(); shake = 1;
     for (let n = 0; n < fired; n++) {
       for (const s of [-1, 1]) {
         muzzle.set(s * 0.335, -0.235, -1.8).applyMatrix4(camera.matrixWorld);
@@ -232,20 +283,36 @@ function step(dt) {
   mount.update(dt, g.heat);
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
-    for (const e of stepBattle(battle, dt)) {
-      if (e.type === 'wave') call(e.call);
-      if (e.type === 'boom') combat.boom(e.p, 22);
+    const ev = stepBattle(battle, dt);
+    for (const c of stepCrew(crew, battle, ev, g)) call(c.who, c.text);
+    for (let i = said.length - 1; i >= 0; i--) {
+      said[i].t -= dt;
+      said[i].p.classList.toggle('old', said[i].t < 0.5);
+      if (said[i].t <= 0) said.splice(i, 1)[0].p.remove();
     }
+    for (const e of ev) {
+      if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
+      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) shake = 7; }
+      if (e.type === 'drop') sound.whistle();
+      if (e.type === 'lost') sound.boom(20);
+      if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
+      if (e.type === 'lost') combat.boom([3, 0, -2], 14);
+      if (e.type === 'end') results();
+    }
+    if (battle.phase === 'lost') {
+      const k = battle.phaseT;
+      own.position.set(k * 3, -5 * k * k, k * 7);
+      own.rotation.set(-k * 0.09, 0, -k * 0.22);
+      if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
+    }
+    document.body.classList.toggle('cine', battle.phase !== 'run');
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
-    callT -= dt; hitT -= dt;
+    hitT -= dt;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
-  combat.point(battle, S.mode === 'play' && S.moving <= 0);
-  $('#call').classList.toggle('on', callT > 0);
+  combat.point(battle, flying() && S.moving <= 0);
   $('#sight').classList.toggle('hit', hitT > 0);
-  put('#kills', String(battle.kills).padStart(2, '0'));
-  put('#hull', Math.max(0, Math.round(100 - battle.damage)) + '%');
   const fov = S.zoom ? 34 : 62;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
@@ -255,11 +322,7 @@ function step(dt) {
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
-  put('#ammo', String(g.ammo).padStart(4, '0'));
-  put('#az', String(Math.round((a.az / D2R + 360) % 360) % 360).padStart(3, '0'));
-  put('#el', (a.el < -0.008 ? '−' : '+') + String(Math.abs(Math.round(a.el / D2R))).padStart(2, '0'));
-  $('#heatFill').style.transform = `scaleX(${g.heat.toFixed(3)})`;
-  $('#heat').classList.toggle('locked', g.locked);
+  gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
 }
 
@@ -270,20 +333,28 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// for the play script: one aircraft alone, nose to -z, seen from its starboard rear quarter
+let subject = null;
+function inspect(kind) {
+  if (subject) scene.remove(subject);
+  subject = null;
+  if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : 2.4); scene.add(subject); }
+}
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   step(dt);
+  if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title';
+  for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

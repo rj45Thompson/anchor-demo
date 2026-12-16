@@ -46,6 +46,23 @@ with sync_playwright() as p:
     page.click('#go')
     page.wait_for_timeout(1500)
     check(page.evaluate('__dday.S.mode') == 'play', 'the run starts')
+    check(page.evaluate('__dday.sound.running'), 'sound is running once the player has clicked')
+    check(page.evaluate('__dday.sound.level()') > 0.005, 'the engines can be heard')
+    page.keyboard.press('KeyM')
+    page.wait_for_timeout(700)
+    check(page.evaluate('__dday.sound.muted && __dday.sound.level() < 0.002'), 'M silences the game')
+    page.keyboard.press('KeyM')
+    page.wait_for_timeout(500)
+    check(page.evaluate('!__dday.sound.muted'), 'M brings the sound back')
+
+    # close looks at each modelled aircraft, to read which way its nose points
+    page.evaluate('__dday.S.mode = "look"')
+    for kind in ['b17', 'p47', 'bf109', 'fw190']:
+        page.evaluate('k => __dday.inspect(k)', kind)
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT / f'00-model-{kind}.png'))
+    page.evaluate('__dday.inspect(null); __dday.S.mode = "play"')
+    page.wait_for_timeout(500)
 
     views = {'ball': [(1.65, -0.2), (0.35, -0.75)], 'top': [(-0.95, 0.28), (2.75, 0.45)], 'tail': [(3.14, 0.1)]}
     for i, (st, aims) in enumerate(views.items()):
@@ -107,6 +124,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(700)
     page.screenshot(path=str(OUT / '10-arrow.png'))
 
+    # flak over the coast
+    page.evaluate('__dday.battle.wave = 99; __dday.battle.enemies.length = 0; __dday.battle.t = 318; __dday.battle.damage = 10; __dday.aimAt(2.4, 0.3)')
+    page.wait_for_timeout(5000)
+    page.screenshot(path=str(OUT / '11-flak.png'))
+
     page.keyboard.press('KeyP')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'pause', 'P pauses')
@@ -119,6 +141,33 @@ with sync_playwright() as p:
     page.click('#quit')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'title', 'end the run goes back to the title')
+
+    # the two endings, each to its results screen
+    page.click('#go')
+    page.wait_for_timeout(800)
+    page.evaluate('__dday.battle.wave = 99; __dday.battle.t = 359.5')
+    page.wait_for_function('__dday.battle.phase === "drop"', timeout=15000)
+    page.wait_for_timeout(3300)
+    page.screenshot(path=str(OUT / '12-bombs-away.png'))
+    page.wait_for_function('__dday.S.mode === "results"', timeout=40000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '13-victory.png'))
+    check(page.inner_text('#resTitle').upper() == 'BOMBS ON TARGET', 'surviving to the drop is victory, with a results screen')
+    page.click('#again')
+    page.wait_for_timeout(800)
+    check(page.evaluate('__dday.S.mode === "play" && __dday.battle.phase === "run" && __dday.battle.t < 10'), 'fly it again starts a fresh run')
+    page.evaluate('__dday.battle.damage = 101')
+    page.wait_for_timeout(2600)
+    page.screenshot(path=str(OUT / '14-going-down.png'))
+    page.wait_for_function('__dday.S.mode === "results"', timeout=30000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '15-defeat.png'))
+    check(page.inner_text('#resTitle').upper() == 'SHIP LOST', 'a ship with no airframe left is a defeat')
+    page.click('#resQuit')
+    page.wait_for_timeout(500)
+    check(page.evaluate('__dday.S.mode') == 'title', 'stand down goes back to the title')
+    st = page.evaluate('__dday.sound.stats')
+    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()

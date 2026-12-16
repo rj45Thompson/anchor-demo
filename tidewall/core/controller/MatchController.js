@@ -234,6 +234,7 @@ export class MatchController {
     this._pending = [];
     if (grid !== this.model.grid) this._cursorsToCastles();   // a new level: back onto the castles
     this._offerCannonSquares(phase, events);
+    this._offerPieceSquares(phase);
     if (this.model.onBeach) for (let s = 0; s < pads.length; s++) this._syncHero(s);
     this._queue.accept(this.model.events);
     this._drain();
@@ -260,6 +261,24 @@ export class MatchController {
           // the keep hides the ground behind it from the camera, so a square in front of the castle wins over any behind or beside it
           const d = (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y) + (y < front ? 1000000 : 0);
           if (d < far && m.cannonVerdict(s, new Cell(x, y), terr).result < 0) { best = new Cell(x, y); far = d; }
+        }
+      if (best !== null) { this._qx[s] = best.x * 65536 + 32768; this._qy[s] = best.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
+    }
+  }
+
+  /** POLISH_UC.md UC-PL34 step 1: as REPAIR begins, a person's cursor goes to the nearest square where their piece fits, so the first
+   *  ghost they see is not a red refusal on their own castle. */
+  _offerPieceSquares(phaseBefore) {
+    const m = this.model;
+    if (!this.stepCursor || m.phase !== Phase.Repair || phaseBefore === Phase.Repair) return;
+    for (let s = 0; s < m.playerCount; s++) {
+      if (this._bots[s] !== null || !m.player(s).connected) continue;
+      const at = this.cursor(s), shape = m.heldShapeId(s);
+      let best = null, far = Infinity;
+      for (let y = 0; y < m.grid.height; y++)
+        for (let x = 0; x < m.grid.width; x++) {
+          const d = (x - at.x) * (x - at.x) + (y - at.y) * (y - at.y);
+          if (d < far && m.wallVerdict(s, shape, this._turns[s], new Cell(x, y)).result === PlacementResult.Ok) { best = new Cell(x, y); far = d; }
         }
       if (best !== null) { this._qx[s] = best.x * 65536 + 32768; this._qy[s] = best.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
     }

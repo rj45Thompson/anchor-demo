@@ -94,6 +94,18 @@ export function makeWorld(scene) {
   };
 }
 
+// what the aircraft skins reflect: the dawn sky above, the lit overcast below
+export function skyEnvironment(renderer) {
+  const env = new THREE.Scene();
+  const m = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide});
+  const d = normalize(positionLocal);
+  let c = mix(vec3(0.95, 0.72, 0.58), vec3(0.2, 0.34, 0.6), smoothstep(0, 0.65, d.y));
+  c = mix(c, vec3(0.72, 0.66, 0.68), smoothstep(0, -0.25, d.y));
+  m.colorNode = c.add(vec3(1.0, 0.66, 0.32).mul(pow(max(dot(d, uniform(SUN)), 0), 12).mul(4)));
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), m));
+  return new THREE.PMREMGenerator(renderer).fromScene(env).texture;
+}
+
 function puffTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');

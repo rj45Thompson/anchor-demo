@@ -182,7 +182,7 @@ function open(s) { screen = s; focus = 0; keys.clear(); resetTouch(); }
 function resetTouch() { stick.id = null; stick.x = stick.y = 0; btnTouch.hit = btnTouch.jump = btnTouch.pause = null; }
 
 function padLayout() {
-  const r = Math.max(38, Math.min(W, H) * (portrait ? 0.125 : 0.135));
+  const r = Math.max(38, Math.min(W, H) * (portrait ? 0.125 : 0.115));
   const bottom = H - r - Math.max(14, H * 0.03);
   return {
     hit: {x: W - r - 14, y: bottom - (portrait ? 0 : r * 0.05), r},
@@ -410,16 +410,19 @@ function drawHud() {
   if (screen === 'play') g.drawImage(IMG[btnTouch.pause !== null ? 'pause-down' : 'pause'], P.pause.x - P.pause.r, P.pause.y - P.pause.r, P.pause.r * 2, P.pause.r * 2);
   if (screen !== 'play') return;
   const h = hint(), fs = Math.min(30, W * (portrait ? 0.055 : 0.028));
-  if (h) text(h, W / 2, portrait ? sh + 34 : sh * 1.42 + fs * 0.5, fs, 'gold', 'center', W * 0.94);
+  // on a wide screen the hint sits on the sand, between the thumbs: the top belongs to the scoreboard and the ball
+  if (h) text(h, W / 2, portrait ? sh + 34 : H - fs * 0.95, fs, 'gold', 'center', W * (touchy && !portrait ? 0.5 : 0.94));
   if (lineT > 0 && line) {
     g.globalAlpha = Math.min(1, lineT * 3);
-    text(line, W / 2, portrait ? H * 0.69 : (touchy ? sh * 1.42 + fs * 1.8 : H - fs * 0.8), fs, 'white', 'center', W * 0.92);
+    text(line, W / 2, portrait ? H * 0.69 : H - fs * 2.4, fs, 'white', 'center', W * 0.92);
     g.globalAlpha = 1;
   }
   if (touchy) {
     const art = (n, q) => g.drawImage(IMG[n], q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
-    g.globalAlpha = 0.86;
+    // see-through until a thumb is on them, so nobody plays behind a buoy
+    g.globalAlpha = btnTouch.hit !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.hit !== null ? 'hit-down' : 'hit', P.hit);
+    g.globalAlpha = btnTouch.jump !== null ? 0.9 : portrait ? 0.8 : 0.5;
     art(btnTouch.jump !== null ? 'jump-down' : 'jump', P.jump);
     const c = stick.id !== null ? {x: stick.ox, y: stick.oy, r: P.stick.r} : P.stick;
     g.globalAlpha = stick.id !== null ? 0.8 : 0.5;

@@ -22,25 +22,26 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b1840); scene.fog = new THREE.Fog(0x2b1840, 28, 60);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
-const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.55, 0.7, 0.82));
+const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.36, 0.3, 0.88));
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
-  const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
+  const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 60), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
+  const halfW = upright ? W / 2 - 0.8 : W / 2, edgeX = upright ? 0.995 : 0.97;   // and let the outer wall run off the sides
   const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
     let x = 0, y0 = 9, y1 = -9;
-    for (const px of [-W / 2, W / 2]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    for (const px of [-halfW, halfW]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
     return { x, y0, y1 };
   };
   let lo = 8, hi = 120, d = hi, lz = 0;
   for (let i = 0; i < 26; i++) {
     const m = (lo + hi) / 2; let zl = -12, zh = 12, r;
     for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
-    if (r.x <= 0.97 && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
+    if (r.x <= edgeX && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
   }
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
@@ -131,8 +132,8 @@ let crateSet = null, pillarSet = null;
 const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(1.7, 1.7);
-const flameMats = [fire(0xd8200c, 0.5), fire(0xff8a18, 0.7), fire(0xfff4c0, 0.95)];
+const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
+const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(0xfff4c0, 0.8)];
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
@@ -224,12 +225,12 @@ function sync(v, dt, now) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
       o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
-      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: dotTex, color: 0xff9a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
+      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
-    rim.scale.set(1.5 * s * wob(23), 1.55 * s * wob(31), 1.5 * s * wob(27)); body.scale.set(1.15 * s * wob(37), 1.25 * s * wob(29), 1.15 * s * wob(41)); core.scale.setScalar(0.72 * s * s * wob(47));
-    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = s;
+    rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
   for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
@@ -385,7 +386,7 @@ function onSnap(s) {
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}${teamed(v) ? ' team' + v.teams[i] : ''}" data-f="${i}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }

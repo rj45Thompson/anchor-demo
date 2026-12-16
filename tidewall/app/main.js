@@ -670,8 +670,11 @@ class Game {
     if (!(hinting && this.guide && phaseName === 'Battle' && this.guide.phaseDone('Battle'))) this.guideDoneAt = null;
     else if (this.guideDoneAt === null || this.guideDoneAt === undefined) this.guideDoneAt = seconds;
     const said = this.guideDoneAt !== null && seconds - this.guideDoneAt > GUIDE_DONE;
-    this.hint.set(hinting && !afoot && !said ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
-    this.coach.set(hinting && !warming && !afoot && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
+    // UC-PL35: a ring that is already closed is not asked for again, by the strip or the arrow
+    const closed = hinting && phaseName === 'Repair' && this.model.phase === core.Phase.Repair
+      && core.EnclosureRules.enclosedCastleIds(this.model.grid).includes(this.model.player(0).claimedCastle);
+    this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
