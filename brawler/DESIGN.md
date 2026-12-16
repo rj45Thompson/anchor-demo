@@ -62,7 +62,7 @@ One save slot in the browser, written at Nana Bea's and after each leader falls.
 
 ## Look and sound
 Chunky toy-like 3D fighters built in code, cel-shaded with ink outlines, big heads and big fists, on a dusk street. Hit-stop and screen shake on every
-solid hit. UI is laundry-ticket paper and stitched denim, drawn as image plates. Music and effects are synthesised in the page, written for this game.
+solid hit. UI is laundry-ticket paper and stitched denim, drawn as image plates. Effects are synthesised in the page; music is one CC0 recording per place (jukebox/songs/music).
 
 ## Files
 - `core.js` the rules, no DOM. `view.js` three.js drawing. `ui.js` HUD and menus. `audio.js` sound and music. `main.js` loop and input.

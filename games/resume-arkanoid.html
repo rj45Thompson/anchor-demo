@@ -264,24 +264,102 @@ const TEX = {
 };
 const PLANE = new THREE.PlaneGeometry(1, 1);
 /* The aircraft are 3D (assets/squadron/models). Each is normalised to a span of 1, nose to +y, top to +z. */
+const TANK_YAW = Math.PI / 2;
 const MODEL_FILES = { player: ['dday-escort-fighter.glb'], fighter: ['dday-enemy-fighter-a.glb'], letter: ['dday-enemy-fighter-a.glb'],
+  turret: ['squadron-rocket-tank.glb', null, TANK_YAW],
   ace: ['dday-enemy-fighter-b.glb', 0xff6a5a], bomber: ['dday-b17.glb'], boss: ['dday-b17.glb', 0x6b5a60] };
 const MODELS = {};
 const modelsReady = (() => {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  return Promise.all(Object.entries(MODEL_FILES).map(async ([kind, [file, tint]]) => {
+  return Promise.all(Object.entries(MODEL_FILES).map(async ([kind, [file, tint, turn]]) => {
     const sc = (await loader.loadAsync('./assets/squadron/models/' + file)).scene;
     sc.traverse(o => { if(o.isMesh){ o.material = o.material.clone();
       for(const k of ['map', 'emissiveMap']) if(o.material[k]) o.material[k].colorSpace = THREE.NoColorSpace;
       if(tint) o.material.color.set(tint); } });
     const box = new THREE.Box3().setFromObject(sc), size = box.getSize(new THREE.Vector3());
     sc.position.sub(box.getCenter(new THREE.Vector3()));
-    const yaw = new THREE.Group(); yaw.add(sc); yaw.rotation.y = -Math.PI / 2;
+    const yaw = new THREE.Group(); yaw.add(sc); yaw.rotation.y = turn ?? -Math.PI / 2;
+    if(kind === 'turret') sc.position.y += size.y / 2;   // a vehicle stands on its tracks
     const tip = new THREE.Group(); tip.add(yaw); tip.rotation.x = Math.PI / 2;
     tip.scale.setScalar(1 / Math.max(size.x, size.z));
     MODELS[kind] = tip;
   }));
 })();
+/* Missiles from the rocket tanks: up off the ground, then a lazy curve at the player. They can be shot down. */
+let missiles = [];
+const rocketParts = (() => {
+  const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0x6d7450, roughness: .5, metalness: .6 }),
+    red = new THREE.MeshStandardMaterial({ color: 0xb4321f, roughness: .45, metalness: .4 });
+  const add = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(.16, .16, 1.25, 14), steel, 0);
+  add(new THREE.ConeGeometry(.16, .45, 14), red, .85);
+  for(let i = 0; i < 4; i++){ const f = add(new THREE.BoxGeometry(.62, .34, .04), steel, -.5); f.rotation.y = i * Math.PI / 4; }
+  return g;
+})();
+function launchMissile(f){
+  const m = new THREE.Group(); m.add(rocketParts.clone()); m.scale.setScalar(1.15);
+  const fire = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffa040, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  fire.scale.set(1.7, 2.4, 1); fire.position.set(0, -1.25, .3); m.add(fire);
+  m.material = { dispose(){ fire.material.dispose(); } };
+  scene.add(m);
+  missiles.push({ m, from: f.m.position.clone(), x: f.hx, y: f.hy, a: aim(f.hx, f.hy), t: 0, puff: 0 });
+  banner('MISSILE'); play('warp', .25);
+}
+function runMissiles(dt){
+  for(let i = missiles.length - 1; i >= 0; i--){
+    const o = missiles[i]; o.t += dt;
+    if(o.t < 2.6){ let d = aim(o.x, o.y) - o.a; d = Math.atan2(Math.sin(d), Math.cos(d)); o.a += Math.max(-1.5 * dt, Math.min(1.5 * dt, d)); }
+    const v = 5 + Math.min(o.t, 1.5) * 5.5; o.x += Math.cos(o.a) * v * dt; o.y += Math.sin(o.a) * v * dt;
+    const k = ease(Math.min(1, o.t / .9));
+    o.m.position.set(o.from.x + (o.x - o.from.x) * k, o.from.y + (o.y - o.from.y) * k, o.from.z + (10 - o.from.z) * k);
+    o.m.rotation.z = o.a - Math.PI / 2;
+    if((o.puff -= dt) <= 0){ o.puff = .06;
+      const s2 = sprite(fireFrames[10], 1.3, 9); s2.position.copy(o.m.position); s2.position.z -= .5; s2.rotation.z = Math.random() * 7;
+      fx.push({ m: s2, vx: 0, vy: 1.5, life: .55, max: 1.5, book: true }); }
+    const [mx, my] = onPlay(o.m.position);
+    let gone = false;
+    for(let j = shots.length - 1; j >= 0 && !gone; j--){ const b = shots[j].m.position;
+      if(Math.abs(b.x - mx) < 1.1 && Math.abs(b.y - my) < 1.5){ kill(shots[j]); shots.splice(j, 1); gone = true; kills++; hud(); boom(mx, my, 1.4); } }
+    if(!gone && k > .9 && roll <= 0 && Math.hypot(mx - ship.m.position.x, my - ship.m.position.y) < 1.3){ gone = true; boom(mx, my, 2); hurt(); }
+    if(!gone && (o.t > 6 || Math.abs(o.x) > W / 2 + 12 || o.y < -24 || o.y > 30)) gone = true;
+    if(gone){ kill(o); missiles.splice(i, 1); }
+  }
+}
+/* Flak: a ring marks where a shell will burst, aimed where you are heading. Be out of it when it closes. */
+let flak = [], flakT = 14;
+const flakRing = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.strokeStyle = '#ff4a3a'; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 118, 0, 7); g.stroke();
+  g.lineWidth = 6; for(let i = 0; i < 4; i++){ g.beginPath(); g.moveTo(128 + Math.cos(i * 1.5708) * 80, 128 + Math.sin(i * 1.5708) * 80); g.lineTo(128 + Math.cos(i * 1.5708) * 124, 128 + Math.sin(i * 1.5708) * 124); g.stroke(); }
+  return new THREE.CanvasTexture(c); })();
+const FLAK_R = 2.7, FLAK_FUSE = 1.25;
+function runFlak(dt){
+  const p = ship.m.position;
+  if(!boss && wave >= 1 && (flakT -= dt) <= 0){
+    flakT = Math.max(5.5, 11 - wave * .3);
+    const n = 2 + Math.min(3, wave >> 2);
+    banner('FLAK');
+    for(let i = 0; i < n; i++){
+      const m = sprite(flakRing, FLAK_R * 2, 10);
+      m.position.set(Math.max(-W / 2 + 2, Math.min(W / 2 - 2, p.x + (i ? (Math.random() - .5) * 15 : 0))),
+                     Math.max(-12, Math.min(8, p.y + (i ? (Math.random() - .5) * 11 : 0))), 10);
+      flak.push({ m, t: -i * .3 });
+    }
+  }
+  for(let i = flak.length - 1; i >= 0; i--){
+    const o = flak[i]; o.t += dt;
+    const k = Math.max(0, o.t / FLAK_FUSE);
+    o.m.visible = o.t > 0; o.m.scale.setScalar(FLAK_R * 2 * (1.7 - .7 * Math.min(1, k)));
+    o.m.rotation.z += dt * 1.6; o.m.material.opacity = .35 + .65 * k;
+    if(o.t >= FLAK_FUSE){
+      const x = o.m.position.x, y = o.m.position.y;
+      boom(x, y, 2.4);
+      for(let j = 0; j < 5; j++){ const s2 = sprite(fireFrames[11], 3.2, 13); s2.position.set(x + (Math.random() - .5) * 3.5, y + (Math.random() - .5) * 3.5, 13);
+        fx.push({ m: s2, vx: 0, vy: 1, life: 1, max: 2.6, book: true }); }
+      if(Math.hypot(p.x - x, p.y - y) < FLAK_R) hurt();
+      kill(o); flak.splice(i, 1);
+    }
+  }
+}
 function plane3d(kind, size, z){
   const m = new THREE.Group(); m.rotation.order = 'ZXY';
   m.add(MODELS[kind].clone()); m.scale.setScalar(size); m.position.z = z; m.renderOrder = z;
@@ -340,7 +418,7 @@ let state = 'menu', t = 0, scroll = 0, lives, kills, wave, waveT, ship, roll, ro
 let foes = [], shots = [], enemyShots = [], fx = [], drops = [], boss = null, spawnQ = [];
 const kill = o => { scene.remove(o.m); o.m.material.dispose(); if(o.s){ scene.remove(o.s); o.s.material.dispose(); } if(o.l){ scene.remove(o.l); o.l.material.dispose(); } };
 function clearAll(){
-  [foes, shots, enemyShots, fx, drops, props].forEach(a => { a.forEach(kill); a.length = 0; });
+  [foes, shots, enemyShots, fx, drops, props, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; });
   if(boss){ boss.parts.forEach(kill); kill(boss); boss = null; }
   spawnQ = [];
 }
@@ -366,13 +444,13 @@ function reset(){
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
   ['start', 'end', 'pause', 'about'].forEach(i => $(i).classList.add('hide'));
-  intro = INTRO; startWave(0); hud(); setMusic('combat');
+  intro = INTRO; flakT = 14; startWave(0); hud(); setMusic('combat');
 }
 
 /* ---- enemies. One wave per job on the resume; the shape of the squadron changes each time. */
 const KIND = {
   fighter: { hp: 1, size: 2.35, alt: 9 }, ace: { hp: 3, size: 2.6, alt: 9 },
-  bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 2.4, alt: 1, ground: true },
+  bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 5.2, alt: 1, ground: true },
   letter: { hp: 1, size: 2.1, alt: 9 }, tank: { hp: 2, size: 2.3, alt: 1 },
 };
 /* THE RESUME ARRIVES AS THE ENEMY. Each job opens with its company name flown in as planes, one letter a plane, and its
@@ -713,7 +791,7 @@ function setPause(on){
   document.body.dataset.s = state;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ setPause(true); if(music) music.pause(); } });
-function clearRounds(){ [shots, enemyShots].forEach(a => { a.forEach(kill); a.length = 0; }); }
+function clearRounds(){ [shots, enemyShots, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; }); }
 function end(win){
   clearRounds();
   state = 'over'; document.body.dataset.s = 'over'; slow = 1;
@@ -729,7 +807,7 @@ function end(win){
 
 /* ---- loop */
 function step(dt){
-  t += dt; waveT += dt; runProps(dt);
+  t += dt; waveT += dt; runProps(dt); runMissiles(dt); runFlak(dt);
   const p = ship.m.position;
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
@@ -804,7 +882,8 @@ function step(dt){
     if(f.cool <= 0 && y < 15 && y > p.y + 4 && Math.abs(x) < W / 2){
       f.cool = f.kind === 'fighter' ? 2.8 + Math.random() * 3 : f.kind === 'letter' || f.kind === 'tank' ? 4 + Math.random() * 4 : 1.8;
       const a = aim(x, y);
-      if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);
+      if(f.kind === 'turret'){ if(missiles.length < 3){ f.cool = 4.5 + Math.random() * 2.5; launchMissile(f); } }
+      else if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);
       else bullet(x, y, a, f.kind === 'ace' ? 12 : 9.5);
     }
     if(!K.ground && f.kind !== 'tank' && f.u > (f.safe || 0) && Math.hypot(x - p.x, y - p.y) < K.size * .36 + .7 && roll <= 0 && inv <= 0){ hurt(); if(f.kind !== 'bomber'){ downFoe(f, i); continue; } }
@@ -914,6 +993,8 @@ window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
   rounds(){ return shots.length + enemyShots.length; },
+  get missiles(){ return missiles.length; },
+  get flak(){ return flak.length; },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },

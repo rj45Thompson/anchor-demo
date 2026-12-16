@@ -62,6 +62,8 @@ const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], wi
 const B = (n) => 'mixamorig' + n;
 function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
+  // no mipmaps on the skins: the smaller levels blend neighbouring UV islands into light seams along every cube edge
+  if (src.map.generateMipmaps) { src.map.generateMipmaps = false; src.map.minFilter = T.LinearFilter; src.map.needsUpdate = true; }
   const top = new T.Color(team.top), trim = new T.Color(team.trim);
   m.onBeforeCompile = (s) => {
     s.uniforms.uTop = {value: top}; s.uniforms.uTrim = {value: trim};
@@ -187,6 +189,11 @@ function poseRig(r, p, m, t, dt) {
   r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
   r.root.position.set(p.x, p.y, p.z);
   r.root.rotation.y = r.yaw;
+  if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
+    const side = p.i & 1 ? 1 : -1;
+    r.root.position.set(side * (portrait ? 1.25 : 3.55), 0, 4);
+    r.root.rotation.y = -side * 0.25 + Math.sin(tt * 3.5) * 0.35;
+  }
   r.tilt.rotation.x = r.tz; r.tilt.position.y = r.lift;
   for (const [b, s] of r.rest) { b.quaternion.copy(s.q); b.position.copy(s.p); }
   if (running) {
@@ -200,10 +207,10 @@ function poseRig(r, p, m, t, dt) {
     if (lR) leg(r, 'Right', lR[0], lR[1]);
   }
   for (const [b, s] of r.shown) { s.slerp(b.quaternion, running ? 0.6 : k); b.quaternion.copy(s); }
-  r.tag.visible = p.human !== null;
+  r.tag.visible = p.human !== null && m.phase !== 'over';
   if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
   r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
-  r.shadow.position.set(p.x, 0.02, p.z);
+  r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z);
   const s = (p.state === 'dive' || p.state === 'down' ? 1.5 : 1) * (1 + p.y * 0.08);
   r.shadow.scale.set(s, s, 1);
   r.shadow.material.opacity = Math.max(0.06, 0.25 - p.y * 0.06);
@@ -413,6 +420,42 @@ function fitCamera() {
   camera.updateProjectionMatrix();
 }
 
+// a picture of a team's two kids in its colours, for the menus: drawn once by a small renderer of its own
+const pairs = new Map();
+let booth = null;
+export function teamPicture(team) {
+  if (pairs.has(team.id)) return pairs.get(team.id);
+  if (!booth) {
+    const r = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+    r.setSize(420, 300, false);
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
+    const s = new T.Scene(), c = new T.PerspectiveCamera(27, 420 / 300, 0.5, 30);
+    s.add(new T.HemisphereLight(0xfff3d6, 0xe8b978, 1.55));
+    const l = new T.DirectionalLight(0xfff0c8, 2.3); l.position.set(3, 6, 6); s.add(l);
+    c.position.set(0, 1.55, 5.9); c.lookAt(0, 1.2, 0);
+    booth = {r, s, c};
+  }
+  const kids = [0, 1].map((slot) => {
+    const body = cloneSkinned(models[ROSTER[team.id][slot]].scene);
+    body.traverse((o) => { if (o.isMesh) { o.material = teamMaterial(o.material, team); o.frustumCulled = false; } });
+    const g = new T.Group();
+    g.add(body); g.scale.setScalar(2.3 / 1.9); g.position.x = slot ? 0.95 : -0.95; g.rotation.y = slot ? -0.35 : 0.35;
+    booth.s.add(g);
+    const bones = {};
+    body.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const rig = {bones, tilt: g};
+    g.updateWorldMatrix(true, true);
+    arm(rig, 'Left', [0.55, -0.83, 0.1], [0.35, -0.8, 0.5]); arm(rig, 'Right', [0.55, -0.83, 0.1], [0.35, -0.8, 0.5]);
+    return g;
+  });
+  booth.r.render(booth.s, booth.c);
+  const out = document.createElement('canvas'); out.width = 420; out.height = 300;
+  out.getContext('2d').drawImage(booth.r.domElement, 0, 0);
+  for (const g of kids) { booth.s.remove(g); g.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
+  pairs.set(team.id, out);
+  return out;
+}
+
 const v3 = new T.Vector3();
 export function project(x, y, z) {
   v3.set(x, y, z).project(camera);
@@ -437,6 +480,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
   camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);
   camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + low * 0.3 + jy, 0);
+  if (m && m.phase === 'over') {
+    camera.position.set(0, 3.1, portrait ? 16 : 16.5);
+    camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
+  }
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {
@@ -470,7 +517,11 @@ export function render(m, t, dt, cheer, shake, versus) {
   ball.visible = ballShadow.visible = !!m;
   marker.visible = false;
   if (m) {
-    m.players.forEach((q, i) => poseRig(rigs[i], q, m, t, dt));
+    m.players.forEach((q, i) => {
+      poseRig(rigs[i], q, m, t, dt);
+      if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = q.team === m.winner;
+    });
+    if (m.phase === 'over') ball.visible = ballShadow.visible = false;
     const b = m.ball;
     ball.position.set(b.x, b.y, b.z);
     if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }

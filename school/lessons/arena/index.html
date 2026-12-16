@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js"></script>
+<title>Teach the robot: what an AI agent is</title>
+<meta name="description" content="A five-minute lesson from the lab: give a robot one rule and see if it reaches the flag.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+#board{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px;margin:12px auto}
+#board i{aspect-ratio:1;background:#0f2a1f;position:relative}
+#board i.wall{background:#5d7a68;box-shadow:inset 0 3px 0 #86a893,inset 0 -3px 0 #2c3f34}
+#board i.seen{background:#1c4a2a}
+#board i.flag::after,#board i.bot::after{content:"";position:absolute;inset:16%}
+#board i.flag::after{background:#ffb020;clip-path:polygon(10% 0,100% 28%,26% 56%,26% 100%,10% 100%)}
+#board i.bot::after{background:#7dff4f;clip-path:polygon(28% 0,72% 0,72% 22%,100% 22%,100% 100%,62% 100%,62% 72%,38% 72%,38% 100%,0 100%,0 22%,28% 22%)}
+.rules{display:grid;gap:8px}
+#said{min-height:52px;text-align:center;margin-top:8px}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+#loop{display:grid;gap:6px;margin:10px 0}
+#loop div{padding:8px 12px;background:#030806;border-left:3px solid #2c4f40;color:#9dbdac}
+#loop div.on{border-left-color:#7dff4f;color:#fff}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 4</div>
+  <h1>Teach the robot</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>A chatbot talks. An <strong>agent</strong> does things: it books the trip, fixes the bug, plays the game.</p>
+    <p>The secret is almost silly. It's a loop: <strong>look, decide, act</strong>, and then look again. The hard part is the deciding. You're about to do that part.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div id="board"></div>
+    <div class="rules" id="rules"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>Look.</strong> The agent gets the situation: what's around it, what happened last time.</li>
+      <li><strong>Decide.</strong> Your robot used one rule you picked. A modern agent asks a language model, "given all this, what should I do next?"</li>
+      <li><strong>Act.</strong> It does one thing. One step, one click, one line of code.</li>
+      <li><strong>Again.</strong> Turn the crank yourself:
+        <div id="loop"><div>Look: there's a door, and it's shut.</div><div>Decide: try the handle.</div><div>Act: turn the handle. It's locked.</div><div>Look: it's locked, and there's a plant pot by the door.</div><div>Decide: check under the pot.</div><div>Act: lift the pot. A key!</div></div>
+        <div class="row"><button id="crank">Next step</button></div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>Agent Arena is a page where you watch an agent play three small games, against a clock, one decision at a time.</p>
+    <div class="row"><a class="btn" href="../../../arena/">Open Agent Arena</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../engine/">Lesson 3: Connect the dots</a>
+      <a class="btn" href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">How people build agents</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Maze-solving_algorithm" target="_blank" rel="noopener">More ways out of a maze</a>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const W = 7, H = 5, D = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // north, east, south, west
+const go = (d) => (b) => (b.free(d) ? d : -1);
+const RULES = {
+  up: ['Always walk up', go(0)], right: ['Always walk right', go(1)], down: ['Always walk down', go(2)], left: ['Always walk left', go(3)],
+  toward: ['Step toward the flag', (b) => {
+    const dx = b.flag[0] - b.x, dy = b.flag[1] - b.y, h = dx > 0 ? 1 : dx < 0 ? 3 : -1, v = dy > 0 ? 2 : dy < 0 ? 0 : -1;
+    for (const d of Math.abs(dx) >= Math.abs(dy) ? [h, v] : [v, h]) if (d >= 0 && b.free(d)) return d;
+    return -1;
+  }],
+  hand: ['Keep your right hand on the wall', (b) => { for (const t of [1, 0, 3, 2]) { const d = (b.dir + t) % 4; if (b.free(d)) return d; } return -1; }],
+};
+const ROUNDS = [
+  {ask: 'Get the robot to the flag. You only get to give it ONE rule.', at: [0, 2], flag: [6, 2], walls: [], rules: ['up', 'right', 'left']},
+  {ask: 'They moved the flag. Which rule works now?', at: [0, 0], flag: [6, 4], walls: [], rules: ['right', 'down', 'toward']},
+  {ask: 'Now there is a wall in the way. Careful: the obvious rule gets stuck.', at: [0, 2], flag: [6, 2], walls: ['3,0', '3,1', '3,2', '3,3'], rules: ['toward', 'right', 'hand']},
+];
+let round = 0, bot, run = 0;
+function draw(seen) {
+  const r = ROUNDS[round];
+  $('#board').replaceChildren(...Array.from({length: W * H}, (_, k) => {
+    const x = k % W, y = Math.floor(k / W), c = document.createElement('i');
+    if (r.walls.includes(x + ',' + y)) c.className = 'wall';
+    else if (bot.x === x && bot.y === y) c.className = 'bot';
+    else if (r.flag[0] === x && r.flag[1] === y) c.className = 'flag';
+    else if (seen.has(x + ',' + y)) c.className = 'seen';
+    return c;
+  }));
+}
+function place() {
+  const r = ROUNDS[round];
+  bot = {x: r.at[0], y: r.at[1], dir: 1, flag: r.flag, free(d) { const x = this.x + D[d][0], y = this.y + D[d][1]; return x >= 0 && x < W && y >= 0 && y < H && !r.walls.includes(x + ',' + y); }};
+}
+function ask() {
+  const r = ROUNDS[round]; place(); draw(new Set());
+  $('#ask').textContent = r.ask; $('#said').textContent = ''; $('#next').hidden = true;
+  $('#rules').replaceChildren(...r.rules.map((id) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = RULES[id][0]; b.dataset.rule = id; b.onclick = () => tryRule(b, id);
+    return b;
+  }));
+}
+function tryRule(btn, id) {
+  const mine = ++run, seen = new Set(); let steps = 0;
+  place();
+  for (const b of $('#rules').children) { b.disabled = true; b.classList.remove('wrong'); }
+  $('#said').textContent = 'Running your rule…';
+  const tick = () => {
+    if (mine !== run) return;
+    if (bot.x === bot.flag[0] && bot.y === bot.flag[1]) return won(btn, steps);
+    const d = steps < 60 ? RULES[id][1](bot) : -1;
+    if (d < 0) {
+      btn.classList.add('wrong');
+      for (const b of $('#rules').children) b.disabled = false;
+      $('#said').textContent = 'Stuck! It did exactly what you said, and that was not enough. Try another rule.';
+      return;
+    }
+    seen.add(bot.x + ',' + bot.y); bot.dir = d; bot.x += D[d][0]; bot.y += D[d][1]; steps++;
+    draw(seen); setTimeout(tick, 190);
+  };
+  setTimeout(tick, 250);
+}
+function won(btn, steps) {
+  btn.classList.add('right'); btn.disabled = false; btn.onclick = null;
+  $('#said').textContent = 'It made it, in ' + steps + ' steps. It looked, decided and acted ' + steps + ' times.';
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) { $('#next').hidden = false; round--; $('#next').onclick = () => { round++; ask(); }; }
+  else { round--; $('#said').textContent += ' You just programmed an agent.'; }
+}
+let at = -1;
+function crank() {
+  const rows = [...$('#loop').children]; at = (at + 1) % rows.length;
+  rows.forEach((e, i) => e.classList.toggle('on', i === at));
+}
+$('#crank').onclick = crank;
+ask(); crank();
+</script>
+</body>
+</html>

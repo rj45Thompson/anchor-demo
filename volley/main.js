@@ -313,6 +313,7 @@ function menuLayout() {
   const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
   else if (screen === 'ladder') { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
+  else if (screen === 'over' && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
   else if (screen === 'team') { top = H * (portrait ? 0.43 : 0.2); avail = H * 0.99 - top; }
   else if (screen === 'how') { top = H * (portrait ? 0.79 : 0.83); avail = H - top - 6; }
   else { top = H * (portrait ? 0.38 : 0.34); avail = H * 0.97 - top; }
@@ -490,17 +491,19 @@ function drawTeam() {
   text(armed >= 0 ? 'TAP AGAIN TO PICK' : 'PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
   const box = portrait ? {x: W * 0.04, y: H * 0.12, w: W * 0.92, h: H * 0.28} : {x: W * 0.5, y: H * 0.22, w: W * 0.46, h: H * 0.7};
   board(box.x, box.y, box.w, box.h);
-  const fs = Math.min(box.h * 0.13, box.w * 0.075);
-  text(t.name, box.x + box.w / 2, box.y + box.h * 0.2, fs * 1.25, 'aqua', 'center', box.w * 0.84);
-  text(t.players.map((p) => p.name).join(' + '), box.x + box.w / 2, box.y + box.h * 0.36, fs * 0.85, 'white', 'center', box.w * 0.8);
+  const fs = Math.min(box.h * 0.105, box.w * 0.075);
+  text(t.name, box.x + box.w / 2, box.y + box.h * 0.135, fs * 1.25, 'aqua', 'center', box.w * 0.84);
+  const ph = box.h * 0.42, pw = ph * 1.4;
+  g.drawImage(world.teamPicture(t), box.x + (box.w - pw) / 2, box.y + box.h * 0.2, pw, ph);
+  text(t.players.map((p) => p.name).join(' + '), box.x + box.w / 2, box.y + box.h * 0.67, fs * 0.8, 'white', 'center', box.w * 0.8);
   [['POWER', t.power], ['SPEED', t.speed], ['JUMP', t.jump]].forEach(([k, v], i) => {
-    const y = box.y + box.h * (0.53 + i * 0.145);
-    text(k, box.x + box.w * 0.44, y, fs * 0.9, 'white', 'right');
+    const y = box.y + box.h * (0.765 + i * 0.085);
+    text(k, box.x + box.w * 0.44, y, fs * 0.7, 'white', 'right');
     for (let j = 0; j < 5; j++) {
       const bw_ = box.w * 0.08;
       g.fillStyle = j < v ? t.top : 'rgba(38,22,14,.45)'; g.strokeStyle = INK; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + 5, y - fs * 0.34); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_, y - fs * 0.34);
-      g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_ - 5, y + fs * 0.34); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1, y + fs * 0.34); g.closePath();
+      g.beginPath(); g.moveTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + 5, y - fs * 0.27); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_, y - fs * 0.27);
+      g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_ - 5, y + fs * 0.27); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1, y + fs * 0.27); g.closePath();
       g.fill(); g.stroke();
     }
   });
@@ -523,7 +526,7 @@ function drawLadder() {
 
 function drawMenus() {
   if (screen === 'play') return;
-  if (screen !== 'title') { g.fillStyle = 'rgba(8,26,38,.45)'; g.fillRect(0, 0, W, H); }
+  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
   const lay = menuLayout();
   if (screen === 'title') {
     const lh = lay.logoH, lw = lh * 1000 / 470;
