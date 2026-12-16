@@ -235,7 +235,8 @@ export class View {
     else if (a === 'regen') { key = 'goblin'; h = 0.72; amount = 0.5; }
     else if (c.armor === 'earth' || c.armor === 'light' || c.armor === 'dark') { key = 'knight'; h = 0.72; }
     h *= 1.18;
-    const g = this.make(key, h, { max: 1.5, tint: amount ? tint : null, amount });
+    const g = this.make(key, c.fly ? 0.95 : h, { max: 1.5, width: c.fly, tint: amount ? tint : null, amount });
+    if (c.fly) g.userData.height = Math.min(g.userData.height, 0.9);
     if (c.kind === 'image') g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.45; } });
     const clips = this.lib[key].clips;
     let mixer = null;

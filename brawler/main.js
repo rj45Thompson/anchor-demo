@@ -1,16 +1,19 @@
 // Suds & Thunder: the loop, the input, the HUD and the menus.
 import * as C from './core.js';
-import {View} from './view.js';
+import {View, loadCast} from './view.js';
 import {loadClips, clipUrl} from '../anim/anim.js';
 import * as A from './audio.js';
 
 const $ = (s) => document.querySelector(s);
 const SAVE_KEY = 'suds.save.v1';
 const touchy = matchMedia('(pointer: coarse)').matches;
-let clips;
-try { clips = await loadClips(clipUrl('fight'), clipUrl('move')); }
-catch (e) { window.bootFail(); throw e; }
-const view = new View($('#view'), clips);
+C.setBelt(true);
+let clips, cast;
+try {
+  [clips, cast] = await Promise.all([loadClips(clipUrl('fight'), clipUrl('move')),
+    loadCast((n, of) => { $('#boot').textContent = `LOADING ${Math.round(n / of * 100)}%`; })]);
+} catch (e) { window.bootFail(); throw e; }
+const view = new View($('#view'), clips, cast);
 let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();

@@ -25,6 +25,9 @@ export const SPECIALS = {spin: 'Whirlwind', cling: 'Blitz', slam: 'Ground Breake
 
 // arms and legs have health of their own. A blow wears down the kind of limb it lands on; at nothing the limb comes off.
 export const LIMBS = ['armR', 'armL', 'legR', 'legL'];
+// the belt brawler plays with whole bodies and a clear pavement: no lost limbs, no loose props
+let belt = false;
+export function setBelt(on) { belt = on; }
 const LEG_MOVES = ['kick', 'slam', 'charge'];
 export function freshLimbs(f) {
   const hp = Math.round(maxHp(f) * (KINDS[f.kind].team ? (KINDS[f.kind].boss ? 0.3 : 0.38) : 0.6));
@@ -65,6 +68,7 @@ function zoneFor(f, move) {
   return 'torso';
 }
 function wearLimb(g, f, amount, move, dir) {
+  if (belt) return;
   const pair = LEG_MOVES.includes(move) ? ['legR', 'legL'] : ['armR', 'armL'];
   const whole = pair.filter((l) => !broken(f, l));
   if (!whole.length) return;
@@ -190,7 +194,7 @@ function newRound(g) {
     Object.assign(p, {x: i ? 13.5 : 6.5, z: 2.3, y: 0, vx: 0, vz: 0, vy: 0, face: i ? -1 : 1, hold: null, held: null, by: null, thrownBy: null, inv: 1, hp: maxHp(p), limbs: freshLimbs(p)});
     set(p, 'idle');
   });
-  g.objects = A.objects.map(([kind, x, z]) => ({id: g.nextId++, kind, x, z, hp: OBJECT_KINDS[kind].hp}));
+  g.objects = belt ? [] : A.objects.map(([kind, x, z]) => ({id: g.nextId++, kind, x, z, hp: OBJECT_KINDS[kind].hp}));
   g.coins = []; g.flying = [];
   g.versus.ending = null; g.versus.t = 0;
 }
@@ -230,7 +234,7 @@ export function enterArea(g, id, x) {
     p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9;   // side by side, the second one further into the street p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
-  g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
+  g.objects = belt ? [] : A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
   // whoever you have beaten here stays beaten
   g.coins = []; g.flying = []; g.spawned = A.boss && !g.beaten.includes(A.boss) ? Math.min(A.total, g.progress[id] || 0) : 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
   g.events.push({type: 'area', id});

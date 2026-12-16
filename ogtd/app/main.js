@@ -3,6 +3,7 @@ import * as S from '../rules/sim.js';
 import { ELS, multiplier } from '../rules/elements.js';
 import { View } from '../render/scene.js';
 import { RELEASE } from './build.js';
+import { mazeRoute } from '../rules/maze.js';
 import * as T from './text.js';
 import * as snd from './sound.js';
 
@@ -14,7 +15,7 @@ let g = null, speed = 1, paused = false, acc = 0, last = performance.now();
 let sel = null;          // {kind:'cell', cx, cy, type:null|id} or {kind:'tower', id}
 let aiming = null;       // {kind:'ground'|'support', id} while the player picks a spot or a tower
 let armed = null;        // PC: a tower type armed with a number key
-let modal = null, sheetSig = '', hudSig = '';
+let modal = null, sheetSig = '', hudSig = '', lastType = null, route = null, routeKey = '';
 const opts = { mode: 'classic', diff: 'normal', express: false, chaos: false, rush: false, random: false };
 
 const store = {
@@ -30,7 +31,7 @@ function btn(label, fn, cls = '') {
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
-const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', creep: 'An enemy is standing there', sealed: 'That would trap enemies', range: 'Out of range', max: 'That element is already on its way', picks: 'No element picks left' };
+const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', range: 'Out of range', max: 'That element is already on its way', picks: 'No element picks left' };
 function cmd(c) {
   const r = S.command(g, c);
   if (!r.ok) toast(WHY[r.why] || 'Not now');
@@ -60,7 +61,7 @@ function title() {
     }
     row.append(wrap); box.append(row);
   };
-  if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze']], () => opts.mode, (v) => { opts.mode = v; });
+  if (RELEASE.maze) group('Field', [['classic', 'Road'], ['maze', 'Maze: build the road yourself']], () => opts.mode, (v) => { opts.mode = v; });
   group('Difficulty', Object.entries(S.DIFF).map(([k, d]) => [k, d.name]), () => opts.diff, (v) => { opts.diff = v; });
   if (!RELEASE.waves) {
     group('Length', [[false, '55 waves'], [true, '30 waves']], () => opts.express, (v) => { opts.express = v; });
@@ -83,7 +84,7 @@ function title() {
 }
 
 function start(saved) {
-  closeModal();
+  closeModal(); route = null; routeKey = ''; lastType = null;
   g = saved || S.newGame({ ...opts, mode: RELEASE.maze ? opts.mode : 'classic', express: RELEASE.waves ? false : opts.express, waves: RELEASE.waves || 0, seed: (Math.random() * 1e9) | 0 });
   g.events = [];
   speed = 1; paused = false; acc = 0; sel = null; aiming = null; armed = null;
@@ -223,7 +224,7 @@ function setPreview(type) {
 }
 function confirmBuild() {
   const r = cmd({ c: 'build', type: sel.type, cx: sel.cx, cy: sel.cy });
-  if (r.ok) { snd.play('build'); closeSheet(); }
+  if (r.ok) { lastType = sel.type; snd.play('build'); closeSheet(); }
 }
 
 function card(def, price, ok, why, onTap, extra = '') {
@@ -252,6 +253,8 @@ function sheet() {
   sheetSig = sig;
   const keep = sh.querySelector('.cards'), scroll = keep ? keep.scrollLeft : 0;
   sh.hidden = false; sh.innerHTML = '';
+  const [ox, oy] = sel.kind === 'cell' ? cellCenter(sel.cx, sel.cy) : [t.x, t.y];
+  sh.classList.toggle('up', !view.wide && view.screen(ox, oy)[1] > view.h * 0.52);
   const close = btn('✕', closeSheet, 'icon close'); close.setAttribute('aria-label', 'Close');
   if (sel.kind === 'cell') {
     const list = choices();
@@ -261,6 +264,7 @@ function sheet() {
       sh.append(el('h3', '', T.towerName(def)));
       sh.append(el('div', 'info', statLine(def) + `<p>${T.specialText(def)}</p>`));
     } else sh.append(el('h3', '', 'Build here'));
+    if (sel.route && route) sh.append(el('div', 'info', `<p class="road">Road length ${T.fmt(route.length)} \u2192 <b>${T.fmt(sel.route.length)}</b></p>`));
     const cards = el('div', 'cards');
     for (const d of list) {
       const ok = g.gold >= d.step && g.essence >= d.essence;
@@ -352,8 +356,11 @@ $('#fx').addEventListener('pointerdown', (e) => {
     sel = { kind: 'cell', cx, cy, type: null, why };
     view.setGhost(null); sheetSig = '';
     const list = choices();
-    const want = prev || (list.length === 1 ? list[0].id : null);
+    let want = prev || (g.board.kind === 'maze' ? lastType : null) || (list.length === 1 ? list[0].id : null);
+    if (!list.some((d) => d.id === want)) want = null;
     if (want) setPreview(want);
+    if (why) toast(WHY[why]);
+    else if (g.board.kind === 'maze') sel.route = mazeRoute(g.board, [cx, cy]);
     snd.play('move');
   } else {
     if (sel) closeSheet();
@@ -397,6 +404,7 @@ function drainEvents() {
       case 'leak': snd.play('leak'); break;
       case 'wave': snd.play('wave'); snd.setMusic('musicBattle'); break;
       case 'break': snd.setMusic('musicBuild'); store.set({ ...g, events: [] }); break;
+      case 'stuck': toast('An enemy was stuck and jumped ahead'); break;
       case 'pick': if (!g.opts.random) toast('New element pick'); break;
       case 'element': toast(`${T.EL_NAME[ev.el]} level ${ev.level}`); break;
       case 'essence': toast('+1 essence'); break;
@@ -429,7 +437,26 @@ function overlay(x, { ring, quad }) {
     x.strokeStyle = '#8d6a2c'; x.lineWidth = 1.5; x.strokeRect(tx - w / 2, py - 11, w, 22);
     x.fillStyle = T.EL_COLOR[info.armor]; x.fillText(s, tx, py);
   }
-  if (g.board.overlay) g.board.overlay(x);
+  if (g.board.kind === 'maze') {
+    const key = g.board.ver + '|' + g.opts.seed;
+    if (key !== routeKey) { routeKey = key; route = mazeRoute(g.board); }
+    const line = (pts, color, width, dash) => {
+      x.beginPath();
+      pts.forEach(([wx, wy], i) => { const [px, py] = view.screen(wx, wy); if (i) x.lineTo(px, py); else x.moveTo(px, py); });
+      x.strokeStyle = color; x.lineWidth = width; x.lineJoin = 'round'; x.setLineDash(dash); x.stroke(); x.setLineDash([]);
+    };
+    line(route.pts, 'rgba(150, 100, 45, .5)', 9, []);
+    line(route.pts, 'rgba(255, 233, 168, .75)', 1.5, [5, 6]);
+    if (sel && sel.kind === 'cell' && sel.route) line(sel.route.pts, 'rgba(255, 170, 60, .95)', 2.5, []);
+    x.font = '700 11px Cinzel, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    g.board.points.forEach(([wx, wy], i) => {
+      if (i === 0) return;
+      const [px, py] = view.screen(wx, wy), r = 10;
+      x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py); x.lineTo(px, py + r); x.lineTo(px - r, py); x.closePath();
+      x.fillStyle = 'rgba(24, 17, 8, .88)'; x.fill(); x.strokeStyle = '#d9a93a'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = '#ffe9a8'; x.fillText(String(i), px, py + 1);
+    });
+  }
 }
 function portalPoint() {
   const b = g.board;
