@@ -786,9 +786,12 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
   for(let i=0;i<TRN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
   return {m,pts:[],col:new THREE.Color(col).multiplyScalar(.9)}}
+ // sovereign-straight-cyan-line: a thrust moves the tip along its own blade and the ribbon collapses into a straight line, so a sample is lit by how much its tip moved across the blade
+ function trailSweep(p,i){if(p.length<2)return 0;const j=Math.min(i,p.length-2),a=p[j],b=p[j+1],mx=a[1].x-b[1].x,my=a[1].y-b[1].y,bx=a[1].x-a[0].x+b[1].x-b[0].x,by=a[1].y-a[0].y+b[1].y-b[0].y,L=Math.hypot(mx,my)*Math.hypot(bx,by);
+  if(L<1e-9)return 0;const t=Math.min(1,Math.max(0,(Math.abs(mx*by-my*bx)/L-.3)/.35));return t*t*(3-2*t)}
  function updTrail(T,base,tip,on){if(on)T.pts.unshift([base.clone(),tip.clone()]);else if(T.pts.length)T.pts.pop();if(T.pts.length>TRN)T.pts.length=TRN;
   const P=T.m.geometry.attributes.position,Cc=T.m.geometry.attributes.color;T.m.visible=T.pts.length>1;
-  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1));
+  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1))*trailSweep(T.pts,i);
    P.setXYZ(i*2,e[0].x,e[0].y,e[0].z);P.setXYZ(i*2+1,e[1].x,e[1].y,e[1].z);Cc.setXYZ(i*2,T.col.r*fade*.15,T.col.g*fade*.15,T.col.b*fade*.15);Cc.setXYZ(i*2+1,T.col.r*fade,T.col.g*fade,T.col.b*fade)}
   P.needsUpdate=true;Cc.needsUpdate=true}
 
