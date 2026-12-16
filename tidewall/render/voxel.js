@@ -141,7 +141,8 @@ export function voxelRock(large) {
   const g = new VoxGrid(12, 9, 12), col = (h) => new THREE.Color(h), lo = col(0x8b8478), hi = col(0xa79f90), moss = col(0x6f9a3c);
   const boulder = (x, z, w, h, d) => {
     g.box(x + 1, 0, z, x + w - 1, h, z + d, lo).box(x, 0, z + 1, x + w, h - 1, z + d - 1, lo);
-    g.box(x + 1, h - 1, z + 1, x + w - 1, h, z + d - 1, hi).box(x + 2, h, z + 2, x + w - 2, h + 1, z + d - 2, moss);
+    g.box(x + 1, h - 1, z + 1, x + w - 1, h, z + d - 1, hi).box(x + 2, h, z + 2, x + w - 2, h + 1, z + d - 2, hi);
+    g.box(x + 1, h - 1, z + d - 3, x + 3, h, z + d - 1, moss).box(x + 2, h, z + 2, x + 4, h + 1, z + 3, moss);   // moss in two uneven patches
   };
   boulder(1, 2, 7, large ? 6 : 4, 7); boulder(6, 5, 6, 3, 6);
   if (large) boulder(6, 0, 5, 4, 5);
