@@ -482,59 +482,80 @@
   },
   {
    "id": "br-champion-mace",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/champion_staff.py",
    "title": "Cosmic Champion is described as having a gold mace (and Mace Slam) but holds a star staff: rename text and move to the staff (Star Slam) or give him a mace",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-05-fight-3.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-05-fight-3.png",
+   "red_at": "2026-12-15 16:45",
+   "done_at": "2026-12-15 16:45"
+  },
+  {
+   "id": "drag-recorded-audio",
+   "title": "Drag Race: replace the synthesized radio music (houseofcars/radio.js) and synth blips (houseofcars/audio.js blip, grind) with recordings already in the repo (CC music in jukebox/songs/music/ with credits.json, sounds in void-titan/sfx/ with SOURCES.md), add credits; an RPM-driven engine tone may stay. No downloads.",
+   "check": "py -3 polish/week/checks/drag_recorded_audio.py",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 17:46",
+   "done_at": "2026-12-15 17:48"
   },
   {
    "id": "br-storm-prop",
-   "state": "open",
+   "state": "done",
    "kind": "bug",
-   "check": "",
+   "check": "py -3 polish/week/checks/storm_prop.py",
    "title": "Storm is \"fists wrapped in lightning\" but stands holding a long gun-like prop: take the prop out of his hands on select and in idle",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-13-hero-select.png",
+   "red_at": "2026-12-15 17:23",
+   "done_at": "2026-12-15 17:27"
   },
   {
    "id": "br-slots-emoji",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/slots_symbols.py",
    "title": "Casino slots reels and paytable are OS emoji and rest on three bells like a win, hi-lo cards are a letter with no suit: draw our own symbols and suited cards, rest on a non-winning line",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png",
+   "red_at": "2026-12-15 18:15",
+   "done_at": "2026-12-15 18:17"
   },
   {
    "id": "br-victory-next",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/victory_next.py",
    "title": "Victory screen is a form whose gold default button is BACK TO MENU: make CHOOSE NEXT BOSS the primary and show the beaten boss behind the panel as the defeat screen does",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png",
+   "red_at": "2026-12-15 18:46",
+   "done_at": "2026-12-15 18:52"
   },
   {
    "id": "br-versus-prefill",
-   "state": "open",
+   "state": "blocked",
    "kind": "polish",
    "check": "",
    "title": "Versus opens in an error state (empty BLUE, red message, START disabled): open with one CPU already on BLUE so START works on the first tap",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-04-versus.png"
+   "why": "Conflicts with RJ 12-13 (versus.ui.js openLocal: no computer players unless you add them with ADD CPU). Needs RJ: prefill a CPU on BLUE, or keep empty?"
   },
   {
    "id": "br-school-label",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/school_label.py",
    "title": "Menu button SCHOOL opens a screen titled COMMUNITY GAME BUILDER / BUILD WITH US, and its name field placeholder is cut at \"(optiona\" on a phone: label the button BUILD WITH US and shorten the placeholder",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-11-school.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-11-school.png",
+   "red_at": "2026-12-15 19:16",
+   "done_at": "2026-12-15 19:18"
   },
   {
    "id": "br-placeholder-geometry",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/fight_scenery.py",
    "title": "Fight skyline is a row of flat extruded boxes and the Versus floating platforms are plain purple boxes with yellow trim: use the broken-stone platform from stage one in Versus and a painted skyline with depth",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png",
+   "red_at": "2026-12-15 19:46",
+   "done_at": "2026-12-15 19:52"
   },
   {
    "id": "review-bossripper",
@@ -548,9 +569,37 @@
    "id": "review-arcade-hall",
    "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15"
+  },
+  {
+   "id": "arcade-games-no-exit",
+   "title": "Arcade, phone held sideways: GAMES opens the menu scrolled past RESUME, so there is no way out on screen (and the list is mixed in with chat/sound/graphics)",
+   "check": "py -3 polish/week/checks/arcade_hall.py games-close",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 20:45",
+   "done_at": "2026-12-15 20:46"
+  },
+  {
+   "id": "arcade-fullscreen-on-sign",
+   "title": "Arcade, 844x390: TAP FOR FULL SCREEN lies on top of the BOSS RIPPER sign, both unreadable",
+   "check": "py -3 polish/week/checks/arcade_hall.py fullscreen",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 21:15",
+   "done_at": "2026-12-15 21:16"
+  },
+  {
+   "id": "arcade-invite-note",
+   "title": "Arcade offline: the invite message is bare white text over the neon hall and speaks developer (lobby server, this hub)",
+   "check": "py -3 polish/week/checks/arcade_hall.py note",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-15 21:45",
+   "done_at": "2026-12-15 21:46"
   },
   {
    "id": "review-school",
@@ -670,6 +719,20 @@
    "kind": "review",
    "check": "",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "drag-back-over-brand",
+   "title": "Drag Race: the BACK button is drawn on top of the HOUSE OF CARS title at 844x390 and 1280x640 (houseofcars/)",
+   "check": "",
+   "state": "open"
+  },
+  {
+   "id": "review-arcade-hall-2",
+   "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "state": "open",
+   "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]

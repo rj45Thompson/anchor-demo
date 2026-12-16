@@ -63,3 +63,46 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 7 (12-15)
 - Done: camera fits the board to the space below the HUD (corner projection). Checked at 1280x720, 844x390, 390x844.
 - Next: "waiting for host" state when snapshots stall, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 8 (12-15)
+- Done: guests see "Waiting for the host" when no snapshot arrives for 2.5 s (host paused, hidden tab, bad line). Two-browser test: appears on host pause, clears on resume.
+- Next: Back button overlaps the first HUD card in a narrow desktop window (~640 px, mouse), Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 9 (12-15)
+- Fixed: Back button overlapped the first HUD card in desktop windows under ~1000 px. Measured 0 overlaps at 640, 780, 900, 1000, 1280.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 10 (12-15)
+- Done: Meshy model 2 of 7, kitsune (`models/kitsune.glb`, 160 KB, about 38 credits). Faces +z like the tanuki; loads in game.
+- Next: Meshy neko, usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 11 (12-15)
+- Done: Meshy model 3 of 7, neko (`models/neko.glb`, 150 KB, about 38 credits). Faces +z, loads in game.
+- Next: Meshy usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 12 (12-15)
+- Done: Meshy model 4 of 7, usagi (`models/usagi.glb`, 114 KB, about 38 credits). All four fighters are Meshy models now.
+- Next: Meshy bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## RJ 12-15 (from playing it)
+- Fixed: models rendered black/dark. Meshy exports fully metallic materials; now non-metal with a little self-light, and the lanterns are light stone. Compared before/after in real Chrome on WebGPU.
+- Fixed: hard to move on the thumbstick. It was four buttons, and lifting off the bomb button cancelled movement. Now a floating stick. Tested with touch events: walk, bomb while walking, slide to reverse, lift to stop.
+- Now: end-to-end multiplayer test, joining especially.
+- Done: multiplayer end to end on the live site, 18/18 (12-15): short code, lowercase code, join before start, join mid-match, 4 players, 5th told "full", phone stick + bomb over the network, both sides see each other, friends leaving, rejoin into a freed seat, wrong code, host leaving. One machine, one network.
+- Open: players on different networks. There is STUN only, no TURN relay, so strict NATs (some cellular and office networks) will fail to connect. Needs a TURN server.
+
+## Loop 13 (12-15)
+- Done: Meshy model 5 of 7, the bomb (`models/bomb.glb`, 65 KB, about 38 credits).
+- Next: Meshy crate, stone lantern (many on screen at once: keep them low-poly and check the frame time); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 14 (12-15)
+- Done: Meshy model 6 of 7, the crate (`models/crate.glb`, 50 KB, 1,938 triangles, about 38 credits). Full board: median frame +13% on the software renderer (384 -> 434 ms).
+- Next: Meshy stone lantern (last one); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 15 (12-15)
+- Done: Meshy model 7 of 7, the stone lantern (`models/pillar.glb`, 31 KB, 1,632 triangles, about 38 credits). All planned Meshy models are in. Full board: median frame +15% on the software renderer (434 -> 501 ms).
+- Next: check frame rate on a real phone or draw the crates and lanterns instanced; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 16 (12-15)
+- Done: crates, lanterns and border walls are instanced. Full board: 522 -> 122 draw calls. Checked on real WebGPU and the WebGL 2 fallback, including crates disappearing when blown up.
+- Next: in a short window the player cards cover much of the board (seen at 640x360); site card + thumbnail; music.mp3 for Safari.

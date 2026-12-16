@@ -267,7 +267,7 @@ def scroll_all(page):
 
 
 def menu_targets(page):
-    return page.evaluate("[...document.querySelectorAll('#tree a.row')].map(a=>a.getAttribute('href').slice(1))")
+    return page.evaluate("[...document.querySelectorAll('#tree a.row[href^=\"#\"]')].map(a=>a.getAttribute('href').slice(1))")
 
 
 def ids(b):
@@ -319,7 +319,7 @@ def desktop(b):
     page.fill("#filter", "unreal")
     time.sleep(0.3)
     vis = page.evaluate("[...document.querySelectorAll('#tree li.gr li.leaf')].filter(li=>!li.hidden).map(li=>li.querySelector('a').getAttribute('href'))")
-    check("desktop filter 'unreal'", set(vis) >= {"#u2ue-kit", "#u2ue-chapters", "#blueprint", "#bpgames", "#docs-u2ue"} and "#starfighter" not in vis,
+    check("desktop filter 'unreal'", set(vis) >= {"#u2ue-kit", "#u2ue-chapters", "#blueprint", "arcade/play.html?g=pong", "#docs-u2ue"} and "arcade/?at=starfighter" not in vis,
           "shown %s, says %r" % (vis, page.inner_text("#found")))
     page.screenshot(path=os.path.join(OUT, "desktop_1440_filter.png"))
     page.fill("#filter", "")

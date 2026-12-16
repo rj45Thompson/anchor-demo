@@ -173,7 +173,7 @@ export function createModsUI({show, playSolo, playRoom, onBack}) {
       <p>This game is built by its players. Say what you want: a new arcade game, a fix, a new hero, something that feels wrong. We build the good ideas and this game tells you when yours is live.</p>
       <div class="mexs">${ex}</div>
       ${online ? `<textarea id="sText" maxlength="500" rows="4" placeholder="Your idea, in plain words…"${box.busy ? ' disabled' : ''}>${esc(box.text)}</textarea>
-      <div class="row chatin"><input id="sName" maxlength="24" placeholder="Name for the credits (optional)" autocomplete="off" value="${esc(box.name)}"${box.busy ? ' disabled' : ''}><button class="go" id="sSend"${box.busy ? ' disabled' : ''}>${box.busy ? 'SENDING…' : 'SEND'}</button></div>
+      <div class="row chatin"><input id="sName" maxlength="24" placeholder="Your name (optional)" autocomplete="off" value="${esc(box.name)}"${box.busy ? ' disabled' : ''}><button class="go" id="sSend"${box.busy ? ' disabled' : ''}>${box.busy ? 'SENDING…' : 'SEND'}</button></div>
       <p class="mnote">Plain words only: no links or code. ${3} ideas a day each. If your idea clashes with the main game, FORK THE GAME and build it your way.</p>`
       : `<p class="merr">The suggestion box is not available right now.</p>`}
       <p class="${box.bad ? 'merr' : 'mnote'}" id="mMsg">${esc(box.say)}</p>${discordLine}`;

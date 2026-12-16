@@ -12,6 +12,7 @@ import { GameRules, Phase, Terrain, Occupant, ShipKind, ShotFired, ShotLanded, S
          EnclosureRules, HudViewModel, RingBuilt, CastleBitten, CastleRuined, CastleRestored, ShotModel, GunKind } from '../core/index.js';
 import { wallLandsAfter } from './board.js';
 import { FullView } from './full.js';
+import { ROOF_FREE } from './voxel.js';
 import { RiseView } from './rise.js';
 import { uv, length, smoothstep } from 'three/tsl';
 import { C, PLAYER_COLOURS, ENEMY_SHOT, mats, glow, glowing, fade, flagGeometry, hammerGeometry, torchGeometry, drawAllRoom, HERO_HEIGHT } from './look.js';
@@ -207,7 +208,10 @@ export class Units {
       pad.renderOrder = 1; pad.visible = false; g.add(pad);
       // UC-L5: the castle's own stone (shade() made it its own materials) and the colour each had, to scorch them as it is hurt
       const stone = [];
-      body.traverse((o) => { if (o.isMesh && !stone.some((s) => s.m === o.material)) stone.push({ m: o.material, base: o.material.color.clone() }); });
+      let roof = null;
+      body.traverse((o) => { if (o.isMesh && o.name === 'roof') roof = o.material; });
+      if (!roof) throw new Error('units.js: the castle model has no roof mesh');
+      body.traverse((o) => { if (o.isMesh && o.name !== 'roof' && !stone.some((s) => s.m === o.material)) stone.push({ m: o.material, base: o.material.color.clone() }); });
       const bar = new THREE.Group(); bar.position.set(0, top + 2.1, 0); bar.visible = false;   // above the flag: at top + 1.25 the close REPAIR camera drew it across the roof (11-10) bar.renderOrder = 5;
       const back = new THREE.Mesh(this.geo.barBack, this.barBackMat); back.renderOrder = 5; bar.add(back);
       const fillMat = new THREE.MeshBasicNodeMaterial({ color: 0xffffff, depthTest: false, depthWrite: false, transparent: true, fog: false });
@@ -216,7 +220,7 @@ export class Units {
       this.group.add(g);
       this.castles.set(k.id, { castle: k, g, body, pole, flag, ring, pad, cells: k.cells, half: (Math.max(fw, fd) + CASTLE_MARGIN) / 2,
                                flagTop: top + 0.56, flagLow: top + 0.08, raise: 0, secured: false,
-                               top, stone, bar, fill, fillMat, health: -1, stage: 0, pulse: 0, smokeT: 0, flameT: 0 });
+                               top, stone, roof, roofSlot: -2, bar, fill, fillMat, health: -1, stage: 0, pulse: 0, smokeT: 0, flameT: 0 });
     }
   }
 
@@ -247,6 +251,10 @@ export class Units {
       e.flag.rotation.y = Math.sin(seconds * 2.2 + e.castle.id) * 0.35 - 0.3;
       // a castle no one holds: a neutral banner as big as a home's, a pale ring and pad, so it reads as a castle to take, not a hole
       const free = own.slot < 0;
+      if (own.slot !== e.roofSlot) {                                  // UC-PL23 step 1: the roofs fly the owner's colour
+        e.roofSlot = own.slot;
+        if (free) e.roof.color.setHex(ROOF_FREE); else e.roof.color.copy(this.colours[own.slot]);
+      }
       e.flag.scale.setScalar(own.home || free ? 1.8 : 1.3);
       e.ring.visible = (own.home || free || e.secured) && !ruined;
       e.ring.material = own.slot >= 0 && (own.home || e.secured) ? this.glowP[own.slot] : this.glowNeutral;
@@ -609,6 +617,11 @@ export class Units {
         const side = [['s', c.z + half - tz - CASTLE_SOUTH], ['n', tz - (c.z - half)], ['e', c.x + half - tx], ['w', tx - (c.x - half)]].sort((a, b) => a[1] - b[1])[0][0];
         if (side === 's') tz = c.z + half; else if (side === 'n') tz = c.z - half; else if (side === 'e') tx = c.x + half; else tx = c.x - half;
       }
+      // UC-PL24 step 4: nor does it stand inside a cannon (the two models drew as one blob): it waits on the cannon's camera side
+      if (!raid) for (const k of this.cannons.values()) {
+        const c = k.g.position, half = k.model.size / 2 + 0.2;
+        if (Math.abs(tx - c.x) < half && Math.abs(tz - c.z) < half) tz = c.z + half + 0.25;
+      }
       e.adjusted = tx !== t0x || tz !== t0z || sx !== Math.floor(tx) || sy !== Math.floor(tz);   // drawn away from the rules' point (a page check reads it)
       // UC-P3: the drawn hero is a body with a velocity pulled to that point by a critically damped spring (HERO_OMEGA): it speeds
       // up from a stand, slows into a stop, carries no step of the rules' grid, and at a steady walk keeps a steady small lag. A
@@ -637,6 +650,7 @@ export class Units {
       // turning: toward the way it walks, eased (no snap round when the input turns)
       if (moving) e.yaw = yawTo(e.yaw, Math.atan2(e.vel.x, e.vel.z), Math.min(1, dt * TURN_RATE));
       else if (aiming) e.yaw = yawTo(e.yaw, Math.atan2(cur.x - e.pos.x, cur.y - e.pos.z), Math.min(1, dt * 8));
+      else if (!raid) e.yaw = yawTo(e.yaw, 0, Math.min(1, dt * 4));   // UC-PL24 step 4: standing, it turns its face to the camera
       // the clip from the REAL speed: the stance standing, walking, running; each played at the rate its feet need (AUTHORED rates)
       e.swing = Math.max(0, e.swing - dt);
       if (e.state === 'Right_Hand_Sword_Slash' && e.swing > 0) { /* the slash plays out */ }
@@ -659,7 +673,8 @@ export class Units {
       // the tool in hand: the sword (bombs, in the bomb rule set) when it is out (REPAIR and BATTLE), else the phase's tool
       const slashing = !bombs && e.state === 'Right_Hand_Sword_Slash' && e.swing > 0;  // a slash shows the sword to its end
       const sword = slashing || (p.sword && (m.phase === Phase.Repair || m.phase === Phase.Battle) && !(bombs && p.carrying > 0));   // a carried bomb floats over the hand
-      e.armed.visible = sword || (raid && p.carrying === 0 && p.bombs > 0);   // the RAID's one tool: a bomb in hand while one is free e.hammer.visible = !sword && (m.phase === Phase.Repair || m.phase === Phase.Cannons); e.torch.visible = aiming && !sword;
+      e.armed.visible = sword || (raid && p.carrying === 0 && p.bombs > 0);   // the RAID's one tool: a bomb in hand while one is free
+      e.hammer.visible = !sword && (m.phase === Phase.Repair || m.phase === Phase.Cannons); e.torch.visible = aiming && !sword;
       if (aiming) {
         e.reticle.visible = true;
         const wetC = !g.in(cx, cy) || g.terrainAt(cx, cy) === Terrain.Water;

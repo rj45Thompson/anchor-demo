@@ -109,8 +109,8 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#bAgain').textContent = label.toUpperCase();
     $('#bBoss').hidden = kind !== 'loss';
     $('#bChange').hidden = kind === 'complete';
-    // ui-retry-primary: a defeat's main button (gold, first, focused) is RETRY; a win or a finished run keeps BACK TO MENU
-    const list = $('#end .mlist'), retry = kind === 'loss';
+    // ui-retry-primary, br-victory-next: the main button (gold, first, focused) is RETRY after a defeat and CHOOSE NEXT BOSS after a win; a finished run keeps BACK TO MENU
+    const list = $('#end .mlist'), retry = kind !== 'complete';
     $('#bAgain').classList.toggle('go', retry); $('#bLeave').classList.toggle('go', !retry);
     list.insertBefore(retry ? $('#bAgain') : $('#bLeave'), list.firstChild);
     $('#bLeave').textContent = 'BACK TO MENU';   // UC-SBF32 2, one-lobby: the main button, back to Boss Ripper's menu

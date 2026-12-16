@@ -88,8 +88,11 @@ export async function buildVenue(load) {
   }
 
   // the drum riser and kit, and the drummer's stool
-  wide.add(box(4.2, KIT.at[1], 3.4, KIT.at[0], KIT.at[1] / 2 - 0.02, KIT.at[2], skirt));
-  wide.add(box(4.3, 0.06, 3.5, KIT.at[0], KIT.at[1] - 0.03, KIT.at[2], deck));
+  // (the riser is its own group: when the kit goes up to the back riser it is left empty, so it is hidden)
+  const riser = new THREE.Group();
+  riser.add(box(4.2, KIT.at[1], 3.4, KIT.at[0], KIT.at[1] / 2 - 0.02, KIT.at[2], skirt));
+  riser.add(box(4.3, 0.06, 3.5, KIT.at[0], KIT.at[1] - 0.03, KIT.at[2], deck));
+  wide.add(riser);
   const kit = new THREE.Group();
   const kitModel = kitGltf.scene;
   kitModel.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -176,7 +179,7 @@ export async function buildVenue(load) {
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(), at = new THREE.Vector3();
   return {
-    root, wide, high, kit, kitUnits, stool, post, ground, people,
+    root, wide, high, riser, kit, kitUnits, stool, post, ground, people,
     setCrowd(on) { for (const mesh of crowd) mesh.visible = on; },
     // Jumps on the beat, higher as the band's combo climbs.
     update(now, bpm, hype) {

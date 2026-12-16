@@ -16,7 +16,7 @@ import { Occupant } from '../core/index.js';
 // AUTHORED (UC-L8 3 and 4, cycle 3): `flash` - how long a landed piece glows toward white (s); `alt` - the darker tone every other
 // piece takes, so two pieces of one kind side by side read apart; `thunk` - the playback rates the ring's first and last landing
 // thunks are played at (about a fifth up: the build climbs by ear, still the same stone).
-export const RISE = Object.freeze({ courses: 2, course: 0.3, merlonW: 0.5, merlonH: 0.22, height: 1.5, stagger: 0.09, spread: 2.4, unravel: 0.07, keepSide: 5, flash: 0.16, alt: 0.78, thunk: Object.freeze([0.9, 1.35]) });
+export const RISE = Object.freeze({ courses: 2, course: 0.3, merlonW: 0.5, merlonH: 0.36, height: 1.5, stagger: 0.09, spread: 2.4, unravel: 0.07, keepSide: 5, flash: 0.16, alt: 0.78, thunk: Object.freeze([0.9, 1.35]) });
 
 /** UC-L8 3: the rate piece j of a ring's n pieces is heard at as it lands, rising from RISE.thunk[0] to RISE.thunk[1]. */
 export function thunkRate(j, n) {

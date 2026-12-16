@@ -82,12 +82,12 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); hall(pg, f'{tag}: the arcade opens in the hall')
             pg.wait_for_function('__arcade.hall.ready', timeout=30000); pg.wait_for_timeout(2500); shot(pg, tag + '_1_hall')
-            cabs = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>({id:s.cab.id,...s.front,pre:!!s.cab.preAlpha})))")
+            cabs = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>({id:s.cab.id,...s.front,pre:!!s.cab.preAlpha,broken:!!s.cab.broken})))")
             ok(sorted(s['id'] for s in cabs) == sorted(ids), f'{tag}: the hall does not stand every cabinet')
             at = lambda s: pg.evaluate(f"__arcade.lobby.place({s['x']},{s['z']},Math.PI)")
             for s in cabs:
                 at(s)
-                try: pg.wait_for_function(f"__arcade.near==='{s['id']}'&&document.querySelector('#hubAct').innerText.includes('PLAY')", timeout=4000)
+                try: pg.wait_for_function(f"__arcade.near==='{s['id']}'&&document.querySelector('#hubAct').innerText.includes('{'PC ONLY' if touch and s['broken'] else 'PLAY'}')", timeout=4000)
                 except Exception: ok(False, f"{tag}: no PLAY prompt at {s['id']}")
             boss = next(s for s in cabs if s['id'] == 'bossripper')
 

@@ -6,7 +6,7 @@ export let fails=0;const ok=(c,m)=>{if(!c){fails++;console.log('FAIL tells:',m)}
 const realRandom=Math.random;let s=777;Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 const WAKE={champion:'THE CHAMPION AWAKENS',knight:'THE KNIGHT AWAKENS',seraph:'THE SERAPH AWAKENS',sovereign:'THE SOVEREIGN AWAKENS',vharaxis:'VHARAXIS AWAKENS',colossus:'THE COLOSSUS AWAKENS'};
 // READ from sim.js's boss attack functions: the banners that say how to survive an attack
-const TELLS=new Set(['BROOD','⚠ NOVA CANNON','⚠ BLACK HOLE','MACE SLAM',"CHAMPION'S RALLY",'LANCE CHARGE','SHIELD WALL','HALO RINGS',
+const TELLS=new Set(['BROOD','⚠ NOVA CANNON','⚠ BLACK HOLE','STAR SLAM',"CHAMPION'S RALLY",'LANCE CHARGE','SHIELD WALL','HALO RINGS',
  'JUDGEMENT FEATHERS','GRAVITY WELL','VOID CLONES','DEVOUR','METEOR SWARM','COLLAPSE','EVENT HORIZON','GRAB','IT IS ENRAGED',
  // phase-line-names-colossus: the phase 2 banner of each boss names that boss
  ...Object.values(WAKE)]);

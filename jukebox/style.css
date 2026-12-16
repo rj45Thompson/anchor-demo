@@ -374,3 +374,27 @@ body.singing .lyric .kw[data-state="sung"] { text-shadow: 0 0 16px rgba(255,79,2
 .singwords span[data-state="sung"] { color: rgba(255,255,255,.35); }
 .lyric .kw[data-state="now"], body.singing .lyric .kw[data-state="now"] { text-shadow: none; filter: drop-shadow(0 0 10px rgba(255,79,216,.55)); }
 .singwords span { font-size: 13px; }
+
+/* Split screen: two to four players, a highway each. Each player's card sits over their
+   own road, with the name big enough to read from the couch; a line parts the roads. */
+body.split .hudrow { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); justify-items: center;
+  gap: 0; padding: 0; }
+body.split .card { min-width: 168px; text-align: center; }
+body.split .card .name { font-size: clamp(13px, 1.5vw, 20px); font-weight: 800; color: var(--ink); letter-spacing: .1em; }
+body.split .card .score { font-size: clamp(22px, 2.6vw, 34px); }
+body.split .card:nth-child(1) { border-color: #6ad7ff; box-shadow: 0 0 18px rgba(106,215,255,.25); }
+body.split .card:nth-child(2) { border-color: #ff4fd8; box-shadow: 0 0 18px rgba(255,79,216,.25); }
+body.split .card:nth-child(3) { border-color: #31f261; }
+body.split .card:nth-child(4) { border-color: #ffd36a; }
+body.split .card.star { border-color: var(--yellow); box-shadow: 0 0 22px rgba(252,219,43,.45); }
+.splitline { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(160,190,255,.55) 20%, rgba(160,190,255,.55) 80%, rgba(255,255,255,0));
+  box-shadow: 0 0 14px rgba(120,160,255,.5); }
+body:not(.split) .splitline { display: none; }
+.callout.side { font-size: clamp(22px, 3.4vw, 46px); }
+body:not(.split) .callout.side { display: none; }
+
+/* After a song: how late the presses landed, and a button to set the TV delay. */
+.delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
+  background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
+.delayhint button { margin-left: 8px; }

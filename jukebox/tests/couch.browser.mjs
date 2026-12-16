@@ -1,0 +1,244 @@
+// Couch night, end to end: the TV page walks up to the Juke Box Legend cabinet in the arcade and opens it, two
+// phones join through the real PhonePad relay by the room code the TV shows, and both play a song on their own
+// highways (a split screen) by touching the real buttons on the relay's controller page. Checks that each phone is
+// its own seat, each highway clears only its own player's gems, both score, and both reach the results.
+//
+// It needs the network (the relay at phonepad-relay.tami-play.workers.dev). The relay only opens rooms for the
+// site's own address, so this checkout is served to the browser under https://rj45thompson.github.io/anchor-demo/
+// (every request to that address is answered from these files; nothing is fetched from the live site).
+//   node jukebox/tests/couch.browser.mjs [seconds] [screenshot-dir]
+// Env: CHROME = path to Chrome (default: the usual Windows install), PW = a folder with playwright-core installed,
+// LEVEL = easy | medium | hard (default easy, the three-fret level), REAL=1 to test the live site as deployed,
+// LAG_MS and TV_DELAY_MS (below) for a TV that shows the game late.
+import { createRequire } from "node:module";
+import { readFile, mkdir } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { dirname, join, extname } from "node:path";
+
+const require = createRequire(process.env.PW ? pathToFileURL(join(process.env.PW, "x.js")).href : import.meta.url);
+let pw;
+try { pw = require("playwright-core"); } catch { pw = require("playwright"); }
+const { chromium } = pw;
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const LIVE = "https://rj45thompson.github.io/anchor-demo/";
+const PLAY_SECONDS = Number(process.argv[2] || 40);
+const SHOT_DIR = process.argv[3] || null;
+const LEVEL = process.env.LEVEL || "easy";
+const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+// LAG_MS: the phones press this much late, as players do watching a TV the game is cast to. TV_DELAY_MS: the
+// game's TV delay picker is set to this before the song (unset: left as it is, which is none in a fresh browser).
+const LAG_MS = Number(process.env.LAG_MS || 0);
+const TV_DELAY_MS = process.env.TV_DELAY_MS === undefined ? null : Number(process.env.TV_DELAY_MS);
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4", ".wav": "audio/wav", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".ktx2": "image/ktx2" };
+if (SHOT_DIR) await mkdir(SHOT_DIR, { recursive: true });
+const shot = async (page, name) => { if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, name) }); };
+
+const results = [];
+const check = (label, ok, detail = "") => { results.push({ label, ok: !!ok, detail }); console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `: ${detail}` : ""}`); };
+
+const browser = await chromium.launch({
+  executablePath: CHROME, headless: true,
+  args: ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"],
+});
+try {
+  // ------------------------------------------------------------ the TV
+  const tv = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  await tv.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  // REAL=1 plays the live site itself (after a deploy) instead of these files.
+  if (process.env.REAL !== "1") await tv.route(LIVE + "**", async (route) => {
+    let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length));
+    if (rel === "" || rel.endsWith("/")) rel += "index.html";
+    try {
+      await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" });
+    } catch { await route.fulfill({ status: 404, body: "not found" }); }
+  });
+  const page = await tv.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text().slice(0, 200)}`); });
+
+  await page.goto(LIVE + "arcade/?at=jukebox", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__arcade && window.__arcade.near === "jukebox", null, { timeout: 60000, polling: 250 });
+  check("the arcade puts the player at the Juke Box cabinet", true);
+  await shot(page, "1-arcade-cabinet.png");
+  await page.click("#hubAct");
+  const frameEl = await page.waitForSelector("#arcGame iframe", { timeout: 15000 });
+  const game = await frameEl.contentFrame();
+  await game.waitForFunction(() => window.jukebox && window.jukebox.pads && window.jukebox.pads.code && window.jukebox.bundle && window.jukebox.backend,
+    null, { timeout: 60000, polling: 250 });
+  const room = await game.evaluate(() => ({ code: window.jukebox.pads.code, join: window.jukebox.pads.join, backend: window.jukebox.backend.name }));
+  check("the cabinet opens the game in the arcade and the game opens a phone room", /^[A-Z]{4}$/.test(room.code), JSON.stringify(room));
+
+  // the Band party card, where the code and QR are
+  await game.evaluate(() => [...document.querySelectorAll("#modes button")].find((b) => b.textContent === "Band party").click());
+  await game.evaluate((lvl) => document.querySelector(`#levels [data-level="${lvl}"]`).click(), LEVEL);
+  if (TV_DELAY_MS !== null) await game.selectOption("#tvdelay", String(TV_DELAY_MS));
+  const delayShown = await game.evaluate(() => ({ value: document.getElementById("tvdelay").value, judged: window.jukebox.tvDelay }));
+  check("the TV delay picker is on the menu", delayShown.value !== "" && (TV_DELAY_MS === null || Math.round(delayShown.judged * 1000) === TV_DELAY_MS), JSON.stringify(delayShown));
+  const qr = await game.evaluate(() => {
+    const c = document.getElementById("qr"), r = c.getBoundingClientRect();
+    const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    let dark = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i] < 80) dark++;
+    return { shown: r.width > 100 && r.height > 100 && getComputedStyle(c).visibility !== "hidden", dark: dark / (px.length / 4), code: document.getElementById("code").textContent };
+  });
+  check("the QR code and room code are on screen to scan", qr.shown && qr.dark > 0.2 && qr.dark < 0.8 && qr.code === room.code, JSON.stringify(qr));
+
+  // ------------------------------------------------------------ two phones scan and join
+  const phones = [];
+  for (let i = 0; i < 2; i++) {
+    const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    await p.goto(room.join, { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => !document.getElementById("pad").hidden, null, { timeout: 20000, polling: 200 });
+    phones.push(p);
+  }
+  await game.waitForFunction(() => [...window.jukebox.known].filter((s) => s !== 99).length >= 2, null, { timeout: 15000, polling: 200 }).catch(() => {});
+  const seats = await game.evaluate(() => [...window.jukebox.known].sort((a, b) => a - b));
+  check("both phones are seats on the TV", seats.includes(1) && seats.includes(2), `seats ${seats}`);
+  const tags = await Promise.all(phones.map((p) => p.evaluate(() => document.getElementById("seatTag").textContent)));
+  check("each phone says which player it is", tags[0] !== tags[1] && tags.every((t) => /Player [12]/.test(t)), tags.join(", "));
+  // the fret colours are on the phone's buttons, by name
+  const faces = await phones[0].evaluate(() => [...document.querySelectorAll("#controls .key")].map((k) => k.textContent));
+  for (const want of ["AGREEN", "BRED", "YYELLOW", "XBLUE", "RBORANGE", "LBSTAR"]) {
+    check(`phone button ${want.replace(/[A-Z]+$/, "")} is labelled ${want.match(/(GREEN|RED|YELLOW|BLUE|ORANGE|STAR)$/)[0]}`, faces.includes(want), faces.join(" "));
+  }
+  await shot(game.page(), "2-both-joined.png");
+  if (SHOT_DIR) await phones[0].screenshot({ path: join(SHOT_DIR, "3-phone.png") });
+
+  // ------------------------------------------------------------ play
+  await game.evaluate(() => {
+    window.__gaps = [];
+    let last = performance.now();
+    const tick = (now) => { const a = window.jukebox.audio; if (window.jukebox.running && a) window.__gaps.push([+(a.now()).toFixed(2), Math.round(now - last)]); last = now; requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    // which part of a frame is slow: the 3D stage, the flat canvas, or neither
+    window.__slow = [];
+    const J = window.jukebox;
+    for (const [obj, name] of [[J.stage, "stage.draw"], [J.backend, "backend.draw"]]) {
+      if (!obj) continue;
+      const f = obj.draw.bind(obj);
+      obj.draw = (...a) => { const t0 = performance.now(); const r = f(...a); const d = performance.now() - t0; if (d > 30) window.__slow.push(`${name} ${Math.round(d)}ms at ${J.audio ? J.audio.now().toFixed(2) : "?"}s`); return r; };
+    }
+  });
+  if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
+    categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
+  await game.evaluate(() => document.getElementById("maction").click());
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 15000, polling: 200 });
+  if (process.env.TRACE) setTimeout(() => browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)), 9000);
+  const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level, stage: !!window.jukebox.stage }));
+  check("the 3D stage was ready when the song started", setup.stage);
+  check("two phones get a highway each (split screen)", JSON.stringify(setup.split) === "[1,2]", JSON.stringify(setup));
+
+  // where each fret is on each phone (CSS px), from the real buttons
+  const BUTTON_FOR_LANE = ["A", "B", "Y", "X", "RB"];
+  const spots = await Promise.all(phones.map((p) => p.evaluate((names) => names.map((n) => {
+    const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
+    const r = k.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  }), BUTTON_FOR_LANE)));
+  // PhonePad measures each phone's round trip (keyed by its 0-based seat) on the path its input takes; a tap is
+  // sent half of that early. Clamped: a reading taken while a phone switches from the relay to its direct link
+  // can be far off.
+  const paths = await game.evaluate(() => [0, 1].map((i) => ({ rtt: window.jukebox.pads.rtt.get(i) ?? null, path: window.jukebox.pads.paths.get(i) ?? null })));
+  const rtt = paths.map((p) => Math.max(0, Math.min(120, p.rtt ?? 40)));
+  console.log(`phone links: ${paths.map((p, i) => `player ${i + 1} ${p.path} ${p.rtt === null ? "?" : Math.round(p.rtt)} ms`).join(", ")}`);
+  // the song clock in wall time: Date.now() at song time 0 (every page of this browser shares the wall clock)
+  const zero = await game.evaluate(() => {
+    const a = [];
+    for (let i = 0; i < 5; i++) a.push(Date.now() - window.jukebox.audio.now() * 1000);
+    return a.sort((x, y) => x - y)[2];
+  });
+  const gems = await game.evaluate((s) => window.jukebox.gems.filter((g) => g.t < s).map((g) => ({ t: g.t, lane: g.lane, id: g.id })), PLAY_SECONDS);
+  // Player 1 plays every gem; Player 2 lets every third one go, so the two highways must differ.
+  const plan = [];
+  for (const [i, g] of gems.entries()) {
+    plan.push({ at: zero + g.t * 1000 + LAG_MS - rtt[0] / 2, phone: 0, lane: g.lane });
+    if (i % 3 !== 2) plan.push({ at: zero + g.t * 1000 + LAG_MS - rtt[1] / 2, phone: 1, lane: g.lane });
+  }
+  plan.sort((a, b) => a.at - b.at);
+  // Gems whose moment passed while the test was still reading the page are not pressed, and not counted against anyone.
+  const late = Date.now() + 30;
+  const gone = gems.filter((g) => zero + g.t * 1000 + LAG_MS - 40 < late).length;
+  for (let i = plan.length - 1; i >= 0; i--) if (plan[i].at < late) plan.splice(i, 1);
+  const tries = [0, 1].map((ph) => plan.filter((s) => s.phone === ph).length);
+  console.log(`gems ${gems.length}, already gone before the first press ${gone}, presses planned p1 ${tries[0]} p2 ${tries[1]}`);
+  const skipped = gems.filter((g, i) => i % 3 === 2 && zero + g.t * 1000 + LAG_MS - 40 >= late).length;
+  let shotTaken = false, frames = null;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const step of plan) {
+    const dt = step.at - Date.now();
+    if (dt > 2) await wait(dt - 1);
+    step.sent = Date.now() - step.at;
+    const [x, y] = spots[step.phone][step.lane];
+    phones[step.phone].touchscreen.tap(x, y).catch(() => {});   // not awaited: a chord's notes go together
+    if (!shotTaken && step.at - zero > PLAY_SECONDS * 500) {
+      shotTaken = true;
+      frames = game.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else r(n / 2); }; requestAnimationFrame(f); }));
+      const mid = await game.evaluate(() => ({ stats: window.jukebox.stage && window.jukebox.stage.stats(), body: document.body.className }));
+      check("the stage draws two highways, each with its own gems", mid.stats && mid.stats.split === 2 && mid.stats.halves.length === 2 && mid.stats.halves.every((h) => h.gems >= 0),
+        JSON.stringify(mid.stats && { split: mid.stats.split, halves: mid.stats.halves, backend: mid.stats.backend }));
+      check("the page is in split-screen mode", /\bsplit\b/.test(mid.body), mid.body);
+      await shot(game.page(), "4-two-highways.png");
+    }
+  }
+  await wait(1500 + LAG_MS);
+  const fps = frames ? await frames : null;
+  const mid = await game.evaluate(() => {
+    const out = {};
+    for (const [id, s] of window.jukebox.play.seats) out[id] = { score: s.score, hits: s.hits, settled: s.settled.size, combo: s.bestCombo };
+    return { seats: out, quality: window.jukebox.stage ? window.jukebox.stage.quality : null };
+  });
+  console.log(JSON.stringify(mid), `fps ${fps}`);
+  const lateTaps = plan.filter((p) => p.sent > 30).map((p) => `${((p.at - zero) / 1000).toFixed(2)}s p${p.phone + 1} +${p.sent}ms`);
+  console.log(`taps sent over 30 ms late: ${lateTaps.length}${lateTaps.length ? ` (${lateTaps.slice(0, 12).join(", ")})` : ""}`);
+  const gaps = await game.evaluate(() => window.__gaps.filter(([, g]) => g > 40));
+  console.log(`TV frames over 40 ms: ${gaps.length}${gaps.length ? ` (${gaps.slice(0, 12).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
+  // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
+  const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
+  check("the TV never freezes for more than a quarter second while the song plays", freezes.length === 0, freezes.map(([t, g]) => `${g}ms at ${t}s`).join(", "));
+  console.log(`first gems at ${gems.slice(0, 6).map((g) => g.t.toFixed(2)).join(", ")}`);
+  console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
+  const p1 = mid.seats[1], p2 = mid.seats[2];
+  const caught = (s) => s.hits.perfect + s.hits.great + s.hits.good;
+  const uncorrected = LAG_MS > 0 && Math.abs((TV_DELAY_MS || 0) - LAG_MS) > 40;
+  if (uncorrected) {
+    check(`with the TV ${LAG_MS} ms late and no delay set, presses are lost`, caught(p1) < tries[0] * 0.8, `${caught(p1)} of ${tries[0]}`);
+  } else check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= tries[0] * 0.95, `${caught(p1)} of ${tries[0]} presses caught, ${JSON.stringify(p1)}`);
+  if (!uncorrected) check("player 2 scored from their phone", p2 && p2.score > 0 && caught(p2) >= tries[1] * 0.95, `${caught(p2)} of ${tries[1]} presses caught, ${JSON.stringify(p2)}`);
+  if (!uncorrected) check("player 2's skipped gems were missed on player 2's highway only", p2 && p1 && p2.hits.miss >= skipped * 0.8 && p1.hits.miss < p2.hits.miss,
+    `p1 missed ${p1 && p1.hits.miss}, p2 missed ${p2 && p2.hits.miss}, p2 skipped ${skipped}`);
+  check("the split screen keeps a playable frame rate", fps === null || fps >= 30, `${fps} fps, stage quality ${mid.quality}`);
+
+  // the HUD: a card per player, each over its own half
+  const cards = await game.evaluate(() => [...document.querySelectorAll("#hudseats .card")].map((c) => { const r = c.getBoundingClientRect(); return { name: c.querySelector(".name").textContent, x: r.left + r.width / 2 }; }));
+  check("a score card over each highway", cards.length === 2 && cards[0].x < 960 && cards[1].x > 960, JSON.stringify(cards));
+
+  // ------------------------------------------------------------ the end
+  await game.evaluate(() => document.getElementById("quit").click());
+  await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
+  const board = await game.evaluate(() => [...document.querySelectorAll("#scoreboard li b")].map((b) => b.textContent));
+  check("both players are on the results", board.includes("Player 1") && board.includes("Player 2"), board.join(", "));
+  const hint = await game.evaluate(() => { const h = document.getElementById("delayhint"); return h.hidden ? null : { text: h.querySelector("span").textContent, button: h.querySelector("button").textContent }; });
+  console.log(`delay hint: ${hint ? `${hint.text} [${hint.button}]` : "none"}`);
+  if (uncorrected) {
+    const want = LAG_MS - (TV_DELAY_MS || 0);
+    const got = hint && Number((hint.button.match(/(\d+) ms/) || [])[1]);
+    check(`the results offer a TV delay near ${LAG_MS} ms`, hint && Math.abs(got - LAG_MS) <= 30, JSON.stringify(hint));
+    if (hint) {
+      await game.click("#delayhint button");
+      const set = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
+      check("one press sets it", set === got, `${set} ms`);
+    }
+  } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
+  await shot(game.page(), "5-results.png");
+  check("the TV page had no errors", errors.length === 0, errors.join(" | "));
+} finally {
+  await browser.close();
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`couch: ${results.length} checks, ${failed.length} failed.`);
+process.exit(failed.length ? 1 : 0);

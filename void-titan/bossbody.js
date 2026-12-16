@@ -18,7 +18,7 @@ const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3
    - champion '1': its cape is skinned to the left arm, so a wide or high left arm lifts the cape like a sheet: the left arm stays low.
    - sovereign '-1': the sword fist; at full opening the blade swung out past the stage edge: half the opening, a lower rear. */
 // - champion slam: the cape is skinned to BOTH arms (seen: raising either arm lifts it, a forward reach stands it up like a wall), so its
-//   Mace Slam is struck with the staff arm ('-1') whichever side the sim picks, and that arm only goes 35 % of the way: the long staff
+//   Star Slam is struck with the staff arm ('-1') whichever side the sim picks, and that arm only goes 35 % of the way: the long staff
 //   carries the mace head down to the walkway while the shoulder barely moves. The sim still says where the blow lands (b.body x).
 const POSE={champion:{slamArm:'-1','-1':{reach:.35},'1':{open:.15,rear:.25}},sovereign:{'-1':{open:0,rear:.6}}};
 const lim=(id,s,k)=>{const p=POSE[id]&&POSE[id][s];return p&&p[k]!=null?p[k]:1};

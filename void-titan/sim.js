@@ -155,7 +155,7 @@ export const ROSTER = [
    (used from phase 2), laser = laser colour.                                                        */
 const ALL=['sweep','volley','shock','starfall','brood'];
 export const BOSSES=[
- {id:'champion',n:'Cosmic Champion',wake:'THE CHAMPION AWAKENS',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Mace Slam and a Rally of homing stars.'},
+ {id:'champion',n:'Cosmic Champion',wake:'THE CHAMPION AWAKENS',stars:1,h:30,hp:.55,spd:.85,atk:['sweep','volley','shock','maceslam','rally','brood'],sups:[],laser:'#fde047',glow:.12,tip:'Slow, no super moves. Star Slam and a Rally of homing stars.'},
  {id:'knight',n:'Celestial Knight',wake:'THE KNIGHT AWAKENS',stars:2,h:33,hp:.7,spd:.95,atk:[...ALL,'lance','shieldwall'],sups:[],laser:'#60a5fa',tip:'Lance Charge (jump the low one) and a Shield Wall that bounces shots back.'},
  {id:'seraph',n:'Gilded Seraph',wake:'THE SERAPH AWAKENS',stars:3,h:34,hp:.8,spd:1,atk:['sweep','volley','starfall','halo','feathers','grab'],sups:['nova'],laser:'#fef08a',tip:'Halo Rings, Judgement Feathers, the Nova Cannon, and a Grab.'},
  {id:'sovereign',n:'Void Sovereign',wake:'THE SOVEREIGN AWAKENS',stars:3,h:36,hp:.9,spd:1.05,atk:[...ALL,'gravwell','clones','grab'],sups:['blackhole'],laser:'#c084fc',glow:1.5,tip:'Gravity Well, Void Clones, the Black Hole, and a Grab.'},
@@ -482,7 +482,7 @@ function shotFrom(S,x,y,z,t,sp,col){const dx=t.x+t.vx*.25-x,dy=t.y+1.3-y,dz=-z,L
  S.projs.push({k:'bolt',team:'boss',x,y,z,vx:dx/L*sp,vy:dy/L*sp,vz:dz/L*sp,l:3,col:col||S.boss.col||'#ff4fa8',s:1});fx(S,'s','bolt')}
 function ring(S,x,sp,col){for(const d of[-1,1])S.projs.push({k:'wave',team:'boss',x:x+d*1.5,y:.55,z:0,vx:d*sp,vy:0,vz:0,l:3,col,s:1})}
 /* UC-SBF13: the boss attacks with its body. b.body says what an arm does, for view.js to pose: [kind, side, phase, u, x, y]
-   kind 'slam' (Shock, Mace Slam) or 'grab'; side -1 = the boss's right hand (the -x side of the screen), 1 = its left;
+   kind 'slam' (Shock, Star Slam) or 'grab'; side -1 = the boss's right hand (the -x side of the screen), 1 = its left;
    phase 0 rear / reach, 1 strike / hold, 2 recover / throw, 3 a grab that closed on nothing; u 0..1 through the phase;
    x, y = where on the walkway the hand is (sim units). The sim decides where the hand lands; the view only draws the arm there. */
 function sideOf(x){return x<0?-1:1}
@@ -525,10 +525,10 @@ function sigProj(S,p,dt){const b=S.boss;
  throw new Error('boss projectile with unknown ai '+p.ai)}
 
 const SIG={
- // Cosmic Champion: a gold circle marks where the mace lands, then a shock ring runs out of it
- maceslam:{sig:'champion',n:'Mace Slam',run(S,b,dt){const tele=1.4/b.spd;
+ // Cosmic Champion: a gold circle marks where the staff's star lands, then a shock ring runs out of it
+ maceslam:{sig:'champion',n:'Star Slam',run(S,b,dt){const tele=1.4/b.spd;
   if(b.st===0){const t=pick(targetable(S));b.tx=Math.max(-9,Math.min(9,t?t.x:0));b.hs=sideOf(b.tx);b.k=0;bossZone(S,'mace',b.tx,4.4,'#fde047');
-   tell(S,'MACE SLAM','get out of the gold circle, then jump the shock ring');fx(S,'s','charge');fx(S,'b',b.tx,.3,0,'#fde047',12,5,.5);b.leanT=-.2}
+   tell(S,'STAR SLAM','get out of the gold circle, then jump the shock ring');fx(S,'s','charge');fx(S,'b',b.tx,.3,0,'#fde047',12,5,.5);b.leanT=-.2}
   slamBody(b,tele,1);
   if(b.st<tele){b.tele=b.tx;b.eye=b.st/tele;if(every(b,dt,.35))fx(S,'r',b.tx,'#fde047',2.2,.35)}
   else if(!b.fired){b.fired=1;b.tele=null;b.eye=0;b.leanT=.25;dropZones(S,'mace');fx(S,'s','slam');fx(S,'k',1.2,.06);fx(S,'b',b.tx,.3,0,'#fde047',40,12,.7,'light.big');fx(S,'r',b.tx,'#fde047',2.6,.4);

@@ -65,17 +65,26 @@ export function check(doc) {
  try {const b = tuneFx(JSON.parse(JSON.stringify(doc))).effects.block.layers.find(L => L.emitter === 'Shield');
   if (b.tex !== 'T_VFX_Shield_01_Mask_hollow.webp' || b.nearest) bad.push(`block shield is not the smooth see-through sprite (${b.tex}, nearest ${b.nearest})`);
   else if (!readFileSync(new URL('fx/' + b.tex, here)).length) bad.push(`texture ${b.tex} is empty`)} catch (e) {bad.push(e.message)}
+ // knight-dark-specks: dust is drawn as a soft pale puff. The pack's mask texture is dark brown pinpricks and drew a swarm of black dots.
+ try {const d = tuneFx(JSON.parse(JSON.stringify(doc))).effects.dust.layers.find(L => L.emitter === 'Dust');
+  if (d.tex !== 'T_VFX_Dust_01_puff.webp' || d.nearest) bad.push(`dust is not the smooth pale puff (${d.tex}, nearest ${d.nearest})`);
+  else if (!readFileSync(new URL('fx/' + d.tex, here)).length) bad.push(`texture ${d.tex} is empty`)} catch (e) {bad.push(e.message)}
+ // red-flat-teardrop: rock chips from an earth hit are stone coloured. The pack's layer is pure red and read as blobs of blood in the air.
+ try {const c = tuneFx(JSON.parse(JSON.stringify(doc))).effects['earth.hit'].layers.find(L => L.emitter === 'Debris').color.color;
+  if (!(c[1] > c[0] * .6 && c[2] > c[0] * .35)) bad.push(`earth.hit debris is red (${c.join(', ')})`)} catch (e) {bad.push(e.message)}
  if (JSON.stringify(M.tune) !== JSON.stringify(MAP.tune)) bad.push('map.tune in fx.json differs from polish/tools/fx_map.json');
+ // seraph-blue-blobs-at-feet: a boss arrives in dust. An additive layer here hangs as soft glowing blobs on the floor for seconds into idle, and nothing is burning.
+ for (const l of doc.effects[doc.map.boss && doc.map.boss.intro]?.layers || []) if (l.blend === 'add') bad.push('boss intro effect ' + doc.map.boss.intro + ' glows (additive layer)');
  return bad}
 
 if (process.argv.includes('--selftest')) {
  // each plant deletes ONE mapping from a copy; the check must refuse every one
  const plants = {
-  'tune names no layer': d => {d.map.tune['nature.big'] = {NoSuchLayer: {size: .5}}}, 'leaf tune dropped': d => delete d.map.tune['nature.big'], 'see-through shield dropped': d => delete d.map.tune.block,
+  'tune names no layer': d => {d.map.tune['nature.big'] = {NoSuchLayer: {size: .5}}}, 'leaf tune dropped': d => delete d.map.tune['nature.big'], 'see-through shield dropped': d => delete d.map.tune.block, 'dust puff dropped': d => delete d.map.tune.dust, 'red rock chips': d => delete d.map.tune['earth.hit'],
   'hitAlso effect': d => {d.map.hitAlso['ice.hit'] = [['ice.nope', 1]]}, 'fx kind z': d => delete d.map.kinds.z, 'burst tag hurt': d => delete d.map.tags.hurt, 'element ice x hit': d => delete d.effects['ice.hit'],
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
-  'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
+  'boss intro glows': d => {d.map.boss.intro = 'boss.hit'}, 'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
   'special Frost.1 missing': d => delete d.map.specials['Frost.1'], 'duplicate: Volt.0 = Storm.1': d => {d.map.specials['Volt.0'] = JSON.parse(JSON.stringify(d.map.specials['Storm.1']))},
   'super Echo.2 without afterglow': d => {d.map.specials['Echo.2'] = d.map.specials['Echo.2'].filter(s => s.phase !== 'afterglow')}};
  let fails = 0;

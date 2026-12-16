@@ -6,6 +6,10 @@
 // (S.h heroes, S.mb minions as [id,kind,x,y,...]).
 export function underLedge(p,S){const under=(x,y)=>x>p.x0-.7&&x<p.x1+.7&&y<p.y-.2;
  return (S.h||[]).some(h=>under(h.x,h.y))||(S.mb||[]).some(m=>under(m[2],m[3]))}
+// ledge-washes-over-own-hero: while YOUR hero stands behind a slab, the slab goes nearly clear and its cap faint, so your waist and legs read.
+// Returns [slab opacity target, cap opacity factor target]; allies and minions keep the .22 slab.
+export function ledgeFade(p,S,myIds,over){if(underLedge(p,{h:(S.h||[]).filter(h=>myIds.includes(h.id))}))return [.05,.28];
+ return [underLedge(p,S)?.22:over?.35:1,1]}
 export const LEDGES={
  champion:{shape:'masonry',tex:'blocks',body:['#b97f4e','#6b3f26'],cap:['#e6c08a','#8e623c'],rough:.85,metal:.05},
  seraph:{shape:'pendants',tex:'marble',body:['#e9e6f2','#a9a3c4'],cap:['#f0c25a','#a9761f'],rough:.45,metal:.35},

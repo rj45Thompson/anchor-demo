@@ -57,6 +57,110 @@
    "url": "https://opengameart.org/content/interface-sounds",
    "file": "kenney_interfaceSounds.zip",
    "seconds": 0.18
+  },
+  "ui_click_1": {
+   "from": "void-titan/sfx/ui_click_1.mp3",
+   "author": "The Chris Alan - Analog Synthesized UI & SFX",
+   "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
+   "url": "https://sonniss.com/gameaudiogdc"
+  },
+  "ui_confirm_1": {
+   "from": "void-titan/sfx/ui_confirm_1.mp3",
+   "author": "Chris Logsdon - Ambient Puzzle SFX Pack",
+   "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
+   "url": "https://sonniss.com/gameaudiogdc"
+  },
+  "victory_1": {
+   "from": "void-titan/sfx/victory_1.mp3",
+   "author": "Chris Logsdon - Ambient Puzzle SFX Pack",
+   "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
+   "url": "https://sonniss.com/gameaudiogdc"
+  },
+  "defeat_1": {
+   "from": "void-titan/sfx/defeat_1.mp3",
+   "author": "fascinatedsound - Video Game SFX Mega Pack",
+   "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
+   "url": "https://sonniss.com/gameaudiogdc"
+  },
+  "saw_cut_1": {
+   "from": "void-titan/sfx/saw_cut_1.mp3",
+   "author": "Airborne Sound - Tools",
+   "licence": "Sonniss #GameAudioGDC 2019 bundle, royalty-free (void-titan/sfx/SOURCES.md)",
+   "url": "https://sonniss.com/gameaudiogdc"
   }
- }
+ },
+ "radio": [
+  {
+   "file": "megasong.mp3",
+   "title": "Megasong",
+   "author": "Emma_MA",
+   "source": "https://opengameart.org/content/megasong",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "black-rock.mp3",
+   "title": "Black Rock",
+   "author": "Marcelo Fernandez",
+   "source": "https://opengameart.org/content/black-rock",
+   "license": "CC BY 4.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "file": "classic-fuzz-rock.mp3",
+   "title": "Classic Fuzz Rock",
+   "author": "Bogart VGM",
+   "source": "https://opengameart.org/content/classic-fuzz-rock",
+   "license": "CC BY 4.0",
+   "licenseUrl": "http://creativecommons.org/licenses/by/4.0/"
+  },
+  {
+   "file": "rock4_0.mp3",
+   "title": "Electric Rock",
+   "author": "Pro Sensory",
+   "source": "https://opengameart.org/content/electric-rock",
+   "license": "CC0 (public domain); the author asks for credit",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "steel_commander_0.mp3",
+   "title": "Steel Commander",
+   "author": "vitalezzz",
+   "source": "https://opengameart.org/content/steel-commander",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "01_-_rock_city_ransom.mp3",
+   "title": "Rock City Ransom",
+   "author": "Ragnar Random",
+   "source": "https://opengameart.org/content/rock-music-pack",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "02_-_poison_the_sultan_with_saltpeter.mp3",
+   "title": "Poison the Sultan with Saltpeter",
+   "author": "Ragnar Random",
+   "source": "https://opengameart.org/content/rock-music-pack",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "03_-_hammer_of_the_berserker.mp3",
+   "title": "Hammer of the Berserker",
+   "author": "Ragnar Random",
+   "source": "https://opengameart.org/content/rock-music-pack",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+   "file": "04_-_artificial_devil.mp3",
+   "title": "Artificial Devil",
+   "author": "Ragnar Random",
+   "source": "https://opengameart.org/content/rock-music-pack",
+   "license": "CC0 (public domain)",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  }
+ ]
 }
