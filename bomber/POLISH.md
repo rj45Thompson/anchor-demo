@@ -315,3 +315,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] slop-2 procedural textures: tatami floor, wall texture, petal and particle sprites, charm glyph textures.
 - [ ] slop-3 code-built scenery: covered by meshy-1..4 (trees, torii, border wall, charms).
 - [ ] slop-4 code-built stand-in fighters in models.js: only shown if a GLB fails to load; decide whether to drop them.
+
+## RJ 12-16: "I got trapped on a bomb"
+- [x] Fixed, three causes, each with a test that fails on the old rules: a rival dropping a bomb on a shared tile, a kicked bomb coming to rest against a fighter, and your own bomb turning solid while you still overlapped it diagonally.
+- [ ] RJ: "the bloom on top of the bomb, I can't see the bomb at all".
+- [ ] RJ: better explosions from the VFX packs (converter in vfx/; licence gate on publishing pack textures).
+- [ ] RJ: new maps; more testing.
