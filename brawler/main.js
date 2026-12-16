@@ -450,6 +450,7 @@ function handle(events) {
     if (e.type === 'tired') banner('Too hurt for that. Eat something');
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
+    if (e.type === 'parry') banner('Counter');
     if (e.type === 'over') showOver();
     if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
     if (e.type === 'match') { if (net?.role === 'guest') banner(`${C.KINDS[g.players[e.winner].kind].name} wins the match`); else showMatch(e.winner); }

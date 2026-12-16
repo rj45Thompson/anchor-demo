@@ -379,7 +379,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   w2Q.push({big,small,n:1});if(w2Q.length>2)w2Q.shift()}   // a callout that waited behind two newer ones is stale: drop it
  // rj-chain-4 (RJ 12-16): a landed string's name. It was floating hero-colour text across the boss's chest; it is a callout on the name line
  // now, white with the hero's colour either side, at once (it does not wait in the callout queue). shownTx has already kept it to your own hero.
- const MOVE_NAMES=new Set(Object.values(STRINGS).flatMap(s=>[s.n,s.up,s.mid,s.end]).flatMap(n=>[n,...Object.values(STR_DIR).map(d=>n+' \u00b7 '+d.n)]));
+ const MOVE_NAMES=new Map(Object.entries(STRINGS).flatMap(([hero,s])=>['n','up','mid','end'].flatMap(k=>[s[k],...Object.values(STR_DIR).map(d=>s[k]+' \u00b7 '+d.n)].map(n=>[n,[hero,k]]))));   // a landed string's name -> whose it is and which ender (rj-chain-5)
  function moveCall(txt,col){const m='<i style="font-style:normal;color:'+col+'">\u25c6</i>';w2Big=txt;w2N=1;setBanner(warn2El,m+' <b style="color:#fff">'+txt+'</b> '+m,'');warn2El.style.opacity=1;w2T=1.3;w2Age=0}
  function updWarn(dt){if(warnT>0){warnT-=dt;if(warnT<=0)warnEl.style.opacity=0}
   w2Age+=dt;if(w2T>0){w2T-=dt;if(w2T<=0){warn2El.style.opacity=0;w2Big=''}}
@@ -955,8 +955,8 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    _bp.copy(r.w==='fists'&&a&&a.v===2?pts.k1:pts.e1);_tp.copy(r.w==='fists'&&a&&a.v===2?pts.f1:pts.n1);if(K.wpn){K.wpn.updateMatrixWorld();_tp.set(0,WLEN[r.w]||1,0);K.wpn.localToWorld(_tp)}}
   else{o.g.position.set(o.x,o.y+(floating?.3+Math.sin(o.t*3)*.15:0),z);o.g.rotation.y=o.yaw;
    if(o.ready){
-    if(o.rag){unlimp(o);poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
-    else{unlimp(o);animate(o,hs,r,pdt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3);if(o.fl&&o.fl.on)limpModel(o,dt);
+    if(o.rag){o.fin=null;unlimp(o);poseFromRagdoll(o,o.rag);o.body.rotation.set(0,0,0);o.body.scale.set(1,1,1)}
+    else{unlimp(o);animate(o,hs,r,pdt);o.body.rotation.x=lean-jolt;o.body.scale.set(1-sq*.3,1+sq,1-sq*.3);if(o.fin)finPose(o,pdt);if(o.fl&&o.fl.on)limpModel(o,dt);
      if(struck>=0)contactStar(['Fist.L','Fist.R','Foot.L','Foot.R'].map(n=>o.bones[n]&&o.bones[n].getWorldPosition(new THREE.Vector3())),f,struck)}
     for(const m of o.mats){m.emissive.setRGB(...fl);const own=m.userData.own||(m.userData.own=m.color.clone());m.color.setRGB(own.r*look.shade[0],own.g*look.shade[1],own.b*look.shade[2]);m.transparent=look.transparent;m.opacity=look.opacity}
     o.tipBase.getWorldPosition(_bp);o.tip.getWorldPosition(_tp)}else swing=false}
@@ -1104,7 +1104,14 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
  /* UC-SBF12: a special's own recipe (map.specials), its anchors resolved from the latest fight state */
- function special(id,s,src,face){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
+ /* rj-chain-5: a landed string plays its hero's own effect and follow-through (fx.json map.finishers). A hero with no entry yet is one not authored yet. */
+ function finisher(a){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const [hero,k]=MOVE_NAMES.get(a[0]),F=M.finishers[hero];if(!F)return;
+  const h=lastS.h.find(h=>h.id===a[6]),o=heroes.get(a[6]);if(!h||!o||ROSTER[h.ch].n!==hero)return;
+  o.fin={b:F[k].body,t:0};special(h.id,null,hero+' '+k,h.face,F[k].fx)}
+ function finPose(o,dt){const b=o.fin.b,u=(o.fin.t+=dt)/b.d;if(u>=1){o.fin=null;o.body.rotation.y=0;return}
+  const w=Math.sin(Math.PI*u),e=u*u*(3-2*u);o.body.rotation.x+=(b.lean||0)*w;o.body.rotation.y=(b.spin||0)*Math.PI*2*e;
+  o.body.scale.x*=1+(b.wide||0)*w;o.body.scale.z*=1+(b.wide||0)*w;o.body.scale.y*=1+(b.tall||0)*w}
+ function special(id,s,src,face,own){const M=fx.doc&&fx.doc.map;if(!M||!lastS)return;const h0=lastS.h.find(h=>h.id===id);if(!h0)return;const r=ROSTER[h0.ch],key=src||r.n+'.'+s,rec=own||M.specials[key];   // src: the ability that really fired, when a mod moved it onto another hero
   if(!rec)throw new Error('no effect recipe for special '+key);
   const me=()=>lastS.h.find(h=>h.id===id)||h0,chest=h=>new THREE.Vector3(h.x,h.y+1.3,.2);
   const cast=face<0?-1:face>0?1:(h0.face||1);   // the facing the sim cast it with (event arg 4): its direction is committed there, so the fan, sweep and 'front' read this, not the live facing
@@ -1141,7 +1148,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   else if(k==='bm'){const b=fxBeams[fbI++%fxBeams.length];b.use(a[9]||'laser.red');b.setColor(a[6]);b.setAB(V(a[0],a[1],a[2]),V(a[3],a[4],a[5]),a[7]);b.userData.t=a[8]||.4;b.userData.w=a[7];
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
-  else if(k==='tx'){if(shownTx(a)){if(MOVE_NAMES.has(a[0]))moveCall(a[0],a[4]);else floatText(a[0],a[1],a[2],a[3],a[4],a[5])}}
+  else if(k==='tx'){if(MOVE_NAMES.has(a[0]))finisher(a);if(shownTx(a)){if(MOVE_NAMES.has(a[0]))moveCall(a[0],a[4]);else floatText(a[0],a[1],a[2],a[3],a[4],a[5])}}
   else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */{/* critical-word-on-boss-chest: smaller, at body height, on the side away from the boss (the boss stands at x 0) */const hx=h?h.x:a[1],e=floatText('CRITICAL!',hx,h?(h.y||0)+1.2:a[2],0,'#ff3d6e',coarse?15:19,'crit');if(e){e._side=hx>0?1:-1;e._hid=a[0]}}flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}

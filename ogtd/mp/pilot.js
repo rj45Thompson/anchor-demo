@@ -3,10 +3,11 @@
 import * as S from '../rules/sim.js';
 import { ELS } from '../rules/elements.js';
 import * as T from '../app/text.js';
+import { LADDER, sentAlive, VERSUS } from '../rules/match.js';
 
 export const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9 };
 export const COLORS = ['#4aa3ff', '#ff9d2e'];
-export const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', max: 'That element is already on its way', picks: 'No element picks left', tower: 'Wait for it to finish building', phase: 'The wave is already here', lost: 'Your castle has fallen', over: 'The game is over' };
+export const WHY = { gold: 'Not enough gold', element: 'You need that element first', essence: 'You need an essence', lane: 'That is the road', taken: 'Something is already there', outside: 'Outside the field', blocks: 'That would block the road', reserved: 'That spot has to stay open', creep: 'An enemy is standing there', sealed: 'That would trap enemies', max: 'That element is already on its way', picks: 'No element picks left', tower: 'Wait for it to finish building', phase: 'The wave is already here', lost: 'Your castle has fallen', over: 'The game is over', stock: 'None of those to send yet', crowd: `${VERSUS.maxAlive} of yours are out already` };
 
 export function choices(g) {
   return S.buildable(g).filter((d) => d.id === 'PRISM' ? ELS.every((e) => g.elem[e] >= 1) : S.meets(g, d));
@@ -66,7 +67,7 @@ export class Pilot {
       if (b === BTN.A) { const e = ELS[this.el]; return run({ c: 'pick', el: e }, (r) => { this.say(r.instant ? `${T.EL_NAME[e]} is yours` : `A ${T.EL_NAME[e]} guardian is coming`); this.menu = null; }); }
       if (b === BTN.B) { this.el = (this.el + 1) % 6; return; }
       if (b === BTN.X) { this.menu = null; return; }
-      if (b !== BTN.RB) return;
+      if (b !== BTN.RB && b !== BTN.LT && b !== BTN.RT) return;
     }
     switch (b) {
       case BTN.A: {
@@ -93,7 +94,9 @@ export class Pilot {
         const mode = S.TARGET_MODES[(S.TARGET_MODES.indexOf(t.mode) + 1) % 6];
         return run({ c: 'mode', id: t.id, mode }, () => this.say(`Aims at: ${T.MODE_NAME[mode]}`));
       }
-      case BTN.RB: return run({ c: 'call' });
+      case BTN.RB: return g.opts.versus ? undefined : run({ c: 'call' });
+      case BTN.LT: if (g.opts.versus) this.send = (this.send + 1) % LADDER.length; return;
+      case BTN.RT: if (g.opts.versus) return run({ c: 'send', k: this.send }); return;
     }
   }
 }
@@ -102,7 +105,7 @@ const gold = (n) => `<i class="coin">${T.fmt(n)}</i>`;
 function card(view, def, price, on, why, key) {
   return `<div class="pick${on ? ' on' : ''}${why ? ' no' : ''}"${key != null ? ` data-pick="${key}"` : ''}><img alt="" src="${view.portrait(def.id)}"><span>${T.towerName(def)}${gold(price)}${why ? `<em>${why}</em>` : ''}</span></div>`;
 }
-const lack = (g, def) => !S.meets(g, def) ? 'needs ' + T.recipe(def) : g.essence < def.essence ? 'needs an essence' : g.gold < def.step ? 'need ' + T.fmt(def.step - g.gold) + ' more' : '';
+const lack = (g, def) => !S.meets(g, def) ? 'needs ' + T.recipe(def) : g.essence < def.essence ? 'needs an essence' : g.gold < S.priceOf(g, def) ? 'need ' + T.fmt(S.priceOf(g, def) - g.gold) + ' more' : '';
 
 // The part of a player's panel that follows their square.
 export function contextHtml(p, g, view) {
@@ -112,28 +115,44 @@ export function contextHtml(p, g, view) {
     return `<h4>Choose an element <small>${g.picks} pick${g.picks === 1 ? '' : 's'}</small></h4>` + ELS.map((e, i) => `<div class="pick el${i === p.el ? ' on' : ''}${g.elem[e] >= 3 || !g.picks ? ' no' : ''}" data-el="${i}"><b style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}</b><span>${T.EL_NAME[e]} ${g.elem[e]}<em>double vs ${T.EL_MARK[BEATS[e]]} ${T.EL_NAME[BEATS[e]]}</em></span></div>`).join('') +
       '<p class="keys"><b>A</b> take it<br><b>B</b> or stick: another<br><b>X</b> close</p>';
   }
-  const t = towerAt(g, p.cx, p.cy);
+  const t = towerAt(g, p.cx, p.cy), room = g.opts.versus ? 2 : 4;
   if (t) {
     const def = S.TOWER[t.type], u = ups(g, t), i = u.length ? p.up % u.length : 0;
-    const first = Math.min(Math.max(0, i - 1), Math.max(0, u.length - 4));
+    const first = Math.min(Math.max(0, i - 1), Math.max(0, u.length - room));
     return `<h4>${T.towerName(def)} <small>${T.fmt(t.kills)} kills, aims at ${T.MODE_NAME[t.mode].toLowerCase()}</small></h4>` +
-      (t.busy > 0 ? '<p>Building...</p>' : u.length ? u.slice(first, first + 4).map((id, k) => card(view, S.TOWER[id], S.TOWER[id].step, first + k === i, lack(g, S.TOWER[id]), first + k)).join('') + (u.length > 4 ? `<p class="more">${i + 1} of ${u.length}</p>` : '') : '<p>Fully upgraded.</p>') +
+      (t.busy > 0 ? '<p>Building...</p>' : u.length ? u.slice(first, first + room).map((id, k) => card(view, S.TOWER[id], S.priceOf(g, S.TOWER[id]), first + k === i, lack(g, S.TOWER[id]), first + k)).join('') + (u.length > room ? `<p class="more">${i + 1} of ${u.length}</p>` : '') : '<p>Fully upgraded.</p>') +
       `<p class="keys">${t.busy > 0 ? '<b>Y</b> cancel' : `${u.length ? '<b>A</b> upgrade' + (u.length > 1 ? '<br><b>B</b> another upgrade' : '') + '<br>' : ''}<b>Y</b> sell for ${T.fmt(S.sellValue(g, t))}<br><b>LB</b> aim at something else`}</p>`;
   }
   const list = choices(g), i = p.choice % list.length;
-  const first = Math.min(Math.max(0, i - 1), Math.max(0, list.length - 4));
-  return `<h4>Build here</h4>` + list.slice(first, first + 4).map((d, k) => card(view, d, d.step, first + k === i, lack(g, d), first + k)).join('') +
-    (list.length > 4 ? `<p class="more">${i + 1} of ${list.length}</p>` : '') +
+  const first = Math.min(Math.max(0, i - 1), Math.max(0, list.length - room));
+  return `<h4>Build here</h4>` + list.slice(first, first + room).map((d, k) => card(view, d, S.priceOf(g, d), first + k === i, lack(g, d), first + k)).join('') +
+    (list.length > room ? `<p class="more">${i + 1} of ${list.length}</p>` : '') +
     `<p class="keys"><b>Stick</b> move your square<br><b>A</b> build${list.length > 1 ? '<br><b>B</b> another tower' : ''}<br><b>X</b> elements</p>`;
 }
 
-export function statsHtml(g) {
+function els(g) {
+  return `<div class="els">${ELS.map((e) => `<span class="${g.elem[e] ? '' : 'off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('')}${g.essence ? `<span class="ess">❖<b>${g.essence}</b></span>` : ''}</div>
+    ${g.picks > 0 ? `<div class="picks">${g.picks} element pick${g.picks === 1 ? '' : 's'} waiting</div>` : ''}`;
+}
+
+function versusHtml(p, m) {
+  const g = m.p[p.seat], d = LADDER[p.send], s = m.shop[p.seat][p.send];
+  const no = s.stock < 1 ? (s.t > 0 ? `ready in ${Math.ceil(s.t)}s` : 'none left') : g.gold < d.cost ? `need ${T.fmt(d.cost - g.gold)} more` : '';
+  return `<div class="nums"><div class="n gold"><i>Gold</i><b>${T.fmt(g.gold)}</b><s>+${T.fmt(m.income[p.seat])} in ${Math.ceil(m.payIn)}s</s></div><div class="n lives"><i>Lives</i><b>${g.lives}</b></div></div>
+    ${els(g)}
+    <div class="wave">Next element pick in ${Math.ceil(m.pickIn)}s<em>${sentAlive(m, p.seat)} of yours out, ${sentAlive(m, 1 - p.seat)} coming at you</em></div>
+    <div class="sendbox${no ? ' no' : ''}" data-send><h4>Send an enemy <small>${p.send + 1} of ${LADDER.length}</small></h4>
+      <div class="foe"><b style="color:${T.EL_COLOR[d.armor]}">${T.EL_MARK[d.armor]}</b><span>${d.name}${d.fly ? ', flies' : ''}<i>${T.fmt(d.cost)} gold, income +${d.income}</i><em>${no || `${s.stock} ready`}</em></span></div>
+      <p class="keys"><b>RT</b> send it <b>LT</b> another</p></div>`;
+}
+
+export function statsHtml(g, m, p) {
+  if (g.opts.versus) return versusHtml(p, m);
   const nextN = g.phase === 'break' ? g.wave + 1 : Math.max(1, g.wave);
   const info = S.waveInfo(g, nextN), it = g.interest;
   const ab = info.ability ? T.ABILITY[info.ability] : null;
   const interest = g.completed >= 55 ? '' : it.leaked.length ? '<s class="locked">interest locked</s>' : !it.on ? '<s>2% interest</s>' : `<s>+${Math.floor(g.gold * 0.02)} in ${Math.ceil(it.t)}s</s>`;
   return `<div class="nums"><div class="n gold"><i>Gold</i><b>${T.fmt(g.gold)}</b>${interest}</div><div class="n lives"><i>Lives</i><b>${g.lives}</b></div></div>
     <div class="wave">${nextN > g.last ? 'Boss ' + (nextN - g.last) : `Wave ${Math.min(g.last, nextN)}/${g.last}`} <span style="color:${T.EL_COLOR[info.armor]}">${T.EL_MARK[info.armor]} ${T.EL_NAME[info.armor]}</span>${ab ? ` <span class="ab">${ab[0]}</span>` : ''}${info.fly ? ' <span class="ab">Flying</span>' : ''}<em>${g.phase === 'break' ? `starts in ${Math.ceil(g.timer)}s` : g.phase === 'wave' ? 'under attack' : ''}</em></div>
-    <div class="els">${ELS.map((e) => `<span class="${g.elem[e] ? '' : 'off'}" style="color:${T.EL_COLOR[e]}">${T.EL_MARK[e]}<b>${g.elem[e]}</b></span>`).join('')}${g.essence ? `<span class="ess">❖<b>${g.essence}</b></span>` : ''}</div>
-    ${g.picks > 0 ? `<div class="picks">${g.picks} element pick${g.picks === 1 ? '' : 's'} waiting</div>` : ''}`;
+    ${els(g)}`;
 }

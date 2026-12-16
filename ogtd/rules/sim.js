@@ -85,6 +85,7 @@ export function spawnCreep(g, spec) {
   };
   if (c.ability === 'mechanical') c.next = g.t + 1 + rand(g) * 5;
   if (c.ability === 'image') c.next = g.t + 5;
+  if (spec.owner !== undefined) c.owner = spec.owner;
   if (spec.at) { c.d = spec.at.d; c.x = spec.at.x; c.y = spec.at.y; c.leg = spec.at.leg; }
   else placeAtStart(g, c);
   g.creeps.push(c);
@@ -159,6 +160,13 @@ function completeWave(g, n) {
 
 function leak(g, c) {
   if (c.kind === 'image') { c.hp = 0; c.gone = true; return; }
+  if (c.kind === 'sent') { // MP-08: a life, and the enemy is spent; the match gives that life to whoever sent it
+    c.hp = 0; c.gone = true;
+    g.lives = Math.max(0, g.lives - 1);
+    g.events.push({ e: 'leak', lives: g.lives, cost: 1, owner: c.owner });
+    if (g.lives <= 0 && g.phase !== 'lost') { g.phase = 'lost'; g.events.push({ e: 'lost' }); }
+    return;
+  }
   let cost = c.kind === 'guardian' || c.kind === 'boss' ? 3 : 1;
   if (c.ability === 'bulky') cost *= 2;
   g.lives = Math.max(0, g.lives - cost);
@@ -502,6 +510,10 @@ export function step(g) {
 }
 
 // ---------------------------------------------------------------- commands
+// What a tower or upgrade costs in this game. Versus plays on a smaller purse (opts.price).
+export function priceOf(g, def) {
+  return g.opts.price ? Math.max(1, Math.round(def.step * g.opts.price)) : def.step;
+}
 export function meets(g, def) {
   for (const e in def.req) if (g.elem[e] < def.req[e]) return false;
   return true;
@@ -528,7 +540,7 @@ export function makeTower(g, type, cx, cy) {
   const def = TOWER[type], b = g.board;
   const x = b.kind === 'maze' ? (cx + 1) * b.cell : (cx + 0.5) * b.tile;
   const y = b.kind === 'maze' ? (cy + 1) * b.cell : (cy + 0.5) * b.tile;
-  return { id: g.nextId++, type, cx, cy, x, y, invested: def.step, kills: 0, cool: 0, busy: 1, prev: null, mode: DEFAULT_MODE[def.fam] || 'closest', target: 0, forced: false, ground: null, weakUntil: 0, face: Math.PI / 2, shotAt: -9, s: {} };
+  return { id: g.nextId++, type, cx, cy, x, y, invested: priceOf(g, def), kills: 0, cool: 0, busy: 1, prev: null, mode: DEFAULT_MODE[def.fam] || 'closest', target: 0, forced: false, ground: null, weakUntil: 0, face: Math.PI / 2, shotAt: -9, s: {} };
 }
 export function removeTower(g, t) {
   g.towers.splice(g.towers.indexOf(t), 1);
@@ -552,10 +564,10 @@ export function command(g, c) {
       if (!def || !buildable(g).includes(def)) return fail('type');
       if (!meets(g, def)) return fail('element');
       if (g.essence < def.essence) return fail('essence');
-      if (g.gold < def.step) return fail('gold');
+      if (g.gold < priceOf(g, def)) return fail('gold');
       const no = canPlace(g, c.cx, c.cy);
       if (no) return fail(no);
-      g.gold -= def.step; g.essence -= def.essence;
+      g.gold -= priceOf(g, def); g.essence -= def.essence;
       const t = makeTower(g, c.type, c.cx, c.cy);
       t.essence = def.essence;
       g.towers.push(t);
@@ -570,12 +582,12 @@ export function command(g, c) {
       if (!def || !TOWER[t.type].up.includes(c.type)) return fail('type');
       if (!meets(g, def)) return fail('element');
       if (g.essence < def.essence) return fail('essence');
-      if (g.gold < def.step) return fail('gold');
-      g.gold -= def.step; g.essence -= def.essence;
+      if (g.gold < priceOf(g, def)) return fail('gold');
+      g.gold -= priceOf(g, def); g.essence -= def.essence;
       t.prev = { type: t.type, invested: t.invested, essence: t.essence || 0, mode: t.mode };
       t.essence = (t.essence || 0) + def.essence;
       if (TOWER[t.type].fam !== def.fam) { t.mode = DEFAULT_MODE[def.fam] || 'closest'; t.ground = null; t.s = {}; }
-      t.type = c.type; t.invested += def.step; t.busy = 1;
+      t.type = c.type; t.invested += priceOf(g, def); t.busy = 1;
       g.events.push({ e: 'placed', id: t.id });
       return { ok: true };
     }
@@ -584,7 +596,7 @@ export function command(g, c) {
       if (!t || t.busy <= 0) return fail('tower');
       if (t.prev) {
         const def = TOWER[t.type];
-        addGold(g, def.step); g.essence += def.essence;
+        addGold(g, priceOf(g, def)); g.essence += def.essence;
         t.type = t.prev.type; t.invested = t.prev.invested; t.essence = t.prev.essence; t.mode = t.prev.mode; t.prev = null; t.busy = 0;
         g.events.push({ e: 'built', id: t.id });
       } else {
@@ -642,7 +654,7 @@ export function command(g, c) {
       const pending = g.creeps.filter((q) => q.kind === 'guardian' && q.element === e).length;
       if (g.elem[e] + pending >= 3 || pending) return fail('max');
       g.picks--;
-      if (g.opts.express || g.picksUsed === 0) {
+      if (g.opts.express || g.opts.versus || g.picksUsed === 0) {
         g.picksUsed++; g.elem[e]++;
         g.events.push({ e: 'element', el: e, level: g.elem[e] });
         return { ok: true, instant: true };

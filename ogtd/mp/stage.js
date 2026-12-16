@@ -75,6 +75,7 @@ export class Stage {
           case 'element': who?.say(`${T.EL_NAME[ev.el]} level ${ev.level}`); break;
           case 'essence': who?.say('+1 essence'); break;
           case 'placed': snd.play('build'); break;
+          case 'stole': who?.say(ev.n === 1 ? 'You stole a life!' : `You stole ${ev.n} lives!`); snd.play('coin'); break;
         }
       }
     }
@@ -124,7 +125,7 @@ export class Stage {
         const who = this.pilots[x.p];
         const set = (k, node, html) => { if (x.sig[k] !== html) { x.sig[k] = html; node.innerHTML = html; } };
         set('who', x.who, this.name(x.p));
-        set('stats', x.stats, statsHtml(g));
+        set('stats', x.stats, statsHtml(g, this.m, who));
         set('ctx', x.ctx, this.context(x.p, g, x.view));
         set('msg', x.msg, who && who.msg && performance.now() - who.msgAt < 3000 ? who.msg : '');
         const note = this.note(x.p);

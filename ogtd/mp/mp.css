@@ -26,6 +26,15 @@ body.together { background: #1a1208; }
 .side .els .off { opacity: .35; }
 .side .els .ess { color: #7fffe0; }
 .side .picks { font-size: .8em; text-align: center; color: #1a1208; background: #ffd34d; padding: 3px 2px; animation: glow 1.1s infinite alternate; }
+.sendbox { border: solid transparent; border-width: 7px; border-image: url(../assets/ui/card_own.webp) 42 / 7px stretch; box-shadow: inset 0 0 0 200px #33230b; background-clip: padding-box; display: flex; flex-direction: column; gap: 3px; }
+.sendbox.no { border-image-source: url(../assets/ui/card_off.webp); }
+.sendbox h4 { font-size: .8em; color: #ffe9a8; } .sendbox h4 small { float: right; font: 400 .9em Georgia, serif; color: #b89d63; }
+.foe { display: flex; gap: 6px; align-items: center; }
+.foe b { font: 700 1.6em system-ui; width: 1.2em; text-align: center; }
+.foe span { font-size: .9em; font-weight: 700; line-height: 1.15; min-width: 0; }
+.foe i, .foe em { display: block; font: 600 .85em Georgia, serif; font-style: normal; }
+.foe i { color: #ffd34d; } .foe em { color: #b6ff7a; font-weight: 400; } .sendbox.no .foe em { color: #ff9a80; }
+.sendbox .keys { font: 400 .75em Georgia, serif; color: #cdb884; } .sendbox .keys b { color: #fff; font-family: Cinzel, serif; margin-left: 4px; }
 .side .ctx { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
 .ctx h4 { font-size: .95em; color: #ffe9a8; line-height: 1.15; }
 .ctx h4 small { display: block; font: 400 .8em Georgia, serif; color: #b89d63; }

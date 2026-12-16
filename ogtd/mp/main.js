@@ -18,10 +18,14 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
 }
 
-const KINDS = [['race', 'Race: same waves, last castle standing']];
-const LABELS = {
-  race: { b0: 'Build / Upgrade', b1: 'Next choice', b2: 'Elements', b3: 'Sell', b4: 'Aim at', b5: 'Next wave', b8: 'Change view', b9: 'Start / Pause' },
+const KINDS = [['race', 'Race: same waves'], ['versus', 'Versus: send enemies']];
+const COMMON = { b0: 'Build / Upgrade', b1: 'Next choice', b2: 'Elements', b3: 'Sell', b4: 'Aim at', b8: 'Change view', b9: 'Start / Pause' };
+const LABELS = { race: { ...COMMON, b5: 'Next wave' }, versus: { ...COMMON, b6: 'Choose enemy', b7: 'Send enemy' } };
+const RULES = {
+  race: 'You both get the same waves. The first to clear a wave starts the clock on the next one for both. Last castle standing wins.',
+  versus: 'No waves: you send the enemies. <b>LT</b> chooses one, <b>RT</b> sends it at the other castle, and every one you send raises your income for good. Each enemy that gets through steals a life. Build your towers as a maze.',
 };
+let labelled = 'race';
 const opts = { kind: 'race', mode: 'classic', diff: 'normal', express: false };
 const pilots = [new Pilot(0), new Pilot(1)];
 let m = null, state = 'lobby', paused = false, phones = null, phonesError = '', modal = null, bar = null;
@@ -62,7 +66,10 @@ function choiceRow(box, name, items, key) {
   }
   row.append(wrap); box.append(row);
 }
-function lobbyChanged() {}
+function lobbyChanged() {
+  if (phones && labelled !== opts.kind) { labelled = opts.kind; phones.pads.layout('pad', LABELS[opts.kind]); }
+  if (state === 'lobby') lobby();
+}
 
 function lobby() {
   state = 'lobby'; m = null; stage.m = null; paused = false;
@@ -87,10 +94,13 @@ function lobby() {
   }
   right.append(seats);
   const box = el('div', 'opts');
-  if (KINDS.length > 1) choiceRow(box, 'Game', KINDS, 'kind');
-  choiceRow(box, 'Field', [['classic', 'Road'], ['maze', 'Maze']], 'mode');
-  choiceRow(box, 'Difficulty', Object.entries(DIFF).map(([k, d]) => [k, d.name]), 'diff');
-  choiceRow(box, 'Length', [[false, '55 waves'], [true, '30 waves']], 'express');
+  choiceRow(box, 'Game', KINDS, 'kind');
+  if (opts.kind === 'race') {
+    choiceRow(box, 'Field', [['classic', 'Road'], ['maze', 'Maze']], 'mode');
+    choiceRow(box, 'Difficulty', Object.entries(DIFF).map(([k, d]) => [k, d.name]), 'diff');
+    choiceRow(box, 'Length', [[false, '55 waves'], [true, '30 waves']], 'express');
+  }
+  box.append(el('p', 'sub', RULES[opts.kind]));
   right.append(box);
   const go = el('div', 'go');
   const b = btn('Start', start, 'big'); b.id = 'bStart'; go.append(b);
@@ -130,7 +140,7 @@ function pause(on) {
   const p = openModal('pause');
   p.append(el('h2', '', 'Paused'));
   p.append(el('p', 'sub', 'Press Start / Pause on either phone to go on.'));
-  p.append(el('p', 'sub', 'Move your square with the stick. <b>A</b> builds or upgrades, <b>B</b> changes what, <b>X</b> picks elements, <b>Y</b> sells.<br>You both get the same waves. The first to clear a wave starts the clock on the next one for both.'));
+  p.append(el('p', 'sub', 'Move your square with the stick. <b>A</b> builds or upgrades, <b>B</b> changes what, <b>X</b> picks elements, <b>Y</b> sells.<br>' + RULES[m.opts.kind]));
   const row = el('div', 'go col');
   row.append(btn('Go on', () => pause(false), 'big'));
   row.append(btn('Phones are the wrong way round: swap', () => { phones.swap(); toast('Swapped'); }));
@@ -145,7 +155,7 @@ function over() {
   p.append(el('h2', '', r.winner < 0 ? 'A draw!' : `Player ${r.winner + 1} wins!`));
   const why = { waves: 'More waves cleared.', kills: 'Same waves, more enemies beaten.', lives: 'Same waves and kills, more lives left.', even: 'Dead even.', lives0: 'The other castle fell.' };
   p.append(el('p', 'sub', why[r.why] || ''));
-  p.append(el('div', 'score', m.p.map((g, i) => `<div><b class="name" style="color:${COLORS[i]}">Player ${i + 1}</b>Waves cleared ${g.completed}<br>Enemies beaten ${T.fmt(g.kills)}<br>Lives left ${g.lives}</div>`).join('')));
+  p.append(el('div', 'score', m.p.map((g, i) => `<div><b class="name" style="color:${COLORS[i]}">Player ${i + 1}</b>${m.opts.kind === 'versus' ? `Income ${T.fmt(m.income[i])}` : `Waves cleared ${g.completed}`}<br>Enemies beaten ${T.fmt(g.kills)}<br>Lives left ${g.lives}</div>`).join('')));
   p.append(el('p', 'sub', 'Press Start / Pause on a phone for a rematch.'));
   const row = el('div', 'go');
   row.append(btn('Rematch', start, 'big'));
@@ -206,7 +216,7 @@ stage.load((p) => { $('#loadbar').style.width = Math.round(p * 100) + '%'; }).th
   requestAnimationFrame(frame);
   window.__mp = { get m() { return m; }, get state() { return state; }, get paused() { return paused; }, get phones() { return phones; }, pilots, stage, opts, start, lobby, pause };
   try {
-    phones = await openPhones(LABELS[opts.kind]);
+    phones = await openPhones(LABELS[opts.kind]); labelled = opts.kind;
     addEventListener('pagehide', () => phones.pads.close());
   } catch (e) {
     console.warn('PhonePad relay:', e.message);
