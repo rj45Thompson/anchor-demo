@@ -44,13 +44,15 @@ export function check(doc) {
  // rj-chain-5: a hero listed in map.finishers has all four enders, each with its own real effects and a follow-through; fx.json carries what fx_map.json says
  if (JSON.stringify(M.finishers) !== JSON.stringify(MAP.finishers)) bad.push('map.finishers differs between fx.json and polish/tools/fx_map.json');
  const fseen = new Map();
- for (const r of ['Storm', 'Blade', 'Frost', 'Ember', 'Aegis', 'Lumen', 'Volt', 'Titan', 'Shade', 'Hawk', 'Echo', 'Rivet']) if (!(M.finishers || {})[r]) bad.push(`hero ${r} has lost its finishers`);
+ for (const r of ['Storm', 'Blade', 'Frost', 'Ember', 'Aegis', 'Lumen', 'Volt', 'Titan', 'Shade', 'Hawk', 'Echo', 'Rivet', 'Zen', 'Thorn', 'Tempo', 'Star']) if (!(M.finishers || {})[r]) bad.push(`hero ${r} has lost its finishers`);
  for (const [hero, F] of Object.entries(M.finishers || {})) {if (hero === '_about') continue;
   if (!ROSTER.some(r => r.n === hero)) bad.push(`finishers: no hero '${hero}'`);
   for (const k of ['n', 'up', 'mid', 'end']) {const key = hero + ' ' + k, e = F[k];
    if (!e || !e.fx || !e.fx.length || !e.body || !(e.body.d > 0)) {bad.push(`finisher ${key} has no effect or no follow-through`); continue}
    for (const st of e.fx) {if (!M.motions[st.m]) bad.push(`finisher ${key}: unknown motion '${st.m}'`);if (!M.anchors[st.at]) bad.push(`finisher ${key}: unknown anchor '${st.at}'`);
-    if (st.to && !M.anchors[st.to]) bad.push(`finisher ${key}: unknown target '${st.to}'`);has(st.fx, `finisher ${key}`)}
+    if (st.to && !M.anchors[st.to]) bad.push(`finisher ${key}: unknown target '${st.to}'`);has(st.fx, `finisher ${key}`);
+    // rj-chain-5: fx.js draws these motions with rbeam and every other one with an effect; the wrong kind throws "no effect" in the game
+    if (/^(sweep|link|slashes|column|chain)$/.test(st.m) ? !B[st.fx] : !E[st.fx]) bad.push(`finisher ${key}: motion '${st.m}' cannot draw '${st.fx}'`)}
    const sig = JSON.stringify(e.fx);if (fseen.has(sig)) bad.push(`finisher ${key} has the identical effect of ${fseen.get(sig)}`);else fseen.set(sig, key)}}
  for (const [k, list] of Object.entries(M.hitAlso || {})) {if (k !== '_about') {has(k, `hitAlso key '${k}'`);for (const [e2] of list) has(e2, `hitAlso '${k}' plays '${e2}'`)}}
  for (const t of used.tags) has(/\.(hit|big|cast|proj)$/.test(t) ? t : M.tags[t], `burst tag '${t}'`);
@@ -104,7 +106,7 @@ if (process.argv.includes('--selftest')) {
   'projectile hero:lance': d => delete d.map.proj['hero:lance'], 'boss projectile shard': d => delete d.map.proj['boss:shard'],
   'zone well': d => delete d.map.zones.well, 'summon treant': d => delete d.map.summons.treant, 'status burn': d => delete d.map.status.burn,
   'boss intro glows': d => {d.map.boss.intro = 'boss.hit'}, 'boss sweepBeam': d => delete d.map.boss.sweepBeam, 'attack halo': d => delete d.map.attacks.halo, 'beam laser.red': d => delete d.beams['laser.red'],
-  'finisher Blade up missing': d => delete d.map.finishers.Blade.up, 'finisher effect unknown': d => {d.map.finishers.Ember.n.fx[0].fx = 'fire.nope'},
+  'finisher Blade up missing': d => delete d.map.finishers.Blade.up, 'finisher beam in an effect motion': d => {d.map.finishers.Thorn.n.fx[0].fx = 'laser.nature'}, 'finisher effect unknown': d => {d.map.finishers.Ember.n.fx[0].fx = 'fire.nope'},
   'special Frost.1 missing': d => delete d.map.specials['Frost.1'], 'duplicate: Volt.0 = Storm.1': d => {d.map.specials['Volt.0'] = JSON.parse(JSON.stringify(d.map.specials['Storm.1']))},
   'super Echo.2 without afterglow': d => {d.map.specials['Echo.2'] = d.map.specials['Echo.2'].filter(s => s.phase !== 'afterglow')}};
  let fails = 0;
