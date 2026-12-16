@@ -964,7 +964,7 @@
   },
   {
    "id": "review-bossripper-2",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "check": "",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
@@ -1267,6 +1267,32 @@
    "check": "",
    "state": "open",
    "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "br-pause-app-switch",
+   "kind": "bug",
+   "state": "done",
+   "title": "Switching apps mid solo fight leaves it running on the worker timer (the boss kills you while you read a message): open the pause menu when the page is hidden",
+   "check": "py -3 polish/week/checks/bossripper_review.py hidden",
+   "red_at": "2026-12-16 06:46",
+   "done_at": "2026-12-16 06:48"
+  },
+  {
+   "id": "br-rotate-back-unpause",
+   "kind": "bug",
+   "state": "done",
+   "title": "On a phone held upright, Back twice (pause opened and closed under the TURN SIDEWAYS card) un-pauses the fight behind the card",
+   "check": "py -3 polish/week/checks/bossripper_review.py rotate",
+   "red_at": "2026-12-16 06:47",
+   "done_at": "2026-12-16 06:48"
+  },
+  {
+   "id": "review-bossripper-3",
+   "state": "open",
+   "kind": "review",
+   "check": "",
+   "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
