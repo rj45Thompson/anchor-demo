@@ -34,7 +34,7 @@ management system." This file is that system. One board, one owner per game, one
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
-| Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | 1-3 yes; 5 online parties work; 6 n/a | Profile + phone speed done on `h-lobbyaaa`; next: real-phone fps check, party card portraits, front-page cards for every game | RJ: go live (Q1) |
+| Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | 1-3 yes; 5 online parties work; 6 n/a | Profile + phone speed done on `h-lobbyaaa`; next: real-phone fps check, party card portraits, front-page cards for every game | RJ: go live (Q1); collision 12-16: Boss Ripper's week queue pushed 3 arcade fixes to main (e33673e, 2af675f, 3a485bc), so h-lobbyaaa now conflicts in main.js, style.css, machines.js; the lobby lane folds them in before going live |
 | Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | top: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
