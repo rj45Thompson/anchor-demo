@@ -267,10 +267,13 @@ function toggleSound(){
 }
 
 /* ---- state */
-const ROLES = ROWS.flatMap(r => r.items);
+/* For the game the resume is flown oldest job first, 1996 to now, and each employer gets a name short enough to spell in planes. */
+const ROLES = ROWS.flatMap(r => r.items).reverse();
+const FLY = ['EA', 'INFOWAVE', 'REDHAWK', 'MAX', 'NEOTERIC', 'FINCAD', 'NOVADAQ', 'MICROSOFT', 'INDUSTRIAL', 'FINGER FOOD', 'EA',
+  'SEGA', 'EDEN', 'BIOWARE', 'UTHERVERSE', 'TNT', 'GAME STUDIO'];
 let state = 'menu', t = 0, scroll = 0, lives, kills, wave, waveT, ship, roll, rollCool, inv, fireT, power, shake = 0, slow = 1;
 let foes = [], shots = [], enemyShots = [], fx = [], drops = [], boss = null, spawnQ = [];
-const kill = o => { scene.remove(o.m); o.m.material.dispose(); if(o.s){ scene.remove(o.s); o.s.material.dispose(); } };
+const kill = o => { scene.remove(o.m); o.m.material.dispose(); if(o.s){ scene.remove(o.s); o.s.material.dispose(); } if(o.l){ scene.remove(o.l); o.l.material.dispose(); } };
 function clearAll(){
   [foes, shots, enemyShots, fx, drops, props].forEach(a => { a.forEach(kill); a.length = 0; });
   if(boss){ boss.parts.forEach(kill); kill(boss); boss = null; }
@@ -301,7 +304,74 @@ function reset(){
 const KIND = {
   fighter: { hp: 1, size: 2.5, alt: 9 }, ace: { hp: 3, size: 2.8, alt: 9 },
   bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 2.4, alt: 1, ground: true },
+  letter: { hp: 1, size: 2.1, alt: 9 }, tank: { hp: 2, size: 2.3, alt: 1 },
 };
+/* THE RESUME ARRIVES AS THE ENEMY. Each job opens with its company name flown in as planes, one letter a plane, and its
+   years driving across as a tank convoy. They hold long enough to read, then the planes peel off and attack. */
+const tags = {};
+function tagTex(ch, tank){
+  const key = ch + tank; if(tags[key]) return tags[key];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  if(tank){
+    g.fillStyle = '#23260f'; g.fillRect(8, 10, 112, 22); g.fillRect(8, 96, 112, 22);
+    g.fillStyle = '#5c6330'; g.strokeStyle = '#15170a'; g.lineWidth = 5; g.fillRect(16, 26, 96, 76); g.strokeRect(16, 26, 96, 76);
+  }
+  g.beginPath(); g.arc(64, 64, tank ? 36 : 60, 0, 7); g.fillStyle = '#f6ecd0'; g.fill(); g.lineWidth = 6; g.strokeStyle = tank ? '#15170a' : '#8d2a1f'; g.stroke();
+  g.fillStyle = '#14100a'; g.font = '900 ' + (tank ? 64 : 98) + 'px "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, tank ? 68 : 71);
+  return tags[key] = new THREE.CanvasTexture(c);
+}
+const HOLD = 4.6;
+/* Then the achievement: one tank block per word. They drive in from the sides and clank together into one big tank. */
+const SAY = ['QA ON NHL 98', 'QA LEAD OF FIVE', 'GAME DEVICE DRIVERS', 'LED TEAM OF SIX', 'C++ UI LIBRARIES', 'LEAD ARCHITECT', 'SURGICAL IMAGING',
+  'XBOX ONE UI', 'ARCHITECTED IN .NET', 'SKYLANDERS 200% FASTER', 'FROSTED EDITOR TOOLS', 'COMPANY OF HEROES 3', 'OPERATION TANGO NETCODE',
+  'DRAGON AGE DIALOG', 'LIVE PLATFORM OPS', 'ARC3 AI RESEARCH', 'LEVEL AND TERRAIN EDITOR'];
+function blockTex(word, gold){
+  const key = word + '|' + gold; if(tags[key]) return tags[key];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  for(const x of [2, 450]){ g.fillStyle = '#1c1e0d'; g.fillRect(x, 0, 60, 128); g.fillStyle = '#3a3e1d'; for(let y = 6; y < 128; y += 20) g.fillRect(x + 6, y, 48, 10); }
+  g.fillStyle = gold ? '#8d2a1f' : '#5c6330'; g.fillRect(58, 5, 396, 118); g.lineWidth = 6; g.strokeStyle = '#15170a'; g.strokeRect(58, 5, 396, 118);
+  g.fillStyle = '#ffffff22'; g.fillRect(62, 9, 388, 14);
+  g.fillStyle = '#0000004d'; for(const x of [78, 434]) for(const y of [26, 102]){ g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }
+  let fs = 92; do { g.font = '900 ' + fs + 'px "Segoe UI", Arial, sans-serif'; fs -= 4; } while(g.measureText(word).width > 336 && fs > 30);
+  g.fillStyle = '#f6ecd0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, 256, 69);
+  return tags[key] = new THREE.CanvasTexture(c);
+}
+function legoTank(r){
+  const words = [r[1].toUpperCase(), ...SAY[wave].split(' ')];
+  const bw = Math.min(9.5, W * .66), bh = bw / 4, top = 1 + (words.length - 1) * bh / 2, stay = 7.5;
+  words.forEach((word, i) => {
+    const y = top - i * bh, from = (Math.random() < .5 ? -1 : 1) * (W / 2 + bw), lag = i * .28 + Math.random() * .2, start = HOLD - .6;
+    spawn('tank', u => {
+      const k = Math.min(1, Math.max(0, (u - lag) / 1.25)), e = 1 - Math.pow(1 - k, 3);
+      const out = Math.max(0, u - 1.25 - words.length * .28 - stay);
+      return [from * (1 - e), y + Math.sin(k * Math.PI) * 2.2 - out * out * 2.5];
+    }, start);
+    Object.assign(spawnQ[spawnQ.length - 1], { block: { tex: blockTex(word, i === 0), w: bw, h: bh, lock: lag + 1.25 } });
+  });
+}
+function nameFlight(r){
+  const step = Math.min(2.05, (W - 1.6) / 10), per = Math.floor((W - 1.2) / step);
+  const rows = [];
+  for(const word of FLY[wave].split(/\s+/)){
+    const last = rows[rows.length - 1];
+    if(last !== undefined && last.length + word.length + 1 <= per) rows[rows.length - 1] += ' ' + word; else rows.push(word.slice(0, per));
+  }
+  let n = 0;
+  rows.forEach((row, ri) => [...row].forEach((ch, ci) => {
+    if(ch === ' ') return;
+    const x = (ci - (row.length - 1) / 2) * step, y = 11.6 - ri * step * 1.35, go = HOLD + (n++) * .16;
+    // every plane comes in from its own random spot (top or either side) and curves into its letter
+    const e = Math.random(), sx = e < .5 ? (Math.random() - .5) * W : (e < .75 ? -1 : 1) * (W / 2 + 3), sy = e < .5 ? 19 + Math.random() * 6 : Math.random() * 16, bend = (Math.random() - .5) * 9;
+    spawn('letter', u => {
+      if(u < 2.1){ const k = 1 - Math.pow(1 - u / 2.1, 3), swirl = Math.sin(k * Math.PI) * bend;
+        return [sx + (x - sx) * k + swirl, sy + (y - sy) * k + swirl * .5]; }
+      if(u < go) return [x, y + Math.sin(u * 2 + x) * .15];
+      const d = u - go; return [x + Math.sin(d * 1.7) * 3.5 * (x < 0 ? 1 : -1), y + d * 1.6 - d * d * 3.4];
+    }, 0);
+    Object.assign(spawnQ[spawnQ.length - 1], { ch, scale: step / 2.05 });
+  }));
+  legoTank(r);
+}
 /* Ground guns stand on land and ride it. The shader's own land() is run on a strip of points to find the islands. */
 const GROUND_SPEED = .24 * H / 5, PROBE_N = 48;
 const probeU = { uY: { value: 0 }, uAspect: groundU.uAspect };
@@ -353,19 +423,20 @@ function runProps(dt){
 }
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
-  wave = i; waveT = 0; card(i); hud();
+  wave = i; waveT = 0; card(i); hud(); nameFlight(ROLES[i]);
+  const lead = HOLD + 5.5;   // the big tank gets read before the regular squadron arrives
   const w = W / 2 - 2, k = i % 4, n = 5 + Math.min(4, i >> 2), side = i % 2 ? -1 : 1;
   for(let j = 0; j < n; j++){
     const type = j === 0 && i > 2 ? 'ace' : 'fighter';
-    if(k === 0){ const o = (j - (n - 1) / 2); spawn(type, u => [o * w * 1.7 / n, 19 + Math.abs(o) * 1.3 - u * 7.5], 0); }
-    if(k === 1) spawn(type, u => [side * (w + 6 - u * 7), 13 - u * 2.2 - Math.sin(u * 1.3) * 5], j * .38);
-    if(k === 2) spawn(type, u => [Math.sin(u * 1.6 + j * .5) * w * .8, 19 - u * 6], j * .42);
-    if(k === 3){ const s2 = j % 2 ? 1 : -1; spawn(type, u => [s2 * (w - 1) * Math.cos(u * .75), 19 - u * 8 + u * u * .7], j * .32); }
+    if(k === 0){ const o = (j - (n - 1) / 2); spawn(type, u => [o * w * 1.7 / n, 19 + Math.abs(o) * 1.3 - u * 7.5], lead); }
+    if(k === 1) spawn(type, u => [side * (w + 6 - u * 7), 13 - u * 2.2 - Math.sin(u * 1.3) * 5], lead + j * .38);
+    if(k === 2) spawn(type, u => [Math.sin(u * 1.6 + j * .5) * w * .8, 19 - u * 6], lead + j * .42);
+    if(k === 3){ const s2 = j % 2 ? 1 : -1; spawn(type, u => [s2 * (w - 1) * Math.cos(u * .75), 19 - u * 8 + u * u * .7], lead + j * .32); }
   }
   for(let j = 0; j < 2 + (i > 6); j++){
     spawn('turret', null, j * 2.3 + Math.random());
   }
-  if(i % 4 === 3) spawn('bomber', u => [-side * w * .45 + Math.sin(u * .7) * 3, 20 - u * 2.6], 2);
+  if(i % 4 === 3) spawn('bomber', u => [-side * w * .45 + Math.sin(u * .7) * 3, 20 - u * 2.6], lead + 2);
 }
 /* Enemy rounds: a hard white core, a coloured shell and a dark rim so they read over sand, surf and fire. */
 const orbs = {};
@@ -590,35 +661,44 @@ function step(dt){
       if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 8){ q.at = t + .8; spawnQ.push(q); } continue; }
       const x = xs[Math.floor(Math.random() * xs.length)]; q.path = u => [x, 18 - u * GROUND_SPEED];
     }
-    const m = sprite(TEX[q.kind], K.size, K.alt);
+    const tagged = q.kind === 'letter' || q.kind === 'tank';
+    const m = sprite(q.block ? q.block.tex : TEX[q.kind === 'letter' ? 'fighter' : q.kind], K.size * (q.scale || 1), K.alt);
     const f = { m, kind: q.kind, path: q.path, u: 0, hp: K.hp, cool: .8 + Math.random() * 1.6, flash: 0 };
-    if(!K.ground){ f.s = sprite(TEX[q.kind], K.size * .9, 2, 0x000000); f.s.material.opacity = .26; }
+    if(q.kind === 'letter') f.l = sprite(tagTex(q.ch, false), 1.45 * q.scale, K.alt + .5);
+    if(tagged){ f.safe = 3.1; f.cool = HOLD + 1 + Math.random() * 2; }
+    if(q.block){ m.scale.set(q.block.w, q.block.h, 1); f.block = q.block; f.hp = 9; f.safe = q.block.lock + 1.6; f.cool = 3.5 + Math.random() * 4; }
+    if(!K.ground && q.kind !== 'tank'){ f.s = sprite(TEX.fighter, K.size * (q.scale || 1) * .9, 2, 0x000000); f.s.material.opacity = .26; }
     const [x0, y0] = q.path(0); m.position.set(x0, y0, K.alt); foes.push(f);
   }
   for(let i = foes.length - 1; i >= 0; i--){
     const f = foes[i], K = KIND[f.kind]; f.u += dt;
     const [x, y] = f.path(f.u), px = f.m.position.x, py = f.m.position.y;
     f.m.position.set(x, y, K.alt);
-    if(K.ground) f.m.rotation.z = aim(x, y) - Math.PI / 2;
+    if(f.l) f.l.position.set(x, y, K.alt + .5);
+    if(f.kind === 'tank'){ f.m.rotation.z = 0;
+      if(f.block && !f.locked && f.u >= f.block.lock){ f.locked = true; shake = Math.max(shake, .55); play('hitWall', .35); } }
+    else if(f.kind === 'letter' && f.u > 2.05 && f.u < HOLD) f.m.rotation.z = Math.PI;
+    else if(K.ground) f.m.rotation.z = aim(x, y) - Math.PI / 2;
     else if(Math.abs(x - px) + Math.abs(y - py) > 1e-4) f.m.rotation.z = Math.atan2(y - py, x - px) - Math.PI / 2;
     if(f.s){ f.s.position.set(x + 1.4, y - 2.2, 2); f.s.rotation.z = f.m.rotation.z; }
     f.flash = Math.max(0, f.flash - dt); f.m.material.color.setScalar(f.flash > 0 ? 2.2 : 1);
     f.cool -= dt;
     if(f.cool <= 0 && y < 15 && y > p.y + 4 && Math.abs(x) < W / 2){
-      f.cool = f.kind === 'fighter' ? 2.8 + Math.random() * 3 : 1.8;
+      f.cool = f.kind === 'fighter' ? 2.8 + Math.random() * 3 : f.kind === 'letter' || f.kind === 'tank' ? 4 + Math.random() * 4 : 1.8;
       const a = aim(x, y);
       if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);
       else bullet(x, y, a, f.kind === 'ace' ? 12 : 9.5);
     }
-    if(!K.ground && Math.hypot(x - p.x, y - p.y) < K.size * .36 + .7 && roll <= 0 && inv <= 0){ hurt(); if(f.kind !== 'bomber'){ downFoe(f, i); continue; } }
+    if(!K.ground && f.kind !== 'tank' && f.u > (f.safe || 0) && Math.hypot(x - p.x, y - p.y) < K.size * .36 + .7 && roll <= 0 && inv <= 0){ hurt(); if(f.kind !== 'bomber'){ downFoe(f, i); continue; } }
     if(f.u > 3 && (y < -20 || Math.abs(x) > W / 2 + 9 || y > 26)){ kill(f); foes.splice(i, 1); }
   }
   for(let i = shots.length - 1; i >= 0; i--){
     const b = shots[i], q = b.m.position; q.x += b.vx * dt; q.y += b.vy * dt;
     let hit = q.y > 18;
     if(q.y < 17) for(let j = foes.length - 1; j >= 0 && !hit; j--){
-      const f = foes[j], r = KIND[f.kind].size * .42;
-      if(Math.abs(q.x - f.m.position.x) < r && Math.abs(q.y - f.m.position.y) < r + .7){
+      const f = foes[j], r = KIND[f.kind].size * .42, rx = f.block ? f.block.w * .48 : r, ry = f.block ? f.block.h * .5 : r + .7;
+      if(f.u < (f.safe || 0)) continue;   // still forming up: let it be read
+      if(Math.abs(q.x - f.m.position.x) < rx && Math.abs(q.y - f.m.position.y) < ry){
         hit = true; f.flash = .07; if(--f.hp <= 0) downFoe(f, j);
       }
     }
@@ -653,7 +733,7 @@ function step(dt){
     else if(q.y < -19){ kill(d); drops.splice(i, 1); }
   }
   if(boss) runBoss(dt);
-  else if(state === 'play' && waveT > 9.5){
+  else if(state === 'play' && waveT > 16.5){
     if(wave + 1 < ROLES.length) startWave(wave + 1);
     else if(!foes.length && !spawnQ.length) startBoss();
   }

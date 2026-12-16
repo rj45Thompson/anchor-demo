@@ -39,3 +39,7 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 15. [ ] Slop: on a phone the five hull lights stack vertically and crowd the top bar
 16. [ ] Slop: ships sail on up the beach; turn or fade them before they reach land
 17. [ ] Slop: on a phone about 1 gun in 10 sits on the waterline; inset the spawn from the coast
+
+## Done on RJ's asks 12-15 (evening)
+- [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
+- [x] Arcade cabinet renamed to 1942
