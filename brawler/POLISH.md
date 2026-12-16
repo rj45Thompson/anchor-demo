@@ -1,21 +1,24 @@
 # Suds & Thunder: polish list
 
 Live: https://rj45thompson.github.io/anchor-demo/brawler/ and the SUDS & THUNDER cabinet in the arcade.
-Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. A whole game on the rules with scripted players, with times and knock-outs: `node brawler/tests/fullrun.mjs 2`. Two pages playing together: `py -3 brawler/tests/online.py <folder>` (add `relay` for the real relays). Frame rate with a full street: `py -3 brawler/tests/fps.py`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
+Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. A whole game on the rules with scripted players, with times and knock-outs: `node brawler/tests/fullrun.mjs 2`. Two pages playing together: `py -3 brawler/tests/online.py <folder>` (add `relay` for the real relays). A film strip of anything moving: `py -3 brawler/tests/strip.py`. Frame rate with a full street: `py -3 brawler/tests/fps.py`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
 
 ## NEXT
-The cozy voxel remake is live, couch and online. Loop: MASTER_CHILD_LOOP.md.
+RJ's words of 12-16 first. Loop: MASTER_CHILD_LOOP.md.
 
-1. Replace with Meshy: every fighter voxelised from a Meshy model (ten: Mags, Dez, four gang types, four leaders), then the street props and landmarks; the code-built voxel bodies are scaffolding. Done when a player sees Meshy-made fighters that still lose voxels and limbs. Pilot with Mags first (about 30 credits). Blocked until the games producer releases credits; take the next row meanwhile.
-2. Landscape phone with two players: the area banner covers Dez's health bar.
-3. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
-4. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
-5. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
-6. The area name top right has no backing; put it on a small plate.
-7. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
-8. Online: when the friend drops, Dez stands in the street as a punching bag for the gang. Take them out of the fight until the friend is back.
-9. Online: a friend who joins from a phone upright gets the same small street as solo; check online on two phone shapes, not just two PC pages.
-10. Online: list open games in the arcade lobby so a friend can tap Join without being read a code.
+1. RJ: "make it more serious fighting the kick looks super bad. And the punch make it look like actual kickboxing." Guard stance, jab and cross from the hips, a roundhouse with chamber and pivot. Done when a film strip of each (tests/strip.py) reads as kickboxing.
+2. RJ: "Make the overall game darker like streets of rage cooler less funny. Redo". Night city, neon on wet pavement, hard music, dangerous-looking gangs, the jokes out of the text. Our own art and music.
+3. RJ: "make sure multiplayer works like guitar hero all modes". Co-op and versus; each on the couch, with phones as controllers by QR code (as Juke Box does), and online.
+4. Replace with Meshy: every fighter voxelised from a Meshy model (ten: Mags, Dez, four gang types, four leaders), then the street props and landmarks; the code-built voxel bodies are scaffolding. Done when a player sees Meshy-made fighters that still lose voxels and limbs. Pilot with Mags first (about 30 credits). Blocked until the games producer releases credits; take the next row meanwhile.
+5. Landscape phone with two players: the area banner covers Dez's health bar.
+6. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
+7. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
+8. Music and sound: record a minute of each tune and the hit sounds, check levels and fix what clashes.
+9. The area name top right has no backing; put it on a small plate.
+10. Two players on a phone: there is one touch pad, so player 2 stands still unless a gamepad is paired. Say so before they pick it.
+11. Online: when the friend drops, Dez stands in the street as a punching bag for the gang. Take them out of the fight until the friend is back.
+12. Online: a friend who joins from a phone upright gets the same small street as solo; check online on two phone shapes, not just two PC pages.
+13. Online: list open games in the arcade lobby so a friend can tap Join without being read a code.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -33,6 +36,7 @@ The cozy voxel remake is live, couch and online. Loop: MASTER_CHILD_LOOP.md.
 - Voxel step 6 (couch): beaten gang members stay beaten after a knock-out, every third one drops a dumpling, leaders shake dumplings loose and keep their wounds for the rematch, each leader beaten toughens you up, credits at the end. Scripted players finish it: two in 16 to 34 min with 4 to 12 knock-outs, one in 45 to 57 min. 692f1607
 - Voxel step 7: a full street (two players, three bakers, voxels flying) draws at 60 fps on the PC and 52 fps in phone emulation with the CPU slowed 4 times, up from 27. 163927c2
 - Online co-op: host gets a four-letter code, a friend types it in and plays Dez; walking, fighting, shops and resting work from the friend's side. 2e0ef2ba
+- RJ's top three: real ragdolls (knockdowns and knockouts, joint limits, mass, blends back into the get-up; prior art in RAGDOLL.md) and voxel damage on the part that is hit, arms and legs included (it used to come off the chest and face only). 48e71afd
 
 ## WAITING ON RJ
 
@@ -58,3 +62,4 @@ None spent (budget about 300).
 - 2026-12-16 voxel step 6, couch. Checked: 222 rule checks incl. three full two-player games to the credits, fullrun.mjs six seeds each for one and two players, play.py and tour.py on all three screens. Not checked: difficulty with a human at the controls.
 - 2026-12-16 voxel step 7. Checked: tests/fps.py before and after, 222 rule checks, play.py and tour.py on all three screens. Not checked: a real phone GPU.
 - 2026-12-16 online co-op. Checked: tests/online.py over a local channel and once over the real public relays (two pages, one machine), 222 rule checks, play.py and tour.py on all three screens. Not checked: two different networks, two real phones.
+- 2026-12-16 ragdolls and whole-body voxel damage. Checked: 229 rule checks (7 new), film strip of a knockdown and frames of damage, play.py, tour.py and online.py. Not checked: ragdolls on a real phone.
