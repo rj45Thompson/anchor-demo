@@ -147,7 +147,7 @@ async function makeActor(ch, scale) {
   return {h, g, used: false};
 }
 async function loadBossModel(name, height) {
-  const gl = await V.loader.loadAsync(`bosses/${name}.glb`), m = gl.scene, g = new T.Group();
+  const gl = await V.loader.loadAsync(name === 'tank' ? '../swarmbreak/models/tank.glb' : `bosses/${name}.glb`), m = gl.scene, g = new T.Group();
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
   g.add(m); g.visible = false; root.add(g);
@@ -162,7 +162,7 @@ const ROOMS = [
   {name: 'WARM-UP', grunt: 70}, {name: 'THE GREEN ROOM', grunt: 100, gunner: 8, orb: 12}, {name: 'PRIME TIME', grunt: 130, gunner: 12, brute: 3, orb: 20},
   {name: 'SWEEPS WEEK', grunt: 80, gunner: 8, boss: 'champion', hp: 700},
   {name: 'LATE SHOW', grunt: 160, gunner: 16, brute: 5, orb: 26}, {name: 'RATINGS WAR', grunt: 190, gunner: 22, brute: 7, orb: 32},
-  {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'sovereign', hp: 1500},
+  {name: 'CANCELLED', grunt: 220, gunner: 26, brute: 10, orb: 40}, {name: 'SERIES FINALE', grunt: 140, gunner: 16, boss: 'tank', hp: 1500},
 ];
 let best = +localStorage.getItem('swarmbreak-best') || 0;
 function join(dev) {
@@ -409,7 +409,7 @@ jumbo('SMASHED TV', 'live tonight');
     players.push({i, a, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0});
   }
   await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
-  for (const [n, h] of [['champion', 5], ['sovereign', 5.8]]) bosses[n] = await loadBossModel(n, h);
+  for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   window.__swarm = {players, foes, items, start, join, ROOMS, T, cam, get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#go').textContent = 'Could not load: ' + e.message; console.error(e); });
