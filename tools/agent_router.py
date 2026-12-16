@@ -84,6 +84,11 @@ def _local_llama(messages: list[dict], opts: dict) -> str:
     user = "\n\n".join(m["content"] for m in messages if m["role"] == "user")
     cmd = [sys.executable, os.path.join(HERE, "ask_llama.py"), "--quiet",
            "--max-tokens", str(opts.get("max_tokens", 1024))]
+    # Name the weights explicitly. Letting ask_llama pick the largest .gguf is
+    # fine by hand and wrong here: adding a model would silently change which
+    # one a named provider runs, and the benchmark would compare the wrong two.
+    if opts.get("model_path"):
+        cmd += ["--model", opts["model_path"]]
     if system:
         cmd += ["--system", system]
     cmd.append(user)
@@ -134,9 +139,19 @@ def _zai(messages: list[dict], opts: dict) -> str:
     return text.strip()
 
 
+MODEL_DIR = os.environ.get("LLAMA_MODEL_DIR", "/home/user/models")
+LLAMA_GGUF = os.path.join(MODEL_DIR, "Llama-3.1-8B-Instruct-Q4_K_M.gguf")
+QWEN_GGUF = os.path.join(MODEL_DIR, "Qwen3-8B-Q4_K_M.gguf")
+
+
+def _local_with(path: str):
+    return lambda msgs, opts: _local_llama(msgs, {**opts, "model_path": path})
+
+
 def build_providers() -> dict[str, Provider]:
     return {
-        "local": Provider("local", "local", _local_llama, cost_per_mtok=0.0),
+        "local": Provider("local", "local", _local_with(LLAMA_GGUF), cost_per_mtok=0.0),
+        "qwen-local": Provider("qwen-local", "local", _local_with(QWEN_GGUF), cost_per_mtok=0.0),
         "glm-flash": Provider("glm-flash", "hosted", _zai, cost_per_mtok=0.0),
         "glm-4.6": Provider("glm-4.6", "hosted",
                             lambda m, o: _zai(m, {**o, "model": "glm-4.6"}),
@@ -147,10 +162,10 @@ def build_providers() -> dict[str, Provider]:
 # Task classes pick an order. Cheapest capable provider first, so the expensive
 # one is only reached when the cheap ones genuinely fail.
 POLICIES: dict[str, list[str]] = {
-    "cheap": ["local", "glm-flash"],
-    "default": ["glm-flash", "local", "glm-4.6"],
-    "hard": ["glm-4.6", "glm-flash", "local"],
-    "offline": ["local"],
+    "cheap": ["local", "qwen-local", "glm-flash"],
+    "default": ["glm-flash", "qwen-local", "local", "glm-4.6"],
+    "hard": ["glm-4.6", "glm-flash", "qwen-local"],
+    "offline": ["qwen-local", "local"],
 }
 
 

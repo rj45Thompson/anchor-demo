@@ -43,6 +43,8 @@ def main() -> int:
     p.add_argument("--ctx", type=int, default=8192)
     p.add_argument("--threads", type=int, default=os.cpu_count() or 4)
     p.add_argument("--quiet", action="store_true", help="suppress the timing line")
+    p.add_argument("--think", action="store_true",
+                   help="let a reasoning model think out loud; off by default so the\n                        token budget goes to the answer")
     args = p.parse_args()
 
     # A bare "-" means "and read stdin too". Without it, stdin is only consulted
@@ -60,6 +62,13 @@ def main() -> int:
         p.error("no prompt given (pass it as arguments or pipe it on stdin)")
 
     model_path = find_model(args.model)
+
+    # Qwen3 and friends reason inside <think></think> before answering, which
+    # eats the whole token budget on a short --max-tokens and leaves nothing for
+    # the answer. "/no_think" is the documented switch for that family; models
+    # that do not know it treat it as ordinary text.
+    if not args.think:
+        prompt = prompt + " /no_think"
 
     try:
         from llama_cpp import Llama
@@ -86,7 +95,21 @@ def main() -> int:
     )
     gen = time.time() - t1
 
-    print(out["choices"][0]["message"]["content"].strip())
+    text = out["choices"][0]["message"]["content"]
+    # Separate reasoning from the answer however the model marked it, including
+    # an unclosed block from a budget that ran out mid-thought.
+    think = ""
+    if "<think>" in text:
+        head, _, rest = text.partition("<think>")
+        think, closed, tail = rest.partition("</think>")
+        text = (head + tail) if closed else head
+    if think.strip() and not args.quiet:
+        print(f"[thinking]\n{think.strip()}\n", file=sys.stderr)
+    text = text.strip()
+    if not text:
+        print("the model produced only reasoning and no answer; raise --max-tokens",
+              file=sys.stderr)
+    print(text)
 
     if not args.quiet:
         used = out.get("usage", {})
