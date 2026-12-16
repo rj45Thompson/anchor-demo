@@ -33,7 +33,7 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 9. [x] Propeller discs, banking when turning, damage smoke on the player
 10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines. WAITS FOR RJ: needs audio downloads
 11. [ ] Phone: play it on a real phone (RJ). Done 12-15: the job card is one slim line under the plane
-12. [ ] Update test/breakout_*_check.py for the new game; arcade cabinet art, index cards and thumbnails still say Galaga
+12. [x] Arcade cabinet screen, homepage card, games page and thumbnail show 1942
 13. [ ] Slop: after the boss dies, bullets hang frozen in the air until the end screen
 14. [ ] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
 15. [ ] Slop: on a phone the five hull lights stack vertically and crowd the top bar
@@ -43,3 +43,4 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 ## Done on RJ's asks 12-15 (evening)
 - [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
 - [x] Arcade cabinet renamed to 1942
+18. [ ] test/breakout_*_check.py and models_breakout_check.py still test the old game; rewrite them for 1942

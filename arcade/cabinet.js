@@ -61,13 +61,22 @@ export const SCREENS = {
     label(g, 'PRESS PLAY', 128, 176, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   breakout(g, t) {
-    g.fillStyle = '#0c0a1e'; g.fillRect(0, 0, 256, 192);
-    const cols = ['#ff6f91', '#ffb000', '#ffd166', '#39e75f', '#2fd3c6'], gone = Math.floor(t * 3) % 30;
-    for (let i = 0; i < 40; i++) if ((i * 7) % 40 >= gone) { g.fillStyle = cols[Math.floor(i / 8)]; g.fillRect(12 + (i % 8) * 29.5, 34 + Math.floor(i / 8) * 15, 26, 11); }
-    const tri = (v) => Math.abs((v % 2) - 1), bx = 20 + tri(t * 0.9) * 216, by = 112 + tri(t * 1.7) * 44;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill();
-    g.fillStyle = '#59e6ff'; g.fillRect(Math.max(8, Math.min(196, bx - 26)), 164, 52, 8);
-    label(g, 'PRESS PLAY', 128, 20, 18, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+    g.fillStyle = '#0a3550'; g.fillRect(0, 0, 256, 192);
+    g.fillStyle = '#2f6b2a';
+    for (let i = 0; i < 4; i++) { const y = (i * 70 + t * 22) % 280 - 50; g.beginPath(); g.ellipse(i % 2 ? 222 : 30, y, 52, 34, 0.4, 0, 7); g.fill(); }
+    const words = ['1996-97', 'QA', 'ON', 'NHL', '98'], k = (t % 6) / 6;
+    g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    words.forEach((w, n) => {
+      const e = 1 - Math.pow(1 - Math.min(1, Math.max(0, k * 3.2 - n * 0.22)), 3), x = 128 + (n % 2 ? 1 : -1) * 190 * (1 - e), y = 38 + n * 23;
+      g.fillStyle = '#1c1e0d'; g.fillRect(x - 68, y - 11, 136, 22);
+      g.fillStyle = n ? '#5c6330' : '#8d2a1f'; g.fillRect(x - 56, y - 10, 112, 20);
+      g.fillStyle = '#f6ecd0'; g.fillText(w, x, y + 1);
+    });
+    const px = 128 + Math.sin(t * 1.4) * 70;
+    g.fillStyle = '#dfe8f0'; g.fillRect(px - 3, 152, 6, 30); g.fillRect(px - 22, 162, 44, 7); g.fillRect(px - 10, 178, 20, 5);
+    g.fillStyle = '#9fe8ff'; for (let i = 0; i < 2; i++) g.fillRect(px - 1, 146 - ((t * 190 + i * 50) % 100), 3, 12);
+    g.textBaseline = 'alphabetic';
+    label(g, 'PRESS PLAY', 128, 16, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
   starfighter(g, t) {
     g.fillStyle = '#05081c'; g.fillRect(0, 0, 256, 192);
