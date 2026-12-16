@@ -102,3 +102,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 15 (12-15)
 - Done: Meshy model 7 of 7, the stone lantern (`models/pillar.glb`, 31 KB, 1,632 triangles, about 38 credits). All planned Meshy models are in. Full board: median frame +15% on the software renderer (434 -> 501 ms).
 - Next: check frame rate on a real phone or draw the crates and lanterns instanced; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 16 (12-15)
+- Done: crates, lanterns and border walls are instanced. Full board: 522 -> 122 draw calls. Checked on real WebGPU and the WebGL 2 fallback, including crates disappearing when blown up.
+- Next: in a short window the player cards cover much of the board (seen at 640x360); site card + thumbnail; music.mp3 for Safari.

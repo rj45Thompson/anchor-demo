@@ -65,13 +65,12 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshSt
 const wallMat = new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillStyle = '#5a4a5e'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#6a5a70' : '#4e4054'; g.fillRect(x * 64, y * 64 + 24, 62, 62); } }, 256, 256), roughness: 0.85 });
 const capMat = new THREE.MeshStandardMaterial({ color: 0xc0302a, roughness: 0.4 });
 const statics = new THREE.Group(); scene.add(statics);
-function buildStatics() {
-  while (statics.children.length) statics.remove(statics.children[0]);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // the border walls stand ON the grid's solid edge tiles
-    if (x && y && x < W - 1 && y < H - 1) continue;
-    const p = WORLD(x, y), b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat); b.position.set(p.x, 0.35, p.z); b.castShadow = b.receiveShadow = true;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat); cap.position.set(p.x, 0.74, p.z); cap.castShadow = true; statics.add(b, cap);
-  }
+function buildStatics() {   // the border walls stand ON the grid's solid edge tiles; two instanced draws for all of them
+  if (statics.children.length) return;
+  const edge = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) edge.push(WORLD(x, y));
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat, edge.length), caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat, edge.length), m = new THREE.Matrix4();
+  edge.forEach((p, i) => { walls.setMatrixAt(i, m.makeTranslation(p.x, 0.35, p.z)); caps.setMatrixAt(i, m.makeTranslation(p.x, 0.74, p.z)); });
+  walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
 }
 (function buildSet() {   // torii gates and cherry trees behind the board
   const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), blk = new THREE.MeshStandardMaterial({ color: 0x1c1418 });
@@ -116,7 +115,8 @@ function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.rand
 function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283; sparks.emit(x, 0.6, z, Math.cos(a) * 3, 1 + Math.random() * 4, Math.sin(a) * 3, 0.9, c, 5); } }
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
-const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [], pillars: [] };
+const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
+let crateSet = null, pillarSet = null;
 const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -127,14 +127,28 @@ function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; return s;
 }
+// Crates and lanterns: one instanced draw per mesh of the model, however many tiles hold one.
+function tileSet(key, max) {
+  const t = make(key).obj; t.updateMatrixWorld(true);
+  const parts = [], tile = new THREE.Matrix4(), rot = new THREE.Matrix4(), out = new THREE.Matrix4();
+  t.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, max); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); parts.push({ im, local: o.matrixWorld.clone() }); });
+  return {
+    set(cells, turn) {
+      cells.forEach(([x, y], i) => { const p = WORLD(x, y); tile.makeTranslation(p.x, p.y, p.z).multiply(rot.makeRotationY(turn(x, y))); for (const q of parts) q.im.setMatrixAt(i, out.multiplyMatrices(tile, q.local)); });
+      for (const q of parts) { q.im.count = cells.length; q.im.visible = cells.length > 0; q.im.instanceMatrix.needsUpdate = true; }
+    },
+  };
+}
 function clearDyn() {
-  for (const m of [dyn.crates, dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
+  for (const m of [dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
-  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; for (const p of dyn.pillars) scene.remove(p); dyn.pillars = [];
+  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
   clearDyn(); buildStatics();
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) { const o = make('pillar').obj; o.position.copy(WORLD(x, y)); scene.add(o); dyn.pillars.push(o); }
+  crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H);
+  const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
+  pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
@@ -145,16 +159,18 @@ function buildLevel(v) {
   }
 }
 function sync(v, dt, now) {
+  let cratesMoved = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.get(k);
-    if (has && !o) { const c = make('crate').obj; c.position.copy(WORLD(x, y)); c.rotation.y = ((x * 7 + y * 13) % 4) * 0.04 - 0.06; scene.add(c); dyn.crates.set(k, c); }
-    if (!has && o) { scene.remove(o); dyn.crates.delete(k); const p = WORLD(x, y); crateFx(p.x, p.z); }
+    const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.has(k);
+    if (has && !o) { dyn.crates.set(k, [x, y]); cratesMoved = true; }
+    if (!has && o) { dyn.crates.delete(k); cratesMoved = true; const p = WORLD(x, y); crateFx(p.x, p.z); }
     if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above
       let s = dyn.stones.get(k);
       if (!s) { s = new THREE.Mesh(stoneGeo, stoneMat); s.castShadow = s.receiveShadow = true; const p = WORLD(x, y); s.position.set(p.x, 7, p.z); scene.add(s); dyn.stones.set(k, s); }
       if (s.position.y > 0.4) { s.position.y = Math.max(0.4, s.position.y - dt * 26); if (s.position.y === 0.4) { puff(s.position.x, s.position.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
     }
   }
+  if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
     seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = make('bomb'); scene.add(o.obj); dyn.bombs.set(b.id, o); }
@@ -368,4 +384,4 @@ function frame(nowMs) {
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
 })();
-window.__bb = { start, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
