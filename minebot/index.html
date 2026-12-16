@@ -35,11 +35,12 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
 #rules{container-type:inline-size}
 @container (max-width:430px){.rule{grid-template-columns:18px minmax(0,1fr) auto}.rule .n{grid-row:span 2}.rule select{grid-column:2}.rule .mv{grid-column:3;grid-row:1 / span 2;flex-direction:column}}   /* a narrow panel: the two halves of a rule stack, so both can be read */
 #teach{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 6px;padding:6px 4px;color:#ffb4ad;font-weight:600}#teach[hidden]{display:none}#teach button{flex:none}
+@media(min-width:821px) and (pointer:fine){#left{position:sticky;top:0;align-self:start}}   /* the battle stays in view while you scroll your rules and type */
 </style>
 </head>
 <body>
 <div id="app">
-  <div>
+  <div id="left">
     <h1>That Time I Had to Program an AI to Mine an Asteroid<small>You may not fly the drone. You may only tell it what to do, and then watch it do something else.</small></h1>
     <div id="stage"><canvas id="cv" width="640" height="400"></canvas>
       <div id="cover"><div><h2>Shift starts now</h2><p>Your drone mines ore and sells it at the base for money. Pirates arrive in waves. Your first rules are, charitably, naive: re-teach the drone while it works. Ten waves and the contract is yours.</p><button class="go" id="start">START THE SHIFT</button><p id="best"></p></div></div>

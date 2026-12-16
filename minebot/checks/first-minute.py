@@ -30,6 +30,12 @@ with sync_playwright() as p:
             press('#teachgo')
             pg.locator('#teach').wait_for(state='hidden', timeout=5000)
             pg.wait_for_function('__minebot.w.kills >= 1', timeout=60000)
+            if name == 'desk':
+                pg.fill('#words', 'When my cargo is full, sell it. Run home when I am hurt, shoot pirates that are near, build turrets when I can afford them, mine ore.')
+                press('#prog'); pg.evaluate("scrollTo(0, 1e6)"); pg.wait_for_timeout(400)
+                r = pg.evaluate("(()=>{const b=document.querySelector('#cv').getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom),innerHeight,scrollY]})()")
+                if r[0] < 0 or r[1] > r[2]: raise AssertionError(f'with five rules and the page scrolled to the words box the battle is cut off: {r}')
+                if SHOTS: pg.screenshot(path=str(SHOTS / 'firstmin_desk_watch.png'))
         except Exception as e: why = str(e).splitlines()[0]; bad += 1
         print(('FAIL ' if why else 'ok   ') + f'{name}: pirates arrive, one press teaches the drone, it kills one  {why}', flush=True)
         c.close()
