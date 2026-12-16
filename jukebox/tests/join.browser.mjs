@@ -56,6 +56,9 @@ try {
     return out;
   });
   check("the first screen's choices are readable (contrast 4.5 or more)", contrast.length === 6 && contrast.every((c) => c.ratio >= 4.5), JSON.stringify(contrast));
+  // RJ's UI standard: the setup's buttons are art plates, not rounded CSS buttons
+  const plates = await game.evaluate(() => [...document.querySelectorAll("#wizard button, #wizard .wcard")].map((el) => { const c = getComputedStyle(el); return { what: el.textContent.trim().slice(0, 24), image: c.borderImageSource.includes("/ui/"), radius: c.borderTopLeftRadius }; }));
+  check("the setup's buttons and card are image plates with no rounded corners", plates.length >= 5 && plates.every((x) => x.image && x.radius === "0px"), JSON.stringify(plates.filter((x) => !x.image || x.radius !== "0px")));
   await game.locator("#wizard button", { hasText: "Two of us" }).click();
 
   const phone = async () => {
