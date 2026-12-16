@@ -17,8 +17,8 @@ export const SCHOOL = [
    about: 'connect the dots: answer a question by snapping two facts together'},
   {id: 'arena', released: '2026-11-08', title: 'AGENT ARENA', url: '../school/lessons/arena/', keepEsc: true, color: 0xfb7185, body: 0x3a1420,
    about: 'teach the robot: give it one rule and see if it reaches the flag'},
-  {id: 'fly', released: '2026-11-04', title: 'LOOP FLY', url: '../harness/fly/', keepEsc: true, color: 0xfacc15, body: 0x3a3208,
-   about: 'requirements, tests and code drawn as one graph to fly through'},
+  {id: 'fly', released: '2026-11-04', title: 'LOOP FLY', url: '../school/lessons/fly/', keepEsc: true, color: 0xfacc15, body: 0x3a3208,
+   about: 'bug detective: find the promise nobody tested, before a player does'},
   {id: 'snipershot', released: '2026-10-30', title: 'SNIPERSHOT', url: '../snipershot/', keepEsc: true, color: 0x94a3b8, body: 0x1f2937,
    about: 'every decision in a hard problem, laid out by cost'},
 ];

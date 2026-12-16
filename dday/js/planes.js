@@ -13,7 +13,25 @@ const MODELLED = {
   bf109: {file: 'dday-enemy-fighter-a.glb', span: 9.9, yaw: -Math.PI / 2},
   fw190: {file: 'dday-enemy-fighter-b.glb', span: 10.5, yaw: -Math.PI / 2},
 };
-const models = new Map();
+const models = new Map(), hubs = new Map();
+// where each propeller turns on a modelled airframe: the middle of the most forward metal near each engine
+function findHubs(kind, root, span) {
+  const pts = [], v = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((n) => {
+    if (!n.isMesh) return;
+    const a = n.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(n.matrixWorld).clone());
+  });
+  const engines = kind === 'b17' ? [-7.6, -4.0, 4.0, 7.6] : [0], reach = kind === 'b17' ? 1.55 : span * 0.17, r = kind === 'b17' ? 1.77 : kind === 'bf109' ? 1.5 : 1.7;
+  return engines.map((x0) => {
+    const near = pts.filter((q) => Math.abs(q.x - x0) < reach);
+    const front = near.reduce((z, q) => Math.min(z, q.z), Infinity);
+    const tip = near.filter((q) => q.z < front + 0.45);
+    const mid = (k) => (Math.min(...tip.map((q) => q[k])) + Math.max(...tip.map((q) => q[k]))) / 2;
+    return [mid('x'), mid('y'), front + 0.12, r];
+  });
+}
 export async function loadModels() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -24,6 +42,7 @@ export async function loadModels() {
     scene.rotation.y = m.yaw;
     const root = new THREE.Group();
     root.add(scene);
+    hubs.set(kind, findHubs(kind, root, m.span));
     paintMarkings(kind, root, m.span);
     models.set(kind, root);
   }));
@@ -245,9 +264,10 @@ export function makePlane(kind, mat) {
   const G = geos(kind), g = new THREE.Group();
   g.add(models.has(kind) ? models.get(kind).clone() : new THREE.Mesh(G.skin, mat));
   const spin = [];
-  for (const [x, y, z] of G.props) {
+  for (const [x, y, z, r] of hubs.get(kind) || G.props) {
     const h = new THREE.Group(); h.position.set(x, y, z);
     h.add(new THREE.Mesh(G.disc, propDiscMat), new THREE.Mesh(G.blades, bladeMat));
+    if (hubs.has(kind)) h.scale.setScalar(r / G.props[0][3]);
     g.add(h); spin.push(h);
   }
   g.userData = {kind, spin};
@@ -258,7 +278,7 @@ export function makeOwnShip(mat) {
   const {parts, props} = fortressParts({own: true}), g = new THREE.Group();
   g.add(models.has('b17') ? models.get('b17').clone() : new THREE.Mesh(mergeGeometries(parts), mat));
   const spin = [];
-  for (const [x, y, z, r] of props) {
+  for (const [x, y, z, r] of hubs.get('b17') || props) {
     const h = new THREE.Group(); h.position.set(x, y, z);
     h.add(new THREE.Mesh(new THREE.CircleGeometry(r, 40), propDiscMat));
     for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.24, r), bladeMat); b.geometry.translate(0, r / 2, 0); b.rotation.z = i * Math.PI * 2 / 3; h.add(b); }

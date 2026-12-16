@@ -184,6 +184,30 @@ def dropped_requests():
         check(ok, f'{name}: the game still reaches its title')
         br.close()
 
+def cup_is_safe():
+    name = 'cup progress'
+    print(f'--- {name}', flush=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True,
+                                args=['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'])
+        page = br.new_page(viewport={'width': 640, 'height': 360})
+        page.add_init_script("""localStorage.setItem('slam.cup', JSON.stringify({team: 1, round: 3}))""")
+        page.goto(URL)
+        page.wait_for_function("window.__slam && window.__slam.screen === 'title'", timeout=40000)
+        def press_button(label):
+            b = next(x for x in page.evaluate('window.__slam.buttons()') if x['label'] == label)
+            page.mouse.click(b['x'] + b['w'] / 2, b['y'] + b['h'] / 2)
+            time.sleep(0.35)
+        saved = "localStorage.getItem('slam.cup')"
+        press_button('PLAY'); press_button('TOURNAMENT'); press_button('NEW TEAM')
+        check(page.evaluate('window.__slam.screen') == 'abandon', f'{name}: NEW TEAM on a half-won cup asks first')
+        check(page.evaluate(saved) is not None and '"round":3' in page.evaluate(saved), f'{name}: nothing is deleted by asking')
+        press_button('KEEP MY CUP')
+        check(page.evaluate('window.__slam.screen') == 'ladder', f'{name}: KEEP MY CUP goes back to the ladder')
+        press_button('NEW TEAM'); press_button('THROW IT AWAY')
+        check(page.evaluate('window.__slam.screen') == 'team' and page.evaluate(saved) is None, f'{name}: THROW IT AWAY starts over')
+        br.close()
+
 def whole_match():
     """A full match to the end, the computer playing all four at high speed: the score is a legal result, the result screen comes up, REMATCH starts again."""
     name = 'whole match'
@@ -226,6 +250,7 @@ play('pc', {'width': 1280, 'height': 720}, False)
 play('phone', {'width': 915, 'height': 412}, True)
 play('upright', {'width': 412, 'height': 915}, True)
 dropped_requests()
+cup_is_safe()
 whole_match()
 print('frames in', OUT)
 print('all ok' if not bad else f'{len(bad)} FAILED')
