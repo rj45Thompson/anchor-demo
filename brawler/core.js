@@ -181,7 +181,7 @@ function makeFighter(g, kind, x, z) {
 
 export function newGame(opts = {}) {
   const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
-    money: 0, beaten: [], progress: {}, wounds: {}, downs: 0, lock: null, rest: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
+    money: 0, score: 0, beaten: [], progress: {}, wounds: {}, downs: 0, lock: null, rest: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
   addPlayer(g, 'mags');
   if (opts.versus) {
     addPlayer(g, 'dez').team = 2;
@@ -247,11 +247,11 @@ export function enterArea(g, id, x) {
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
-  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+  return {v: 1, money: g.money, score: g.score, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
 }
 export function loadData(g, d) {
   if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
-  g.money = d.money; g.beaten = [...d.beaten]; g.progress = {...d.progress};
+  g.money = d.money; g.score = d.score || 0; g.beaten = [...d.beaten]; g.progress = {...d.progress};
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
@@ -322,12 +322,14 @@ export function damage(g, f, amount, dir, kb, down, from) {
   if (blocking && f.team !== 1 && f.t < 0.3 && from?.kind && from.state === 'attack' && !['charge', 'slam'].includes(from.move)) {
     set(from, 'hurt'); from.stagger = KINDS[from.kind].boss ? 0.75 : 1.15; from.vx = -dir * 1.5; from.face = -dir;
     f.inv = Math.max(f.inv, 0.25);
+    if (g.fight) g.fight.parries++;
     g.hitstop = Math.max(g.hitstop, 0.1);
     g.events.push({type: 'parry', x: f.x, z: f.z, y: 1.4, id: from.id}, {type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir});
     return true;
   }
   if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
   if (f.stats) amount *= 10 / f.stats.defence;
+  if (g.fight && f.player >= 0) g.fight.hurt += amount * (blocking && !down ? 0.12 : 1);
   if (blocking && !down) {
     f.hp -= amount * 0.12; f.vx = dir * 1.5;
     g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir, amount: Math.round(amount * 0.5), zone: broken(f, 'armR') ? 'foreL' : broken(f, 'armL') || f.struck++ % 2 ? 'foreR' : 'foreL'});
@@ -704,6 +706,11 @@ function coinStep(g, dt) {
   g.coins = g.coins.filter((c) => !c.got);
 }
 
+// how a fight went: points for speed and counters, points off for being hit
+export function grade({secs, hurt, parries}) {
+  const score = Math.max(100, Math.round(1000 + Math.max(0, 60 - secs) * 15 + parries * 250 - hurt * 4));
+  return {score, rank: score >= 1700 ? 'S' : score >= 1250 ? 'A' : score >= 700 ? 'B' : 'C'};
+}
 // a gang comes in waves of three, three, then the rest. While a wave is up the screen is locked.
 const waveEnd = (n, total) => n < 3 ? 3 : n < 6 ? Math.min(6, total) : total;
 function spawnStep(g, dt) {
@@ -713,10 +720,15 @@ function spawnStep(g, dt) {
   if (inGang) {
     if (alive && !g.lock) {
       const up = g.players.filter((p) => p.state !== 'ko');
-      if (up.length) { const xs = up.map((p) => p.x); g.lock = {lo: Math.min(...xs) - 6.5, hi: Math.max(...xs) + 6.5, to: waveEnd(g.spawned - 1, A.total)}; }
+      if (up.length) { const xs = up.map((p) => p.x); g.lock = {lo: Math.min(...xs) - 6.5, hi: Math.max(...xs) + 6.5, to: waveEnd(g.spawned - 1, A.total)}; g.fight = {t0: g.t, hurt: 0, parries: 0}; }
     }
     if (g.lock && !alive && g.spawned >= g.lock.to) {
       g.lock = null; g.rest = 6;
+      if (g.fight) {
+        const r = grade({secs: g.t - g.fight.t0, hurt: g.fight.hurt, parries: g.fight.parries});
+        g.score += r.score; g.fight = null;
+        g.events.push({type: 'rank', ...r});
+      }
       if (g.spawned < A.total) g.events.push({type: 'go'});
     }
     if (g.lock && g.spawned >= g.lock.to) return;

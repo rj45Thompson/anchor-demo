@@ -584,6 +584,20 @@ for (const move of ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front']) {
   check(back && e.x <= C.AREAS.spin.length, 'knocked into the edge of the screen, they bounce back off it');
   check(e.hp === hp - 6 && ev.filter((v) => v.type === 'thud').length >= 1, 'the bounce hurts, once'); }
 
+// score and rank for each fight
+check(C.grade({secs: 20, hurt: 0, parries: 2}).rank === 'S', 'quick, untouched, with counters: S');
+check(C.grade({secs: 45, hurt: 40, parries: 0}).rank === 'B', 'a fair fight: B');
+check(C.grade({secs: 140, hurt: 220, parries: 0}).rank === 'C', 'a long beating: C');
+check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 60, parries: 0}).score, 'getting hit costs points');
+{ const g = C.newGame(); C.enterArea(g, 'market', 25); const p = g.players[0], ev = [];
+  for (let k = 0; k < 120 && !ev.some((v) => v.type === 'rank'); k++) {
+    for (const f of g.fighters) if (f.team === 1 && f.state !== 'ko') { f.inv = 0; f.state = 'idle'; f.y = 0; C.damage(g, f, 1e6, 1, 5, true, p); }
+    ev.push(...g.events);
+    for (let i = 0; i < 30; i++) { p.inv = 9; C.step(g, DT, [{}]); ev.push(...g.events); }
+  }
+  const r = ev.find((v) => v.type === 'rank');
+  check(r && 'SABC'.includes(r.rank) && g.score === r.score && g.score > 0, 'putting a wave down gives a rank, and the score is added up'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
