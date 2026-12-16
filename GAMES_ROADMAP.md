@@ -45,11 +45,11 @@ The producer's half-hourly check wakes a quiet loop, or starts a session for one
 images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
 gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
 
-Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone), Juke Box Legend (PC + landscape phone). Next: Boss Ripper.
+Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone), Juke Box Legend (PC + landscape phone), Boss Ripper (PC). Next: Tidewall.
 
 Meshy (12-16): RJ OK'd a batch; Meshy's Agent page made 7 models in parallel in ~2 min for 228 credits (D-Day B-17 + 3 fighters; Tidewall serpent, kite, treasure), shrunk 50 MB -> 0.3-1.4 MB, handed to D-Day and Tidewall. Pool: 371 credits, shared: games ask the producer first.
 
-School -> Mad Scientist Lab (RJ 12-16): an original mad-scientist host, every lesson in plain words for teens (why it's cool, a tiny first challenge, how it works, examples, go-deeper links), its own never-ending loop. Procedure: C:/Users/r_jay/.claude/games-polish/school-lab-loop.md. Its session starts on RJ's next message (the app refuses a start otherwise).
+School -> Mad Scientist Lab (RJ 12-16): an original mad-scientist host, every lesson in plain words for teens (why it's cool, a tiny first challenge, how it works, examples, go-deeper links), its own never-ending loop. Procedure: C:/Users/r_jay/.claude/games-polish/school-lab-loop.md. Run by the small-games session from 12-16, alternating with its rotation.
 
 Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Résumé Squadron stood past the floor, unreachable); now a third back place each side, 2048 in the corner by the door (RJ's ask), D-Day's cabinet. The hall is EXACTLY FULL (9 a side): the next new cabinet needs a bigger hall (the walk depth is tied to the Boss Ripper server's STREET.z1, so plan it with that lane).
 
