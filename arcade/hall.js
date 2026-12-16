@@ -3,6 +3,7 @@
 import {HALL, PLACED, BOSS_ID, ROOM, DOOR} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
 import {mergeStatic} from './merge.js';
+import {LAB_NEON, labFloor, labWall, dressLab} from '../school/lab.js';   // the school room is a mad scientist's lab
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
@@ -51,12 +52,12 @@ export function buildHall(V, root, {high}) {
   const W = HALL.x * 2, D = HALL.front - HALL.back, midZ = (HALL.front + HALL.back) / 2, TALL = 16;
 
   /* the floor: carpet that glows a little, as under black light */
-  const ct = tex(carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
+  const ct = tex(ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
   const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.1, roughness: 0.95, color: 0xb4aed0}), 0, 0, midZ);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
 
   /* the walls: dark upright panels, a skirting, a chrome rail */
-  const panel = canvas(256, 512, (g, w, h) => {
+  const panel = ROOM === 'school' ? labWall(canvas) : canvas(256, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#07050f'); gr.addColorStop(1, '#1d1438'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#0004'; g.fillRect(0, 0, 10, h); g.fillStyle = '#ffffff12'; g.fillRect(10, 0, 3, h);
   });
@@ -74,7 +75,7 @@ export function buildHall(V, root, {high}) {
   const soft = tex(canvas(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fff6'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
   const lit = (c) => new T.MeshBasicMaterial({color: new T.Color(c).multiplyScalar(1.5), fog: false});
   const spill = (w, h, c, x, y, z, ry = 0, o = 0.35) => add(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: soft, color: c, transparent: true, opacity: o, blending: T.AdditiveBlending, depthWrite: false, fog: false}), x, y, z, ry);
-  const PINK = '#ff2fb3', CYAN = '#22e4ff', GOLD = '#ffc53d', VIO = '#8b5cff';
+  const {PINK, CYAN, GOLD, VIO} = ROOM === 'school' ? LAB_NEON : {PINK: '#ff2fb3', CYAN: '#22e4ff', GOLD: '#ffc53d', VIO: '#8b5cff'};
   for (const [y, c] of [[1.42, VIO], [7.9, PINK], [8.25, CYAN]]) {
     add(new T.BoxGeometry(W, 0.06, 0.06), lit(c), 0, y, HALL.back + 0.12); spill(W * 1.1, 1.3, c, 0, y, HALL.back + 0.08, 0, 0.22);
     for (const s of [-1, 1]) { add(new T.BoxGeometry(0.06, 0.06, D), lit(c), s * (HALL.x - 0.12), y, midZ); spill(D * 1.1, 1.3, c, s * (HALL.x - 0.08), y, midZ, -s * Math.PI / 2, 0.22); }
@@ -91,7 +92,7 @@ export function buildHall(V, root, {high}) {
     g.shadowBlur = 8; g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeText(text, cw / 2, ch / 2, cw - 90);
   }))});
   spill(13, 5, VIO, 0, 6.3, HALL.back + 0.14, 0, 0.3);
-  add(new T.PlaneGeometry(8.4, 2.1), ROOM === 'school' ? sign('SCHOOL', '#59a7ff', 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
+  add(new T.PlaneGeometry(8.4, 2.1), ROOM === 'school' ? sign('THE LAB', LAB_NEON.PINK, 8.4, 2.1, 205) : sign('ARCADE', PINK, 8.4, 2.1, 205), 0, 6.55, HALL.back + 0.2);
 
   /* the door to the other room: a lit frame with the name over it, standing where the left wing meets the entrance */
   const dc = '#' + DOOR.cab.color.toString(16).padStart(6, '0'), dg = new T.Group(); dg.position.set(DOOR.x, 0, DOOR.z); dg.rotation.y = DOOR.yaw; group.add(dg);
@@ -119,8 +120,11 @@ export function buildHall(V, root, {high}) {
   /* the edge of the floor players walk on: a thin lit strip in the carpet */
   for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
-  mergeStatic(T, group, [group]);   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
-  return {group, sign, spill, lit, tick(t) { beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
+  let labTick = null, live = null;
+  if (ROOM === 'school') { live = new T.Group(); live.name = 'lab-live'; labTick = dressLab({T, add, tex, canvas, lit, spill, live, high, HALL}); }
+  mergeStatic(T, group, [group]);
+  if (live) group.add(live);   // after the merge: the arcs and bubbles move   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
+  return {group, sign, spill, lit, tick(t) { if (labTick) labTick(t); beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
 }
 
 // the props load after the machines; the same model is one download and shared geometry. -> the group
@@ -149,11 +153,12 @@ export function createMood(V, ORG) {
   return {
     wear() {
       if (!saved) saved = snap();
-      hemi.color.set(0x9d8cff); hemi.groundColor.set(0x35123a); hemi.intensity = 1.0;
+      const lab = ROOM === 'school';
+      hemi.color.set(lab ? 0xa8ffd0 : 0x9d8cff); hemi.groundColor.set(lab ? 0x10301c : 0x35123a); hemi.intensity = 1.0;
       key.color.set(0xfff0e0); key.intensity = 1.5;
-      fill.color.set(0xff6ad5); fill.intensity = 0.8;
+      fill.color.set(lab ? 0x8dff6a : 0xff6ad5); fill.intensity = 0.8;
       key.position.set(ORG[0] - 5, ORG[1] + 13, ORG[2] + 12); key.target.position.set(ORG[0], ORG[1], ORG[2] - 2); key.target.updateMatrixWorld();
-      scene.fog.color.set(0x0b0718); scene.fog.near = 30; scene.fog.far = 90;
+      scene.fog.color.set(lab ? 0x04100b : 0x0b0718); scene.fog.near = 30; scene.fog.far = 90;
     },
     off() {
       if (!saved) return;
