@@ -79,6 +79,8 @@ function title() {
   const saved = store.get();
   if (saved && saved.v === 1 && saved.phase !== 'lost' && !!saved.opts.waves === !!RELEASE.waves) go.append(btn(`Continue, wave ${saved.wave + 1}`, () => start(saved), 'big'));
   go.append(btn('Play', () => start(null), 'big'));
+  const two = el('a', 'btn big', '2 players'); two.href = 'together.html'; two.id = 'bTogether';
+  go.append(two);
   m.append(go);
   m.append(el('p', 'credits', 'Models: Meshy; Kenney Nature Kit (CC0); "Medieval Tower" by farooq.smurf, "Oak Tree" by mapletree, "Low Poly Trees &amp; Nature Pack" by anastasita.3d, "Free Pack - Rocks Stylized" by polyone, "Round Bomb" by rectus, "Old wooden Barrel" by aarav.sharma2310, "FREE Low Poly Medieval Village" by wErTT (all <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, Sketchfab). Sound: CC0. Font: Cinzel (OFL).'));
 }

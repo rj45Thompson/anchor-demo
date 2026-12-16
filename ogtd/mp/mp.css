@@ -1,0 +1,78 @@
+/* Two-player screens. Frames and buttons are the game's own images (assets/ui), as in style.css. */
+body.together { background: #1a1208; }
+#stage { position: fixed; inset: 0; }
+.pane { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+.pane + .pane { box-shadow: -2px 0 0 #6a4f1d; }
+.pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pane .fx { touch-action: none; }
+.pane.out .gl { filter: grayscale(.8) brightness(.7); }
+.side { position: absolute; top: 4px; bottom: 4px; left: 3px; width: calc(var(--side) - 6px); display: flex; flex-direction: column; gap: 5px; font-size: var(--fs);
+  border: solid transparent; border-width: 14px; border-image: url(../assets/ui/panel.webp) 52 / 14px stretch; box-shadow: inset 0 0 0 200px rgba(26, 17, 6, .93); background-clip: padding-box; pointer-events: none; overflow: hidden; }
+.pane.right .side { left: auto; right: 3px; }
+.side .who { font-weight: 900; font-size: 1.25em; color: var(--me); text-align: center; text-shadow: 0 1px 2px #000; border-bottom: 2px solid var(--me); padding-bottom: 3px; }
+.nums { display: flex; gap: 4px; }
+.nums .n { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.nums .n.gold { flex: 1.5; }
+.nums i { font-style: normal; font-size: .7em; letter-spacing: .12em; color: #c9a864; text-transform: uppercase; }
+.nums b { font-size: 1.75em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.nums .gold b { color: #ffd34d; } .nums .lives b { color: #ff7a66; }
+.nums s { text-decoration: none; font: 600 .72em Georgia, serif; color: #b6ff7a; white-space: nowrap; }
+.nums s.locked { color: #ff7a66; }
+.side .wave { font-size: .95em; line-height: 1.35; }
+.side .wave .ab { color: #ffb36b; }
+.side .wave em { display: block; font: 400 .9em Georgia, serif; color: #d8c493; }
+.side .els { display: flex; justify-content: space-between; font: 700 1.05em system-ui; }
+.side .els b { font-size: .8em; color: #f6e7c1; margin-left: 1px; }
+.side .els .off { opacity: .35; }
+.side .els .ess { color: #7fffe0; }
+.side .picks { font-size: .8em; text-align: center; color: #1a1208; background: #ffd34d; padding: 3px 2px; animation: glow 1.1s infinite alternate; }
+.side .ctx { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.ctx h4 { font-size: .95em; color: #ffe9a8; line-height: 1.15; }
+.ctx h4 small { display: block; font: 400 .8em Georgia, serif; color: #b89d63; }
+.ctx p { font: 400 .85em/1.35 Georgia, serif; color: #e8d5a4; }
+.ctx .keys { color: #cdb884; margin-top: 2px; }
+.ctx .keys b { color: #fff; font-family: Cinzel, serif; }
+.ctx .more { text-align: center; color: #b89d63; }
+.pick { display: flex; align-items: center; gap: 5px; min-height: 2.9em; flex-shrink: 1;
+  border: solid transparent; border-width: 6px; border-image: url(../assets/ui/card.webp) 42 / 6px stretch; box-shadow: inset 0 0 0 200px #2b1c0a; background-clip: padding-box; }
+.pick.on { border-image-source: url(../assets/ui/card_own.webp); box-shadow: inset 0 0 0 200px #3d3a0c, 0 0 0 2px var(--me, #ffe9a8); }
+.pick.no { border-image-source: url(../assets/ui/card_off.webp); color: #a99a78; }
+.pick.on.no { border-image-source: url(../assets/ui/card_own.webp); }
+.pick img { width: 3em; height: 2.7em; object-fit: contain; flex-shrink: 0; }
+.pick.no img { filter: grayscale(.85) brightness(.75); }
+.pick span { min-width: 0; font-size: .78em; font-weight: 700; line-height: 1.15; }
+.pick .coin { display: block; font: 600 .95em Georgia, serif; color: #ffd34d; }
+.pick .coin::after { content: ' gold'; }
+.pick em { display: block; font: 400 .88em/1.2 Georgia, serif; font-style: normal; color: #ff9a80; }
+.pick.el { min-height: 2.5em; }
+.pick.el b { font: 700 1.45em system-ui; width: 1.4em; text-align: center; flex-shrink: 0; }
+.pick.el em { color: #cdb884; }
+.pick.el.no { opacity: .5; }
+.side .msg { min-height: 2.4em; font: 700 .85em/1.2 Cinzel, Georgia, serif; color: #ffe9a8; text-align: center; }
+.side .note:empty { display: none; }
+.side .note { font: 400 .82em/1.3 Georgia, serif; color: #ff9a80; text-align: center; pointer-events: auto; }
+.side .note canvas { display: block; position: static; width: 70%; height: auto; margin: 4px auto 0; image-rendering: pixelated; }
+
+/* lobby, pause and result */
+.modal.lobby .panel { width: min(900px, 100%); }
+.lobby .cols { display: flex; gap: 18px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.lobby .col { flex: 1 1 300px; min-width: 0; }
+.lobby .logo span { font-size: 46px; } .lobby .logo { font-size: 26px; }
+.qrbox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.qrbox canvas { width: min(240px, 36vh); height: min(240px, 36vh); image-rendering: pixelated; background: #fff; border: 6px solid #fff; }
+.qrbox .code { font-size: 30px; letter-spacing: .28em; color: #ffcf4a; }
+.qrbox p { font: 400 13px/1.35 Georgia, serif; color: #e0cc9a; }
+.qrbox a { color: #ffe9a8; user-select: text; }
+.seats { display: flex; gap: 8px; margin: 8px 0; }
+.seat { flex: 1; padding: 6px 4px; font-size: 13px; border: solid transparent; border-width: 9px; border-image: url(../assets/ui/card_off.webp) 42 / 9px stretch; box-shadow: inset 0 0 0 200px #2b1c0a; background-clip: padding-box; }
+.seat b { display: block; color: var(--me); font-size: 15px; }
+.seat span { font: 400 12px Georgia, serif; color: #b89d63; }
+.seat.in { border-image-source: url(../assets/ui/card_own.webp); box-shadow: inset 0 0 0 200px #3d3a0c; }
+.seat.in span { color: #b6ff7a; }
+.modal.over, .modal.pause { background: rgba(8, 5, 0, .6); }
+.modal a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.score { display: flex; gap: 10px; justify-content: center; margin: 10px 0; }
+.score div { flex: 1; font: 400 13px/1.6 Georgia, serif; }
+.score b.name { display: block; font: 700 16px Cinzel, Georgia, serif; }
+.tvbar { position: fixed; z-index: 6; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 6px; }
+.tvbar .btn { font-size: 10px; min-height: 30px; border-width: 6px 16px; }
