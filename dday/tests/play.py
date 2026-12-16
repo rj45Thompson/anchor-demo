@@ -224,7 +224,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'title', 'stand down goes back to the title')
     st = page.evaluate('__dday.sound.stats')
-    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
+    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars', 'clips']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()
