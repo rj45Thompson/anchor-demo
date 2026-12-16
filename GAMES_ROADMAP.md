@@ -47,6 +47,10 @@ gradient presets, emoji icons or blur panels. In every loop's procedure (C:/User
 
 Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone), Juke Box Legend (PC + landscape phone). Next: Boss Ripper.
 
+Meshy (12-16): RJ OK'd a batch; Meshy's Agent page made 7 models in parallel in ~2 min for 228 credits (D-Day B-17 + 3 fighters; Tidewall serpent, kite, treasure), shrunk 50 MB -> 0.3-1.4 MB, handed to D-Day and Tidewall. Pool: 371 credits, shared: games ask the producer first.
+
+School -> Mad Scientist Lab (RJ 12-16): an original mad-scientist host, every lesson in plain words for teens (why it's cool, a tiny first challenge, how it works, examples, go-deeper links), its own never-ending loop. Procedure: C:/Users/r_jay/.claude/games-polish/school-lab-loop.md. Its session starts on RJ's next message (the app refuses a start otherwise).
+
 Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Résumé Squadron stood past the floor, unreachable); now a third back place each side, 2048 in the corner by the door (RJ's ask), D-Day's cabinet. The hall is EXACTLY FULL (9 a side): the next new cabinet needs a bigger hall (the walk depth is tied to the Boss Ripper server's STREET.z1, so plan it with that lane).
 
 ## The board (12-16)
