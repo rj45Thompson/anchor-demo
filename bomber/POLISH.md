@@ -136,7 +136,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Checked: core tests, countdown + fast-forward, quick taps 20/20, pause 8/8, multiplayer 18/18.
 
 ## Open (reloaded 12-16)
-- [ ] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
+- [x] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
 - [ ] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
 - [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
 - [ ] Charms: bigger pickup moment (name of the charm pops over the fighter).
@@ -144,3 +144,8 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [ ] Remember music on/off between visits.
 - [ ] TURN relay for players on different networks (needs an account).
 - [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).
+
+## Loop 23 (12-16)
+- Done: blast preview on the floor while a fuse burns, for host and guests. Test: the preview equals the flames that follow, 60 layouts.
+- Fixed: in r175 an InstancedMesh keeps the count it was first drawn with, so since loop 16 a round with more crates than the first could have invisible crates.
+- In progress (RJ 12-16): co-op and team modes, tournament with standings and champion screen, two more maps.

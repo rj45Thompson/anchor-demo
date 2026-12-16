@@ -1,4 +1,4 @@
-import { makeGame, step, botInput, W, H, DT, ROUND, ITEMS } from './core.js';
+import { makeGame, step, botInput, blastCells, W, H, DT, ROUND, ITEMS } from './core.js';
 import assert from 'node:assert';
 // 1. level shape: pillars fixed, spawn corners clear
 const g0 = makeGame(5);
@@ -33,4 +33,8 @@ console.log('bots: winner', g4.winner, 't', g4.t.toFixed(1), 'alive', g4.players
   s.t = ROUND; s.stones = 0;
   const m = { cool: 99, hunt: 0 }; for (let i = 0; i < 30 * 4 && !s.stones || (s.stones < 9 && q.alive); i++) step(s, { 0: botInput(s, q, m) });
   assert.ok(q.alive && s.grid[1][7] === 3, 'bot dodged the stone on its tile'); }
+// 9. the warning on the floor is exactly the flame that follows
+for (let seed = 1; seed <= 60; seed++) { const s = makeGame(seed, 2); const b = { id: 99, x: 5, y: 5, owner: 0, t: 0.01, range: 1 + seed % 6, moving: null }; s.grid[5][5] = 0;
+  const want = blastCells(s.grid, b).map(String).sort(); s.bombs.push(b); step(s, {});
+  assert.deepEqual(s.flames.map((f) => String([f.x, f.y])).sort(), want, 'blast preview matches flames, seed ' + seed); }
 console.log('core ok');

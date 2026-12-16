@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
 
@@ -127,22 +127,34 @@ function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; return s;
 }
+// An instanced mesh here always keeps its full count and parks unused slots at size 0: r175 compiles the count in on first draw.
+const PARKED = new THREE.Matrix4().makeScale(0, 0, 0);
 // Crates and lanterns: one instanced draw per mesh of the model, however many tiles hold one.
 function tileSet(key, max) {
   const t = make(key).obj; t.updateMatrixWorld(true);
   const parts = [], tile = new THREE.Matrix4(), rot = new THREE.Matrix4(), out = new THREE.Matrix4();
-  t.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, max); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); parts.push({ im, local: o.matrixWorld.clone() }); });
+  t.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, max); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let i = 0; i < max; i++) im.setMatrixAt(i, PARKED); scene.add(im); parts.push({ im, local: o.matrixWorld.clone() }); });
   return {
     set(cells, turn) {
       cells.forEach(([x, y], i) => { const p = WORLD(x, y); tile.makeTranslation(p.x, p.y, p.z).multiply(rot.makeRotationY(turn(x, y))); for (const q of parts) q.im.setMatrixAt(i, out.multiplyMatrices(tile, q.local)); });
-      for (const q of parts) { q.im.count = cells.length; q.im.visible = cells.length > 0; q.im.instanceMatrix.needsUpdate = true; }
+      for (const q of parts) { for (let i = cells.length; i < max; i++) q.im.setMatrixAt(i, PARKED); q.im.instanceMatrix.needsUpdate = true; }
     },
   };
+}
+const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.3, depthWrite: false }), W * H);
+warn.frustumCulled = false; for (let i = 0; i < W * H; i++) warn.setMatrixAt(i, PARKED); scene.add(warn);
+const warnM = new THREE.Matrix4();
+function drawWarn(v, now) {
+  const seen = new Set();
+  for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
+  let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
+  for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
+  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
 }
 function clearDyn() {
   for (const m of [dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
-  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
+  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
   clearDyn(); buildStatics();
@@ -170,6 +182,7 @@ function sync(v, dt, now) {
       if (s.position.y > 0.4) { s.position.y = Math.max(0.4, s.position.y - dt * 26); if (s.position.y === 0.4) { puff(s.position.x, s.position.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
     }
   }
+  drawWarn(v, now);
   if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
@@ -303,11 +316,11 @@ function handleEvents(evs) {
 }
 const encode = () => ({ r: round, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
-  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2)]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
+  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
   return { grid, t: s.t, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
-    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
+    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 let lastSnap = 0;
 function onSnap(s) {

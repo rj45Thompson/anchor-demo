@@ -52,6 +52,17 @@ export function dropBomb(g, p) {
   return true;
 }
 
+// the tiles a bomb's flame would cover on this grid (walls stop it, the first crate takes it); used to draw the warning
+export function blastCells(grid, b) {
+  const cells = [[Math.round(b.x), Math.round(b.y)]];
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 1; i <= b.range; i++) {
+    const x = cells[0][0] + dx * i, y = cells[0][1] + dy * i;
+    if (x < 0 || y < 0 || x >= W || y >= H || grid[y][x] === 1 || grid[y][x] === 3) break;
+    cells.push([x, y]); if (grid[y][x] === 2) break;
+  }
+  return cells;
+}
+
 function explode(g, b, queue) {
   g.bombs.splice(g.bombs.indexOf(b), 1);
   const cells = [[b.x, b.y]];
