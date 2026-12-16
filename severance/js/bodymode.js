@@ -93,7 +93,7 @@ export function installBody(api) {
       if (tracker.lost < 0.9) for (const s of strokes) {
         const h = tracker.hands[s.id === 'hand0' ? 0 : 1];
         api.trailPoint(s.id, h.tx, h.ty, now);
-        if (s.speed > CUT_SPEED) { hooks.sfx('swish', s.speed); game.swipeSegs(s.id, s.segs); }
+        if (s.speed > CUT_SPEED) { hooks.sfx('swish', s.speed); api.bladeSegs(s.id, s.segs); }
         else if (s.speed < REST_SPEED) game.rest(s.id);
       }
     }

@@ -61,6 +61,22 @@ try {
   await wait(page, 500);
   await page.screenshot({ path: join(shots, '04-falling.png') });
 
+  // the pieces can be cut again
+  await page.evaluate(() => { for (const p of window.__sev.gore.pieces) { p.vx = p.vy = p.vr = 0; p.age = 1; if (!p.limb) { p.x = window.__sev.game.W / 2; p.y = 250; } } });
+  const before = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
+  await page.evaluate(() => { const a = window.__sev; a.bladeSegs('again', [[a.game.W / 2 - 500, 250, a.game.W / 2 + 500, 250]]); });
+  r = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
+  ok('a piece in the air can be cut again', before === 0 && r >= 2, String(r));
+  ok('words fall out of Steve', await page.evaluate(() => window.__sev.gore.words.length > 0));
+
+  await still(page, 'dog');
+  await page.evaluate(() => { const gm = window.__sev.game, e = gm.ents[0]; window.__sev.gore.pieces.length = 0; gm.swipe('dogtest', e.x - 500, e.y, e.x + 500, e.y); gm.rest('dogtest'); });
+  await wait(page, 700);
+  await page.screenshot({ path: join(shots, '04b-biscuit.png') });
+  r = await page.evaluate(() => ({ s: window.__sev.game.strikes, p: window.__sev.gore.pieces.length, g: window.__sev.gore.ghosts.length }));
+  ok('slicing Biscuit is a strike, and he is never shown in pieces', r.s === 1 && r.p === 0 && r.g === 1, JSON.stringify(r));
+  await page.evaluate(() => { window.__sev.game.strikes = 0; window.__sev.gore.ghosts.length = 0; });
+
   await page.mouse.move(380, 330);
   await wait(page, 300);
   await still(page, 'pam');

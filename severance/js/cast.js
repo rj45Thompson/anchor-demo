@@ -43,3 +43,21 @@ export const PLEAS = {
   intern: ['I am just shadowing!', 'Please, I have four roommates', 'Not me, not me, not me', 'I only do the coffee', 'I have an exam on Thursday'],
   dog: ['boof', 'i am doing my best', 'hello friend', 'is this agile?'],
 };
+
+// what falls out of them
+export const INNARDS = {
+  steve: ['SYNERGY', 'KPI', 'BANDWIDTH', 'ALIGNMENT'],
+  micro: ['FORM 27B', 'CC', 'STATUS?', 'DRAFT v9'],
+  mini: ['cc', 'fyi', 'eod'],
+  karl: ['POLICY', 'WRITE-UP', 'NDA', 'PIP'],
+  rebecca: ['RE: RE: RE:', '@everyone', 'FWD', '+1'],
+  brad: ['EBITDA', '$$$', 'ROI', 'EQUITY'],
+  pam: ['PEPPERONI', 'MORALE', 'RAFFLE'],
+  chad: ['HODL', 'NFT', 'WAGMI', '-99%'],
+  intern: ['COLLEGE CREDIT', 'HOPE', 'DREAMS'],
+  dog: [],
+  vibes: ['VIBES', 'MINDFULNESS', 'WELLNESS', 'CRYSTALS'],
+  consult: ['INVOICE', 'DECK', 'LEVERAGE', 'FRAMEWORK'],
+  cfo: ['DIVIDENDS', 'OFFSHORE', '$$$', 'AUDIT'],
+  ceo: ['BONUS', 'YACHT', 'STOCK', 'THIRD YACHT', 'ALIBI'],
+};

@@ -88,6 +88,23 @@ export function hitTest(e, px, py, qx, qy, grow = 1) {
   return { x: mx, y: my, dx: ldx, dy: ldy };
 }
 
+// The part of segment a->b inside a convex polygon, as [t0, t1] along the segment, or null.
+export function segInPoly(poly, ax, ay, bx, by) {
+  let t0 = 0, t1 = 1, area = 0;
+  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; area += p[0] * q[1] - q[0] * p[1]; }
+  const s = area < 0 ? -1 : 1;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    const nx = -(q[1] - p[1]) * s, ny = (q[0] - p[0]) * s;
+    const da = nx * (ax - p[0]) + ny * (ay - p[1]), db = nx * (bx - p[0]) + ny * (by - p[1]);
+    if (da < 0 && db < 0) return null;
+    if (da < 0) t0 = Math.max(t0, da / (da - db));
+    else if (db < 0) t1 = Math.min(t1, da / (da - db));
+    if (t0 > t1) return null;
+  }
+  return [t0, t1];
+}
+
 // ---- the cast, as rules see it (looks and jokes are in cast.js) ----
 
 export const KINDS = {

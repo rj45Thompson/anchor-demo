@@ -69,7 +69,16 @@ function bladeMove(id, x0, y0, x1, y1, dt, minSpeed, now, trail = true) {
   if (!game || state !== 'play') return 0;
   if (sp < minSpeed) { if (sp < minSpeed * 0.5) game.rest(id); return 0; }
   hooks.sfx('swish', sp);
-  return game.swipe(id, x0, y0, x1, y1);
+  return bladeSegs(id, [[x0, y0, x1, y1]]);
+}
+let overkillT = 0;
+function bladeSegs(id, segs) {
+  const again = gore.slicePieces(segs);
+  if (again) {
+    hooks.sfx('wound');
+    if (T - overkillT > 1.1) { overkillT = T; pop(pick(['OVERKILL', 'THOROUGH', 'HE WAS ALREADY GONE', 'DUE DILIGENCE', 'DICED']), segs[0][2], segs[0][3] - 90, 48, '#ff7d9a'); }
+  }
+  return game.swipeSegs(id, segs);
 }
 
 // ---- pointer input ----
@@ -223,20 +232,26 @@ function onEvent(ev, gm) {
   switch (ev.type) {
     case 'kill': {
       const e = ev.e, k = e.k, c = CAST[e.kind];
-      const parts = gore.split(e, sprite(e.kind, 'hurt'), ev.hit);
+      // Biscuit is never harmed on screen. He is promoted.
+      let parts = [];
+      if (e.kind === 'dog') { gore.ghost(e, sprite('dog'), 'i forgive you'); gore.confetti(e.x, e.y, 40); }
+      else parts = gore.split(e, sprite(e.kind, 'hurt'), ev.hit);
+      if (e.kind === 'intern') gore.ghost(e, sprite('intern'), 'do i still get credit?');
       const dx = ev.hit.dx * Math.cos(e.rot) - ev.hit.dy * Math.sin(e.rot), dy = ev.hit.dx * Math.sin(e.rot) + ev.hit.dy * Math.cos(e.rot);
       slashes.push({ x: e.x, y: e.y, dx, dy, t: 0, len: 340 * e.scale });
       const big = k.boss ? 3 : e.kind === 'mini' ? 0.5 : 1;
-      gore.spray(e.x, e.y, -dy, dx, 34 * big, 1.1);
-      gore.spray(e.x, e.y, dy, -dx, 34 * big, 1.1);
-      gore.splat(e.x, e.y, 70 * big * e.scale);
-      gore.confetti(e.x, e.y, 10 * big);
-      if (Math.random() < (k.boss ? 1 : 0.6)) gore.flingLimbs(e, k.boss ? 6 : 1 + (Math.random() < 0.35));
-      if (Math.random() < (k.boss ? 1 : 0.3)) gore.lensHit(k.boss ? 4 : 1);
-      gore.onKill?.(e, parts);
+      if (e.kind !== 'dog') {
+        gore.spray(e.x, e.y, -dy, dx, 34 * big, 1.1);
+        gore.spray(e.x, e.y, dy, -dx, 34 * big, 1.1);
+        gore.splat(e.x, e.y, 70 * big * e.scale);
+        gore.confetti(e.x, e.y, 10 * big);
+        if (Math.random() < (k.boss ? 1 : 0.6)) gore.flingLimbs(e, k.boss ? 6 : 1 + (Math.random() < 0.35));
+        if (Math.random() < (k.boss ? 1 : 0.3)) gore.lensHit(k.boss ? 4 : 1);
+      }
+      gore.onKill(e);
       shake = Math.max(shake, k.boss ? 42 : 14);
       const top = parts.length > 1 && parts[0].cen[1] > parts[1].cen[1] ? parts[1] : parts[0];
-      if (e.kind !== 'mini' || Math.random() < 0.4) say(pick(c.words), e.x, e.y - 160 * e.scale, top);
+      if (e.kind !== 'dog' && (e.kind !== 'mini' || Math.random() < 0.4)) say(pick(c.words), e.x, e.y - 160 * e.scale, top);
       if (live) {
         if (!k.innocent) pop('+' + money(k.salary), e.x, e.y - 40, k.boss ? 90 : 46, '#9df08a');
         const ang = Math.abs(Math.atan2(dy, Math.abs(dx)));
@@ -273,6 +288,7 @@ function onEvent(ev, gm) {
       break;
     case 'combo':
       if (!live) break;
+      if (ev.n >= 3) gore.lensHit(ev.n - 1);
       pop(ev.name, Math.max(280, Math.min(W - 280, ev.x)), Math.max(170, ev.y - 150), 58 + ev.n * 8, '#ffd23f', 1.5);
       pop('x' + ev.n + '  +' + money(ev.bonus), Math.max(280, Math.min(W - 280, ev.x)), Math.max(240, ev.y - 70), 44, '#f1e4bd', 1.5);
       hooks.sfx('combo', ev.n);
@@ -301,6 +317,7 @@ function onEvent(ev, gm) {
       break;
     case 'quarter':
       if (!live) break;
+      gore.pool = 0;   // the night cleaner has been
       banner = { big: 'Q' + (ev.q + 1), small: ev.year > 1 ? 'FISCAL YEAR ' + ev.year : ['Headcount reduction begins', 'Middle management season', 'The reorg', 'Earnings call'][ev.q], t: 0, life: 2.3, color: '#f1e4bd' };
       break;
     case 'boss': {
@@ -585,6 +602,7 @@ function tick(dt, now) {
   const gm = state === 'title' ? attract : state === 'calib' ? null : game;
   if (gm) for (const e of gm.ents) drawEntity(e, T);
   gore.drawFlying(g);
+  gore.drawOver(g);
   if (state === 'calib') hooks.calibDraw(g, T);
   else if (game && state !== 'title') {
     drawStaplers(game);
@@ -608,7 +626,7 @@ function tick(dt, now) {
 }
 
 const api = {
-  game: null, gore, hooks, store, $, pop, bladeMove, newGame, setPause, toTitle, show, trailPoint,
+  game: null, gore, hooks, store, $, pop, bladeMove, bladeSegs, newGame, setPause, toTitle, show, trailPoint,
   get state() { return state; }, set state(v) { state = v; },
   get W() { return W; }, get mode() { return mode; }, get soundOn() { return soundOn; },
   head: headToken, params, touchDevice, canvas,

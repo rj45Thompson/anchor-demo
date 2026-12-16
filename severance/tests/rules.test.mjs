@@ -1,6 +1,6 @@
 // node severance/tests/rules.test.mjs
 import { BodyTracker, Calibrator, view } from '../js/body.js';
-import { Game, hitTest, clipPoly, polyArea, KINDS, QUARTERS, HIT, H, SPRITE_W, SPRITE_H, money, comboName, rng } from '../js/core.js';
+import { Game, segInPoly, hitTest, clipPoly, polyArea, KINDS, QUARTERS, HIT, H, SPRITE_W, SPRITE_H, money, comboName, rng } from '../js/core.js';
 
 let pass = 0; const bad = [];
 const ok = (label, cond, detail = '') => { if (cond) pass++; else bad.push(label + (detail ? ': ' + detail : '')); };
@@ -23,6 +23,12 @@ for (let a = 0; a < 6.28; a += 0.37) {
   ok('the two pieces add up to the whole at ' + a.toFixed(2), Math.abs(A + B - SPRITE_W * SPRITE_H) < 1);
   ok('neither piece is a sliver at ' + a.toFixed(2), Math.min(A, B) > SPRITE_W * SPRITE_H * 0.05, String(Math.min(A, B)));
 }
+
+// cutting a piece that is already in the air
+let span = segInPoly([[0, 0], [100, 0], [100, 100], [0, 100]], -100, 50, 200, 50);
+ok('a swipe through a piece finds where it enters and leaves', span && Math.abs(span[0] - 1 / 3) < 0.01 && Math.abs(span[1] - 2 / 3) < 0.01);
+ok('the winding of the piece does not matter', segInPoly([[0, 0], [0, 100], [100, 100], [100, 0]], -100, 50, 200, 50));
+ok('a swipe beside a piece misses it', !segInPoly([[0, 0], [100, 0], [100, 100], [0, 100]], -100, 150, 200, 150));
 
 const fresh = (opt = {}) => { const g = new Game(Object.assign({ seed: 7 }, opt)); g.drain(); g.phase = 'waves'; g.spawned = 1; g.waveT = 1e9; g.stapleT = 1e9; return g; };
 const still = (g, kind, x = 500, y = 500) => { const e = g.make(kind, { x, y, vx: 0, vy: 0 }); e.g = 0; e.vr = 0; e.rot = 0; e.age = 1; e.k = Object.assign({}, e.k, { zig: false }); return e; };
