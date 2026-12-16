@@ -37,3 +37,6 @@ The server side of the lobby (`void-titan/server/lobby.js`, `void-titan/net.js`)
 - `py -3 arcade/tests/online.py ws://127.0.0.1:<port>` two players with a LOCAL lobby server
   (`cd void-titan/server && npx -y wrangler@4 dev --port <port> --ip 127.0.0.1`; pick a free port, 8799 is often taken by other lanes)
 - `py -3 arcade/tests/lobby.py`, `hall.py`, `school.py`, `node arcade/arcade.test.mjs`
+
+## TICK LOG
+- 2026-12-16 no change: front page work from another writer (39c7f117) was 19 minutes old, so the tick ended at its guard.
