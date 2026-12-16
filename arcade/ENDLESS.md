@@ -31,6 +31,7 @@ Swarmbreak polish (one per tick, top first)
 - [x] Final boss parts break off (arms, then head)
 - [x] Studio crowd in stands, hosts on the side, announcer voice lines (browser speech)
 - [x] Prize tally screen between rooms, per player; continue countdown on game over
-- [ ] Phone pass: sticks, HUD size, frame rate at 390x844 landscape
+- [x] Phone pass: sticks, HUD size, frame rate at 844x390 landscape
 - [ ] Balance: play each room with god mode off and tune counts, lives, drop rate
-- [ ] Cabinet picture in arcade/cabinet.js matches the new game; drop `prototype` once it all holds up
+- [ ] Online co-op through the lobby (borrow from brawler/)
+- [ ] Cabinet picture in arcade/cabinet.js matches the new game; drop `prototype` last. Never touch arcade/places.js. Name and tank boss stay as RJ asked unless RJ says otherwise

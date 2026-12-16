@@ -32,7 +32,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then run through a door.</p><button id="go" disabled>Loading the studio…</button></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -381,7 +381,7 @@ function resume() {
 }
 addEventListener('blur', pause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then run through a door.';
+if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then follow the arrow.';
 $('#go').onclick = () => paused ? resume() : cont > 0 ? carryOn() : start();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
@@ -527,7 +527,7 @@ V.setHook((dt) => {
   if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
   shake *= Math.exp(-7 * dt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
-  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + 4.6) / half);
+  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + (innerHeight < 500 ? 1.9 : 4.6)) / half);
   cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8);
   hud(dt); sticksUI();
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
