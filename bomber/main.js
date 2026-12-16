@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
 
@@ -72,6 +72,17 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
   edge.forEach((p, i) => { walls.setMatrixAt(i, m.makeTranslation(p.x, 0.35, p.z)); caps.setMatrixAt(i, m.makeTranslation(p.x, 0.74, p.z)); });
   walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
 }
+const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
+  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xffb6d0, 0xffd9e6] },
+  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
+  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
+];
+let theme = THEMES[0], foliage = null;
+function applyTheme(map) {
+  theme = THEMES[map] || THEMES[0];
+  scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
+  if (foliage) { foliage.color.set(theme.leaf); foliage.emissive.set(theme.glow); }
+}
 (function buildSet() {   // torii gates and cherry trees behind the board
   const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), blk = new THREE.MeshStandardMaterial({ color: 0x1c1418 });
   for (const [x, z, s] of [[-12, -13, 1.3], [0, -17, 1.8], [13, -12, 1.2]]) {
@@ -79,7 +90,7 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
     const top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 0.5), blk); top.position.y = 5.1; const mid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 0.3), red); mid.position.y = 4.1; gr.add(top, mid);
     gr.position.set(x, 0, z); gr.scale.setScalar(s); gr.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(gr);
   }
-  const trunk = new THREE.MeshStandardMaterial({ color: 0x4a2c20 }), bl = new THREE.MeshStandardMaterial({ color: 0xffb6d0, roughness: 0.8, emissive: 0x401828, emissiveIntensity: 0.4 });
+  const trunk = new THREE.MeshStandardMaterial({ color: 0x4a2c20 }), bl = new THREE.MeshStandardMaterial({ color: 0xffb6d0, roughness: 0.8, emissive: 0x401828, emissiveIntensity: 0.4 }); foliage = bl;
   for (const [x, z] of [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]]) {
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 3, 8), trunk); t.position.set(x, 1.5, z); t.castShadow = true; scene.add(t);
     for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + (i % 3) * 0.3, 1), bl); b.position.set(x + Math.sin(i * 2) * 1.3, 3.6 + (i % 3) * 0.5, z + Math.cos(i * 2.4) * 1.2); b.castShadow = true; scene.add(b); }
@@ -109,7 +120,7 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
   }
 }
 const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.17);
-function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, Math.random() < 0.5 ? 0xffb6d0 : 0xffd9e6, 0.05); }
+function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283; sparks.emit(x, 0.6, z, Math.cos(a) * 3, 1 + Math.random() * 4, Math.sin(a) * 3, 0.9, c, 5); } }
@@ -157,13 +168,13 @@ function clearDyn() {
   for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
-  clearDyn(); buildStatics();
+  clearDyn(); buildStatics(); applyTheme(v.map || 0);
   crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H);
   const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
   pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
     const label = nameSprite(NAMES[i], CSS[i]); label.position.y = 1.5; label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
@@ -275,11 +286,14 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false };
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3 };
+const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
+const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM_COLOR = [0xff5a7a, 0x4aa8ff], TEAM_CSS = ['#ff5a7a', '#4aa8ff'], TEAM_NAME = ['Red team', 'Blue team'];
+function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
 function newRound() {
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -298,13 +312,33 @@ function simStep() {
   }
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
-  if (g.winner !== null && g.over > 4.2) newRound();
+  if (g.winner !== null && g.over > 4.2 && !g.champ) newRound();
 }
 function onRoundEnd() {
-  const w = g.winner; if (w >= 0) { wins[w]++; g.players[w].wins = wins[w]; }
-  if (w >= 0 && wins[w] >= 3) { showBanner(`${NAMES[w]} 優勝!`, 'CHAMPION - first to 3 rounds', CSS[w], 4000); wins.fill(0); }
-  else if (w >= 0) showBanner(`${NAMES[w]} の勝ち!`, `${NAMES[w]} wins the round`, CSS[w], 3600); else showBanner('引き分け', 'Draw - everyone went boom', '#ffffff', 3600);
+  const w = g.winner;
+  if (w >= 0) { const team = g.players[w].team; for (const p of g.players) if (p.team === team) { wins[p.id]++; p.wins = wins[p.id]; } if (wins[w] >= cfg.target) g.champ = true; }
   sfx.win();
+}
+// Between rounds: the standings. At the end of the tournament: the champion, with rematch for whoever runs the game.
+let shownEnd = '';
+function showStandings(v) {
+  const over = mode === 'play' && v && v.winner !== null && v.winner !== undefined, champ = over && v.champ;
+  const key = over ? `${round}:${champ}` : '';
+  if (key === shownEnd) return;
+  const wasChamp = shownEnd.endsWith(':true'); shownEnd = key;
+  const board = $('board'); board.hidden = !over || champ;
+  if (wasChamp && !champ && mode === 'play') menu.innerHTML = '';
+  if (!over) return;
+  banner.classList.remove('on');
+  const w = v.winner, team = teamed(v), target = v.target || 3;
+  const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[w], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[w];
+  const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
+  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i style="--k:${CSS[i]}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}">★</em>`).join('')}</span></div>`; }).join('');
+  if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p>First to ${target}</p></div>`; return; }
+  const mine = isHost ? `<button class="b" id="cAgain">Rematch</button><button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
+  menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
+  if ($('cAgain')) $('cAgain').onclick = () => { shownEnd = ''; wins.fill(0); menu.innerHTML = ''; newRound(); };
+  $('cMenu').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
 function handleEvents(evs) {
   for (const e of evs || []) {
@@ -314,12 +348,12 @@ function handleEvents(evs) {
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
   }
 }
-const encode = () => ({ r: round, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
+const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
   b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
-  return { grid, t: s.t, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
+  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
     bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
 let lastSnap = 0;
@@ -328,14 +362,14 @@ function onSnap(s) {
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
   const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
-  if (v.winner !== null && prev === null) { const w = v.winner; if (w >= 0) showBanner(`${NAMES[w]} の勝ち!`, `${NAMES[w]} wins the round`, CSS[w], 3600); else showBanner('引き分け', 'Draw', '#fff', 3600); sfx.win(); }
+  if (v.winner !== null && prev === null) sfx.win();
 }
 
 /* ---------------------------------------------------------------------------------------- HUD */
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
@@ -349,10 +383,28 @@ function mainMenu() {
   <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
   <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
   <div class="foot"><span>${BACKEND}</span><span>An original game · Anchor Demo Arcade</span></div></div>`;
-$('mSolo').onclick = () => start({ couch: false, online: false }); $('mCouch').onclick = () => start({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
+$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
+}
+function optionsHtml() {
+  const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]))}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
+}
+function wireOptions() {
+  menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
+    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
+    b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: cfg.map }); buildLevel(g); view = g; }
+  }; });
+}
+function setupMenu(o) {
+  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div>${optionsHtml()}
+  <div class="sub hint">Co-op: ${o.couch ? 'both players' : 'you and a CPU partner'} against two CPUs. Team battle: ${o.couch ? 'P1 and P2 on opposite sides, each with a CPU' : 'two against two, you with a CPU partner'}.</div>
+  <div class="btns"><button class="b" id="sGo">Start</button><button class="b ghost" id="sBack">Back</button></div></div>`;
+  wireOptions(); $('sGo').onclick = () => start(o); $('sBack').onclick = mainMenu;
 }
 function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
+  if (view?.champ && view.winner !== null) return;
   if (net && !isHost) {   // a guest cannot pause the host's game, but can leave it
     if (menu.innerHTML) { menu.innerHTML = ''; return; }
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="gStay">Keep playing</button><button class="b ghost" id="gLeave">Leave to menu</button></div></div>`;
@@ -376,8 +428,8 @@ async function hostRoom() {
     net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
-    <div class="sub">Friends choose Online, then Join, and type the code. Up to 3 can join, before or during a match.</div><div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
-    $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
+    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
 async function joinRoom(code) {
@@ -400,7 +452,7 @@ function frame(nowMs) {
     let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
-  $('pauseBtn').hidden = mode !== 'play'; if (mode !== 'play') $('ff').hidden = true;
+  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;

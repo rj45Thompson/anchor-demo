@@ -137,7 +137,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 
 ## Open (reloaded 12-16)
 - [x] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
-- [ ] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
+- [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
 - [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
 - [ ] Charms: bigger pickup moment (name of the charm pops over the fighter).
 - [ ] Fighters have no walk animation beyond a bob; add a waddle.
@@ -149,3 +149,9 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Done: blast preview on the floor while a fuse burns, for host and guests. Test: the preview equals the flames that follow, 60 layouts.
 - Fixed: in r175 an InstancedMesh keeps the count it was first drawn with, so since loop 16 a round with more crates than the first could have invisible crates.
 - In progress (RJ 12-16): co-op and team modes, tournament with standings and champion screen, two more maps.
+
+## Loop 24 (12-16) - RJ: "make sure the coop team modes work, copy the tournament style, finish it off, two other maps"
+- [x] Three maps: Sakura Garden, Bamboo Crossroads, Snow Shrine, each with its own layout and look.
+- [x] Co-op (you + partner vs two CPUs) and Team battle (2v2), in solo, couch and online. Last team standing wins; CPUs do not hunt their partner.
+- [x] Tournament: 1 round / first to 3 / first to 5, standings with stars between rounds, champion screen with Rematch and Menu (this also closes the "match winner screen" item).
+- Tested: rules tests; modes in the browser 12/12; online co-op + map + champion + rematch 6/6 across two browsers; multiplayer e2e 18/18; phone setup screen both ways.

@@ -1,4 +1,4 @@
-import { makeGame, step, botInput, blastCells, W, H, DT, ROUND, ITEMS } from './core.js';
+import { makeGame, step, botInput, blastCells, MAPS, W, H, DT, ROUND, ITEMS } from './core.js';
 import assert from 'node:assert';
 // 1. level shape: pillars fixed, spawn corners clear
 const g0 = makeGame(5);
@@ -37,4 +37,18 @@ console.log('bots: winner', g4.winner, 't', g4.t.toFixed(1), 'alive', g4.players
 for (let seed = 1; seed <= 60; seed++) { const s = makeGame(seed, 2); const b = { id: 99, x: 5, y: 5, owner: 0, t: 0.01, range: 1 + seed % 6, moving: null }; s.grid[5][5] = 0;
   const want = blastCells(s.grid, b).map(String).sort(); s.bombs.push(b); step(s, {});
   assert.deepEqual(s.flames.map((f) => String([f.x, f.y])).sort(), want, 'blast preview matches flames, seed ' + seed); }
+// 10. every map: corners free, and every tile that is not stone can be reached once the crates are gone
+for (let map = 0; map < MAPS.length; map++) { const s = makeGame(11, 4, { map });
+  for (const q of s.players) assert.equal(s.grid[q.y][q.x], 0, MAPS[map].name + ' spawn');
+  const seen = new Set(['1,1']), st = [[1, 1]];
+  while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && s.grid[y + dy]?.[x + dx] !== undefined && s.grid[y + dy][x + dx] !== 1) { seen.add(k); st.push([x + dx, y + dy]); } } }
+  let open = 0; for (const row of s.grid) for (const v of row) if (v !== 1) open++;
+  assert.equal(seen.size, open, MAPS[map].name + ' has no sealed-off tiles'); }
+// 11. teams: the round goes on while both sides stand, and ends when one side is all that is left
+{ const s = makeGame(5, 4, { teams: [0, 0, 1, 1] }); s.t = 5; s.players[1].alive = false; step(s, {}); assert.equal(s.winner, null, 'partner down, round continues');
+  s.players[1].alive = true; s.players[2].alive = false; s.players[3].alive = false; step(s, {}); assert.equal(s.winner, 0, 'both rivals down, two teammates alive: their team wins'); }
+// 12. a CPU does not go after its own partner
+{ const s = makeGame(5, 4, { teams: [0, 0, 1, 1] }); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  s.players[2].alive = s.players[3].alive = false; const q = s.players[0]; s.players[1].x = 3; s.players[1].y = 1;
+  assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1 }), { u: 0, d: 0, l: 0, r: 0, b: 0 }, 'no bomb and no chase with only a partner in range'); }
 console.log('core ok');
