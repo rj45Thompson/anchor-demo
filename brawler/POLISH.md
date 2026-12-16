@@ -8,9 +8,9 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 
 1. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
 2. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
-3. Sounds: replace anything still synthesised with recordings (audio/README.md).
-4. AAA_LIST.md items for this game.
-5. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+3. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
+4. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
+5. Play it start to credits on a phone-size screen and write the next ten rows from what is wrong.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -53,12 +53,15 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Juggles (three hits while they are in the air) and bounces off the edge of the screen. ccc21151
 - Every wave you put down gets a rank (S to C) and points for speed and counters, less for being hit; the total is on the pause screen. aadc8e85
 - Everybody has a special (U, or the lightning button). It costs 14 health, shown grey on the bar; landing hits wins it back, being hit first loses it. d003f090
+- Punches snap out faster and the body drives into each strike and back. dae7d605
+- Sound: nothing in the game is synthesised any more (checked 12-16).
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
 
 ## FOR OTHER LANES
+- anim/: thumbs stick out of the fist on the Meshy rigs during punches.
 - arcade/fit.js: on a landscape phone its TAP FOR FULL SCREEN pill sits on top of this game's title (covers the word SUDS).
 
 ## MESHY CREDITS
@@ -104,3 +107,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 juggles and wall bounces. Checked: 275 rule checks (5 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: how a juggle looks with the ragdoll, on video.
 - 2026-12-16 score and ranks. Checked: 280 rule checks (5 new), play.py, tour.py, online.py. Not checked: whether the rank thresholds feel fair by hand.
 - 2026-12-16 special with recoverable health. Checked: 284 rule checks (4 new), three full two-player games, play.py, tour.py, online.py. Not checked: the grey bar by eye on a phone.
+- 2026-12-16 jab and punch weight. Checked: film strip of a jab, 284 rule checks, play.py, tour.py, online.py. Not checked: how it feels in the hand.
