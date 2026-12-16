@@ -101,6 +101,18 @@ try {
   check("a phone's green on Play it again starts a second song with both players, two highways", second.running && JSON.stringify(second.split) === "[1,2]", JSON.stringify(second));
   await wait(4500);
   check("and player 2's frets reach the second song", second.running && await reaches(p2));
+
+  // one player pauses mid-song, the other one unpauses
+  const startBtn = async (p) => { const xy = await p.evaluate(() => { const r = document.querySelector('#controls [data-button="9"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.touchscreen.tap(...xy); };
+  await startBtn(p1);
+  await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 6000, polling: 100 }).catch(() => {});
+  check("player 1's Pause stops the song for both", await game.evaluate(() => window.jukebox.paused === true));
+  const t0 = await game.evaluate(() => window.jukebox.audio.now());
+  await wait(1500);
+  check("the clock does not move while paused", Math.abs((await game.evaluate(() => window.jukebox.audio.now())) - t0) < 0.2);
+  await startBtn(p2);
+  await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 6000, polling: 100 }).catch(() => {});
+  check("player 2's Pause button resumes it", await game.evaluate(() => window.jukebox.paused === false));
 } finally {
   await browser.close();
 }

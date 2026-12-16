@@ -18,13 +18,11 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 
 ## Next
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
-- [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
 - [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Main menu at 1280x720: the Band party card is taller than its space, so "Who's playing" and the joined seats are cut off. Fit it (or scroll with a visible edge).
 - [ ] Main menu at 1280x720: the info card hides the guitarist on every screen. Narrow or move it so the whole band shows.
-- [ ] Split screen: the two score cards sit on top of the stage's BEACH PARTY sign at 1280x720. Move them clear of it.
 - [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
 - [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row the pad "faints" (X eyes, tilts, BOING back) - art only.
 - [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song ("played with mittens"); a high-five when both players hit the same note.
@@ -46,7 +44,12 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] The arcade's BACK stays live top-left during a two-player song: one stray click leaves the game for both. Hide it while a song is running (Pause and Stop are there).
 - [ ] Split screen: nothing on a highway itself says whose it is. Tint each player's rails in their card's colour (blue left, pink right).
 
+- [ ] Split screen: the new score plates lost the players' colours. Name in blue for Player 1 and pink for Player 2 (with the rails tint row).
+- [ ] The name tag over your character ("YOU") is still an orange pill. Small plate in the game's style.
+- [ ] A streak has no moment until 25. Make the multiplier punch (scale up and settle) each time it goes up, on that player's plate.
+
 ## Done
+- 12-16 tick 12: score and streak are big, on a plate beside each player's highway, off the stage sign (TV and landscape phone). New check failed before (34 px at the top), passes after; couch scenario "one pauses, the other unpauses" added to the rejoin test (already worked). tick.sh ALL GREEN.
 - 12-16 tick 11: hit feel. A hit buzzes the phone and flashes the fret pressed; a miss buzzes longer, flashes the pad red and flashes that player's half of the TV. Flashes are opacity-only (a first version repainted shadows and dropped taps). guitarpad 25 (new checks for both), rematch added to the rejoin test (second song, no refresh: works), tick.sh ALL GREEN.
 - 12-16 tick 9: couch reliability. A phone whose tab was closed and re-scanned mid-song came back as Player 3, locked out of the song (seat token was per tab). Token is now per phone. New rejoin.browser.mjs (reload, 5 s screen lock, close and re-scan), in tick.sh; failed before, passes after.
 - 12-16 tick 8: two-player results name the winner big with the margin, or "It's a tie!"; stats cut to accuracy and best streak at couch size; rows and buttons on amp plates; "Back to the menu". New unit suite + a couch-test check; tick.sh ALL GREEN.
@@ -74,3 +77,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 9: mid-song rejoin fixed (re-scan kept giving Player 3). Order for what follows is the producer's, which RJ asked for: hit feel, score and streak, landscape-phone menu, loading still, menu plates last. Not tested on a real iPhone.
 - 12-16 tick 10 (upgrade): last five found the worst bugs by acting out couch scenarios, not by looking, and the loop had never looked at the phone guitar or phone results. Tour now shoots both (13, 14); "act out one untested couch scenario" is step 2 of every tick; REAL=1 re-check for join/phone fixes. Three rows added from the new frames.
 - 12-16 tick 11: hit and miss feedback on phone and TV; couch scenario tested: a second song without refreshing (already worked, now a check). Not felt on a real phone; iPhone Safari cannot vibrate, so there it is the flash only.
+- 12-16 tick 12: big score/streak by each highway; pause-by-one, resume-by-the-other tested. tour frames read at 1280x720 and 915x412. Not checked: 3-4 player split, upright phone. No relay deploy.

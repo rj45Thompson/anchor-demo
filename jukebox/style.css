@@ -539,3 +539,22 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
 .missflash { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: inset 0 0 70px 14px rgba(255,40,60,.6); animation: missflash .4s ease-out forwards; }
 @keyframes missflash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .missflash { display: none; } }
+
+/* ---- Score and streak: big, on a plate, down beside each player's highway (landscape; upright keeps them on top). ---- */
+@media (orientation: landscape) {
+  body:not(.riding):not(.singing) .hudrow { top: auto; bottom: 12px; justify-content: flex-start; align-items: flex-end; padding: 0 12px; }
+  body.split:not(.riding) .hudrow { justify-items: start; align-items: end; padding: 0; }
+  body.split:not(.riding) .hudrow .card { margin-left: 10px; }
+  body:not(.riding):not(.singing) .card { border-radius: 0; box-shadow: none; backdrop-filter: none; border-style: solid; border-color: transparent;
+    border-width: 14px; border-image: url(ui/slot.png) 28 fill / 14px; background: rgba(8,11,24,.88) padding-box; padding: 2px 8px; text-align: left; min-width: 0; }
+  body.split:not(.riding) .card.star, body:not(.riding):not(.singing) .card.star { border-image-source: url(ui/slot-on.png); box-shadow: none; }
+  body:not(.riding):not(.singing) .card .name { font-size: clamp(11px, 1vw, 17px); }
+  body:not(.riding):not(.singing) .card .score { font-size: clamp(26px, 3.4vw, 64px); line-height: 1.05; }
+  body:not(.riding):not(.singing) .card .combo { font-size: clamp(12px, 1.25vw, 22px); color: #e8ecff; }
+  body:not(.riding):not(.singing) .card .combo b { font: 400 clamp(20px, 2.3vw, 42px)/1 Impact, "Haettenschweiler", "Arial Narrow Bold", sans-serif; color: #ffe27a; text-shadow: 0 0 14px rgba(255,200,60,.8); margin-left: 2px; }
+  body:not(.riding):not(.singing) .card .meter { height: 5px; border-radius: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body:not(.riding):not(.singing) .hudrow { top: auto; bottom: 6px; transform: none; }
+  body:not(.riding):not(.singing) .card { border-width: 10px; padding: 0 6px; }
+}
