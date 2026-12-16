@@ -36,8 +36,13 @@ Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
 One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
 Boss Ripper: scheduled aaa-game-loop. Tidewall: scheduled tidewall-polish-loop. Bakudan Bash and Juke Box Legend: their own sessions' timers (Juke Box confirmed 12-16: hourly at :17, two ticks shipped: Melt/Trippy skins, beat pulse; it also deploys the relay's guitar page, with RJ's OK).
-Minebot, Star Fighter / Astro Miner, the classic-game wrappers and the arcade lobby / school / front page: their scheduled loops (switched back on 12-16: the all-games reviewer could not be woken, and a new session can't be started over Remote Control). Drag Race: on the lobby loop's even ticks (its own scheduled task waits on RJ's approval). Résumé game: its own session again, renamed Résumé Squadron; RJ said yes to the art, sounds and going live (12-16). All loops: Sonnet, medium effort (RJ 12-16). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
+Minebot, Star Fighter / Astro Miner, the classic-game wrappers and the arcade lobby / school / front page: their scheduled loops (switched back on 12-16: the all-games reviewer could not be woken, and a new session can't be started over Remote Control). Drag Race: on the lobby loop's even ticks (its own scheduled task waits on RJ's approval). Résumé Squadron: LIVE 12-16 with the six Meshy planes (producer downloaded and cut the sheet on RJ's direct yes); its own session loops on it (sounds next). All loops: Sonnet, medium effort (RJ 12-16). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
 The producer's half-hourly check wakes a quiet loop, or starts a session for one that cannot be woken.
+
+## UI standard (RJ 12-16, every game)
+"we're not using any AI presets because they're very visible ... that rounded corner button is quite an AI thing to do. So let's just use
+images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
+gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
