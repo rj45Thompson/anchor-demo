@@ -1,21 +1,23 @@
-// Dawn over the Channel: sky, sun, a broken overcast below and the sea under it. All shaders are TSL (WebGPU).
+// Dawn over the Channel. The sky is a photograph (art/sky.jpg, Poly Haven "Qwantani Dawn (Pure Sky)", CC0); the overcast below and the sea
+// under it are still TSL shaders, waiting for professional textures.
 import * as THREE from 'three';
-import {Fn, vec2, vec3, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, max, dot, mx_fractal_noise_float, length, abs, exp} from 'three/tsl';
+import {Fn, texture, equirectUV, vec2, vec3, float, uniform, positionLocal, positionWorld, cameraPosition, normalize, mix, smoothstep, pow, max, dot, mx_fractal_noise_float, length, abs, exp} from 'three/tsl';
 
 export const SUN = new THREE.Vector3(-0.78, 0.13, -0.61).normalize();
+
+const skyTex = await new THREE.TextureLoader().loadAsync(new URL('../art/sky.jpg', import.meta.url).href);
+skyTex.colorSpace = THREE.SRGBColorSpace; skyTex.wrapS = THREE.RepeatWrapping; skyTex.generateMipmaps = false; skyTex.minFilter = THREE.LinearFilter;
 
 export function makeWorld(scene) {
   const uT = uniform(0), sun = uniform(SUN);
 
+  // the photograph's sun sits at 0.565 rad round; turn it to where ours is
+  const turn = 0.5645 - Math.atan2(SUN.z, SUN.x), ct = Math.cos(turn), st = Math.sin(turn);
   const skyCol = Fn(([d]) => {
-    const h = d.y, s = max(dot(d, sun), 0);
-    const zen = vec3(0.07, 0.16, 0.36), mid = vec3(0.38, 0.5, 0.68), hor = vec3(0.93, 0.66, 0.5);
-    let c = mix(hor, mid, smoothstep(-0.02, 0.16, h));
-    c = mix(c, zen, smoothstep(0.12, 0.7, h));
-    c = c.add(vec3(1.0, 0.55, 0.22).mul(pow(s, 6).mul(0.48)));
-    c = c.add(vec3(1.0, 0.82, 0.55).mul(pow(s, 160).mul(1.15)));
-    c = c.add(vec3(1.0, 0.95, 0.8).mul(smoothstep(0.9994, 0.9998, s).mul(6)));
-    return c;
+    const r = vec3(d.x.mul(ct).sub(d.z.mul(st)), d.y, d.x.mul(st).add(d.z.mul(ct)));
+    const c = texture(skyTex, equirectUV(r)).rgb;
+    const s = max(dot(d, sun), 0);
+    return c.add(vec3(1.0, 0.9, 0.7).mul(smoothstep(0.9994, 0.9998, s).mul(5)));
   });
 
   const skyMat = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide, depthWrite: false, fog: false});
@@ -70,54 +72,20 @@ export function makeWorld(scene) {
   key.position.copy(SUN).multiplyScalar(1000);
   scene.add(key);
 
-  // puffs of cloud at our own height, streaming past
-  const tex = puffTexture();
-  const puffs = [];
-  let seed = 7;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 70; i++) {
-    const m = new THREE.SpriteMaterial({map: tex, color: new THREE.Color().setHSL(0.06, 0.35, 0.78 + rnd() * 0.18), transparent: true, opacity: 0.5 + rnd() * 0.4, depthWrite: false, fog: false});
-    const s = new THREE.Sprite(m);
-    const size = 500 + rnd() * 1500;
-    s.scale.set(size, size * (0.32 + rnd() * 0.2), 1);
-    let x = (rnd() * 2 - 1) * 14000;
-    if (Math.abs(x) < 1500) x += Math.sign(x || 1) * 1600;
-    s.position.set(x, -1500 + rnd() * 1900, (rnd() * 2 - 1) * 16000);
-    scene.add(s); puffs.push(s);
-  }
-
   return {
     update(t, dt) {
       uT.value = t;
-      for (const s of puffs) { s.position.z += 95 * dt; if (s.position.z > 16000) s.position.z -= 32000; }
     },
   };
 }
 
-// what the aircraft skins reflect: the dawn sky above, the lit overcast below
+// what the aircraft skins reflect: the same photographed sky
 export function skyEnvironment(renderer) {
   const env = new THREE.Scene();
   const m = new THREE.MeshBasicNodeMaterial({side: THREE.BackSide});
-  const d = normalize(positionLocal);
-  let c = mix(vec3(0.95, 0.72, 0.58), vec3(0.2, 0.34, 0.6), smoothstep(0, 0.65, d.y));
-  c = mix(c, vec3(0.72, 0.66, 0.68), smoothstep(0, -0.25, d.y));
-  m.colorNode = c.add(vec3(1.0, 0.66, 0.32).mul(pow(max(dot(d, uniform(SUN)), 0), 12).mul(4)));
+  const turn = 0.5645 - Math.atan2(SUN.z, SUN.x), d = normalize(positionLocal);
+  const r = vec3(d.x.mul(Math.cos(turn)).sub(d.z.mul(Math.sin(turn))), d.y, d.x.mul(Math.sin(turn)).add(d.z.mul(Math.cos(turn))));
+  m.colorNode = texture(skyTex, equirectUV(r)).rgb.add(vec3(1.0, 0.66, 0.32).mul(pow(max(dot(d, uniform(SUN)), 0), 12).mul(3)));
   env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), m));
   return new THREE.PMREMGenerator(renderer).fromScene(env).texture;
-}
-
-function puffTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d');
-  let seed = 42;
-  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) {
-    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * 82, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.85, r = 18 + rnd() * 42 * (1 - d / 120);
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }

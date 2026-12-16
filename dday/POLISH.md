@@ -25,7 +25,7 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 
 
 Also code-generated and seen by the player, waiting for a professional source (no new homemade versions):
-- Sky, overcast, sea and the cloud puffs (procedural shaders and a drawn texture).
+- Overcast and sea (procedural shaders): need CC0 cloud and water textures.
 - Smoke, fire, flak bursts, explosions, muzzle flash and tracers (drawn sprites).
 - UI plates and buttons (drawn by script) and the instrument dials (drawn on a canvas).
 - Markings and invasion stripes (drawn decals).
@@ -63,6 +63,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - The station name sits on its own plate, clear of the window frames.
 - The position plates moved up, clear of the left gun.
 - Two gunners, playable: a TWO GUNNERS plate opens a room with a QR code, phones join as the top and tail gunners (mouse fills an empty seat), split screen on the big screen, kills credited per gunner in the report.
+- AAA list 22, first part: the sky is a photographed dawn (Poly Haven, CC0) lighting the aircraft too; the drawn cloud puffs are gone.
 
 ## TICK LOG
 
@@ -94,6 +95,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: station name plate. Checked: play.py, tail frame read.
 - 2026-12-16: position plates moved. Checked: play.py HUD overlap at three sizes, frame read.
 - 2026-12-16: two gunners, first playable. Checked: play.py with stand-in pads (each phone drives only its own gun, report credits both), split frame read. Not checked: real phones.
+- 2026-12-16: photographed sky. Checked: play.py, title and all three turret frames read. Not checked: the overcast and sea are still shaders.
 
 ## MESHY CREDITS
 
