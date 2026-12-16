@@ -57,10 +57,10 @@ export function sfx(events) {
 }
 export function click() { if (ctx && ctx.state === 'running') fire('click'); }
 
-// ---- music: one recording per place, from jukebox/songs/music (all CC0; credited on How to play), streamed once its place is reached ----
+// ---- music: one recording per place, from jukebox/songs/music (CC0, and one CC BY track; credited on How to play), streamed once its place is reached ----
 const DIR = new URL('../jukebox/songs/music/', import.meta.url);
 const SONGS = {
-  title: 'rock4_0.mp3', spin: '01_-_rock_city_ransom.mp3', yards: '04_-_artificial_devil.mp3', market: '02_-_poison_the_sultan_with_saltpeter.mp3',
+  title: 'rock4_0.mp3', spin: 'classic-fuzz-rock.mp3', yards: '04_-_artificial_devil.mp3', market: '02_-_poison_the_sultan_with_saltpeter.mp3',
   ledger: 'steel_commander_0.mp3', tower: '03_-_hammer_of_the_berserker.mp3', boss: 'megasong.mp3',
 };
 let el = null, starting = false;
