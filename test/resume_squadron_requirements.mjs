@@ -111,7 +111,7 @@ st = await pg.evaluate(() => { clearAll(); startWave(5); inv = 999;
   downFoe(foes[gi], gi);
   const before = fx.length; for (let k = 0; k < 15; k++) step(.04);
   hu.flash = .07; step(.02);
-  return { wrecks: (hu.wrecks || []).length, smoke: fx.length - before, flash: hu.m.material.color.r > 1.5 }; });
+  return { wrecks: (hu.wrecks || []).length, smoke: fx.length - before, flash: hu.m.material.color.r > 1.15 && hu.m.material.color.r < 1.4 }; });
 ok(st.wrecks === 1 && st.smoke > 0, 'R8', 'a blown-off gun leaves fire and smoke on the deck', JSON.stringify(st));
 ok(st.flash, 'R8', 'the hull flashes when it is hit');
 await pg.close();
@@ -235,6 +235,24 @@ st = await pg.evaluate(() => { setPause(true); state = 'play'; const bad = [];
   return bad; });
 ok(!st.length, 'R18', 'phone: no escort fighters cross the job text in its first eight seconds', st.join(' '));
 await pg.close();
+// R18: nothing on the tank sits on the company name
+for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
+  pg = await game(w, h, t2);
+  st = await pg.evaluate(() => { setPause(true); state = 'play'; const bad = [];
+    for (let i = 0; i < 17; i++) { clearAll(); boss = null; startWave(i); inv = 999;
+      for (let k = 0; k < 120; k++) { waveT = 0; step(.04); }
+      const hu = foes.find(f => f.part && f.part.hull), img = hu.l.material.map.image, px = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+      let top = img.height;
+      for (let y = 0; y < img.height && top === img.height; y++) for (let x = 0; x < img.width; x += 2) if (px[(y * img.width + x) * 4 + 3] > 140 && px[(y * img.width + x) * 4] > 120) { top = y; break; }
+      const nameTop = hu.l.position.y + (0.5 - top / img.height) * hu.l.scale.y;
+      const rear = foes.filter(f => f.part && !f.part.hull).sort((a, b) => b.m.position.y - a.m.position.y)[0];
+      const gap = (rear.m.position.y - rear.part.h * .42) - nameTop;
+      if (gap < -.15) bad.push(`${i + 1}:${gap.toFixed(1)}`);
+    }
+    return bad; });
+  ok(!st.length, 'R18', `${name}: the rear gun does not sit on any company name`, st.join(' '));
+  await pg.close();
+}
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
