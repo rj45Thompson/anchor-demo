@@ -61,7 +61,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-let state = 'title', game = null, mode = 'dev';
+let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
@@ -114,6 +114,7 @@ function newGame(m) {
   api.game = game;
   state = 'play'; show(null);
   banner = null; overTimer = downTimer = 0;
+  dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
 
 function setPause(on) {
@@ -180,8 +181,9 @@ function wound(ev) {
   navigator.vibrate?.(kill ? 90 : 45);
 }
 
-if (DEV) {
+{
   stage.addEventListener('pointerdown', (e) => {
+    if (mode !== 'dev' || state !== 'play') return;
     dev.down = true; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
@@ -240,10 +242,14 @@ paintOptions();
 // the renderer is built for one setting or the other, so changing it starts the page again
 $('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
-$('play').onclick = () => { state = 'warn'; show('warn'); };
+$('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
+$('play-swipe').onclick = () => { way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
 $('warn-go').onclick = () => {
-  if (DEV) return newGame('dev');
+  if (way === 'swipe') {
+    if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    return newGame('dev');
+  }
   state = 'needcam'; show('needcam');
 };
 $('cam-back').onclick = () => toTitle();
@@ -417,7 +423,7 @@ function drawHud(dt) {
       const mon = game.monsters.find((m) => m.id === e.id);
       if (mon.state === 'staring') {
         text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
-        text(game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
+        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
         g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
       } else if (mon.state === 'opening') text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
       else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
@@ -430,6 +436,8 @@ function drawHud(dt) {
       }
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+      text('swipe across it to cut', W / 2, Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
       text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
@@ -575,12 +583,14 @@ toTitle();
 requestAnimationFrame(frame);
 Promise.all([modelsReady(), world.interior.load()]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
-  $('play').disabled = false;
-  $('play').textContent = DEV ? 'Go in (dev)' : 'Go in';
+  $('play').disabled = $('play-swipe').disabled = false;
+  $('play').textContent = 'Play with camera';
+  $('play-swipe').textContent = 'Play with swipe';
   api.ready = true;
 }).catch((e) => {
   console.error(e);
   $('play').textContent = 'Could not load. Refresh.';
+  $('play-swipe').hidden = true;
 });
 
-if (!DEV) import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));
+import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));
