@@ -25,6 +25,7 @@ export function wake() {
     const lfo = ac.createOscillator(), lg = ac.createGain();
     lfo.frequency.value = 0.13; lg.gain.value = 0.02; lfo.connect(lg); lg.connect(crowdGain.gain); lfo.start();
     s.connect(f); f.connect(crowdGain); crowdGain.connect(out); s.start();
+    loadClips();
   }
   if (ac.state === 'suspended') ac.resume();
 }
@@ -82,32 +83,53 @@ function noise(freq, dur, vol, type = 'bandpass', at = 0, attack = 0.005) {
   g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
+// recorded effects (sfx/CREDITS.md): what each moment plays, as [clip, volume, playback rate]
+const CLIPS = {
+  toss: [['swish', 0.25, 1.25]],
+  bump: [['hit1', 0.55, 1.15]],
+  dig: [['hit2', 0.65, 1.05], ['sand', 0.35, 1.2]],
+  set: [['hit3', 0.3, 1.45]],
+  free: [['hit2', 0.5, 1.2]],
+  serveHit: [['hit4', 0.6, 1.1]],
+  spike: [['hit4', 0.9, 1], ['swish', 0.3, 1.5]],
+  super: [['hit4', 1, 0.82], ['whoosh', 0.75, 1]],
+  block: [['hit3', 0.75, 0.9]],
+  shank: [['hit1', 0.5, 0.8]],
+  crush: [['fall', 0.95, 0.95], ['hit4', 0.6, 0.75]],
+  dive: [['fall', 0.55, 1.2]],
+  jump: [['swish', 0.16, 1.6]],
+  land: [['sand', 0.85, 0.9]],
+  point: [['cheer', 0.42, 1]],
+  over: [['cheer', 0.6, 0.96], ['roar', 0.45, 1]],
+  roar: [['roar', 0.75, 1]],
+  ui: [['click', 0.35, 1]],
+};
+const clips = new Map();
+function loadClips() {
+  for (const name of new Set(Object.values(CLIPS).flat().map((c) => c[0]))) {
+    const get = (t) => fetch(new URL(`./sfx/${name}.wav`, import.meta.url))
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then((b) => ac.decodeAudioData(b)).then((buf) => { clips.set(name, buf); })
+      .catch((e) => { if (t < 3) setTimeout(() => get(t + 1), 500 * t); else console.warn(`sound ${name}.wav did not load:`, e.message); });
+    get(1);
+  }
+}
+export function clipsReady() { return clips.size; }
+function clip(name, vol, rate) {
+  const buf = clips.get(name);
+  if (!buf) return;
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = buf; s.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+  g.gain.value = vol; s.connect(g); g.connect(out); s.start();
+}
+// still synthesised until a professional recording is found (listed in POLISH.md)
 const FX = {
-  toss() { tone('sine', 300, 520, 0.14, 0.12); },
-  serve() {},
-  bump() { tone('sine', 230, 90, 0.16, 0.5); noise(900, 0.09, 0.3); },
-  dig() { tone('sine', 260, 90, 0.2, 0.55); noise(700, 0.16, 0.4); },
-  set() { tone('triangle', 520, 780, 0.16, 0.28); noise(1800, 0.07, 0.18); },
   perfect() { [784, 988, 1319].forEach((f, i) => tone('square', f, f, 0.12, 0.1, i * 0.07)); },
-  free() { tone('sine', 280, 120, 0.16, 0.45); noise(1100, 0.1, 0.3); },
-  serveHit() { tone('sine', 330, 110, 0.18, 0.55); noise(1500, 0.1, 0.4); },
-  spike() { tone('square', 420, 70, 0.24, 0.28); noise(2200, 0.2, 0.7); },
-  super() { tone('sawtooth', 700, 55, 0.6, 0.35); noise(1600, 0.55, 0.9); tone('square', 110, 40, 0.5, 0.3, 0.05); },
-  block() { tone('square', 190, 80, 0.2, 0.3); noise(600, 0.18, 0.6); },
-  shank() { tone('sawtooth', 240, 120, 0.24, 0.2); noise(800, 0.14, 0.4); },
-  crush() { tone('sawtooth', 160, 40, 0.5, 0.4); noise(400, 0.5, 0.8, 'lowpass'); },
   net() { noise(3000, 0.2, 0.25, 'highpass'); tone('triangle', 180, 120, 0.15, 0.2); },
-  dive() { noise(500, 0.35, 0.5, 'lowpass', 0, 0.08); },
-  jump() { tone('sine', 190, 420, 0.13, 0.09); },
-  land() { noise(350, 0.28, 0.7, 'lowpass'); },
-  point() { tone('square', 1900, 1900, 0.09, 0.07); tone('square', 2300, 2300, 0.28, 0.07, 0.11); noise(900, 1.3, 0.22, 'bandpass', 0.1, 0.3); },
-  over() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.3, 0.22, i * 0.14)); noise(1000, 2.2, 0.3, 'bandpass', 0, 0.4); },
-  // the crowd's two voices: a falling groan for a near thing, a rising roar for a big one
   ohh() { [196, 247, 294].forEach((f, i) => tone('sawtooth', f, f * 0.72, 1.0, 0.045, i * 0.03)); noise(520, 1.1, 0.28, 'bandpass', 0, 0.18); },
-  roar() { [220, 277, 330, 415].forEach((f, i) => tone('sawtooth', f * 0.8, f * 1.15, 1.5, 0.04, i * 0.04)); noise(900, 1.9, 0.6, 'bandpass', 0, 0.35); noise(2400, 1.4, 0.22, 'highpass', 0.15, 0.3); },
-  ui() { tone('triangle', 660, 990, 0.09, 0.15); },
 };
 export function play(name) {
   if (!ac || !on || ac.state !== 'running') return;
-  if (FX[name]) FX[name]();
+  if (CLIPS[name]) for (const c of CLIPS[name]) clip(...c);
+  else if (FX[name]) FX[name]();
 }

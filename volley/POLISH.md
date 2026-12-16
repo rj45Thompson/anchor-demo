@@ -14,11 +14,11 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 9. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
 10. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
 11. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
-12. WAITING on an AAA source (no hand-generated art): sound effects and crowd voices are synthesised in audio.js; replace with licensed professional recordings.
-13. WAITING on an AAA source: the menu and match music are oscillator loops in audio.js; replace with a professionally produced or licensed track each.
-14. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
-15. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
-16. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
+12. WAITING on an AAA source: the menu and match music are oscillator loops in audio.js; replace with a professionally produced or licensed track each.
+13. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
+14. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
+15. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
+16. WAITING on an AAA source: still synthesised are the crowd ohhh, the perfect-set chime, the net rattle and the sea ambience; no usable recording in the asset index yet.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -51,6 +51,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Winning the cup brings the champion kids up dancing under confetti.
 - Upright phone: each match opens on the whole court, then closes in to the serve.
 - The full-screen reminder keeps off the title logo on both phone orientations.
+- Sound effects are professional recordings (hits, sand, dives, jumps, crowd cheers, UI click), credited in sfx/CREDITS.md.
 
 ## WAITING ON RJ
 
@@ -91,3 +92,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 25: champion screen. Checked: unit tests, full play.py, the whole cup played through on an upright phone with a frame of the champion screen. Not checked: a real phone.
 - 2026-12-16 tick 26: opening shot on upright phones. Checked: unit tests, full play.py, three frames through the move. Not checked: a real phone.
 - 2026-12-16 tick 27: full-screen pill moved. Checked: unit tests, full play.py, title frames on phone landscape and upright. Not checked: a real phone.
+- 2026-12-16 tick 28: recorded sound effects from the asset index replace the synthesised ones. Checked: unit tests, full play.py including a new check that all 11 clips download and decode. Not checked: how the mix sounds to an ear, iPhone audio.
