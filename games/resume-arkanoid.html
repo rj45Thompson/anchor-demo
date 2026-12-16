@@ -23,6 +23,9 @@
   #readout.on{animation:role 6.5s ease forwards}
   @keyframes role{6%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
   #readout b{color:#ffd987;margin-right:10px} #readout span{font-size:13px;opacity:.75} #readout p{margin:2px 0 0;font-size:13px}
+  /* phones: one slim line at the very bottom, under the plane; the big tank already carries the sentence */
+  @media (max-width:700px){ #readout{bottom:6px;padding:5px 10px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #readout p{display:none} #readout b{margin-right:6px} #readout span{font-size:11px} }
   #banner{position:fixed;left:0;right:0;top:64px;z-index:4;text-align:center;font-weight:800;letter-spacing:.3em;color:#ffd987;opacity:0;pointer-events:none}
   #banner.on{animation:ban 1.9s ease}
   @keyframes ban{15%,75%{opacity:1}}
@@ -646,7 +649,7 @@ function step(dt){
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
   p.x = Math.max(-W / 2 + 1.3, Math.min(W / 2 - 1.3, p.x + dx * 21 * dt));
-  p.y = Math.max(-14, Math.min(9, p.y + dy * 19 * dt));
+  p.y = Math.max(innerWidth <= 700 ? -12.3 : -14, Math.min(9, p.y + dy * 19 * dt));
   roll = Math.max(0, roll - dt); rollCool = Math.max(0, rollCool - dt); inv = Math.max(0, inv - dt);
   const rk = roll > 0 ? Math.sin((1 - roll / .9) * Math.PI) : 0;
   ship.bank += (dx - ship.bank) * Math.min(1, dt * 9);

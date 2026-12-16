@@ -31,8 +31,8 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 7. [x] Ground guns float on open water: place them on land, or make those ones gunboats
 8. [x] Terrain: trees, airstrips and ships (docks not done)
 9. [x] Propeller discs, banking when turning, damage smoke on the player
-10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines
-11. [ ] Phone: play it on a real phone; check the job card does not cover the plane
+10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines. WAITS FOR RJ: needs audio downloads
+11. [ ] Phone: play it on a real phone (RJ). Done 12-15: the job card is one slim line under the plane
 12. [ ] Update test/breakout_*_check.py for the new game; arcade cabinet art, index cards and thumbnails still say Galaga
 13. [ ] Slop: after the boss dies, bullets hang frozen in the air until the end screen
 14. [ ] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
