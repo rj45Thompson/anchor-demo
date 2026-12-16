@@ -23,7 +23,7 @@ management system." This file is that system. One board, one owner per game, one
 - **Publishing** (push to main = the live site) waits for RJ's OK unless he has said a lane may ship on its own.
 
 ## Waiting on RJ (answer these and the board moves)
-1. Put the new arcade lobby live (profile on entry, phone speed, fixes)? Branch `h-lobbyaaa`, all lobby tests pass.
+1. (closed 12-16) The new arcade lobby is live (profile on entry, phone speed, fixes, merged with the week queue's lobby fixes).
 2. Tidewall has TWO loops running on it at once ("Tidewall AAA polish loop" and "Tidewall polish loop (one item per run)"). Keep one?
 3. Which lanes may push to the live site without asking each time? (Today: Boss Ripper's AAA loop and Bakudan Bash do; the rest ask.)
 4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
@@ -34,7 +34,7 @@ management system." This file is that system. One board, one owner per game, one
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
-| Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | 1-3 yes; 5 online parties work; 6 n/a | Profile + phone speed done on `h-lobbyaaa`; next: real-phone fps check, party card portraits, front-page cards for every game | RJ: go live (Q1); collision 12-16: Boss Ripper's week queue pushed 3 arcade fixes to main (e33673e, 2af675f, 3a485bc), so h-lobbyaaa now conflicts in main.js, style.css, machines.js; the lobby lane folds them in before going live |
+| Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | LIVE 12-16: profile card with 20 Meshy avatars, phone LOW speed-ups (154 -> 60 draws), fixes; live check PC + phone, 0 errors | next: real-phone fps check, party card portraits, front-page cards for Bakudan Bash, Résumé Galaga, Minebot | - |
 | Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | top: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
