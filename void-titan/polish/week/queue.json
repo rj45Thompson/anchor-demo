@@ -1476,7 +1476,35 @@
    "check": "",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
-   "state": "open"
+   "state": "done",
+   "done_at": "2026-12-16"
+  },
+  {
+   "id": "arcade-boss-dead-ahead",
+   "title": "Walking straight up to Boss Ripper offers no PLAY",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/arcade_hall3.py front",
+   "state": "done",
+   "red_at": "2026-12-16 15:22",
+   "done_at": "2026-12-16 15:23"
+  },
+  {
+   "id": "arcade-profile-click-through",
+   "title": "A click beside the profile card walks the hero (and can start a game)",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/arcade_hall3.py card",
+   "state": "done",
+   "red_at": "2026-12-16 15:23",
+   "done_at": "2026-12-16 15:24"
+  },
+  {
+   "id": "arcade-pad-done-launches",
+   "title": "The controller A that says DONE also starts the machine you stand at",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/arcade_hall3.py pad",
+   "state": "done",
+   "red_at": "2026-12-16 15:23",
+   "done_at": "2026-12-16 15:24"
   },
   {
    "id": "bp-keys-stolen",
@@ -1814,6 +1842,14 @@
    "check": "",
    "title": "FRESH-EYES REVIEW: Boss Ripper (void-titan/): fights, heroes, bosses, armory, casino, school, versus, party",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-arcade-hall-4",
+   "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "state": "open"
   }
  ]
 }

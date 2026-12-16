@@ -193,7 +193,7 @@ function start() {
   function pads() {
     if (game.cab) return;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
-      if (profile.isOpen()) { profile.gamepad(g); continue; }
+      if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
       if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);
