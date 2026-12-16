@@ -6,20 +6,19 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. Pick Kai and the health bar still says MAGS: show the name of the fighter that was picked, in the bar and the versus score.
-2. Fighters are dark against the dark street, Mags most of all: a rim light or a soft ring under each player so you find yourself at a glance.
-3. The painted wall repeats mirrored every 12 m and the doubled neon sign gives it away: offset or flip less obviously.
-4. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
-5. Versus in the Pit has no painted level (waiting on the credit OK).
-6. On a landscape phone the right-hand buttons cover whoever is fighting at the right edge: keep the fight clear of them.
-7. A boss health bar on a phone sits on the pavement between the fighters: move it to the top.
-8. The select screen cannot be driven by a gamepad or a phone pad.
-9. How to play still describes shops and cans that the belt brawler no longer has: rewrite it for what is in the game.
-10. A counter is the best move in the game and nothing teaches it: show it once on the first blocked hit.
-11. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-12. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
-13. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
-14. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
+1. Fighters are dark against the dark street, Mags most of all: a rim light or a soft ring under each player so you find yourself at a glance.
+2. The painted wall repeats mirrored every 12 m and the doubled neon sign gives it away: offset or flip less obviously.
+3. Ledger Row and Stark Tower look unfinished next to the painted levels (waiting on the credit OK).
+4. Versus in the Pit has no painted level (waiting on the credit OK).
+5. On a landscape phone the right-hand buttons cover whoever is fighting at the right edge: keep the fight clear of them.
+6. A boss health bar on a phone sits on the pavement between the fighters: move it to the top.
+7. The select screen cannot be driven by a gamepad or a phone pad.
+8. How to play still describes shops and cans that the belt brawler no longer has: rewrite it for what is in the game.
+9. A counter is the best move in the game and nothing teaches it: show it once on the first blocked hit.
+10. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
+11. The genre, the rest: pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
+12. AAA_LIST.md rows 3 and 4 for this game (Meshy characters for the cast, facades and props): both need credits.
+13. Thumbs stick out on some fighters during punches: this is in the shared anim/ kit, see FOR OTHER LANES.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -65,6 +64,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Punches snap out faster and the body drives into each strike and back. dae7d605
 - Sound: nothing in the game is synthesised any more (checked 12-16).
 - On a phone held sideways the camera stands closer, so the fighters are about a third bigger. f8f9c0d9
+- The health bar, stats, shop and versus score use the name of the fighter that was picked. a1e6078b
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -119,3 +119,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 special with recoverable health. Checked: 284 rule checks (4 new), three full two-player games, play.py, tour.py, online.py. Not checked: the grey bar by eye on a phone.
 - 2026-12-16 jab and punch weight. Checked: film strip of a jab, 284 rule checks, play.py, tour.py, online.py. Not checked: how it feels in the hand.
 - 2026-12-16 phone play-through. Walked title, select, four levels, a boss, pause and game over at 915x412 and wrote ten rows; fixed the tiny fighters. 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
+- 2026-12-16 picked fighter name. Checked: tour.py now picks Kai and reads the bar on all three screens, 284 rule checks, play.py, online.py. Not checked: the versus score line by eye.

@@ -120,7 +120,7 @@
   <h1>PAUSED</h1>
   <button class="btn go" id="resume">RESUME</button>
   <div><button class="btn" id="restart">RESTART</button><button class="btn" id="sndBtn3"></button></div>
-  <p class="muted"><a href="../">Back to all projects</a></p>
+  <p class="muted"><a href="../" style="display:inline-flex;align-items:center;min-height:42px;padding:0 14px">Back to all projects</a></p>
 </div></div>
 <div class="screen hide" id="end"><div class="card">
   <h1 id="endTitle"></h1><p id="endMsg"></p>
@@ -346,7 +346,7 @@ function card(i){
 }
 let cardT = 0;
 function reset(){
-  clearTimeout(cardT); clearAll();
+  clearTimeout(cardT); clearAll(); $('restart').textContent = 'RESTART';
   t = 0; lives = 5; kills = 0; wave = 0; waveT = 0; roll = 0; rollCool = 0; inv = 1.5; fireT = 0; power = 1; shake = 0; slow = 1;
   if(!ship){ ship = { m: sprite(TEX.player, 3.9, 10), s: sprite(TEX.player, 3, 3, 0x000000), bank: 0 }; ship.s.material.opacity = .3; addProp(ship.m);
     // the one plane with a light under it is yours
@@ -761,7 +761,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 $('rollBtn').addEventListener('pointerdown', e => { e.preventDefault(); doRoll(); });
 
 function setPause(on){
-  if(on && state === 'play'){ state = 'paused'; $('pause').classList.remove('hide'); if(music) music.pause(); }
+  if(on && state === 'play'){ state = 'paused'; $('restart').textContent = 'RESTART'; $('pause').classList.remove('hide'); if(music) music.pause(); }
   else if(!on && state === 'paused'){ state = 'play'; $('pause').classList.add('hide'); if(music && !muted) music.play().catch(() => {}); }
   document.body.dataset.s = state;
 }
@@ -771,7 +771,7 @@ function end(win){
   clearRounds();
   state = 'over'; document.body.dataset.s = 'over'; $('warn').classList.remove('on'); slow = 1;
   $('endTitle').textContent = win ? 'DEADLINE DESTROYED' : 'SHOT DOWN';
-  $('endMsg').textContent = win ? 'That was 30 years of shipping on time.' : 'You reached job ' + (wave + 1) + ' of ' + ROLES.length + '.';
+  $('endMsg').textContent = win ? 'That was 30 years of shipping on time.' : boss ? 'You flew all ' + ROLES.length + ' jobs. The Deadline got you.' : 'You reached job ' + (wave + 1) + ' of ' + ROLES.length + '.';
   const list = $('endList'); list.innerHTML = '';
   for(const r of ROLES){ const li = document.createElement('li'); li.textContent = r[1] + '  ' + r[0] + ': ' + r[2]; list.appendChild(li); }
   clearTimeout(cardT);
@@ -969,7 +969,11 @@ function resize(){
   groundU.uAspect.value = innerWidth / innerHeight;
 }
 addEventListener('resize', resize); resize();
-$('go').onclick = reset; $('again').onclick = reset; $('restart').onclick = reset;
+$('go').onclick = reset; $('again').onclick = reset; $('restart').onclick = e => {   // past the first job a run is worth a second tap
+  e.currentTarget.blur();
+  if(wave > 0 && e.currentTarget.textContent === 'RESTART') e.currentTarget.textContent = 'Lose job ' + (wave + 1) + '?';
+  else reset();
+};
 $('resume').onclick = () => setPause(false);
 $('pauseBtn').onclick = e => { e.currentTarget.blur(); setPause(state === 'play'); };
 ['sndBtn', 'sndBtn2', 'sndBtn3'].forEach(i => $(i).onclick = e => { e.currentTarget.blur(); toggleSound(); });
