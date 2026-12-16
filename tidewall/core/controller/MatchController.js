@@ -123,7 +123,6 @@ export class MatchController {
     // the RAID (BOMBER_UC.md R16): the way each player held last tick (-1, 0, 1 each), the axis pressed most recently (0 x, 1 y),
     // and a pointer's square the hero is walking a path to (null = none)
     this._rx = new Int32Array(n); this._ry = new Int32Array(n); this._rf = new Int32Array(n); this._dest = new Array(n).fill(null);
-    this._wasFoot = new Array(n).fill(false);     // per slot: the hero was on foot last frame (a switch to the guns or back clears the walk's leftovers)
     // UC-C1 (STEP_CONTROLS_UC.md): the square-by-square cursor of CLAIM, CANNONS and REPAIR; each axis's held way (-1, 0, 1) and
     // how many ticks it has been held. stepCursor false is the C#'s glide in every phase (its ported tests set it).
     this.stepCursor = true;
@@ -295,17 +294,7 @@ export class MatchController {
     const m = this.model;
     if (!m.player(s).connected) return;
     // BOMBER_UC.md: the RAID's one tool, its own controls - and, on the beach inside the BATTLE (REMIX_UC RX10), for a slot with a hero
-    // KEEP (2005613, removed once by eb5784a and re-applied): this reset, with the pointer follow / release and the mode badge in
-    // app/main.js and app/input.js, stops walking and the guns fighting. Before committing Tidewall work from an older copy of these
-    // files, rebase, and run:  py -3.13 test/tidewall_controls_check.py  (13 checks, about 100 s).
-    const foot = m.onBeach && (m.phase === Phase.Raid || m.player(s).heroAt !== null);
-    if (foot !== this._wasFoot[s]) {
-      // walking <-> the guns: nothing of the other mode carries over. A walk's goal, a bomb armed for a far click, a held push or a defuse hold
-      // left from before the switch used to wake up on the way back (the hero walked off to a square clicked minutes ago)
-      this._wasFoot[s] = foot;
-      this._dest[s] = null; this._arm[s] = null; this._rx[s] = 0; this._ry[s] = 0; this._rf[s] = 0; this._hold[s] = 0; this._holdDone[s] = false;
-    }
-    if (foot) { this._raidInput(s, p); return; }
+    if (m.onBeach && (m.phase === Phase.Raid || m.player(s).heroAt !== null)) { this._raidInput(s, p); return; }
     const g = m.grid;
     const px = this._qx[s], py = this._qy[s];
     if (p.hasPointer) { this._qx[s] = p.pointer.x * 65536 + 32768; this._qy[s] = p.pointer.y * 65536 + 32768; }

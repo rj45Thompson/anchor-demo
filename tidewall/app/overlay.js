@@ -112,7 +112,6 @@ export class HintStrip {
     // screen (style.css's phone query) only the goal in hand: the whole list made the strip two lines on a 412 px tall phone, and the
     // camera, which frames below the strip, zoomed out to 33.6 squares (run_page camera, 11-11)
     if (goals.length > 1 && COMPACT()) { const open = goals.find((g) => !g.done); goals = [open || goals[goals.length - 1]]; }
-    if (h) goals = goals.filter((g) => g.say !== h.say);   // the strip's own line already says it
     const list = goals.map((g) => (g.done ? '1' : '0') + g.say + (g.count ? ' ' + g.count : '')).join('~');
     const text = h ? h.say + '|' + (touch ? h.touch : h.desk(key)) + '|' + list : '';
     if (text && text !== this.text) {
@@ -221,8 +220,8 @@ export class Overlay {
     return '<div class="setdim"></div><div class="settings" role="dialog" aria-label="' + esc(head) + '" data-page="' + esc(head) + '"><div class="sbody"><div class="shead">' + esc(head) + '</div>'
       + '<div class="srows">' + rows + '</div>'
       + (st.note ? '<div class="snote">' + esc(st.note) + '</div>' : '')
-      + '<div class="shelp">' + esc(st.help || (touch ? 'Tap a row to change it, or its arrows' : 'Up / down choose, left / right change, B, Backspace or Esc goes back'))
-      + (touch ? ' <span class="iclose" data-sclose data-nogame="1">CLOSE</span>' : '') + '</div></div></div>';
+      + '<div class="shelp">' + esc(st.help || (touch ? 'Tap a row to change it, or its arrows; BACK closes' : 'Up / down choose, left / right change, B or Backspace goes back'))
+      + '</div></div></div>';
   }
 
   /** The controls & credits panel (UC-T1 steps 3-5): the settings panel's wooden board, two page tabs, the page, and CLOSE. Unlike
@@ -232,11 +231,10 @@ export class Overlay {
     const tabs = INFO_PAGES.map((t, i) => '<span class="itab' + (i === page ? ' sel' : '') + '" data-info="page:' + i + '">' + esc(t) + '</span>').join('');
     let body;
     if (page === 0) {
-      // a touch phone reads its own controls first and no keyboard or gamepad bindings
-      const lines = [...(s.touchFirst ? [HOWTO_LABEL.touch + ': ' + howtoRow('touch', s)] : this.keyHelp()), ...(s.touchFirst ? [] : [(s.phonesAllowed ? 'Gamepads and phones' : 'Gamepads') + ': stick or d-pad move, A place/fire, B rotate/back, Y ready, X held fast, START pause']),
+      const lines = [...this.keyHelp(), (s.phonesAllowed ? 'Gamepads and phones' : 'Gamepads') + ': stick or d-pad move, A place/fire, B rotate/back, Y ready, X held fast, START pause',
         'Depth charge: on foot in BATTLE, throw a bomb into the sea by a ship to hit it',
         // the how-to rows past the keys (both clusters are listed in full above): the mouse or touch, and phones where they can join
-        ...howtoDevices(s.phonesAllowed ? 'both' : 'local', s.touchFirst).filter((k) => k !== 'keys' && !(s.touchFirst && k === 'touch')).map((k) => HOWTO_LABEL[k] + ': ' + howtoRow(k, s))];
+        ...howtoDevices(s.phonesAllowed ? 'both' : 'local', s.touchFirst).filter((k) => k !== 'keys').map((k) => HOWTO_LABEL[k] + ': ' + howtoRow(k, s))];
       body = lines.map((l) => '<div class="iline">' + esc(l) + '</div>').join('');
     } else {
       const link = (c) => (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.title) + '</a>' : esc(c.title)) + ' by ' + esc(c.author);
@@ -288,7 +286,7 @@ export class Overlay {
     const phones = !s.phonesAllowed ? 'Phones unavailable: ' + s.phonesWhy + ' Keyboard and gamepads still work.'
       : s.phones.state === 'open' ? 'Phones: scan the code, then press A on the phone to join its seat.'
       : s.phones.state === 'opening' ? 'Phones: opening a room...'
-      : s.phones.state === 'off' ? 'Phones: off. Choose PHONES or BOTH to let phones join with a QR code' + (s.touchFirst ? '.' : ' (C switches).')
+      : s.phones.state === 'off' ? 'Phones: off. Choose PHONES or BOTH to let phones join with a QR code (C switches).'
       : 'Phones cannot connect right now. Keyboard and gamepads still work.';   // UC-PL9 step 3
     const off = (k) => (!s.phonesAllowed && k !== 'local' ? ' disabled title="phones: ' + esc(s.phonesWhy) + '"' : '');
     const ctl = '<div class="ctl">CONTROLS ' + ['local', 'phones', 'both'].map((k) => '<button data-controls="' + k + '" class="'
