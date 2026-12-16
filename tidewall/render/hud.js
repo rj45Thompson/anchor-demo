@@ -650,5 +650,7 @@ export class Hud {
       this.text(r.key, W / 2 - 110, y, rh * 0.65, PLAYER_TEXT_CSS[i % 4], 'left', 900);
       this.text(String(r.value), W / 2 + 160, y, rh * 0.65, UI.gold, 'right');
     });
+    this.scoresPrompt = matchMedia('(pointer: coarse)').matches ? 'TAP TO GO BACK' : 'PRESS ANY BUTTON OR CLICK';   // POLISH_UC.md UC-PL48
+    this.text(this.scoresPrompt, W / 2, H * 0.93, Math.max(14, u * 2.3), 'rgba(255,255,255,0.85)');
   }
 }
