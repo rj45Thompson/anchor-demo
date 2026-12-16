@@ -1095,7 +1095,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
-    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&!(a.k==='shoot'&&r.el==='phys')/* hawk-pale-slab-on-back: phys.cast is a sword slash, not drawn for a shot */&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
     fxAct[h.id]=a?a.t:null;
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
