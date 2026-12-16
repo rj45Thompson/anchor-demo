@@ -129,6 +129,8 @@ export const AREAS = {
            objects: [['planter', 14, 0.6], ['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['planter', 45, 0.6], ['crate', 49, 1]]},
   tower:  {name: 'Stark Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
            objects: [['barrel', 11, 0.6], ['pipe', 16, 1.5], ['planter', 21, 0.6], ['can', 26, 0.8], ['barrel', 36, 0.6]]},
+  pit:    {name: 'The Pit', length: 20, gang: [], max: 0, total: 0,
+           objects: [['barrel', 3, 0.6], ['pipe', 10, 0.8], ['barrel', 17, 0.6], ['crate', 10, 3.6]]},
 };
 
 export const SHOPS = {
@@ -174,8 +176,40 @@ export function newGame(opts = {}) {
   const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
     money: 0, beaten: [], progress: {}, wounds: {}, downs: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
   addPlayer(g, 'mags');
-  enterArea(g, opts.area ?? 'spin', opts.x);
+  if (opts.versus) {
+    addPlayer(g, 'dez').team = 2;
+    g.versus = {wins: [0, 0], ending: null, t: 0, over: false};
+    enterArea(g, 'pit'); newRound(g);
+  } else enterArea(g, opts.area ?? 'spin', opts.x);
   return g;
+}
+
+function newRound(g) {
+  const A = AREAS.pit;
+  g.players.forEach((p, i) => {
+    Object.assign(p, {x: i ? 13.5 : 6.5, z: 2.3, y: 0, vx: 0, vz: 0, vy: 0, face: i ? -1 : 1, hold: null, held: null, by: null, thrownBy: null, inv: 1, hp: maxHp(p), limbs: freshLimbs(p)});
+    set(p, 'idle');
+  });
+  g.objects = A.objects.map(([kind, x, z]) => ({id: g.nextId++, kind, x, z, hp: OBJECT_KINDS[kind].hp}));
+  g.coins = []; g.flying = [];
+  g.versus.ending = null; g.versus.t = 0;
+}
+// a knockout ends the round; first to two rounds has the match
+function versusStep(g, dt) {
+  const v = g.versus;
+  if (v.over) return;
+  if (v.ending == null) {
+    const out = g.players.filter((p) => p.state === 'ko');
+    if (!out.length) return;
+    v.ending = out.length === 2 ? -1 : 1 - out[0].player; v.t = 0;
+    if (v.ending >= 0) v.wins[v.ending]++;
+    g.events.push({type: 'round', winner: v.ending});
+    return;
+  }
+  v.t += dt;
+  if (v.t < 3.5) return;
+  if (v.ending >= 0 && v.wins[v.ending] >= 2) { v.over = true; g.events.push({type: 'match', winner: v.ending}); }
+  else newRound(g);
 }
 
 export function addPlayer(g, kind) {
@@ -342,7 +376,7 @@ function doHits(g, f) {
       if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon && --f.hold.hp <= 0) { g.events.push({type: 'break', kind: f.hold.kind, x: f.x, z: f.z}); f.hold = null; }
     }
   }
-  if (f.team === 0) for (const ob of g.objects) {
+  if (f.team !== 1) for (const ob of g.objects) {
     if (f.hits.includes(ob.id) || !OBJECT_KINDS[ob.kind].smash) continue;
     const ahead = (ob.x - f.x) * f.face;
     if (ahead < -0.3 || ahead > reach || Math.abs(ob.z - f.z) > 0.75) continue;
@@ -674,6 +708,7 @@ export function step(g, dt, inputs) {
   flyingStep(g, dt);
   coinStep(g, dt);
   g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 4.5));
+  if (g.versus) { versusStep(g, dt); return g; }
   spawnStep(g, dt);
   if (g.players.every((p) => p.state === 'ko')) {
     if (Math.min(...g.players.map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }

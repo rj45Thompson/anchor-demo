@@ -115,6 +115,11 @@ st = await pg.evaluate(() => { clearAll(); startWave(5); inv = 999;
 ok(st.wrecks === 1 && st.smoke > 0, 'R8', 'a blown-off gun leaves fire and smoke on the deck', JSON.stringify(st));
 ok(st.flash, 'R8', 'the hull flashes when it is hit');
 await pg.close();
+// R18: a new job repairs one hull light, so an ordinary player gets to see the later jobs
+pg = await game(1280, 720, false);
+st = await pg.evaluate(() => { clearInterval(__god); clearAll(); lives = 3; startWave(6); const up = lives; lives = 5; startWave(7); return { up, cap: lives }; });
+ok(st.up === 4 && st.cap === 5, 'R18', 'starting a new job repairs one hull light, up to five', JSON.stringify(st));
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

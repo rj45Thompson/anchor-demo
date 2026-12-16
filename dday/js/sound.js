@@ -1,8 +1,25 @@
-// D-Day's sound, all synthesised here: four radials, the .50s, flak, the interphone click and a slow march. Nothing is downloaded.
+// D-Day's sound. Explosions and flak are recorded clips (sound/, CC0); the engines, the .50s, the interphone and the march are still
+// synthesised here and are waiting for recordings.
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, master, sfx, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   try { muted = store.getItem('dday.muted') === '1'; } catch { /* storage is shut: sound starts on */ }
-  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, bars: 0};
+  const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, bars: 0, clips: 0};
+  const clips = {};
+  function loadClips() {
+    for (const n of ['bombBlast-1', 'bombBlast-2', 'bombBlast-3', 'bigBombBlast'])
+      fetch(new URL(`../sound/${n}.ogg`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => ctx.decodeAudioData(b)).then((b) => { clips[n] = b; }).catch((e) => console.error('D-Day sound ' + n + ' did not load', e));
+  }
+  function blast(t, gain, muffle, name) {
+    const buf = clips[name || 'bombBlast-' + (1 + Math.floor(Math.random() * 3))];
+    if (!buf) return;
+    stats.clips++;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.88 + Math.random() * 0.24;
+    // distance takes the top off
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = muffle;
+    const g = ctx.createGain(); g.gain.value = gain;
+    s.connect(f); f.connect(g); g.connect(sfx); s.start(t);
+  }
 
   function build() {
     ctx = new AudioContext();
@@ -26,6 +43,7 @@ export function makeSound(store = globalThis.localStorage) {
     const ab = ctx.createBiquadFilter(); ab.type = 'bandpass'; ab.frequency.value = 620; ab.Q.value = 0.5;
     const ag = ctx.createGain(); ag.gain.value = 0.05; air.connect(ab); ab.connect(ag); ag.connect(engines); air.start();
     timer = setInterval(schedule, 200);
+    loadClips();
   }
 
   function burst(t, dur, gain, type, f0, f1, dest = sfx) {
@@ -103,15 +121,13 @@ export function makeSound(store = globalThis.localStorage) {
       if (!ready()) return;
       stats.boom++;
       const t = ctx.currentTime + Math.min(1.2, dist / 900), v = 0.75 / (1 + dist / 500);
-      burst(t, 1.3, v, 'lowpass', 900, 70);
-      tone(t, 0.7, v * 0.7, 'sine', 85, 28);
+      blast(t, v * 1.5, 900 + 9000 / (1 + dist / 120));
     },
     flak(dist, near) {
       if (!ready()) return;
       stats.flak++;
       const t = ctx.currentTime + Math.min(1.2, dist / 700), v = near ? 0.9 : 0.34 / (1 + dist / 600);
-      burst(t, near ? 0.9 : 0.6, v, 'lowpass', near ? 2400 : 600, 60);
-      if (near) { tone(t, 0.6, 0.5, 'sine', 110, 30); burst(t + 0.08, 0.7, 0.2, 'bandpass', 4200, 1800); }
+      blast(t, v * (near ? 1.4 : 1.9), near ? 7000 : 700 + 5000 / (1 + dist / 200));
     },
     radio() {
       if (!ready()) return;
@@ -119,6 +135,11 @@ export function makeSound(store = globalThis.localStorage) {
       const t = ctx.currentTime;
       burst(t, 0.07, 0.14, 'bandpass', 2400, 1500);
       burst(t + 0.09, 0.3, 0.045, 'bandpass', 1700, 1400);
+    },
+    impacts() {
+      if (!ready()) return;
+      const t = ctx.currentTime;
+      for (let i = 0; i < 5; i++) blast(t + i * 0.55 + Math.random() * 0.3, 0.75, 1100, 'bigBombBlast');
     },
     whistle() {
       if (!ready()) return;

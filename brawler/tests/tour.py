@@ -67,6 +67,7 @@ def tour(name, page):
     # slice 2: moves and objects
     scene(); dummy(1.0); act('grab', 350)
     check(js('return p.held != null;'), f'{name}: grab catches the baker in front')
+    js('p.holdT = 999;')   # a slow screenshot must not let the hold time out
     shot('10-holding')
     act('punch', 800)
     check(ehp() < full(), f'{name}: punch throws the held baker down')

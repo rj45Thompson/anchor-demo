@@ -26,7 +26,9 @@ export async function loadModels(onProgress) {
       const wrap = new THREE.Group(); gltf.scene.scale.setScalar(s); gltf.scene.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
         // Meshy exports every surface as metal; with nothing to reflect, metal renders black
-        const m = o.material; if (m && 'metalness' in m) { m.metalness = 0; m.metalnessMap = null; if (m.map) { m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.42; } } } }); wrap.add(gltf.scene);
+        const m = o.material; if (m && 'metalness' in m) { m.metalness = 0; m.metalnessMap = null;
+        m.normalMap = null;   // these meshes have no tangents, and some GPUs turn a normal map without them into NaN: the whole model draws black
+        m.roughnessMap = null; m.roughness = 0.8; m.side = THREE.FrontSide; if (m.map) { m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.42; } } } }); wrap.add(gltf.scene);
       loaded[k] = { scene: wrap, clips: gltf.animations };
     } catch { /* no model file: the stand-in is used */ }
     onProgress?.(++done / KEYS.length);
