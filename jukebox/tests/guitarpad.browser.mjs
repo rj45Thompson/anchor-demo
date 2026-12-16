@@ -121,6 +121,9 @@ try {
   check("both pads pulse on the song's beat", beats.every((b) => b.on && b.beats.length && Math.abs(b.beats[0].bpm - bpm) < 1 && Math.abs(parseFloat(b.dur) - 60 / bpm) < 0.01),
     JSON.stringify({ bpm, beats: beats.map((b) => ({ on: b.on, dur: b.dur, first: b.beats[0], restarts: b.beats.length })) }));
   check("the pulse is not restarted all the time (it stays on the beat by itself)", beats.every((b) => b.beats.length <= 4), beats.map((b) => b.beats.length).join(", "));
+  const feels = await Promise.all(phones.map((p) => p.evaluate(() => window.__feel || { hit: 0, miss: 0 })));
+  check("player 1's phone is told its hits", feels[0].hit >= 20, JSON.stringify(feels));
+  check("player 2's phone is told its misses", feels[1].miss >= 10 && feels[1].hit <= 5, JSON.stringify(feels));
   check("player 1 played on the guitar's frets", st[1] && st[1].caught >= (gems.length - 1) * 0.9, JSON.stringify(st[1]));
   const log = await Promise.all(phones.map((p) => p.evaluate(() => window.__skins || [])));
   check("Scripted: player 1's pad caught fire on the streak", worn[0].has("fire") || log[0].includes("fire"), JSON.stringify({ worn: [...worn[0]], log: log[0] }));

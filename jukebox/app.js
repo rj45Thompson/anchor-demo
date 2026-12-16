@@ -370,7 +370,7 @@ function frame() {
       }
     }
     pumpKeyboard(tj);
-    for (const m of advance(app.play, tj).missed) noteResult(app.moods, m.seat, false, tj);
+    for (const m of advance(app.play, tj).missed) { noteResult(app.moods, m.seat, false, tj); feel(m.seat, false); }
     sendMoods(tj);
     if (app.vocalSeat !== null) {
       feedVocals(app.vocalState, app.play, app.vocalSeat, readVoice(), tj);
@@ -423,6 +423,27 @@ function sendMoods(t, off = false) {
   app.moodSent = label; app.moodSentAt = now; app.beatSentAt = now; app.beatOff = off;
   const beat = off ? "bpm:0" : beatLabel(app.song.bpm, t);
   try { app.pads.layout(app.padLayout || "pad", { ...PAD_LABELS, b15: beat, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
+}
+
+// Hit feel: the phone that made a note is told at once how it went (a short buzz = hit, the fret flashes; a longer
+// one = miss, the pad flashes red: phone/guitar.js), and a miss flashes that player's part of the TV at the edges.
+const HIT_MS = 12, MISS_MS = 61;
+function feel(seat, ok) {
+  const now = performance.now(), last = (app.feelAt ||= new Map()), key = `${seat}:${ok}`;
+  if (now - (last.get(key) || -1e9) < (ok ? 60 : 250)) return;
+  last.set(key, now);
+  if (seat !== KEYBOARD_SEAT && seat < GAMEPAD_SEAT_BASE && app.pads && app.pads.rumble) {
+    try { app.pads.rumble(seat - 1, ok ? HIT_MS : MISS_MS); } catch (e) { console.warn("pad feel:", e.message); }
+  }
+  if (ok || app.demo) return;
+  const n = app.split ? app.split.length : 1, side = app.split ? app.split.indexOf(seat) : 0;
+  if (side < 0) return;
+  const el = document.createElement("div");
+  el.className = "missflash";
+  el.style.left = `${(100 * side) / n}%`;
+  el.style.width = `${100 / n}%`;
+  els.hud.prepend(el);
+  setTimeout(() => el.remove(), 420);
 }
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
@@ -566,6 +587,7 @@ function handle(ev, t) {
     const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
     if (app.moods) noteResult(app.moods, ev.seat, !!r.verdict, t);
+    feel(ev.seat, !!r.verdict);
     if (!app.demo) { const off = pressOffset(app.gems, lane, t); if (off !== null) app.offsets.push(off); }
     app.effects.push({ lane, at: shown, kind: r.verdict ? "hit" : "miss", lead, seat: ev.seat });
     if (!before || !lead) continue;
