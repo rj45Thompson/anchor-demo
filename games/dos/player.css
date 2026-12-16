@@ -58,3 +58,20 @@ body:has(#intro:not([hidden])) #fsPrompt{display:none!important}
   #dpad{width:132px;height:132px}
   #dpad .u{left:42px}#dpad .d{left:42px}#dpad .l{top:42px}#dpad .r{top:42px}
 }
+
+/* VGA plates (ui/): every button is a bevelled image with hover and pressed states, the d-pad is a drawn cross */
+button,#buttons .big,#buttons .half{border-radius:0;background:none;border:6px solid transparent;border-image:url(ui/key.svg) 6 fill;box-shadow:none}
+button:hover{border-image-source:url(ui/key-hover.svg)}
+button:active{border-image-source:url(ui/key-down.svg)}
+button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
+.key.on{background:none;border-image-source:url(ui/key-on.svg);color:#1b1230}
+#buttons .big{background:none;border-width:8px;border-image-source:url(ui/fire.svg)}
+#buttons .big:active,#buttons .big.on{border-image-source:url(ui/fire-down.svg)}
+#start{background:none;border-width:8px;border-image:url(ui/play.svg) 6 fill;padding:8px 48px}
+#start:hover{border-image-source:url(ui/play-hover.svg)}
+#start:active{border-image-source:url(ui/play-down.svg)}
+#top button{padding:1px 3px;border-width:4px}
+#intro .note{border-radius:0;border-width:2px;box-shadow:inset 0 0 0 2px #5c1a2b}
+#status{border-radius:0;border:6px solid transparent;border-image:url(ui/key.svg) 6 fill;background:none}
+#dpad{border-radius:0;border:0;background:url(ui/dpad.svg) center/100% 100% no-repeat}
+#dpad i{border-radius:0}

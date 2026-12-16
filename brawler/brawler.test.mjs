@@ -168,6 +168,38 @@ for (const area of ['yards', 'market', 'ledger', 'tower']) {
   check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
 }
 
+// two people trading punches keep a body's width between them
+{ const apart = (a, b) => Math.abs(a.x - b.x);
+  for (const [kind, gap] of [['pigeon', 0.3], ['baker', -0.2], ['bigcoo', 0.4]]) {
+    const {g, p, e} = setup(kind, gap); hold(e);
+    run(g, 0.6);
+    const need = 0.42 * (C.KINDS.mags.size + C.KINDS[kind].size);
+    check(apart(p, e) >= need, `${kind} standing on Mags is eased out to ${need.toFixed(2)} m: ${apart(p, e).toFixed(2)}`);
+    check((e.x > p.x) === (gap > 0), `${kind} stays on the side it was on`);
+  }
+  for (const kind of Object.keys(C.KINDS).filter((k) => C.KINDS[k].team)) {
+    const {g, p, e} = setup(kind, 0.3); hold(e);
+    run(g, 0.8);
+    const hp = e.hp; press(g, 'punch', 0.45);
+    check(e.hp < hp, `a jab still reaches ${kind} from where they come to rest (${apart(p, e).toFixed(2)} m)`);
+  }
+  for (const kind of Object.keys(C.KINDS).filter((k) => C.KINDS[k].team && !C.KINDS[k].boss)) {
+    const {g, p, e} = setup(kind, 0.3); hold(e);
+    run(g, 0.8);
+    const d = apart(p, e); run(g, 0.05, {grab: true}); run(g, 0.1);
+    check(p.held === e.id, `${kind} can still be grabbed from where they come to rest (${d.toFixed(2)} m)`);
+  }
+  { const {g, p, e} = setup('pigeon', 1.0); hold(e); p.x = 0.6; e.x = 0.7; run(g, 0.6);
+    check(apart(p, e) >= 0.75 && p.x >= 0.6, 'against the end of the street they still come apart'); }
+  { const {g, p, e} = setup('pigeon', 0.3); hold(e); e.z = p.z + 1.5; const x = e.x; run(g, 0.6);
+    check(e.x === x, 'someone further up the pavement is not pushed'); }
+  { const {g, p, e} = setup('baker', 0.8); hold(e);
+    run(g, 0.05, {grab: true}); run(g, 0.5);
+    check(p.held === e.id && Math.abs(apart(p, e) - 0.75) < 0.01, 'somebody held by the collar is not pushed off'); }
+  { const {g, p, e} = setup('pigeon', 0.3); hold(e); C.damage(g, e, 5, 1, 0, true, p); run(g, 0.5); e.vx = 0; const x = e.x; p.x = x; run(g, 0.3);
+    check(e.state === 'down' && e.x === x, 'somebody lying on the ground is stepped over, not pushed'); }
+}
+
 // two players
 { const g = C.newGame(); g.spawnT = 1e9;
   const d = C.addPlayer(g, 'dez');
@@ -187,6 +219,17 @@ for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, '
   check(g.area === to, `the one still standing walks on to ${to}`);
   check(out.state === 'idle' && out.hp === Math.round(C.maxHp(out) / 2), `${C.KINDS[out.kind].name} is up again there, on half health`);
   check(up.hp === C.maxHp(up), `${C.KINDS[up.kind].name}'s own health is not touched`);
+}
+
+// two players arrive side by side, both faces showing, coming from either end
+for (const [to, x] of [['market', 2], ['spin', C.AREAS.spin.length - 2], ['spin', undefined]]) {
+  const g = C.newGame(); C.addPlayer(g, 'dez'); C.enterArea(g, to, x);
+  const [a, b] = g.players, where = `${to} at ${x ?? 'the start'}`;
+  check(Math.abs(a.x - b.x) >= 1.2, `${where}: a body and a half apart along the street (${Math.abs(a.x - b.x).toFixed(2)} m)`);
+  check(Math.abs(a.z - b.z) >= 0.8, `${where}: and a step apart in depth`);
+  check([a, b].every((p) => p.x >= 0.6 && p.x <= C.AREAS[to].length - 0.6), `${where}: both on the street`);
+  for (let i = 0; i < 60; i++) C.step(g, DT, [{}, {}]);
+  check(g.area === to, `${where}: standing still does not walk them back out`);
 }
 
 // save

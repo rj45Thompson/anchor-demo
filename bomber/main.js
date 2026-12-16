@@ -22,7 +22,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b1840); scene.fog = new THREE.Fog(0x2b1840, 28, 60);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
-const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.55, 0.7, 0.82));
+const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.36, 0.3, 0.88));
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -74,7 +74,7 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
   walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
 }
 const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
-  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xffb6d0, 0xffd9e6] },
+  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xff86b3, 0xffabc9] },
   { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
   { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
 ];
@@ -100,10 +100,14 @@ function applyTheme(map) {
 
 /* ---------------------------------------------------------------------------------------- particles */
 const dotTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fffa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
+const petalTex = tex((g, w, h) => {   // one petal: a notched teardrop
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(2, 40, 6, 6, 25, 6); g.lineTo(32, 16); g.lineTo(39, 6); g.bezierCurveTo(58, 6, 62, 40, 32, 60); g.fill();
+}, 64, 64);
 class Particles {   // instanced quads turned to the camera (WebGPU draws a point as one pixel; SpriteNodeMaterial ignores an instance's position)
-  constructor(n, blending, size) {
+  constructor(n, blending, size, map = dotTex) {
+    this.spin = map === petalTex; this.q = new THREE.Quaternion(); this.z = new THREE.Vector3(0, 0, 1);
     this.n = n; this.size = size; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending }), n);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); scene.add(this.mesh);
     for (let k = 0; k < n; k++) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c); }
   }
@@ -114,14 +118,16 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
       this.vel[k * 3 + 1] -= this.grav[k] * dt; for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt;
       if (this.pos[k * 3 + 1] < 0.02 && this.grav[k] > 0.5) { this.pos[k * 3 + 1] = 0.02; this.vel[k * 3 + 1] *= -0.3; this.vel[k * 3] *= 0.8; this.vel[k * 3 + 2] *= 0.8; }
       const f = Math.min(1, Math.max(0, this.life[k] / this.max[k] * 2.2)), sz = this.size * 2.4 * (0.3 + 0.7 * f);   // shrink as it dies
-      this.m.compose(this.p.fromArray(this.pos, k * 3), camera.quaternion, this.s.setScalar(sz)); this.mesh.setMatrixAt(k, this.m);
+      this.m.compose(this.p.fromArray(this.pos, k * 3), this.spin ? this.q.setFromAxisAngle(this.z, this.life[k] * (k % 2 ? 2.2 : -1.7) + k).premultiply(camera.quaternion) : camera.quaternion, this.s.setScalar(sz)); this.mesh.setMatrixAt(k, this.m);
       if (this.dirtyC) this.mesh.setColorAt(k, this.c.setRGB(this.col[k * 3], this.col[k * 3 + 1], this.col[k * 3 + 2]));
     }
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.17);
-function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
+const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex);
+function petalTick(dt) {   // they fall beside and behind the board, never over the tiles you are reading
+  const side = Math.random() < 0.7, sx = Math.random() < 0.5 ? -1 : 1;
+  if (Math.random() < dt * 14) petals.emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283; sparks.emit(x, 0.6, z, Math.cos(a) * 3, 1 + Math.random() * 4, Math.sin(a) * 3, 0.9, c, 5); } }
@@ -132,8 +138,8 @@ let crateSet = null, pillarSet = null;
 const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(1.7, 1.7);
-const flameMats = [fire(0xd8200c, 0.5), fire(0xff8a18, 0.7), fire(0xfff4c0, 0.95)];
+const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
+const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(0xfff4c0, 0.8)];
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
@@ -225,12 +231,12 @@ function sync(v, dt, now) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
       o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
-      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: dotTex, color: 0xff9a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
+      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
-    rim.scale.set(1.5 * s * wob(23), 1.55 * s * wob(31), 1.5 * s * wob(27)); body.scale.set(1.15 * s * wob(37), 1.25 * s * wob(29), 1.15 * s * wob(41)); core.scale.setScalar(0.72 * s * s * wob(47));
-    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = s;
+    rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
   for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
@@ -350,7 +356,7 @@ function showStandings(v) {
   const w = v.winner, team = teamed(v), target = v.target || 3;
   const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[w], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[w];
   const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
-  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i style="--k:${CSS[i]}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}">★</em>`).join('')}</span></div>`; }).join('');
+  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i data-f="${i}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span></div>`; }).join('');
   if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p>First to ${target}</p></div>`; return; }
   const mine = isHost ? `<button class="b" id="cAgain">Rematch</button><button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
   menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
@@ -399,7 +405,7 @@ function mainMenu() {
   <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">Music on / off</button></div>
   <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
   <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
-  <div class="foot"><span>${BACKEND}</span><span>An original game · Anchor Demo Arcade</span></div></div>`;
+  <div class="foot" style="justify-content:center"><span>An original game · Anchor Demo Arcade</span></div></div>`;
 $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
 }
 function optionsHtml() {
@@ -482,4 +488,4 @@ function frame(nowMs) {
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
 })();
-window.__bb = { start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };

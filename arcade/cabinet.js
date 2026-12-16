@@ -324,13 +324,13 @@ export const SCREENS = {
     const k = (t * 0.55) % 2, u = k % 1, way = k < 1 ? u : 1 - u;
     const bx = 62 + way * 132, by = 112 - Math.sin(u * Math.PI) * 68;
     const guy = (x, shirt, hair, jump) => {
-      const y = 162 - jump;
-      g.fillStyle = 'rgba(70,40,10,.3)'; g.beginPath(); g.ellipse(x, 165, 20, 5, 0, 0, 7); g.fill();
-      g.fillStyle = shirt; g.fillRect(x - 13, y - 30, 26, 26);
-      g.fillStyle = '#26160e'; g.beginPath(); g.arc(x, y - 50, 25, 0, 7); g.fill();
-      g.fillStyle = '#e0ac69'; g.beginPath(); g.arc(x, y - 50, 22, 0, 7); g.fill();
-      g.fillStyle = hair; g.beginPath(); g.arc(x, y - 56, 22, Math.PI, 0); g.fill();
-      g.fillStyle = '#26160e'; g.fillRect(x - 10, y - 52, 5, 11); g.fillRect(x + 5, y - 52, 5, 11);
+      const y = 162 - jump, cube = (c, px, py, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + px), Math.round(y + py), w, h); };
+      g.fillStyle = 'rgba(70,40,10,.3)'; g.beginPath(); g.ellipse(x, 165, 24, 5, 0, 0, 7); g.fill();
+      cube('#26160e', -15, -34, 30, 36);
+      cube(shirt, -12, -31, 24, 19); cube('#fff6e0', -12, -12, 24, 9); cube('#f6c9a0', -19, -30, 7, 16); cube('#f6c9a0', 12, -30, 7, 16);
+      cube('#26160e', -28, -85, 56, 54);
+      cube('#f6c9a0', -25, -82, 50, 48); cube(hair, -25, -82, 50, 15); cube(hair, -25, -67, 8, 14); cube(hair, 17, -67, 8, 14);
+      cube('#26160e', -13, -57, 6, 11); cube('#26160e', 7, -57, 6, 11); cube('#f08a86', -19, -43, 8, 5); cube('#f08a86', 11, -43, 8, 5);
     };
     const hop = (near) => Math.max(0, 1 - near * 4) * 26;
     guy(48, '#ff6b35', '#2b1a12', hop(Math.abs(way))); guy(208, '#1f2a44', '#ffb000', hop(Math.abs(1 - way)));

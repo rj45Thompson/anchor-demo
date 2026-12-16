@@ -4,6 +4,8 @@ import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT} from './rules.js';
 import {makeGauges} from './gauges.js';
+import {makeSound} from './sound.js';
+const sound = makeSound();
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
 import {makeWorld, skyEnvironment} from './world.js';
@@ -47,6 +49,7 @@ let battle = newBattle();
 let crew = newCrew(), shownDamage = 0;
 const gauges = makeGauges($('#gauges')), said = [];
 function call(who, text) {
+  sound.radio();
   const p = document.createElement('p'), b = document.createElement('b');
   b.textContent = who; p.append(b, document.createTextNode(text));
   $('#calls').append(p);
@@ -69,6 +72,7 @@ function roundHits(r) {
   if (!h) return false;
   if (h.kill) combat.boom(h.p, 9);
   else combat.spark(h.p);
+  sound.hit();
   hitT = 0.12;
   return true;
 }
@@ -77,7 +81,7 @@ let hitT = 0;
 const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
-post.outputNode = color.add(bloom(color, 0.32, 0.35, 0.92));
+post.outputNode = color.add(bloom(color, 0.22, 0.28, 1.02));
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 62, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
@@ -103,17 +107,20 @@ function start() {
   if (S.mode === 'title' || S.mode === 'results') reset();
   S.mode = 'play';
   document.body.dataset.mode = 'play';
+  sound.wake(); sound.mood('fly');
   lock();
 }
 function pause() {
   if (S.mode !== 'play') return;
   S.mode = 'pause'; S.firing = false;
+  sound.mood('paused');
   document.body.dataset.mode = 'pause';
   document.exitPointerLock?.();
 }
 function toTitle() {
   S.mode = 'title';
   document.body.dataset.mode = 'title';
+  sound.mood('music');
 }
 function leave() {
   if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
@@ -122,6 +129,7 @@ function leave() {
 function results() {
   const won = battle.phase === 'won';
   S.mode = 'results'; S.firing = false;
+  sound.mood('music');
   document.body.dataset.mode = 'results';
   document.exitPointerLock?.();
   const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
@@ -132,6 +140,15 @@ function results() {
     ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }
+const muteLabel = () => { $('#mute').textContent = sound.muted ? 'Sound off' : 'Sound on'; };
+$('#mute').onclick = (e) => { sound.toggle(); muteLabel(); e.currentTarget.blur(); };
+muteLabel();
+const firstGesture = () => { sound.wake(); if (S.mode === 'title' || S.mode === 'results') sound.mood('music'); };
+addEventListener('pointerdown', firstGesture);
+addEventListener('keydown', (e) => {
+  firstGesture();
+  if (e.code === 'KeyM' && !e.repeat) { sound.toggle(); muteLabel(); }
+});
 $('#again').onclick = start;
 $('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = start;
@@ -251,7 +268,7 @@ function step(dt) {
   aimCamera(t);
   camera.updateMatrixWorld();
   if (fired) {
-    mount.fired(); shake = 1;
+    mount.fired(); sound.gun(); shake = 1;
     for (let n = 0; n < fired; n++) {
       for (const s of [-1, 1]) {
         muzzle.set(s * 0.335, -0.235, -1.8).applyMatrix4(camera.matrixWorld);
@@ -274,8 +291,10 @@ function step(dt) {
       if (said[i].t <= 0) said.splice(i, 1)[0].p.remove();
     }
     for (const e of ev) {
-      if (e.type === 'boom') combat.boom(e.p, 22);
-      if (e.type === 'flak') { combat.flak(e.p, e.near); if (e.near) shake = 7; }
+      if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
+      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) shake = 7; }
+      if (e.type === 'drop') sound.whistle();
+      if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
       if (e.type === 'end') results();
@@ -335,7 +354,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

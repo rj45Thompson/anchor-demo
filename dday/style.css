@@ -12,7 +12,7 @@ body.booting #boot { display: grid; }
 body[data-mode=title] #title, body[data-mode=pause] #pause, #pcOnly:not([hidden]) { display: flex; }
 #pause, #pcOnly { justify-content: center; }
 #pause { background: #000a; }
-.card { display: flex; flex-direction: column; gap: 16px; align-items: stretch; width: min(520px, 92vw);
+.card { display: flex; flex-direction: column; gap: 13px; align-items: stretch; width: min(520px, 92vw);
   border: 26px solid transparent; border-image: url(art/panel.png) 34 fill / 26px; padding: 14px 18px; }
 .card.small { width: min(420px, 92vw); }
 .card h1 { font: 104px/.9 var(--stencil); letter-spacing: .06em; color: var(--paper); text-align: center; text-shadow: 0 3px 0 #3b3416; }
