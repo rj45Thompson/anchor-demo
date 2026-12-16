@@ -50,3 +50,4 @@
 - 12-15 bp-fullscreen-offer-in-play: the full-screen offer goes away at the first touch or key in the game. Check: checks/blueprint_page.py offer (red then green).
 - 12-15 bp-title-clipped: on a narrow phone the buttons take a second row, so the page's name is whole. Check: checks/blueprint_page.py title (red then green).
 - 12-15 bp-code-doc-runon: a "// ----" section heading no longer joins the next method's description in CODE. Check: checks/blueprint_page.py doc (red then green).
+- 12-15 review-juke-box: played Juke Box menu, play and pause at 844x390, 412x800, 1280x640; 4 items added, each seen failing: juke-back-over-title, juke-fullscreen-offer-on-menu, juke-keys-on-phone, juke-mode-tap-targets. Check: checks/jukebox_page.py <case>. Review re-queued as -2.

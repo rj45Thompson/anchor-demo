@@ -651,12 +651,41 @@
    "done_at": "2026-12-15 22:19"
   },
   {
+   "id": "juke-back-over-title",
+   "title": "Juke Box: the BACK button lies on the game's name in the menu (phone sideways and desktop)",
+   "check": "py -3 polish/week/checks/jukebox_page.py brand",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "juke-fullscreen-offer-on-menu",
+   "title": "Juke Box: on a phone held upright, TAP FOR FULL SCREEN lies on the instrument and difficulty buttons",
+   "check": "py -3 polish/week/checks/jukebox_page.py offer",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "juke-keys-on-phone",
+   "title": "Juke Box: a phone is told to press A S D F G, Space, and Esc or P; say what a thumb does",
+   "check": "py -3 polish/week/checks/jukebox_page.py keys",
+   "state": "open",
+   "kind": "polish"
+  },
+  {
+   "id": "juke-mode-tap-targets",
+   "title": "Juke Box: the mode buttons (Join the band, Song Road...) are 30-36 px tall on a phone; make them 40",
+   "check": "py -3 polish/week/checks/jukebox_page.py taps",
+   "state": "open",
+   "kind": "polish"
+  },
+  {
    "id": "review-juke-box",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15 23:18"
   },
   {
    "id": "review-drag-race",
@@ -779,6 +808,14 @@
   {
    "id": "review-school-2",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-juke-box-2",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
    "state": "open",
    "kind": "review",
