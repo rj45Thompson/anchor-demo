@@ -83,6 +83,10 @@
   #gunInfo span{display:block;margin-top:4px;color:#ffb03a}
   body:not([data-s="play"]):not([data-s="paused"]) #turret{display:none}
   body:has(#turret:not([hidden])) #rollBtn{display:none !important}
+  #lowBtn{position:fixed;left:50%;bottom:56px;z-index:5;transform:translateX(-50%);min-width:150px;min-height:48px;touch-action:none}
+  #lowBtn[hidden]{display:none}
+  @media (pointer:coarse){ #lowBtn{left:14px;transform:none;bottom:104px;min-width:120px} }
+  body:not([data-s="play"]) #lowBtn{display:none}
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>
@@ -96,6 +100,7 @@
 <div id="bossbar"><small>THE DEADLINE</small><div><i id="bossfill"></i></div></div>
 <div id="warn"><b>WARNING</b><span>THE DEADLINE IS COMING</span></div>
 <div id="flash"></div>
+<button class="tbtn" id="lowBtn" hidden>FLY LOW</button>
 <div id="turret" hidden>
   <svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <path fill="#05070a" fill-rule="evenodd" d="M-200-200H200V200H-200ZM0-96A96 96 0 1 0 0 96A96 96 0 1 0 0-96Z"/>
@@ -384,7 +389,7 @@ function runFlak(dt){
 let gunner = null;
 const GUN_AT = [4, 10], GUN_SECS = 22, GUN_EYE = new THREE.Vector3(0, 0, 44);
 function startGunner(next){
-  clearAll();
+  clearAll(); stopRadar(); low = 0;
   gunner = { t: 0, next, foes: [], spawn: .8, aim: new THREE.Vector2(0, 0), fire: 0, down: 0, bomber: plane3d('bomber', 26, 58) };
   ship.m.visible = false; $('turret').hidden = false; $('readout').classList.remove('on');
   banner('BALL TURRET'); play('warp', .4);
@@ -445,6 +450,45 @@ function runGunner(dt){
     const next = g.next, bonus = g.down >= 10 && lives < 5;
     stopGunner(); if(bonus){ lives++; hud(); }
     inv = 1.5; startWave(next); banner(bonus ? 'GOOD SHOOTING  +1 HULL' : 'BACK IN THE COCKPIT');
+  }
+}
+/* Radar: a beam sweeps the sky for a while. Fly low to pass under it; be seen and fighters scramble. */
+let radar = null, radarT = 34, low = 0, lowHeld = false;
+const beamMat = new THREE.MeshBasicMaterial({ color: 0x57ff8a, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const BEAM_W = .2, RADAR_SECS = 11, PIVOT = new THREE.Vector2(0, 19);
+function stopRadar(){
+  if(radar){ scene.remove(radar.m); radar.m.geometry.dispose(); radar = null; }
+  $('lowBtn').hidden = true; lowHeld = false;
+}
+function startRadar(){
+  const g = new THREE.CircleGeometry(42, 40, -BEAM_W, BEAM_W * 2), m = new THREE.Mesh(g, beamMat);
+  m.position.set(PIVOT.x, PIVOT.y, 9.5); scene.add(m);
+  radar = { m, t: 0, seen: 0, cool: 0 };
+  $('lowBtn').hidden = false; banner(COARSE ? 'RADAR: HOLD FLY LOW' : 'RADAR: HOLD C TO FLY LOW'); play('warp', .25);
+}
+function runRadar(dt){
+  const wantLow = radar && (keys.c || lowHeld);
+  low += ((wantLow ? 1 : 0) - low) * Math.min(1, dt * 7);
+  if(!radar){
+    if(!boss && wave >= 2 && (radarT -= dt) <= 0){ radarT = 38; startRadar(); }
+    return;
+  }
+  const r = radar; r.t += dt; r.cool -= dt;
+  // two seconds of warning, then the beam swings
+  const live = r.t > 2, a = -Math.PI / 2 + Math.sin((r.t - 2) * 1.05) * .95;
+  r.m.rotation.z = a;
+  beamMat.opacity = (live ? .24 : .07 + .06 * Math.sin(r.t * 14)) * Math.min(1, (RADAR_SECS - r.t) * 2);
+  if(live && low < .6 && r.cool <= 0){
+    const p = ship.m.position, pa = Math.atan2(p.y - PIVOT.y, p.x - PIVOT.x);
+    if(Math.abs(pa - a) < BEAM_W){
+      r.seen++; r.cool = 2.6; banner('SPOTTED  FIGHTERS SCRAMBLING'); shake = Math.max(shake, .7);
+      for(let j = 0; j < 4; j++){ const x0 = (j - 1.5) * Math.min(5, W / 5); spawn(j ? 'fighter' : 'ace', u => [x0 + Math.sin(u * 2 + j) * 2.5, 20 - u * 9], j * .25); }
+    }
+  }
+  if(r.t > RADAR_SECS){
+    const clean = !r.seen; stopRadar();
+    if(clean){ kills += 10; if(lives < 5) lives++; hud(); }
+    banner(clean ? 'SLIPPED THROUGH  +1 HULL' : 'RADAR CLEAR');
   }
 }
 function plane3d(kind, size, z){
@@ -521,7 +565,7 @@ function card(i){
 }
 let cardT = 0;
 function reset(){
-  clearTimeout(cardT); if(gunner) stopGunner(); clearAll();
+  clearTimeout(cardT); if(gunner) stopGunner(); stopRadar(); low = 0; radarT = 34; clearAll();
   t = 0; lives = 5; kills = 0; wave = 0; waveT = 0; roll = 0; rollCool = 0; inv = 1.5; fireT = 0; power = 1; shake = 0; slow = 1;
   if(!ship){ ship = { m: plane3d('player', 3.9, 10), s: sprite(glowTex, 1, 2, 0x000000), bank: 0 }; ship.s.material.opacity = 0; addProp(ship.m);
     // the one plane with a light under it is yours
@@ -756,7 +800,7 @@ function boom(x, y, size){
   play(size > 2.5 ? 'bigBombBlast' : 'wallBroken-1', .3);
 }
 function hurt(){
-  if(inv > 0 || roll > 0 || state !== 'play' || (boss && boss.dying)) return;   // once the Deadline is going down, the run is won
+  if(inv > 0 || roll > 0 || low > .6 || state !== 'play' || (boss && boss.dying)) return;   // once the Deadline is going down, the run is won
   lives--; inv = 1.8; power = Math.max(1, power - 1); hud(); boom(ship.m.position.x, ship.m.position.y, 1.6);
   if(lives <= 0){ ship.m.visible = ship.s.visible = false; end(false); }
 }
@@ -776,6 +820,7 @@ function softShadow(tex){
   return new THREE.CanvasTexture(c);
 }
 function startBoss(){
+  stopRadar();
   boss = { m: plane3d('boss', 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
   boss.s = sprite(glowTex, 4, 2, 0x000000); boss.s.material.opacity = 0;
   boss.parts = [[-.4, -.035], [-.21, -.045], [.21, -.045], [.4, -.035]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
@@ -880,6 +925,8 @@ cv.addEventListener('pointermove', e => {
 const up = e => { if(e.pointerType === 'mouse') mouseFire = false; else if(drag && e.pointerId === drag.id) drag = null; };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 cv.addEventListener('contextmenu', e => e.preventDefault());
+$('lowBtn').addEventListener('pointerdown', e => { e.preventDefault(); lowHeld = true; e.currentTarget.setPointerCapture(e.pointerId); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('lowBtn').addEventListener(n, () => lowHeld = false));
 $('rollBtn').addEventListener('pointerdown', e => { e.preventDefault(); doRoll(); });
 
 function setPause(on){
@@ -888,7 +935,7 @@ function setPause(on){
   document.body.dataset.s = state;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ setPause(true); if(music) music.pause(); } });
-function clearRounds(){ [shots, enemyShots, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; }); }
+function clearRounds(){ stopRadar(); [shots, enemyShots, missiles, flak].forEach(a => { a.forEach(kill); a.length = 0; }); }
 function end(win){
   clearRounds();
   state = 'over'; document.body.dataset.s = 'over'; slow = 1;
@@ -904,7 +951,7 @@ function end(win){
 
 /* ---- loop */
 function step(dt){
-  t += dt; waveT += dt; runProps(dt); runMissiles(dt); runFlak(dt);
+  t += dt; waveT += dt; runProps(dt); runMissiles(dt); runFlak(dt); runRadar(dt);
   const p = ship.m.position;
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
@@ -927,7 +974,8 @@ function step(dt){
   $('rollBtn').classList.toggle('cool', rollCool > 0);
 
   fireT -= dt;
-  if((keys[' '] || mouseFire || drag) && fireT <= 0 && roll <= 0){
+  p.z = 10 - low * 9;
+  if((keys[' '] || mouseFire || drag) && fireT <= 0 && roll <= 0 && low < .3){
     fireT = .12;
     const lanes = power >= 3 ? [[-.9, -.12], [-.35, 0], [.35, 0], [.9, .12]] : power === 2 ? [[-.7, -.07], [0, 0], [.7, .07]] : [[-.45, 0], [.45, 0]];
     for(const [ox, a] of lanes){
@@ -1097,6 +1145,8 @@ window.__g = {
   get gunner(){ return gunner; },
   autoAim(){ if(!gunner || !gunner.foes.length) return; const f = gunner.foes.reduce((a, b) => b.u > a.u ? b : a), v = f.m.position.clone().project(cam); gunner.aim.set(v.x, v.y); },
   turret(){ intro = 0; startGunner(4); },
+  get radar(){ return radar; }, get low(){ return low; },
+  sweep(){ intro = 0; startRadar(); },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },

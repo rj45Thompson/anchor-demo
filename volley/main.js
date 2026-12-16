@@ -593,7 +593,7 @@ function frame(now) {
 }
 
 resize();
-load().then(() => world.init(document.getElementById('world'))).then(() => {
+Promise.all([load(), world.init(document.getElementById('world'))]).then(() => {
   worldOk = true; resize();
   document.getElementById('boot').remove();
   screen = 'title';

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="../../../arcade/fit.js"></script>
+<script src="../../../arcade/fit.js" data-back="none" data-page></script>
 <title>Where is it looking? How an AI reads a sentence</title>
 <meta name="description" content="A five-minute lesson from the lab: find the word that matters, then see where a real GPT-2 looks.">
 <link rel="icon" href="data:,">
@@ -71,6 +71,7 @@ input[type=range]{width:100%;height:44px;accent-color:#7dff4f}
     </div>
   </section>
 </main>
+<script src="../back.js"></script>
 <script type="module">
 const $ = (s) => document.querySelector(s);
 // sentence, the word doing the looking, the word it should find (positions in the recorded sentences of headhunt/data.json)
