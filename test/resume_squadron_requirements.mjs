@@ -103,6 +103,18 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
   ok(st.safe, 'R8', `${name}: the hull cannot be broken while its guns are up`);
   await pg.close();
 }
+// R8: a gun that is blown off leaves fire on the deck, and the hull flashes when it is hit
+pg = await game(1280, 720, false);
+st = await pg.evaluate(() => { clearAll(); startWave(5); inv = 999;
+  for (let k = 0; k < 130; k++) step(.04);
+  const hu = foes.find(f => f.part && f.part.hull), gi = foes.findIndex(f => f.part && !f.part.hull);
+  downFoe(foes[gi], gi);
+  const before = fx.length; for (let k = 0; k < 15; k++) step(.04);
+  hu.flash = .07; step(.02);
+  return { wrecks: (hu.wrecks || []).length, smoke: fx.length - before, flash: hu.m.material.color.r > 1.5 }; });
+ok(st.wrecks === 1 && st.smoke > 0, 'R8', 'a blown-off gun leaves fire and smoke on the deck', JSON.stringify(st));
+ok(st.flash, 'R8', 'the hull flashes when it is hit');
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
