@@ -60,3 +60,4 @@
 - 12-16 drag-keys-on-phone: on a touch screen START, RACE AGAIN, Lot and RESTART carry no key captions. Check: checks/drag_review.py keys (red then green).
 - 12-16 drag-gfx-note-over-garage: the lower-quality note is off while the garage is open. Check: checks/drag_review.py toast (red then green).
 - 12-16 drag-back-over-brand: the header, MENU and AUTO start to the right of the arcade's BACK; looked at 844x390, 1280x640 and 412x800 (rotate card). Check: checks/drag_review.py brand (red then green).
+- 2026-12-16 review-tidewall + tide-settings-close, tide-esc, tide-touch-words, tide-hint-twice: CLOSE on the phone settings panel, Esc shuts settings and controls, phones see touch controls only, hint strip says its goal once. Check: checks/tidewall_review.py. Note: test/tidewall_controls_check.py fails 12 lines before these changes too (no modebadge in the page).

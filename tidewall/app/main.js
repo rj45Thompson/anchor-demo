@@ -129,10 +129,20 @@ class Game {
       const b = e.target instanceof Element ? e.target.closest('[data-controls]') : null;
       if (b) this.controls.set(b.dataset.controls);
       if (e.target instanceof Element && e.target.closest('[data-settings]')) this.settingsAsked = true;
+      if (e.target instanceof Element && e.target.closest('[data-sclose]')) this.menu.closeSettings();
       const info = e.target instanceof Element ? e.target.closest('[data-info]') : null;
       if (info) this.infoAsked = info.dataset.info;                   // 'open', 'close' or 'page:N', taken by the next tick
     });
     this.infoAsked = null;
+    // Esc shuts an open SETTINGS or CONTROLS panel (the KEYS page goes back a page); taken before the input hub, so it is not also a pause
+    window.addEventListener('keydown', (e) => {
+      const m = this.menu;
+      if (e.code !== 'Escape' || e.repeat || m.keysWaiting || !(m.settingsOpen || m.infoOpen)) return;
+      e.stopImmediatePropagation();
+      if (m.infoOpen) m.closeInfo();
+      else if (m.keysOpen) { m.keysOpen = false; m.settingsRow = MenuModel.SetKeys; }
+      else m.closeSettings();
+    }, true);
     window.addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && this.menu.screen === Screen.Setup && !this.menu.settingsOpen && !this.sw.attract) this.controls.next(); });
     this.soundNote = '';
     this.motionNote = '';                                          // UC-ST2 alternate 1a: an unreadable or unsaved motion setting

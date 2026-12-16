@@ -732,10 +732,46 @@
    "done_at": "2026-12-16 00:51"
   },
   {
+   "id": "tide-settings-close",
+   "title": "Tidewall, phone held sideways: SETTINGS shows four rows and says BACK closes, but BACK is below the fold; no visible way out",
+   "check": "py -3 polish/week/checks/tidewall_review.py close",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:20",
+   "done_at": "2026-12-16 01:23"
+  },
+  {
+   "id": "tide-esc",
+   "title": "Tidewall on desktop: Escape does nothing to SETTINGS or CONTROLS & CREDITS",
+   "check": "py -3 polish/week/checks/tidewall_review.py esc",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 01:21",
+   "done_at": "2026-12-16 01:24"
+  },
+  {
+   "id": "tide-touch-words",
+   "title": "Tidewall on a phone: the controls page opens with two paragraphs of keyboard bindings, touch is fifth; the join screen says (C switches)",
+   "check": "py -3 polish/week/checks/tidewall_review.py words",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:21",
+   "done_at": "2026-12-16 01:24"
+  },
+  {
+   "id": "tide-hint-twice",
+   "title": "Tidewall first match: the hint strip reads \"Pick a castle  tap one  o Pick a castle\"",
+   "check": "py -3 polish/week/checks/tidewall_review.py hint",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 01:22",
+   "done_at": "2026-12-16 01:26"
+  },
+  {
    "id": "review-tidewall",
    "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -862,6 +898,14 @@
   {
    "id": "review-drag-race-2",
    "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-tidewall-2",
+   "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
    "check": "",
    "state": "open",
    "kind": "review",
