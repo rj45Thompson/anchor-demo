@@ -234,7 +234,14 @@ function aimCamera(t) {
     // the end of the run is watched from outside: the load falling away, or the ship going down
     const k = battle.phaseT, lost = battle.phase === 'lost' || battle.phase === 'dead';
     if (lost) { camera.position.set(62, 26, 70); camera.lookAt(own.position); }
-    else { camera.position.set(-15, -2 - k * k * 4.6, -9 + k * k * 1.2); camera.lookAt(0, -7 - k * k * 6.6, 7 + k * k * 2.1); }
+    else if (k < 6.6) {
+      // below and off the port bow, sinking slowly: our ship at the top of the frame, the stick stringing out under her
+      const u = k / 6.6, d = u * u;
+      camera.position.set(-34 - 26 * u, -16 - 120 * d, -26 + 30 * u); camera.lookAt(0, -15 - 135 * d, 8 + 38 * d);
+    } else {
+      // then the cloud, lit from underneath as the load arrives
+      camera.position.set(-120, -900, -700); camera.lookAt(0, -1900, 500);
+    }
     return;
   }
   let px, py, pz, az = a.az, el = a.el;

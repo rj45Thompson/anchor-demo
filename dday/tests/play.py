@@ -135,7 +135,7 @@ with sync_playwright() as p:
     check(hot, 'a long burst overheats the barrels')
 
     # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
-    page.evaluate('__dday.battle.t = 11.9')
+    page.evaluate('__dday.battle.wave = 0; __dday.battle.enemies.length = 0; __dday.battle.damage = 0; __dday.battle.t = 11.9')
     page.wait_for_function('__dday.battle.enemies.length > 0', timeout=10000)
     page.wait_for_timeout(500)
     page.screenshot(path=str(OUT / '07-wave-called.png'))
@@ -187,8 +187,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(800)
     page.evaluate('__dday.battle.wave = 99; __dday.battle.t = 359.5')
     page.wait_for_function('__dday.battle.phase === "drop"', timeout=15000)
-    page.wait_for_timeout(3300)
-    page.screenshot(path=str(OUT / '12-bombs-away.png'))
+    for at, name in [(2.3, '12-bombs-away'), (4.6, '12b-stick'), (9.4, '12c-impacts')]:
+        page.wait_for_function('t => __dday.battle.phaseT >= t', arg=at, timeout=30000)
+        page.screenshot(path=str(OUT / f'{name}.png'))
     page.wait_for_function('__dday.S.mode === "results"', timeout=40000)
     page.wait_for_timeout(500)
     page.screenshot(path=str(OUT / '13-victory.png'))
