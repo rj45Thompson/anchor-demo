@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Swarmbreak</title>
+<title>Smashed TV</title>
 <base href="../void-titan/">
 <script type="importmap">
 {"imports":{
@@ -27,7 +27,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
 <div id="hud"></div><div id="room"></div><div id="say"></div>
 <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
-<div id="cover"><h1>SWARMBREAK</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
+<div id="cover"><h1>SMASHED TV</h1><p id="msg">The deadliest game show on television. Up to 4 players.<br>
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
@@ -48,7 +48,7 @@ function floorTex() {
   g.fillStyle = '#12131c'; g.fillRect(0, 0, 1024, 660);
   for (let x = 0; x < 16; x++) for (let y = 0; y < 10; y++) { const v = 26 + Math.random() * 16; g.fillStyle = `rgb(${v},${v},${v + 14})`; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 62); g.fillStyle = '#ffffff0a'; g.fillRect(x * 64 + 2, y * 66 + 2, 60, 5); }
   g.strokeStyle = '#ff2fb366'; g.lineWidth = 7; g.beginPath(); g.arc(512, 330, 190, 0, 7); g.stroke();
-  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px sans-serif'; g.textAlign = 'center'; g.fillText('SWARMBREAK', 512, 372);
+  g.fillStyle = '#ffe14d22'; g.font = 'italic 900 120px sans-serif'; g.textAlign = 'center'; g.fillText('SMASHED TV', 512, 372);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 mesh(new T.PlaneGeometry(AX * 2, AZ * 2), std(0xffffff, {map: floorTex(), roughness: .42, metalness: .55}), 0, 0, 0).rotation.x = -Math.PI / 2;
@@ -359,7 +359,7 @@ V.setHook((dt) => {
 });
 let last = performance.now();
 (function loop(now) { view.titleSpin(Math.min(.1, (now - last) / 1000)); last = now; requestAnimationFrame(loop); })(last);
-jumbo('SWARMBREAK', 'live tonight');
+jumbo('SMASHED TV', 'live tonight');
 
 (async () => {
   for (let i = 0; i < 4; i++) {
