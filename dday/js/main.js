@@ -81,7 +81,7 @@ let hitT = 0;
 const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
-post.outputNode = color.add(bloom(color, 0.32, 0.35, 0.92));
+post.outputNode = color.add(bloom(color, 0.22, 0.28, 1.02));
 
 const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 62, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
@@ -207,7 +207,27 @@ function gamepad(dt) {
 // ---- the frame
 const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
 let shake = 0;
+// a red wash on the edge of the screen the hits are coming from
+const hurtV = new THREE.Vector3();
+let hurtT = 0;
+function hurtFrom(p) {
+  hurtV.fromArray(p).applyMatrix4(camera.matrixWorldInverse);
+  const a = Math.atan2(hurtV.y, hurtV.x), el = $('#hurt');
+  el.style.setProperty('--hx', (50 + Math.cos(a) * 62).toFixed(1) + '%');
+  el.style.setProperty('--hy', (50 - Math.sin(a) * 62).toFixed(1) + '%');
+  hurtT = 0.55;
+}
 const flying = () => S.mode === 'play' && battle.phase === 'run';
+// the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
+const sightLine = new THREE.Raycaster();
+sightLine.near = 1.6; sightLine.far = 45;
+function masked() {
+  const a = S.aim[S.station];
+  sightLine.ray.origin.fromArray(STATIONS[S.station].pivot);
+  sightLine.ray.direction.fromArray(dirOf(a.az, a.el));
+  own.updateMatrixWorld();
+  return sightLine.intersectObject(own.children[0], true).length > 0;
+}
 function aimCamera(t) {
   const st = STATIONS[S.station], a = S.aim[S.station];
   if (S.mode !== 'title' && battle.phase !== 'run') {
@@ -262,7 +282,9 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  const fired = stepGun(g, flying() && (S.firing || padFire) && S.moving <= 0, dt);
+  const trigger = flying() && (S.firing || padFire) && S.moving <= 0;
+  S.masked = trigger && masked();
+  const fired = stepGun(g, trigger && !S.masked, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
   camera.visible = true;
   aimCamera(t);
@@ -292,7 +314,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) shake = 7; }
+      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; hurtFrom(e.p); } }
       if (e.type === 'drop') sound.whistle();
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
@@ -308,7 +330,11 @@ function step(dt) {
     document.body.classList.toggle('cine', battle.phase !== 'run');
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
-    hitT -= dt;
+    hitT -= dt; hurtT -= dt;
+    let shooter = null;
+    for (const e of battle.enemies) if (e.firing && (!shooter || Math.hypot(...e.p) < Math.hypot(...shooter.p))) shooter = e;
+    if (shooter && hurtT < 0.2) hurtFrom(shooter.p);
+    $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   combat.point(battle, flying() && S.moving <= 0);
@@ -323,7 +349,7 @@ const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
   gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
-  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
+  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 
 function resize() {

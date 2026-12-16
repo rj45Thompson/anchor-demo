@@ -3,6 +3,7 @@
 const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone'];
 const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5 };
 let ac = null, master = null, musicGain = null, musicOn = true;
+try { musicOn = localStorage.getItem('bakudan.music') !== 'off'; } catch { /* storage blocked: music starts on */ }
 const bufs = {}, last = {};
 const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') && new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3';
 async function load(name) {
@@ -25,4 +26,4 @@ function play(name) {
   g.gain.value = VOL[name]; s.connect(g); g.connect(master); s.start();
 }
 export const sfx = Object.fromEntries(NAMES.map((n) => [n, () => play(n)]));
-export const toggleMusic = () => { musicOn = !musicOn; if (musicGain) musicGain.gain.value = musicOn ? 0.28 : 0; return musicOn; };
+export const toggleMusic = () => { musicOn = !musicOn; try { localStorage.setItem('bakudan.music', musicOn ? 'on' : 'off'); } catch { /* storage blocked */ } if (musicGain) musicGain.gain.value = musicOn ? 0.28 : 0; return musicOn; };

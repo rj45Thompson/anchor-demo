@@ -1,5 +1,6 @@
 // Suds & Thunder: the drawing. Fighters are chunky toy puppets built in code, cel-shaded with an ink outline; the town is built the same way.
 import {KINDS, MOVES, AREAS, DEPTH} from './core.js';
+import {LOOKS, voxelsFor, exposed} from './voxel.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -32,87 +33,56 @@ function part(parent, g, color, [sx, sy, sz], [x, y, z] = [0, 0, 0], ink = 0.028
 }
 function joint(parent, x, y, z) { const j = new T.Group(); j.position.set(x, y, z); parent.add(j); return j; }
 
-const LOOKS = {
-  mags:    {skin: 0xf2b08a, top: 0x1fb5ab, leg: 0x148a86, shoe: 0x3b2b4a, hand: 0xffd23f, hair: 0x5a2a1a, acc: ['bandana', 0xe63946]},
-  dez:     {skin: 0x9a5b3c, top: 0xff8a1f, leg: 0x2d3a66, shoe: 0xf4f1e8, hand: 0x9a5b3c, hair: 0x1a1216, acc: ['cap', 0x2b59c3], bigfeet: true},
-  pigeon:  {skin: 0xc9ccd6, top: 0x7d8597, leg: 0x4c5266, shoe: 0xff7b29, hand: 0xc9ccd6, acc: ['beak', 0xff7b29], bigfeet: true},
-  baker:   {skin: 0xe9a27f, top: 0xf6f0e2, leg: 0xb9a58a, shoe: 0x5a3b2a, hand: 0xe9a27f, acc: ['toque', 0xffffff], belly: true},
-  karate:  {skin: 0xf0bd9a, top: 0x3d4270, leg: 0x2b2f52, shoe: 0x17131f, hand: 0xf0bd9a, hair: 0x1d1a22, acc: ['headband', 0xe63946], tie: 0xffd23f},
-  presser: {skin: 0xd99a78, top: 0xf7f7fb, leg: 0x22202b, shoe: 0x0f0d14, hand: 0xd99a78, hair: 0x3a3038, acc: ['flat', 0x22202b], vest: 0x22202b},
-  bigcoo:  {skin: 0xb8bccb, top: 0x5b6277, leg: 0x3d4254, shoe: 0xff7b29, hand: 0xb8bccb, acc: ['beak', 0xff7b29], belly: true, crown: 0xffd23f, bigfeet: true},
-  crumb:   {skin: 0xe9a27f, top: 0xff8fab, leg: 0x8c4a5e, shoe: 0x4a2230, hand: 0xe9a27f, hair: 0xd9d4e7, acc: ['bun', 0xd9d4e7], belly: true},
-  auditor: {skin: 0xe8b796, top: 0x14532d, leg: 0x0f3d22, shoe: 0x0b0b0b, hand: 0xe8b796, hair: 0xb7b7b7, acc: ['headband', 0xffffff], tie: 0xe63946, glasses: true},
-  starch:  {skin: 0xf3c6a5, top: 0xe9e4ff, leg: 0x4c2a85, shoe: 0x1c0f33, hand: 0xffffff, hair: 0x111111, acc: ['tophat', 0x4c2a85], tie: 0x4c2a85, moustache: true},
-};
+// a fighter: the skeleton the poses drive, with a body of voxels hung on each joint
+const cube = () => geo('cube', () => new T.BoxGeometry(1, 1, 1));
+const tmpM = new T.Matrix4(), tmpC = new T.Color();
+function paint(mesh, vox, alive, shown) {
+  let n = 0;
+  for (const i of shown) {
+    tmpM.makeScale(vox.size, vox.size, vox.size).setPosition(vox.pos[i * 3], vox.pos[i * 3 + 1], vox.pos[i * 3 + 2]);
+    mesh.setMatrixAt(n, tmpM);
+    const c = vox.colors[i], shade = 0.93 + ((i * 2654435761 >>> 24) / 255) * 0.12;   // no two cubes quite alike
+    mesh.setColorAt(n, tmpC.setHex(c).convertSRGBToLinear().multiplyScalar(shade));
+    n++;
+  }
+  mesh.count = n;
+  mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
 
 function buildPuppet(kind) {
   const L = LOOKS[kind], root = new T.Group(), body = joint(root, 0, 0, 0);
-  const own = new Map();   // this puppet's own materials, so a hit can flash it alone
-  const mat = (c) => { if (!own.has(c)) own.set(c, new T.MeshToonMaterial({color: c, gradientMap: ramp})); return own.get(c); };
-  const P = (parent, g, c, s, p, ink) => part(parent, g, c, s, p, ink, mat(c));
-  const hips = joint(body, 0, 0.74, 0);
-  P(hips, ball(), L.leg, [0.27, 0.2, 0.23], [0, 0, 0]);
-  const torso = joint(hips, 0, 0.05, 0);
-  P(torso, ball(), L.top, L.belly ? [0.42, 0.46, 0.38] : [0.33, 0.43, 0.25], [0, 0.34, 0]);
-  if (L.vest) P(torso, ball(), L.vest, [0.345, 0.3, 0.262], [0, 0.22, 0]);
-  if (L.tie) P(torso, box(), L.tie, [0.05, 0.36, 0.09], [L.belly ? 0.42 : 0.33, 0.38, 0], 0.012);
-  const head = joint(torso, 0, 0.76, 0);
-  P(head, ball(), L.skin, [0.34, 0.33, 0.31], [0, 0.28, 0]);
-  for (const s of [-1, 1]) {   // eyes and brows look down +x, the way the fighter faces
-    P(head, ball(), 0x14101c, [0.035, 0.065, 0.045], [0.325, 0.35, s * 0.12], 0);
-    const b = P(head, box(), 0x14101c, [0.04, 0.035, 0.13], [0.335, 0.46, s * 0.125], 0);
-    b.rotation.x = s * (KINDS[kind].team ? -0.5 : -0.2);
-  }
-  const mouth = P(head, box(), 0x5b1a1a, [0.04, 0.05, 0.16], [0.325, 0.15, 0], 0);
-  if (L.hair != null) P(head, ball(), L.hair, [0.345, 0.2, 0.32], [-0.06, 0.48, 0]);
-  if (L.glasses) for (const s of [-1, 1]) P(head, tube(), 0x14101c, [0.085, 0.02, 0.085], [0.33, 0.35, s * 0.125], 0).rotation.z = Math.PI / 2;
-  if (L.moustache) for (const s of [-1, 1]) { const m = P(head, ball(), 0x111111, [0.05, 0.05, 0.16], [0.33, 0.21, s * 0.15], 0); m.rotation.x = s * -0.5; }
-  const [acc, ac] = L.acc;
-  if (acc === 'bandana' || acc === 'headband') {
-    const band = P(head, tube(), ac, [0.352, 0.1, 0.325], [0, 0.5, 0], 0.016);
-    band.rotation.z = -0.08;
-    for (const s of [-1, 1]) { const k = P(head, box(), ac, [0.26, 0.09, 0.04], [-0.46, 0.46, s * 0.06], 0.012); k.rotation.z = 0.5; k.rotation.y = s * 0.35; }
-  } else if (acc === 'cap') {
-    P(head, ball(), ac, [0.36, 0.2, 0.33], [0, 0.52, 0]);
-    P(head, box(), 0xf4f1e8, [0.36, 0.05, 0.46], [0.36, 0.5, 0], 0.016);
-  } else if (acc === 'beak') {
-    const b = P(head, cone(), ac, [0.14, 0.42, 0.14], [0.5, 0.22, 0]); b.rotation.z = -Math.PI / 2;
-    mouth.visible = false;
-    for (let i = 0; i < 3; i++) { const f = P(head, cone(), 0x4c5266, [0.07, 0.3, 0.07], [-0.1 - i * 0.12, 0.66 - i * 0.05, 0]); f.rotation.z = 0.5 + i * 0.3; }
-  } else if (acc === 'toque') {
-    P(head, tube(), ac, [0.27, 0.32, 0.27], [0, 0.69, 0]);
-    P(head, ball(), ac, [0.36, 0.22, 0.34], [0, 0.93, 0]);
-  } else if (acc === 'bun') {
-    P(head, ball(), ac, [0.19, 0.19, 0.19], [-0.2, 0.72, 0]);
-  } else if (acc === 'flat') {
-    P(head, tube(), ac, [0.37, 0.1, 0.34], [0.04, 0.56, 0], 0.016);
-  } else if (acc === 'tophat') {
-    P(head, tube(), ac, [0.46, 0.05, 0.42], [0, 0.56, 0], 0.016);
-    P(head, tube(), ac, [0.28, 0.5, 0.27], [0, 0.82, 0]);
-    P(head, tube(), 0xffd23f, [0.287, 0.09, 0.277], [0, 0.63, 0], 0);
-  }
-  if (L.crown) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; P(head, cone(), L.crown, [0.08, 0.26, 0.08], [Math.cos(a) * 0.2, 0.72, Math.sin(a) * 0.2], 0.014); }
-  const arm = (s) => {
-    const sh = joint(torso, 0, 0.58, s * (L.belly ? 0.43 : 0.33));
-    P(sh, ball(), L.top, [0.13, 0.22, 0.13], [0, -0.14, 0]);
-    const el = joint(sh, 0, -0.32, 0);
-    P(el, ball(), L.skin, [0.105, 0.19, 0.105], [0, -0.12, 0]);
-    const fist = P(el, ball(), L.hand, [0.19, 0.19, 0.19], [0, -0.36, 0]);
-    return {sh, el, fist};
+  const mat = new T.MeshLambertMaterial();
+  const parts = {};
+  const add = (name, parent) => {
+    const vox = voxelsFor(kind, name), alive = new Uint8Array(vox.count).fill(1);
+    const mesh = new T.InstancedMesh(cube(), mat, vox.count);
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    paint(mesh, vox, alive, exposed(vox, alive));
+    parent.add(mesh);
+    parts[name] = {vox, alive, mesh};
   };
-  const leg = (s) => {
-    const hp = joint(hips, 0, -0.04, s * 0.15);
-    P(hp, ball(), L.leg, [0.14, 0.24, 0.14], [0, -0.17, 0]);
-    const kn = joint(hp, 0, -0.35, 0);
-    P(kn, ball(), L.leg, [0.12, 0.2, 0.12], [0, -0.14, 0]);
-    const big = L.bigfeet ? 1.25 : 1;
-    P(kn, ball(), L.shoe, [0.27 * big, 0.13 * big, 0.16 * big], [0.1, -0.33, 0]);
+  const hips = joint(body, 0, 0.74, 0); add('hips', hips);
+  const torso = joint(hips, 0, 0.05, 0); add('torso', torso);
+  const head = joint(torso, 0, 0.75, 0); add('head', head);
+  const arm = (s, side) => {
+    const sh = joint(torso, 0, 0.6, s * (L.belly ? 0.42 : 0.35)); add('upper' + side, sh);
+    const el = joint(sh, 0, -0.32, 0); add('fore' + side, el);
+    return {sh, el};
+  };
+  const leg = (s, side) => {
+    const hp = joint(hips, 0, -0.04, s * 0.14); add('thigh' + side, hp);
+    const kn = joint(hp, 0, -0.35, 0); add('shin' + side, kn);
     return {hp, kn};
   };
-  const p = {root, body, hips, torso, head, mouth, aR: arm(1), aL: arm(-1), lR: leg(1), lL: leg(-1), own, kind, holding: null, held: null};
-  const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false}));
+  const p = {root, body, hips, torso, head, parts, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
+  const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x2a1408, transparent: true, opacity: 0.28, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh); p.shadow = sh;
   return p;
+}
+function dropPuppet(scene, p) {
+  scene.remove(p.root);
+  for (const k of Object.values(p.parts)) k.mesh.dispose();
+  p.mat.dispose(); p.shadow.material.dispose();
 }
 
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -167,8 +137,6 @@ function posePuppet(p, f, time) {
   p.aR.sh.rotation.set(R.aR[1], 0, R.aR[0]); p.aL.sh.rotation.set(R.aL[1], 0, R.aL[0]);
   p.aR.el.rotation.z = R.eR; p.aL.el.rotation.z = R.eL;
   p.lR.hp.rotation.z = R.lR; p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.z = R.lL; p.lL.kn.rotation.z = R.kL;
-  const hurt = s === 'hurt' || s === 'down' || s === 'ko';
-  p.mouth.scale.y = hurt ? 0.16 : 0.05;
 }
 
 function buildObject(kind) {
@@ -280,7 +248,7 @@ const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31};
 function buildArea(id) {
   const A = AREAS[id], th = THEMES[id], g = new T.Group(), r = seeded(id.length * 7919 + 13);
   const L = A.length;
-  const ground = (color, z0, z1, y) => { const m = new T.Mesh(new T.PlaneGeometry(L + 60, z1 - z0), toon(color)); m.rotation.x = -Math.PI / 2; m.position.set(L / 2, y, (z0 + z1) / 2); g.add(m); };
+  const ground = (color, z0, z1, y) => { const m = new T.Mesh(new T.PlaneGeometry(L + 60, z1 - z0), toon(color)); m.receiveShadow = true; m.rotation.x = -Math.PI / 2; m.position.set(L / 2, y, (z0 + z1) / 2); g.add(m); };
   ground(th.walk, -3, DEPTH + 0.55, 0);
   ground(th.road, DEPTH + 0.55, DEPTH + 14, -0.12);
   part(g, box(), mix(th.walk, 0x000000, 0.25), [L + 60, 0.14, 0.18], [L / 2, -0.05, DEPTH + 0.62], 0);
@@ -367,8 +335,15 @@ export class View {
     this.r.outputEncoding = T.sRGBEncoding;
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
-    this.scene.add(new T.HemisphereLight(0xfff0e0, 0x55407a, 0.55));
-    const sun = new T.DirectionalLight(0xfff2dc, 0.75); sun.position.set(-4, 9, 7); this.scene.add(sun);
+    // late-afternoon light: warm sun from the left, a dusky fill, soft shadows where the machine can afford them
+    this.scene.add(new T.HemisphereLight(0xffe4c4, 0x6b4a63, 0.62));
+    const sun = this.sun = new T.DirectionalLight(0xffd9a0, 0.72); sun.position.set(-5, 9, 7);
+    this.scene.add(sun, sun.target);
+    if (!matchMedia('(pointer: coarse)').matches) {
+      this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap;
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+      Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 8, bottom: -4, near: 1, far: 30}); sun.shadow.camera.updateProjectionMatrix();
+    }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
     this.resize();
@@ -420,7 +395,7 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      if (p && p.kind !== f.kind) { this.scene.remove(p.root); p = null; }
+      if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(f.kind); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       posePuppet(p, f, time);
@@ -431,7 +406,7 @@ export class View {
       p.shadow.position.y = (0.02 - f.y) / size;
       p.shadow.scale.setScalar(1 / (1 + f.y * 0.35));
       const fl = f.flash > 0 ? 0.75 : 0;
-      for (const m of p.own.values()) m.emissive.setRGB(fl, fl * 0.85, fl * 0.7);
+      p.mat.emissive.setRGB(fl * 0.55, fl * 0.42, fl * 0.3);
       p.root.visible = !(f.state === 'ko' && f.t > 1.5 && f.team === 1 && Math.floor(time * 12) % 2) && !(f.team === 0 && f.inv > 0 && f.state !== 'getup' && Math.floor(time * 10) % 3 === 0);
       const hk = f.hold ? f.hold.kind : null;
       if (p.holding !== hk) {
@@ -444,7 +419,7 @@ export class View {
         }
       }
     }
-    for (const [id, p] of this.puppets) if (!seen.has(id)) { this.scene.remove(p.root); p.own.forEach((m) => m.dispose()); this.puppets.delete(id); }
+    for (const [id, p] of this.puppets) if (!seen.has(id)) { dropPuppet(this.scene, p); this.puppets.delete(id); }
     seen.clear();
     for (const o of [...g.objects, ...g.flying]) {
       seen.add(o.id);
@@ -480,6 +455,7 @@ export class View {
     const halfW = dist * half;
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, cx));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
+    this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
     this.shake *= Math.exp(-9 * dt);
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) + sy, DEPTH / 2 + dist);

@@ -1,0 +1,23 @@
+/* the lab's lessons: iron plates and cut-corner frames (lessons/ui/), big plain type, one column on every screen */
+*{box-sizing:border-box}
+html,body{margin:0;background:#050b09;color:#e3f3e8}
+body{font:500 17px/1.5 "Trebuchet MS","Segoe UI",sans-serif;background:radial-gradient(120% 60% at 50% 0,#0f2a1f 0,#050b09 70%) fixed}
+main{max-width:720px;margin:0 auto;padding:56px 14px 60px}
+h1{font:italic 900 clamp(30px,7vw,48px)/1.05 Georgia,serif;color:#b6ff9a;text-align:center;margin:0 0 6px;letter-spacing:.01em}
+.kick{text-align:center;color:#a46bff;font:700 12px/1 "Trebuchet MS",sans-serif;letter-spacing:.28em;text-transform:uppercase;margin-bottom:10px}
+section{border:16px solid transparent;border-image:url(ui/panel.svg) 16 fill;margin-top:18px;padding:0 6px 4px}
+h2{margin:0 0 8px;font:italic 800 24px/1.1 Georgia,serif;color:#ffb020}
+h2 b{font:800 13px "Trebuchet MS",sans-serif;color:#7dff4f;letter-spacing:.2em;margin-right:8px;vertical-align:3px}
+p{margin:0 0 10px}
+.small{font-size:14px;color:#9dbdac}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:9px solid transparent;border-radius:0;background:none;border-image:url(ui/btn.svg) 14 fill;color:#eafff0;font:700 17px "Trebuchet MS",sans-serif;padding:0 10px;cursor:pointer;text-decoration:none;text-align:center}
+button:hover,.btn:hover{border-image-source:url(ui/btn-hover.svg)}
+button:active,.btn:active{border-image-source:url(ui/btn-down.svg)}
+button:disabled{border-image-source:url(ui/btn-off.svg);color:#7c8d84;cursor:default}
+button.right{border-image-source:url(ui/btn-right.svg);color:#fff}
+button.wrong{border-image-source:url(ui/btn-wrong.svg);color:#fff}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid #ffb020;outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+ol.steps{margin:0;padding-left:22px}ol.steps li{margin-bottom:12px}
+[hidden]{display:none!important}

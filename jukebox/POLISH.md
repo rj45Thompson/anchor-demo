@@ -16,7 +16,6 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
-- [ ] Pause and Stop are faint grey words bottom-right, nearly invisible on the dark stage (worst on a phone). Plate buttons, early in the UI pass. (QA 12-16)
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 - [ ] Phone, setup screen: "TAP FOR FULL SCREEN" covers the game's name and progress marks, and BACK overlaps the panel's corner. (tour 10-phone-who)
 - [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
@@ -34,7 +33,12 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks that skin family for it.
 - [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
 
+- [ ] Stop ends the song for both players with one click or tap, no confirm. Ask "End the song for everyone?" when more than one person is playing.
+- [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
+- [ ] On a phone playing by itself the top bar still offers "TV delay", which means nothing there. Hide it on touch devices.
+
 ## Done
+- 12-16 tick 6: Pause, Stop and the pause menu are amp plates (green Resume), readable on the TV and a landscape phone. tick.sh ALL GREEN incl. a new plate check in the join test; before/after frames read.
 - 12-16 tick 4: UI standard (a), the setup wizard: chrome amp plates (ui/*.png, 9-slice) for its card, buttons (normal, hover, pressed, disabled), Next, the seat rows and the QR box; no blur, no rounded corners. join 14/14 (new plate check), guitarpad 23/23, couch 30/30; before/after frames read.
 - 12-16 (RJ: "there's just a black sky", lasers, fog, fire, fireworks with the sound, crowd): night sky with moon and stars, lasers off the truss on the treble, fog on the bass, fire jets on kicks and every 4th downbeat, fireworks every 16 bars and on star power, all drawn in code (js/show.js, cues in js/showcues.js). Crowd is now a few hundred flat lit silhouettes (js/crowd.js). 57 fps split screen. Unity Asset Store skyboxes/VFX from Tami not usable on a public site.
 - 12-16 tick 3: the setup's first screen was unreadable (dark text on a dark "Just me", grey captions on light blue): its choice buttons shared the class "big" with the solid call-to-action button. Renamed; join test now measures contrast (all 5.9:1 or better). join 13/13, guitarpad 23/23, couch 30/30.
@@ -50,3 +54,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 3: first screen readable again (class clash), contrast check added. guitarpad 23, couch 30, join 13; before/after screenshots read. Phone unchanged, no relay deploy.
 - 12-16 tick 4: setup wizard converted to image plates (UI standard, part a). guitarpad 23, couch 30, join 14. Phone unchanged, no relay deploy.
 - 12-16 tick 5 (upgrade): the loop never looked at phone screens and its screenshot script lived in a temp folder. Added tests/tour.browser.mjs (13 screens, TV + landscape phone) and tests/tick.sh (every gate in one command, one retry for a single flaky red), wrote "How a tick runs" at the top, re-ranked Next. First tour found the full-screen prompt covering the setup title on a phone.
+- 12-16 tick 6: Pause/Stop/pause menu to image plates. tick.sh green, tour before/after. Phone guitar unchanged, no relay deploy.

@@ -129,7 +129,7 @@ export function enterArea(g, id, x) {
   // a partner who was knocked out is helped up on the way to the next street
   if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.hold = null; }
   g.players.forEach((p, i) => {
-    p.x = x ?? 3; p.z = 2.2 + i * 0.9; p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
+    p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9;   // side by side, the second one further into the street p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
   });
   g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
@@ -288,7 +288,7 @@ function nearestObject(g, f) {
   return best;
 }
 function nearestGrab(g, f) {
-  let best = null, bd = 1.05;
+  let best = null, bd = 1.25;   // past the distance two fighters come to rest at (spaceStep)
   for (const o of g.fighters) {
     if (o.team === f.team || KINDS[o.kind].boss || o.inv > 0 || !(free(o) || o.state === 'hurt')) continue;
     const ahead = (o.x - f.x) * f.face;
@@ -474,6 +474,28 @@ function fighterStep(g, f, dt) {
   f.z = clamp(f.z, 0.15, DEPTH);
 }
 
+// people facing each other off keep a body's width between them, or their faces and gloves merge into one shape
+function solid(f) {
+  if (f.y > 0.3) return false;
+  if (f.state === 'attack') return !MOVES[f.move].dash;
+  return free(f) || f.state === 'hurt';
+}
+function spaceStep(g, dt) {
+  const lo = 0.6, hi = AREAS[g.area].length - 0.6;
+  for (const a of g.players) {
+    if (!solid(a)) continue;
+    for (const b of g.fighters) {
+      if (b.team === a.team || !solid(b) || Math.abs(a.z - b.z) > 0.6) continue;
+      const need = Math.min(1.1, 0.53 * (KINDS[a.kind].size + KINDS[b.kind].size))   /* capped under a jab's reach */, dx = b.x - a.x, lap = need - Math.abs(dx);
+      if (lap <= 0) continue;
+      const side = dx < 0 ? -1 : 1, push = Math.min(lap + 1e-6, Math.max(lap * 14 * dt, 0.004));
+      const ax = clamp(a.x - side * push / 2, lo, hi);
+      b.x += side * (push - Math.abs(ax - a.x));   // whatever the wall stops, the other one takes
+      a.x = ax;
+    }
+  }
+}
+
 function flyingStep(g, dt) {
   for (const o of g.flying) {
     o.vy -= GRAV * 0.55 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
@@ -561,6 +583,7 @@ export function step(g, dt, inputs) {
   for (const f of g.fighters) if (f.team === 1) think(g, f, dt);
   // damage() and spawns add events while we walk the list, never fighters
   for (const f of g.fighters) fighterStep(g, f, dt);
+  spaceStep(g, dt);
   flyingStep(g, dt);
   coinStep(g, dt);
   g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 2.2));

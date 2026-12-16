@@ -3,17 +3,14 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. The arcade cabinet's attract picture still shows the old round-headed players; redraw it with the voxel kids.
-2. A court per tournament round (beach, city rooftop, pier at sunset, night boardwalk), all voxel.
-3. A serve aim cue: show where the serve will land while the toss is up.
-4. Spike replay: half a second of slow motion with a low camera on a SUPER SLAM that scores.
-5. Touch team picker: the first tap on a team should show its stats, a second tap picks it; today one tap picks blind.
-6. A "MINE!" press to take the ball when the computer teammate owns it.
-7. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
-8. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-9. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-10. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-11. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+1. The game fetches three.js from a CDN before it can show its title, and a load has timed out at 40 s more than once; serve three from volley/vendor/ and time the load.
+2. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
+3. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
+4. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
+5. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+6. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+7. The sea at the sunset pier renders dark green; give it a warm reflection.
+8. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -24,6 +21,12 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Hint line moved to the sand at the bottom on wide screens, off the scoreboard.
 - The ball has an ink outline.
 - Phone landscape buoys are smaller and see-through until touched.
+- The cabinet's attract picture shows the voxel kids.
+- A venue per cup round: beach, city rooftop, pier at sunset, night boardwalk (rounds 4 and 5).
+- Serve aim cue: a ring where the serve will land, or an edge arrow when that spot is off screen.
+- Super slams fly in slow motion with the camera dropped low until they are met or land.
+- Touch team picker: first tap shows the team's stats, second tap picks it.
+- MINE!: press hit early on your teammate's ball and it becomes yours for that flight.
 
 ## WAITING ON RJ
 
@@ -42,3 +45,9 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 3: hint off the scoreboard. Checked: unit tests, play.py on three sizes, serve frames on PC and phone landscape. Not checked: a real phone.
 - 2026-12-16 tick 4: ink outline on the ball. Checked: unit tests, play.py on three sizes, rally frames on PC and phone. Not checked: a real phone.
 - 2026-12-16 tick 5: buoys see-through on landscape phones. Checked: unit tests, play.py on three sizes, serve frame. Not checked: a real phone.
+- 2026-12-16 tick 6: cabinet picture redrawn. Checked: unit tests, arcade tests, the picture rendered in Chrome. Not checked: the cabinet inside the 3D hall.
+- 2026-12-16 tick 7: four venues for the cup. Checked: unit tests, play.py on three sizes, a frame of each venue and the round to venue mapping for all five rounds. Not checked: frame rate on a real phone.
+- 2026-12-16 tick 8: serve aim cue. Checked: unit tests (a clean serve lands on the ring, three stick positions), play.py on three sizes, a toss frame on PC. Not checked: aiming with a real gamepad.
+- 2026-12-16 tick 9: super slam slow motion with a low camera. Checked: unit tests, play.py on three sizes, a forced super slam frame on PC. Not checked: the same on a phone screen.
+- 2026-12-16 tick 10: two-tap team picker on touch. Checked: unit tests, play.py on three sizes, which now asserts the first tap does not pick. Not checked: a real phone.
+- 2026-12-16 tick 11: call for the ball. Checked: unit tests (the call takes the ball and lasts one flight), play.py on three sizes. Not checked: how it feels with a real gamepad.

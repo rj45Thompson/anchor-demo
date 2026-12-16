@@ -483,7 +483,8 @@ export class Hud {
     this.dim(behind ? 0.35 : 0.2);
     this.logo(H * 0.34, Math.max(48, u * 11), seconds);
     if (menu.inDemo) this.text('DEMO', W / 2, H * 0.52, Math.max(18, u * 3), '#ffe08a');
-    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS ANY BUTTON', W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
+    this.titlePrompt = matchMedia('(pointer: coarse)').matches ? 'TAP TO START' : 'PRESS ANY BUTTON';   // POLISH_UC.md UC-PL36: a phone has no button to press
+    if (Math.sin(seconds * 4) > -0.4) this.text(this.titlePrompt, W / 2, H * 0.62, Math.max(18, u * 3.2), '#fff');
     const sub = Math.max(13, u * 1.9), press = Math.max(18, u * 3.2);
     this.text('Defend your castle with up to three friends', W / 2, H * 0.7, sub, 'rgba(255,255,255,0.85)', 'center', 700);
     // where the title's words stand (CSS px, text centred on its y): the page keeps its foot below them (TITLE_UC.md UC-T1 R1)
