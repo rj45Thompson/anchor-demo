@@ -1,9 +1,11 @@
-// SEVERANCE PACKAGE: the page. Renderer, loop, HUD, screens, and dev-mode tapping. Camera control is in camera.js.
+// DON'T MOVE: the page. Renderer, loop, the slash, what is on screen, and dev-mode touches.
+// Camera control is in camera.js, the microphone in mic.js, rules in core.js.
 import * as THREE from 'three';
-import { Game, FLOORS, KINDS, MAX_HP, MAG, RELOAD_TIME, SWIPE_WINDUP, aimAt } from './core.js';
+import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
-import { MonsterView, ready as modelsReady, MODELS } from './monsters.js';
+import { MonsterView, ready as modelsReady } from './monsters.js';
 import { Gore, Lens } from './fx.js';
+import { Mic } from './mic.js';
 import * as audio from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,8 +32,10 @@ renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
 const world = new World(scene, camera, touchDevice);
-const gore = new Gore(scene);
+const gore = new Gore(scene, world);
 const lens = new Lens();
+const mic = new Mic(audio.quietFor);
+gore.onLand = () => audio.sfx('thud');
 
 let soundOn = store.get('sound', true);
 let reduce = store.get('reduce', matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -53,69 +57,59 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-// state: title, warn, needcam, calib, play, pause, memo, over
 let state = 'title', game = null, mode = 'dev';
-let views = new Map(), fightFrame = null, figure = null;
-let shake = 0, bob = 0, T = 0, roll = 0, rollTarget = 0, dip = 0, dipTarget = 0, side = 0, sideTarget = 0;
-let subtitle = null, banner = null, overTimer = 0, memoTimer = 0, stepT = 0;
-const marks = [];          // where recent shots went, for the muzzle star
-let eyes = null;           // a pair of eyes a long way down the corridor, when there is one
-let lookYaw = 0;           // how far the head has turned to face whatever is coming
-let devDodge = { d: null, t: 0 };
-const hooks = { aim: () => null, frame: () => {}, hud: () => {}, leave: () => {}, begin: () => {} };
+let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
+let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
+let banner = null, overTimer = 0, downTimer = 0;
+const dev = { down: false, speed: 0, noise: 0, noiseHeld: 0, noiseT: 0, last: null };
+const hooks = { frame: () => {}, hud: () => {}, leave: () => {} };
 
 function show(id) {
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== id;
   $('pausebtn').hidden = state !== 'play';
   $('devbar').hidden = !(state === 'play' && mode === 'dev');
 }
-function say(text, life = 2.6) { subtitle = { text, t: 0, life }; }
-function announce(big, small, life = 2.6, color = '#c4141b') { banner = { big, small, t: 0, life, color }; }
-
-function showEyes(seconds) {
-  if (!eyes) {
-    eyes = { group: new THREE.Group(), t: 0, life: 0 };
-    const mat = new THREE.MeshBasicMaterial({ color: 0xdfe8b0, fog: false, transparent: true });
-    for (const s of [-1, 1]) {
-      const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat);
-      e.position.x = s * 0.055;
-      eyes.group.add(e);
-    }
-    eyes.mat = mat;
-    scene.add(eyes.group);
-  }
-  const f = world.frameAt(Math.min(world.length - 0.5, game.s + 9));
-  eyes.group.position.copy(f.pos).addScaledVector(f.right, (Math.random() - 0.5) * 2);
-  eyes.group.position.y = 1.55 + Math.random() * 0.6;
-  eyes.group.rotation.y = Math.atan2(-f.fwd.x, -f.fwd.z);
-  eyes.t = 0; eyes.life = seconds; eyes.group.visible = true;
+function announce(big, small, life = 2.6, color = '#9d0a0d') { banner = { big, small, t: 0, life, color }; }
+function text(s, x, y, size, color, max) {
+  g.textAlign = 'center';
+  g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`;
+  const w = g.measureText(s).width;
+  if (w > max) { size *= max / w; g.font = `400 ${size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`; }
+  g.lineJoin = 'round'; g.lineWidth = size * 0.14; g.strokeStyle = 'rgba(0,0,0,.88)'; g.fillStyle = color;
+  g.strokeText(s, x, y); g.fillText(s, x, y);
 }
+
 function clearViews() {
   for (const v of views.values()) v.dispose();
-  views.clear();
+  for (const v of bodies) v.dispose();
+  views.clear(); bodies = [];
   if (figure) { figure.view.dispose(); figure = null; }
 }
-
 function frameFor(s) {
   return { s, room: world.length - s - 0.4, at: (d) => world.frameAt(s + d) };
+}
+// whoever is down stays down; only the oldest bodies are taken away
+function retireViews() {
+  for (const v of views.values()) { if (v.dead && v.rag) bodies.push(v); else v.dispose(); }
+  views.clear();
+  while (bodies.length > 5) bodies.shift().dispose();
 }
 
 function enterFloor(floor) {
   clearViews();
   gore.clear(); lens.clear();
   world.build(FLOORS[floor]);
-  announce('FLOOR ' + FLOORS[floor].number, FLOORS[floor].name, 3.4, '#d9cfb8');
+  announce(FLOORS[floor].name, '', 3.2, '#d9cfb8');
   audio.setMood('calm');
 }
 
 function newGame(m) {
   mode = m;
   const floor = Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
-  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.3 });
+  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on });
   api.game = game;
   state = 'play'; show(null);
-  subtitle = banner = null; overTimer = memoTimer = 0;
-  hooks.begin(game);
+  banner = null; overTimer = downTimer = 0;
 }
 
 function setPause(on) {
@@ -133,41 +127,75 @@ function toTitle() {
   gore.clear(); lens.clear();
   world.build(FLOORS[0]);
   hooks.leave();
+  mic.stop();
   audio.suspend(false);
   audio.setMood('calm');
   show('title');
-  const b = store.get('best', 0);
-  $('best').textContent = b ? 'Furthest anyone on this device has made it: floor ' + b : '';
 }
 
-// ---- shooting ----
-const ray = new THREE.Raycaster();
-function fireAt(x, y, assist) {
+// ---- the slash ----
+let lastSwing = 0;
+function stroke(a, b, assist) {
   if (!game || state !== 'play') return null;
-  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / Hpx * 2 - 1)), camera);
+  if (T - lastSwing > 0.25) { lastSwing = T; audio.sfx('swing'); }
+  lens.blade(a, b);
   const targets = [];
-  for (const v of views.values()) v.targets(targets);
-  const hit = aimAt(ray.ray.origin.toArray(), ray.ray.direction.toArray(), targets, assist);
-  const res = game.shoot(hit);
-  if (res === 'hit' || res === 'kill' || res === 'miss') {
-    marks.push({ x, y, t: 0 });
-    world.muzzle.intensity = reduce ? 8 : 34;
-    lens.white = 1;
-    shake = Math.max(shake, 0.035);
+  for (const v of views.values()) v.targets(targets, camera, W, Hpx);
+  const hit = cutBy(a, b, targets, assist);
+  if (!hit) return null;
+  const v = views.get(hit.id), mon = game.monsters.find((x) => x.id === hit.id);
+  if (!v || !mon) return null;
+  // where on the body the blade crossed, and which way it was going, in the world
+  const t = targets.find((c) => c.id === hit.id && c.zone === hit.zones[0]);
+  const at = t.wa.clone().lerp(t.wb, 0.5);
+  const dir = new THREE.Vector3(b[0] - a[0], a[1] - b[1], 0).normalize().applyQuaternion(camera.quaternion);
+  v.cutAt = at; v.cutDir = dir; v.cutScreen = [a, b];
+  v.impulse.copy(dir).multiplyScalar(3).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2.2));
+  return game.slash(hit.id, hit.zones);
+}
+
+function wound(ev) {
+  const v = views.get(ev.m.id);
+  if (!v) return;
+  const at = v.cutAt || v.root.position.clone().setY(1.3);
+  const dir = (v.cutDir || new THREE.Vector3(0, 0.3, 1)).clone();
+  const out = dir.clone().addScaledVector(camera.position.clone().sub(at).normalize(), 0.55);
+  const kill = ev.type === 'kill';
+  gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
+  for (const zone of ev.severed) {
+    const joint = v.sever(zone, at, dir);
+    if (joint) gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.35);
   }
-  if (res === 'dry' && mode === 'camera') say('EMPTY. Drop your hand to reload.', 1.6);
-  return res;
+  if (v.cutScreen && at.distanceTo(camera.position) < 7) {
+    const [a, b] = v.cutScreen, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    lens.splash(W, Hpx, kill ? 26 : 12, gore.blood, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]);
+  }
+  audio.sfx('cut');
+  hitStop = kill ? 0.14 : 0.085;
+  shake = Math.max(shake, kill ? 0.085 : 0.05);
+  navigator.vibrate?.(kill ? 90 : 45);
 }
 
 if (DEV) {
   stage.addEventListener('pointerdown', (e) => {
-    if (state !== 'play' || mode !== 'dev') return;
-    fireAt(e.clientX, e.clientY, touchDevice ? 1 : 0.6);
+    dev.down = true; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
+    try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
-  $('dev-reload').addEventListener('click', () => game?.reload());
-  for (const b of document.querySelectorAll('[data-dodge]')) {
-    b.addEventListener('click', () => { devDodge = { d: b.dataset.dodge, t: 2.2 }; });
-  }
+  stage.addEventListener('pointermove', (e) => {
+    if (!dev.down || !dev.last) return;
+    const [x, y, t] = dev.last, dx = e.clientX - x, dy = e.clientY - y, dt = Math.max(8, e.timeStamp - t) / 1000;
+    const d = Math.hypot(dx, dy);
+    if (d < 6) return;
+    dev.speed = d / dt / Math.min(W, Hpx);
+    dev.last = [e.clientX, e.clientY, e.timeStamp];
+    if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && game.phase !== 'creep') stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
+  });
+  const up = () => { dev.down = false; dev.last = null; dev.speed = 0; };
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  const nb = $('dev-noise');
+  nb.addEventListener('pointerdown', (e) => { e.preventDefault(); dev.noiseHeld = 0.001; });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) nb.addEventListener(t, () => { if (dev.noiseHeld > 0 && dev.noiseHeld < 0.45) dev.noiseT = 0.9; dev.noiseHeld = 0; });
 }
 addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && !e.repeat) {
@@ -175,16 +203,28 @@ addEventListener('keydown', (e) => {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'play') setPause(true); else if (state === 'pause') setPause(false); }
-  if (!DEV || state !== 'play' || mode !== 'dev') return;
-  if (e.code === 'KeyR') game.reload();
-  const d = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyS: 'duck', ArrowDown: 'duck' }[e.code];
-  if (d) devDodge = { d, t: 2.2 };
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') setPause(true); });
 
+// what the player is doing right now: how much they move, how loud they are
+function senses(dt) {
+  let motion = 0, noise = 0;
+  if (mode === 'camera') { motion = api.motion?.() ?? 0; noise = mic.on ? mic.level : 0; }
+  else {
+    if (dev.noiseHeld > 0) dev.noiseHeld += dt;
+    if (dev.noiseT > 0) dev.noiseT -= dt;
+    noise = dev.noiseHeld >= 0.45 ? 0.96 : dev.noiseT > 0 ? 0.6 : 0;
+    // in DON'T MOVE, a finger on the glass is movement. while creeping, a finger held down is a slow step
+    if (dev.down) motion = game.phase === 'creep' && game.enc.look !== 'looking' ? (dev.speed > 1.6 ? 1 : 0.3) : 1;
+    dev.speed *= Math.exp(-dt * 6);
+  }
+  game.sense(motion, noise);
+  return { motion, noise };
+}
+
 // ---- screens ----
 function paintOptions() {
-  for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'on' : 'off');
+  for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'red' : 'black');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
   for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).textContent = 'Flashing: ' + (reduce ? 'reduced' : 'full');
 }
@@ -208,272 +248,230 @@ $('again').onclick = () => {
   if (game && game.phase === 'dead') { game.retry(); state = 'play'; show(null); }
   else newGame(mode);
 };
-$('memo-go').onclick = () => { game.nextFloor(); state = 'play'; show(null); };
+$('memo-go').onclick = () => { game.descend(); state = 'play'; show(null); };
 
-const EPITAPHS = ['"Your laptop will self-wipe in nine seconds. So will you."', '"We have decided to go in a different direction. Down."', '"Please return your badge, your lanyard and your jaw."', '"You will be remembered as a line item."', '"HR reminds you that dying on company property voids your dental."'];
 function showOver(won) {
   state = 'over'; show('over');
-  const s = game.stats, floor = FLOORS[game.floor];
-  if (floor.number > store.get('best', 0)) store.set('best', floor.number);
-  $('over-head').textContent = won ? 'You got your severance' : 'Terminated';
-  $('over-why').textContent = won ? 'The CEO is dead again. The lift is waiting. It is going down, and you are not alone in it.' : 'You were let go on floor ' + floor.number + ', ' + floor.name + '.';
-  const acc = s.shots ? Math.round(s.hits / s.shots * 100) : 0;
-  const rows = [s.kills + ' former colleagues re-terminated', s.headshots + ' headshots', acc + '% accuracy', s.dodges + ' swings dodged'];
-  if (api.fearLine) rows.push(api.fearLine());
+  const s = game.stats;
+  $('over-head').textContent = won ? 'You got out' : 'It has you';
+  $('over-why').textContent = won ? 'The door at the bottom opens onto the night. Something behind you is breathing in time with you.' : 'You died in ' + FLOORS[game.floor].name + '.';
+  const n = (v, one, many) => v + ' ' + (v === 1 ? one : many);
+  const rows = [n(s.kills, 'thing put down', 'things put down'), n(s.limbs, 'limb taken off', 'limbs taken off'), n(s.heads, 'head taken off', 'heads taken off'), n(s.held, 'time you did not move', 'times you did not move'), n(s.heard, 'time it heard you', 'times it heard you')];
   $('over-stats').replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
-  $('over-quote').textContent = pick(EPITAPHS);
-  $('again').textContent = won ? 'Apply again' : 'Come back from the dead';
+  $('again').textContent = won ? 'Go back down' : 'Try again';
 }
-function showMemo(next) {
+function showDescend(next) {
   state = 'memo'; show('memo');
-  const f = FLOORS[next];
-  $('memo-head').textContent = f.memo[0];
-  $('memo-body').textContent = f.memo[1];
-  $('memo-go').textContent = 'Take the lift to ' + f.number;
+  $('memo-head').textContent = FLOORS[next].name;
+  $('memo-body').textContent = ['', 'The stairs only go down. Something on the landing below has stopped moving because it heard you.', 'The last door is warm. There is breathing on the other side, and more than one of them.'][next];
   audio.sfx('lift');
   audio.setMood('calm');
 }
 
-// ---- game events ----
+// ---- events ----
+function showEyes(seconds) {
+  if (!eyes) {
+    eyes = { group: new THREE.Group(), t: 0, life: 0 };
+    const mat = new THREE.MeshBasicMaterial({ color: 0xdfe8b0, fog: false, transparent: true });
+    for (const s of [-1, 1]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat);
+      e.position.x = s * 0.055;
+      eyes.group.add(e);
+    }
+    eyes.mat = mat;
+    scene.add(eyes.group);
+  }
+  const f = world.frameAt(Math.min(world.length - 0.5, game.s + 9));
+  eyes.group.position.copy(f.pos).addScaledVector(f.right, (Math.random() - 0.5) * 2);
+  eyes.group.position.y = 1.55 + Math.random() * 0.6;
+  eyes.group.rotation.y = Math.atan2(-f.fwd.x, -f.fwd.z);
+  eyes.t = 0; eyes.life = seconds; eyes.group.visible = true;
+}
+
 const SCARES = {
   breath() { audio.hush(3.2); audio.sfx('breath'); },
   whisper() { audio.hush(2.4); audio.sfx('whisper'); },
-  printer() { audio.sfx('printer'); shake = Math.max(shake, 0.02); },
+  eyes() { showEyes(2); audio.hush(2.8); audio.sfx('whisper'); },
   door() {
-    const f = world.frameAt(game.s + 3.5);
-    const d = world.door(f.pos, true);
+    const d = world.door(world.frameAt(game.s + 3.5).pos, true);
     audio.hush(3); audio.sfx('door');
     if (d) setTimeout(() => { d.target = 0; d.speed = 14; }, 1400);
   },
-  eyes() { showEyes(2); audio.hush(2.8); audio.sfx('whisper'); },
   fakeout() {
-    // everything a jump scare does, with nobody there
     world.door(world.frameAt(game.s + 3).pos, true);
     audio.hush(3.4); audio.sfx('jump');
-    lens.gust(W, Hpx, 22);
-    shake = Math.max(shake, 0.07);
+    shake = Math.max(shake, 0.08);
     navigator.vibrate?.(120);
     setTimeout(() => audio.sfx('breath'), 1300);
   },
+  repeat() {
+    // your own voice, out of the dark. if it never heard you, something whispers instead
+    audio.hush(3.6);
+    if (mic.repeat()) { api.lastRepeat = 'you'; setTimeout(() => announce('', 'that was you', 2.4, '#d9cfb8'), 1800); }
+    else { api.lastRepeat = 'whisper'; audio.sfx('whisper'); }
+  },
   blackout() { world.blackout = 2.3; audio.hush(3); audio.sfx('blackout'); navigator.vibrate?.(80); },
   figure() {
-    // something crosses the corridor at the edge of the light, and is gone
     const fr = frameFor(game.s);
-    const mon = { id: -1, kind: 'temp', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
-    const view = new MonsterView(scene, mon, fr, world);
+    const mon = { id: -1, kind: 'hollow', from: 'dark', lane: 0, u: 0, state: 'coming', t: 0, lost: {} };
+    const view = new MonsterView(scene, mon, fr, gore);
     view.root.visible = true;
-    view.play('walk', 1.5);
+    view.play('walk', 1.3);
     figure = { view, t: 0, frame: fr };
     audio.hush(3); audio.sfx('figure');
   },
 };
 
+const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
 function onEvent(ev) {
   switch (ev.type) {
     case 'floor': enterFloor(ev.floor); break;
-    case 'scare': SCARES[ev.kind]?.(); api.onScare?.(ev.kind); break;
-    case 'fight':
+    case 'scare': SCARES[ev.kind]?.(); break;
+    case 'fight': case 'still': case 'creep':
+      retireViews();
       fightFrame = frameFor(game.s);
-      clearViews();
-      audio.setMood(ev.boss ? 'boss' : 'fight');
-      if (!ev.boss) audio.hush(0.55);
+      audio.setMood(ev.type === 'fight' ? 'fight' : null);
+      if (ev.type === 'fight') audio.hush(0.55);
       break;
-    case 'jump': {
-      const m = ev.m;
-      if (m.from === 'door-l' || m.from === 'door-r') {
+    case 'scream': audio.hush(8); audio.sfx('blackout'); break;
+    case 'heard': {
+      const line = pick(HEARD);
+      api.lastLine = line;
+      audio.speak(line);
+      setTimeout(() => audio.sfx('laugh'), 1700);
+      announce('', line, 3, '#d9cfb8');
+      break;
+    }
+    case 'helped': announce('', 'Footsteps. Then a door unlocks ahead of you.', 3.4, '#d9cfb8'); audio.sfx('door'); break;
+    case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
+    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump'); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
+    case 'jump':
+      if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
-        world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, m.from === 'door-l' ? -2 : 2), true);
+        world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, ev.m.from === 'door-l' ? -2 : 2), true);
       }
-      if (m.boss) { audio.sfx('roar'); announce(KINDS[m.kind].name, 'It has seen you.', 3); }
-      else audio.sfx('jump');
-      shake = Math.max(shake, m.boss ? 0.14 : 0.075);
-      lens.gust(W, Hpx, m.boss ? 40 : 16);
-      if (m.boss) world.blackout = Math.max(world.blackout, 0.9);
-      navigator.vibrate?.(m.boss ? 260 : 90);
-      api.onScare?.('jump');
+      audio.sfx('jump');
+      shake = Math.max(shake, 0.085);
+      navigator.vibrate?.(110);
       break;
-    }
     case 'lunge': audio.sfx('groan'); break;
-    case 'swipe': audio.sfx('swipe'); devDodge = { d: null, t: 0 }; break;
-    case 'dodged': audio.sfx('dodged'); announce('', 'It missed.', 1.1, '#d9cfb8'); break;
-    case 'hurt': case 'kill': {
-      const v = views.get(ev.m.id);
-      if (v) {
-        const p = v.point(ev.zone), back = camera.position.clone().sub(p).normalize().multiplyScalar(0.7);
-        gore.spray(p, back, ev.type === 'kill' ? 90 : 34, ev.type === 'kill' ? 1.25 : 1);
-        if (ev.severed) {
-          v.lost[ev.severed] = true;
-          gore.chunk(p, ev.severed === 'head' ? 0.12 : 0.085, ev.severed === 'head' ? 9 : 5);
-          audio.sfx('sever');
-          if (p.distanceTo(camera.position) < 3.6) lens.splash(W, Hpx, ev.severed === 'head' ? 9 : 4, gore.blood);
-        } else audio.sfx('flesh');
-        if (ev.type === 'hurt') v.flinch();
-      }
-      if (ev.type === 'kill') {
-        audio.sfx(ev.m.boss ? 'roar' : 'die');
-        say('"' + pick(KINDS[ev.m.kind].words) + '"', ev.m.boss ? 3.6 : 2.2);
-        if (ev.m.boss) { shake = 0.16; lens.splash(W, Hpx, 26, gore.blood); }
-      }
-      break;
-    }
+    case 'turning': audio.sfx('groan'); break;
+    case 'wake': audio.sfx('wake'); break;
+    case 'leaves': audio.sfx('sniff'); break;
+    case 'opening': audio.sfx('sniff'); break;
+    case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
+    case 'taken': lens.dark = 1.4; break;
+    case 'hurt': wound(ev); break;
+    case 'kill': wound(ev); audio.sfx('die'); break;
     case 'bite':
       audio.sfx('bite');
       lens.crack(W, Hpx);
-      lens.splash(W, Hpx, 12, gore.blood);
+      lens.splash(W, Hpx, 16, gore.blood);
       shake = 0.24;
       world.blackout = Math.max(world.blackout, 0.55);
       navigator.vibrate?.([180, 60, 260]);
       break;
-    case 'shot': audio.sfx('shot'); navigator.vibrate?.(25); break;
-    case 'dry': audio.sfx('dry'); break;
-    case 'reload': audio.sfx('reload'); break;
-    case 'clear':
-      audio.setMood('calm');
-      // sometimes there was one more, further back
-      if (!game.plan.beats[game.beat - 1]?.fight?.some((x) => KINDS[x.kind].boss) && Math.random() < 0.45) { showEyes(1.4); audio.sfx('whisper'); }
-      break;
+    case 'clear': audio.setMood('calm'); break;
     case 'dead': audio.setMood(null); audio.sfx('dead'); world.blackout = 3.5; overTimer = 2.4; break;
     case 'won': audio.setMood(null); audio.sfx('won'); overTimer = 0.6; break;
-    case 'memo': memoTimer = 0.4; break;
+    case 'descend': downTimer = 0.4; break;
   }
 }
 
-// ---- HUD, painted on the lens canvas in CSS pixels ----
-function fitFont(text, size, max, face = 'Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif', weight = 400) {
-  g.font = `${weight} ${size}px ${face}`;
-  const w = g.measureText(text).width;
-  if (w > max) { size *= max / w; g.font = `${weight} ${size}px ${face}`; }
-  return size;
+// ---- what is painted over the picture ----
+function meter(x, y, w, h, v, limit, label, u) {
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, y, w, h);
+  g.fillStyle = v > limit ? '#c4141b' : '#8d8f86'; g.fillRect(x, y, w * Math.min(1, v), h);
+  g.fillStyle = 'rgba(217,207,184,.8)'; g.fillRect(x + w * limit, y - 2, 2, h + 4);
+  g.textAlign = 'left'; g.font = `400 ${u * 2.6}px Impact, sans-serif`; g.fillStyle = '#8d8472'; g.fillText(label, x, y - u * 0.8);
 }
+let sensed = { motion: 0, noise: 0 };
 function drawHud(dt) {
   const u = Math.min(W, Hpx) / 100;
   if (game && (state === 'play' || state === 'pause')) {
-    // heartbeats left
     for (let i = 0; i < MAX_HP; i++) {
-      const x = 14 + i * u * 6.4, y = 18, s = u * 2.5, on = i < game.hp;
-      g.fillStyle = on ? '#c4141b' : 'rgba(207,198,176,.16)';
-      g.beginPath();
-      g.moveTo(x + s, y + s * 1.9);
-      g.bezierCurveTo(x - s * 0.6, y + s * 0.7, x, y - s * 0.3, x + s, y + s * 0.55);
-      g.bezierCurveTo(x + s * 2, y - s * 0.3, x + s * 2.6, y + s * 0.7, x + s, y + s * 1.9);
-      g.fill();
+      g.fillStyle = i < game.hp ? '#9d0a0d' : 'rgba(207,198,176,.13)';
+      g.save(); g.translate(18 + i * u * 3.6, 18); g.rotate(-0.12);
+      g.fillRect(0, 0, u * 1.7, u * 6.4);
+      g.restore();
     }
-    // rounds
-    const bx = 16, by = Hpx - 16, rw = u * 1.7, rh = u * 6;
-    for (let i = 0; i < MAG; i++) {
-      const on = i < game.ammo, x = bx + i * rw * 1.55;
-      g.fillStyle = on ? '#b58a3a' : 'rgba(207,198,176,.14)';
-      g.fillRect(x, by - rh * 0.72, rw, rh * 0.72);
-      g.beginPath(); g.moveTo(x, by - rh * 0.72); g.quadraticCurveTo(x + rw / 2, by - rh * 1.25, x + rw, by - rh * 0.72); g.fillStyle = on ? '#8d8f94' : 'rgba(207,198,176,.14)'; g.fill();
+    const ph = game.phase, e = game.enc, y = Hpx * 0.2;
+    if (ph === 'still' && e) {
+      const mon = game.monsters.find((m) => m.id === e.id);
+      if (mon.state === 'staring') {
+        text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
+        text(game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
+        g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
+      } else if (mon.state === 'opening') text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
+      else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
+    } else if (ph === 'creep' && e) {
+      if (e.look === 'looking') text('FREEZE', W / 2, y, u * 17, '#c4141b', W * 0.9);
+      else if (e.look === 'turning') text('...', W / 2, y, u * 17, '#d9cfb8', W * 0.9);
+      else {
+        text('IT IS ASLEEP', W / 2, y, u * 10, '#d9cfb8', W * 0.9);
+        text(mode === 'camera' ? 'creep: move slowly, make no sound' : 'hold the screen to creep. let go to freeze', W / 2, y + u * 6.5, u * 3.6, '#8d8472', W * 0.9);
+      }
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
+      g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
+    } else if (ph === 'scream' && e) {
+      const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
+      text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
+      text(Math.ceil(e.limit - e.t) + '', W / 2, y + u * 17, u * 16, '#d9cfb8', W * 0.9);
+      if (mode === 'dev') text('hold "Make noise"', W / 2, y + u * 24, u * 3.6, '#8d8472', W * 0.9);
     }
-    if (game.reloadT > 0) {
-      g.fillStyle = '#d9cfb8'; g.font = `400 ${u * 3.4}px Impact, sans-serif`; g.textAlign = 'left';
-      g.fillText('RELOADING', bx, by - rh * 1.45);
-      g.fillRect(bx, by - rh * 1.35, MAG * rw * 1.5 * (1 - game.reloadT / RELOAD_TIME), 3);
-    } else if (game.ammo === 0) {
-      g.fillStyle = '#c4141b'; g.font = `400 ${u * 4.2}px Impact, sans-serif`; g.textAlign = 'left';
-      g.fillText(mode === 'camera' ? 'EMPTY: DROP YOUR HAND' : 'EMPTY: RELOAD', bx, by - rh * 1.45);
+    if (ph === 'still' || ph === 'creep' || ph === 'scream' || (ph === 'walk' && sensed.noise > 0.15)) {
+      const mw = Math.min(W * 0.34, u * 42), my = Hpx - (mode === 'dev' ? u * 24 : 24);
+      if (ph === 'still' || ph === 'creep') meter(16, my - u * 7, mw, u * 1.5, sensed.motion, ph === 'creep' && e && e.look !== 'looking' ? 0.72 : 0.34, 'MOVEMENT', u);
+      if (game.mic) meter(16, my, mw, u * 1.5, sensed.noise, ph === 'scream' ? 0.78 : 0.38, 'SOUND', u);
     }
-    const boss = game.boss;
-    if (boss && boss.state !== 'pending') {
-      const bw = Math.min(W * 0.72, 520), x = (W - bw) / 2, y = 18 + u * 8;
-      g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(x - 3, y - 3, bw + 6, u * 2.2 + 6);
-      g.fillStyle = '#7e0a0e'; g.fillRect(x, y, bw * Math.max(0, boss.hp / boss.maxHp), u * 2.2);
-      g.textAlign = 'center'; g.fillStyle = '#d9cfb8';
-      fitFont(KINDS[boss.kind].name, u * 3.6, bw);
-      g.fillText(KINDS[boss.kind].name, W / 2, y + u * 6.2);
-    }
-    // a swing is coming: say which way to go
-    const sw = game.monsters.find((m) => m.state === 'swipe');
-    if (sw) {
-      const k = sw.t / (SWIPE_WINDUP * game.ease), text = { duck: 'DUCK', left: 'LEAN LEFT', right: 'LEAN RIGHT' }[sw.swipe];
-      g.textAlign = 'center';
-      fitFont(text, u * 15, W * 0.86);
-      const ok = game.dodge === sw.swipe;
-      g.lineWidth = u; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = ok ? '#7fae7a' : '#ff2a1c';
-      const y = Hpx * 0.72;
-      g.strokeText(text, W / 2, y); g.fillText(text, W / 2, y);
-      g.fillRect(W * 0.2, y + u * 3, W * 0.6 * (1 - k), u * 1.2);
-    }
-    $('dev-dodge').hidden = !(mode === 'dev' && sw);
-    for (const b of document.querySelectorAll('[data-dodge]')) b.classList.toggle('on', game.dodge === b.dataset.dodge);
     hooks.hud(g, W, Hpx, u, T);
-  }
-  for (let i = marks.length - 1; i >= 0; i--) {
-    const m = marks[i];
-    m.t += dt;
-    if (m.t > 0.22) { marks.splice(i, 1); continue; }
-    g.save();
-    g.translate(m.x, m.y);
-    g.globalAlpha = 1 - m.t / 0.22;
-    g.strokeStyle = '#ffd9a0'; g.lineWidth = 2;
-    for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(u * (1 + m.t * 20), 0); g.lineTo(u * (3.4 + m.t * 34), 0); g.stroke(); }
-    g.restore();
-  }
-  if (subtitle) {
-    subtitle.t += dt;
-    if (subtitle.t > subtitle.life) subtitle = null;
-    else {
-      g.globalAlpha = Math.min(1, subtitle.t * 6, (subtitle.life - subtitle.t) * 3);
-      g.textAlign = 'center';
-      const size = fitFont(subtitle.text, Math.max(14, u * 3.8), W * 0.92, '"Courier New", monospace', 700);
-      const tw = g.measureText(subtitle.text).width, y = Hpx - 16 - u * 15;
-      g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(W / 2 - tw / 2 - 10, y - size, tw + 20, size * 1.45);
-      g.fillStyle = '#d9cfb8'; g.fillText(subtitle.text, W / 2, y);
-      g.globalAlpha = 1;
-    }
   }
   if (banner) {
     banner.t += dt;
     if (banner.t > banner.life) banner = null;
     else {
       g.globalAlpha = Math.min(1, banner.t * 3, (banner.life - banner.t) * 2.5);
-      g.textAlign = 'center';
-      if (banner.big) {
-        fitFont(banner.big, u * 15, W * 0.9);
-        g.lineWidth = u * 0.9; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = banner.color;
-        g.strokeText(banner.big, W / 2, Hpx * 0.27); g.fillText(banner.big, W / 2, Hpx * 0.27);
-      }
-      fitFont(banner.small, Math.max(13, u * 4), W * 0.9, '"Courier New", monospace', 700);
-      g.fillStyle = '#d9cfb8'; g.fillText(banner.small, W / 2, Hpx * 0.27 + u * 7.5);
+      if (banner.big) text(banner.big, W / 2, Hpx * 0.3, u * 13, banner.color, W * 0.9);
+      if (banner.small) text(banner.small, W / 2, Hpx * (banner.big ? 0.3 : 0.84) + (banner.big ? u * 8 : 0), u * 5, banner.color, W * 0.92);
       g.globalAlpha = 1;
     }
   }
 }
 
 // ---- loop ----
-// the head turns toward the nearest thing that wants you, so a jump from the side is on a phone's screen too
 function threatYaw(forward) {
-  if (!game || game.phase !== 'fight') return 0;
+  if (!game) return 0;
   let best = null;
-  for (const m of game.monsters) if ((m.state === 'coming' || m.state === 'strike' || m.state === 'swipe') && (!best || m.u > best.u)) best = m;
+  for (const m of game.monsters) if (['coming', 'strike', 'staring', 'opening', 'asleep'].includes(m.state) && (!best || m.u > best.u)) best = m;
   const v = best && views.get(best.id);
-  if (!v || !v.root.visible) return lookYaw;
+  if (!v || !v.root.visible) return game.phase === 'fight' ? lookYaw : 0;
   const dx = v.root.position.x - camera.position.x, dz = v.root.position.z - camera.position.z;
   let a = Math.atan2(forward.x, forward.z) - Math.atan2(dx, dz);
   a = Math.atan2(Math.sin(a), Math.cos(a));
-  return Math.max(-0.8, Math.min(0.8, -a));
+  const k = best.state === 'asleep' ? 0.55 : 1;
+  return Math.max(-0.8, Math.min(0.8, -a * k));
 }
 function moveCamera(dt) {
-  let s;
-  if (game) s = game.s;
-  else s = 2 + (Math.sin(T * 0.05 - 1.2) + 1) * 9;   // the title screen drifts up and down the first corridor
+  const s = game ? game.s : 2 + (Math.sin(T * 0.05 - 1.2) + 1) * 9;
   const f = world.frameAt(s);
-  const walking = !game || (game.phase === 'walk' && game.hold <= 0);
-  bob += dt * (walking && game ? 7.4 : 1.6);
-  const amp = walking && game ? 0.035 : 0.012;
-  if (walking && game && state === 'play' && (stepT -= dt) <= 0) { stepT = 0.62; audio.sfx('step'); }
-  const k = Math.min(1, dt * 9);
-  dip += (dipTarget - dip) * k; side += (sideTarget - side) * k; roll += (rollTarget - roll) * k;
-  const eye = EYE - dip + Math.sin(bob) * amp;
-  camera.position.copy(f.pos).addScaledVector(f.right, side + Math.cos(bob * 0.5) * amp * 0.7);
-  camera.position.y = eye;
+  const creeping = game && game.phase === 'creep';
+  const walking = game && ((game.phase === 'walk' && game.hold <= 0) || (creeping && game.enc.look === 'asleep' && sensed.motion > 0.06));
+  bob += dt * (walking ? (creeping ? 3.6 : 6.4) : 1.6);
+  const amp = walking ? (creeping ? 0.02 : 0.035) : 0.012;
+  if (walking && !creeping && state === 'play' && (stepT -= dt) <= 0) { stepT = 0.7; audio.sfx('step'); }
+  const eye = EYE - (creeping ? 0.3 : 0) + Math.sin(bob) * amp;
+  camera.position.copy(f.pos).addScaledVector(f.right, Math.cos(bob * 0.5) * amp * 0.7);
+  camera.position.y += (eye - camera.position.y);
   const look = world.frameAt(Math.min(world.length, s + 1.6)).fwd.lerp(f.fwd, 0.35).normalize();
   lookYaw += (threatYaw(look) - lookYaw) * Math.min(1, dt * 5);
   look.applyAxisAngle(camera.up, lookYaw);
   const fall = game && game.phase === 'dead' ? 1 : 0;
-  camera.lookAt(camera.position.x + look.x, eye - 0.03 + fall * 0.9, camera.position.z + look.z);
-  camera.rotateZ(roll + fall * 0.5);
+  // for a moment after a kill, the head follows the body down
+  let watch = 0;
+  for (const v of views.values()) if (v.rag && v.deadT < 2.6) watch = Math.max(watch, Math.sin(Math.min(1, v.deadT / 2.6) * Math.PI) * 0.42);
+  lookDown += (watch - lookDown) * Math.min(1, dt * 4);
+  camera.lookAt(camera.position.x + look.x, eye - (creeping ? 0.16 : 0.03) - lookDown + fall * 0.9, camera.position.z + look.z);
+  camera.rotateZ(fall * 0.5);
   if (shake > 0.002) {
     const s2 = reduce ? shake * 0.35 : shake;
     camera.rotateX((Math.random() - 0.5) * s2); camera.rotateY((Math.random() - 0.5) * s2);
@@ -488,42 +486,41 @@ function frame(now) {
   last = now;
   tick(dt, now);
 }
-function tick(dt, now) {
-  T += dt;
+function tick(real, now) {
+  T += real;
   const frozen = state === 'pause';
-  hooks.frame(dt, now);
+  // hit-stop: for a few frames after the blade bites, the world nearly stops
+  let dt = real;
+  if (hitStop > 0) { hitStop -= real; dt = real * 0.08; }
+  hooks.frame(real, now);
   if (game && state === 'play') {
-    if (mode === 'dev') {
-      if (devDodge.t > 0 && (devDodge.t -= dt) <= 0) devDodge.d = null;
-      game.setDodge(devDodge.d);
-    }
+    sensed = senses(real);
     if (!api.hold?.()) game.step(dt);
-    const d = game.dodge;
-    dipTarget = d === 'duck' ? 0.55 : 0; sideTarget = d === 'left' ? -0.55 : d === 'right' ? 0.55 : 0; rollTarget = d === 'left' ? 0.12 : d === 'right' ? -0.12 : 0;
   }
   if (game) {
     for (const ev of game.drain()) onEvent(ev);
-    if (overTimer > 0 && state === 'play' && (overTimer -= dt) <= 0) showOver(game.phase === 'won');
-    if (memoTimer > 0 && state === 'play' && (memoTimer -= dt) <= 0) showMemo(game.floor + 1);
+    if (overTimer > 0 && state === 'play' && (overTimer -= real) <= 0) showOver(game.phase === 'won');
+    if (downTimer > 0 && state === 'play' && (downTimer -= real) <= 0) showDescend(game.floor + 1);
   }
   if (!frozen) {
     moveCamera(dt);
     world.near = 99;
     for (const v of views.values()) {
       if (v.dead || !v.root.visible) continue;
-      const d = v.root.position.distanceTo(camera.position) - (EYE - 0.35) * 0.5;
+      const d = v.root.position.distanceTo(camera.position) - 0.6;
       if (d < world.near) { world.near = d; world.nearPos.copy(v.root.position); }
     }
     world.update(dt, T);
     gore.update(dt);
     if (game && fightFrame) {
-      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, new MonsterView(scene, m, fightFrame, world));
+      for (const m of game.monsters) if (!views.has(m.id)) views.set(m.id, new MonsterView(scene, m, fightFrame, gore));
     }
     for (const [id, v] of views) {
       const m = game && game.monsters.find((x) => x.id === id);
-      v.update(m, camera, dt);
+      v.update(m, camera, dt, game && game.enc);
       if (v.gone) { v.dispose(); views.delete(id); }
     }
+    for (const v of bodies) v.update(null, camera, dt, null);
     if (eyes && eyes.group.visible) {
       eyes.t += dt;
       const blink = eyes.t > eyes.life * 0.55 && eyes.t < eyes.life * 0.62;
@@ -532,7 +529,7 @@ function tick(dt, now) {
     }
     if (figure) {
       figure.t += dt;
-      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.5;
+      const f = figure.frame.at(Math.min(7.5, figure.frame.room)), x = -2.4 + figure.t * 2.3;
       figure.view.root.position.copy(f.pos).addScaledVector(f.right, x);
       figure.view.root.rotation.y = Math.atan2(f.right.x, f.right.z);
       figure.view.mixer.update(dt);
@@ -543,15 +540,16 @@ function tick(dt, now) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, Hpx);
   if (state === 'calib') { hooks.hud(g, W, Hpx, Math.min(W, Hpx) / 100, T); return; }
-  lens.draw(g, W, Hpx, frozen ? 0 : dt, T, game ? game.hp : MAX_HP);
-  drawHud(frozen ? 0 : dt);
+  lens.draw(g, W, Hpx, frozen ? 0 : real, T, game ? game.hp : MAX_HP);
+  drawHud(frozen ? 0 : real);
 }
 
 const api = {
-  game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene,
-  show, say, announce, newGame, setPause, toTitle, fireAt, tick,
+  game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene, mic, text,
+  show, announce, newGame, setPause, toTitle, stroke, tick,
   get state() { return state; }, set state(v) { state = v; },
-  get mode() { return mode; }, get eyes() { return eyes; }, get views() { return views; }, get size() { return { W, H: Hpx }; },
+  get mode() { return mode; }, get views() { return views; }, get bodies() { return bodies; }, get eyes() { return eyes; },
+  get size() { return { W, H: Hpx }; },
 };
 window.__sev = api;
 
@@ -560,7 +558,7 @@ toTitle();
 requestAnimationFrame(frame);
 modelsReady().then(() => {
   $('play').disabled = false;
-  $('play').textContent = DEV ? 'Clock in (dev)' : 'Clock in';
+  $('play').textContent = DEV ? 'Go in (dev)' : 'Go in';
   api.ready = true;
 }).catch((e) => {
   console.error(e);

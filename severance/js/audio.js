@@ -1,6 +1,6 @@
 // Every sound in the game is made here with Web Audio: no recordings. The building hums, breathes and screams.
 let ctx = null, master = null, sfxBus = null, amb = null, noiseBuf = null, meter = null, verb = null;
-let enabled = true, mood = null, timer = null, nextBeat = 0, nextCreak = 0, fear = 0, duckUntil = 0;
+let enabled = true, lastSfx = 0, mood = null, timer = null, nextBeat = 0, nextCreak = 0, fear = 0, duckUntil = 0;
 
 function init() {
   if (ctx) return true;
@@ -75,14 +75,21 @@ function throat(t, f0, f1, dur, peak, formants, wobble = 23) {
 }
 
 const SFX = {
-  shot(t) {
-    noise('lowpass', 5200, 140, t, 0.42, 0.85, 0.7, { attack: 0.002, echo: 0.9 });
-    tone('sine', 160, 38, t, 0.25, 0.8, { attack: 0.002 });
+  swing(t) { noise('bandpass', 900, 4200, t, 0.2, 0.22, 2.2, { attack: 0.04 }); },
+  cut(t) {
+    noise('lowpass', 4800, 200, t, 0.38, 0.85, 0.8, { attack: 0.002, echo: 0.3 });
+    noise('bandpass', 1400, 300, t + 0.02, 0.3, 0.6, 7);
+    tone('sine', 190, 42, t, 0.22, 0.6, { attack: 0.002 });
   },
-  dry(t) { tone('square', 2400, 900, t, 0.05, 0.14, { attack: 0.002 }); },
-  reload(t) {
-    tone('square', 900, 300, t, 0.08, 0.13); noise('highpass', 3000, 5000, t + 0.42, 0.12, 0.2);
-    tone('square', 1500, 500, t + 0.9, 0.09, 0.16);
+  thud(t) { noise('lowpass', 900, 70, t, 0.4, 0.55, 1, { attack: 0.003, echo: 0.6 }); tone('sine', 110, 34, t, 0.3, 0.55, { attack: 0.003 }); },
+  sniff(t) {
+    for (let i = 0; i < 3; i++) noise('bandpass', 2600, 1500, t + i * 0.42, 0.26, 0.2, 3.5, { attack: 0.1 });
+    throat(t + 1.35, 90, 60, 1.4, 0.16, [[420, 330], [800, 620]], 13);
+  },
+  wake(t) { throat(t, 90, 240, 1.0, 0.5, [[500, 900], [1100, 1900]], 26); },
+  laugh(t) {
+    for (let i = 0; i < 9; i++) throat(t + i * (0.21 + i * 0.012), 205 - i * 13, 120 - i * 7, 0.19, 0.6 - i * 0.04, [[760, 560], [1250, 900]], 33);
+    noise('lowpass', 1200, 90, t, 2.6, 0.2, 1, { echo: 1 });
   },
   flesh(t) { noise('lowpass', 2400, 180, t, 0.28, 0.6); tone('sine', 210, 55, t, 0.18, 0.4); },
   sever(t) { noise('lowpass', 3800, 120, t, 0.6, 0.75, 1, { echo: 0.4 }); noise('bandpass', 900, 250, t + 0.05, 0.35, 0.5, 6); },
@@ -134,7 +141,22 @@ const SFX = {
 
 export function sfx(name) {
   if (!enabled || !ctx || ctx.state !== 'running' || !SFX[name]) return;
+  lastSfx = performance.now();
   SFX[name](ctx.currentTime + 0.005);
+}
+
+// seconds since the game last made a noise of its own (the microphone only keeps what it hears in these gaps)
+export function quietFor() { return (performance.now() - lastSfx) / 1000; }
+
+// a line in a horrible voice, where the browser can speak
+export function speak(text) {
+  if (!enabled || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.pitch = 0.1; u.rate = 0.62; u.volume = 1;
+    lastSfx = performance.now() + 3500;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch { /* no voice on this device; the laugh still plays */ }
 }
 
 // The bed under everything: a drone that never resolves, and in a fight a heart and a pulse.
