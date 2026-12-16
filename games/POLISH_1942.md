@@ -1,0 +1,57 @@
+# Résumé 1942: polish loop
+
+RJ 2026-12-15: "keep a polish loop on resume breakout ... many obvious ai slop things. Polish it to AAA. use meshy for every
+character", "the things on the planet look like shit. the planet looks shitty too. make it as good as 1942", "lets switch it
+to more of a 1942 type game", "a boss fight at the end that is very cool and dramatic", "flag all ai slop as well".
+
+One tick = the top open item. Play it in headless Chrome at 1280x720 and 412x860, look at the frames, fix, look again, commit.
+Every few ticks play it as a stranger who dislikes AI games and add what is flagged. Branch h-1942, worktree D:\code\anchor-demo-h1942.
+
+## AI slop flagged in the old game
+- [x] Planet: muddy AI texture on a ball with random floating cubes and chrome hoops. Replaced by lit islands, reefs, surf, clouds.
+- [x] Ground units were untextured boxes. Removed.
+- [x] Camera changed itself mid-game (flyby, crawl, overhead). Fixed top-down.
+- [x] A bomb crosshair followed the ship after bombs were removed.
+- [x] Giant glowing hint text printed over the play.
+- [x] Developer "Look" knobs panel shown to players; "1988 - 8-bit" era label.
+- [x] Purple-to-blue gradient button and title; emoji as control icons.
+- [x] Resume text as glowing letter cards nobody could read while playing. Now one plain card per job.
+- [x] Two back buttons drawn on top of PAUSE.
+
+## Open, in order
+1. [ ] Meshy cast: sheet is generated (meshy.ai Image history, 2026-12-15 4:42 PM, 9 credits, all six characters on green). WAITS FOR RJ to OK the download. Then key out the green, cut to assets/1942/<name>.webp, add names to window.ART
+2. [ ] (same sheet as 1)
+3. [ ] (same sheet as 1)
+3b. [x] Round world (RJ 12-15: "we can keep the round world"): the islands curve over a planet horizon
+3c. [x] Theatrical camera where it does not get in the way of play (RJ 12-15): drop from orbit on START, pull back and tilt while
+        the boss rises, orbit the boss as it dies. Locked top-down whenever the player can be hit
+4. [x] Boss: separate wing turrets that blow off; a splash and sinking wreck at the end
+5. [x] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris
+6. [x] Bullets are blurred dots (slop): tracers with a hard core, muzzle flash
+7. [x] Ground guns float on open water: place them on land, or make those ones gunboats
+8. [x] Terrain: trees, airstrips and ships (docks not done)
+9. [x] Propeller discs, banking when turning, damage smoke on the player
+10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines. WAITS FOR RJ: needs audio downloads
+11. [ ] Phone: play it on a real phone (RJ). Done 12-15: the job card is one slim line under the plane
+12. [x] Arcade cabinet screen, homepage card, games page and thumbnail show 1942
+13. [x] Slop: after the boss dies, bullets hang frozen in the air until the end screen
+14. [x] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
+15. [x] Slop: on a phone the five hull lights stack vertically and crowd the top bar
+16. [x] Slop: ships sail on up the beach; turn or fade them before they reach land
+17. [x] Slop: on a phone about 1 gun in 10 sits on the waterline; inset the spawn from the coast
+
+## Done on RJ's asks 12-15 (evening)
+- [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
+- [x] Arcade cabinet renamed to 1942
+18. [x] Tests: test/resume_squadron_check.mjs replaces the two Breakout checks
+19. [x] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
+20. [x] Slop: airstrips spawn overlapping each other and hang out over the water; one at a time, well apart, fully on land
+
+## Name
+The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
+
+## WAITING ON RJ
+- OK to download the Meshy sprite sheet (one PNG from his Meshy account)
+- OK to download free CC0 music and engine sounds (credit each)
+- OK to merge h-1942 and push main (go live)
+- Play a round on a real phone
