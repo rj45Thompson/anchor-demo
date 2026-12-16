@@ -111,4 +111,10 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   for (let i = 0; i < 90; i++) step(s, {});
   const b = s.bombs.find((q) => q.id === 60);
   assert.deepEqual([b.x, b.y, b.moving], [8, 1, null], 'it rests on the tile in front of them'); }
+// 21. a CPU picks up a charm lying next to it before it goes after anyone
+{ const s = makeGame(5, 2); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  const q = s.players[0]; q.x = 5; q.y = 1; s.players[1].x = 7; s.players[1].y = 1;
+  assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'with no charm about it bombs the rival');
+  s.items.push({ x: 5, y: 2, type: 'speed', born: 0 });
+  assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1 }), { u: 0, d: 1, l: 0, r: 0, b: 0 }, 'with a charm one step below, it takes the charm'); }
 console.log('core ok');

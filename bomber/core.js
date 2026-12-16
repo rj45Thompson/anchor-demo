@@ -228,6 +228,8 @@ export function botInput(g, p, memo = {}) {
     left = left.filter((b) => { if (!mine.some(([x, y]) => x === Math.round(b.x) && y === Math.round(b.y))) return true; mine.push(...blastCells(g.grid, b)); more = true; return false; }); }
   const hitsPartner = g.players.some((q) => q.alive && q.id !== p.id && q.team === p.team && mine.some(([x, y]) => x === Math.round(q.x) && y === Math.round(q.y)));
   const canBomb = !hitsPartner && g.bombs.filter((b) => b.owner === p.id).length < p.maxBombs && !bombAt(g, sx, sy);
+  const handy = nearest((x, y) => dist[y][x] <= 2 && g.items.some((i) => i.x === x && i.y === y));   // a charm within two steps comes first
+  if (handy) { go(firstStep(prev, sx, sy, handy[0], handy[1])); return out; }
   if (canBomb && (nearFoe || nearCrate) && memo.cool <= 0 && escape()) { out.b = 1; memo.cool = 0.6; return out; }
   const item = nearest((x, y) => g.items.some((i) => i.x === x && i.y === y));
   let tgt = item && dist[item[1]][item[0]] < 9 ? item : null;
