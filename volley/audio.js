@@ -1,6 +1,10 @@
 // Saltwater Slam's sound: every effect is synthesised here, no files.
 let ac = null, out = null, noiseBuf = null, crowdGain = null;
 let on = localStorage.getItem('slam.sound') !== 'off';
+let musicOn = localStorage.getItem('slam.music') !== 'off', musicOut = null, tune = 'menu', step16 = 0, nextAt = 0;
+export function musicIsOn() { return musicOn; }
+export function setMusic(v) { musicOn = v; localStorage.setItem('slam.music', v ? 'on' : 'off'); }
+export function setTune(name) { if (name !== tune) { tune = name; step16 = 0; } }
 
 export function soundOn() { return on; }
 export function setSound(v) {
@@ -24,6 +28,48 @@ export function wake() {
   }
   if (ac.state === 'suspended') ac.resume();
 }
+
+// ---- the music: two original loops, written here as notes and played by oscillators
+const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const _ = null;
+const TUNES = {
+  menu: {bpm: 112,
+    bass: [40,_,47,_,40,_,47,_, 45,_,52,_,45,_,52,_, 38,_,45,_,38,_,45,_, 47,_,54,_,47,_,51,_],
+    lead: [64,_,_,67,71,_,69,67, 69,_,_,_,64,_,_,_, 62,_,_,66,69,_,67,66, 67,_,66,_,63,_,_,_]},
+  match: {bpm: 148,
+    bass: [40,40,47,40,43,43,47,43, 45,45,52,45,43,43,50,43, 40,40,47,40,43,43,47,43, 38,38,45,38,47,47,51,54],
+    lead: [76,_,74,71,_,67,69,71, 69,_,72,_,71,69,67,_, 76,_,74,71,_,67,69,71, 74,_,69,66,71,_,_,_]},
+};
+function voice(type, note, t, dur, vol, bend) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(hz(note) * (bend ? 0.96 : 1), t);
+  if (bend) o.frequency.linearRampToValueAtTime(hz(note), t + 0.06);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(musicOut); o.start(t); o.stop(t + dur + 0.02);
+}
+function drum(t, freq, type, dur, vol) {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f); f.connect(g); g.connect(musicOut); s.start(t, 0.3); s.stop(t + dur + 0.02);
+}
+setInterval(() => {
+  if (!ac || ac.state !== 'running') return;
+  if (!musicOut) { musicOut = ac.createGain(); musicOut.connect(out); }
+  musicOut.gain.value = musicOn && !document.hidden ? 0.3 : 0;
+  if (!musicOn || document.hidden) { nextAt = 0; return; }
+  const T = TUNES[tune], len = 30 / T.bpm;
+  if (nextAt < ac.currentTime) nextAt = ac.currentTime + 0.05;
+  while (nextAt < ac.currentTime + 0.25) {
+    const i = step16 % 32, t = nextAt;
+    if (T.bass[i] !== null) voice('triangle', T.bass[i], t, len * 1.6, 0.5);
+    if (T.lead[i] !== null) { voice('sawtooth', T.lead[i], t, len * 2.6, 0.12, true); voice('square', T.lead[i] + 12, t, len * 1.4, 0.035); }
+    if (i % 4 === 0) drum(t, 140, 'lowpass', 0.16, 0.9);
+    if (i % 8 === 4) drum(t, 1800, 'bandpass', 0.14, 0.5);
+    drum(t, 7500, 'highpass', 0.04, i % 2 ? 0.1 : 0.18);
+    step16++; nextAt += len;
+  }
+}, 80);
 function tone(type, f0, f1, dur, vol, at = 0) {
   const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);

@@ -109,6 +109,14 @@ for (let i = 0; i < 10; i++) step(q, []);
 check(q.events.some((x) => x.type === 'block' && x.who === 3), 'a jumping player at the net blocks a spike');
 check(q.ball.vx < 0, 'the block sends the ball back');
 
+// ---- personal space
+q = newMatch({humans: [0, null, 1, 3]});
+q.phase = 'point'; q.phaseT = 0;
+Object.assign(q.players[0], {x: -4, z: 0}); Object.assign(q.players[1], {x: -3.9, z: 0.05});
+for (let i = 0; i < 180; i++) step(q, []);
+check(Math.hypot(q.players[1].x - q.players[0].x, q.players[1].z - q.players[0].z) > 0.85, 'a computer teammate steps out of a player it is standing in');
+check(q.players[0].x === -4 && q.players[0].z === 0, 'and the person is not pushed');
+
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 4}) < 0, 'standing reach does not cover a high ball');

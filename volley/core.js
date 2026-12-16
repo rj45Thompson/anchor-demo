@@ -342,6 +342,17 @@ export function step(m, inputs = [], dt = DT) {
       if (p.y <= 0) { p.y = 0; p.vy = 0; if (p.state === 'jump') { p.state = 'idle'; p.st = 0; } }
     }
   }
+  for (const t of [0, 2]) {   // teammates do not stand inside each other
+    const a = m.players[t], c = m.players[t + 1], dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz), gap = 0.95;
+    if (d >= gap || a.y > 0.3 || c.y > 0.3 || a.state === 'dive' || c.state === 'dive' || (m.phase === 'serve')) continue;
+    const mine = m.phase === 'rally' ? claimant(m, t >> 1) : -1;
+    // whoever is going for the ball keeps their line; the other one gives way
+    let wa = a.human !== null ? 0 : mine === a.i ? 0.1 : 0.5, wc = c.human !== null ? 0 : mine === c.i ? 0.1 : 0.5;
+    if (wa + wc === 0) continue;
+    const k = Math.min(1, dt * 9) * (gap - d) / (wa + wc), ux = d > 1e-6 ? dx / d : 0, uz = d > 1e-6 ? dz / d : 1;
+    a.x -= ux * k * wa; a.z -= uz * k * wa; c.x += ux * k * wc; c.z += uz * k * wc;
+    for (const p of [a, c]) p.x = p.team ? Math.max(p.x, 0.45) : Math.min(p.x, -0.45);
+  }
   if (b.held) { holdBall(m); return; }
   if (m.phase === 'over') return;
   const px = b.x;

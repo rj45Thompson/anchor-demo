@@ -197,6 +197,7 @@ function poseRig(r, p, m, t) {
   // a three-quarter turn toward the camera, so the face is always worth looking at
   r.root.rotation.y = dir > 0 ? -0.62 : Math.PI + 0.62;
   r.tag.visible = p.human !== null;
+  if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
   r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
   r.shadow.position.set(p.x, 0.02, p.z);
   const big = p.state === 'dive' || p.state === 'down' ? 1.5 : 1;

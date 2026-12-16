@@ -27,6 +27,10 @@ A perfect set spiked at full reach is a SUPER SLAM: faster, on fire, and it knoc
 Power = spike speed, speed = running, jump = height. Dune Dogs (all 3s), Gull Gang (fast), Pier Pressure (jumps), Barnacle Bros (power),
 Tide Witches (4s), and the final: The Leviathans.
 
+## Modes
+Saltwater Cup (pick one of five teams, beat the other four and then the Leviathans; progress is saved), quick match on three levels,
+and two players on one screen, together or against each other: P1 WASD + J/K, P2 arrows + . and / or a gamepad.
+
 ## Files
 - `core.js` rules, ball physics, computer players. No DOM. `node volley/volley.test.mjs`
 - `world.js` the 3D beach and athletes (three.js r128 from the repo root). Draws the match, changes nothing in it.
