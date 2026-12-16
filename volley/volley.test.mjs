@@ -137,6 +137,17 @@ check(q.events.some((x) => x.type === 'mine' && x.who === 0) && claimant(q, 0) =
 q.rally++;
 check(claimant(q, 0) === 1, 'the call lasts for that flight only');
 
+// ---- nobody waits behind their teammate
+for (const mateX of [-2.6, -6]) {
+  const r = newMatch({humans: [0, null, null, null]});
+  r.phase = 'rally'; r.last = 0; r.poss = 0; r.touches = 1; r.rally = 3;
+  Object.assign(r.players[0], {x: mateX, z: 1.5}); Object.assign(r.players[1], {x: mateX + 0.2, z: -2});
+  Object.assign(r.ball, {held: false, tossed: false, x: 6, y: 40, z: 0, vx: 0, vy: 25, vz: 0});
+  r.last = 1;
+  for (let i = 0; i < 240; i++) { step(r, []); Object.assign(r.players[0], {x: mateX, z: 1.5}); }
+  check(Math.abs(r.players[1].x - mateX) > 1.3, `a waiting teammate steps out of line with a player standing at ${mateX}`);
+}
+
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 4}) < 0, 'standing reach does not cover a high ball');
