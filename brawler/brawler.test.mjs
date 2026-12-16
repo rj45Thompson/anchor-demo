@@ -543,6 +543,19 @@ check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
 { const g = C.newGame(); C.enterArea(g, 'market', 25); for (let i = 0; i < 300; i++) { g.players[0].inv = 9; C.step(g, DT, [{}]); }
   C.revive(g); check(!g.lock, 'going down unlocks the street'); }
 
+// a leader has a second phase
+{ const g = C.newGame(); C.enterArea(g, 'yards', 20); g.spawned = 99; g.spawnT = 0; C.step(g, DT, [{}]);
+  const b = g.fighters.find((f) => f.kind === 'bigcoo'), p = g.players[0];
+  b.inv = 0; g.events = []; C.damage(g, b, b.max * 0.3, 1, 0, false, p);
+  check(!b.enraged && !g.events.some((v) => v.type === 'phase'), 'above half health a leader fights as normal');
+  p.x = b.x - 1.4; p.z = b.z; p.inv = 0; b.inv = 0; b.state = 'idle'; g.events = [];
+  C.damage(g, b, b.max * 0.25, 1, 0, false, p);
+  check(b.enraged && g.events.some((v) => v.type === 'phase'), 'under half health they turn');
+  check(b.inv >= 0.9 && p.state === 'hurt' && p.vx < -3, 'the turn cannot be interrupted, and it throws you back');
+  check(g.fighters.filter((f) => f.team === 1 && !C.KINDS[f.kind].boss && f.state !== 'ko').length === 2, 'two of the gang come running');
+  b.inv = 0; b.state = 'idle'; g.events = []; C.damage(g, b, 5, 1, 0, false, p);
+  check(!g.events.some((v) => v.type === 'phase'), 'it happens once'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

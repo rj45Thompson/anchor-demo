@@ -452,6 +452,7 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'parry') banner('Counter');
+    if (e.type === 'phase') banner(C.KINDS[e.kind].name + ' is done playing');
     if (e.type === 'go') banner('GO  \u25B6');
     if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();
