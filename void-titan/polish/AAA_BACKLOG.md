@@ -6,7 +6,9 @@ three new ideas. Format: `- [ ] id - what - why it matters to a player - done wh
 DOING: (none)
 
 ## NEXT (ranked: player impact x confidence / cost)
-- [ ] blood-petals-oversized - The airborne blood on the Knight and Seraph is dozens of flat red leaf shapes as big as a hero's hand, filling the top third of the screen (seen this tick: Knight and Seraph check.py frames) - it reads as falling autumn leaves and not as blood - size cap and motion-stretched droplets per BLOOD_PRIOR_ART.md, same count or fewer; before/after crops of one burst
+- [ ] seraph-red-slab-on-shoulder - A big red faceted polygon sits on the Seraph's upper right shoulder and stays there between frames (seen this tick: after-run frames 1 and 4, just right of the crown) - it looks like a red sheet of plastic stuck to the boss and is larger than a hero's head - CHECK FIRST by hiding goreBoss and then goreWounds on a frozen frame; decal fitted to the surface and smaller, or gone; before/after crops
+- [ ] deck-blood-red-carpet - After eight seconds of hits the blood pools merge into one saturated bright red carpet over the middle third of the walkway (seen this tick: both after-run frames, below the Seraph) - the floor becomes the brightest colour on screen and the grid that shows spacing is gone - pools darken as they age and cap their merged coverage, per the absorption note in BLOOD_PRIOR_ART.md; before/after frames at 8 s
+- [ ] mid-ledge-over-partner-plates - The pale middle ledge runs straight through the heads and name plates of CPU Frost and CPU Thorn while they stand on the deck at right (seen this tick: both after-run frames) - you cannot read who is who exactly where partners fight - the ledge's see-through state also triggers for a head or plate behind it; before/after crops
 - [ ] seraph-black-petals-in-blood - Three or four solid black petal shapes fall among the red drops above the Seraph's halo (seen this tick: Seraph check.py frame, top centre) - black holes in a blood spray look like broken sprites - CHECK FIRST which batch draws them on a frozen frame; blood-coloured or gone; before/after crops
 - [ ] thorn-leaves-over-screen - With CPU Thorn in the fight a dozen or more large solid green leaves hang over the whole frame: over the Colossus, beside Storm's head, up against the boss bar and out by both edges (seen this tick: Colossus check.py frame 06:2x) - nothing should lie across the fight - CHECK FIRST which nature effect emits them on a frozen frame; fewer, smaller and kept near Thorn or the hit point; before/after frames
 - [ ] sovereign-cyan-drip-column - A column of pale cyan vertical smears hangs from the middle ledge down the centre of the Void Sovereign to the deck (seen this tick: Sovereign check.py frame, centre) - it reads as running paint over the boss's body where its tells are - CHECK FIRST which batch draws it by hiding fx on a frozen frame; shaped like its source and short, or gone; before/after crops
@@ -503,6 +505,7 @@ DOING: (none)
 
 - [ ] sov-yellow-rod - A thick flat yellow bar runs across the whole Sovereign stage, hero to hero (seen this tick: 800x400 fight frames, during CPU attacks) - it reads as a stray stick, not an attack - CHECK FIRST what draws it (a beam or projectile trail?) - a tapered streak with soft ends, or thinner; the same moment with the heroes and boss whole (12-14 04:xx: not reproduced in about 180 frames with Brew/Shade/Blade and Thorn/Frost/Shade line-ups; rows of coins seen edge-on in the same fights may be what was seen, see coins-edge-on) (parked 12-14: not reproduced in two ticks)
 ## DONE
+- [x] blood-petals-oversized - Airborne blood is narrow droplets and speed streaks instead of petal shapes (one shape rule for boss and hero drops, tested) - 9ac5286
 - [x] hawk-pale-slab-on-back - the slab was phys.cast, a 3.5-unit pixel sword slash spawned at the hand on every arrow; no longer drawn for physical shots - e58ff00
 - [x] allies-stack-one-body - allies standing on one spot are drawn side by side with their own name plates (view only) - da7e7f4
 - [x] own-hero-behind-ally - your standing hero is drawn in front of allies on the same spot (was: hero 0 had the furthest-back depth lane and vanished behind Titan) - 4511fb5
@@ -705,6 +708,7 @@ DOING: (none)
 - [x] tags-overlap-800 - name tags step by the two tags' own heights, not a fixed line; the own tag (17 px) over a CPU tag (12 px) overlapped by 4 px (tags_step_probe.py: OVERLAP at 5 of 7 hero gaps before, PASS at all 7 after; frame read; node tests PASS, check.py PASS, menu_flow 139 steps PASS) - dce17e7
 
 ## TICK LOG
+2026-12-16 07:03 | blood-petals-oversized | shipped | 9ac5286 | +3 ideas
 2026-12-16 04:13 | knight-black-specks | shipped | 4c30f2d | +3 ideas (seraph-blood-fan-in-sky, sovereign-black-shard-at-edge, dark-hit-black-specks); view only, no server deploy; one check.py run had shopfit 0/10, the probe alone and a full re-run passed 10/10
 2026-12-16 04:37 | seraph-blood-fan-in-sky | shipped | 449027c | +3 ideas (godstorm-banner-coin-number, seraph-blood-cluster-top-left, seraph-pillar-gem-red); sim/fx/story/bloodrule/lint tests PASS, check.py PASS, menu_flow 141 steps PASS, six before and six after frames read; view-only, no server deploy
 2026-12-16 03:34 | ally-tags-stack-in-fight | shipped | 4fadcb9 | +3 ideas
