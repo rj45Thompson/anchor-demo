@@ -350,6 +350,41 @@ for (const [lost, never] of [[['armR', 'armL'], ['jab', 'cross', 'upper']], [['l
   check(C.broken(p, 'armL'), 'a tonic that is not food does not');
   snap(p, 'armR'); C.revive(g); check(!C.broken(p, 'armR'), 'and getting back up after a knock-out'); }
 
+// a limb that comes off lies in the street, and can be picked up and swung
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 5000; e.limbs.armR = e.limbs.armL = 1;
+  C.damage(g, e, 9, 1, 0, false, {state: 'attack', move: 'jab'});
+  const arm = g.objects.find((o) => o.kind === 'arm');
+  check(arm && arm.of === 'baker', "a broken arm is left in the street, and it is still the baker's");
+  e.state = 'idle'; e.inv = 0; C.damage(g, e, 9, 1, 0, false, {state: 'attack', move: 'kick'}); e.limbs.legR = e.limbs.legL = 1; e.state = 'idle'; e.inv = 0;
+  C.damage(g, e, 9, 1, 0, false, {state: 'attack', move: 'kick'});
+  check(g.objects.some((o) => o.kind === 'leg' && o.of === 'baker'), 'and so is a leg'); }
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  g.objects.push({id: 994, kind: 'arm', of: 'pigeon', x: p.x, z: p.z, hp: 4});
+  run(g, 0.05, {grab: true}); run(g, 0.2);
+  check(p.hold?.kind === 'arm' && p.hold.of === 'pigeon', 'grab picks up an arm');
+  e.x = p.x + 1.7; e.z = p.z; e.hp = 72;
+  const ev = press(g, 'punch', 0.7);
+  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < 72, 'and you can hit people with it'); }
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  p.hold = {kind: 'leg', of: 'karate', hp: 4}; p.inv = 0;
+  C.damage(g, p, 5, -1, 3, true, e);
+  check(g.objects.some((o) => o.kind === 'leg' && o.of === 'karate'), 'knocked down, it drops and is still the same leg'); }
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  for (let i = 0; i < 30; i++) { const f = addEnemy(g, 'pigeon', 40); f.frozen = true; f.hp = 5000; f.limbs.armR = f.limbs.armL = 1; C.damage(g, f, 9, 1, 0, false, {state: 'attack', move: 'jab'}); }
+  check(g.objects.filter((o) => o.kind === 'arm' || o.kind === 'leg').length === 12, 'a street holds a dozen loose limbs at most'); }
+
+// floppy bodies
+import {Ragdoll, BODY_STICKS, BODY_PARTS} from './ragdoll.js';
+{ const pts = [[0, .8, 2], [0, 1.4, 2], [0, 1.75, 2], [0, 1.35, 2.35], [0, 1.35, 1.65], [0, 1.05, 2.35], [0, 1.05, 1.65], [0, .75, 2.35], [0, .75, 1.65], [0, .76, 2.14], [0, .76, 1.86], [0, .42, 2.14], [0, .42, 1.86], [0, .1, 2.14], [0, .1, 1.86]].map((q) => [...q, 0.1]);
+  const d = new Ragdoll(pts, BODY_STICKS, (i) => [pts[i][1] * 3, 2, 0]);
+  check(Object.keys(BODY_PARTS).sort().join() === [...V.PART_NAMES].sort().join(), 'every voxel part hangs on the ragdoll');
+  for (let t = 0; t < 60 * 7; t++) d.step(1 / 60);
+  check(d.asleep, 'a knocked-out body comes to rest');
+  check(d.p[2 * 3 + 1] < 0.7, `lying down, head at ${d.p[7].toFixed(2)} m`);
+  check([...Array(15)].every((_, i) => d.p[i * 3 + 1] >= 0.09), 'no part of it is under the pavement');
+  check(d.sticks.every(([a, b, len]) => Math.abs(Math.hypot(d.p[a * 3] - d.p[b * 3], d.p[a * 3 + 1] - d.p[b * 3 + 1], d.p[a * 3 + 2] - d.p[b * 3 + 2]) - len) < len * 0.12 + 0.02), 'and it has not stretched');
+  check(!d.step(1 / 60), 'asleep, it costs nothing'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

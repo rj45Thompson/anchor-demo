@@ -56,6 +56,10 @@ function wearLimb(g, f, amount, move, dir) {
   if (f.limbs[limb] > 0) return;
   f.limbs[limb] = 0;
   g.events.push({type: 'limb', limb, id: f.id, kind: f.kind, dir, x: f.x, z: f.z, player: f.player});
+  const kind = limb.startsWith('arm') ? 'arm' : 'leg';
+  g.objects.push({id: g.nextId++, kind, of: f.kind, dir, x: clamp(f.x + dir * 0.7, 0.6, AREAS[g.area].length - 0.6), z: clamp(f.z + 0.35, 0.2, DEPTH), hp: OBJECT_KINDS[kind].hp});
+  const loose = g.objects.filter((o) => o.kind === 'arm' || o.kind === 'leg');
+  if (loose.length > 12) g.objects.splice(g.objects.indexOf(loose[0]), 1);
   if (f.hold && !KINDS[f.kind].weapon && !canLift(f, f.hold.kind)) dropHeldObject(g, f);
   if (f.hold && KINDS[f.kind].weapon && broken(f, 'armR')) f.hold = null;
   if (!arms(f)) release(g, f);
@@ -66,6 +70,8 @@ export const OBJECT_KINDS = {
   can:      {hp: 6, dmg: 16, swing: false, fly: 13},
   pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
   baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
+  arm:      {hp: 4, dmg: 11, swing: true,  fly: 12},   // somebody's
+  leg:      {hp: 4, dmg: 14, swing: true,  fly: 11},
 };
 
 export const KINDS = {
@@ -238,7 +244,7 @@ function release(g, f) {
 
 function dropHeldObject(g, f) {
   if (f.hold && !KINDS[f.kind].weapon) {
-    g.objects.push({id: g.nextId++, kind: f.hold.kind, x: f.x, z: f.z, hp: f.hold.hp});
+    g.objects.push({id: g.nextId++, ...f.hold, x: f.x, z: f.z});
     f.hold = null;
   }
 }
@@ -364,7 +370,7 @@ function act(g, f, inp) {
       if (f.hold) { startMove(g, f, 'toss'); return; }
       const ob = nearestObject(g, f);
       if (ob && canLift(f, ob.kind)) {
-        f.hold = {kind: ob.kind, hp: ob.hp}; g.objects.splice(g.objects.indexOf(ob), 1);
+        f.hold = {kind: ob.kind, hp: ob.hp, ...(ob.of && {of: ob.of})}; g.objects.splice(g.objects.indexOf(ob), 1);
         g.events.push({type: 'pickup', kind: ob.kind, x: f.x, z: f.z}); return;
       }
       const v = arms(f) ? nearestGrab(g, f) : null;
@@ -450,7 +456,7 @@ function fighterStep(g, f, dt) {
       const m = MOVES[f.move];
       if (f.move === 'toss' && f.t >= m.a && f.hold) {
         const str = f.stats ? f.stats.strength / 10 : 1;
-        g.flying.push({id: g.nextId++, kind: f.hold.kind, hp: f.hold.hp, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
+        g.flying.push({id: g.nextId++, ...f.hold, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
           dmg: OBJECT_KINDS[f.hold.kind].dmg * (f.stats ? f.stats.throw / 10 : 1), hits: []});
         f.hold = null; g.events.push({type: 'throw', x: f.x, z: f.z});
       }
@@ -549,7 +555,7 @@ function flyingStep(g, dt) {
     if (!o.done && (o.y <= 0 || o.x < 0 || o.x > AREAS[g.area].length)) {
       o.done = true;
       o.hp -= o.kind === 'crate' ? 9 : 1;
-      if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
+      if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, ...(o.of && {of: o.of}), x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
       else breakHit(g, {...o, hp: 1});
       g.events.push({type: 'thunk', kind: o.kind, x: o.x, z: o.z});
     }
