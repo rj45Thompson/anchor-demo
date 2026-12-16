@@ -27,7 +27,7 @@ import { bender, roadAt } from "./js/roadmap.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
 import { createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
-import { A as PAD_A, B as PAD_B, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection } from "./js/padnav.js";
+import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "./js/padnav.js";
 
 // ?relay=http://127.0.0.1:<port> uses a relay running on this computer (wrangler dev, for the tests); nothing else
 // may replace the real one.
@@ -1603,14 +1603,15 @@ function navPoll() {
     const latched = pad.latched || 0;
     const down = (i) => { const b = pad.buttons[i]; return !!((b && (b.pressed || b.value > 0.5)) || (latched >> i) & 1); };
     let st = nav.pads.get(pad.index);
-    if (!st) nav.pads.set(pad.index, (st = { rep: createRepeater(), a: true, b: true, start: true }));
-    const a = down(PAD_A), b = down(PAD_B), start = down(PAD_START);
+    if (!st) nav.pads.set(pad.index, (st = { rep: createRepeater(), a: true, b: true, x: true, y: true, start: true }));
+    const a = down(PAD_A), b = down(PAD_B), x = down(PAD_X), y = down(PAD_Y), start = down(PAD_START);
     const menus = !app.running || app.paused;
     if (start && !st.start && app.running) { nav.owner = who; togglePause(); }
     if (menus) {
       if (seat) pad.latched = 0;             // in a song the frame reads these; here they are this loop's
       const step = stepDirection(st.rep, padDirection(pad.axes, pad.buttons), now);
-      if (step || (a && !st.a) || (b && !st.b)) nav.owner = who;
+      const order = x && !st.x ? 1 : y && !st.y ? -1 : 0;    // blue / yellow: next / previous (the phone guitar has no stick)
+      if (step || order || (a && !st.a) || (b && !st.b)) nav.owner = who;
       const targets = navTargets();
       // the screen changed under the ring: it moves to what the page highlighted, so the next A presses that
       if (!targets.includes(nav.focus)) nav.focus = nav.focus && targets.includes(document.activeElement) ? document.activeElement : null;
@@ -1623,6 +1624,10 @@ function navPoll() {
         }
         nav.focus?.focus({ preventScroll: false });
       }
+      if (order && !(app.wizard && app.wizard.capturing)) {
+        const i = stepOrder(nav.focus ? targets.indexOf(nav.focus) : targets.indexOf(document.activeElement), targets.length, order);
+        if (i >= 0) { nav.focus = targets[i]; nav.focus.focus({ preventScroll: false }); }
+      }
       if (app.wizard && app.wizard.capturing) {
         if (a && !st.a) for (const cb of nav.padA) cb();
       } else if (a && !st.a) {
@@ -1632,7 +1637,7 @@ function navPoll() {
       }
       if (b && !st.b) navBack();
     } else st.rep.dir = null;
-    st.a = a; st.b = b; st.start = start;
+    st.a = a; st.b = b; st.x = x; st.y = y; st.start = start;
   }
   navShow();
 }

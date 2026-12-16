@@ -2,7 +2,8 @@
 // screen, A presses the focused one, B goes back, Start pauses. These are the pure parts (tests/padnav.test.mjs):
 // which button lies in a direction, and when a held stick repeats. app.js reads the pads and does the DOM.
 
-export const A = 0, B = 1, START = 9;
+export const A = 0, B = 1, X = 2, Y = 3, START = 9;
+// The phone guitar has no stick: there, blue (X) steps to the next button and yellow (Y) to the one before.
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const DPAD = { up: 12, down: 13, left: 14, right: 15 };
 const DEAD = 0.55;               // stick past this is a direction
@@ -45,4 +46,11 @@ export function stepDirection(r, dir, now) {
   if (dir !== r.dir) { r.dir = dir; r.next = now + REPEAT.first; return dir; }
   if (dir && now >= r.next) { r.next = now + REPEAT.then; return dir; }
   return null;
+}
+
+// The next (+1) or previous (-1) of `count` items from index `at` (-1 = none yet), wrapping round.
+export function stepOrder(at, count, by) {
+  if (!count) return -1;
+  if (at < 0) return by > 0 ? 0 : count - 1;
+  return (((at + by) % count) + count) % count;
 }

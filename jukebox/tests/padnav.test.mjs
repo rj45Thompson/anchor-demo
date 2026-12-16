@@ -1,6 +1,6 @@
 //   node jukebox/tests/padnav.test.mjs
 import { suite } from "./harness.mjs";
-import { REPEAT, createRepeater, nextInDirection, padDirection, stepDirection } from "../js/padnav.js";
+import { REPEAT, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "../js/padnav.js";
 
 const t = suite("padnav");
 t.eq("stick right", padDirection([0.9, 0.1]), "right");
@@ -35,4 +35,9 @@ t.eq("then faster", stepDirection(r, "down", REPEAT.first + REPEAT.then + 0.02),
 t.eq("let go: nothing", stepDirection(r, null, 2), null);
 t.eq("pushed again: steps at once", stepDirection(r, "down", 2.01), "down");
 t.eq("a new direction steps at once", stepDirection(r, "left", 2.02), "left");
+t.eq("next from none is the first", stepOrder(-1, 4, 1), 0);
+t.eq("previous from none is the last", stepOrder(-1, 4, -1), 3);
+t.eq("next wraps", stepOrder(3, 4, 1), 0);
+t.eq("previous wraps", stepOrder(0, 4, -1), 3);
+t.eq("nothing to step through", stepOrder(0, 0, 1), -1);
 t.done();

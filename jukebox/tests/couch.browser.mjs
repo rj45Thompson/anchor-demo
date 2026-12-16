@@ -37,6 +37,7 @@ if (SHOT_DIR) await mkdir(SHOT_DIR, { recursive: true });
 const shot = async (page, name) => { if (SHOT_DIR) await page.screenshot({ path: join(SHOT_DIR, name) }); };
 
 const results = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (label, ok, detail = "") => { results.push({ label, ok: !!ok, detail }); console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `: ${detail}` : ""}`); };
 
 const browser = await chromium.launch({
@@ -64,6 +65,9 @@ try {
   await page.waitForFunction(() => window.__arcade && window.__arcade.near === "jukebox", null, { timeout: 60000, polling: 250 });
   check("the arcade puts the player at the Juke Box cabinet", true);
   await shot(page, "1-arcade-cabinet.png");
+  // a first visit to the arcade opens the profile card; take the one it offers
+  const enter = page.getByRole("button", { name: /enter the arcade/i });
+  if (await enter.isVisible().catch(() => false)) { await enter.click(); await page.waitForTimeout(500); }
   await page.click("#hubAct");
   const frameEl = await page.waitForSelector("#arcGame iframe", { timeout: 15000 });
   const game = await frameEl.contentFrame();
@@ -96,7 +100,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     const p = await ctx.newPage();
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
-    await p.waitForFunction(() => !document.getElementById("pad").hidden, null, { timeout: 20000, polling: 200 });
+    await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelector("#controls [data-button], #controls .key"), null, { timeout: 20000, polling: 200 });
     phones.push(p);
   }
   await game.waitForFunction(() => [...window.jukebox.known].filter((s) => s !== 99).length >= 2, null, { timeout: 15000, polling: 200 }).catch(() => {});
@@ -107,10 +111,15 @@ try {
   check("both phones are seats on the TV", seats.includes(1) && seats.includes(2), `seats ${seats}`);
   const tags = await Promise.all(phones.map((p) => p.evaluate(() => document.getElementById("seatTag").textContent)));
   check("each phone says which player it is", tags[0] !== tags[1] && tags.every((t) => /Player [12]/.test(t)), tags.join(", "));
-  // the fret colours are on the phone's buttons, by name
-  const faces = await phones[0].evaluate(() => [...document.querySelectorAll("#controls .key")].map((k) => k.textContent));
-  for (const want of ["AGREEN", "BRED", "YYELLOW", "XBLUE", "RBORANGE", "LBSTAR"]) {
-    check(`phone button ${want.replace(/[A-Z]+$/, "")} is labelled ${want.match(/(GREEN|RED|YELLOW|BLUE|ORANGE|STAR)$/)[0]}`, faces.includes(want), faces.join(" "));
+  // the phone: the guitar page (five frets in the game's colours) where the relay has it, else the plain pad's labels
+  const guitar = await phones[0].evaluate(() => document.querySelectorAll(".fret").length === 5);
+  console.log(`phones got the ${guitar ? "guitar" : "plain pad"}`);
+  if (guitar) {
+    const frets = await phones[0].evaluate(() => [...document.querySelectorAll(".fret")].map((f) => `${f.querySelector("small").textContent}:${f.dataset.button}`).join(" "));
+    check("each phone is a guitar: green red yellow blue orange frets", frets === "GREEN:0 RED:1 YELLOW:3 BLUE:2 ORANGE:5", frets);
+  } else {
+    const faces = await phones[0].evaluate(() => [...document.querySelectorAll("#controls .key")].map((k) => k.textContent));
+    for (const want of ["AGREEN", "BRED", "YYELLOW", "XBLUE", "RBORANGE", "LBSTAR"]) check(`phone button ${want} is labelled`, faces.includes(want), faces.join(" "));
   }
   await shot(game.page(), "2-both-joined.png");
   if (SHOT_DIR) await phones[0].screenshot({ path: join(SHOT_DIR, "3-phone.png") });
@@ -133,8 +142,11 @@ try {
   if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
     categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
   // The phones drive the menu: player 2's stick moves the ring off Start and back, then player 1's A presses Start.
-  const keyAt = (p, name) => p.evaluate((n) => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
-    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, name);
+  // a button on a phone by its gamepad name, on the guitar page (data-button) or the plain pad (its face letter)
+  const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, Start: 9 };
+  const keyAt = (p, name) => p.evaluate(([n, i]) => {
+    const k = document.querySelector(`#controls [data-button="${i}"]`) || [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
+    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [name, BTN[name]]);
   const ringOn = () => game.evaluate(() => { const r = document.querySelector(".padring"); const f = document.activeElement;
     return { shown: !!r && !r.hidden, tag: r ? r.textContent : "", on: f ? (f.id || f.textContent.trim().slice(0, 24)) : null }; });
   const stick = async (p, dx, dy) => {
@@ -152,10 +164,11 @@ try {
   await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && !r.hidden; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
   const first = await ringOn();
   check("a phone's A puts the menu ring on Next, tagged with the player", first.shown && /^Next/.test(first.on) && /Player 1/.test(first.tag), JSON.stringify(first));
-  await stick(phones[1], -70, 0);
+  const [x2, y2, x1] = [await keyAt(phones[1], "X"), await keyAt(phones[1], "Y"), await keyAt(phones[0], "X")];
+  await phones[1].touchscreen.tap(...y2); await wait(250);    // yellow: the button before
   const moved = await ringOn();
-  check("the other phone's stick moves the ring, and takes the tag", moved.shown && moved.on === "Back" && /Player 2/.test(moved.tag), JSON.stringify(moved));
-  await stick(phones[1], 70, 0);
+  check("the other phone's yellow moves the ring back a button, and takes the tag", moved.shown && moved.on === "Back" && /Player 2/.test(moved.tag), JSON.stringify(moved));
+  await phones[1].touchscreen.tap(...x2); await wait(250);    // blue: the next one
   const back = await ringOn();
   check("and moves it back to Next", /^Next/.test(back.on), JSON.stringify(back));
   if (SHOT_DIR) await game.page().screenshot({ path: join(SHOT_DIR, "2b-pad-menu.png") });
@@ -168,8 +181,8 @@ try {
     await game.locator("#wizard button", { hasText: "Keep the TV delay" }).click();
   } else if (LAG_MS > 0) {
     // Cast to a TV: the stick goes right to it, A starts the check, and both phones tap LAG_MS after each flash.
-    await stick(phones[0], 70, 0);
-    check("the stick reaches 'Cast or mirrored to a TV'", /^Cast/.test((await ringOn()).on), JSON.stringify(await ringOn()));
+    await phones[0].touchscreen.tap(...x1); await wait(250);
+    check("blue reaches 'Cast or mirrored to a TV'", /^Cast/.test((await ringOn()).on), JSON.stringify(await ringOn()));
     await phones[0].touchscreen.tap(...a1);
     await game.waitForFunction(() => window.jukebox.wizard.state.step === "check" && window.jukebox.wizard.state.beats, null, { timeout: 5000, polling: 50 });
     const { beats, wallMinusPerf } = await game.evaluate(() => ({ beats: window.jukebox.wizard.state.beats, wallMinusPerf: Date.now() - performance.now() }));
@@ -204,11 +217,7 @@ try {
 
   // where each fret is on each phone (CSS px), from the real buttons
   const BUTTON_FOR_LANE = ["A", "B", "Y", "X", "RB"];
-  const spots = await Promise.all(phones.map((p) => p.evaluate((names) => names.map((n) => {
-    const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
-    const r = k.getBoundingClientRect();
-    return [r.left + r.width / 2, r.top + r.height / 2];
-  }), BUTTON_FOR_LANE)));
+  const spots = await Promise.all(phones.map(async (p) => { const out = []; for (const n of BUTTON_FOR_LANE) out.push(await keyAt(p, n)); return out; }));
   // PhonePad measures each phone's round trip (keyed by its 0-based seat) on the path its input takes; a tap is
   // sent half of that early. Clamped: a reading taken while a phone switches from the relay to its direct link
   // can be far off.
@@ -237,7 +246,6 @@ try {
   console.log(`gems ${gems.length}, already gone before the first press ${gone}, presses planned p1 ${tries[0]} p2 ${tries[1]}`);
   const skipped = gems.filter((g, i) => i % 3 === 2 && zero + g.t * 1000 + LAG_MS - 40 >= late).length;
   let shotTaken = false, frames = null;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const step of plan) {
     const dt = step.at - Date.now();
     if (dt > 2) await wait(dt - 1);
@@ -287,8 +295,7 @@ try {
   check("a score card over each highway", cards.length === 2 && cards[0].x < 960 && cards[1].x > 960, JSON.stringify(cards));
 
   // ------------------------------------------------------------ pause and resume from a phone
-  const startKey = await phones[1].evaluate(() => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === "Start");
-    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const startKey = await keyAt(phones[1], "Start");
   await phones[1].touchscreen.tap(...startKey);
   await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
