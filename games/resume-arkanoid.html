@@ -295,6 +295,23 @@ const KIND = {
   fighter: { hp: 1, size: 2.5, alt: 9 }, ace: { hp: 3, size: 2.8, alt: 9 },
   bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 2.4, alt: 1, ground: true },
 };
+/* Ground guns stand on land and ride it. The shader's own land() is run on a strip of points to find the islands. */
+const GROUND_SPEED = .24 * H / 5, PROBE_N = 48;
+const probeU = { uY: { value: 0 }, uAspect: groundU.uAspect };
+const probeRT = new THREE.WebGLRenderTarget(PROBE_N, 1), probeScene = new THREE.Scene();
+{ const f = ground.material.fragmentShader;
+  probeScene.add(new THREE.Mesh(ground.geometry, new THREE.ShaderMaterial({ uniforms: probeU, vertexShader: ground.material.vertexShader,
+    fragmentShader: f.slice(0, f.indexOf('void main')).replace('uniform float uT,uScroll,uAspect,uDark,uOrbit;', 'uniform float uAspect,uY;') +
+      'void main(){ gl_FragColor=vec4(step(.585, land(vec2((vUv.x-.5)*uAspect*5., uY))),0.,0.,1.); }' })));
+}
+function landXs(y){
+  probeU.uY.value = (y / H + .5) * 5 + scroll;
+  renderer.setRenderTarget(probeRT); renderer.render(probeScene, cam);
+  const px = new Uint8Array(PROBE_N * 4); renderer.readRenderTargetPixels(probeRT, 0, 0, PROBE_N, 1, px); renderer.setRenderTarget(null);
+  const xs = [];
+  for(let i = 2; i < PROBE_N - 2; i++) if(px[i * 4] > 127 && px[i * 4 - 4] > 127 && px[i * 4 + 4] > 127) xs.push(((i + .5) / PROBE_N - .5) * W);
+  return xs;
+}
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
   wave = i; waveT = 0; card(i); hud();
@@ -307,8 +324,7 @@ function startWave(i){
     if(k === 3){ const s2 = j % 2 ? 1 : -1; spawn(type, u => [s2 * (w - 1) * Math.cos(u * .75), 19 - u * 8 + u * u * .7], j * .32); }
   }
   for(let j = 0; j < 2 + (i > 6); j++){
-    const x = (Math.random() * 2 - 1) * w, d = j * 2.3 + Math.random();
-    spawn('turret', u => [x, 19 - u * 3.2], d);
+    spawn('turret', null, j * 2.3 + Math.random());
   }
   if(i % 4 === 3) spawn('bomber', u => [-side * w * .45 + Math.sin(u * .7) * 3, 20 - u * 2.6], 2);
 }
@@ -529,7 +545,13 @@ function step(dt){
     play('shot', .12);
   }
   for(let i = spawnQ.length - 1; i >= 0; i--) if(spawnQ[i].at <= t){
-    const q = spawnQ.splice(i, 1)[0], K = KIND[q.kind], m = sprite(TEX[q.kind], K.size, K.alt);
+    const q = spawnQ.splice(i, 1)[0], K = KIND[q.kind];
+    if(K.ground){
+      const xs = landXs(18);
+      if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 8){ q.at = t + .8; spawnQ.push(q); } continue; }
+      const x = xs[Math.floor(Math.random() * xs.length)]; q.path = u => [x, 18 - u * GROUND_SPEED];
+    }
+    const m = sprite(TEX[q.kind], K.size, K.alt);
     const f = { m, kind: q.kind, path: q.path, u: 0, hp: K.hp, cool: .8 + Math.random() * 1.6, flash: 0 };
     if(!K.ground){ f.s = sprite(TEX[q.kind], K.size * .9, 2, 0x000000); f.s.material.opacity = .26; }
     const [x0, y0] = q.path(0); m.position.set(x0, y0, K.alt); foes.push(f);
@@ -653,6 +675,7 @@ soundLabels(); requestAnimationFrame(tick);
 window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
+  guns(){ return foes.filter(f => f.kind === 'turret' && Math.abs(f.m.position.y) < 14).map(f => landXs(f.m.position.y).some(x => Math.abs(x - f.m.position.x) < W / PROBE_N * 2.5)); },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
