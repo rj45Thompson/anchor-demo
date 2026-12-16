@@ -57,6 +57,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - 2026-12-16: UPGRADE TICK. The last five changes were all things a player sees, but three log lines in the first ten left the mouse and other window sizes unchecked. play.py now drags and fires with a real mouse and checks the HUD for overlap at 1280x1024, 1920x1080 and 1024x640; the record and ship steps are scripts in tests/; NEXT re-ranked with insignia, the bomb drop shot and damage marks first. Procedure file updated.
 - 2026-12-16: markings projected onto the four models. Checked: play.py, each aircraft in a close frame. Not checked: the undersides from the ball.
 - 2026-12-16: bomb drop shot redone; a flaky wave reset in play.py fixed. Checked: play.py stops at three moments of the drop, frames read. Not checked: the shot with the ship badly damaged.
+- 2026-12-16: ship.sh waited forever on a dotfile Pages never serves; it now skips dotfiles.
 
 ## MESHY CREDITS
 

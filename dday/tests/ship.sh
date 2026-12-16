@@ -10,7 +10,7 @@ $G push origin HEAD:main || exit 1
 echo "pushed $($G log -1 --format=%h)"
 for i in $(seq 36); do
   bad=""
-  for f in $($G ls-files dday | grep -v '\.md$'); do
+  for f in $($G ls-files dday | grep -vE '\.md$|/\.'); do
     a=$(curl -s -H "Accept-Encoding: identity" "https://rj45thompson.github.io/anchor-demo/$f?v=$RANDOM" | wc -c)
     [ "$a" -eq "$($G cat-file -s HEAD:$f)" ] || { bad="$f"; break; }
   done
