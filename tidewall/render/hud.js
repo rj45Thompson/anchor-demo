@@ -609,7 +609,8 @@ export class Hud {
     this.dim(0.65);
     this.text(menu.lastWon ? 'VICTORY!' : 'GAME OVER', W / 2, H * 0.34, Math.max(44, u * 10), menu.lastWon ? '#ffe08a' : '#ff8a7a', 'center', 900);
     this.text('TEAM SCORE  ' + menu.pendingScore, W / 2, H * 0.5, Math.max(22, u * 4), UI.gold);
-    if (Math.sin(seconds * 4) > -0.4) this.text('PRESS ANY BUTTON, CLICK OR TAP', W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
+    this.resultsPrompt = matchMedia('(pointer: coarse)').matches ? 'TAP TO CONTINUE' : 'PRESS ANY BUTTON OR CLICK';   // POLISH_UC.md UC-PL42
+    if (Math.sin(seconds * 4) > -0.4) this.text(this.resultsPrompt, W / 2, H * 0.64, Math.max(16, u * 2.6), 'rgba(255,255,255,0.85)');
   }
 
   drawInitials(menu, seconds) {
