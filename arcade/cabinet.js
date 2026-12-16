@@ -301,6 +301,19 @@ export const SCREENS = {
     label(g, 'SUDS & THUNDER', 128, 22, 27, '#ffc43d', 244);
     label(g, 'PRESS PLAY', 128, 180, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  dday(g, t) {
+    // a gunner's view at dawn: sky bands, cloud tops below, a fighter crossing the ring sight, tracers and flak puffs
+    [['#1c2440', 0], ['#3a3a5e', 40], ['#8a5a62', 80], ['#e0956a', 112], ['#f4c27f', 132]].forEach(([c, y]) => { g.fillStyle = c; g.fillRect(0, y, 256, 192 - y); });
+    g.fillStyle = '#d9cbb8'; for (let i = 0; i < 9; i++) { const x = ((i * 47 - t * 22) % 300 + 300) % 300 - 30; g.beginPath(); g.ellipse(x, 160 + (i % 3) * 8, 34, 10, 0, 0, 7); g.fill(); }
+    const fx = 256 - ((t * 70) % 340), fy = 70 + Math.sin(t * 1.3) * 18;
+    g.fillStyle = '#1a1712'; g.fillRect(fx - 16, fy - 2, 32, 5); g.fillRect(fx - 4, fy - 12, 7, 25); g.fillRect(fx + 12, fy - 6, 4, 13);
+    for (let i = 0; i < 3; i++) { const k = (t * 1.7 + i * 0.33) % 1; g.fillStyle = 'rgba(40,32,28,' + (0.75 * (1 - k)).toFixed(2) + ')'; g.beginPath(); g.arc(40 + i * 80 + Math.sin(i * 7) * 20, 40 + i * 22, 6 + k * 16, 0, 7); g.fill(); }
+    if (Math.floor(t * 6) % 2) { g.strokeStyle = '#ffd27a'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(128 + i * 6, 192); g.lineTo(fx + 30 - i * 10, fy + 10); g.stroke(); } }
+    g.strokeStyle = '#ffb347'; g.lineWidth = 2; g.beginPath(); g.arc(128, 96, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(128, 96, 3, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(80, 96); g.lineTo(110, 96); g.moveTo(146, 96); g.lineTo(176, 96); g.moveTo(128, 48); g.lineTo(128, 78); g.moveTo(128, 114); g.lineTo(128, 144); g.stroke();
+    label(g, 'D-DAY', 128, 22, 30, '#ffcf6b', 240);
+    label(g, 'PC ONLY', 128, 182, 15, Math.floor(t * 2) % 2 ? '#ffcf6b' : '#fff');
+  },
   volley(g, t) {
     g.fillStyle = '#4fc3e8'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(206, 52, 22, 0, 7); g.fill();

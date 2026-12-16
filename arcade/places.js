@@ -15,16 +15,27 @@ export const WALK = {x: 4.3, zf: -1.5, slope: 0.28, z0: -3.15, z1: 6.5};
 export const halfAt = (z) => WALK.x + Math.max(0, z - WALK.zf) * WALK.slope;
 export const START = {x: 0, z: 2.6, f: Math.PI};     // inside the door, facing Boss Ripper
 export const HALL = {x: 10.6, back: -6.6, front: 15};   // the walls
-const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16]], WING_X = 5.15, WING_Z = -2.3, WING_STEP = ROOM === 'school' ? 2.1 : 1.6, WING_FLARE = 0.27, WING_YAW = 0.64;
+const BACK = [[2.25, -4.5, 0], [3.95, -4.25, 0.16], ...(ROOM === 'school' ? [] : [[5.6, -3.95, 0.4]])], WING_X = 5.15, WING_Z = -2.3, WING_STEP = ROOM === 'school' ? 2.1 : 1.6, WING_FLARE = 0.27, WING_YAW = 0.64;
+
+// RJ 12-16 "maybe we can make the lobby bigger and just put some shitty games in the corner": the back row has a third place each side,
+// and a corner machine stands off the row against the left wall by the door (where the out-of-order one stands on the right)
+const wingSlots = Math.max(0, Math.floor((WALK.z1 - 0.8 - WING_Z) / WING_STEP) + 1);   // wing places whose front is still on the walk area
+export const sideCap = () => BACK.length + wingSlots;
+const CORNER = [{x: -8.05, z: 7.1, yaw: 1.45}];
 
 export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bossId = BOSS_ID) {
   const boss = list.find((c) => c.id === bossId);
   if (!boss) throw new Error('places: the list has no ' + bossId + ' cabinet');
-  const rest = list.filter((c) => c !== boss && !c.broken), nl = Math.ceil(rest.length / 2);
+  const rest = list.filter((c) => c !== boss && !c.broken && !c.corner), corner = list.filter((c) => c !== boss && !c.broken && c.corner);
+  const nl = Math.ceil(rest.length / 2), nr = rest.length - nl;
+  if (nl > sideCap() || corner.length > CORNER.length) throw new Error('places: the hall is full (' + rest.length + ' machines in the row, room for ' + 2 * sideCap() + '; ' + corner.length + ' in the corner): add places');
   // the places of one side, from the middle outwards: the back row, then down the wing
-  const side = (n, s) => Array.from({length: n}, (_, i) => i < BACK.length ? {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]}
-    : {x: +(s * (WING_X + (i - BACK.length) * WING_STEP * WING_FLARE)).toFixed(2), z: +(WING_Z + (i - BACK.length) * WING_STEP).toFixed(2), yaw: -s * WING_YAW});
-  const ring = [...side(nl, -1).reverse(), ...side(rest.length - nl, 1)];   // left to right, round the horseshoe
+  const side = (n, s) => Array.from({length: n}, (_, i) => {
+    if (i < BACK.length) return {x: s * BACK[i][0], z: BACK[i][1], yaw: -s * BACK[i][2]};
+    const j = i - BACK.length;
+    return {x: +(s * (WING_X + j * WING_STEP * WING_FLARE)).toFixed(2), z: +(WING_Z + j * WING_STEP).toFixed(2), yaw: -s * WING_YAW};
+  });
+  const ring = [...side(nl, -1).reverse(), ...side(nr, 1)];   // left to right, round the horseshoe
   // best first (the list is: finished games, then prototypes): the best take the places nearest the middle, the prototypes the far ends of the wings (RJ 12-15)
   const mid = (ring.length - 1) / 2, byMiddle = ring.map((_, k) => k).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b);
   const spots = []; rest.forEach((_, i) => { spots[i] = ring[byMiddle[i]]; });
@@ -35,7 +46,7 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
   };
   // out of order: off the row, against the right wall by the door
   const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 8.05 + i * 0.45, z: 7.1 + i * 1.6, yaw: -1.45}, CAB_H));
-  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...broken];
+  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
 }
 export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at
 // the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.

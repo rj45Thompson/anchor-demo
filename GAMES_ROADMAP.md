@@ -22,28 +22,47 @@ management system." This file is that system. One board, one owner per game, one
   questions only RJ can answer into the queue below, so he answers them once instead of being asked in ten places.
 - **Publishing** (push to main = the live site) waits for RJ's OK unless he has said a lane may ship on its own.
 
-## Waiting on RJ (answer these and the board moves)
-1. (closed 12-16) The new arcade lobby is live (profile on entry, phone speed, fixes, merged with the week queue's lobby fixes).
-2. Tidewall has TWO loops running on it at once ("Tidewall AAA polish loop" and "Tidewall polish loop (one item per run)"). Keep one?
-3. Which lanes may push to the live site without asking each time? (Today: Boss Ripper's AAA loop and Bakudan Bash do; the rest ask.)
-4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
-   let the all-games review lane carry them one at a time?
-5. (closed 12-16) Bakudan Bash Meshy models 2-7 are done and live, about 38 credits each; about 845 credits left.
-6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
+## Waiting on RJ
+RJ 12-16: "You decide the okay finish them all polished": the producer decides these now. Decided 12-16:
+1. New arcade lobby: live (closed).
+2. Tidewall: one loop (the scheduled tidewall-polish-loop); the two old sessions stay idle.
+3. Every game's polish loop may ship live without asking, after its tests and a live-file check.
+4. Games with no agent: covered by the all-games reviewer's loop (Drag Race, Minebot, Star Fighter / Astro Miner, classics, lobby / school / front page).
+5. Meshy credits for Bakudan Bash: spent, models live (closed).
+6. Résumé game (branch h-1942): yes to the Meshy sprite download, CC0 sounds and going live, AFTER it gets an original name ("1942" and "Galaga" are other games' titles). Its own session is back on it with a loop.
+7. Boss Ripper's week queue: Boss Ripper's own files only, now that every game has its own loop.
+8. (Worked around 12-16: the small-games session now runs Lobby + Drag Race, Minebot, Star Fighter and the classic games in turn.) The scheduled Minebot, Star Fighter and classic-game loops stop at a permission prompt 5 seconds into their first run (they start in the app's default mode). RJ: approve one run of each in the app, or set the tasks to Auto mode (Edit on the task's page).
+Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
+
+## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
+One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
+Boss Ripper: scheduled aaa-game-loop. Tidewall: scheduled tidewall-polish-loop. Bakudan Bash and Juke Box Legend: their own sessions' timers (Juke Box confirmed 12-16: hourly at :17, two ticks shipped: Melt/Trippy skins, beat pulse; it also deploys the relay's guitar page, with RJ's OK).
+Lobby + Drag Race, Minebot, Star Fighter / Astro Miner and the classic games: the small-games session (12-16), one game per hourly tick. The producer loop plays one live game per tick and sends findings to its agent. Résumé Squadron: LIVE 12-16 with the six Meshy planes (producer downloaded and cut the sheet on RJ's direct yes); its own session loops on it (sounds next). All loops: Sonnet, medium effort (RJ 12-16). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
+The producer's half-hourly check wakes a quiet loop, or starts a session for one that cannot be woken.
+
+## UI standard (RJ 12-16, every game)
+"we're not using any AI presets because they're very visible ... that rounded corner button is quite an AI thing to do. So let's just use
+images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
+gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
+
+Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone). Next: Juke Box Legend.
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
 | Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | LIVE 12-16: profile card with 20 Meshy avatars, phone LOW speed-ups (154 -> 60 draws), fixes; live check PC + phone, 0 errors | next: real-phone fps check, party card portraits, front-page cards for Bakudan Bash, Résumé Galaga, Minebot | - |
-| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | top: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
+| Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | RJ 12-16 FIRST: (1) bring back Boss Ripper's own front menu, made better, working with the shared arcade lobby; (2) chain attacks / combos for every hero (genre mechanic, original moves); both in the loop's standing prompt. Earlier: minion-popping bug FIXED (4911d91); then: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; all 7 Meshy models live (loop 15); draw calls 522 -> 122 | explosion depth, phone layout, online waiting/reconnect states | - |
-| Drag Race | none | loads that fail hang with no message (`dragrace/LOAD_FAILURE_NOTE.md`) | error + Try again; low-quality note on the strip | owner (Q4) |
-| Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE (main 8fd321f): couch split-screen, 2-4 phone guitars, phone frets fixed, TV delay setting for casting, Start waits for the stage; live couch test 25/25, 58 fps; RJ emailed the link | DOING (RJ 12-16, full go): a setup wizard as the first screen (solo / two head to head / co-op, then screen: this one or cast to the TV with delay, and controllers: phone, gamepad, keys); the phone pad and gamepads drive every menu, not only the highway; random chicken noises (varied, never grating); a custom phone guitar pad with Meshy art baked to static images; try a real iPhone; one test-only commit waits on `h-jukebox` | 5-fret screen needs a relay worker deploy (RJ) |
+| Drag Race | small-games session (rotation) | shifting fix LIVE 12-16 (3295472, files match the site): quick shift by default, PERFECT judged in time (was a 100 ms window), GOOD grade, a kick + green flash on a perfect shift; played by hand on PC and phone | next: load-failure message (LOAD_FAILURE_NOTE.md) | - |
+| Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE 12-16: couch split-screen, TV delay, setup wizard, menus by phone/gamepad (blue/yellow step on the phone guitar), phone guitar v1 with Meshy skin art (Stage/Fire/Chicken, relay), real chicken clucks (17 public-domain clips) | DOING: final skin CSS (lane), then the producer redeploys the relay; after: more layouts and moods (PAD_LAYOUT_IDEAS.md), melt/trippy skins | - |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
-| Star Fighter / Broke Astro Miner | none named (repo `starfighter`, active today) | online play, recorded sound | AAA gate review | owner (Q4) |
-| Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | none (ports) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
+| Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
+| Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
+| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | LIVE slices 1-2 (100535a three turrets + the formation at dawn; 52ddd56 fighter waves, hits, kills); a one-run gunner demo in a B-17 turret, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
+| Suds & Thunder (NEW 12-16, original brawler-RPG in the River City Ransom genre) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | LIVE slice 1 (7182b08): first street playable, cabinet in the arcade | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
+| Saltwater Slam (NEW 12-16, original 2-on-2 beach volleyball) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | LIVE slice 1 (6bb7e72): 3D 2-on-2 on the beach, cabinet in the arcade | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
