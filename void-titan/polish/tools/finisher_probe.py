@@ -49,8 +49,9 @@ def main():
             ok = True
             for i in range(3):
                 pg.evaluate("__h.x=-1.6;__h.face=1")
-                k = 'Key' + KEYS[i]; pg.keyboard.down(k); pg.wait_for_timeout(50); pg.keyboard.up(k)
+                # armed before the press: a melee finisher can land within the press itself
                 if i == 2: pg.evaluate('window.__landed=0;__slow(.1)')
+                k = 'Key' + KEYS[i]; pg.keyboard.down(k); pg.wait_for_timeout(50); pg.keyboard.up(k)
                 if i < 2:
                     try: pg.wait_for_function(f"__h.str&&__h.str.s.length>={i+1}&&!__h.act", polling=15, timeout=4000)
                     except Exception:
