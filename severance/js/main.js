@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
-import { Gore, Lens } from './fx.js';
+import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
 
@@ -169,8 +169,12 @@ function wound(ev) {
   gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
-    if (joint) gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.35);
+    if (!joint) continue;
+    gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.25);
+    // both sides of the cut bleed: the stump in pulses, the piece for a moment
+    gore.squirt(v.wound(), zone === 'head' ? 4.5 : 3.4, zone === 'head' ? 1.25 : 1);
   }
+  if (!ev.severed.length) gore.squirt(v.gash(at, out), 1.3, 0.7);
   if (v.cutScreen && at.distanceTo(camera.position) < 7) {
     const [a, b] = v.cutScreen, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     lens.splash(W, Hpx, kill ? 26 : 12, gore.blood, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]);
@@ -388,8 +392,7 @@ function onEvent(ev) {
     }
     case 'bite':
       audio.sfx('bite');
-      lens.crack(W, Hpx);
-      lens.splash(W, Hpx, 16, gore.blood);
+      lens.hit(W, Hpx, gore.blood);
       shake = 0.24;
       world.blackout = Math.max(world.blackout, 0.55);
       navigator.vibrate?.([180, 60, 260]);
@@ -581,7 +584,7 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-Promise.all([modelsReady(), world.interior.load()]).then(() => {
+Promise.all([modelsReady(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
   if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = $('play-swipe').disabled = false;
   $('play').textContent = 'Play with camera';

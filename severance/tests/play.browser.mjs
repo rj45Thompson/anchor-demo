@@ -94,6 +94,8 @@ try {
   ok('a swipe across an arm cuts it off', await until(page, () => window.__sev.game.stats.limbs === 1, null, 6000), JSON.stringify(await mon(page)));
   ok('the severed piece is its own object in the world', await page.evaluate(() => [...window.__sev.views.values()][0].parts.length >= 1));
   ok('blood is on the lens', await page.evaluate(() => window.__sev.lens.drops.length > 0));
+  ok('the stump is squirting', await page.evaluate(() => window.__sev.gore.wounds.length > 0));
+  ok('with splashes from the baked atlas in the air', await until(page, () => window.__sev.gore.p.length > 4 && !!window.__sev.gore.uniforms.uMap.value, null, 4000));
   await wait(page, 260);
   await page.screenshot({ path: join(shots, '04-arm-off.png') });
   await wait(page, 1500);
@@ -127,7 +129,9 @@ try {
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
   await page.evaluate(() => { const m = window.__sev.game.monsters[0]; m.u = 0.99; m.reach = 1; });
   ok('left alone, it takes a heart', await until(page, () => window.__sev.game.hp === 4));
-  ok('and the glass cracks', await until(page, () => window.__sev.lens.cracks.length > 0, null, 4000));
+  ok('and blood hits the screen', await until(page, () => window.__sev.lens.drops.length >= 6, null, 4000));
+  ok('there is no cracked glass', await page.evaluate(() => !('cracks' in window.__sev.lens) && !window.__sev.lens.crack));
+  ok('and the blood has faded out in under two seconds', await until(page, () => window.__sev.lens.drops.length === 0, null, 1900));
 
   // step 5: don't move
   await stage(page, { still: { kind: 'flayed', hold: 4 } }, 15);

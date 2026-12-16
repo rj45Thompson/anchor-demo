@@ -24,6 +24,7 @@ A horror game played with your body. You walk down through three levels by flash
 - `js/monsters.js` the Meshy bodies: animation, dismemberment by skin weights, ragdoll
 - `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone
+- `fx/blood.webp` the blood: one atlas baked by `tools/make-blood.py` from fluid flipbooks in a purchased VFX pack (raw pack files are never committed)
 - `js/audio.js` all sound, synthesized; `js/main.js` loop, HUD, screens, dev input
 - `models/` four Meshy characters (rigged in Meshy) and two Meshy interior pieces, shrunk with gltf-transform (meshopt + webp)
 - `ui/` plates and logo, drawn by `tools/make-ui.mjs`
