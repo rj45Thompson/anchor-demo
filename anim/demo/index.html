@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>anim: motion capture + active ragdoll</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.175.0/examples/jsm/"}}</script>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#07080b;color:#d9d4c7;font:13px/1.45 ui-monospace,Consolas,monospace}
+  canvas{display:block}
+  #panel{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;padding:10px 8px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c 40%)}
+  #panel button{background:none;border:0;border-bottom:1px solid #6b6252;color:inherit;font:inherit;padding:8px 2px;cursor:pointer;text-transform:uppercase;letter-spacing:.08em}
+  #panel button:hover{border-color:#e4b85c;color:#fff}
+  #note{position:fixed;left:12px;top:10px;opacity:.75;max-width:70ch;pointer-events:none}
+  .clean #panel,.clean #note{display:none}
+</style>
+<body>
+<div id="note">loading</div>
+<div id="panel"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loadClips, clipUrl, Actor, createImpact } from '../anim.js';
+
+const q = new URLSearchParams(location.search);
+const record = q.has('record');
+if (record) document.body.classList.add('clean');
+const FIGHT = '../../houseofcars/data/meshes/fight/';
+const files = [q.get('a') || '../../void-titan/heroes/zen.meshy.glb', q.get('b') || FIGHT + 'buyer.glb'];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: record, powerPreference: 'high-performance' });
+renderer.setPixelRatio(record ? 1 : Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07080b);
+scene.fog = new THREE.Fog(0x07080b, 6, 15);
+const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.05, 60);
+function fit() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 34 / Math.max(camera.aspect, 0.45) * 0.9 : 34;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', fit); fit();
+
+const key = new THREE.SpotLight(0xffe2b8, 220, 16, 0.62, 0.55, 1.6);
+key.position.set(1.6, 5.2, 1.4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0002; key.shadow.normalBias = 0.02;
+scene.add(key, key.target);
+const rimA = new THREE.DirectionalLight(0x5f8dff, 2.6); rimA.position.set(-4, 2.6, -3.5);
+const rimB = new THREE.DirectionalLight(0xff7a4a, 1.7); rimB.position.set(-3, 2.2, 4);
+scene.add(rimA, rimB, new THREE.HemisphereLight(0x8fa0c0, 0x17130f, 0.75));
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.86 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const clips = await loadClips(clipUrl('fight'), clipUrl('horror'), clipUrl('move'));
+const models = await Promise.all(files.map((f) => loader.loadAsync(f)));
+const fighters = models.map((g) => {
+  g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.6; } });
+  const root = new THREE.Group(); root.add(g.scene); scene.add(root);
+  root.updateMatrixWorld(true);
+  const a = new Actor(THREE, root, clips);
+  root.scale.setScalar(0.84 / a.size);
+  return a;
+});
+const [A, B] = fighters;
+const impact = createImpact();
+const HOME = [new THREE.Vector3(0, 0, -0.78), new THREE.Vector3(0, 0, 0.78)];
+
+let clock = 0, jobs = [], step = null, push = 0, looping = null, loopSpeed = 0;
+const at = (t, fn) => jobs.push({ t: clock + t, fn });
+function idle(a, fade = 0.3) { a.play('guard', { fade, speed: 0.9 }); }
+function reset() {
+  jobs = []; looping = null; push = 0; step = null;
+  fighters.forEach((a, i) => {
+    a.reset(); a.root.visible = true;
+    a.root.position.copy(HOME[i]); a.root.rotation.set(0, i ? Math.PI : 0, 0);
+    a.root.updateMatrixWorld(true);
+    a.play('guard', { from: i * 1.3, speed: 0.9 }); a.update(0);
+  });
+}
+
+// One strike: step in so the fist or shin arrives on the target, then let the defender's body answer it.
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+function strike(name, { hitIn = 0.28, part = 'head', power = 0.6, side = 0, lift = 0, ko = false, target = 'face', from = 0, fade = 0.12 }) {
+  const clip = clips[name];
+  const contact = A.contactPoint(name);
+  const aim = B.point(target, tmp2);
+  const delta = aim.clone().sub(contact); delta.y = 0;
+  delta.z -= 0.035;
+  step = { from: A.root.position.clone(), to: A.root.position.clone().add(delta), t: 0, dur: hitIn };
+  A.play(name, {
+    fade, from, hitIn,
+    onHit: () => {
+      const dir = new THREE.Vector3(side, lift, 1).normalize();
+      impact.hit(power, dir);
+      if (B.state === 'ragdoll' || looping) { B.hit({ part, dir, power }); return; }
+      if (ko) { B.knockout({ part, dir, power }); impact.slow(0.32, 1.7); }
+      else { B.hit({ part, dir, power }); push += 0.55 * power; }
+    },
+    onEnd: (a) => idle(a, 0.35),
+  });
+}
+
+function combo() {
+  reset();
+  at(0.55, () => strike('jab', { hitIn: 0.27, part: 'head', power: 0.5, from: 0.08, fade: 0.14 }));
+  at(1.05, () => strike('cross', { hitIn: 0.31, part: 'head', power: 0.78, from: 0.12, fade: 0.14 }));
+  at(1.66, () => strike('hook_left', { hitIn: 0.36, part: 'jaw', power: 1, side: -1.25, lift: 0.2, ko: true, from: 0.08, fade: 0.16 }));
+  // walk off the finish instead of standing on them
+  at(2.55, () => {
+    A.play('retreat', { fade: 0.3 });
+    step = { from: A.root.position.clone(), to: A.root.position.clone().add(new THREE.Vector3(0.1, 0, -0.95)), t: 0, dur: 1.15 };
+  });
+  at(3.7, () => idle(A, 0.45));
+}
+
+function show(name) {
+  reset();
+  A.root.position.set(0, 0, 0); B.root.visible = false;
+  const c = clips[name];
+  looping = name;
+  A.play(name, { fade: 0, onEnd: (a) => a.play(name, { fade: 0.25, onEnd: () => idle(a) }) });
+}
+
+function frame(realDt) {
+  const dt = impact.step(realDt);
+  clock += dt;
+  for (const j of jobs.filter((j) => j.t <= clock)) { jobs.splice(jobs.indexOf(j), 1); j.fn(); }
+  if (step) {
+    step.t += dt;
+    const k = Math.min(1, step.t / step.dur), e = k * k * (3 - 2 * k);
+    A.root.position.lerpVectors(step.from, step.to, e);
+    if (k >= 1) step = null;
+  }
+  if (push > 0.001) {                     // a blow that does not drop them still moves them
+    const d = push * (1 - Math.exp(-dt * 9)); push -= d;
+    if (B.state === 'anim') B.root.position.z += d * 0.35;
+  }
+  A.update(dt);
+  B.update(dt);
+
+  const mid = looping ? A.point('hips', tmp) : A.point('hips', tmp).add(B.point('hips', tmp2)).multiplyScalar(0.5);
+  camState.lerp(mid, 1 - Math.exp(-realDt * 3));
+  key.position.set(camState.x + 1.6, 5.2, camState.z + 1.4); key.target.position.set(camState.x, 0, camState.z);
+  const ang = camAngle + Math.sin(clock * 0.21) * 0.06;
+  const dist = looping ? 3.7 : (B.state === 'ragdoll' ? 4.1 : 3.55);
+  camDist += (dist - camDist) * (1 - Math.exp(-realDt * 2));
+  camera.position.set(camState.x + Math.cos(ang) * camDist, 1.32, camState.z + Math.sin(ang) * camDist);
+  camera.lookAt(camState.x, B.state === 'ragdoll' ? 0.72 : 0.98, camState.z);
+  impact.apply(camera);
+  renderer.render(scene, camera);
+  impact.release(camera);
+}
+const camState = new THREE.Vector3();
+let camAngle = +(q.get('cam') || -0.1), camDist = 3.55;
+
+const panel = document.getElementById('panel');
+const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; panel.appendChild(b); };
+button('combo to knockout', combo);
+for (const [label, name, o] of [['jab', 'jab', { power: 0.5 }], ['cross', 'cross', { power: 0.8, hitIn: 0.31 }], ['hook', 'hook_left', { part: 'jaw', power: 0.85, side: -2, hitIn: 0.35 }],
+  ['uppercut', 'uppercut_right', { part: 'jaw', power: 0.9, lift: 1.4, hitIn: 0.36 }], ['body', 'body_cross', { part: 'gut', power: 0.85, target: 'chestF', hitIn: 0.33 }],
+  ['roundhouse', 'kick_roundhouse', { part: 'body', power: 1, side: 1.6, target: 'chestF', hitIn: 0.42 }]])
+  button(label, () => { if (B.state !== 'anim' || looping) reset(); strike(name, o); });
+button('get up', () => { if (B.state === 'ragdoll') B.getUp({ onEnd: (a) => idle(a, 0.4) }); });
+button('reset', reset);
+for (const n of ['zombie_walk', 'limp', 'crawl', 'stumble']) button(n.replace('_', ' '), () => show(n));
+button('turn', () => { camAngle += Math.PI / 4; });
+document.getElementById('note').textContent = 'Real motion capture on Meshy characters, with physics for the part that gets hit. Clips: CMU Graphics Lab and ACCAD / Ohio State (CC BY 3.0).';
+
+reset();
+window.__anim = { A, B, clips, reset, combo, strike, show, frame, impact, set cam(v) { camAngle = v; } };
+if (record) { window.__ready = true; }
+else {
+  combo();
+  let last = performance.now();
+  renderer.setAnimationLoop((now) => { frame(Math.min(0.05, (now - last) / 1000)); last = now; });
+}
+document.title = 'anim: motion capture + active ragdoll';
+window.__ready = true;
+</script>
+</body>
+</html>
