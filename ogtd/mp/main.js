@@ -78,6 +78,10 @@ function lobby() {
   snd.setMusic('musicBuild');
   const p = openModal('lobby');
   p.append(el('h1', 'logo', '<span>OG</span> Tower Defense: 2 players'));
+  if (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600) {
+    p.append(el('p', 'sub', 'This is the big-screen game: open it on a laptop or TV and both phones join it.'));
+    const on = el('a', 'btn big', 'Just two phones? Play online'); on.href = 'online.html'; p.append(on);
+  }
   const cols = el('div', 'cols');
   const left = el('div', 'col qrbox');
   if (phones) {
@@ -105,6 +109,7 @@ function lobby() {
   const go = el('div', 'go');
   const b = btn('Start', start, 'big'); b.id = 'bStart'; go.append(b);
   if (phones) go.append(btn('Swap players', () => phones.swap()));
+  const far = el('a', 'btn', 'Friend far away? Play online'); far.href = 'online.html'; go.append(far);
   const back = el('a', 'btn', 'Play alone'); back.href = './'; go.append(back);
   right.append(go);
   cols.append(left, right); p.append(cols);

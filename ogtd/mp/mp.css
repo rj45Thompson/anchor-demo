@@ -85,3 +85,29 @@ body.together { background: #1a1208; }
 .score b.name { display: block; font: 700 16px Cinzel, Georgia, serif; }
 .tvbar { position: fixed; z-index: 6; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 6px; }
 .tvbar .btn { font-size: 10px; min-height: 30px; border-width: 6px 16px; }
+
+/* online: one lane per device */
+body.online #hud .stat.them b { color: #ff9d2e; }
+body.online .stat b small { font: 400 9px Georgia, serif; color: #d8c493; margin-left: 4px; }
+body.online .stat s { padding-bottom: 0; }
+body.online #nextInfo { min-height: 52px; }
+body.online #bar #bPeek { font-size: 11px; }
+#sendbar { position: absolute; left: 4px; right: 4px; bottom: calc(62px + env(safe-area-inset-bottom)); display: flex; gap: 4px; align-items: stretch; }
+#sendbar #bSend { flex: 1; min-width: 0; min-height: 48px; font-size: 12px; border-width: 7px 20px; }
+#sendbar #bSend small { display: block; font: 400 10px Georgia, serif; color: #b6ff7a; }
+#sendbar #bSend.no small { color: #ff9a80; }
+#sendbar .btn.icon { font: 700 24px Georgia, serif; min-width: 50px; }
+body.wide #sendbar { right: auto; width: 440px; }
+.modal.online .panel { width: min(430px, 100%); }
+.modal.lobby.online .logo span { font-size: 46px; } .modal.lobby.online .logo { font-size: 26px; }
+.bigcode { font: 900 54px Cinzel, Georgia, serif; letter-spacing: .28em; text-indent: .28em; color: #ffcf4a; text-shadow: 0 2px 0 #6a4510; margin: 4px 0; user-select: text; }
+.sub.status { color: #d8c493; } .sub.status.good { color: #b6ff7a; }
+.sub.warn { color: #ff9a80; }
+.or { font: 400 12px Georgia, serif; color: #b89d63; }
+form.join { display: flex; gap: 8px; justify-content: center; }
+form.join input { width: 6.4em; font: 700 26px Cinzel, Georgia, serif; letter-spacing: .24em; text-align: center; text-transform: uppercase; color: #ffcf4a; background: #140d04; user-select: text;
+  border: solid transparent; border-width: 9px; border-image: url(../assets/ui/card.webp) 42 / 9px stretch; box-shadow: inset 0 0 0 200px #140d04; background-clip: padding-box; outline: none; }
+form.join input:focus { border-image-source: url(../assets/ui/card_own.webp); }
+.away { position: fixed; z-index: 15; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(340px, 90%); text-align: center; font: 700 14px/1.4 Cinzel, Georgia, serif; color: #ffe9a8; pointer-events: none;
+  border: solid transparent; border-width: 16px; border-image: url(../assets/ui/panel.webp) 52 / 16px stretch; box-shadow: inset 0 0 0 200px rgba(26, 17, 6, .93); background-clip: padding-box; }
+.away small { color: #ffcf4a; letter-spacing: .2em; }
