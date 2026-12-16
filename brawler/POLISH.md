@@ -1,13 +1,13 @@
 # Suds & Thunder: polish list
 
 Live: https://rj45thompson.github.io/anchor-demo/brawler/ and the SUDS & THUNDER cabinet in the arcade.
-Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
+Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screenshot folder>`, `py -3 brawler/tests/tour.py <screenshot folder>` (everything past the first street), `node arcade/arcade.test.mjs`. A whole game on the rules with scripted players, with times and knock-outs: `node brawler/tests/fullrun.mjs 2`. One scene on all three screens in one picture: `py -3 brawler/tests/look.py`.
 
 ## NEXT
 The cozy voxel remake comes first, in this order. Polish rows resume after it.
 
-1. Voxel step 6: the feel and the difficulty. A hard road to the final boss, finishable in two-player co-op from start to credits; online co-op after couch.
-2. Voxel step 7: performance. 60 fps on PC, playable on a phone.
+1. Voxel step 7: performance. 60 fps on PC, playable on a phone.
+2. Online co-op through the arcade lobby (couch co-op is finishable now; this is the second half of step 6).
 3. Landscape phone with two players: the area banner covers Dez's health bar.
 4. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
 5. Say which way to go: an arrow plate after a street is quiet for a few seconds, and "beat N more" while a gang still holds the area.
@@ -28,6 +28,7 @@ The cozy voxel remake comes first, in this order. Polish rows resume after it.
 - Voxel step 3: arms and legs have their own health and come apart. One arm cannot lift a crate, no arms means headbutts and kicks, one leg hops, no legs drags; food and Nana's put them back. abf961a4
 - Voxel step 4: knocked-out fighters ragdoll; an arm or leg that comes off flops into the street, can be picked up, swung and thrown (a dozen at most per street). 532f83e2
 - Voxel step 5: every street is built of bricks (shopfronts, awnings, flower boxes, lamp posts between buildings), props are voxels, barrels and planters break; exit signposts moved off the walking strip. 357b64e8
+- Voxel step 6 (couch): beaten gang members stay beaten after a knock-out, every third one drops a dumpling, leaders shake dumplings loose and keep their wounds for the rematch, each leader beaten toughens you up, credits at the end. Scripted players finish it: two in 16 to 34 min with 4 to 12 knock-outs, one in 45 to 57 min. 692f1607
 
 ## WAITING ON RJ
 
@@ -49,3 +50,4 @@ None spent (budget about 300).
 - 2026-12-16 voxel step 3. Checked: 188 rule checks (23 new, red before), frames of an arm and a leg coming off on all three screens, play.py and tour.py on all three. Not checked: how it changes the difficulty over a full run.
 - 2026-12-16 voxel step 4. Checked: 200 rule checks (12 new), frames of a knocked-out baker and a held arm on all three screens, play.py and tour.py on all three. Not checked: frame rate with many ragdolls at once, a real phone.
 - 2026-12-16 voxel step 5. Checked: 210 rule checks (10 new), market frames on all three screens, play.py and tour.py on all three. Not checked: frame rate on a real phone.
+- 2026-12-16 voxel step 6, couch. Checked: 222 rule checks incl. three full two-player games to the credits, fullrun.mjs six seeds each for one and two players, play.py and tour.py on all three screens. Not checked: difficulty with a human at the controls.
