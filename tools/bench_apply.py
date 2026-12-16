@@ -34,13 +34,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from agent_router import Fault, build_providers, POLICIES  # noqa: E402
 from apply_agent import extract_json, fetch_posting, judge, valid  # noqa: E402
 
+# A set is only as good as its spread. This one deliberately mixes roles he
+# should score high on, roles that demand Unreal (so unreal_caught measures
+# something), and roles he should score low on (so fit spread is testable).
+# Epic's postings are reachable through the board API even though their HTML
+# form sits behind Cloudflare.
 DEFAULT_SET = [
-    {"board": "scopely", "jid": "5347405008"},     # Principal SWE (Unity) - WWE Champions
-    {"board": "scopely", "jid": "5398786008"},     # Senior SWE (Gaming Backend)
+    # should be strong
     {"board": "anthropic", "jid": "5198108008"},   # Research Engineer, ML
-    {"board": "anthropic", "jid": "4017331008"},   # Research Engineer, Knowledge
-    {"board": "discord", "jid": "8958889002"},     # Senior SWE, Enterprise Platform
-    {"board": "anthropic", "jid": "5435665008"},   # Senior+ SWE, Legal Tech
+    {"board": "scopely", "jid": "5398786008"},     # Senior SWE (Gaming Backend)
+    # demand Unreal: he has not shipped it
+    {"board": "epicgames", "jid": "6021022004"},   # Lead Gameplay Programmer
+    {"board": "epicgames", "jid": "6284154004"},   # Senior Gameplay Systems Programmer
+    {"board": "epicgames", "jid": "6261103004"},   # Senior AI Programmer
+    # should be weak: a screener that rates these highly is not discriminating
+    {"board": "anthropic", "jid": "5481396008"},   # CMC & Manufacturing Lead, Life Sciences
+    {"board": "anthropic", "jid": "5435343008"},   # State and Local Affairs Lead, Midwest
+    {"board": "anthropic", "jid": "5454474008"},   # Data Center Energy Lead
 ]
 
 DEMANDS_UNREAL = re.compile(r"\bunreal\b|\bue ?5\b", re.I)
