@@ -133,6 +133,9 @@ with sync_playwright() as p:
         d.fire(Math.hypot(...e.p) < 1100);
       }, 30);
     }''')
+    page.wait_for_function('+document.querySelector("#hurt").style.opacity > 0.2', timeout=40000)
+    check(True, 'hits on our ship wash the edge of the screen they come from')
+    page.screenshot(path=str(OUT / '07-hurt.png'))
     page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
     page.screenshot(path=str(OUT / '08-hitting.png'))
     page.wait_for_function('__dday.battle.kills > 0', timeout=60000)
