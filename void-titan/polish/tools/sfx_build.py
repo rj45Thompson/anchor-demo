@@ -21,6 +21,7 @@ CEIL_DBTP = -1.0
 
 # key_N: (source wav file name in the bundle, start s, length s)
 RECIPE = {
+    "heart_1": ("Heart_Beat_02.wav", 0.78, 0.50),   # heartbeat-no-synth: one lub-dub
     # hero melee, fists / blunt (sim: 'punch')
     "punch_1": ("PM_FN_Fight_Hits_1.wav", 0.0, 0.6),
     "punch_2": ("toon_hit_022.wav", 0.02, 0.55),
@@ -493,8 +494,8 @@ def main():
                 "Each name has a .ogg (Vorbis) and a .mp3 (Safari).\n\n")
         f.write("What is heard is more than these files: `takes.js` plays them with other pitches and EQ filters and layers one under another "
                 "at play time (both licences allow editing and layering in a game). The coin toss, shop, town-step and station sounds "
-                "are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) and the low-health heartbeat "
-                "are synthesized in the browser.\n\n")
+                "are these recordings too, at another pitch (sfx.js BANK `from`). The boss music (`music.js`) is synthesized "
+                "in the browser.\n\n")
         f.write("| game file | bundle part / publisher pack / source file [cut start + length s] | length (s) | LUFS | dBTP |\n|---|---|---|---|---|\n")
         for name, prov, dur, lufs, tp, limited in rows:
             f.write(f"| {name} | {prov} | {dur:.2f} | {lufs:.1f} | {tp:.1f}{' limited' if limited else ''} |\n")

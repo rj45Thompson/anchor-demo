@@ -37,7 +37,7 @@ export const BANK={
  vo_m_jump:{n:1,v:.5,p:0,j:.05},vo_f_jump:{n:1,v:.5,p:0,j:.05},vo_m_land:{n:1,v:.5,p:0,j:.05},vo_f_land:{n:1,v:.5,p:0,j:.05},
  impact_heavy:{from:'slam',rate:1.25,v:.65,p:2},slash_heavy:{from:'slash',rate:.78,v:.9,p:1},shot_heavy:{from:'shot',rate:.8,v:.7,p:1},
  jump:{n:3,v:.45,p:0},land:{n:2,v:.5,p:0},step:{n:6,v:.4,p:0,j:.08},
- hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},
+ hurt:{n:3,v:.7,p:1,j:.04},down:{n:1,v:.8,p:1},heart:{n:1,v:1,p:1},
  zap:{n:3,v:.6,p:1},thunder:{n:1,v:.9,p:2},big:{n:3,v:1,p:2},
  charge:{n:2,v:.6,p:1},beam_charge:{n:1,v:.7,p:1},beam:{n:1,v:.8,p:2},laser:{n:1,v:.55,p:1},bolt:{n:2,v:.4,p:0},
  slam:{n:3,v:.9,p:2},shockwave:{n:2,v:.75,p:1},
@@ -198,7 +198,7 @@ function createSfx(base=new URL('./sfx/',import.meta.url).href,opts={}){
  function levels(){const o={};for(const c in an){an[c].getFloatTimeDomainData(buf);let sq=0,pk=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);sq+=a*a;if(a>pk)pk=a}
    o[c]={rms:10*Math.log10(sq/buf.length+1e-12),peak:20*Math.log10(pk+1e-6)}}return o}
  function graph(){return {ctx:!!ac,master:!!master,buses:['low','big','music'].filter((k,i)=>[lowBus,bigBus,musicBus][i]),classes:Object.keys(cb).sort(),meters:Object.keys(an).sort(),music:!!musicBus}}
- return {play,loop,ctx,unlock,load,takeCount:name=>takes(name).length,get ready(){return unlocked},useMuteFlag(a){flag=a},levels,graph,musicOut(){return ctx()&&{ctx:ac,dest:musicBus,muted:()=>flag.muted}},durOf(name){const b=BANK[name];return takes(name).reduce((m,t)=>{const x=(bufs[t.k]||[])[t.i],y=t.layer&&(bufs[t.layer.k]||[])[t.layer.i];return Math.max(m,x?x.duration/t.rate/(b.from?b.rate:1):0,y?t.layer.delay+y.duration/t.layer.rate:0)},0)},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
+ return {play,loop,ctx,unlock,load,takeCount:name=>takes(name).length,get ready(){return unlocked},useMuteFlag(a){flag=a},levels,graph,musicOut(){return ctx()&&{ctx:ac,dest:musicBus,muted:()=>flag.muted,beat:()=>(bufs.heart||[])[0]||null}},durOf(name){const b=BANK[name];return takes(name).reduce((m,t)=>{const x=(bufs[t.k]||[])[t.i],y=t.layer&&(bufs[t.layer.k]||[])[t.layer.i];return Math.max(m,x?x.duration/t.rate/(b.from?b.rate:1):0,y?t.layer.delay+y.duration/t.layer.rate:0)},0)},get ext(){return ext},get broken(){return Object.keys(bad)},get loaded(){return Object.keys(bufs).filter(k=>bufs[k].length===BANK[k].n)},get active(){return ac?voices.filter(v=>v.end>ac.currentTime).length:0},MAX_VOICES}}
 
 export const sfx=createSfx();
 export {createSfx};
