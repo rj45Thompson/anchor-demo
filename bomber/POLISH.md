@@ -169,7 +169,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [x] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
 - [x] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
 - [x] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
-- [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
+- [x] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
 - [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
 
 ## Tick 26 (12-16)
@@ -220,3 +220,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] The stick knob has no pressed art; light it while held.
 - [ ] The bomb button looks the same when you have no bombs left; grey it until one is back.
 - [ ] Landscape phone: the Back button and first player card crowd each other at the top left.
+
+## Tick 33 (12-16)
+- Done: ui-5, standings and champion rows, drawn stars, badges, legend chips, keycaps and pills are art. Frames of champion screen and phone menu; modes 12/12.
+- [ ] The HUD behind the champion screen still shows through; dim it fully or hide it.
+- [ ] Champion screen has no celebration: confetti or petals over the winner and the winning fighters on screen.
+- [ ] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
