@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
@@ -60,7 +60,8 @@ function reset() {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; combat.update(battle, 0); setStation('ball');
+  rounds.live.length = 0; combat.clear(); combat.update(battle, 0); setStation('ball');
+  own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
@@ -99,7 +100,7 @@ setStation('ball');
 // ---- input
 const lock = () => { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
-  if (S.mode === 'title') reset();
+  if (S.mode === 'title' || S.mode === 'results') reset();
   S.mode = 'play';
   document.body.dataset.mode = 'play';
   lock();
@@ -118,6 +119,21 @@ function leave() {
   if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
   else location.href = '../arcade/';
 }
+function results() {
+  const won = battle.phase === 'won';
+  S.mode = 'results'; S.firing = false;
+  document.body.dataset.mode = 'results';
+  document.exitPointerLock?.();
+  const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
+  const by = (k) => battle.downed.filter((x) => x === k).length;
+  $('#resTitle').textContent = won ? 'Bombs on target' : 'Ship lost';
+  $('#resLine').textContent = won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
+  const rows = [['Fighters shot down', battle.kills], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
+    ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
+  $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
+}
+$('#again').onclick = start;
+$('#resQuit').onclick = () => { reset(); toTitle(); };
 $('#go').onclick = start;
 $('#resume').onclick = start;
 $('#quit').onclick = toTitle;
@@ -148,7 +164,7 @@ addEventListener('keydown', (e) => {
     if (id) moveTo(id);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
-  } else if (S.mode === 'title' && e.code === 'Enter') start();
+  } else if ((S.mode === 'title' || S.mode === 'results') && e.code === 'Enter' && !e.repeat) start();
 });
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') S.firing = false; });
 
@@ -174,8 +190,16 @@ function gamepad(dt) {
 // ---- the frame
 const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
 let shake = 0;
+const flying = () => S.mode === 'play' && battle.phase === 'run';
 function aimCamera(t) {
   const st = STATIONS[S.station], a = S.aim[S.station];
+  if (S.mode !== 'title' && battle.phase !== 'run') {
+    // the end of the run is watched from outside: the load falling away, or the ship going down
+    const k = battle.phaseT, lost = battle.phase === 'lost' || battle.phase === 'dead';
+    if (lost) { camera.position.set(62, 26, 70); camera.lookAt(own.position); }
+    else { camera.position.set(-15, -2 - k * k * 4.6, -9 + k * k * 1.2); camera.lookAt(0, -7 - k * k * 6.6, 7 + k * k * 2.1); }
+    return;
+  }
   let px, py, pz, az = a.az, el = a.el;
   if (S.mode === 'title') {
     // the title drifts round the ship
@@ -221,7 +245,7 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  const fired = stepGun(g, S.mode === 'play' && (S.firing || padFire) && S.moving <= 0, dt);
+  const fired = stepGun(g, flying() && (S.firing || padFire) && S.moving <= 0, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
   camera.visible = true;
   aimCamera(t);
@@ -251,13 +275,24 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') combat.boom(e.p, 22);
+      if (e.type === 'flak') { combat.flak(e.p, e.near); if (e.near) shake = 7; }
+      if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
+      if (e.type === 'lost') combat.boom([3, 0, -2], 14);
+      if (e.type === 'end') results();
     }
+    if (battle.phase === 'lost') {
+      const k = battle.phaseT;
+      own.position.set(k * 3, -5 * k * k, k * 7);
+      own.rotation.set(-k * 0.09, 0, -k * 0.22);
+      if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
+    }
+    document.body.classList.toggle('cine', battle.phase !== 'run');
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
     hitT -= dt;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
-  combat.point(battle, S.mode === 'play' && S.moving <= 0);
+  combat.point(battle, flying() && S.moving <= 0);
   $('#sight').classList.toggle('hit', hitT > 0);
   const fov = S.zoom ? 34 : 62;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
@@ -294,7 +329,7 @@ renderer.setAnimationLoop((now) => {
   step(dt);
   if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title' && !subject;
+  for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
   post.render();
 });
 

@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -72,8 +72,8 @@ for (let t = 0; t < ENEMY.fall + 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 
 check(ev.some((x) => x.type === 'boom') && !B.enemies.includes(e0), 'he falls, explodes and is gone');
 
 B = newBattle();
-for (let t = 0; t < 420; t += 1 / 30) stepBattle(B, 1 / 30);
-check(B.wave === WAVES.length && B.enemies.length === 0, 'every wave comes and the sky clears in the end');
+for (let t = 0; t < TARGET_AT - 1; t += 1 / 30) { stepBattle(B, 1 / 30); B.damage = 0; }
+check(B.wave === WAVES.length, 'every wave comes before the drop');
 check(clockOf([0, 0, -100]) === "twelve o'clock" && clockOf([100, 60, 0]) === "three o'clock high" && clockOf([0, -80, 100]) === "six o'clock low" && clockOf([-100, 0, 0]) === "nine o'clock", 'positions are called by the clock');
 
 // ---- instruments and the interphone
@@ -88,7 +88,7 @@ for (let t = 0; t < 370; t += 1 / 30) { said.push(...stepCrew(crew, B, stepBattl
 check(said[0]?.who === 'PILOT', 'the pilot speaks first');
 for (const w of WAVES) check(said.filter((s) => s.text === w.call).length === 1, `called once: ${w.call}`);
 check(said.find((s) => s.text === WAVES[0].call).who === 'TOP' && said.find((s) => s.text === WAVES[3].call).who === 'TAIL', 'the gunner who can see them calls them');
-check(said.some((s) => s.text === 'Over the target.'), 'the bombardier calls the target');
+check(said.some((s) => s.text.startsWith('Bombs away')), 'the bombardier calls the drop');
 B = newBattle(); crew = newCrew();
 B.damage = 55;
 said = stepCrew(crew, B, [], cool);
@@ -97,5 +97,41 @@ B.kills = 2; B.downed = ['fw190', 'bf109'];
 said = stepCrew(crew, B, [], cool);
 check(said[0].text === 'Got him! Focke-Wulf going down' && said[1].text === 'Scratch one one-oh-nine', 'each kill is called by type');
 check(stepCrew(crew, B, [], {locked: true}).some((s) => s.who === 'ENGINEER') && !stepCrew(crew, B, [], {locked: true}).length, 'hot barrels are called once');
+
+// ---- flak and the two endings
+B = newBattle();
+let bursts = [], early = 0;
+for (let t = 0; t < TARGET_AT - 0.5; t += 1 / 30) {
+  const before = B.damage;
+  B.enemies.length = 0;
+  for (const e of stepBattle(B, 1 / 30)) if (e.type === 'flak') { bursts.push({...e, t: B.t}); if (B.t < FLAK.from) early++; }
+  B.enemies.length = 0;
+}
+check(!early && bursts.length > 120, `flak starts at the coast (${bursts.length} bursts)`);
+check(bursts.filter((e) => e.t > 310).length > bursts.filter((e) => e.t < 258).length * 1.5, 'it thickens toward the target');
+check(bursts.every((e) => Math.hypot(...e.p) > 25), 'no burst opens inside the ship');
+check(B.damage > 25 && B.damage < 95, `flak alone hurts but does not finish the ship (${B.damage.toFixed(0)})`);
+
+B = newBattle(); B.t = TARGET_AT - 0.01; B.wave = WAVES.length;
+ev = stepBattle(B, 0.05);
+check(B.phase === 'drop' && ev.some((e) => e.type === 'drop'), 'alive at the target: the bombs go');
+ev = [];
+for (let t = 0; t < FALL_TIME + 1; t += 1 / 30) ev.push(...stepBattle(B, 1 / 30));
+check(B.phase === 'won' && ev.filter((e) => e.type === 'end').length === 1 && !ev.some((e) => e.type === 'drop'), 'the fall plays out once and the run is won');
+check(stepBattle(B, 1).length === 0, 'nothing happens after the end');
+
+B = newBattle(); B.t = 100; B.wave = WAVES.length; B.damage = 100.2;
+ev = stepBattle(B, 0.05);
+check(B.phase === 'lost' && ev.some((e) => e.type === 'lost'), 'a ship with nothing left is lost');
+ev = [];
+for (let t = 0; t < LOST_TIME + 1; t += 1 / 30) ev.push(...stepBattle(B, 1 / 30));
+check(B.phase === 'dead' && ev.filter((e) => e.type === 'end').length === 1, 'and the run ends in defeat');
+
+B = newBattle();
+for (let t = 0; t < TARGET_AT + 30 && B.phase !== 'dead' && B.phase !== 'won'; t += 1 / 30) stepBattle(B, 1 / 30);
+check(B.phase === 'dead' && B.t > 90, `a gunner who never fires loses, but not in the first minute and a half (${B.t.toFixed(0)} s)`);
+B = newBattle();
+for (let t = 0; t < TARGET_AT + 30 && B.phase !== 'dead' && B.phase !== 'won'; t += 1 / 30) { stepBattle(B, 1 / 30); B.enemies = B.enemies.filter((e) => Math.hypot(...e.p) > 520); }
+check(B.phase === 'won', `a gunner who stops them by 500 m reaches the target (${B.damage.toFixed(0)} damage)`);
 
 process.exit(bad ? 1 : 0);
