@@ -7,11 +7,10 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
 1. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-2. Reflections of the fighters in the wet ground.
-3. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
-4. Sounds: replace anything still synthesised with recordings (audio/README.md).
-5. AAA_LIST.md items for this game.
-6. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+2. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
+3. Sounds: replace anything still synthesised with recordings (audio/README.md).
+4. AAA_LIST.md items for this game.
+5. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -50,6 +49,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Painted level art for the Docks, with its own light positions. b2cc05b5
 - Rain sound on the painted streets and thunder with the lightning, both from Sonniss recordings. 973bb828
 - Hits and slams use the shared effects in vfx/lib (stars left out: too cartoony for this street). b78f8bbd
+- The fighters reflect in the wet pavement on the painted levels. e39a7a50
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -97,3 +97,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 painted Docks. Checked: frames in game, 270 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 rain and thunder sound. Checked: both files load in play in headless Chrome, rule checks, play.py, tour.py, online.py. Not checked: how it sounds, by ear.
 - 2026-12-16 hit effects. Checked: film strip of a heavy hit, 270 rule checks, fps.py, play.py, tour.py, online.py. Not checked: a real phone.
+- 2026-12-16 fighter reflections. Checked: frames in game, 270 rule checks, fps.py, play.py, tour.py, online.py. Not checked: a real phone GPU.
