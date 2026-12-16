@@ -16,6 +16,7 @@ for i in made:
     ok(parts == ['1', '2', '3', '4', '5'], f'{i}: the five parts, in order ({parts})')
     ok(s.find('id="try"') < s.find('How it works'), f'{i}: the challenge comes before the explaining')
     ok('lesson.css' in s, f'{i}: it wears the lab plates')
+    ok('data-back="none"' in s and '../back.js' in s, f'{i}: its way out is the lab plate, not the floating BACK chip')
     ok((ROOT / 'school/tests' / (i + '.py')).exists(), f'{i}: it has a play script')
     for h in re.findall(r'href="(\.\.[^"#]*)', s):
         t = (f.parent / h).resolve()

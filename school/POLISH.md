@@ -3,17 +3,17 @@
 ## DOING
 
 ## NEXT
-- [ ] lesson-back - a lesson's only way back is the arcade's rounded BACK chip, and on a phone it lies over the text as you scroll (seen over "Why it's cool" in lesson 3) - done when the page has its own BACK TO THE LAB plate and nothing floats over the reading
+- [ ] lab-props-meshy - the Tesla coils, flasks and benches are shapes built in code, which is scaffolding under the Master-Child rule - replace with Meshy models, after credits are free and the producer says yes - done when every prop in the room is a Meshy model and the phone frame rate holds
 - [ ] lesson-blueprint - the Blueprint machine drops you beside a graph of a game's code - done when it opens lesson 5 and its TRY IT (make one box light up by jumping) can be finished on a phone
 - [ ] welcome-layman - the welcome card says "token", "represents", "interpretability" - it is the first thing a 13-year-old reads and it is homework - done when it says what the lab is in three short sentences with no word they would have to look up
 - [ ] readme-board-layman - the READ ME board says "next-token prediction" and "the inner plan" - jargon on the wall - done when its lines are plain and readable at 1280x720
-- [ ] lab-host - nobody greets you - RJ asked for the scientist - done when an original rigged host stands by Blueprint and waves (Meshy: tell the producer before the spend)
 - [ ] lab-upright-props - on an upright phone none of the coils, flasks or chalkboard is in frame, only tiles and the sign - half the players miss the lab - done when a coil or flask is visible in the 412x915 opening frame
 - [ ] lab-door - the door back to the arcade is still a pink neon pane and the Blueprint dais has arcade gold rings - reads as leftover arcade - done when both belong to the lab
 - [ ] ui-plates-bar - the top bar, WALK IN and WAVE are rounded CSS buttons - UI standard - done when they are iron lab plates with hover, pressed and disabled states
 - [ ] touch-hint - a landscape phone shows "or click the floor to walk ... press ... menu" with the key names missing - broken sentence - done when touch screens show a touch sentence or none
 
 ## DONE
+- [x] lesson-back - every lesson has its own Back to the lab plate at the top of the page and nothing floats over the reading; lessons.py checks it
 - [x] lesson-arena - lesson 4, Teach the robot (school/lessons/arena/): pick one rule in three rooms and watch the robot run it; the wall room needs the right-hand rule
 - [x] lesson-engine - lesson 3, Connect the dots (school/lessons/engine/): answer three questions by snapping two facts together, pull a fact out and watch it say it does not know
 - [x] lesson-headhunt - lesson 2, Where is it looking? (school/lessons/headhunt/): tap the word three times, see the real GPT-2 head that looks there, then drive any of the 144
@@ -25,6 +25,7 @@
 - [ ] lesson-slider-plate - the memory slider is the browser's default control - done when it is a lab gauge
 
 ## WAITING ON RJ
+- [ ] lab-host - waiting for Meshy credits (12-16: the 120 held for the scientist host are going to Severance Package first) - done when an original rigged scientist stands by Blueprint and waves
 
 ## FOR OTHER LANES
 
@@ -35,3 +36,4 @@
 - 2026-12-16 lesson 3, Connect the dots; the Knowledge Engine machine opens it. Checked: school/tests/engine.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 UPGRADE TICK. Read the four ticks so far: each changed something a player sees; what was missed was caught late (a button visible before answering, the BACK chip over text). Added school/tests/lessons.py (every lesson whole, linked and tested), a LESSON TICKS section to the loop file, and moved lesson-back up to second.
 - 2026-12-16 lesson 4, Teach the robot; the Agent Arena machine opens it. Checked: school/tests/arena.py at three sizes (each room's wrong rule sticks, right rule finishes), lessons.py, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
+- 2026-12-16 lesson-back. Checked: lessons.py, all four lesson play scripts, school.py, layout.mjs, arcade.test.mjs; the plate pressed by itself (lands in the lab) and an upright frame read. Not checked: a real phone.
