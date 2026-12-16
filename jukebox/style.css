@@ -393,3 +393,8 @@ body.split .card.star { border-color: var(--yellow); box-shadow: 0 0 22px rgba(2
 body:not(.split) .splitline { display: none; }
 .callout.side { font-size: clamp(22px, 3.4vw, 46px); }
 body:not(.split) .callout.side { display: none; }
+
+/* After a song: how late the presses landed, and a button to set the TV delay. */
+.delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
+  background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
+.delayhint button { margin-left: 8px; }

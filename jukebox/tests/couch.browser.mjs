@@ -8,7 +8,8 @@
 // (every request to that address is answered from these files; nothing is fetched from the live site).
 //   node jukebox/tests/couch.browser.mjs [seconds] [screenshot-dir]
 // Env: CHROME = path to Chrome (default: the usual Windows install), PW = a folder with playwright-core installed,
-// LEVEL = easy | medium | hard (default easy, the three-fret level), REAL=1 to test the live site as deployed.
+// LEVEL = easy | medium | hard (default easy, the three-fret level), REAL=1 to test the live site as deployed,
+// LAG_MS and TV_DELAY_MS (below) for a TV that shows the game late.
 import { createRequire } from "node:module";
 import { readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -25,6 +26,10 @@ const PLAY_SECONDS = Number(process.argv[2] || 40);
 const SHOT_DIR = process.argv[3] || null;
 const LEVEL = process.env.LEVEL || "easy";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
+// LAG_MS: the phones press this much late, as players do watching a TV the game is cast to. TV_DELAY_MS: the
+// game's TV delay picker is set to this before the song (unset: left as it is, which is none in a fresh browser).
+const LAG_MS = Number(process.env.LAG_MS || 0);
+const TV_DELAY_MS = process.env.TV_DELAY_MS === undefined ? null : Number(process.env.TV_DELAY_MS);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
   ".glb": "model/gltf-binary", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg",
   ".m4a": "audio/mp4", ".wav": "audio/wav", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".ktx2": "image/ktx2" };
@@ -70,6 +75,9 @@ try {
   // the Band party card, where the code and QR are
   await game.evaluate(() => [...document.querySelectorAll("#modes button")].find((b) => b.textContent === "Band party").click());
   await game.evaluate((lvl) => document.querySelector(`#levels [data-level="${lvl}"]`).click(), LEVEL);
+  if (TV_DELAY_MS !== null) await game.selectOption("#tvdelay", String(TV_DELAY_MS));
+  const delayShown = await game.evaluate(() => ({ value: document.getElementById("tvdelay").value, judged: window.jukebox.tvDelay }));
+  check("the TV delay picker is on the menu", delayShown.value !== "" && (TV_DELAY_MS === null || Math.round(delayShown.judged * 1000) === TV_DELAY_MS), JSON.stringify(delayShown));
   const qr = await game.evaluate(() => {
     const c = document.getElementById("qr"), r = c.getBoundingClientRect();
     const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
@@ -148,17 +156,17 @@ try {
   // Player 1 plays every gem; Player 2 lets every third one go, so the two highways must differ.
   const plan = [];
   for (const [i, g] of gems.entries()) {
-    plan.push({ at: zero + g.t * 1000 - rtt[0] / 2, phone: 0, lane: g.lane });
-    if (i % 3 !== 2) plan.push({ at: zero + g.t * 1000 - rtt[1] / 2, phone: 1, lane: g.lane });
+    plan.push({ at: zero + g.t * 1000 + LAG_MS - rtt[0] / 2, phone: 0, lane: g.lane });
+    if (i % 3 !== 2) plan.push({ at: zero + g.t * 1000 + LAG_MS - rtt[1] / 2, phone: 1, lane: g.lane });
   }
   plan.sort((a, b) => a.at - b.at);
   // Gems whose moment passed while the test was still reading the page are not pressed, and not counted against anyone.
   const late = Date.now() + 30;
-  const gone = gems.filter((g) => zero + g.t * 1000 - 40 < late).length;
+  const gone = gems.filter((g) => zero + g.t * 1000 + LAG_MS - 40 < late).length;
   for (let i = plan.length - 1; i >= 0; i--) if (plan[i].at < late) plan.splice(i, 1);
   const tries = [0, 1].map((ph) => plan.filter((s) => s.phone === ph).length);
   console.log(`gems ${gems.length}, already gone before the first press ${gone}, presses planned p1 ${tries[0]} p2 ${tries[1]}`);
-  const skipped = gems.filter((g, i) => i % 3 === 2 && zero + g.t * 1000 - 40 >= late).length;
+  const skipped = gems.filter((g, i) => i % 3 === 2 && zero + g.t * 1000 + LAG_MS - 40 >= late).length;
   let shotTaken = false, frames = null;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const step of plan) {
@@ -177,7 +185,7 @@ try {
       await shot(game.page(), "4-two-highways.png");
     }
   }
-  await wait(1500);
+  await wait(1500 + LAG_MS);
   const fps = frames ? await frames : null;
   const mid = await game.evaluate(() => {
     const out = {};
@@ -196,9 +204,12 @@ try {
   console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
   const p1 = mid.seats[1], p2 = mid.seats[2];
   const caught = (s) => s.hits.perfect + s.hits.great + s.hits.good;
-  check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= tries[0] * 0.95, `${caught(p1)} of ${tries[0]} presses caught, ${JSON.stringify(p1)}`);
-  check("player 2 scored from their phone", p2 && p2.score > 0 && caught(p2) >= tries[1] * 0.95, `${caught(p2)} of ${tries[1]} presses caught, ${JSON.stringify(p2)}`);
-  check("player 2's skipped gems were missed on player 2's highway only", p2 && p1 && p2.hits.miss >= skipped * 0.8 && p1.hits.miss < p2.hits.miss,
+  const uncorrected = LAG_MS > 0 && Math.abs((TV_DELAY_MS || 0) - LAG_MS) > 40;
+  if (uncorrected) {
+    check(`with the TV ${LAG_MS} ms late and no delay set, presses are lost`, caught(p1) < tries[0] * 0.8, `${caught(p1)} of ${tries[0]}`);
+  } else check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= tries[0] * 0.95, `${caught(p1)} of ${tries[0]} presses caught, ${JSON.stringify(p1)}`);
+  if (!uncorrected) check("player 2 scored from their phone", p2 && p2.score > 0 && caught(p2) >= tries[1] * 0.95, `${caught(p2)} of ${tries[1]} presses caught, ${JSON.stringify(p2)}`);
+  if (!uncorrected) check("player 2's skipped gems were missed on player 2's highway only", p2 && p1 && p2.hits.miss >= skipped * 0.8 && p1.hits.miss < p2.hits.miss,
     `p1 missed ${p1 && p1.hits.miss}, p2 missed ${p2 && p2.hits.miss}, p2 skipped ${skipped}`);
   check("the split screen keeps a playable frame rate", fps === null || fps >= 30, `${fps} fps, stage quality ${mid.quality}`);
 
@@ -211,6 +222,18 @@ try {
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
   const board = await game.evaluate(() => [...document.querySelectorAll("#scoreboard li b")].map((b) => b.textContent));
   check("both players are on the results", board.includes("Player 1") && board.includes("Player 2"), board.join(", "));
+  const hint = await game.evaluate(() => { const h = document.getElementById("delayhint"); return h.hidden ? null : { text: h.querySelector("span").textContent, button: h.querySelector("button").textContent }; });
+  console.log(`delay hint: ${hint ? `${hint.text} [${hint.button}]` : "none"}`);
+  if (uncorrected) {
+    const want = LAG_MS - (TV_DELAY_MS || 0);
+    const got = hint && Number((hint.button.match(/(\d+) ms/) || [])[1]);
+    check(`the results offer a TV delay near ${LAG_MS} ms`, hint && Math.abs(got - LAG_MS) <= 30, JSON.stringify(hint));
+    if (hint) {
+      await game.click("#delayhint button");
+      const set = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
+      check("one press sets it", set === got, `${set} ms`);
+    }
+  } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
   await shot(game.page(), "5-results.png");
   check("the TV page had no errors", errors.length === 0, errors.join(" | "));
 } finally {
