@@ -490,6 +490,8 @@ function think(g, f, dt) {
     f.think = k.wait[0] + rand(g) * (k.wait[1] - k.wait[0]);
     const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
     f.goal = {move, patience: 3.5};
+    // until the first leader falls only two come in at once; the rest circle and wait their turn
+    if (!g.beaten.length && !k.boss && g.fighters.filter((o) => o !== f && o.team === 1 && (o.state === 'attack' || (o.goal && o.goal.move))).length >= 2) f.goal = null;
     if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block) { f.goal = {block: 0.7}; }
   }
   const goal = f.goal;
