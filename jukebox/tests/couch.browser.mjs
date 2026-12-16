@@ -317,10 +317,14 @@ try {
   await phones[1].touchscreen.tap(...startKey);
   await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
+  await wait(250);
+  check("paused: the arcade's Close is there to leave by", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility !== "hidden"));
   const bKey = await keyAt(phones[1], "B");
   await phones[1].touchscreen.tap(...bKey);
   await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("its B resumes", await game.evaluate(() => window.jukebox.paused === false));
+  await wait(250);
+  check("while the song plays there is no Close to hit by accident", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility === "hidden"));
 
   // ------------------------------------------------------------ the end
   await game.evaluate(() => document.getElementById("quit").click());
@@ -343,6 +347,8 @@ try {
     const won = await game.evaluate(() => ({ title: document.getElementById("resulttitle").textContent, sub: document.getElementById("resultsub").textContent }));
     check("the results say who won, and by how much", won.title === "Player 1 wins!" && /^by [\d,]+ points$/.test(won.sub), JSON.stringify(won));
   }
+  await wait(250);
+  check("on the results the arcade's Close is back", await page.evaluate(() => getComputedStyle(document.getElementById("arcBar")).visibility !== "hidden"));
   await shot(game.page(), "5-results.png");
   await phones[0].touchscreen.tap(...a1);                     // the ring comes up on Play it again
   await new Promise((r) => setTimeout(r, 300));
