@@ -280,8 +280,13 @@ export function think(m, p, dt) {
       return out;
     }
   }
-  if (m.poss === p.team) go(s * 2.6, clamp(-mate.z * 0.8, -2.5, 2.5));
-  else go(s * (front ? 2.9 : 6), front ? -1.3 : 1.3);
+  let [wx, wz] = m.poss === p.team ? [s * 2.6, clamp(-mate.z * 0.8, -2.5, 2.5)] : [s * (front ? 2.9 : 6), front ? -1.3 : 1.3];
+  // the camera looks across the court: a teammate waiting at the same distance from the net would be hidden behind the other
+  if (Math.abs(wx - mate.x) < 1.7) {
+    const away = mate.x + (Math.abs(mate.x) < 3.2 ? s : -s) * 1.7;
+    wx = s * clamp(away * s, 0.6, L - 0.5);
+  }
+  go(wx, wz);
   return out;
 }
 
