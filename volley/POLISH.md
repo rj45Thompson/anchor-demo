@@ -4,17 +4,16 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 
 ## NEXT
 1. No moment between rounds: a versus card before each cup match with the round, both pairs of kids and the venue name.
-2. On a phone the TAP FOR FULL SCREEN pill lands on top of the title logo; start the logo below it.
-3. The ladder lists opponents as text only; show each opponent pair as small portraits, and cross out the beaten ones.
-4. Losing gives no help: on THEY TAKE IT, one line of advice picked from the match (never jumped, never set, spiked out).
-5. Online 2v2, step 1: read how Juke Box Legend and Suds & Thunder pair phones and write volley/ONLINE.md (transport, who simulates, room code flow, what it needs deployed).
-6. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
-7. Online 2v2, step 3: versus by room code, then four phones, one kid each.
-8. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-9. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-10. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-11. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-12. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+2. The ladder lists opponents as text only; show each opponent pair as small portraits, and cross out the beaten ones.
+3. Losing gives no help: on THEY TAKE IT, one line of advice picked from the match (never jumped, never set, spiked out).
+4. Online 2v2, step 1: read how Juke Box Legend and Suds & Thunder pair phones and write volley/ONLINE.md (transport, who simulates, room code flow, what it needs deployed).
+5. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
+6. Online 2v2, step 3: versus by room code, then four phones, one kid each.
+7. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+8. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+9. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+10. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+11. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -46,6 +45,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - NEW TEAM asks before throwing away a half-won cup.
 - Winning the cup brings the champion kids up dancing under confetti.
 - Upright phone: each match opens on the whole court, then closes in to the serve.
+- The full-screen reminder keeps off the title logo on both phone orientations.
 
 ## WAITING ON RJ
 
@@ -85,3 +85,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 24: found by playing the whole cup on an upright phone; ten rows added from that run (including online 2v2 in three steps). Fixed the one-tap cup deletion, with a new check in play.py. Checked: unit tests, full play.py. Not checked: a real phone.
 - 2026-12-16 tick 25: champion screen. Checked: unit tests, full play.py, the whole cup played through on an upright phone with a frame of the champion screen. Not checked: a real phone.
 - 2026-12-16 tick 26: opening shot on upright phones. Checked: unit tests, full play.py, three frames through the move. Not checked: a real phone.
+- 2026-12-16 tick 27: full-screen pill moved. Checked: unit tests, full play.py, title frames on phone landscape and upright. Not checked: a real phone.

@@ -65,6 +65,7 @@ The Earth is terrible."
 - [x] r2b checks for R6, R8, R9, R11 added; found and fixed: the boss close-up started with bullets still in the air
 - [ ] r2c soak: play whole runs on phone and desktop with the frames looked at (long names on a phone, difficulty of jobs 10-17, the end of a real run without test hooks); a failing check before each fix
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
+- [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.
 
 ## AAA plan (RJ 12-16: "This is my resume. This one has to be like one of the best." Nonstop, push live, Meshy up to 150 credits)
