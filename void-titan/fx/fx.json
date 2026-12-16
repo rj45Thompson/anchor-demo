@@ -33876,6 +33876,417 @@
     "boss.hit"
    ]
   },
+  "finishers": {
+   "_about": "map.finishers[hero][n|up|mid|end]: a landed string's own effect recipe (fx, as in specials) and the body's follow-through (body: d seconds, lean rad, tall/wide scale, spin turns). rj-chain-5; heroes are added a few at a time.",
+   "Storm": {
+    "n": {
+     "body": {
+      "d": 0.42,
+      "lean": 0.38,
+      "tall": -0.1
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "link",
+       "fx": "laser.electro",
+       "at": "hero",
+       "to": "front",
+       "k": 4,
+       "w": 0.24,
+       "d": 0.2
+      },
+      {
+       "t": 0.04,
+       "m": "burst",
+       "fx": "shock.hit",
+       "at": "front",
+       "k": 2,
+       "s": 1.1
+      }
+     ]
+    },
+    "up": {
+     "body": {
+      "d": 0.48,
+      "lean": -0.32,
+      "tall": 0.24
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "column",
+       "fx": "laser.electro",
+       "at": "front",
+       "k": 2,
+       "n": 3,
+       "r": 0.8,
+       "h": 7,
+       "w": 0.32,
+       "d": 0.22,
+       "every": 0.07
+      },
+      {
+       "t": 0.05,
+       "m": "rise",
+       "fx": "shock.cast",
+       "at": "front",
+       "k": 2,
+       "n": 4,
+       "r": 0.4,
+       "h": 3.5,
+       "d": 0.4,
+       "s": 0.8
+      }
+     ]
+    },
+    "mid": {
+     "body": {
+      "d": 0.4,
+      "lean": -0.22,
+      "wide": 0.14
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "burst",
+       "fx": "circle.electro",
+       "at": "ground",
+       "s": 0.7
+      },
+      {
+       "t": 0,
+       "m": "orbit",
+       "fx": "shock.proj",
+       "at": "hero",
+       "n": 3,
+       "r": 1,
+       "d": 0.4,
+       "s": 0.7
+      }
+     ]
+    },
+    "end": {
+     "body": {
+      "d": 0.5,
+      "lean": 0.52,
+      "tall": -0.17
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "rain",
+       "fx": "shock.proj",
+       "at": "front",
+       "k": 2,
+       "n": 6,
+       "r": 1.6,
+       "h": 6,
+       "d": 0.45,
+       "s": 0.9
+      },
+      {
+       "t": 0.3,
+       "m": "burst",
+       "fx": "shock.big",
+       "at": "front",
+       "k": 2,
+       "s": 0.75
+      }
+     ]
+    }
+   },
+   "Blade": {
+    "n": {
+     "body": {
+      "d": 0.46,
+      "spin": 1
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "slashes",
+       "fx": "laser.ray",
+       "at": "front",
+       "k": 2,
+       "n": 3,
+       "r": 0.6,
+       "len": 3.2,
+       "w": 0.17,
+       "d": 0.3
+      }
+     ]
+    },
+    "up": {
+     "body": {
+      "d": 0.48,
+      "lean": -0.26,
+      "tall": 0.2
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "sweep",
+       "fx": "laser.ray",
+       "at": "tip",
+       "r": 2.8,
+       "a": [
+        -60,
+        95
+       ],
+       "w": 0.28,
+       "d": 0.26
+      },
+      {
+       "t": 0.18,
+       "m": "burst",
+       "fx": "light.hit",
+       "at": "front",
+       "k": 1.6,
+       "s": 0.9
+      }
+     ]
+    },
+    "mid": {
+     "body": {
+      "d": 0.42,
+      "spin": -1,
+      "wide": 0.08
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "ring",
+       "fx": "light.hit",
+       "at": "hero",
+       "n": 6,
+       "r": 1.5,
+       "d": 0.26,
+       "s": 0.7
+      }
+     ]
+    },
+    "end": {
+     "body": {
+      "d": 0.48,
+      "lean": 0.58,
+      "tall": -0.1
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "link",
+       "fx": "laser.ray",
+       "at": "hero",
+       "to": "front",
+       "k": 7,
+       "w": 0.36,
+       "d": 0.22
+      },
+      {
+       "t": 0.03,
+       "m": "line",
+       "fx": "light.hit",
+       "at": "hero",
+       "to": "front",
+       "k": 7,
+       "n": 5,
+       "d": 0.24,
+       "s": 0.7
+      }
+     ]
+    }
+   },
+   "Frost": {
+    "n": {
+     "body": {
+      "d": 0.42,
+      "lean": 0.46
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "line",
+       "fx": "ice.hit",
+       "at": "tip",
+       "to": "boss",
+       "n": 6,
+       "d": 0.24,
+       "s": 1.15
+      }
+     ]
+    },
+    "up": {
+     "body": {
+      "d": 0.5,
+      "lean": -0.26,
+      "tall": 0.19
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "rise",
+       "fx": "ice.proj",
+       "at": "front",
+       "k": 2,
+       "n": 6,
+       "r": 0.6,
+       "h": 4.2,
+       "d": 0.5,
+       "s": 0.9
+      }
+     ]
+    },
+    "mid": {
+     "body": {
+      "d": 0.42,
+      "tall": -0.15,
+      "wide": 0.13
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "ring",
+       "fx": "ice.hit",
+       "at": "ground",
+       "n": 7,
+       "r": 1.8,
+       "grow": 1,
+       "d": 0.3,
+       "s": 0.6
+      }
+     ]
+    },
+    "end": {
+     "body": {
+      "d": 0.52,
+      "lean": -0.38,
+      "tall": 0.1
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "dome",
+       "fx": "ice.cast",
+       "at": "hero",
+       "r": 2.2,
+       "n": 10,
+       "d": 0.4,
+       "s": 0.65
+      },
+      {
+       "t": 0.22,
+       "m": "burst",
+       "fx": "ice.big",
+       "at": "front",
+       "k": 3,
+       "s": 0.75
+      }
+     ]
+    }
+   },
+   "Ember": {
+    "n": {
+     "body": {
+      "d": 0.48,
+      "spin": 1,
+      "tall": 0.08
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "orbit",
+       "fx": "fire.proj",
+       "at": "hero",
+       "n": 5,
+       "r": 1,
+       "d": 0.5,
+       "shrink": 1,
+       "s": 0.75
+      }
+     ]
+    },
+    "up": {
+     "body": {
+      "d": 0.48,
+      "lean": -0.2,
+      "tall": 0.27
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "rise",
+       "fx": "fire.hit",
+       "at": "front",
+       "k": 1.5,
+       "n": 6,
+       "r": 0.4,
+       "h": 4.5,
+       "d": 0.45,
+       "s": 0.9
+      }
+     ]
+    },
+    "mid": {
+     "body": {
+      "d": 0.4,
+      "lean": 0.22,
+      "wide": 0.15
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "arc",
+       "fx": "fire.proj",
+       "at": "tip",
+       "to": "front",
+       "k": 3,
+       "n": 1,
+       "h": 1.6,
+       "d": 0.28
+      },
+      {
+       "t": 0.24,
+       "m": "burst",
+       "fx": "fire.hit",
+       "at": "front",
+       "k": 2.5,
+       "s": 1.1
+      }
+     ]
+    },
+    "end": {
+     "body": {
+      "d": 0.52,
+      "lean": 0.64,
+      "tall": -0.19
+     },
+     "fx": [
+      {
+       "t": 0,
+       "m": "rain",
+       "fx": "fire.proj",
+       "at": "front",
+       "k": 2,
+       "n": 7,
+       "r": 1.4,
+       "h": 5,
+       "d": 0.45,
+       "s": 0.85
+      },
+      {
+       "t": 0.32,
+       "m": "burst",
+       "fx": "circle.fire",
+       "at": "front",
+       "k": 2,
+       "ground": 1,
+       "s": 0.8
+      }
+     ]
+    }
+   }
+  },
   "specials": {
    "Storm.0": [
     {

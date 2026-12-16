@@ -6,15 +6,12 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. Show him the cast: Meshy concept images of our own cast (two heroes, a woman fighter, three gang types, a boss, one street), at most 12 credits.
-2. Design review: a block on time staggers them and opens a free heavy hit (done when a blocking bot outlives a jab masher on the same two streets).
-3. Design review: before the first leader falls only two attack at once, or a kick knocks down everyone in front (done when the blocking bot finishes Meat Row).
-4. Design review: a flinch you can see and a health pip over whoever you last hit.
-5. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, waves that lock the screen then GO, a boss with phases, score and ranks.
-6. The look: real street scenery from Meshy in place of the plain frontage, real lighting. Waiting on the street image / models.
-7. Sounds: replace anything still synthesised with recordings (audio/README.md).
-8. AAA_LIST.md items for this game.
-9. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+1. Design review: a flinch you can see and a health pip over whoever you last hit.
+2. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, waves that lock the screen then GO, a boss with phases, score and ranks.
+3. The look: real street scenery from Meshy in place of the plain frontage, real lighting. Waiting on the street image / models.
+4. Sounds: replace anything still synthesised with recordings (audio/README.md).
+5. AAA_LIST.md items for this game.
+6. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -40,8 +37,12 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - RJ: motion capture with ragdoll at the same time. The voxel fighters run on the shared anim/ kit: captured jab, cross, uppercut, roundhouse, guard and block, physics on the part that is hit, full ragdoll on a knockdown or knockout, captured get-up, hit camera kick. Credited. 53b064e2
 - Phone frame rate after the dark redo: cables merged into one mesh, no rim light and half the rain on touch. Slowed-phone test 30 to 45 fps, PC 60. 2eb2c128
 - First playable of the new direction: Meshy characters (ones the site already owns) on the mocap + active ragdoll kit, same rules, co-op, versus, online and phone pads; voxel bodies, lost limbs and loose props off. a814e715
+- Cast and street concept images from Meshy, 6 credits, sent to the producer and RJ.
+- A block raised just as the blow arrives costs nothing, staggers the attacker and makes the next hit a heavy one (tests/duel.mjs: blocker finishes both streets 12 of 12, jab masher 1 of 12). 6b7c087b
+- Until the first gang leader falls, only two enemies come in at once and the rest circle. f287df90
 
 ## WAITING ON RJ
+- Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
 
 ## FOR OTHER LANES
 - arcade/fit.js: on a landscape phone its TAP FOR FULL SCREEN pill sits on top of this game's title (covers the word SUDS).
@@ -73,3 +74,5 @@ None spent (budget about 300).
 - 2026-12-16 mocap + active ragdoll. Checked: film strips of jabs, a roundhouse and a knockdown to get-up, 237 rule checks, fps.py, play.py, tour.py and online.py. Not checked: a full combination recorded as video, a real phone.
 - 2026-12-16 phone frame rate. Checked: tests/fps.py on three versions to find the cause and after the fix, play.py and tour.py on all three screens. Not checked: a real phone GPU.
 - 2026-12-16 belt brawler first playable. Checked: film strip of punch, kick and knockdown, 237 rule checks, fps.py, play.py, tour.py and online.py. Not checked: a real phone, load time on mobile data.
+- 2026-12-16 block pays. Checked: 246 rule checks (9 new incl. the bot comparison), play.py, tour.py, online.py. Not checked: the timing in a human hand.
+- 2026-12-16 third man. Checked: rule checks incl. four enemies for 45 s before and after a leader falls, the duel bots, three full two-player games, play.py, tour.py. Not checked: how it reads to a new player.

@@ -84,6 +84,8 @@ try {
   ok('moving the arm reads as movement', await until(page, () => window.__sev.log.maxMotion > 0.03, null, 30000), String(await page.evaluate(() => window.__sev.log.maxMotion)));
   ok('a yell reads as a scream', await until(page, () => window.__sev.log.maxNoise > 0.78, null, 40000), String(await page.evaluate(() => window.__sev.log.maxNoise)));
   ok('a quiet room reads as quiet', await until(page, () => window.__sev.log.minNoise < 0.2, null, 30000), String(await page.evaluate(() => window.__sev.log.minNoise)));
+  // a yell is only kept from a moment when the game itself is silent, so give it one
+  await page.evaluate(() => { const gm = window.__sev.game; gm.monsters = []; gm.enc = null; gm.freeze = null; gm.phase = 'walk'; gm.hold = 999; gm.hp = 5; gm.beat = 0; gm.heardCool = 9999; gm.plan = Object.assign({}, gm.plan, { beats: [{ at: 999, scare: 'none' }] }); gm.s = 1; });
   ok('the yell is kept in memory to play back', await until(page, () => !!window.__sev.mic.clip, null, 60000));
   ok('and plays back', await page.evaluate(() => window.__sev.mic.repeat() === true));
   await page.evaluate(() => {

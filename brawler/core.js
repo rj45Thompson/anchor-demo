@@ -310,6 +310,15 @@ function dropHeldObject(g, f) {
 export function damage(g, f, amount, dir, kb, down, from) {
   if (f.state === 'ko' || f.state === 'down' || f.inv > 0) return false;
   const blocking = f.state === 'block' && f.face === -dir;
+  // a block raised just as the blow arrives turns it away and leaves the attacker reeling
+  if (blocking && f.team !== 1 && f.t < 0.3 && from?.kind && from.state === 'attack' && !['charge', 'slam'].includes(from.move)) {
+    set(from, 'hurt'); from.stagger = KINDS[from.kind].boss ? 0.75 : 1.15; from.vx = -dir * 1.5; from.face = -dir;
+    f.inv = Math.max(f.inv, 0.25);
+    g.hitstop = Math.max(g.hitstop, 0.1);
+    g.events.push({type: 'parry', x: f.x, z: f.z, y: 1.4, id: from.id}, {type: 'block', x: f.x, z: f.z, y: 1.2, id: f.id, dir});
+    return true;
+  }
+  if (f.stagger > 0) { amount *= 1.8; f.stagger = 0; }   // the free heavy hit
   if (f.stats) amount *= 10 / f.stats.defence;
   if (blocking && !down) {
     f.hp -= amount * 0.12; f.vx = dir * 1.5;
@@ -375,7 +384,9 @@ function doHits(g, f) {
     if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : 0.75) * Math.max(1, size * 0.9)) continue;
     if (o.y > 1.7 && f.move !== 'upper') continue;
     const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
-    if (damage(g, o, m.dmg * power(f, m), dir, m.kb * str, m.down, f)) {
+    const landed = damage(g, o, m.dmg * power(f, m), dir, m.kb * str, m.down, f);
+    if (f.state !== 'attack') return;   // the blow was turned away and they are reeling
+    if (landed) {
       f.hits.push(o.id);
       if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon && --f.hold.hp <= 0) { g.events.push({type: 'break', kind: f.hold.kind, x: f.x, z: f.z}); f.hold = null; }
     }
@@ -479,6 +490,8 @@ function think(g, f, dt) {
     f.think = k.wait[0] + rand(g) * (k.wait[1] - k.wait[0]);
     const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
     f.goal = {move, patience: 3.5};
+    // until the first leader falls only two come in at once; the rest circle and wait their turn
+    if (!g.beaten.length && !k.boss && g.fighters.filter((o) => o !== f && o.team === 1 && (o.state === 'attack' || (o.goal && o.goal.move))).length >= 2) f.goal = null;
     if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block) { f.goal = {block: 0.7}; }
   }
   const goal = f.goal;
@@ -549,7 +562,7 @@ function fighterStep(g, f, dt) {
       else if (f.t >= m.dur) set(f, 'idle');
       break;
     }
-    case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > 0.34) set(f, 'idle'); break;
+    case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > (f.stagger || 0.34)) { f.stagger = 0; set(f, 'idle'); } break;
     case 'down': {
       if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; }
       const lie = f.stats ? 1.25 * 10 / f.stats.willpower : (KINDS[f.kind].boss ? 0.9 : 1.35);

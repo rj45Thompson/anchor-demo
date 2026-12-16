@@ -236,3 +236,9 @@ body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s 
 #kofeed div{border:10px solid transparent;border-image:url(ui/hud.svg) 34 fill / 10px stretch;padding:0 6px;font-weight:800;font-size:13px;letter-spacing:.03em;text-shadow:0 2px 0 #000a}
 body:has(#menu:not(:empty)) #kofeed{display:none}
 @media (orientation:portrait) and (pointer:coarse){#kofeed{top:auto;bottom:calc(200px + env(safe-area-inset-bottom))}}
+#howto{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;width:min(252px,calc(100vw - 16px));border:14px solid transparent;border-image:url(ui/panel.svg) 36 fill / 14px stretch;padding:0 6px;font-size:12px;font-weight:700;line-height:1.35}
+#howto[hidden]{display:none}
+#howto p{margin:5px 0}
+body:has(#menu:not(:empty)) #howto{display:none}
+@media (pointer:coarse){#howto{left:50%;transform:translateX(-50%);bottom:auto;top:calc(64px + env(safe-area-inset-top))}}
+@media (pointer:coarse) and (orientation:portrait){#howto{top:calc(216px + env(safe-area-inset-top))}}

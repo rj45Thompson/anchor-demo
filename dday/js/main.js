@@ -306,8 +306,8 @@ function aimCamera(t) {
     return;
   }
   let px, py, pz, az = a.az, el = a.el;
-  if (S.mode === 'title') {
-    // the title drifts round the ship
+  if (S.mode === 'title' || S.mode === 'room') {
+    // the title and the two-gunner room drift round the ship
     const k = t * 0.06 + 2.35;
     camera.position.set(Math.sin(k) * 34, 7 + Math.sin(t * 0.11) * 5, Math.cos(k) * 34);
     camera.up.set(0, 1, 0); camera.lookAt(0, 0.5, 0);
@@ -448,7 +448,7 @@ renderer.setAnimationLoop((now) => {
   step(dt);
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
+  for (const c of camera.children) c.visible = S.mode !== 'title' && S.mode !== 'room' && battle.phase === 'run' && !subject;
   if (coop.on && battle.phase === 'run' && !subject) { coop.render(); return; }
   coop.hideViews();
   guncam.render();

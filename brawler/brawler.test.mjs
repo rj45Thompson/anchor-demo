@@ -483,6 +483,46 @@ for (const [players, seed] of [[2, 7919], [2, 15838], [2, 23757]]) {
   check(ev.some((v) => v.type === 'match' && v.winner === 0) && g.versus.over, 'the second round won is the match');
   wait(6); check(g.versus.wins.join() === '2,1', 'and nothing more is counted after it'); }
 
+// a block on time staggers the attacker and opens one heavy hit
+const meet = (move, blockFor, kind = 'baker') => {
+  const {g, p, e} = setup(kind, 1.1); hold(e);
+  Object.assign(e, {state: 'attack', move, t: C.MOVES[move].a, hits: []});
+  Object.assign(p, {state: 'block', t: blockFor, face: 1}); g.events = [];
+  C.damage(g, p, 12, -1, 2, !!C.MOVES[move].down, e);
+  return {g, p, e, ev: g.events};
+};
+{ const {g, p, e, ev} = meet('jab', 0.1);
+  check(ev.some((v) => v.type === 'parry') && p.hp === 120, 'a jab blocked on time costs nothing');
+  check(e.state === 'hurt' && e.stagger > 0.8, 'and the attacker is staggered');
+  run(g, 0.6); check(e.state === 'hurt', 'they are still reeling half a second later');
+  e.inv = 0; const hp = e.hp; C.damage(g, e, 10, 1, 0, false, p);
+  check(Math.abs((hp - e.hp) - 18) < 0.5, 'the hit that follows is a heavy one');
+  e.inv = 0; e.state = 'idle'; const hp2 = e.hp; C.damage(g, e, 10, 1, 0, false, p);
+  check(Math.abs((hp2 - e.hp) - 10) < 0.5, 'and only that one'); }
+{ const {e, ev} = meet('upper', 0.15); check(ev.some((v) => v.type === 'parry') && e.state === 'hurt', 'an uppercut can be blocked on time too'); }
+{ const {e, ev} = meet('jab', 1.2); check(!ev.some((v) => v.type === 'parry') && e.state === 'attack', 'a block held up since before the punch is only a block'); }
+{ const {p, ev} = meet('charge', 0.1, 'bigcoo'); check(!ev.some((v) => v.type === 'parry') && p.hp < 120, 'a charge cannot be turned away'); }
+import {compare} from './tests/duel.mjs';
+{ const r = compare(12);
+  check(r.block > r.mash && r.blockDone > r.mashDone, `on the same two streets the blocker outlasts the jab masher: ${r.block.toFixed(0)} s against ${r.mash.toFixed(0)} s, finishing ${r.blockDone} times against ${r.mashDone}`); }
+
+// until the first leader falls, only two come at you at a time
+const pressure = (beaten) => {
+  const g = C.newGame(); g.beaten = beaten; C.enterArea(g, 'market', 30); g.spawnT = 1e9;
+  const p = g.players[0];
+  const foes = [31.6, 32.4, 28.2, 27.4].map((x) => addEnemy(g, 'karate', x));
+  foes.forEach((f) => { f.think = 0; });
+  let most = 0;
+  for (let i = 0; i < 60 * 45; i++) {
+    p.hp = 120; p.inv = 0; p.x = 30; p.z = 2; p.state = 'idle'; p.t = 0; foes.forEach((f) => { f.hp = 54; });
+    C.step(g, DT, [{}]);
+    most = Math.max(most, g.fighters.filter((f) => f.team === 1 && (f.state === 'attack' || (f.goal && f.goal.move))).length);
+  }
+  return most;
+};
+check(pressure([]) === 2, `four suits, no leader down yet: never more than two coming in (${pressure([])})`);
+check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
