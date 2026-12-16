@@ -162,3 +162,12 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [ ] Petals that drift close to the camera draw as big white balls; keep them small and pink.
 - [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
+
+## TOP: UI standard (12-16) - every button and panel is an image made for this game
+RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
+- [ ] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
+- [ ] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
+- [ ] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
+- [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
+- [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
+- [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
