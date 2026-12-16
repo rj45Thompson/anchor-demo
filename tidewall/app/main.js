@@ -697,7 +697,7 @@ class Game {
       const tools = !bombs && (act.phase === 'Battle' || act.phase === 'Repair');
       this.touchpad.setCaptions({ confirm: PLACE_ACTION.label(act).toUpperCase(),
                                   rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : '',
-                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : '' });
+                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : 'LEAVE') : '' });   // UC-PL29
     }
     if (bar) {
       this.bar.setCompact(touch);
