@@ -319,5 +319,5 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## RJ 12-16: "I got trapped on a bomb"
 - [x] Fixed, three causes, each with a test that fails on the old rules: a rival dropping a bomb on a shared tile, a kicked bomb coming to rest against a fighter, and your own bomb turning solid while you still overlapped it diagonally.
 - [x] RJ: "the bloom on top of the bomb, I can't see the bomb at all". The fuse sparks were drawn as big as the bomb and additive; now small and unlit. Before/after frames of three lit bombs.
-- [ ] RJ: better explosions from the VFX packs (converter in vfx/; licence gate on publishing pack textures).
+- [ ] RJ: better explosions from the VFX packs. WAITING ON RJ: previewed locally with the Piloto fire explosion (D:/code/anchor-demo-vfx-local/effects/dday-explosion.*, plays through vfx/shuriken.js); publishing its textures to this public repo needs RJ's OK on the licence.
 - [ ] RJ: new maps; more testing.
