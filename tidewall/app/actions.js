@@ -127,7 +127,7 @@ export class ActionBar {
       b.setAttribute('aria-pressed', state.on ? 'true' : 'false');
     }
     this.el.classList.toggle('battle', !!ctx.battle && !!ctx.bombs);   // POLISH_UC.md UC-PL8 steps 1, 4
-    const showScore = !!ctx.bombs;
+    const showScore = !!ctx.bombs && ctx.phase === 'Repair';   // POLISH_UC.md UC-PL30: beside the shop that spends it
     this.score.hidden = !showScore;
     if (showScore) this.score.textContent = 'Score ' + ctx.score;
     this.rows[1].hidden = !ctx.bombs;
