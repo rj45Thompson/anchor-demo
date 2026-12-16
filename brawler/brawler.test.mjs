@@ -506,6 +506,23 @@ import {compare} from './tests/duel.mjs';
 { const r = compare(12);
   check(r.block > r.mash && r.blockDone > r.mashDone, `on the same two streets the blocker outlasts the jab masher: ${r.block.toFixed(0)} s against ${r.mash.toFixed(0)} s, finishing ${r.blockDone} times against ${r.mashDone}`); }
 
+// until the first leader falls, only two come at you at a time
+const pressure = (beaten) => {
+  const g = C.newGame(); g.beaten = beaten; C.enterArea(g, 'market', 30); g.spawnT = 1e9;
+  const p = g.players[0];
+  const foes = [31.6, 32.4, 28.2, 27.4].map((x) => addEnemy(g, 'karate', x));
+  foes.forEach((f) => { f.think = 0; });
+  let most = 0;
+  for (let i = 0; i < 60 * 45; i++) {
+    p.hp = 120; p.inv = 0; p.x = 30; p.z = 2; p.state = 'idle'; p.t = 0; foes.forEach((f) => { f.hp = 54; });
+    C.step(g, DT, [{}]);
+    most = Math.max(most, g.fighters.filter((f) => f.team === 1 && (f.state === 'attack' || (f.goal && f.goal.move))).length);
+  }
+  return most;
+};
+check(pressure([]) === 2, `four suits, no leader down yet: never more than two coming in (${pressure([])})`);
+check(pressure(['bigcoo']) > 2, 'after the first leader falls they crowd you');
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
