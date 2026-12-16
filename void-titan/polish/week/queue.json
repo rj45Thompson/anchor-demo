@@ -569,9 +569,31 @@
    "id": "review-arcade-hall",
    "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15"
+  },
+  {
+   "id": "arcade-games-no-exit",
+   "title": "Arcade, phone held sideways: GAMES opens the menu scrolled past RESUME, so there is no way out on screen (and the list is mixed in with chat/sound/graphics)",
+   "check": "py -3 polish/week/checks/arcade_hall.py games-close",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "arcade-fullscreen-on-sign",
+   "title": "Arcade, 844x390: TAP FOR FULL SCREEN lies on top of the BOSS RIPPER sign, both unreadable",
+   "check": "py -3 polish/week/checks/arcade_hall.py fullscreen",
+   "state": "open",
+   "kind": "bug"
+  },
+  {
+   "id": "arcade-invite-note",
+   "title": "Arcade offline: the invite message is bare white text over the neon hall and speaks developer (lobby server, this hub)",
+   "check": "py -3 polish/week/checks/arcade_hall.py note",
+   "state": "open",
+   "kind": "polish"
   },
   {
    "id": "review-school",
@@ -698,6 +720,14 @@
    "title": "Drag Race: the BACK button is drawn on top of the HOUSE OF CARS title at 844x390 and 1280x640 (houseofcars/)",
    "check": "",
    "state": "open"
+  },
+  {
+   "id": "review-arcade-hall-2",
+   "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }
