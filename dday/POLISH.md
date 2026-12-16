@@ -4,20 +4,21 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
-2. Replace with Meshy: the B-24 Liberator (nine in the sky, still code-built). Credits: ask the producer first.
-3. Replace with Meshy: the P-51D Mustang (code-built). Credits: ask the producer first.
-4. Replace with Meshy: the P-38 Lightning (code-built). Credits: ask the producer first.
-5. Replace with Meshy: the Spitfire Mk IX (code-built). Credits: ask the producer first.
-6. Replace with Meshy: the twin .50 Browning mount, the closest model to the player for the whole game (code-built). Credits: ask the producer first.
-7. Replace with Meshy: the three turret interiors (ball frame, top dome, tail glazing), which are bars and rings in code. Credits: ask the producer first.
-8. Replace with Meshy: the falling bomb (a capsule in code). Credits: ask the producer first.
-9. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
-10. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
-11. The left receiver runs under the three position plates; move the plates up clear of the gun.
-12. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
+2. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
+3. The left receiver runs under the three position plates; move the plates up clear of the gun.
+4. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
+
+Meshy credits (the producer holds them for another game first; about 270 asked, in this order):
+- Replace with Meshy: the B-24 Liberator (nine in the sky, still code-built).
+- Replace with Meshy: the P-51D Mustang (code-built).
+- Replace with Meshy: the P-38 Lightning (code-built).
+- Replace with Meshy: the Spitfire Mk IX (code-built).
+- Replace with Meshy: the twin .50 Browning mount, the closest model to the player for the whole game (code-built).
+- Replace with Meshy: the three turret interiors (ball frame, top dome, tail glazing), which are bars and rings in code.
+- Replace with Meshy: the falling bomb (a capsule in code).
 
 ## FOR OTHER LANES
 
@@ -43,6 +44,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - The drop is filmed: the stick stringing out under our ship, then fire lighting the cloud from below as it lands.
 - Battle damage on our ship: an engine trails oil smoke at 40% damage, catches fire at 70%, and three are trailing by the end.
 - When the sky is clear a plate offers NEXT CONTACT (N, or Y on a pad), which skips to just before the next wave; the flak cannot be skipped.
+- The prop blur sits on each modelled propeller's hub, found from the model itself.
 
 ## TICK LOG
 
@@ -66,6 +68,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - 2026-12-16: ship.sh waited forever on a dotfile Pages never serves; it now skips dotfiles.
 - 2026-12-16: engine smoke and fire by damage. Checked: rules test, play.py, a ball turret frame at 78% damage. Not checked: the same from the tail.
 - 2026-12-16: skip the quiet. Checked: rules test, play.py presses N and lands before wave two, frame read. Not checked: the gamepad button.
+- 2026-12-16: prop hubs; rows waiting on Meshy credits moved to WAITING ON RJ. Checked: play.py, each aircraft in a close frame. Not checked: the baked blades still do not turn (needs models without props).
 
 ## MESHY CREDITS
 
