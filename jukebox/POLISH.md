@@ -8,27 +8,31 @@ D:/_phonepad-guitar) and must match.
 
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
+## How a tick runs
+1. Look: `node jukebox/tests/tour.browser.mjs <dir>` and READ the screenshots, the phone ones too (10-12). New problems become rows.
+2. Build the top Next row. The list is ranked: what stops or confuses two people on a couch, then what looks unfinished, then fun extras.
+3. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. Run the tour again and compare the frames for the screen you changed.
+4. Ship, confirm the live files match, move the row to Done, add a Tick log line.
+Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
+
 ## Next
 - [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 - [ ] Pause and Stop are faint grey words bottom-right, nearly invisible on the dark stage (worst on a phone). Plate buttons, early in the UI pass. (QA 12-16)
+- [ ] Phone, setup screen: "TAP FOR FULL SCREEN" covers the game's name and progress marks, and BACK overlaps the panel's corner. (tour 10-phone-who)
+- [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
 - [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
-- [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
+- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
+- [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
 - [ ] Main menu at 1280x720: the Band party card is taller than its space, so "Who's playing" and the joined seats are cut off. Fit it (or scroll with a visible edge).
 - [ ] Main menu at 1280x720: the info card hides the guitarist on every screen. Narrow or move it so the whole band shows.
-- [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
-- [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
-- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Split screen: the two score cards sit on top of the stage's BEACH PARTY sign at 1280x720. Move them clear of it.
-3. [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row
-   the pad "faints" (X eyes, tilts, BOING back) - art only.
-4. [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song
-   ("played with mittens"); a high-five when both players hit the same note.
-5. [ ] Layouts per part: bass (4 fat frets), drums (two thumb arcs + a kick strip), keys, kids (2 halves). Picked
-   from the player's part before the song; the game reads the same lanes.
-6. [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks
-   that skin family for it.
-7. [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
+- [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
+- [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row the pad "faints" (X eyes, tilts, BOING back) - art only.
+- [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song ("played with mittens"); a high-five when both players hit the same note.
+- [ ] Layouts per part: bass (4 fat frets), drums (two thumb arcs + a kick strip), keys, kids (2 halves). Picked from the player's part before the song; the game reads the same lanes.
+- [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks that skin family for it.
+- [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
 
 ## Done
 - 12-16 tick 4: UI standard (a), the setup wizard: chrome amp plates (ui/*.png, 9-slice) for its card, buttons (normal, hover, pressed, disabled), Next, the seat rows and the QR box; no blur, no rounded corners. join 14/14 (new plate check), guitarpad 23/23, couch 30/30; before/after frames read.
@@ -45,3 +49,4 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 - 12-16 tick 2: beat pulse on the phone from the game's tempo. guitarpad 23, couch 30, join 12. Live.
 - 12-16 tick 3: first screen readable again (class clash), contrast check added. guitarpad 23, couch 30, join 13; before/after screenshots read. Phone unchanged, no relay deploy.
 - 12-16 tick 4: setup wizard converted to image plates (UI standard, part a). guitarpad 23, couch 30, join 14. Phone unchanged, no relay deploy.
+- 12-16 tick 5 (upgrade): the loop never looked at phone screens and its screenshot script lived in a temp folder. Added tests/tour.browser.mjs (13 screens, TV + landscape phone) and tests/tick.sh (every gate in one command, one retry for a single flaky red), wrote "How a tick runs" at the top, re-ranked Next. First tour found the full-screen prompt covering the setup title on a phone.
