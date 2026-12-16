@@ -288,7 +288,7 @@ export function placeAt(g, p) {
 }
 
 const free = (f) => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
-function set(f, state, move = null) { f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
+function set(f, state, move = null) { if (state !== 'down') f.bounced = false; f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
 
 function startMove(g, f, move) {
   set(f, 'attack', move);
@@ -312,7 +312,11 @@ function dropHeldObject(g, f) {
 }
 
 export function damage(g, f, amount, dir, kb, down, from) {
-  if (f.state === 'ko' || f.state === 'down' || f.inv > 0) return false;
+  if (f.state === 'ko' || f.inv > 0) return false;
+  if (f.state === 'down') {   // in the air they can be juggled, three times; on the ground they are safe
+    if (f.y <= 0.4 || (f.juggle || 0) >= 3 || !from) return false;
+    f.juggle = (f.juggle || 0) + 1; down = true; amount *= 0.7; kb = Math.min(kb, 2.5);
+  } else f.juggle = 0;
   const blocking = f.state === 'block' && f.face === -dir;
   // a block raised just as the blow arrives turns it away and leaves the attacker reeling
   if (blocking && f.team !== 1 && f.t < 0.3 && from?.kind && from.state === 'attack' && !['charge', 'slam'].includes(from.move)) {
@@ -588,6 +592,14 @@ function fighterStep(g, f, dt) {
     case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > (f.stagger || 0.34)) { f.stagger = 0; set(f, 'idle'); } break;
     case 'down': {
       if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; }
+      if (f.team === 1 && !f.bounced && Math.abs(f.vx) > 3.5) {   // the edge of the screen is a wall
+        const edge = f.vx > 0 ? (g.lock ? g.lock.hi : A.length - 0.6) : (g.lock ? g.lock.lo : 0.6);
+        if ((f.vx > 0 && f.x + f.vx * dt >= edge) || (f.vx < 0 && f.x + f.vx * dt <= edge)) {
+          f.x = edge; f.vx = -f.vx * 0.5; f.vy = Math.max(f.vy, 3.6); f.bounced = true;
+          f.hp = Math.max(1, f.hp - 6);
+          g.events.push({type: 'thud', x: f.x, z: f.z});
+        }
+      }
       const lie = f.stats ? 1.25 * 10 / f.stats.willpower : (KINDS[f.kind].boss ? 0.9 : 1.35);
       if (f.y <= 0 && f.t > lie + 0.45) { set(f, 'getup'); f.vx = 0; }
       break;

@@ -568,6 +568,22 @@ for (const move of ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front']) {
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
   check(h.players[0].look === 'auditor', 'the fighter you picked comes back with your save'); }
 
+// juggles and wall bounces
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 999;
+  C.damage(g, e, 10, 1, 3, true, p); run(g, 0.32);
+  check(e.state === 'down' && e.y > 0.4, 'a heavy hit puts them in the air');
+  let n = 0;
+  for (let i = 0; i < 6; i++) { e.y = 1; if (C.damage(g, e, 10, 1, 1, false, p)) n++; }
+  check(n === 3 && e.state === 'down' && e.vy > 0, `they can be hit three more times before they land, and each one lifts them: ${n}`);
+  e.y = 0; e.vy = 0; check(!C.damage(g, e, 10, 1, 1, false, p), 'once they are on the ground it is over'); }
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 999;
+  p.x = 30; e.x = C.AREAS.spin.length - 1.4;   // the end of the street is a wall, like a locked screen's edge
+  C.damage(g, e, 10, 1, 9, true, p);
+  const hp = e.hp, ev = []; let back = false;
+  for (let i = 0; i < 90; i++) { C.step(g, DT, [{}]); ev.push(...g.events); if (e.vx < -0.5) back = true; }
+  check(back && e.x <= C.AREAS.spin.length, 'knocked into the edge of the screen, they bounce back off it');
+  check(e.hp === hp - 6 && ev.filter((v) => v.type === 'thud').length >= 1, 'the bounce hurts, once'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
