@@ -58,6 +58,9 @@ def play(name, vp, touch):
         page.screenshot(path=f'{OUT}/{name}-3-modes.png')
         press_button('TOURNAMENT')
         page.screenshot(path=f'{OUT}/{name}-3-team.png')
+        if touch:
+            press_button('DUNE DOGS')
+            check(page.evaluate('window.__slam.screen') == 'team', f'{name}: the first tap on a team only shows its stats')
         press_button('DUNE DOGS')
         page.screenshot(path=f'{OUT}/{name}-3-ladder.png')
         press_button('PLAY ROUND 1')

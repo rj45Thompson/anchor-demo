@@ -179,7 +179,8 @@ addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (screen === 'play' && !window.__slamTest) open('pause'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') open('pause'); });
 
-function open(s) { screen = s; focus = 0; keys.clear(); resetTouch(); }
+let armed = -1;   // on a touch screen, the team whose stats a first tap brought up
+function open(s) { screen = s; focus = 0; armed = -1; keys.clear(); resetTouch(); }
 function resetTouch() { stick.id = null; stick.x = stick.y = 0; btnTouch.hit = btnTouch.jump = btnTouch.pause = null; }
 
 function padLayout() {
@@ -224,7 +225,10 @@ function pointerEnd(e) {
   for (const k in btnTouch) if (btnTouch[k] === e.pointerId) btnTouch[k] = null;
   if (screen !== 'play' && down >= 0) {
     const i = buttonAt(e.clientX, e.clientY), d = down; down = -1;
-    if (i === d && e.type === 'pointerup') choose(i);
+    if (i === d && e.type === 'pointerup') {
+      if (screen === 'team' && e.pointerType === 'touch' && menuItems()[i].team !== undefined && armed !== i) { armed = i; sfx('ui'); }
+      else choose(i);
+    }
   }
 }
 cv.addEventListener('pointerup', pointerEnd);
@@ -482,7 +486,7 @@ const HOW = () => touchy ? [
 
 function drawTeam() {
   const lay = menuLayout(), it = lay.items[focus], t = TEAMS[it && it.team !== undefined ? it.team : 0];
-  text('PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
+  text(armed >= 0 ? 'TAP AGAIN TO PICK' : 'PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
   const box = portrait ? {x: W * 0.04, y: H * 0.12, w: W * 0.92, h: H * 0.28} : {x: W * 0.5, y: H * 0.22, w: W * 0.46, h: H * 0.7};
   board(box.x, box.y, box.w, box.h);
   const fs = Math.min(box.h * 0.13, box.w * 0.075);
