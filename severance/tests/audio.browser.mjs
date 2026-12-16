@@ -34,7 +34,7 @@ try {
   let s = await p.evaluate(() => window.__sev.audio.probe());
   ok('no failed files', s.failed.length === 0, `${s.loaded}/${s.total}, failed ${s.failed}`);
   ok('silent before the first touch', s.state !== 'running', s.state);
-  await p.tap('#play');
+  await p.tap('#play-swipe');
   ok('one touch unlocks sound (touch phone, autoplay blocked)', await until(() => window.__sev.audio.probe().state === 'running', null, 8000));
   ok('room tone loop is playing', await until(() => window.__sev.audio.probe().loops.room === 'room.calm', null, 8000));
   // every event, every take
