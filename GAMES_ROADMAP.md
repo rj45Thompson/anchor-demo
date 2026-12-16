@@ -45,6 +45,8 @@ The producer's half-hourly check wakes a quiet loop, or starts a session for one
 images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
 gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
 
+Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone). Next: Juke Box Legend.
+
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
 |---|---|---|---|---|
@@ -58,9 +60,9 @@ gradient presets, emoji icons or blur panels. In every loop's procedure (C:/User
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
-| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | RJ clarified: a one-run demo, you're a gunner swivelling in a B-17 turret, many plane types, detailed gauges, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
-| Brawler-RPG (NEW 12-16, original, in the River City Ransom genre; own name, characters and town) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | not started | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
-| Arcade volleyball (NEW 12-16, original, in the 2-on-2 volleyball genre; own name and teams) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | not started | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
+| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | LIVE slices 1-2 (100535a three turrets + the formation at dawn; 52ddd56 fighter waves, hits, kills); a one-run gunner demo in a B-17 turret, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
+| Suds & Thunder (NEW 12-16, original brawler-RPG in the River City Ransom genre) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | LIVE slice 1 (7182b08): first street playable, cabinet in the arcade | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
+| Saltwater Slam (NEW 12-16, original 2-on-2 beach volleyball) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | LIVE slice 1 (6bb7e72): 3D 2-on-2 on the beach, cabinet in the arcade | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
