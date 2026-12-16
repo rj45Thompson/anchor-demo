@@ -9,11 +9,11 @@ D:/_phonepad-guitar) and must match.
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## How a tick runs
-1. Look: `node jukebox/tests/tour.browser.mjs <dir>` and READ the screenshots, the phone ones too (10-12). New problems become rows.
-2. Build the top Next row. The list is ranked: what stops or confuses two people on a couch, then what looks unfinished, then fun extras.
-3. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. Run the tour again and compare the frames for the screen you changed.
-4. Ship, confirm the live files match, move the row to Done, add a Tick log line.
-Before building, write the row's "done when" as one sentence a player could check. A bug row is closed only with a check that would have caught it. AAA gate before shipping: would this frame pass in a trailer? (Master-Child loop, C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md)
+1. Look: `node jukebox/tests/tour.browser.mjs <dir>` and READ the screenshots: TV 00-09, phone-sized game 10-12 and 14, the phone guitar 13. New problems become rows.
+2. Act out one thing that happens on a real couch and has no test yet (someone joins late, a phone dies, two people press Play at once, a second song without refreshing, someone pauses while the other is playing). Screens looking right has not been what broke; this has. A failure is the next row, above everything.
+3. Build the top Next row. Write its "done when" first, as one sentence a player could check. A bug row is closed only with a check that failed before the fix.
+4. Check: `bash jukebox/tests/tick.sh` must end ALL GREEN. AAA gate: would the frame pass in a trailer?
+5. Ship at once, confirm the live files match, and for a fix to joining or the phones run its test again with `REAL=1`. Move the row to Done, add a Tick log line.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
@@ -38,6 +38,10 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] On a phone playing by itself the top bar still offers "TV delay", which means nothing there. Hide it on touch devices.
 
 - [ ] Phone, setup: "THE WHOLE BAND" wraps to two lines and its tile's text sits lower than the other two. Keep it on one line.
+
+- [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
+- [ ] Results, one player: the grade card is still an old rounded box above the new plates. Put it on the panel plate.
+- [ ] Phone guitar: fret boxes, Star Power, Pause and the skin picker are still rounded CSS. Plates in the game's style, positions unchanged (UI standard, part e).
 
 ## Done
 - 12-16 tick 9: couch reliability. A phone whose tab was closed and re-scanned mid-song came back as Player 3, locked out of the song (seat token was per tab). Token is now per phone. New rejoin.browser.mjs (reload, 5 s screen lock, close and re-scan), in tick.sh; failed before, passes after.
@@ -64,3 +68,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 7: phone setup no longer covered by the full-screen offer or BACK. tick.sh green (join 16), tour read. Phone guitar unchanged, no relay deploy.
 - 12-16 tick 8: winner screen for two players. tick.sh green, results frame read at 1920x1080. Not checked: the phone-size results screen. No relay deploy.
 - 12-16 tick 9: mid-song rejoin fixed (re-scan kept giving Player 3). Order for what follows is the producer's, which RJ asked for: hit feel, score and streak, landscape-phone menu, loading still, menu plates last. Not tested on a real iPhone.
+- 12-16 tick 10 (upgrade): last five found the worst bugs by acting out couch scenarios, not by looking, and the loop had never looked at the phone guitar or phone results. Tour now shoots both (13, 14); "act out one untested couch scenario" is step 2 of every tick; REAL=1 re-check for join/phone fixes. Three rows added from the new frames.

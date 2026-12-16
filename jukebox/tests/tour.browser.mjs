@@ -37,13 +37,26 @@ try {
   await g.locator("#wizard button", { hasText: "Two of us" }).click();
   await g.waitForTimeout(900); await tv.shot("02-tv-waiting");
   const url = await g.evaluate(() => window.jukebox.pads.join);
-  for (let i = 0; i < 2; i++) await (await (await b.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true })).newPage()).goto(url);
+  const pads = [];
+  for (let i = 0; i < 2; i++) {
+    const c = await b.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+    // the phone guitar from this checkout (the room's socket is the real relay)
+    await c.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, async (r) => {
+      const n = new URL(r.request().url()).pathname.slice(1), f = n === "guitar" ? "guitar.html" : n;
+      await r.fulfill({ body: await readFile(join(ROOT, "jukebox", "phone", f)), contentType: T[extname(f)] || "application/octet-stream" });
+    });
+    const p = await c.newPage();
+    p.on("pageerror", (e) => errors.push(`phone pad: ${e.message}`));
+    await p.goto(url);
+    pads.push(p);
+  }
   await g.waitForTimeout(3500); await tv.shot("03-tv-both-in");
   await g.locator("#wizard button.go").click(); await g.waitForTimeout(900); await tv.shot("04-tv-picture");
   await g.locator("#wizard button", { hasText: "On this screen" }).click();
   await g.waitForFunction(() => window.jukebox.running, null, { timeout: 40000 });
   await g.waitForTimeout(1600); await tv.shot("05-tv-countin");
   await g.waitForTimeout(7500); await tv.shot("06-tv-midsong");
+  await pads[0].screenshot({ path: join(OUT, "13-phone-guitar.png") }); taken.push("13-phone-guitar");
   await g.keyboard.press("Escape"); await g.waitForTimeout(700); await tv.shot("07-tv-pause");
   await g.locator("#quit2").click(); await g.waitForTimeout(2600); await tv.shot("08-tv-results");
   await g.locator("#back").click(); await g.waitForTimeout(900); await tv.shot("09-tv-menu");
@@ -56,6 +69,8 @@ try {
   await ph.g.evaluate(() => document.getElementById("maction").click());
   await ph.g.waitForFunction(() => window.jukebox.running, null, { timeout: 40000 });
   await ph.g.waitForTimeout(8000); await ph.shot("12-phone-midsong");
+  await ph.g.evaluate(() => document.getElementById("quit").click());
+  await ph.g.waitForTimeout(2600); await ph.shot("14-phone-results");
 } finally { await b.close(); }
 console.log(`tour: ${taken.length} screens in ${OUT}; page errors: ${errors.length ? errors.join(" | ") : "none"}`);
 process.exit(errors.length ? 1 : 0);

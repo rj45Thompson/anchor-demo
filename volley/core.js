@@ -106,6 +106,17 @@ function holdBall(m) {
   b.x = p.x - sideOf(p.team) * 0.55; b.z = p.z; b.y = 1.5;
 }
 
+// one thing to try next time, from what the person at seat 0 did in a match they lost
+export function advice(did, touch) {
+  const hit = touch ? 'RED BUOY' : 'J', jump = touch ? 'BLUE BUOY' : 'K';
+  if (!did.touches) return `GET UNDER THE RING AND PRESS ${hit} AS THE BALL DROPS`;
+  if (!did.jumps) return `TRY ${jump}: JUMP, THEN ${hit} TO SPIKE`;
+  if (did.out >= 3) return 'YOUR SHOTS KEPT LANDING OUT: LET GO OF THE STICK TO AIM AT THE MIDDLE';
+  if (!did.dives) return `TOO FAR AWAY? ${hit} WHILE THE BALL FALLS IS A DIVE`;
+  if (!did.calls) return `WANT THEIR BALL? PRESS ${hit} EARLY TO CALL MINE`;
+  return 'MEET THE SET IN THE MIDDLE OF YOUR ARMS: A GLOWING SET IS A SUPER SLAM';
+}
+
 export function award(m, team, why) {
   if (m.phase === 'point' || m.phase === 'over') return;
   m.score[team]++;

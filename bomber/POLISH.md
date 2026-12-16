@@ -335,6 +335,26 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 47 (12-16)
 - Done when: a tournament can take you through different maps. Done: Random in the map picker, a different stage every round (browser check: 7 rounds, no repeats back to back); multiplayer 18/18 (the wrong-code check failed once on relay timing and passed on a full rerun).
-- [ ] When the map changes between rounds nothing says where you are; show the map name under READY.
+- [x] When the map changes between rounds nothing says where you are; show the map name under READY.
 - [ ] The wrong-code check in the multiplayer test is timing-sensitive; give it the same poll-until approach as the bomb check.
-- [ ] Remember the last map, mode and tournament length between visits.
+- [x] Remember the last map, mode and tournament length between visits.
+
+## RJ 12-16: "In the Brave browser, all the guys seem black"
+- Not reproduced on this PC: fighters render correctly in Brave on WebGPU, on the WebGL 2 fallback, and with strict fingerprinting protection on. Shipped the likely cause for other GPUs: normal maps on meshes without tangents removed (also roughness map and double-sided). No visible change where it already worked.
+- [ ] Confirm with RJ on the device where it was black.
+
+## Tick 48 (12-16)
+- Done when: you know which map you are on, and you do not have to pick your settings again. Done: the READY banner names the map; map, mode and tournament length are remembered. Browser check across a reload; multiplayer 18/18.
+- [x] Couch mode still has no automated end-to-end check; add one (both key sets move and bomb).
+- [x] Gamepad support is still unverified; check with a mocked gamepad.
+- [x] "Couch - 2 players + 2 CPU" wraps on an upright phone, where couch makes no sense; hide Couch on touch-only devices.
+
+## Tick 49 (12-16)
+- Checked, no bugs: couch (both key sets walk, Space bombs for P1 only, Enter for P2 only) and gamepad (mocked pad: stick walks, A bombs). Fixed: Couch is no longer offered on touch-only phones; checked phone and desktop.
+- [ ] Gamepad cannot operate the menus (you need a mouse to press Start).
+- [ ] Gamepad Start/Options does not pause.
+- [ ] Nothing tells a gamepad player that their pad was detected.
+
+## Tick 50 (12-16) - from the producer's design review
+- [x] Your first bomb could kill you with no escape: 40% of spawns on Sakura Garden had no reachable tile outside the blast. Every corner now has a guaranteed side step. Test: all 5 maps x 500 boards x 4 corners, 0 traps (fails on the old code).
+- Loop upgrade (5th tick): the two worst bugs so far (trapped on a bomb, death-trap spawns) were rules bugs that no screenshot would show; add a property test over many seeds when touching rules or level generation.

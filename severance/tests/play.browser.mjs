@@ -66,14 +66,14 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
   ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
-  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 4));
+  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 7));
   ok('quality is max by default', await page.evaluate(() => window.__sev.world.max === true));
   await wait(page, 1200);
   await page.screenshot({ path: join(shots, '01-title.png') });
-  await page.click('#play');
+  await page.click('#play-swipe');
   ok('the content and photosensitivity warning comes first', await page.getByText('photosensitive').isVisible());
   await page.click('#warn-go');
-  ok('with ?dev the game starts without a camera', await page.evaluate(() => window.__sev.state === 'play'));
+  ok('Play with swipe starts without a camera', await page.evaluate(() => window.__sev.state === 'play'));
   ok('you walk by yourself', await until(page, () => window.__sev.game.s > 1));
 
   // step 1: the monster
@@ -94,6 +94,8 @@ try {
   ok('a swipe across an arm cuts it off', await until(page, () => window.__sev.game.stats.limbs === 1, null, 6000), JSON.stringify(await mon(page)));
   ok('the severed piece is its own object in the world', await page.evaluate(() => [...window.__sev.views.values()][0].parts.length >= 1));
   ok('blood is on the lens', await page.evaluate(() => window.__sev.lens.drops.length > 0));
+  ok('the stump is squirting', await page.evaluate(() => window.__sev.gore.wounds.length > 0));
+  ok('with splashes from the baked atlas in the air', await until(page, () => window.__sev.gore.p.length > 4 && !!window.__sev.gore.uniforms.uMap.value, null, 4000));
   await wait(page, 260);
   await page.screenshot({ path: join(shots, '04-arm-off.png') });
   await wait(page, 1500);
@@ -127,7 +129,9 @@ try {
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
   await page.evaluate(() => { const m = window.__sev.game.monsters[0]; m.u = 0.99; m.reach = 1; });
   ok('left alone, it takes a heart', await until(page, () => window.__sev.game.hp === 4));
-  ok('and the glass cracks', await until(page, () => window.__sev.lens.cracks.length > 0, null, 4000));
+  ok('and blood hits the screen', await until(page, () => window.__sev.lens.drops.length >= 6, null, 4000));
+  ok('there is no cracked glass', await page.evaluate(() => !('cracks' in window.__sev.lens) && !window.__sev.lens.crack));
+  ok('and the blood has faded out in under two seconds', await until(page, () => window.__sev.lens.drops.length === 0, null, 1900));
 
   // step 5: don't move
   await stage(page, { still: { kind: 'flayed', hold: 4 } }, 15);
@@ -215,7 +219,7 @@ try {
   ok('phone: quality is max by default too', await page.evaluate(() => window.__sev.world.max === true && window.__sev.world.flash.castShadow));
   await wait(page, 800);
   await page.screenshot({ path: join(shots, '20-phone-title.png') });
-  await page.tap('#play');
+  await page.tap('#play-swipe');
   await page.tap('#warn-go');
   await wait(page, 1200);
   await stage(page, fight(), 6);
@@ -235,7 +239,36 @@ try {
   ok('no errors on the phone', !errs2.length, errs2.slice(0, 3).join(' | '));
   await ctx.close();
 
-  // ---------- without ?dev there is no touch play ----------
+  // ---------- swipe play is on the menu for everyone: no ?dev, a phone, real touches ----------
+  ctx = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  page = await ctx.newPage();
+  await page.goto(base);
+  ok('no ?dev: the game loads', await until(page, () => window.__sev?.ready, null, 90000));
+  ok('no ?dev: Play with swipe is on the menu beside Play with camera', await page.evaluate(() => {
+    const a = document.getElementById('play').getBoundingClientRect(), b = document.getElementById('play-swipe').getBoundingClientRect();
+    return b.width > 100 && Math.abs(a.top - b.top) < 4 && b.bottom < innerHeight;
+  }));
+  await page.tap('#play-swipe');
+  await page.tap('#warn-go');
+  ok('no ?dev: it starts in swipe mode', await page.evaluate(() => window.__sev.state === 'play' && window.__sev.mode === 'dev'));
+  ok('no ?dev: the noise button is there', await page.locator('#dev-noise').isVisible());
+  await wait(page, 800);
+  await stage(page, fight(), 6);
+  await until(page, () => window.__sev.game.monsters[0]?.state === 'coming' && window.__sev.views.size === 1);
+  await freezeAt(page, 0.8);
+  await wait(page, 3000);
+  {
+    const cd = await ctx.newCDPSession(page);
+    const tc = (type, p) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p[0], y: p[1] }] });
+    const q = await swipeAt(page, 'rArm');
+    await tc('touchStart', q.a); await wait(page, 40);
+    await tc('touchMove', q.b); await wait(page, 40);
+    await tc('touchEnd');
+  }
+  ok('no ?dev: a finger swipe cuts', await until(page, () => window.__sev.game.monsters[0].hp < 7, null, 6000), JSON.stringify(await mon(page)));
+  await ctx.close();
+
+  // ---------- the camera button still asks for the camera, without ?dev too ----------
   page = await browser.newPage({ viewport: { width: 900, height: 640 } });
   await page.goto(base);
   await until(page, () => window.__sev?.ready, null, 90000);

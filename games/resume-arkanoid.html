@@ -505,6 +505,7 @@ function isLand(x, y){
 }
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
+  if(i > 0 && lives < 5) lives++;   // a new job patches up the plane: the point is that a visitor gets to read the whole resume
   wave = i; waveT = 0; hud(); megaTank(ROLES[i]);
   const lead = 5.5;   // the big tank gets read before the regular squadron arrives
   const w = W / 2 - 2, k = i % 4, n = 5 + Math.min(4, i >> 2), side = i % 2 ? -1 : 1;

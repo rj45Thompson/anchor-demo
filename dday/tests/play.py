@@ -151,7 +151,11 @@ with sync_playwright() as p:
         d.fire(Math.hypot(...e.p) < 1100);
       }, 30);
     }''')
-    page.wait_for_function('+document.querySelector("#hurt").style.opacity > 0.2', timeout=40000)
+    try:
+        page.wait_for_function('+document.querySelector("#hurt").style.opacity > 0.2', timeout=40000)
+    except Exception:
+        print('no hit wash. state:', page.evaluate('({mode: __dday.S.mode, t: __dday.battle.t, phase: __dday.battle.phase, wave: __dday.battle.wave, damage: __dday.battle.damage, fps: __dday.S.fps, hidden: document.hidden, lock: !!document.pointerLockElement, enemies: __dday.battle.enemies.map(e => [e.state, e.firing, Math.round(Math.hypot(...e.p))])})'))
+        raise
     check(True, 'hits on our ship wash the edge of the screen they come from')
     page.screenshot(path=str(OUT / '07-hurt.png'))
     page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
@@ -224,7 +228,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'title', 'stand down goes back to the title')
     st = page.evaluate('__dday.sound.stats')
-    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
+    check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars', 'clips']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()

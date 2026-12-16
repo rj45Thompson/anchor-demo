@@ -356,12 +356,13 @@ function step(dt) {
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
       if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; hurtFrom(e.p); } }
-      if (e.type === 'drop') sound.whistle();
+      if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
       if (e.type === 'end') results();
     }
+    if (S.impactsDue && battle.phase === 'drop' && battle.phaseT > 7.2) { S.impactsDue = false; sound.impacts(); }
     if (battle.phase === 'lost') {
       const k = battle.phaseT;
       own.position.set(k * 3, -5 * k * k, k * 7);

@@ -107,7 +107,7 @@ export class World {
     scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x000000, 0.105);
     scene.add(new THREE.HemisphereLight(0x39424f, 0x0a0806, 0.22));
-    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.5, 0.62, 1.55);
+    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.6, 1, 1.6);
     this.flash.position.set(0.18, -0.16, 0.1);
     this.flash.target.position.set(0, -0.05, -4);
     if (max) {
@@ -116,8 +116,15 @@ export class World {
       this.flash.shadow.mapSize.setScalar(touch ? 1024 : 2048);
       this.flash.shadow.camera.near = 0.2; this.flash.shadow.camera.far = 16;
       this.flash.shadow.bias = -0.0004; this.flash.shadow.normalBias = 0.03;
+      // never fully black: a hard shadow of a rib on the far wall reads as a shape cut out of paper
+      this.flash.shadow.intensity = 0.7;
     }
     camera.add(this.flash, this.flash.target);
+    // what a real torch throws outside its beam, so the light dies into the dark instead of ending at a disc
+    this.spill = new THREE.SpotLight(0xe9d9b8, 4.5, 13, 1.25, 1, 2);
+    this.spill.position.copy(this.flash.position);
+    this.spill.target = this.flash.target;
+    camera.add(this.spill);
     scene.add(camera);
     this.muzzle = new THREE.PointLight(0xffb060, 0, 9, 1.6);
     this.muzzle.position.set(0.15, -0.1, -0.7);
@@ -171,6 +178,8 @@ export class World {
         if (r < 0.42) { if (!kit) this.addDoor(g, wx + inx, wz + inz, ry); }
         else if (r < 0.62) {
           const tex = writingTexture(WRITINGS[rand() * WRITINGS.length | 0]);
+          // with the kit there is no flat wall to write on, and writing hung in the air in front of ribs is a cutout
+          if (kit) { tex.dispose(); continue; }
           const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.25, depthWrite: false }));
           d.position.set(wx + inx, 1.65, wz + inz); d.rotation.y = ry; d.userData.own = true;
           g.add(d);
@@ -252,7 +261,8 @@ export class World {
     // a face at arm's length would burn out to white: the beam backs off as they close in, and they are lit from below
     const want = Math.min(1, Math.max(0.045, Math.pow(this.near / 4.6, 1.75)));
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
-    this.flash.intensity = (this.interior.kit ? 150 : 90) * this.flashLevel * this.clamp;
+    this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
+    this.spill.intensity = 4.5 * this.flashLevel * Math.max(0.2, this.clamp);
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;

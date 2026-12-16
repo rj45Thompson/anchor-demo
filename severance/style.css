@@ -18,6 +18,8 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; 
 .tag { font-weight: 700; font-size: clamp(14px, 2.2vmin + 6px, 20px); max-width: 540px; text-shadow: 2px 2px 0 #000; }
 .fine { font-size: 11px; color: #776f5f; text-shadow: 1px 1px 0 #000; max-width: 720px; }
 .fine a { color: inherit; }
+.ways { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.ways .btn { min-width: 230px; }
 .opts { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; }
 
 .btn { appearance: none; background: transparent; cursor: pointer; border-style: solid; border-width: 20px 26px 22px 24px;
