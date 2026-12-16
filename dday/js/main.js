@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments} from './rules.js';
+import {makeGauges} from './gauges.js';
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
 import {makeWorld} from './world.js';
@@ -40,23 +41,29 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 const combat = makeCombat(scene, camera, skin, $('#arrow'));
 let battle = newBattle();
-let callT = 0, shownDamage = 0;
-function call(text) {
-  $('#call').textContent = text; callT = 3.6;
+let crew = newCrew(), shownDamage = 0;
+const gauges = makeGauges($('#gauges')), said = [];
+function call(who, text) {
+  const p = document.createElement('p'), b = document.createElement('b');
+  b.textContent = who; p.append(b, document.createTextNode(text));
+  $('#calls').append(p);
+  said.push({p, t: 5.5});
+  while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle();
+  battle = newBattle(); crew = newCrew();
+  while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; combat.update(battle, 0); setStation('ball'); $('#call').textContent = '';
+  rounds.live.length = 0; combat.update(battle, 0); setStation('ball');
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
-  if (h.kill) { combat.boom(h.p, 9); call(h.kind === 'fw190' ? 'Got him! Focke-Wulf going down' : 'Got him! One-oh-nine going down'); }
+  if (h.kill) combat.boom(h.p, 9);
   else combat.spark(h.p);
   hitT = 0.12;
   return true;
@@ -232,20 +239,23 @@ function step(dt) {
   mount.update(dt, g.heat);
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
-    for (const e of stepBattle(battle, dt)) {
-      if (e.type === 'wave') call(e.call);
+    const ev = stepBattle(battle, dt);
+    for (const c of stepCrew(crew, battle, ev, g)) call(c.who, c.text);
+    for (let i = said.length - 1; i >= 0; i--) {
+      said[i].t -= dt;
+      said[i].p.classList.toggle('old', said[i].t < 0.5);
+      if (said[i].t <= 0) said.splice(i, 1)[0].p.remove();
+    }
+    for (const e of ev) {
       if (e.type === 'boom') combat.boom(e.p, 22);
     }
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
-    callT -= dt; hitT -= dt;
+    hitT -= dt;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   combat.point(battle, S.mode === 'play' && S.moving <= 0);
-  $('#call').classList.toggle('on', callT > 0);
   $('#sight').classList.toggle('hit', hitT > 0);
-  put('#kills', String(battle.kills).padStart(2, '0'));
-  put('#hull', Math.max(0, Math.round(100 - battle.damage)) + '%');
   const fov = S.zoom ? 34 : 62;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
@@ -255,11 +265,7 @@ function step(dt) {
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
-  put('#ammo', String(g.ammo).padStart(4, '0'));
-  put('#az', String(Math.round((a.az / D2R + 360) % 360) % 360).padStart(3, '0'));
-  put('#el', (a.el < -0.008 ? '−' : '+') + String(Math.abs(Math.round(a.el / D2R))).padStart(2, '0'));
-  $('#heatFill').style.transform = `scaleX(${g.heat.toFixed(3)})`;
-  $('#heat').classList.toggle('locked', g.locked);
+  gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
 }
 
