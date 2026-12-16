@@ -29,7 +29,6 @@ management system." This file is that system. One board, one owner per game, one
 4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
    let the all-games review lane carry them one at a time?
 5. Meshy credits: Bakudan Bash wants 6 more models (about 50 credits each). OK to spend?
-6. Put Juke Box Legend's couch mode live (branch `h-jukebox`, 50109e7, jukebox/ only, tested) so you can play it tonight?
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
@@ -40,7 +39,7 @@ management system." This file is that system. One board, one owner per game, one
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | - |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; art half Meshy | Meshy models 2-7, explosion depth, phone layout, online waiting/reconnect states | RJ: credits (Q5) |
 | Drag Race | none | loads that fail hang with no message (`dragrace/LOAD_FAILURE_NOTE.md`) | error + Try again; low-quality note on the strip | owner (Q4) |
-| Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | couch split-screen built: 2-4 phone guitars, a highway each; phone RED/YELLOW frets fixed for every phone player; `jukebox/tests/couch.browser.mjs` 21/21, ~57 fps | DONE on branch (50109e7); next: a real 5-fret phone screen | RJ: push it live (Q6); 5-fret screen needs a relay worker deploy |
+| Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE 12-16: couch split-screen, 2-4 phone guitars, a highway each; phone frets fixed; live test with an iPhone-like and an Android phone 21/21 at 60 fps | next: a real 5-fret phone screen | 5-fret screen needs a relay worker deploy (RJ) |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | none named (repo `starfighter`, active today) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | none (ports) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
