@@ -208,6 +208,16 @@ function gamepad(dt) {
 const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
 let shake = 0;
 const flying = () => S.mode === 'play' && battle.phase === 'run';
+// the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
+const sightLine = new THREE.Raycaster();
+sightLine.near = 1.6; sightLine.far = 45;
+function masked() {
+  const a = S.aim[S.station];
+  sightLine.ray.origin.fromArray(STATIONS[S.station].pivot);
+  sightLine.ray.direction.fromArray(dirOf(a.az, a.el));
+  own.updateMatrixWorld();
+  return sightLine.intersectObject(own.children[0], true).length > 0;
+}
 function aimCamera(t) {
   const st = STATIONS[S.station], a = S.aim[S.station];
   if (S.mode !== 'title' && battle.phase !== 'run') {
@@ -262,7 +272,9 @@ function step(dt) {
   }
   Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
 
-  const fired = stepGun(g, flying() && (S.firing || padFire) && S.moving <= 0, dt);
+  const trigger = flying() && (S.firing || padFire) && S.moving <= 0;
+  S.masked = trigger && masked();
+  const fired = stepGun(g, trigger && !S.masked, dt);
   for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
   camera.visible = true;
   aimCamera(t);
@@ -323,7 +335,7 @@ const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
   gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
-  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
+  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : S.masked ? 'CUT-OUT: OUR OWN SHIP' : '');
 }
 
 function resize() {
