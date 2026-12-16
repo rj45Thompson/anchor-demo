@@ -144,6 +144,10 @@ li.gr>ul .row{padding-left:34px}
 #menuFoot p{margin:0}
 #menuFoot a{color:var(--soft)}
 
+#fsPrompt{display:none!important}/* a page to read: the full-screen pill sat on the arcade banner */
+/* a phone held sideways: the whole menu scrolls, or the header leaves the contents a two-row slot */
+@media (max-height:520px) and (min-width:761px){#menu{overflow-y:auto}#menuHead{flex:none}#tree{flex:none;overflow:visible}}
+
 /* phone bar: the fly-through's Contents button */
 #bar{display:none}
 #scrim{display:none}
@@ -446,6 +450,7 @@ h3 a:hover{color:var(--accent)}
     </ul>
   </nav>
   <div id="menuFoot"><p>Updated <time datetime="2026-11-18">18 November 2026</time> · <a href="https://github.com/rj45Thompson/anchor-demo" rel="noopener">Source</a></p></div>
+  <script>(function(){var d=new Date(document.lastModified),t=document.querySelector("#menuFoot time");if(isNaN(d))return;t.textContent=d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});t.dateTime=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)})();</script>
 </aside>
 <div id="scrim"></div>
 
@@ -458,7 +463,7 @@ h3 a:hover{color:var(--accent)}
 <div class="wrap">
 
 <section id="top" class="hero" aria-labelledby="h-top">
-  <a class="arcadetop" href="arcade/"><img src="thumbs/arcade.jpg" width="640" height="360" alt="A neon arcade hall with a cabinet for every game"><span><span class="kick">Play</span><b>Walk into the arcade</b><span>Every game on this site has its own machine: my own games, Doom and the other classics.</span></span></a>
+  <a class="arcadetop" href="arcade/"><img src="thumbs/arcade.jpg" width="640" height="310" alt="A neon arcade hall with a cabinet for every game"><span><span class="kick">Play</span><b>Walk into the arcade</b><span>Every game on this site has its own machine: my own games, Doom and the other classics.</span></span></a>
   <div>
     <p class="kick">Sample work and experiments</p>
     <h1 id="h-top">R.J. Thompson</h1>

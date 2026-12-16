@@ -840,9 +840,10 @@
    "id": "review-front-page",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 03:16"
   },
   {
    "id": "review-bomber-minebot",
@@ -1027,6 +1028,50 @@
   {
    "id": "review-classics-2",
    "title": "FRESH-EYES REVIEW: the classics wrappers: Doom, Doom Mods, Quake, 2048, Tyrian, Jazz, One Must Fall (start screens, touch controls, credits, notices)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "fp-fs-pill",
+   "title": "Front page: TAP FOR FULL SCREEN sits on the arcade banner (sideways) and on Play the arcade (upright)",
+   "check": "py -3 polish/week/checks/front_review.py pill",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 03:16",
+   "done_at": "2026-12-16 03:17"
+  },
+  {
+   "id": "fp-landscape-menu",
+   "title": "Front page: on a phone held sideways the contents list is a two-row slot under the menu header",
+   "check": "py -3 polish/week/checks/front_review.py menu",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 03:16",
+   "done_at": "2026-12-16 03:18"
+  },
+  {
+   "id": "fp-arcade-black-strip",
+   "title": "Front page: the arcade banner picture has a black strip baked in under it",
+   "check": "py -3 polish/week/checks/front_review.py thumb",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 03:17",
+   "done_at": "2026-12-16 03:18"
+  },
+  {
+   "id": "fp-updated-date",
+   "title": "Front page: the menu says Updated 18 November, a month old, on a page changed this week",
+   "check": "py -3 polish/week/checks/front_review.py date",
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 03:17",
+   "done_at": "2026-12-16 03:19"
+  },
+  {
+   "id": "review-front-page-2",
+   "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
    "check": "",
    "state": "open",
    "kind": "review",
