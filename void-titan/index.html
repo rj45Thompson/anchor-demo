@@ -472,7 +472,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
   <p class="tsub" id="tSub"></p>
   <p class="tlevel" id="tLevel"></p>
   <!-- one press opens the game's menu (hub.js titlePress) -->
-  <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">ENTER</button></div>
+  <div class="row"><button class="go tgo" id="bContinue" hidden>CONTINUE</button><button class="go tgo" id="bEnter">PLAY</button></div>
 <div id="gfx" role="group" aria-label="Graphics"><span>GRAPHICS</span><button type="button" data-d="low">LOW</button><button type="button" data-d="high">HIGH</button></div>
 <div id="gfxHint" aria-live="polite"></div>
 <script type="module">import {DETAIL,chooseDetail,suggestDetail,cardName} from './detail.js';for(const b of document.querySelectorAll('#gfx button')){b.setAttribute('aria-pressed',b.dataset.d===DETAIL);b.addEventListener('click',e=>{e.stopPropagation();chooseDetail(b.dataset.d)})}
