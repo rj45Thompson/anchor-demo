@@ -36,8 +36,7 @@ Still RJ's own: playing on a real iPhone (Juke Box, the Résumé game).
 ## Polish loops (RJ 12-16: "make sure that all the agents are running at least one polish loop")
 One loop per game, run by the agent already on it; written procedures in C:/Users/r_jay/.claude/games-polish/. Every 5th tick a loop improves itself.
 Boss Ripper: scheduled aaa-game-loop. Tidewall: scheduled tidewall-polish-loop. Bakudan Bash and Juke Box Legend: their own sessions' timers (Juke Box confirmed 12-16: hourly at :17, two ticks shipped: Melt/Trippy skins, beat pulse; it also deploys the relay's guitar page, with RJ's OK).
-Drag Race, Minebot, Star Fighter / Astro Miner, the classic-game wrappers, the arcade lobby / school / front page and the Résumé games: the
-all-games reviewer session's timer, one game per tick. The scheduled copies (*-polish-loop) are paused so no game has two writers.
+Minebot, Star Fighter / Astro Miner, the classic-game wrappers and the arcade lobby / school / front page: their scheduled loops (switched back on 12-16: the all-games reviewer could not be woken, and a new session can't be started over Remote Control). Drag Race: on the lobby loop's even ticks (its own scheduled task waits on RJ's approval). Résumé game: its own session again (at a permission prompt for RJ). Swarmbreak (new 12-16, arcade/ENDLESS.md): no loop yet.
 The producer's half-hourly check wakes a quiet loop, or starts a session for one that cannot be woken.
 
 ## The board (12-16)
