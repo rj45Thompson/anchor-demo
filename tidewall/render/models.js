@@ -19,7 +19,7 @@ import * as THREE from 'three/webgpu';
 import { texture, uniform, vec3, vec4, dot, max, min, smoothstep, mix, oneMinus, pow, normalView, positionViewDirection, positionLocal, normalLocal } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { voxelizeScene, voxelCastle, voxelCannon } from './voxel.js';
+import { voxelizeScene, voxelCastle, voxelCannon, voxelRock } from './voxel.js';
 import { C } from './look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -49,6 +49,7 @@ export class Models {
       gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       if (key === 'castle') gltf.scene = voxelCastle();                                    // UC-V3 step 1: the wall's own blocks
       else if (key === 'cannon') gltf.scene = voxelCannon();                            // UC-PL4: a gun that reads as a gun from above
+      else if (key === 'rockSmall' || key === 'rockLarge') { gltf.scene = voxelRock(key === 'rockLarge'); gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }   // UC-PL24 step 3
       else if (MADE_OF_CUBES.has(key)) gltf.scene.traverse((o) => { if (o.isMesh) o.material.normalMap = null; });  // UC-V5 step 3
       else voxelizeScene(gltf.scene, VOXELS[key]);
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -75,7 +76,7 @@ export class Models {
       // uv only where the material reads a texture (the village's houses have untextured, colour-only parts with no uv; a part
       // that needs one and lacks it is still an error)
       const m = o.material, textured = !!(m.map || m.normalMap || m.roughnessMap || m.metalnessMap || m.aoMap || m.emissiveMap);
-      for (const a of textured ? ['position', 'normal', 'uv'] : ['position', 'normal']) {
+      for (const a of [...(textured ? ['position', 'normal', 'uv'] : ['position', 'normal']), ...(m.vertexColors ? ['color'] : [])]) {
         if (!o.geometry.attributes[a]) throw new ModelLoadError('the ' + key + ' model has a mesh without ' + a + ' (' + o.name + ')');
         g.setAttribute(a, o.geometry.attributes[a]);
       }
@@ -178,7 +179,9 @@ export function tintArmour(root, colour) {
       const sat = max(t.r, max(t.g, t.b)).sub(min(t.r, min(t.g, t.b)));
       const w = smoothstep(0.12, 0.4, lum).mul(oneMinus(smoothstep(0.05, 0.16, sat)));
       const tint = uniform(colour.clone());                                       // a uniform: one shader for every colour
-      m.colorNode = vec4(t.rgb.mul(mix(vec3(1, 1, 1), tint, w)), t.a);
+      // UC-PL24 step 4: the plume and cloak (the texture's strong reds) take the owner's colour outright, so a blue player's knight is blue
+      const red = smoothstep(0.04, 0.14, t.r.sub(max(t.g, t.b))).mul(oneMinus(smoothstep(0.3, 0.55, t.g)));
+      m.colorNode = vec4(mix(t.rgb.mul(mix(vec3(1, 1, 1), tint, w)), tint.mul(lum.mul(2.4).add(0.35)), red), t.a);
       m.emissiveNode = rimAndFlash(tint, HERO_RIM_K);                             // a soft rim in the player's colour, and the hit flash
       made.set(src, m);
     }

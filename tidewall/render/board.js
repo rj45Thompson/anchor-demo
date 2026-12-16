@@ -12,7 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CoastField, LATTICE_SUB, COAST_RANGE } from './coast.js';
 import { Terrain, Occupant, EnclosureRules, PieceMap, WallOutline, WallsPlaced, RingBuilt, ShotLanded, BlocksThrown } from '../core/index.js';
 import { C, SKY, NEUTRAL_WALL, mats, glowing, wallStoneGeometry, plainBlockGeometry, wallCapGeometry, wallSteelGeometry, wallSteelCapGeometry, STEEL, tuftGeometry, TUFT_H, makeNoiseTexture, NOISE_SLOPE, makeNoise, InstancedBatch, PropSet, pitGeometry, rubbleGeometry, graveGeometry,
-         wallTrimGeometry, wallShadowGeometry, pennantPoleGeometry, pennantFlagGeometry, PENNANT_FLAG } from './look.js';
+         wallTrimGeometry, wallShadowGeometry, PLANT_FORMS, pennantPoleGeometry, pennantFlagGeometry, PENNANT_FLAG } from './look.js';
 
 export const MARGIN = 12;              // AUTHORED: squares of sea drawn round the board, so the island never sits on a hard edge
 const SUB = LATTICE_SUB;               // land vertices per square (render/coast.js: the coast field's lattice)
@@ -102,9 +102,15 @@ export class BoardLook {
    *  per level). They lean with a breeze that grows toward the blade tips. TUFT_CAP covers the largest generated map (app/maps.js SIZE_CLASSES.large:
    *  up to 76 x 56 squares) at TUFTS_PER_SQUARE; a board that would need more is an error in Board.drawTufts, never a silent cut. */
   makeTufts() {
-    this.tuftData = new Float32Array(TUFT_CAP * 4);
-    this.tuftAttr = new THREE.InstancedBufferAttribute(this.tuftData, 4).setUsage(THREE.DynamicDrawUsage);
-    const a = instancedBufferAttribute(this.tuftAttr);                 // x, ground y, z, turn + 2*PI * size (packed)
+    const group = new THREE.Group(); group.name = 'grass tufts';        // UC-PL24 step 2: one instanced mesh per plant form
+    this.plants = [];
+    for (let f = 0; f < PLANT_FORMS; f++) { this.plants.push(this.makePlant(f)); group.add(this.plants[f].mesh); }
+    return group;
+  }
+  makePlant(form) {
+    const data = new Float32Array(TUFT_CAP * 4);
+    const attr = new THREE.InstancedBufferAttribute(data, 4).setUsage(THREE.DynamicDrawUsage);
+    const a = instancedBufferAttribute(attr);                 // x, ground y, z, turn + 2*PI * size (packed)
     const size = a.w.div(2 * Math.PI).floor().div(100), turn = a.w.sub(size.mul(100).mul(2 * Math.PI));
     const c = cos(turn), sn = sin(turn), p = positionGeometry.mul(size);
     const k = positionGeometry.y.div(TUFT_H).pow(2);                    // the tip bends, the root stays put
@@ -113,9 +119,9 @@ export class BoardLook {
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
     m.positionNode = vec3(p.x.mul(c).sub(p.z.mul(sn)), p.y, p.x.mul(sn).add(p.z.mul(c))).add(sway).add(a.xyz);
     m.normalNode = transformNormalToView(vec3(0, 1, 0));             // lit as the ground they grow from: no dark undersides
-    const mesh = new THREE.Mesh(tuftGeometry(), m);
-    mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'grass tufts';
-    return mesh;
+    const mesh = new THREE.Mesh(tuftGeometry(form), m);
+    mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = 'plants ' + form;
+    return { mesh, data, attr };
   }
   bindLand(fillTex, flashTex, w, h) { this.fillNode.value = fillTex; this.flashNode.value = flashTex; this.uSize.value.set(w, h); }
   bindSea(sdfTex) { this.sdfNode.value = sdfTex; }
@@ -146,16 +152,9 @@ export class BoardLook {
     // (one noise sample makes both: a path where it is high, a flower bed where it is low, so they never overlap; the dirt's grain is
     // the sand's own sample below: every texture read here is per pixel of the whole island)
     const patchN = nz(P.mul(8).floor().div(8).mul(0.05).add(vec2(0.31, 0.77))).r, grainS = nz(P.mul(1.7)).a;
-    const pathK = smoothstep(0.66, 0.71, patchN);
+    const pathK = smoothstep(0.6, 0.76, patchN).mul(4).floor().div(4);   // UC-PL24 step 3: dirt fades into the lawn in steps
     const dirt = vec3(C.path.r, C.path.g, C.path.b).mul(grainS.mul(0.16).add(0.9));
-    grass = mix(grass, dirt, pathK.mul(0.8));
-    const bed = smoothstep(0.36, 0.3, patchN);
-    const q = P.mul(3), qi = q.floor(), qf = q.fract().sub(0.5);
-    const h1 = fract(sin(qi.x.mul(12.9898).add(qi.y.mul(78.233))).mul(43758.5453)), h2 = fract(h1.mul(17.31));
-    const fd = abs(qf.add(vec2(h2.sub(0.5).mul(0.36), h1.sub(0.5).mul(0.36))));
-    const flower = step(max(fd.x, fd.y), 0.15).mul(step(0.55, h1)).mul(bed);
-    const petal = mix(mix(vec3(C.flowerA.r, C.flowerA.g, C.flowerA.b), vec3(C.flowerB.r, C.flowerB.g, C.flowerB.b), step(0.4, h2)), vec3(C.flowerC.r, C.flowerC.g, C.flowerC.b), step(0.72, h2));
-    grass = mix(grass, petal, flower);
+    grass = mix(grass, dirt, pathK.mul(0.5));
     const ripple = sin(P.x.mul(5.2).add(P.y.mul(2.3)).add(nz(P.mul(0.06).add(0.61)).r.mul(6.4))).mul(0.5).add(0.5);
     const grain = grainS.mul(2).sub(1);
     const sand = vc.mul(ripple.mul(0.06).add(0.97)).mul(grain.mul(0.05).add(1));
@@ -601,7 +600,7 @@ export class Board {
   /** Grass tufts on every land square where no rule object stands (Occupant.Empty) and the ground is grass (not the beach band, not
    *  swamp), TUFTS_PER_SQUARE each at places hashed from the square, so the same board always grows the same grass. */
   drawTufts() {
-    const g = this.grid, d = this.look.tuftData, r = (x, y, k) => this.noise(x * 7.31 + k * 3.7, y * 5.17 - k * 1.3);
+    const g = this.grid, plants = this.look.plants, r = (x, y, k) => this.noise(x * 7.31 + k * 3.7, y * 5.17 - k * 1.3);
     // where each square's tufts would stand is the same all match long (it depends on the land's shape and the noise only), so it
     // is worked out once per board: the coast distance (sdf) it needs walks the coast's squares, and doing that for every tuft each
     // time a wall broke cost ~40 ms a time in BATTLE (11-09, perf: a stall a broken wall). Each time, only which squares are open
@@ -613,24 +612,26 @@ export class Board {
         if (g.terrainAt(x, y) === Terrain.Land) for (let k = 0; k < TUFTS_PER_SQUARE; k++) {
           const px = x + 0.12 + r(x, y, k) * 0.76, pz = y + 0.12 + r(y, x, k + 5) * 0.76;
           if (this.sdf(px, pz) < 0.85) continue;                       // the sand band
-          if (this.noise(px * 0.45 + 20, pz * 0.45 - 7) < 0.42) continue;  // tufts grow in clumps, with open lawn between
+          if (this.noise(px * 0.28 + 20, pz * 0.28 - 7) < 0.56) continue;  // plants grow in clumps, with open lawn between
           const size = Math.round((0.75 + r(x + 3, y, k) * 0.6) * 100); // 0.75..1.35 as hundredths
-          list.push([px, this.groundAtPoint(px, pz) - 0.01, pz, size * 2 * Math.PI + r(x, y + 9, k) * 2 * Math.PI * 0.999]);
+          // grass most of all; a patch leans to fern or shrub by a second, broader noise; a flower now and then
+          const pick = r(y + 4, x + 8, k), lean = this.noise(px * 0.12 - 3, pz * 0.12 + 14);
+          const form = pick < 0.5 ? 0 : pick > 0.9 ? 3 : lean < 0.5 ? 1 : 2;
+          list.push([px, this.groundAtPoint(px, pz) - 0.01, pz, size * 2 * Math.PI + r(x, y + 9, k) * 2 * Math.PI * 0.999, form]);
         }
         this.tuftAt.push(list);
       }
     }
-    let n = 0;
+    const ns = plants.map(() => 0);
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
       if (g.occupantAt(x, y) !== Occupant.Empty || g.terrainAt(x, y) !== Terrain.Land) continue;
       for (const t of this.tuftAt[y * this.w + x]) {
+        const f = t[4], n = ns[f]++, d = plants[f].data;
         if (n >= TUFT_CAP) throw new RangeError('board.js: more grass tufts than TUFT_CAP (' + TUFT_CAP + '): a board bigger than the largest generated map');
         d[n * 4] = t[0]; d[n * 4 + 1] = t[1]; d[n * 4 + 2] = t[2]; d[n * 4 + 3] = t[3];
-        n++;
       }
     }
-    this.look.tuftAttr.needsUpdate = true;
-    this.look.tufts.count = n; this.look.tufts.visible = n > 0;
+    plants.forEach((p, f) => { p.attr.needsUpdate = true; p.mesh.count = ns[f]; p.mesh.visible = ns[f] > 0; });
   }
 
   // ------------------------------------------------------------------ decoration (no square of the rules)
