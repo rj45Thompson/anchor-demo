@@ -1236,7 +1236,7 @@
    "id": "review-bomber-minebot-2",
    "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1249,12 +1249,43 @@
    "why": "Needs a CC0 download or Meshy credits, RJ to say yes. 1) Juke Box drummer is the same man as the bassist (same model twice): a CC0 seated drummer. 2) Juke Box guitarist is a cartoon boy in a striped shirt, next to a realistic singer: a realistic standing guitarist. 3) Juke Box keyboard player is a box robot with a smiley screen: a realistic keyboardist. 4) Boss Ripper grunt and shield minions look like plastic toys next to the heroes and bosses: two Meshy fantasy foot soldiers in the heroes style (one with a tower shield), rigged. 5) Tidewall bush is three untextured neon green blobs: a textured voxel bush. 6) Tidewall rock_large and rock_small are blank grey putty: textured voxel rocks matching its knight and ship. 7) Juke Box amp stacks are a Marshall JCM 800 copy (lettering now painted out): an unbranded CC0 amp stack."
   },
   {
+   "id": "smashed-pause",
+   "title": "Smashed TV: switching window or app mid-show keeps the show running and the music playing",
+   "check": "py -3 polish/week/checks/smashed_review.py pause",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by sweep-models-2",
+   "red_at": "2026-12-16 12:20",
+   "done_at": "2026-12-16 12:22"
+  },
+  {
+   "id": "smashed-hud-sign",
+   "title": "Smashed TV on a phone: four score boxes (three say push a stick to join) are laid over the studio room sign",
+   "check": "py -3 polish/week/checks/smashed_review.py hud",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by sweep-models-2",
+   "red_at": "2026-12-16 12:21",
+   "done_at": "2026-12-16 12:22"
+  },
+  {
+   "id": "smashed-keys-on-phone",
+   "title": "Smashed TV title card lists keyboard and controller controls on a phone",
+   "check": "py -3 polish/week/checks/smashed_review.py keys",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by sweep-models-2",
+   "red_at": "2026-12-16 12:21",
+   "done_at": "2026-12-16 12:23"
+  },
+  {
    "id": "sweep-models-2",
    "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16"
   },
   {
    "id": "music-sweep-downloads",
@@ -1594,6 +1625,22 @@
   {
    "id": "review-front-page-3",
    "title": "FRESH-EYES REVIEW: the site front page and docs (index.html, README, school and arcade links)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-bomber-minebot-3",
+   "title": "FRESH-EYES REVIEW: Bomber and Minebot cabinets (other session owns them: report to RJ, do not edit)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "sweep-models-3",
+   "title": "SWEEP: EVERY 3D model and picture in every game: crumpled, blurry, generic or AI-looking ones; list replacements from free CC0 community Meshy models",
    "check": "",
    "state": "open",
    "kind": "review",

@@ -22,6 +22,7 @@ canvas{display:block;width:100vw;height:100vh}
 #cover h1{font-size:clamp(36px,8vw,84px);margin:0;letter-spacing:4px;font-style:italic;color:#ffe14d;text-shadow:0 0 30px #ff2fb3,5px 5px 0 #b0006a}
 #cover p{max-width:600px;line-height:1.55;font-weight:600}
 button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
+@media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
@@ -146,11 +147,36 @@ async function makeActor(ch, scale) {
   const h = await V.showcaseHero(ch), g = new T.Group(); h.group.scale.multiplyScalar(scale); g.add(h.group); g.visible = false; root.add(g);
   return {h, g, used: false};
 }
+// the tank boss is one mesh: his arms and head come off by discarding the pixels inside those regions (boss space, metres)
+const cut = {uCut: {value: new T.Vector3()}, uInv: {value: new T.Matrix4()}};
+function breakable(root3) {
+  root3.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, cut);
+      sh.vertexShader = 'varying vec3 vBossP; uniform mat4 uInv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvBossP = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vBossP; uniform vec3 uCut;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (uCut.x > .5 && vBossP.x > 1.05 && vBossP.y > 2.75) discard;
+        if (uCut.y > .5 && vBossP.x < -1.05 && vBossP.y > 2.75) discard;
+        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`);
+    };
+    o.material.customProgramCacheKey = () => 'tank-breakable';
+  });
+}
+const BREAKS = [[.7, 'x', 1.9, 4.3, 'THERE GOES AN ARM!'], [.45, 'y', -1.9, 4.3, 'AND THE OTHER ONE!'], [.2, 'z', 0, 5.8, 'OFF WITH HIS HEAD!']];
+function breakParts(f) {
+  cut.uInv.value.copy(f.boss.g.matrixWorld).invert();
+  for (const [at, k, lx, y, line] of BREAKS) if (!cut.uCut.value[k] && f.hp < f.max * at) {
+    cut.uCut.value[k] = 1;
+    const ry = f.boss.g.rotation.y, x = f.x + Math.cos(ry) * lx, z = f.z - Math.sin(ry) * lx;
+    burst(x, y, z, 120); sprite('fire', x, y, z, 7, .7, 0xff7a2f); shake = 1; play('big', .5, 0); say(line, 1.8);
+  }
+}
 async function loadBossModel(name, height) {
   const gl = await V.loader.loadAsync(name === 'tank' ? '../swarmbreak/models/tank.glb' : `bosses/${name}.glb`), m = gl.scene, g = new T.Group();
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
-  g.add(m); g.visible = false; root.add(g);
+  g.add(m); g.visible = false; root.add(g); if (name === 'tank') breakable(m);
   const mixer = new T.AnimationMixer(m); if (gl.animations[0]) mixer.clipAction(gl.animations[0]).play();
   return {g, mixer};
 }
@@ -269,7 +295,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp, max: R.hp, pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
-  clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
@@ -293,7 +319,20 @@ function start() {
   join(touchSeen ? 'touch' : pad >= 0 ? pad : 'keys'); startRoom();
   if (!muted) { snd.music.currentTime = 0; snd.music.play().catch(() => {}); }
 }
-$('#go').onclick = start;
+let paused = false;
+function pause() {
+  if (state !== 'play' || paused) return;
+  paused = true; snd.music.pause(); keys.clear(); mouse.down = false; sticks.l = sticks.r = null;
+  $('#msg').textContent = `Paused in room ${room + 1}.`; $('#go').textContent = 'Resume'; $('#cover').hidden = false;
+}
+function resume() {
+  paused = false; $('#cover').hidden = true; $('#go').blur();
+  if (!muted) snd.music.play().catch(() => {});
+}
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then run through a door.';
+$('#go').onclick = () => paused ? resume() : start();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
 const keys = new Set(), mouse = {x: 0, y: 0, down: false}, sticks = {l: null, r: null};
@@ -391,6 +430,7 @@ function update(dt, pads) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
         if ((f.cd -= dt) <= 0) { const rage = f.hp < f.max * .4, n = rage ? 18 : 11; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * (rage ? .35 : .2), rage ? 10 : 8); f.cd = rage ? 1.3 : 1.9; }
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
+        f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {
         const keep = f.kind === 'gunner' && d < 7 ? -.4 : 1;
         f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;
@@ -412,7 +452,8 @@ function update(dt, pads) {
 let hudT = 0;
 function hud(dt) {
   if ((hudT -= dt) > 0) return; hudT = .15;
-  $('#hud').innerHTML = state !== 'play' ? '' : players.map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
 }
@@ -422,7 +463,7 @@ function sticksUI() {
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  if (state === 'play') { if (trans) stepTrans(dt); else update(dt, pads); }
+  if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
   else { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;

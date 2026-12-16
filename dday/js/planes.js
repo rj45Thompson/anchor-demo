@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {vec3, float, uv, length, smoothstep} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {paintMarkings} from './markings.js';
 
 // the kinds that have a modelled airframe (models/, Meshy). span in metres sets the scale; yaw turns the file's nose to -z.
 const MODELLED = {
@@ -21,7 +22,10 @@ export async function loadModels() {
     const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
     scene.scale.multiplyScalar(m.span / Math.max(size.x, size.z));
     scene.rotation.y = m.yaw;
-    models.set(kind, scene);
+    const root = new THREE.Group();
+    root.add(scene);
+    paintMarkings(kind, root, m.span);
+    models.set(kind, root);
   }));
 }
 

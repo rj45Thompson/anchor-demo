@@ -91,7 +91,7 @@ const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versu
 let mode = 'solo';
 
 // the tournament: the four other open teams from weakest to strongest, then the Leviathans
-const SKILLS = [0.32, 0.45, 0.58, 0.72, 0.88];
+const SKILLS = [0.32, 0.42, 0.44, 0.52, 0.7];
 function readCup() {
   try {
     const c = JSON.parse(localStorage.getItem('slam.cup'));
