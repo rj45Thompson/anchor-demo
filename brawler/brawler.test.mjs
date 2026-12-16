@@ -150,11 +150,44 @@ for (const [area, boss] of [['yards', 'bigcoo'], ['market', 'crumb'], ['ledger',
   if (boss === 'starch') check(g.won, 'beating Monsieur Starch wins the game');
 }
 
+// a gang's street starts gently: one at a time, then pairs, then the full crowd
+for (const area of ['yards', 'market', 'ledger', 'tower']) {
+  const g = C.newGame(); g.beaten = []; C.enterArea(g, area, 20);
+  const p = g.players[0], most = [];
+  let first = null;
+  for (let t = 0; t < 120 && g.spawned < C.AREAS[area].total; t += DT) {
+    p.inv = 9; p.hp = 999; C.step(g, DT, [{}]);
+    const foes = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko');
+    if (first === null && foes.length) first = t;
+    if (g.spawned) most[g.spawned - 1] = Math.max(most[g.spawned - 1] || 0, foes.length);
+    // beat the oldest once the street has held this many for a while, so the next can come
+    if (foes.length && Math.floor(t / DT) % 240 === 239) C.damage(g, Object.assign(foes[0], {inv: 0, state: 'idle'}), 1e6, 1, 5, true, p);
+  }
+  check(first >= 2.5, `${area}: nobody comes for the first moments after walking in (${first?.toFixed(1)} s)`);
+  check(Math.max(...most.slice(0, 3)) === 1, `${area}: the first three come one at a time: ${most}`);
+  check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
+}
+
 // two players
 { const g = C.newGame(); g.spawnT = 1e9;
   const d = C.addPlayer(g, 'dez');
   for (let i = 0; i < 60; i++) C.step(g, DT, [{}, {x: 1}]);
   check(d.player === 1 && d.x > g.players[0].x + 2, 'player two walks on their own input'); }
+
+// a knocked-out partner gets up when the other one reaches the next street
+for (const [who, from, x, dir, to] of [[1, 'spin', C.AREAS.spin.length - 1, 1, 'market'], [0, 'market', 1, -1, 'spin']]) {
+  const g = C.newGame(); C.addPlayer(g, 'dez'); C.enterArea(g, from, 20); g.spawnT = 1e9;
+  const out = g.players[who], up = g.players[1 - who];
+  out.inv = 0; out.hold = {kind: 'pipe', hp: 3}; C.damage(g, out, 1e6, 1, 3, false, null);
+  for (let i = 0; i < 90; i++) C.step(g, DT, [{}, {}]);
+  check(out.state === 'ko', `${C.KINDS[out.kind].name} stays down while the street is the same`);
+  up.x = x;
+  const inp = [{}, {}]; inp[1 - who] = {x: dir};
+  for (let i = 0; i < 90 && g.area === from; i++) C.step(g, DT, inp);
+  check(g.area === to, `the one still standing walks on to ${to}`);
+  check(out.state === 'idle' && out.hp === Math.round(C.maxHp(out) / 2), `${C.KINDS[out.kind].name} is up again there, on half health`);
+  check(up.hp === C.maxHp(up), `${C.KINDS[up.kind].name}'s own health is not touched`);
+}
 
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';

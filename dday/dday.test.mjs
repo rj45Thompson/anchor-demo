@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -75,5 +75,27 @@ B = newBattle();
 for (let t = 0; t < 420; t += 1 / 30) stepBattle(B, 1 / 30);
 check(B.wave === WAVES.length && B.enemies.length === 0, 'every wave comes and the sky clears in the end');
 check(clockOf([0, 0, -100]) === "twelve o'clock" && clockOf([100, 60, 0]) === "three o'clock high" && clockOf([0, -80, 100]) === "six o'clock low" && clockOf([-100, 0, 0]) === "nine o'clock", 'positions are called by the clock');
+
+// ---- instruments and the interphone
+check(instruments(0, 0).toTarget === TARGET_AT && instruments(TARGET_AT + 5, 0).toTarget === 0, 'time to target counts down and stops at zero');
+for (let t = 0; t < 400; t += 3) { const v = instruments(t, 0); if (Math.abs(v.altitude - 20000) > 300 || v.airspeed < 140 || v.airspeed > 175) { check(false, `instruments stay believable at ${t}`); break; } }
+check(instruments(10, 80).airspeed < instruments(10, 0).airspeed && instruments(10, 80).altitude < instruments(10, 0).altitude, 'a hurt ship is slower and lower');
+check(mmss(360) === '6:00' && mmss(59.2) === '1:00' && mmss(9) === '0:09', 'the countdown reads minutes and seconds');
+B = newBattle();
+let crew = newCrew(), said = [];
+const cool = {locked: false};
+for (let t = 0; t < 370; t += 1 / 30) { said.push(...stepCrew(crew, B, stepBattle(B, 1 / 30), cool)); B.damage = 0; }
+check(said[0]?.who === 'PILOT', 'the pilot speaks first');
+for (const w of WAVES) check(said.filter((s) => s.text === w.call).length === 1, `called once: ${w.call}`);
+check(said.find((s) => s.text === WAVES[0].call).who === 'TOP' && said.find((s) => s.text === WAVES[3].call).who === 'TAIL', 'the gunner who can see them calls them');
+check(said.some((s) => s.text === 'Over the target.'), 'the bombardier calls the target');
+B = newBattle(); crew = newCrew();
+B.damage = 55;
+said = stepCrew(crew, B, [], cool);
+check(said.length === 2 && said[1].text.includes('oil') && stepCrew(crew, B, [], cool).length === 0, 'damage is called once a threshold');
+B.kills = 2; B.downed = ['fw190', 'bf109'];
+said = stepCrew(crew, B, [], cool);
+check(said[0].text === 'Got him! Focke-Wulf going down' && said[1].text === 'Scratch one one-oh-nine', 'each kill is called by type');
+check(stepCrew(crew, B, [], {locked: true}).some((s) => s.who === 'ENGINEER') && !stepCrew(crew, B, [], {locked: true}).length, 'hot barrels are called once');
 
 process.exit(bad ? 1 : 0);

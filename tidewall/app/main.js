@@ -45,6 +45,7 @@ const SOUND_KEY = GAME_TITLE.toLowerCase() + '-sound';     // R4: mute and the t
 const MOTION_KEY = GAME_TITLE.toLowerCase() + '-motion';   // SETTINGS_UC.md UC-ST2: 'full' or 'reduced', the bare word
 const KEYS_KEY = GAME_TITLE.toLowerCase() + '-keys';       // UC-ST3: the rebound keys, KeyBindings.save()
 const GUIDE_HOLD = 1.6;                                    // AUTHORED (UC-T2): seconds a finished phase's ticked goals stay up
+const GUIDE_DONE = 2;   // POLISH_UC.md UC-PL33 step 2: seconds a finished battle's ticks stay up
 const SMOOTH_FRAMES = 10, SMOOTH_MS = 40, REVEAL_MAX = 4;   // AUTHORED (LOAD_UC.md UC-L7 step 3): the game shows once it runs smoothly
 // AUTHORED (CONTROLS_SMOOTH_UC.md UC-C2 step 1): a started match shows once the GPU keeps up with its island - HOLD_SMOOTH frames in a
 // row whose GPU work is done within SMOOTH_MS of their start (three shadow-map redraws, renderer.js SHADOW_EVERY 2: after the island's
@@ -665,8 +666,15 @@ class Game {
     // UC-PL9 step 2: on foot the strip's gun-view words are wrong, and in phone landscape it covered the ON FOOT banner
     const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
     if (phaseName === 'Raid' && this.model.blocksLie() > 0 && !this.model.grunts.some((g) => g.alive)) phaseName = 'Clear';
-    this.hint.set(hinting && !afoot ? phaseName : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName) : []);
-    this.coach.set(hinting && !warming && !afoot && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
+    // UC-PL33: a battle whose goals are all ticked has nothing left to say; the strip goes after GUIDE_DONE s and the sea is clear
+    if (!(hinting && this.guide && phaseName === 'Battle' && this.guide.phaseDone('Battle'))) this.guideDoneAt = null;
+    else if (this.guideDoneAt === null || this.guideDoneAt === undefined) this.guideDoneAt = seconds;
+    const said = this.guideDoneAt !== null && seconds - this.guideDoneAt > GUIDE_DONE;
+    // UC-PL35: a ring that is already closed is not asked for again, by the strip or the arrow
+    const closed = hinting && phaseName === 'Repair' && this.model.phase === core.Phase.Repair
+      && core.EnclosureRules.enclosedCastleIds(this.model.grid).includes(this.model.player(0).claimedCastle);
+    this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
+    this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the

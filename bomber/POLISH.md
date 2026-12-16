@@ -166,7 +166,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## TOP: UI standard (12-16) - every button and panel is an image made for this game
 RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
 - [x] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
-- [ ] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
+- [x] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
 - [ ] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
 - [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
 - [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
@@ -183,3 +183,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
 - [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
 - [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
+
+## Tick 27 (12-16)
+- Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
+- [ ] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
+- [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
+- [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.

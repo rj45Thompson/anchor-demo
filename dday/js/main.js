@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments} from './rules.js';
+import {makeGauges} from './gauges.js';
 import {makeCombat} from './combat.js';
-import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
-import {makeWorld} from './world.js';
+import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
+import {makeWorld, skyEnvironment} from './world.js';
 import {makeMount, makeRounds} from './guns.js';
 
 const $ = (s) => document.querySelector(s);
@@ -20,6 +21,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 90000);
 scene.add(camera);
 const world = makeWorld(scene);
+scene.environment = skyEnvironment(renderer);
+scene.environmentIntensity = 0.75;
+await loadModels();
 const skin = skinMaterial();
 const own = makeOwnShip(skin);
 scene.add(own);
@@ -40,23 +44,29 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 const combat = makeCombat(scene, camera, skin, $('#arrow'));
 let battle = newBattle();
-let callT = 0, shownDamage = 0;
-function call(text) {
-  $('#call').textContent = text; callT = 3.6;
+let crew = newCrew(), shownDamage = 0;
+const gauges = makeGauges($('#gauges')), said = [];
+function call(who, text) {
+  const p = document.createElement('p'), b = document.createElement('b');
+  b.textContent = who; p.append(b, document.createTextNode(text));
+  $('#calls').append(p);
+  said.push({p, t: 5.5});
+  while (said.length > 3) said.shift().p.remove();
 }
 function reset() {
-  battle = newBattle();
+  battle = newBattle(); crew = newCrew();
+  while (said.length) said.shift().p.remove();
   for (const id of ORDER) {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; combat.update(battle, 0); setStation('ball'); $('#call').textContent = '';
+  rounds.live.length = 0; combat.update(battle, 0); setStation('ball');
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
-  if (h.kill) { combat.boom(h.p, 9); call(h.kind === 'fw190' ? 'Got him! Focke-Wulf going down' : 'Got him! One-oh-nine going down'); }
+  if (h.kill) combat.boom(h.p, 9);
   else combat.spark(h.p);
   hitT = 0.12;
   return true;
@@ -232,20 +242,23 @@ function step(dt) {
   mount.update(dt, g.heat);
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
-    for (const e of stepBattle(battle, dt)) {
-      if (e.type === 'wave') call(e.call);
+    const ev = stepBattle(battle, dt);
+    for (const c of stepCrew(crew, battle, ev, g)) call(c.who, c.text);
+    for (let i = said.length - 1; i >= 0; i--) {
+      said[i].t -= dt;
+      said[i].p.classList.toggle('old', said[i].t < 0.5);
+      if (said[i].t <= 0) said.splice(i, 1)[0].p.remove();
+    }
+    for (const e of ev) {
       if (e.type === 'boom') combat.boom(e.p, 22);
     }
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
-    callT -= dt; hitT -= dt;
+    hitT -= dt;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   combat.point(battle, S.mode === 'play' && S.moving <= 0);
-  $('#call').classList.toggle('on', callT > 0);
   $('#sight').classList.toggle('hit', hitT > 0);
-  put('#kills', String(battle.kills).padStart(2, '0'));
-  put('#hull', Math.max(0, Math.round(100 - battle.damage)) + '%');
   const fov = S.zoom ? 34 : 62;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
@@ -255,11 +268,7 @@ function step(dt) {
 const last = {};
 function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
 function hud(g, a) {
-  put('#ammo', String(g.ammo).padStart(4, '0'));
-  put('#az', String(Math.round((a.az / D2R + 360) % 360) % 360).padStart(3, '0'));
-  put('#el', (a.el < -0.008 ? '−' : '+') + String(Math.abs(Math.round(a.el / D2R))).padStart(2, '0'));
-  $('#heatFill').style.transform = `scaleX(${g.heat.toFixed(3)})`;
-  $('#heat').classList.toggle('locked', g.locked);
+  gauges({...instruments(battle.t, battle.damage), az: a.az, el: a.el, ammo: g.ammo, heat: g.heat, locked: g.locked, kills: battle.kills, damage: battle.damage});
   put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
 }
 
@@ -270,20 +279,28 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// for the play script: one aircraft alone, nose to -z, seen from its starboard rear quarter
+let subject = null;
+function inspect(kind) {
+  if (subject) scene.remove(subject);
+  subject = null;
+  if (kind) { subject = makePlane(kind, skin); subject.position.set(9000, 0, 9000); subject.scale.setScalar(kind === 'b17' ? 1 : 2.4); scene.add(subject); }
+}
 let prev = performance.now();
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - prev) / 1000);
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   step(dt);
+  if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title';
+  for (const c of camera.children) c.visible = S.mode !== 'title' && !subject;
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

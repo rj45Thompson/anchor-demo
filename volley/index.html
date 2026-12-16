@@ -4,11 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <script src="../arcade/fit.js" data-back="none"></script>
-<script src="../three.min.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
 <title>Saltwater Slam</title>
 <meta name="description" content="Saltwater Slam: 2-on-2 arcade beach volleyball. Bump, set, spike, block and dive, and time a perfect set into a super spike.">
 <meta property="og:title" content="Saltwater Slam">
 <meta property="og:description" content="2-on-2 arcade beach volleyball with super spikes. Keys, gamepad or touch.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rj45thompson.github.io/anchor-demo/volley/">
+<meta property="og:image" content="https://rj45thompson.github.io/anchor-demo/volley/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0b2a3a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }

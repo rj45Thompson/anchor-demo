@@ -7,7 +7,7 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const STATIONS = {
   // pivot: where the gunner's eye is, in the bomber's frame (x right, y up, z toward the tail, metres)
-  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -2.15, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
+  ball: {name: 'BALL TURRET', key: '1', pivot: [0, -3.45, 1.6], az: null, el: [-90 * D2R, 4 * D2R], home: [95 * D2R, -12 * D2R], slew: 2.3, ammo: 1000},
   top: {name: 'TOP TURRET', key: '2', pivot: [0, 2.25, -4.6], az: null, el: [-3 * D2R, 85 * D2R], home: [-55 * D2R, 16 * D2R], slew: 2.1, ammo: 1100},
   tail: {name: 'TAIL GUNS', key: '3', pivot: [0, 0.6, 14.5], az: [180 * D2R, 62 * D2R], el: [-32 * D2R, 42 * D2R], home: [180 * D2R, 6 * D2R], slew: 2.8, ammo: 1000},
 };
@@ -105,7 +105,7 @@ export function makeRandom(seed) {
 }
 
 export function newBattle(seed = 1944) {
-  return {t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), kills: 0, hits: 0, damage: 0};
+  return {t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), downed: [], kills: 0, hits: 0, damage: 0};
 }
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -169,7 +169,7 @@ export function strike(b, a, c) {
     const k = ss ? clamp((w[0] * s[0] + w[1] * s[1] + w[2] * s[2]) / ss, 0, 1) : 0;
     if (Math.hypot(w[0] - s[0] * k, w[1] - s[1] * k, w[2] - s[2] * k) > ENEMY.radius) continue;
     b.hits++;
-    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
+    if (--e.hp <= 0) { e.state = 'down'; e.fallT = 0; b.kills++; b.downed.push(e.kind); return {id: e.id, kill: true, kind: e.kind, p: [...e.p]}; }
     return {id: e.id, kill: false, kind: e.kind, p: [...e.p]};
   }
   return null;
@@ -181,4 +181,56 @@ export function clockOf(p) {
   const el = Math.atan2(p[1], Math.hypot(p[0], p[2]));
   const words = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   return `${words[h]} o'clock${el > 12 * D2R ? ' high' : el < -12 * D2R ? ' low' : ''}`;
+}
+
+// ---- the instruments and the crew on the interphone
+export const TARGET_AT = 360;   // seconds from the start of the run to the drop
+
+export function instruments(t, damage) {
+  const hurt = clamp(damage / 100, 0, 1);
+  return {
+    altitude: 20000 + Math.sin(t * 0.13) * 140 + Math.sin(t * 0.41) * 45 - hurt * 1600,
+    airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28,
+    toTarget: Math.max(0, TARGET_AT - t),
+  };
+}
+
+export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+
+const SCHEDULE = [
+  [1.5, 'PILOT', 'Pilot to crew. Test your guns, then keep your eyes open.'],
+  [30, 'NAVIGATOR', 'Five and a half minutes to the target.'],
+  [120, 'NAVIGATOR', 'Four minutes. That is the invasion fleet under this cloud.'],
+  [180, 'NAVIGATOR', 'Three minutes to the target.'],
+  [240, 'RADIO', 'Two minutes. Group says the landing craft are running in.'],
+  [300, 'BOMBARDIER', 'One minute. Bomb bay doors coming open.'],
+  [330, 'BOMBARDIER', 'Bombardier has the ship. Keep them off me.'],
+  [350, 'BOMBARDIER', 'Ten seconds.'],
+  [TARGET_AT, 'BOMBARDIER', 'Over the target.'],
+];
+const WAVE_WHO = ['TOP', 'WAIST', 'BALL', 'TAIL', 'BALL', 'PILOT', 'TAIL'];
+const HURT = [
+  [25, 'WAIST', "We're taking hits back here."],
+  [50, 'PILOT', 'Number three is streaming oil. Get those fighters off us.'],
+  [75, 'PILOT', "She won't take much more of this."],
+];
+const KILLS = ['Got him! {} going down', 'Scratch one {}', '{} is on fire, he is finished', 'You got him. {} breaking up', 'That {} is out of it'];
+const NAMES = {bf109: 'one-oh-nine', fw190: 'Focke-Wulf'};
+
+export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false}; }
+
+// what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
+export function stepCrew(c, b, ev, gun) {
+  const out = [];
+  while (c.at < SCHEDULE.length && b.t >= SCHEDULE[c.at][0]) { const [, who, text] = SCHEDULE[c.at++]; out.push({who, text}); }
+  let w = b.wave - ev.filter((e) => e.type === 'wave').length;
+  for (const e of ev) if (e.type === 'wave') out.push({who: WAVE_WHO[w++], text: e.call});
+  while (c.kills < b.kills) {
+    const kind = b.downed[c.kills], line = KILLS[c.kills++ % KILLS.length].replace('{}', NAMES[kind]);
+    out.push({who: 'CREW', text: line.replace(/(^|! )[a-z]/g, (m) => m.toUpperCase())});
+  }
+  while (c.hurt < HURT.length && b.damage >= HURT[c.hurt][0]) { const [, who, text] = HURT[c.hurt++]; out.push({who, text}); }
+  if (gun.locked && !c.hot) out.push({who: 'ENGINEER', text: 'Ease off, your barrels are cooking. Short bursts.'});
+  c.hot = gun.locked;
+  return out;
 }

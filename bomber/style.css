@@ -150,3 +150,16 @@ button.b.alt2:disabled{border-image-source:url(ui/btn-green-off.svg)}
 button.b.ghost:hover,button.b.ghost:focus-visible{border-image-source:url(ui/btn-ghost-hover.svg)}
 button.b.ghost:active{border-image-source:url(ui/btn-ghost-down.svg)}
 button.b.ghost:disabled{border-image-source:url(ui/btn-ghost-off.svg)}
+
+/* selectors are the same plates as the buttons: wood when off, red lacquer when chosen; the code box is a recessed plate */
+.seg button{background:none;border-radius:0;box-shadow:none;transition:none;border:10px solid transparent;border-image:url(ui/btn-ghost.svg) 34 fill / 10px stretch;padding:0 1px;min-height:44px;color:#e8d9c4;text-shadow:0 2px 0 #0008}
+.seg button:hover,.seg button:focus-visible{background:none;outline:none;border-image-source:url(ui/btn-ghost-hover.svg);color:#fff}
+.seg button:active{border-image-source:url(ui/btn-ghost-down.svg)}
+.seg button.on{background:none;box-shadow:none;border-image-source:url(ui/btn-red.svg);color:#fff}
+.seg button.on:hover,.seg button.on:focus-visible{border-image-source:url(ui/btn-red-hover.svg)}
+.seg button.on:active{border-image-source:url(ui/btn-red-down.svg)}
+.seg button:disabled{border-image-source:url(ui/btn-ghost-off.svg);color:#9b97a0}
+input.code,input.code:focus{border-radius:0;box-shadow:none;background:none;border:16px solid transparent;border-image:url(ui/field.svg) 32 fill / 16px stretch;padding:2px}
+input.code:focus{border-image-source:url(ui/field-focus.svg)}
+input.code:disabled{opacity:.5}
+@media (max-height:520px){.seg button{min-height:34px;border-width:7px;border-image-width:7px}}

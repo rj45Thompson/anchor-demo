@@ -5,7 +5,7 @@ import * as world from './world.js';
 const project = world.project;
 
 const cv = document.getElementById('view'), g = cv.getContext('2d');
-let W = 0, H = 0, dpr = 1, portrait = false, S = 40, cam = 0, worldOk = false;
+let W = 0, H = 0, dpr = 1, portrait = false, S = 40, worldOk = false;
 const touchy = matchMedia('(pointer:coarse)').matches;
 
 // ---------- art ----------
@@ -56,7 +56,19 @@ addEventListener('resize', resize);
 let screen = 'loading', m = null, cfg = null, clock = 0, shake = 0, flash = 0, cheer = 0;
 const fx = [];       // particles and pop-up words
 const trail = [];    // where the ball has just been
-let line = '', lineT = 0;
+let line = '', lineT = 0, call = null;
+
+// after every rally the referee's card drops in from the top
+function drawCall(dt) {
+  if (!call) return;
+  if (screen !== 'pause') call.t += dt;
+  if (call.t > 2) { call = null; return; }
+  const inK = Math.min(1, call.t * 5), outK = Math.min(1, (2 - call.t) * 5), k = Math.min(inK, outK);
+  const w = Math.min(W * (portrait ? 0.7 : 0.3), 330), h = w * 0.62, x = (W - w) / 2, y = -h + k * (h + (portrait ? H * 0.14 : H * 0.17));
+  g.drawImage(IMG.board, x, y, w, h);
+  text('POINT!', x + w / 2, y + h * 0.4, h * 0.42, 'gold', 'center', w * 0.84);
+  text(m.teams[call.team].name, x + w / 2, y + h * 0.75, h * 0.2, call.team ? 'coral' : 'aqua', 'center', w * 0.8);
+}
 const SAY = {
   super: ['THAT ONE HAS A POSTCODE!', 'CALL THE COASTGUARD!', 'STRAIGHT FROM THE SUN!', 'THE FISH FELT THAT!'],
   spike: ['HAMMERED!', 'NO MERCY!', 'DOWN IT COMES!'],
@@ -94,7 +106,8 @@ function playRound() { startMatch({mine: cup.team, foe: ladder(cup.team)[cup.rou
 function startMatch(c) {
   cfg = c; mode = c.mode || 'solo'; setTune('match');
   const foe = TEAMS[c.foe], mine = TEAMS[c.mine ?? 1];
-  m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: 7});
+  m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: c.cup ? 11 : 15});
+  call = null;
   for (const p of m.players) p.skill = p.team ? c.skill : 0.78;
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
@@ -114,11 +127,12 @@ function takeEvents() {
       case 'toss': case 'jump': sfx(e.type); break;
       case 'dive': sfx('dive'); burst(p.x, 0.1, p.z, 10, '#e9c987', 3); break;
       case 'serve': if (e.type === 'serve') trail.length = 0; break;
-      case 'bump': sfx('bump'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); break;
+      case 'bump': sfx('bump'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
       case 'free': sfx('free'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); break;
       case 'set':
         sfx('set'); burst(e.x, e.y, e.z, 6, '#fffae8', 3);
         if (e.perfect) { sfx('perfect'); word('PERFECT!', e.x, e.y + 1, e.z, 'gold', 0.75); }
+        else word('NICE!', e.x, e.y + 1, e.z, 'aqua', 0.6);
         break;
       case 'dig': sfx('dig'); burst(e.x, e.y, e.z, 14, '#e9c987', 5); say('dig'); break;
       case 'shank': sfx('shank'); burst(e.x, e.y, e.z, 10, '#fffae8', 5); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;
@@ -128,7 +142,7 @@ function takeEvents() {
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
       case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
-      case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); break;
+      case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
         sfx('over'); screen = 'over'; focus = 0; cheer = 6;
         if (cfg.cup && m.winner === 0) saveCup({team: cup.team, round: cup.round + 1});
@@ -380,8 +394,9 @@ function hint() {
 }
 
 function drawHud() {
-  const sw = Math.min(portrait ? W * 0.82 : W * 0.4, 430), sh = sw * 110 / 520;
-  const x = portrait ? 8 : (W - sw) / 2, y = 6;
+  // in a corner: the big scoreboard is out on the beach
+  const sw = Math.min(portrait ? W * 0.82 : W * 0.27, 340), sh = sw * 110 / 520;
+  const x = 8, y = 6;
   g.drawImage(IMG.score, x, y, sw, sh);
   const [a, b] = m.teams;
   text(a.name, x + sw * 0.215, y + sh * 0.5, sh * 0.3, 'aqua', 'center', sw * 0.28);
@@ -533,16 +548,13 @@ function frame(now) {
     if (!demo || demo.phase === 'over') demo = newMatch({teams: [TEAMS[0], TEAMS[5]], humans: [null, null, null, null], seed: (Math.random() * 1e9) | 0});
     for (let t = 0; t < dt; t += DT) { step(demo, []); const e = demo.events.find((x) => x.type === 'point'); if (e) demo.wonBy = e.team; demo.events.length = 0; }
   }
-  const focusX = m && portrait ? m.ball.x * 0.55 + m.players[0].x * 0.25 : 0;
-  const lim = portrait ? Math.max(0, L + 1.6 - W / S / 2) : 0;
-  cam += (Math.max(-lim, Math.min(lim, focusX)) - cam) * Math.min(1, dt * 4);
   shake = Math.max(0, shake - dt * 2.2); flash = Math.max(0, flash - dt * 2);
   cheer = Math.max(0, cheer - dt); lineT = Math.max(0, lineT - dt);
 
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  world.render(m || demo, clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, cam);
-  if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); }
+  world.render(m || demo, clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
+  if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (m && screen !== 'over') drawHud();
   drawMenus();
@@ -550,8 +562,7 @@ function frame(now) {
 }
 
 resize();
-load().then(() => {
-  world.init(document.getElementById('world'));
+load().then(() => world.init(document.getElementById('world'))).then(() => {
   worldOk = true; resize();
   document.getElementById('boot').remove();
   screen = 'title';
