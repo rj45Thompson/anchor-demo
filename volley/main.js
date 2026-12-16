@@ -295,6 +295,27 @@ function clearPresses() { for (const q of press) q.a = q.b = false; }
 
 // ---------- menus: plank buttons on a driftwood board ----------
 let focus = 0, down = -1, pending = 'solo';
+
+// the cup is won: the champions dance behind the board, and it rains confetti
+const champs = () => screen === 'ladder' && cup && cup.round >= 5;
+let champ = null;
+function champMatch() {
+  if (!champ || champ.teams[0] !== TEAMS[cup.team]) {
+    champ = newMatch({teams: [TEAMS[cup.team], TEAMS[5]], humans: [null, null, null, null]});
+    Object.assign(champ, {phase: 'over', winner: 0, wonBy: 0, score: [5, 0], events: []});
+  }
+  return champ;
+}
+function drawConfetti() {
+  const cols = ['#e63946', '#ffcc33', '#48dedc', '#37b24d', '#ff8a3d', '#fffae8'], s = Math.max(5, Math.min(W, H) * 0.014);
+  for (let i = 0; i < 90; i++) {
+    const fall = (clock * (0.10 + (i % 7) * 0.018) + i * 0.6180339) % 1;
+    const x = ((i * 0.7548777) % 1) * W + Math.sin(clock * 2 + i) * s * 2, y = fall * (H + 40) - 20;
+    g.save(); g.translate(x, y); g.rotate(clock * (2 + i % 3) + i);
+    g.fillStyle = cols[i % cols.length]; g.fillRect(-s / 2, -s / 2 * Math.abs(Math.cos(clock * 3 + i)), s, s * Math.abs(Math.cos(clock * 3 + i)));
+    g.restore();
+  }
+}
 function menuItems() {
   const snd = {label: soundOn() ? 'SOUND: ON' : 'SOUND: OFF', fn() { setSound(!soundOn()); }};
   const mus = {label: musicIsOn() ? 'MUSIC: ON' : 'MUSIC: OFF', fn() { setMusic(!musicIsOn()); }};
@@ -326,7 +347,8 @@ function menuLayout() {
   let top, avail;
   const logoH = Math.min(H * (portrait ? 0.26 : 0.4), W * (portrait ? 0.95 : 0.42) * 0.47);
   if (screen === 'title') { top = portrait ? H * 0.12 + logoH : logoH + H * 0.015; avail = H - top - 6; }
-  else if (screen === 'ladder') { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
+  else if (champs() && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
+  else if (screen === 'ladder' && !champs()) { top = H * (portrait ? 0.66 : 0.64); avail = H * 0.99 - top; }
   else if (screen === 'over' && portrait) { top = H * 0.7; avail = H * 0.97 - top; }
   else if (screen === 'team') { top = H * (portrait ? 0.43 : 0.2); avail = H * 0.99 - top; }
   else if (screen === 'how') { top = H * (portrait ? 0.79 : 0.83); avail = H - top - 6; }
@@ -541,7 +563,7 @@ function drawLadder() {
 
 function drawMenus() {
   if (screen === 'play') return;
-  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
+  if (screen !== 'title') { g.fillStyle = `rgba(8,26,38,${screen === 'over' || champs() ? 0.12 : 0.45})`; g.fillRect(0, 0, W, H); }
   const lay = menuLayout();
   if (screen === 'title') {
     const lh = lay.logoH, lw = lh * 1000 / 470;
@@ -553,17 +575,19 @@ function drawMenus() {
     const L_ = HOW(), fs = Math.min(bh * 0.065, bw * 0.05);
     L_.forEach((s, i) => text(s, W / 2, top + bh * 0.28 + i * bh * 0.095, fs, i >= (touchy ? 5 : 6) ? 'aqua' : 'white', 'center', bw * 0.88));
   } else if (screen === 'team') drawTeam();
-  else if (screen === 'ladder') drawLadder();
+  else if (screen === 'ladder' && !champs()) drawLadder();
   else {
     const r0 = lay.rects[0], rl = lay.rects.at(-1), bw = Math.min(W * 0.96, r0.w * 1.35);
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
-    let t = screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
+    let t = champs() ? 'CHAMPIONS!' : screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === 0 ? 'YOU WIN!' : 'THEY TAKE IT';
     text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && m.winner === 1 && mode !== 'versus' ? 'coral' : 'gold', 'center', bw * 0.84);
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');
+    if (champs()) text(TEAMS[cup.team].name, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'aqua', 'center', bw * 0.8);
   }
   drawButtons();
+  if (champs()) drawConfetti();
 }
 
 // ---------- the loop ----------
@@ -599,7 +623,7 @@ function frame(now) {
 
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  world.render(m || demo, clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
+  world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (m && screen !== 'over') drawHud();
