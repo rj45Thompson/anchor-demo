@@ -221,15 +221,15 @@ export function botInput(g, p, memo = {}) {
     const r = bfs(g, sx, sy, (x, y) => g.grid[y][x] === 0 && !g.bombs.some((b) => Math.round(b.x) === x && Math.round(b.y) === y)); 
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (r.dist[y][x] > 0 && r.dist[y][x] <= 4 && d2[y][x] === 0) return true; return false; };
   const foes = g.players.filter((q) => q.alive && q.team !== p.team);
-  const nearFoe = foes.some((q) => Math.abs(Math.round(q.x) - sx) + Math.abs(Math.round(q.y) - sy) <= p.range && (Math.round(q.x) === sx || Math.round(q.y) === sy));
+  const nearFoe = !memo.easy && foes.some((q) => Math.abs(Math.round(q.x) - sx) + Math.abs(Math.round(q.y) - sy) <= p.range && (Math.round(q.x) === sx || Math.round(q.y) === sy));
   const nearCrate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.grid[sy + dy]?.[sx + dx] === 2);
   const canBomb = g.bombs.filter((b) => b.owner === p.id).length < p.maxBombs && !bombAt(g, sx, sy);
   if (canBomb && (nearFoe || nearCrate) && memo.cool <= 0 && escape()) { out.b = 1; memo.cool = 0.6; return out; }
   const item = nearest((x, y) => g.items.some((i) => i.x === x && i.y === y));
   let tgt = item && dist[item[1]][item[0]] < 9 ? item : null;
-  if (!tgt) tgt = foes.length && memo.hunt ? nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y)) : null;
+  if (!tgt) tgt = foes.length && memo.hunt && !memo.easy ? nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y)) : null;
   if (!tgt) tgt = nearest((x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.grid[y + dy]?.[x + dx] === 2) && safe(x, y));
-  if (!tgt) tgt = nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y));
+  if (!tgt && !memo.easy) tgt = nearest((x, y) => foes.some((q) => Math.round(q.x) === x && Math.round(q.y) === y));
   if (tgt) go(firstStep(prev, sx, sy, tgt[0], tgt[1]));
   return out;
 }

@@ -88,4 +88,9 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
 { const s = makeGame(5, 4); s.t = ROUND; for (const q of s.players) { q.x = 7; q.y = 5; }
   for (let i = 0; i < 30 * 60 && s.winner === null; i++) { for (const q of s.players) if (q.alive) { q.shield = 1; q.hurtCool = 99; } s.bombs = []; step(s, {}); }
   assert.notEqual(s.winner, null, 'four players standing still in the middle are resolved within a minute of the bell'); }
+// 17. an easy CPU does not attack
+{ const s = makeGame(5, 2); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  s.players[1].x = 3; s.players[1].y = 1; const q = s.players[0];
+  assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'a normal CPU bombs a rival in range');
+  assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1, easy: true }), { u: 0, d: 0, l: 0, r: 0, b: 0 }, 'an easy CPU leaves them alone'); }
 console.log('core ok');
