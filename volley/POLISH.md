@@ -3,19 +3,18 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Online 2v2, step 1: read how Juke Box Legend and Suds & Thunder pair phones and write volley/ONLINE.md (transport, who simulates, room code flow, what it needs deployed).
-2. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
-3. Online 2v2, step 3: versus by room code, then four phones, one kid each.
-4. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-5. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-6. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-7. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-8. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
-9. WAITING on an AAA source: the menu and match music are oscillator loops in audio.js; replace with a professionally produced or licensed track each.
-10. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
-11. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
-12. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
-13. WAITING on an AAA source: still synthesised are the crowd ohhh, the perfect-set chime, the net rattle and the sea ambience; no usable recording in the asset index yet.
+1. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
+2. Online 2v2, step 3: versus by room code, then four phones, one kid each.
+3. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+4. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+5. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+6. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+7. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+8. WAITING on an AAA source: the menu and match music are oscillator loops in audio.js; replace with a professionally produced or licensed track each.
+9. WAITING on an AAA source: UI art (logo, planks, board, scoreboard plank, buoys, stick, bitmap font) was drawn by tests/make_ui.py; replace with art from a professional tool.
+10. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
+11. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
+12. WAITING on an AAA source: still synthesised are the crowd ohhh, the perfect-set chime, the net rattle and the sea ambience; no usable recording in the asset index yet.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -52,6 +51,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - A versus card before each cup match: the round, the venue and both pairs of kids.
 - The ladder shows each opponent pair, with beaten teams struck through.
 - A lost match gives one line of advice, picked from what the player did in it.
+- Online 2v2 design written up in volley/ONLINE.md.
 
 ## WAITING ON RJ
 
@@ -96,3 +96,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 29: versus card. Checked: unit tests, full play.py, the card on phone landscape and upright. Not checked: skipping it with a real gamepad.
 - 2026-12-16 tick 30: portraits on the ladder. Checked: unit tests, full play.py, the ladder on phone landscape and upright with two rounds won. Not checked: a real phone.
 - 2026-12-16 tick 31: advice after a loss. Checked: unit tests including four for which advice is picked, full play.py, the loss screen on PC and both phone orientations. Not checked: a real phone.
+- 2026-12-16 tick 32: online design from reading Juke Box Legend and Suds & Thunder. Checked: nothing to run, document only.
