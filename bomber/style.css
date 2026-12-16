@@ -88,3 +88,4 @@ input.code:focus{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16633}
 #banner{z-index:6}   /* over the menu: "the host left" is said on the way back to it */
 #netwait{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;pointer-events:none;width:max-content;max-width:calc(100vw - 16px);padding:0 14px;border:16px solid transparent;border-image:url(ui/panel.svg) 36 fill / 16px stretch;font-weight:800;font-size:14px;letter-spacing:.06em;color:var(--gold);animation:pulse 1.6s infinite}
 #netwait[hidden]{display:none}
+@media (pointer:fine) and (max-width:1000px){#hud{padding-top:60px}}   /* below the Back button */

@@ -67,3 +67,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 8 (12-15)
 - Done: guests see "Waiting for the host" when no snapshot arrives for 2.5 s (host paused, hidden tab, bad line). Two-browser test: appears on host pause, clears on resume.
 - Next: Back button overlaps the first HUD card in a narrow desktop window (~640 px, mouse), Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 9 (12-15)
+- Fixed: Back button overlapped the first HUD card in desktop windows under ~1000 px. Measured 0 overlaps at 640, 780, 900, 1000, 1280.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.

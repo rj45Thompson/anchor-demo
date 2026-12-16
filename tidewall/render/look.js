@@ -184,20 +184,22 @@ export function wallStoneGeometry(w, h) {
 /** A block still in the air (VOXEL_UC.md step 1): one plain square cube. */
 export function plainBlockGeometry(w, h) { return stone(w, h, w, new THREE.Color(1, 1, 1), 0, h / 2, 0); }
 export const CAP_SPAN = 1.0;
-/** The flagged top of a wall block: one cube thick, flags of two close shades. White (the instance colour is the stone's). */
+/** The walk on top of a wall block: flags of two close shades inside a light border, so each square can still be counted. White
+ *  (the instance colour is the stone's). */
 export function wallCapGeometry(w, h) {
-  const g = new VoxGrid(8, 1, 8), a = new THREE.Color(1, 0.98, 0.93), b = new THREE.Color(0.9, 0.89, 0.87);
-  g.box(0, 0, 0, 8, 1, 8, (x, y, z) => (((x + (z >> 2) * 2) >> 2) + (z >> 2)) & 1 ? b : a);
+  const g = new VoxGrid(8, 1, 8), joint = new THREE.Color(0.64, 0.63, 0.6), a = new THREE.Color(0.82, 0.8, 0.76), b = new THREE.Color(0.75, 0.74, 0.71);
+  g.box(0, 0, 0, 8, 1, 8, (x, y, z) => (x === 0 || z === 0 ? joint : ((x >> 2) + (z >> 1)) & 1 ? b : a));
   return g.geometry(VOX, h - WALL_CAP_H - 0.05);
 }
-/** The owner's merlons on a wall block: a two-cube battlement on each corner, white (the instance colour is the owner's). Nothing of
- *  them stands over the block's middle, so with the stone hidden the middle shows the ground (run_page.py walls_drawn). */
-export const TRIM_H = 0.075, TRIM_SPAN = 1.0;
-export function wallTrimGeometry(w, h) {
-  const g = new VoxGrid(8, 1, 8), white = new THREE.Color(1, 1, 1);
-  for (const k of [0, 6]) g.box(k, 0, k, k + 2, 1, k + 2, white);   // on the corners: from the play camera none stands in front of the middle
-  return g.geometry(VOX, h - 0.05);
+/** A banner hanging on each side face of a block, one cube proud of it (POLISH_UC.md UC-PL24 step 1): white, the instance colour is
+ *  the owner's. Nothing of it stands over the block (run_page.py walls_drawn looks at the block's middle). */
+function bannerGeometry(s, lo, hi) {
+  const g = new VoxGrid(10, hi, 10), white = new THREE.Color(1, 1, 1);
+  g.box(0, lo, 4, 1, hi, 6, white).box(9, lo, 4, 10, hi, 6, white).box(4, lo, 0, 6, hi, 1, white).box(4, lo, 9, 6, hi, 10, white);
+  return g.geometry(s);
 }
+export const TRIM_H = 0.075, TRIM_SPAN = 1.0;
+export function wallTrimGeometry(w, h) { return bannerGeometry(VOX, 3, 5); }
 /** The soft contact shadow under a wall block: a square a little bigger than the block, flat on the ground (its darkness is the
  *  material's, board.js: darkest under the block, gone at the edge), so a block sits ON the grass from every camera and in the low
  *  quality setting too (no ambient occlusion there). */
@@ -214,18 +216,16 @@ export const RISE_BLOCK_W = 0.9;
 export function riseBlockGeometry(h) {
   const n = 8, s = RISE_BLOCK_W / n, ny = Math.max(2, Math.round(h / s)), g = new VoxGrid(n, ny, n);
   g.box(0, 0, 0, n, ny, n, ashlar(C.wallSide.clone().multiplyScalar(1.08)));
-  g.box(0, ny - 1, 0, n, ny, n, C.wallTop);
+  // the walkway: darker flags inside a light border (UC-PL24 step 1)
+  const flag = [0.7, 0.66, 0.74].map((k) => C.wallTop.clone().multiplyScalar(k)), joint = C.wallTop.clone().multiplyScalar(0.56);
+  g.box(0, ny - 1, 0, n, ny, n, (x, y, z) => (x === 0 || z === 0 ? joint : flag[((x >> 2) + (z >> 1)) % 3]));
   return g.geometry(s).scale(1, h / (ny * s), 1);
 }
-/** The owner's cloth round a rise block (UC-L8, as wallTrimGeometry is round a wall block): four bars RISE_CLOTH_H tall at the block's
- *  middle height, standing a little proud of it and out to the square's edge (TRIM_SPAN), so a course's bands meet from block to
- *  block; white (the instance colour is the owner's). */
 export const RISE_CLOTH_H = 0.05;
 export function riseClothGeometry(h) {
-  // the owner's colour as a cap stone set into the block's top (UC-PL23); rise.js draws it on the merlons only
-  const s = RISE_BLOCK_W / 8, g = new VoxGrid(8, 1, 8), white = new THREE.Color(1, 1, 1);
-  g.box(2, 0, 2, 6, 1, 6, white);
-  return g.geometry(s, h);
+  // the owner's banners on a merlon's faces (UC-PL24 step 1); rise.js draws them on the merlons only
+  const s = RISE_BLOCK_W / 8, ny = Math.round(h / s);
+  return bannerGeometry(s, 1, ny).scale(1, h / (ny * s), 1);
 }
 
 /** A METAL wall block (the shop's metal piece, six hits): riveted grey steel - a rounded steel slab with a dark seam round its
