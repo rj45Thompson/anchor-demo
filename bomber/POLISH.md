@@ -106,3 +106,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 16 (12-15)
 - Done: crates, lanterns and border walls are instanced. Full board: 522 -> 122 draw calls. Checked on real WebGPU and the WebGL 2 fallback, including crates disappearing when blown up.
 - Next: in a short window the player cards cover much of the board (seen at 640x360); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 17 (12-15)
+- Fixed: in short windows the player cards covered half the screen. One slim row under 520 px tall; HUD 226 -> 87 px at 640x360, no Back overlap at five sizes.
+- Next: site card + thumbnail; music.mp3 for Safari; TURN relay for players on different networks (needs an account).

@@ -95,3 +95,11 @@ input.code:focus{border-color:var(--gold);box-shadow:0 0 0 4px #ffd16633}
 #stick.on{opacity:.95}
 #stick i{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a7a,#e0364c);border:3px solid #fff2b8;box-shadow:0 5px 14px #000a}
 input.code{user-select:text;-webkit-user-select:text;touch-action:auto}
+@media (pointer:fine) and (max-height:520px){
+  #hud{padding:8px 8px 8px 108px;gap:5px;flex-wrap:wrap}
+  .card{min-width:0;flex:0 1 auto;border-width:8px;border-image-width:8px;padding:0;gap:5px}
+  .card .badge{width:24px;height:24px;font-size:13px;border-radius:8px}
+  .card .s{display:none}.card .n{font-size:11px}.card .w{font-size:13px}
+  #clock{font-size:16px}
+}
+@media (pointer:fine) and (max-height:520px) and (max-width:900px){.card .n{display:none}}

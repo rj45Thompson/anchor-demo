@@ -398,3 +398,50 @@ body:not(.split) .callout.side { display: none; }
 .delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
   background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
 .delayhint button { margin-left: 8px; }
+
+/* The pad's focus ring: where A will press, and whose pad has the menus. */
+.padring { position: fixed; z-index: 50; pointer-events: none; border: 3px solid #ffe27a; border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(4,6,15,.85), 0 0 22px rgba(255,226,122,.7); transition: left .08s, top .08s, width .08s, height .08s; }
+.padring[hidden] { display: none; }
+.padtag { position: absolute; left: -3px; top: -22px; font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase;
+  color: #1b1230; background: #ffe27a; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+.padtag:empty { display: none; }
+
+/* The setup wizard: one big card over the stage. */
+.wizard { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(4,6,15,.62); backdrop-filter: blur(3px); }
+.wizard[hidden] { display: none; }
+.wcard { width: min(980px, 94vw); max-height: 94vh; overflow: auto; background: rgba(10,14,34,.94); border: 1px solid var(--line);
+  border-radius: 22px; padding: 26px 30px; box-shadow: 0 20px 80px rgba(0,0,0,.6); text-align: center; }
+.wbrand { margin: 0; font: 800 13px/1 ui-sans-serif, system-ui; letter-spacing: .3em; color: #ff4fd8; }
+.wdots { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; }
+.wdots i { width: 34px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.wdots i.on { background: var(--accent); }
+.wcard h1 { margin: 10px 0 6px; font: 800 clamp(26px, 3.4vw, 44px)/1.1 ui-sans-serif, system-ui; }
+.wsub { color: var(--dim); margin: 0 auto 16px; max-width: 62ch; font-size: 16px; }
+.wchoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.wbtn { font: inherit; color: var(--ink); background: rgba(255,255,255,.06); border: 2px solid var(--line); border-radius: 16px;
+  padding: 12px 22px; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.wbtn b { font-size: 18px; }
+.wbtn span { font-size: 13px; color: var(--dim); }
+.wbtn.big { padding: 26px 18px; }
+.wbtn.big b { font-size: 24px; }
+.wbtn:hover, .wbtn:focus-visible { border-color: var(--accent); background: rgba(106,215,255,.12); outline: none; }
+.wbtn.go { background: #31f261; color: #04121a; border-color: #31f261; }
+.wbtn.go span { color: #04121a; }
+.wbtn:disabled { opacity: .45; cursor: default; }
+.wlink { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 10px; text-decoration: underline; }
+.wnav { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.wplayers { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; text-align: left; }
+.wplayers .joinbox { margin: 0; }
+.wseats { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wseats li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 2px dashed var(--line); color: var(--dim); }
+.wseats li.in { border-style: solid; border-color: #31f261; color: var(--ink); background: rgba(49,242,97,.08); }
+.wseats li b { font-size: 18px; }
+.wring { width: 160px; height: 160px; margin: 18px auto; border-radius: 50%; border: 10px solid rgba(255,255,255,.18); cursor: pointer; }
+.wring.flash { animation: wflash .45s ease-out; }
+.wring.hit { box-shadow: 0 0 0 6px rgba(49,242,97,.6); }
+@keyframes wflash { 0% { border-color: #ffe27a; background: rgba(255,226,122,.55); transform: scale(1.08); } 100% { border-color: rgba(255,255,255,.18); background: transparent; transform: scale(1); } }
+.wcount { color: var(--dim); min-height: 1.4em; }
+@media (max-width: 700px) { .wplayers { grid-template-columns: 1fr; } }
+.wslot .seats, .wslot .small a#joinhere { display: none; }
+.wslot .joinbox { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }

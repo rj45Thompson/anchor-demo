@@ -72,12 +72,15 @@ try {
   const room = await game.evaluate(() => ({ code: window.jukebox.pads.code, join: window.jukebox.pads.join, backend: window.jukebox.backend.name }));
   check("the cabinet opens the game in the arcade and the game opens a phone room", /^[A-Z]{4}$/.test(room.code), JSON.stringify(room));
 
-  // the Band party card, where the code and QR are
-  await game.evaluate(() => [...document.querySelectorAll("#modes button")].find((b) => b.textContent === "Band party").click());
+  // The setup wizard is the first screen. The TV's mouse picks "Two of us"; from then on the phones drive it.
+  const wiz = () => game.evaluate(() => window.jukebox.wizard.state);
+  check("the game opens on the setup wizard: who's playing", (await wiz()).step === "who" && await game.isVisible("#wizard"), JSON.stringify(await wiz()));
+  await game.locator("#wizard button", { hasText: "Two of us" }).click();
+  await shot(game.page(), "1b-wizard-players.png");
   await game.evaluate((lvl) => document.querySelector(`#levels [data-level="${lvl}"]`).click(), LEVEL);
   if (TV_DELAY_MS !== null) await game.selectOption("#tvdelay", String(TV_DELAY_MS));
   const delayShown = await game.evaluate(() => ({ value: document.getElementById("tvdelay").value, judged: window.jukebox.tvDelay }));
-  check("the TV delay picker is on the menu", delayShown.value !== "" && (TV_DELAY_MS === null || Math.round(delayShown.judged * 1000) === TV_DELAY_MS), JSON.stringify(delayShown));
+  check("the TV delay picker is in the top bar", delayShown.value !== "" && (TV_DELAY_MS === null || Math.round(delayShown.judged * 1000) === TV_DELAY_MS), JSON.stringify(delayShown));
   const qr = await game.evaluate(() => {
     const c = document.getElementById("qr"), r = c.getBoundingClientRect();
     const px = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
@@ -98,6 +101,9 @@ try {
   }
   await game.waitForFunction(() => [...window.jukebox.known].filter((s) => s !== 99).length >= 2, null, { timeout: 15000, polling: 200 }).catch(() => {});
   const seats = await game.evaluate(() => [...window.jukebox.known].sort((a, b) => a - b));
+  await game.waitForFunction(() => document.querySelectorAll("#wizard .wseats li.in").length === 2, null, { timeout: 5000, polling: 200 }).catch(() => {});
+  const listed = await game.evaluate(() => [...document.querySelectorAll("#wizard .wseats li")].map((li) => `${li.className}:${li.textContent}`));
+  check("the wizard shows both players joined", listed.length === 2 && listed.every((l) => l.startsWith("in:")), listed.join(" | "));
   check("both phones are seats on the TV", seats.includes(1) && seats.includes(2), `seats ${seats}`);
   const tags = await Promise.all(phones.map((p) => p.evaluate(() => document.getElementById("seatTag").textContent)));
   check("each phone says which player it is", tags[0] !== tags[1] && tags.every((t) => /Player [12]/.test(t)), tags.join(", "));
@@ -126,8 +132,71 @@ try {
   });
   if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
     categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
-  await game.evaluate(() => document.getElementById("maction").click());
-  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 15000, polling: 200 });
+  // The phones drive the menu: player 2's stick moves the ring off Start and back, then player 1's A presses Start.
+  const keyAt = (p, name) => p.evaluate((n) => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === n);
+    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, name);
+  const ringOn = () => game.evaluate(() => { const r = document.querySelector(".padring"); const f = document.activeElement;
+    return { shown: !!r && !r.hidden, tag: r ? r.textContent : "", on: f ? (f.id || f.textContent.trim().slice(0, 24)) : null }; });
+  const stick = async (p, dx, dy) => {
+    const zone = await p.evaluate(() => { const r = document.querySelector("#controls .zone").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    const cdp = await p.context().newCDPSession(p);
+    const pt = (x, y) => [{ x, y, id: 1 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(zone[0], zone[1]) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(zone[0] + dx, zone[1] + dy) });
+    await new Promise((r) => setTimeout(r, 200));
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await new Promise((r) => setTimeout(r, 250));
+  };
+  const [a1, a2] = [await keyAt(phones[0], "A"), await keyAt(phones[1], "A")];
+  await phones[0].touchscreen.tap(...a1);                     // first A: the ring appears on the highlighted Next
+  await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && !r.hidden; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  const first = await ringOn();
+  check("a phone's A puts the menu ring on Next, tagged with the player", first.shown && /^Next/.test(first.on) && /Player 1/.test(first.tag), JSON.stringify(first));
+  await stick(phones[1], -70, 0);
+  const moved = await ringOn();
+  check("the other phone's stick moves the ring, and takes the tag", moved.shown && moved.on === "Back" && /Player 2/.test(moved.tag), JSON.stringify(moved));
+  await stick(phones[1], 70, 0);
+  const back = await ringOn();
+  check("and moves it back to Next", /^Next/.test(back.on), JSON.stringify(back));
+  if (SHOT_DIR) await game.page().screenshot({ path: join(SHOT_DIR, "2b-pad-menu.png") });
+  await phones[0].touchscreen.tap(...a1);                     // A presses Next
+  await game.waitForFunction(() => window.jukebox.wizard.state.step === "screen", null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("A on Next goes to where's the picture", (await wiz()).step === "screen", JSON.stringify(await wiz()));
+  let pressedAt;
+  if (TV_DELAY_MS !== null) {
+    pressedAt = Date.now();
+    await game.locator("#wizard button", { hasText: "Keep the TV delay" }).click();
+  } else if (LAG_MS > 0) {
+    // Cast to a TV: the stick goes right to it, A starts the check, and both phones tap LAG_MS after each flash.
+    await stick(phones[0], 70, 0);
+    check("the stick reaches 'Cast or mirrored to a TV'", /^Cast/.test((await ringOn()).on), JSON.stringify(await ringOn()));
+    await phones[0].touchscreen.tap(...a1);
+    await game.waitForFunction(() => window.jukebox.wizard.state.step === "check" && window.jukebox.wizard.state.beats, null, { timeout: 5000, polling: 50 });
+    const { beats, wallMinusPerf } = await game.evaluate(() => ({ beats: window.jukebox.wizard.state.beats, wallMinusPerf: Date.now() - performance.now() }));
+    if (SHOT_DIR) setTimeout(() => game.page().screenshot({ path: join(SHOT_DIR, "2c-tv-check.png") }).catch(() => {}), 2500);
+    for (const b of beats) for (const [i, p] of phones.entries()) {
+      const at = wallMinusPerf + b * 1000 + LAG_MS + (i ? 25 : -10) - 8;
+      const dt = at - Date.now();
+      if (dt > 2) await new Promise((r) => setTimeout(r, dt));
+      p.touchscreen.tap(...(i ? a2 : a1)).catch(() => {});
+    }
+    await game.waitForFunction(() => window.jukebox.wizard.state.step === "done", null, { timeout: 8000, polling: 100 });
+    const w = await wiz();
+    check(`the TV check measures a TV ${LAG_MS} ms late`, w.cal && Math.abs(w.cal.ms - LAG_MS) <= 40, JSON.stringify({ cal: w.cal, taps: w.taps }));
+    const set = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
+    check("and sets the TV delay to it", w.cal && set === w.cal.ms, `${set} ms`);
+    await shot(game.page(), "2d-tv-checked.png");
+    pressedAt = Date.now();
+    await phones[0].touchscreen.tap(...a1);                   // A on "Let's play"
+  } else {
+    pressedAt = Date.now();
+    await phones[0].touchscreen.tap(...a1);                   // A on "On this screen"
+  }
+  const waitLabel = await game.evaluate(() => document.getElementById("maction").textContent);
+  const playedDelay = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
+  // Start waits for the 3D stage (up to 25 s); on the live site its models come over the network.
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 });
+  console.log(`Start to song: ${((Date.now() - pressedAt) / 1000).toFixed(1)} s (button said "${waitLabel}")`);
   if (process.env.TRACE) setTimeout(() => browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)), 9000);
   const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level, stage: !!window.jukebox.stage }));
   check("the 3D stage was ready when the song started", setup.stage);
@@ -204,7 +273,7 @@ try {
   console.log(`slow draws: ${(await game.evaluate(() => window.__slow)).slice(0, 12).join(", ") || "none"}`);
   const p1 = mid.seats[1], p2 = mid.seats[2];
   const caught = (s) => s.hits.perfect + s.hits.great + s.hits.good;
-  const uncorrected = LAG_MS > 0 && Math.abs((TV_DELAY_MS || 0) - LAG_MS) > 40;
+  const uncorrected = LAG_MS > 0 && Math.abs(playedDelay - LAG_MS) > 40;
   if (uncorrected) {
     check(`with the TV ${LAG_MS} ms late and no delay set, presses are lost`, caught(p1) < tries[0] * 0.8, `${caught(p1)} of ${tries[0]}`);
   } else check("player 1 scored from their phone", p1 && p1.score > 0 && caught(p1) >= tries[0] * 0.95, `${caught(p1)} of ${tries[0]} presses caught, ${JSON.stringify(p1)}`);
@@ -217,6 +286,17 @@ try {
   const cards = await game.evaluate(() => [...document.querySelectorAll("#hudseats .card")].map((c) => { const r = c.getBoundingClientRect(); return { name: c.querySelector(".name").textContent, x: r.left + r.width / 2 }; }));
   check("a score card over each highway", cards.length === 2 && cards[0].x < 960 && cards[1].x > 960, JSON.stringify(cards));
 
+  // ------------------------------------------------------------ pause and resume from a phone
+  const startKey = await phones[1].evaluate(() => { const k = [...document.querySelectorAll("#controls .key")].find((el) => el.firstChild && el.firstChild.textContent === "Start");
+    const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await phones[1].touchscreen.tap(...startKey);
+  await game.waitForFunction(() => window.jukebox.paused === true, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("a phone's Start pauses the song", await game.evaluate(() => window.jukebox.paused === true));
+  const bKey = await keyAt(phones[1], "B");
+  await phones[1].touchscreen.tap(...bKey);
+  await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("its B resumes", await game.evaluate(() => window.jukebox.paused === false));
+
   // ------------------------------------------------------------ the end
   await game.evaluate(() => document.getElementById("quit").click());
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
@@ -225,7 +305,7 @@ try {
   const hint = await game.evaluate(() => { const h = document.getElementById("delayhint"); return h.hidden ? null : { text: h.querySelector("span").textContent, button: h.querySelector("button").textContent }; });
   console.log(`delay hint: ${hint ? `${hint.text} [${hint.button}]` : "none"}`);
   if (uncorrected) {
-    const want = LAG_MS - (TV_DELAY_MS || 0);
+    const want = LAG_MS - playedDelay;
     const got = hint && Number((hint.button.match(/(\d+) ms/) || [])[1]);
     check(`the results offer a TV delay near ${LAG_MS} ms`, hint && Math.abs(got - LAG_MS) <= 30, JSON.stringify(hint));
     if (hint) {
@@ -235,6 +315,13 @@ try {
     }
   } else check("no TV delay hint when the presses were on time", hint === null, JSON.stringify(hint));
   await shot(game.page(), "5-results.png");
+  await phones[0].touchscreen.tap(...a1);                     // the ring comes up on Play it again
+  await new Promise((r) => setTimeout(r, 300));
+  const onResults = await ringOn();
+  check("on the results a phone's A lands on Play it again", onResults.shown && onResults.on === "again", JSON.stringify(onResults));
+  await phones[0].touchscreen.tap(...(await keyAt(phones[0], "B")));
+  await game.waitForFunction(() => !document.getElementById("join").hidden, null, { timeout: 5000, polling: 100 }).catch(() => {});
+  check("B goes back to the menu", await game.evaluate(() => !document.getElementById("join").hidden));
   check("the TV page had no errors", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

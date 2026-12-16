@@ -8,7 +8,7 @@ import {
   STAR_NEEDED, activateStar, activeMultiplier, advance, createPlay,
   multiplierFor, press, release, starReady, summary,
 } from "./js/scoring.js";
-import { clearLatches, createTracker, dropSeat, lanesDownFromKeys, latchPresses, readPads, update, LANE_KEYS, PAD_LABELS, STAR_KEYS } from "./js/input.js";
+import { GAMEPAD_SEAT_BASE, clearLatches, seatFromPadId, createTracker, dropSeat, lanesDownFromKeys, latchPresses, readPads, update, LANE_KEYS, PAD_LABELS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "./js/pitch.js";
 import { PITCH, createDuet } from "./js/duet/screen.js";
@@ -25,8 +25,16 @@ import { chartFile } from "./js/songfile.js";
 import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
+import { createWizard } from "./js/wizard.js";
+import { createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
+import { A as PAD_A, B as PAD_B, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection } from "./js/padnav.js";
 
-const RELAY = "https://phonepad-relay.tami-play.workers.dev";
+// ?relay=http://127.0.0.1:<port> uses a relay running on this computer (wrangler dev, for the tests); nothing else
+// may replace the real one.
+const RELAY = (() => {
+  const r = new URLSearchParams(location.search).get("relay");
+  return r && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(r) ? r : "https://phonepad-relay.tami-play.workers.dev";
+})();
 // ?split=off keeps every player on one shared highway, as before the split screen.
 const noSplit = new URLSearchParams(location.search).get("split") === "off";
 const SEATS = 4;
@@ -52,7 +60,7 @@ const els = {
   band: $("band"), tags: $("tags"), bandnote: $("bandnote"), creditlist: $("creditlist"),
   duet: $("duet"), songsel: $("songsel"), modes: $("modes"),
   ytopen: $("ytopen"), ytplay: $("ytplay"), ytnote: $("ytnote"),
-  tvdelay: $("tvdelay"), delayhint: $("delayhint"),
+  tvdelay: $("tvdelay"), delayhint: $("delayhint"), wizard: $("wizard"), setup: $("setup"),
 };
 
 const app = {
@@ -96,6 +104,7 @@ function show(which) {
 // ---------------------------------------------------------------- seats
 function seatName(seat) {
   if (seat === KEYBOARD_SEAT) return app.demo ? "Autoplay" : app.known.size > 1 ? "Keyboard" : "You";
+  if (seat >= GAMEPAD_SEAT_BASE) return `Gamepad ${seat - GAMEPAD_SEAT_BASE + 1}`;
   return `Player ${seat}`;
 }
 
@@ -348,7 +357,7 @@ function frame() {
     const fromPads = readPads(() => navigator.getGamepads());
     clearLatches(app.pads);
     for (const [seat, snapshot] of fromPads) {
-      noticeSeat(seat);
+      if (!app.play.seats.has(seat)) continue;    // joined after the song started: in from the next one
       if (app.roles.get(seat) !== "guitar") continue;
       handle(update(app.tracker, seat, snapshot.down, snapshot), tj);
     }
@@ -359,7 +368,8 @@ function frame() {
       }
     }
     pumpKeyboard(tj);
-    advance(app.play, tj);
+    for (const m of advance(app.play, tj).missed) noteResult(app.moods, m.seat, false, tj);
+    sendMoods(tj);
     if (app.vocalSeat !== null) {
       feedVocals(app.vocalState, app.play, app.vocalSeat, readVoice(), tj);
     }
@@ -391,6 +401,22 @@ function frame() {
   } else if (t > app.song.duration + 1.5) {
     finishSong();
   }
+}
+
+// The phone guitar's Scripted skin (phone/guitar.html): each phone player's mood, in a label PhonePad passes to
+// the phones (b16, a button no pad draws). Sent when it changes, at most five times a second; `off` puts every
+// pad back on the stage between songs.
+function sendMoods(t, off = false) {
+  if (!app.pads || !app.pads.layout || !app.play) return;
+  const map = new Map();
+  for (const [id, player] of app.play.seats) {
+    if (id === KEYBOARD_SEAT || id >= GAMEPAD_SEAT_BASE) continue;
+    map.set(id, off ? "stage" : moodAt(app.moods, id, player, t));
+  }
+  const label = moodLabel(map), now = performance.now();
+  if (label === app.moodSent || (!off && now - (app.moodSentAt || 0) < 200)) return;
+  app.moodSent = label; app.moodSentAt = now;
+  try { app.pads.layout(app.padLayout || "pad", { ...PAD_LABELS, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
 }
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
@@ -533,6 +559,7 @@ function handle(ev, t) {
     const seat = app.play.seats.get(ev.seat);
     const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
+    if (app.moods) noteResult(app.moods, ev.seat, !!r.verdict, t);
     if (!app.demo) { const off = pressOffset(app.gems, lane, t); if (off !== null) app.offsets.push(off); }
     app.effects.push({ lane, at: shown, kind: r.verdict ? "hit" : "miss", lead, seat: ev.seat });
     if (!before || !lead) continue;
@@ -644,6 +671,7 @@ async function startSong(live = null) {
   app.vocalState = createVocals(app.song);
   app.effects = [];
   app.offsets = [];
+  app.moods = createMoods();
   app.paused = false;
   els.pause.hidden = true;
   app.lyricIndex = -2;
@@ -732,6 +760,7 @@ function finishSong() {
     els.scoreboard.append(li);
   });
   showDelayHint();
+  sendMoods(0, true);
   show("results");
   clearTags();
   if (app.live) {
@@ -1016,7 +1045,8 @@ function renderMenu() {
   els.mtitle.textContent = item.title;
   els.mbody.replaceChildren(...item.body.map((t) => { const p = document.createElement("p"); p.textContent = t; return p; }));
   const slot = item.slot ? item.slot() : null;
-  if (slot && slot.parentElement !== els.mslot) els.mslot.replaceChildren(slot);
+  if (app.wizard && app.wizard.isOpen) { /* the wizard holds the join box while it is open */ }
+  else if (slot && slot.parentElement !== els.mslot) els.mslot.replaceChildren(slot);
   else if (!slot) {
     for (const el of [...els.mslot.children]) document.querySelector(".stash").append(el);
   }
@@ -1310,16 +1340,22 @@ async function boot() {
   try {
     const { PhonePad } = await import(/* webpackIgnore: true */ `${RELAY}/phonepad-host.js`);
     // Each phone's buttons carry their fret's colour name (js/input.js PAD_LABELS).
-    app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
+    // The phone guitar (the relay's guitar.html) where the relay has it; a relay without it gets the plain pad,
+    // which plays the same game (the same buttons).
+    try {
+      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "guitar", seats: SEATS, labels: PAD_LABELS }));
+      app.padLayout = "guitar";
+    } catch (e) {
+      if (!/layout/.test(e.message)) throw e;
+      if (navigator.__phonepad) delete navigator.__phonepad;
+      app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
+      app.padLayout = "pad";
+    }
     app.pads.drawQR(els.qr, 8);
     els.code.textContent = app.pads.code;
     els.joinhost.textContent = new URL(app.pads.join).host;
     els.joinhere.href = app.pads.join;
     window.addEventListener("pagehide", () => app.pads.close());
-    setInterval(() => {
-      for (const seat of readPads(() => navigator.getGamepads()).keys()) noticeSeat(seat);
-      if (!els.join.hidden) renderSeats();
-    }, 700);
   } catch (e) {
     // Phones cannot join right now: say so plainly and put the keyboard and touch
     // play first, instead of an empty QR code. The reason stays in the console.
@@ -1329,6 +1365,15 @@ async function boot() {
     els.padserr.hidden = false;
     els.padserr.textContent = "Phone controllers are offline right now. Play solo on the keyboard or by tapping the circles, or watch a demo.";
   }
+  // Seats: a phone is in as soon as it joins; a gamepad on this computer once a button on it is pressed (so one
+  // left plugged in does not take a highway nobody plays).
+  setInterval(() => {
+    for (const [seat, snap] of readPads(() => navigator.getGamepads())) {
+      if (seat < GAMEPAD_SEAT_BASE || app.known.has(seat) || snap.down.size || snap.starDown || snap.pauseDown) noticeSeat(seat);
+    }
+    if (!els.join.hidden) renderSeats();
+    if (app.wizard) app.wizard.refresh();
+  }, 300);
   renderSeats();
 }
 
@@ -1504,6 +1549,124 @@ els.usemic.addEventListener("change", () => { if (els.usemic.checked) openMic();
 
 // The live game, for the browser test in tests/game.browser.mjs and for poking at a
 // running song from the console. Nothing in the game reads it back.
+// ---------------------------------------------------------------- menus by pad
+// Any phone (or a gamepad on this computer) drives every menu: the stick or d-pad moves a
+// ring between the buttons, A presses, B goes back, Start pauses and resumes. While a song
+// plays, A and B are frets, so only Start does anything then. A tag on the ring says
+// whose pad moved it last.
+const nav = { pads: new Map(), focus: null, owner: "", ring: null, tag: null, padA: new Set() };
+function navTargets() {
+  const root = app.running && app.paused ? els.pause : app.wizard && app.wizard.isOpen ? els.wizard : document.body;
+  return [...root.querySelectorAll("button, select, summary, a[href], input[type=checkbox]")].filter((el) => {
+    if (el.disabled || el.closest("[hidden], .stash, #arcGame")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(el).visibility !== "hidden";
+  });
+}
+function navShow() {
+  if (!nav.ring) {
+    nav.ring = Object.assign(document.createElement("div"), { className: "padring" });
+    nav.tag = Object.assign(document.createElement("span"), { className: "padtag" });
+    nav.ring.append(nav.tag);
+    document.body.append(nav.ring);
+  }
+  const el = nav.focus, on = !!(el && el.isConnected && (!app.running || app.paused));
+  nav.ring.hidden = !on;
+  if (!on) return;
+  const r = el.getBoundingClientRect();
+  Object.assign(nav.ring.style, { left: `${r.left - 5}px`, top: `${r.top - 5}px`, width: `${r.width + 10}px`, height: `${r.height + 10}px` });
+  nav.tag.textContent = nav.owner;
+}
+function navPress(el) {
+  if (el.tagName === "SELECT") {
+    el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  } else el.click();
+}
+function navBack() {
+  if (app.wizard && app.wizard.isOpen) { [...els.wizard.querySelectorAll("button")].find((b) => /^(Back|Skip)/.test(b.textContent))?.click(); return; }
+  const credits = document.querySelector("details.credits[open]");
+  if (credits) { credits.open = false; return; }
+  if (app.running && app.paused) { setPaused(false); return; }
+  if (!els.results.hidden) { els.back.click(); return; }
+  if (app.duetOpen) document.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape", bubbles: true }));
+}
+function navPoll() {
+  requestAnimationFrame(navPoll);
+  const now = performance.now() / 1000;
+  let pads;
+  try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { pads = []; }
+  for (const pad of pads) {
+    if (!pad || !pad.connected) continue;
+    const seat = seatFromPadId(pad.id);
+    const who = seat ? `Player ${seat}` : "Pad";
+    const latched = pad.latched || 0;
+    const down = (i) => { const b = pad.buttons[i]; return !!((b && (b.pressed || b.value > 0.5)) || (latched >> i) & 1); };
+    let st = nav.pads.get(pad.index);
+    if (!st) nav.pads.set(pad.index, (st = { rep: createRepeater(), a: true, b: true, start: true }));
+    const a = down(PAD_A), b = down(PAD_B), start = down(PAD_START);
+    const menus = !app.running || app.paused;
+    if (start && !st.start && app.running) { nav.owner = who; togglePause(); }
+    if (menus) {
+      if (seat) pad.latched = 0;             // in a song the frame reads these; here they are this loop's
+      const step = stepDirection(st.rep, padDirection(pad.axes, pad.buttons), now);
+      if (step || (a && !st.a) || (b && !st.b)) nav.owner = who;
+      const targets = navTargets();
+      // the screen changed under the ring: it moves to what the page highlighted, so the next A presses that
+      if (!targets.includes(nav.focus)) nav.focus = nav.focus && targets.includes(document.activeElement) ? document.activeElement : null;
+      if (step) {
+        if (!nav.focus) nav.focus = [document.activeElement, els.maction, els.resume, els.again].find((el) => targets.includes(el)) || targets[0] || null;
+        else {
+          const i = nextInDirection(targets.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }),
+            (() => { const r = nav.focus.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })(), step);
+          if (i >= 0) nav.focus = targets[i];
+        }
+        nav.focus?.focus({ preventScroll: false });
+      }
+      if (app.wizard && app.wizard.capturing) {
+        if (a && !st.a) for (const cb of nav.padA) cb();
+      } else if (a && !st.a) {
+        // the first press only shows where the ring is; the next one presses it
+        if (!nav.focus) { nav.focus = [document.activeElement, els.maction, els.resume, els.again].find((el) => targets.includes(el)) || targets[0] || null; nav.focus?.focus(); }
+        else navPress(nav.focus);
+      }
+      if (b && !st.b) navBack();
+    } else st.rep.dir = null;
+    st.a = a; st.b = b; st.start = start;
+  }
+  navShow();
+}
+requestAnimationFrame(navPoll);
+
+// ---------------------------------------------------------------- the setup wizard
+// The first screen (js/wizard.js). ?wizard=off, or a browser run by a test tool, goes
+// straight to the menu; "Set up" in the top bar opens it again.
+function seatKind(seat) { return seat === KEYBOARD_SEAT ? "keyboard" : seat >= GAMEPAD_SEAT_BASE ? "gamepad" : "phone"; }
+app.wizard = createWizard(els.wizard, {
+  seats: () => [...app.known].sort((a, b) => a - b).filter((s) => app.roles.get(s) !== "out").map((id) => ({ id, name: seatName(id), kind: seatKind(id) })),
+  joinbox: els.joinbox,
+  keyboard(on) {
+    app.keyboardIn = on;
+    if (on) { app.roles.set(KEYBOARD_SEAT, "guitar"); noticeSeat(KEYBOARD_SEAT); } else { app.known.delete(KEYBOARD_SEAT); renderSeats(); }
+  },
+  setDelay: (ms) => setTvDelay(ms),
+  delayMs: () => Math.round(app.tvDelay * 1000),
+  audioContext: () => app.bundle?.ctx || null,
+  padA(cb) { nav.padA.add(cb); return () => nav.padA.delete(cb); },
+  onClose() { document.querySelector(".stash").append(els.joinbox); renderMenu(); },
+  async start(who) {
+    // the song may still be loading on a slow connection
+    for (let i = 0; i < 100 && !canPlay(); i++) await new Promise((r) => setTimeout(r, 200));
+    leaveRoad();
+    app.demo = false;
+    selectMenu(MENU.findIndex((m) => m.id === "party"));
+    if (!activeSeats().length) return startSolo();
+    return startSong();
+  },
+});
+els.setup.addEventListener("click", () => { if (!app.running) app.wizard.open(); });
+if (new URLSearchParams(location.search).get("wizard") !== "off" && !navigator.webdriver && new URLSearchParams(location.search).get("mode") !== "duet") app.wizard.open();
+
 window.jukebox = app;
 
 boot().catch((e) => { els.songline.textContent = `The page could not start: ${e.message}`; });

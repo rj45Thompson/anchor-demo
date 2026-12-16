@@ -28,7 +28,7 @@ function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
   const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
-  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
+  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();

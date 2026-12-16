@@ -72,6 +72,11 @@ export function check(doc) {
  // red-flat-teardrop: rock chips from an earth hit are stone coloured. The pack's layer is pure red and read as blobs of blood in the air.
  try {const c = tuneFx(JSON.parse(JSON.stringify(doc))).effects['earth.hit'].layers.find(L => L.emitter === 'Debris').color.color;
   if (!(c[1] > c[0] * .6 && c[2] > c[0] * .35)) bad.push(`earth.hit debris is red (${c.join(', ')})`)} catch (e) {bad.push(e.message)}
+  // green-orbs-down-boss-centre: no big hit leaves a standing halo - every still, additive FatDot disc 3 units or more in the pack is small and fades out after tuning
+  try {const t = tuneFx(JSON.parse(JSON.stringify(doc)));for (const [id, e] of Object.entries(doc.effects)) if (id.endsWith('.big')) e.layers.forEach((L, i) => {
+   if (!String(L.tex).includes('Flare_FatDot') || L.blend !== 'add' || L.speed[1] !== 0 || L.size[0] < 3) return;
+   const T = t.effects[id].layers[i], a = T.colorOverLife && T.colorOverLife.alpha;
+   if (T.size[1] > 2.5 || !a || a[a.length - 1][1] !== 0 || a[a.length - 1][0] > .5 || Math.max(...a.map(k => k[1])) > .6) bad.push('standing halo on ' + id + ' layer ' + i)})} catch (e) {bad.push('halo tune: ' + e.message)}
  if (JSON.stringify(M.tune) !== JSON.stringify(MAP.tune)) bad.push('map.tune in fx.json differs from polish/tools/fx_map.json');
  // seraph-blue-blobs-at-feet: a boss arrives in dust. An additive layer here hangs as soft glowing blobs on the floor for seconds into idle, and nothing is burning.
  for (const l of doc.effects[doc.map.boss && doc.map.boss.intro]?.layers || []) if (l.blend === 'add') bad.push('boss intro effect ' + doc.map.boss.intro + ' glows (additive layer)');
