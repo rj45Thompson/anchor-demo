@@ -29,7 +29,7 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 5. [x] Explosions are soft orange blobs (slop): flipbook fire, smoke, debris
 6. [x] Bullets are blurred dots (slop): tracers with a hard core, muzzle flash
 7. [x] Ground guns float on open water: place them on land, or make those ones gunboats
-8. [ ] Terrain: trees, an airstrip, docks and ships so the islands look inhabited
+8. [x] Terrain: trees, airstrips and ships (docks not done)
 9. [ ] Propeller discs, banking when turning, damage smoke on the player
 10. [ ] Music and sound are the old space game's: find CC0 brass/drums and prop engines
 11. [ ] Phone: play it on a real phone; check the job card does not cover the plane
@@ -37,3 +37,5 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 13. [ ] Slop: after the boss dies, bullets hang frozen in the air until the end screen
 14. [ ] Slop: a faint rectangle shows under the boss (shadow sprite edge) while it fights
 15. [ ] Slop: on a phone the five hull lights stack vertically and crowd the top bar
+16. [ ] Slop: ships sail on up the beach; turn or fade them before they reach land
+17. [ ] Slop: on a phone about 1 gun in 10 sits on the waterline; inset the spawn from the coast

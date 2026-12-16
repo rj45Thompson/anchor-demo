@@ -171,6 +171,13 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
       c=mix(c,vec3(.07,.2,.07),smoothstep(.2,.55,t+ns(p*7.)*.25));
       c=mix(c,vec3(.42,.37,.31),smoothstep(.6,.9,t));
       c*=.78+.34*ns(p*22.);
+      float wood=smoothstep(.1,.18,t)*(1.-smoothstep(.55,.75,t))*smoothstep(.3,.5,ns(p*3.+11.));
+      vec2 tp=p*26., ti=floor(tp), tf=fract(tp)-.5;
+      vec2 jt=(vec2(h21(ti),h21(ti+3.7))-.5)*.4; float tr=.2+.13*h21(ti+9.1);
+      float crown=1.-smoothstep(tr*.75,tr,length(tf-jt));
+      float shade=1.-smoothstep(tr*.7,tr*1.05,length(tf-jt-vec2(.16,-.16)));
+      c*=1.-.5*shade*wood*(1.-crown);
+      c=mix(c,mix(vec3(.05,.17,.04),vec3(.19,.36,.09),h21(ti+5.3))*(1.15-1.2*dot(tf-jt,vec2(.7,-.7))),crown*wood);
       c*=.42+.95*max(dot(n,normalize(vec3(-.6,.55,.58))),0.);
     }
     vec2 q=vec2((vUv.x-.5)*uAspect, vUv.y)*2.2; q.y+=uScroll*.75;
@@ -265,7 +272,7 @@ let state = 'menu', t = 0, scroll = 0, lives, kills, wave, waveT, ship, roll, ro
 let foes = [], shots = [], enemyShots = [], fx = [], drops = [], boss = null, spawnQ = [];
 const kill = o => { scene.remove(o.m); o.m.material.dispose(); if(o.s){ scene.remove(o.s); o.s.material.dispose(); } };
 function clearAll(){
-  [foes, shots, enemyShots, fx, drops].forEach(a => { a.forEach(kill); a.length = 0; });
+  [foes, shots, enemyShots, fx, drops, props].forEach(a => { a.forEach(kill); a.length = 0; });
   if(boss){ boss.parts.forEach(kill); kill(boss); boss = null; }
   spawnQ = [];
 }
@@ -302,15 +309,47 @@ const probeRT = new THREE.WebGLRenderTarget(PROBE_N, 1), probeScene = new THREE.
 { const f = ground.material.fragmentShader;
   probeScene.add(new THREE.Mesh(ground.geometry, new THREE.ShaderMaterial({ uniforms: probeU, vertexShader: ground.material.vertexShader,
     fragmentShader: f.slice(0, f.indexOf('void main')).replace('uniform float uT,uScroll,uAspect,uDark,uOrbit;', 'uniform float uAspect,uY;') +
-      'void main(){ gl_FragColor=vec4(step(.585, land(vec2((vUv.x-.5)*uAspect*5., uY))),0.,0.,1.); }' })));
+      'void main(){ float l=land(vec2((vUv.x-.5)*uAspect*5., uY)); gl_FragColor=vec4(step(.585,l),1.-step(.52,l),0.,1.); }' })));
 }
-function landXs(y){
+function landXs(y, ch){ ch = ch || 0;
   probeU.uY.value = (y / H + .5) * 5 + scroll;
   renderer.setRenderTarget(probeRT); renderer.render(probeScene, cam);
   const px = new Uint8Array(PROBE_N * 4); renderer.readRenderTargetPixels(probeRT, 0, 0, PROBE_N, 1, px); renderer.setRenderTarget(null);
   const xs = [];
-  for(let i = 2; i < PROBE_N - 2; i++) if(px[i * 4] > 127 && px[i * 4 - 4] > 127 && px[i * 4 + 4] > 127) xs.push(((i + .5) / PROBE_N - .5) * W);
+  for(let i = 2; i < PROBE_N - 2; i++) if(px[i * 4 + ch] > 127 && px[i * 4 + ch - 4] > 127 && px[i * 4 + ch + 4] > 127) xs.push(((i + .5) / PROBE_N - .5) * W);
   return xs;
+}
+/* Scenery: an airstrip on the islands now and then, ships under way on open water. Nothing here can hurt you. */
+let props = [], propT = 1;
+function propTex(kind){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512; const g = c.getContext('2d');
+  if(kind === 'strip'){
+    g.fillStyle = '#8d8a7c'; g.fillRect(34, 8, 60, 496); g.strokeStyle = '#5d5a50'; g.lineWidth = 3; g.strokeRect(34, 8, 60, 496);
+    g.fillStyle = '#e9e4d2'; for(let y = 40; y < 480; y += 56) g.fillRect(61, y, 6, 30);
+    for(const x of [40, 50, 72, 82]){ g.fillRect(x, 16, 6, 24); g.fillRect(x, 472, 6, 24); }
+  } else {
+    const wk = g.createLinearGradient(0, 210, 0, 512); wk.addColorStop(0, 'rgba(225,245,250,.75)'); wk.addColorStop(1, 'rgba(225,245,250,0)');
+    g.fillStyle = wk; g.beginPath(); g.moveTo(52, 210); g.lineTo(76, 210); g.lineTo(124, 512); g.lineTo(4, 512); g.fill();
+    g.fillStyle = '#6e7880'; g.strokeStyle = '#1d2428'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(64, 20); g.quadraticCurveTo(96, 90, 90, 250); g.lineTo(38, 250); g.quadraticCurveTo(32, 90, 64, 20); g.fill(); g.stroke();
+    g.fillStyle = '#4b545b'; g.fillRect(48, 130, 32, 70); g.strokeRect(48, 130, 32, 70);
+    for(const y of [95, 225]){ g.beginPath(); g.arc(64, y, 17, 0, 7); g.fill(); g.stroke(); g.fillRect(61, y - 44, 6, 36); }
+  }
+  return new THREE.CanvasTexture(c);
+}
+const PROP = { strip: { tex: propTex('strip'), size: 13, ch: 0, own: 0 }, ship: { tex: propTex('ship'), size: 8.5, ch: 1, own: .7 } };
+function runProps(dt){
+  propT -= dt;
+  if(propT <= 0 && !boss){
+    propT = 3.2 + Math.random() * 2.5;
+    const K = Math.random() < .45 ? PROP.strip : PROP.ship, xs = landXs(21, K.ch);
+    if(xs.length){ const m = sprite(K.tex, 1, .5); m.scale.set(K.size / 4, K.size, 1);
+      m.position.set(xs[Math.floor(Math.random() * xs.length)], 22, .5);
+      if(!K.own) m.rotation.z = (Math.random() - .5) * 1.2;
+      props.push({ m, v: GROUND_SPEED - K.own }); }
+  }
+  for(let i = props.length - 1; i >= 0; i--){ const o = props[i]; o.m.position.y -= o.v * dt;
+    if(o.m.position.y < -24){ kill(o); props.splice(i, 1); } }
 }
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
@@ -520,7 +559,7 @@ function end(win){
 
 /* ---- loop */
 function step(dt){
-  t += dt; waveT += dt;
+  t += dt; waveT += dt; runProps(dt);
   const p = ship.m.position;
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
