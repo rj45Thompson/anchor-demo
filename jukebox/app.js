@@ -704,6 +704,7 @@ async function startSong(live = null) {
   if (app.stage) app.stage.setTempo(app.song.bpm);
   els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
+  if (document.hidden) setPaused(true);         // it finished loading after the player left
   cancelAnimationFrame(app.idleRaf);
   app.raf = requestAnimationFrame(frame);
 }
@@ -721,7 +722,8 @@ function showVerdict(rows) {
   if (!top) { els.verdict.hidden = true; return; }
   const stars = starsFor(top.accuracy);
   const grade = top.accuracy >= 0.98 ? "S" : ["D", "C", "B", "A", "A"][stars - 1];
-  const key = `jukebox.best.${app.song.title}.${app.song.level || "hard"}`;
+  const part = app.song.partKind && app.song.partKind !== "guitar" ? `.${app.song.partKind}` : "";   // each part has its own chart
+  const key = `jukebox.best.${app.song.title}.${app.song.level || "hard"}${part}`;
   let best = 0;
   try { best = Number(localStorage.getItem(key)) || 0; } catch {}
   const isBest = !app.demo && !app.live && top.score > best;
@@ -1276,10 +1278,12 @@ function availableSongs(list) { return list.filter((m) => !m.waiting); }
 // The chosen recording: its chart (tools/chart_recordings.py) and its sound.
 async function loadBundle(id) {
   const entry = app.music.find((m) => m.id === id) || app.music[0];
+  const token = (app.loadToken = (app.loadToken || 0) + 1);
   app.bundle = null;
   renderSeats();
   els.songsel.value = entry.id;
   els.songline.textContent = `Loading ${entry.title}...`;
+  try {
   // A song dropped in without a written chart is charted from its own sound, on this device.
   const ctx = app.bundleCtx || (app.bundleCtx = new (window.AudioContext || window.webkitAudioContext)());
   const bytes = await (await fetch(`songs/music/${entry.file}`)).arrayBuffer();
@@ -1289,13 +1293,24 @@ async function loadBundle(id) {
     chart = (await chartFile(buffer, { title: entry.title })).song;
     chart.artist = entry.author;
   } else chart = await (await fetch(`songs/charts/${entry.id}.json`)).json();
+  if (token !== app.loadToken) return; // another song was picked meanwhile
   app.written = { ...parseSong(chart), parts: chart.parts };
   setLevel(app.level || "medium");
   if (app.stage) app.stage.setDrums(drumHits());
-  if (els.songsel.value !== entry.id) return; // another song was picked meanwhile
-  app.bundle = { id: entry.id, ctx, buffer };
+  app.bundle = app.goodBundle = { id: entry.id, ctx, buffer };
   try { localStorage.setItem("jukebox.song", entry.id); } catch {}
   renderSeats();
+  } catch (e) {
+    if (token !== app.loadToken) return;
+    if (!app.goodBundle) throw e;
+    // the song before this one is still here and still plays
+    console.warn(e);
+    app.bundle = app.goodBundle;
+    els.songsel.value = app.bundle.id;
+    renderSeats();
+    const kept = app.music.find((m) => m.id === app.bundle.id);
+    els.songline.textContent = `${entry.title} could not be loaded, so ${kept.title} is still on.`;
+  }
 }
 
 async function boot() {

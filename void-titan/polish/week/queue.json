@@ -1000,9 +1000,10 @@
    "id": "review-juke-box-2",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 08:16"
   },
   {
    "id": "review-drag-race-2",
@@ -1358,6 +1359,54 @@
   {
    "id": "review-school-3",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "juke-song-race",
+   "title": "Juke Box: changing song twice quickly plays one recording with the other song's notes",
+   "check": "py -3 polish/week/checks/jukebox_review2.py race",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:16",
+   "done_at": "2026-12-16 08:18"
+  },
+  {
+   "id": "juke-song-fail",
+   "title": "Juke Box: a song that fails to download leaves Play dead until another song loads",
+   "check": "py -3 polish/week/checks/jukebox_review2.py fail",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:18"
+  },
+  {
+   "id": "juke-best-per-part",
+   "title": "Juke Box: bass and drums show and overwrite the guitar personal best",
+   "check": "py -3 polish/week/checks/jukebox_review2.py best",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:19"
+  },
+  {
+   "id": "juke-start-hidden",
+   "title": "Juke Box: a song that finishes loading after the player switched apps plays on unseen",
+   "check": "py -3 polish/week/checks/jukebox_review2.py hidden",
+   "state": "done",
+   "kind": "bug",
+   "why": "found by review-juke-box-2",
+   "red_at": "2026-12-16 08:17",
+   "done_at": "2026-12-16 08:19"
+  },
+  {
+   "id": "review-juke-box-3",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
    "state": "open",
    "kind": "review",
