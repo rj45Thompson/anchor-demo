@@ -188,7 +188,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
 - [x] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
 - [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
-- [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
+- [x] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.
 
 ## Tick 28 (12-16)
 - Done: ui-3, player cards, fighter badges and the clock are art plates; team modes use red and blue plates; your own card has a brass one. Frames on 1280x720 (free for all) and 915x412 touch (co-op); pause 8/8. Not re-run: multiplayer (no netcode or menu change).
@@ -426,3 +426,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] Match point could also show on the READY banner of the deciding round.
 - [ ] In a team tournament the match-point line names the team colour, not the players on it.
 - [ ] A tie at match point (two on 2 stars) is the most exciting state and looks like any other; say "Next win takes it".
+
+## Tick 62 (12-16)
+- Done when: you can get a friend into your game by texting them one thing. Done: "Copy invite link" in the room screen (share sheet on phones); opening the link joins the room with no typing. Two-browser check 3/3; multiplayer 18/18. Not tried: the phone share sheet itself.
+- [ ] The host's lobby shows "2 of 4 here" but not who; show the joined fighters' badges.
+- [ ] A friend who opens an invite after the room is gone sees "No room answered"; say the game may have ended and offer to host.
+- [ ] After joining by link, the ?join stays in the address bar, so a refresh rejoins unexpectedly; clear it.

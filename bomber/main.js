@@ -513,7 +513,12 @@ async function hostRoom() {
     net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
-    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b alt" id="lLink">Copy invite link</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    $('lLink').onclick = async (e) => {
+      const b = e.currentTarget, url = `${location.origin}${location.pathname}?join=${code}`;
+      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Bakudan Bash', url }); return; } await navigator.clipboard.writeText(url); b.textContent = 'Link copied - send it to a friend'; }
+      catch (err) { if (err?.name !== 'AbortError') b.textContent = url; }
+    };
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
@@ -549,5 +554,7 @@ function frame(nowMs) {
   try { await loadModels(); } catch { /* stand-ins */ }
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
+  const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
+  if (/^[A-Z]{4}$/.test(invite)) { onlineMenu(); $('oCode').value = invite; joinRoom(invite); }
 })();
 window.__bb = { backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
