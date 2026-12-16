@@ -308,7 +308,8 @@ try {
   check("the split screen keeps a playable frame rate", fps === null || fps >= 30, `${fps} fps, stage quality ${mid.quality}`);
 
   // the HUD: a card per player, each over its own half
-  const cards = await game.evaluate(() => [...document.querySelectorAll("#hudseats .card")].map((c) => { const r = c.getBoundingClientRect(); return { name: c.querySelector(".name").textContent, x: r.left + r.width / 2 }; }));
+  const cards = await game.evaluate(() => [...document.querySelectorAll("#hudseats .card")].map((c) => { const r = c.getBoundingClientRect(); return { name: c.querySelector(".name").textContent, x: r.left + r.width / 2, top: Math.round(r.top), score: parseFloat(getComputedStyle(c.querySelector(".score")).fontSize) }; }));
+  check("score cards are big and down by the highways, clear of the stage", cards.length === 2 && cards.every((c) => c.top > 1080 * 0.6 && c.score >= 44), JSON.stringify(cards));
   check("a score card over each highway", cards.length === 2 && cards[0].x < 960 && cards[1].x > 960, JSON.stringify(cards));
 
   // ------------------------------------------------------------ pause and resume from a phone

@@ -708,6 +708,8 @@ class Game {
     // rules: with bombs there is one tool a beat, BOMBER_UC.md R3)
     if (act && touch) {
       const tools = !bombs && (act.phase === 'Battle' || act.phase === 'Repair');
+      // UC-PL44: under the bomb rules Y does nothing in REPAIR or in the RAID proper, so it is not shown there
+      this.touchpad.el.querySelector('.tb-y').style.visibility = bombs && !act.battle && (act.phase === 'Repair' || act.phase === 'Raid') ? 'hidden' : '';
       this.touchpad.setCaptions({ confirm: PLACE_ACTION.label(act).toUpperCase(),
                                   rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : act.phase === 'Battle' && act.full ? 'KITE' : act.phase === 'Cannons' && act.full ? 'SWITCH' : '',   // UC-PL37   // UC-PL32
                                   ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : 'LEAVE') : '' });   // UC-PL29

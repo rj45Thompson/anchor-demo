@@ -6,11 +6,13 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
-2. The look: real street scenery from Meshy in place of the plain frontage, real lighting. Waiting on the street image / models.
-3. Sounds: replace anything still synthesised with recordings (audio/README.md).
-4. AAA_LIST.md items for this game.
-5. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+1. RJ: "can I get the close in version like the little demo you showed. With jab cross all those buttons again" and "I want it to look as good as possible AAA camera that is theatrical. Like when you say something it zooms in etc." A close camera with a button per strike; the camera pushes in on heavy hits, goes slow and tight on a knockout, swings to a boss walking on, cuts in when someone talks.
+2. RJ: character select. Pick your fighter before you start; player two picks theirs.
+3. RJ liked the painted level: the same treatment for the Docks, Ledger Row, Stark Tower and the Pit (Meshy image, about 3 credits each, frontal elevation prompt with no reference image), and give Spin Street its own.
+4. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
+5. Sounds: replace anything still synthesised with recordings (audio/README.md).
+6. AAA_LIST.md items for this game.
+7. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -42,6 +44,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - A punch snaps the head, and whoever you last hit shows a health bar over them. dde4fc94
 - Waves: a gang comes in threes, the screen locks around the players until the wave is down, then GO. bbc94fdc
 - Boss phases: at half health a leader throws back whoever is close, calls two of the gang and comes faster. 47aed065
+- Painted level art from Meshy on Spin Street and Meat Row: butcher window, noodle counter, neon, wet pavement. 3ca38eed
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -50,7 +53,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - arcade/fit.js: on a landscape phone its TAP FOR FULL SCREEN pill sits on top of this game's title (covers the word SUDS).
 
 ## MESHY CREDITS
-None spent (budget about 300).
+12 spent on 12-16: cast concept 3, street concept 3, two tries at the side-on street 6. 14 left in the account.
 
 ## TICK LOG
 - 2026-12-16 slices 1 to 6 built. Checked: 66 rule checks, play.py and tour.py on 1280x720, 915x412 and 412x915, frames read. Not checked: sound by ear, a real gamepad, a full run without scene set-up, a real phone.
@@ -81,3 +84,4 @@ None spent (budget about 300).
 - 2026-12-16 hit reads. Checked: film strip at 0, 100, 200 and 300 ms around a jab, 248 rule checks, play.py, tour.py, online.py. Not checked: readability on a real phone.
 - 2026-12-16 wave locks. Checked: 257 rule checks (9 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: a human walk through all four gang streets.
 - 2026-12-16 boss phases. Checked: 262 rule checks (5 new), three full two-player games, play.py, tour.py, online.py. Not checked: how hard Stark feels in phase two by hand.
+- 2026-12-16 painted Meat Row. Checked: frame in game, fps.py, 262 rule checks, play.py, tour.py, online.py. Not checked: an upright phone by eye.

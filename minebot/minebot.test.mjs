@@ -20,5 +20,11 @@ const naive = end(STARTER), smart = end(GOOD);
 check(naive.over === 'lost', 'the starter rules lose to the pirates (the game needs reprogramming): ' + naive.over + ' wave ' + naive.wave);
 check(smart.earned > naive.earned, 'a defended, repairing AI earns more: ' + Math.round(smart.earned) + ' vs ' + Math.round(naive.earned));
 check(smart.over !== 'lost', 'a sensible AI holds the base: ' + smart.over + ' wave ' + smart.wave + ' base ' + Math.round(smart.base.hull));
+// the second act (design review 12-16): waves 6-7 bring armour, and upgrading the turrets is the answer to it
+const five = 'When my cargo is full, sell it. Run home when I am hurt, shoot pirates that are near, build turrets when I can afford them, ';
+const wins = (text) => { let n = 0; for (let s = 1; s <= 24; s++) n += run(parseWords(text), FIRST_WAVE + WAVE_LEN * WAVES + 60, s).over === 'won'; return n; };
+const plain = wins(five + 'mine ore.'), upg = wins(five + 'upgrade turrets when I can afford them, mine ore.');
+check(parseWords('upgrade turrets when I can afford them').map((r) => r.c + ':' + r.a).join() === 'can_upgrade:UPGRADE', 'plain words teach the upgrade');
+check(upg >= 22 && upg - plain >= 6, 'after wave 4 a new rule matters: ' + plain + '/24 without the upgrade, ' + upg + '/24 with it');
 console.log(bad ? bad + ' failed' : 'ok', '| starter: wave', naive.wave, naive.over, '$' + Math.round(naive.earned), '| smart: wave', smart.wave, smart.over, '$' + Math.round(smart.earned), 'base', Math.round(smart.base.hull), 'turrets', smart.turrets.length, 'deaths', smart.deaths);
 process.exit(bad ? 1 : 0);

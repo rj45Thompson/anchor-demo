@@ -399,8 +399,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 57 (12-16)
 - Done when: a new player starts gently and can reread the rules. Done: a first visit defaults to Easy CPUs (your own choice sticks after that); How to play is in the pause menu. Browser check 3/3; multiplayer 18/18.
 - [x] The pause menu has no music toggle; add it there.
-- [ ] After beating Easy CPUs in a tournament, offer "Try Normal" on the champion screen.
-- [ ] The champion screen does not say how long the tournament took or who got the most knockouts.
+- [x] After beating Easy CPUs in a tournament, offer "Try Normal" on the champion screen.
+- [x] The champion screen does not say how long the tournament took or who got the most knockouts. (Knockouts done; time not added.)
 
 ## Tick 58 (12-16)
 - Done when: you can turn the music off mid-game and can see whether it is on. Done: music toggle in the pause menu; both buttons read "Music: on" or "Music: off". Browser check; multiplayer 18/18.
@@ -413,3 +413,10 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] An online host who switches tabs also freezes the game for guests; tell the host so before they do it.
 - [ ] Explosions far from you are as loud as ones next to you; fade by distance.
 - [ ] Winning a tournament plays the same sting as winning a round; give it a longer one.
+
+## Tick 60 (12-16)
+- Done when: winning gives you something to read and a reason to play again. Done: the champion screen names who got the most knockouts, and offers "Try Normal CPUs" after an Easy tournament. Browser check 3/3 plus frame; multiplayer 18/18.
+- Loop upgrade (5th tick): keep pairing one small browser check with each row; all of the last five shipped first time with that.
+- [ ] Knockout counts are per browser session; a guest who joins late sees lower numbers than the host. Send them in the snapshot.
+- [ ] The champion screen's HUD cards still show through at the top.
+- [ ] No confetti or petals burst when the champion screen opens.
