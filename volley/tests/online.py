@@ -82,6 +82,40 @@ with sync_playwright() as pw:
     time.sleep(1.2)
     guest.bring_to_front()
     check(wait(guest, "window.__slam.screen === 'over' && window.__slam.m.winner === 1"), 'online: the versus result reaches the friend')
+    # four players: three friends in one room, a kid each
+    host.close(); guest.close()
+    host = page()
+    press(host, 'PLAY'); press(host, 'PLAY WITH A FRIEND'); press(host, 'HOST: FOUR PLAYERS')
+    check(wait(host, "window.__slam.net && window.__slam.net.room"), 'online: hosting a four-player room opens')
+    code = host.evaluate('window.__slam.net.code')
+    def join():
+        g = page()
+        press(g, 'PLAY'); press(g, 'PLAY WITH A FRIEND'); press(g, 'JOIN A GAME')
+        g.fill('#code', code); press(g, 'JOIN')
+        return g
+    friends = []
+    for n in range(3):
+        friends.append(join())
+        host.bring_to_front()
+        check(wait(host, f"window.__slam.net.friends.size === {n + 1}"), f'online: friend {n + 1} is in the room')
+    check(host.evaluate('window.__slam.screen') == 'online', 'online: a four-player match waits for the host to start it')
+    late = join()
+    late.bring_to_front()
+    check(wait(late, "window.__slam.net && window.__slam.net.say === 'THAT GAME IS FULL'"), 'online: a fifth person is told the game is full')
+    late.close()
+    press(host, 'START THE MATCH')
+    check(wait(host, "window.__slam.screen === 'play' && window.__slam.m.players.every(q => q.human !== null)"), 'online: all four kids have a person')
+    time.sleep(1.2)
+    seats = []
+    for g in friends:
+        g.bring_to_front()
+        check(wait(g, "window.__slam.screen === 'play' || window.__slam.screen === 'pause'"), 'online: a friend sees the four-player match')
+        seats.append(g.evaluate('window.__slam.m.me'))
+        host.bring_to_front(); time.sleep(0.3)
+    check(sorted(seats) == [1, 2, 3], f'online: each friend has a different kid {seats}')
+    friends[0].close()
+    host.bring_to_front()
+    check(wait(host, f"window.__slam.m.players[{seats[0]}].human === null && window.__slam.net.friends.size === 2"), 'online: one friend leaving hands only their kid to the computer')
     check(not errors, f'online: no page errors {errors[:3]}')
     br.close()
 print('all ok' if not bad else f'{len(bad)} FAILED')

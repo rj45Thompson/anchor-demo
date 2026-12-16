@@ -13,7 +13,6 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 8. WAITING on an AAA source: sand texture, sea cubes, sky, clouds, gulls and court lines are code-built in world.js; replace with Meshy models and professional textures.
 9. WAITING on an AAA source: ad boards, the scoreboard face, the arcade cabinet picture and the confetti/dust effects are drawn in code; replace with professional art and effects.
 10. WAITING on an AAA source: still synthesised are the crowd ohhh, the perfect-set chime, the net rattle and the sea ambience; no usable recording in the asset index yet.
-11. Online with four phones, one kid each: up to three friends in one room, a seat per friend and one input per seat.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -53,6 +52,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Online 2v2 design written up in volley/ONLINE.md.
 - PLAY WITH A FRIEND: host a game, a friend joins by 4-letter code as your teammate.
 - Online versus by room code: HOST: VERSUS puts the friend on the other team.
+- Online with four players: HOST: FOUR PLAYERS, up to three friends by the same code, a kid each.
 
 ## WAITING ON RJ
 
@@ -100,3 +100,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 32: online design from reading Juke Box Legend and Suds & Thunder. Checked: nothing to run, document only.
 - 2026-12-16 tick 33: online co-op by room code. Checked: unit tests, full play.py, tests/online.py (two pages: join, friend input, score and result sync, rematch, leaving). Not checked: two real phones on different networks.
 - 2026-12-16 tick 34: online versus. Checked: unit tests, full play.py, tests/online.py including a versus match end to end. Not checked: two real phones.
+- 2026-12-16 tick 35: four-player online. Checked: unit tests, full play.py, tests/online.py with three friends, a fifth refused and one leaving. Not checked: four real phones.
