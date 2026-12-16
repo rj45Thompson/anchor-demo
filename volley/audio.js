@@ -102,6 +102,9 @@ const FX = {
   land() { noise(350, 0.28, 0.7, 'lowpass'); },
   point() { tone('square', 1900, 1900, 0.09, 0.07); tone('square', 2300, 2300, 0.28, 0.07, 0.11); noise(900, 1.3, 0.22, 'bandpass', 0.1, 0.3); },
   over() { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.3, 0.22, i * 0.14)); noise(1000, 2.2, 0.3, 'bandpass', 0, 0.4); },
+  // the crowd's two voices: a falling groan for a near thing, a rising roar for a big one
+  ohh() { [196, 247, 294].forEach((f, i) => tone('sawtooth', f, f * 0.72, 1.0, 0.045, i * 0.03)); noise(520, 1.1, 0.28, 'bandpass', 0, 0.18); },
+  roar() { [220, 277, 330, 415].forEach((f, i) => tone('sawtooth', f * 0.8, f * 1.15, 1.5, 0.04, i * 0.04)); noise(900, 1.9, 0.6, 'bandpass', 0, 0.35); noise(2400, 1.4, 0.22, 'highpass', 0.15, 0.3); },
   ui() { tone('triangle', 660, 990, 0.09, 0.15); },
 };
 export function play(name) {
