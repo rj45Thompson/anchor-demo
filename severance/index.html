@@ -16,6 +16,7 @@
   <img class="logo" src="ui/logo.png" alt="Severance Package">
   <p class="tag">Terrible bosses fly up at you. Give them what they deserve.</p>
   <div class="menu" id="menu">
+    <button class="btn" id="play-body">Play with your body<small>your arms are the blades</small></button>
     <button class="btn" id="play-pointer">Mouse or finger<small>no camera needed</small></button>
   </div>
   <div class="opts">
@@ -23,7 +24,26 @@
     <button class="btn small" id="opt-sound">Sound: on</button>
   </div>
   <p class="fine" id="best"></p>
-  <p class="fine"><a href="../">anchor-demo</a> &middot; all characters are made up &middot; cartoon gore</p>
+  <p class="fine"><a href="../">anchor-demo</a> &middot; all characters are made up &middot; cartoon gore &middot; body tracking: <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker" rel="noopener">MediaPipe</a> (Google, Apache 2.0)</p>
+</div>
+
+<div id="camscreen" class="screen dim" hidden>
+  <div class="panel">
+    <h2>Your arms are the weapon</h2>
+    <p>Put the camera at about chest height, stand two big steps back and clear some space. Then swing.</p>
+    <p>Staplers: move your head out of the red circle.</p>
+    <p class="privacy">Your camera picture stays on this device. The tracking runs right here in your browser. Nothing is recorded or uploaded.</p>
+    <button class="btn" id="cam-go">Turn on the camera</button>
+    <p id="cam-err" role="status"></p>
+    <button class="btn" id="cam-back">Back</button>
+  </div>
+</div>
+
+<div id="calib" class="screen low" hidden>
+  <div class="opts">
+    <button class="btn small" id="calib-skip">Skip</button>
+    <button class="btn small" id="calib-back">Back</button>
+  </div>
 </div>
 
 <div id="pause" class="screen dim" hidden>

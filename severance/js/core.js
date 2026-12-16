@@ -181,12 +181,13 @@ export class Game {
     const k = KINDS[kind], r = this.rand;
     const sp = this.speed();
     const g = GRAV * sp * sp * (k.fast ? 1.25 : 1);
-    const x = opt.x ?? this.W * (0.14 + r() * 0.72);
+    const span = this.body ? Math.min(this.W * 0.72, 1050) : this.W * 0.72;
+    const x = opt.x ?? (this.W - span) / 2 + r() * span;
     const y = opt.y ?? START_Y;
     const apex = opt.apex ?? H * (0.16 + r() * 0.3);
     const vy = opt.vy ?? -Math.sqrt(2 * g * Math.max(60, y - apex));
     const air = -vy / g;
-    const tx = this.W * (0.22 + r() * 0.56);
+    const tx = this.W / 2 + (r() - 0.5) * span * 0.78;
     const e = {
       id: this.nextId++, kind, k, x, y, g,
       vx: opt.vx ?? (tx - x) / (air * 1.6),
@@ -236,7 +237,10 @@ export class Game {
   }
 
   // One blade moved from (px,py) to (qx,qy) fast enough to cut. Returns how many bodies it touched.
-  swipe(blade, px, py, qx, qy) {
+  swipe(blade, px, py, qx, qy) { return this.swipeSegs(blade, [[px, py, qx, qy]]); }
+
+  // A blade with length sweeps several segments at once; a body it crosses with any of them is cut once.
+  swipeSegs(blade, segs) {
     if (this.over || this.paused) return 0;
     let inside = this.touching.get(blade);
     if (!inside) this.touching.set(blade, (inside = new Set()));
@@ -245,7 +249,9 @@ export class Game {
     for (let i = this.ents.length - 1; i >= 0; i--) {
       const e = this.ents[i];
       if (this.over) break;
-      const hit = hitTest(e, px, py, qx, qy, grow);
+      if (!e) continue;
+      let hit = null;
+      for (const s of segs) if ((hit = hitTest(e, s[0], s[1], s[2], s[3], grow))) break;
       if (!hit) { inside.delete(e.id); continue; }
       if (inside.has(e.id) || e.cool > 0 || e.age < 0.12 || e.y - HIT.ry * e.scale > H) continue;
       inside.add(e.id);
@@ -346,7 +352,7 @@ export class Game {
       if (e.cool > 0) e.cool -= dt;
       if (e.k.boss) {
         const a = e.age * (0.55 + 0.5 * (1 - e.hp / e.maxHp)) * sp;
-        const tx = this.W / 2 + Math.sin(a * 1.1 + e.phase) * this.W * 0.3;
+        const tx = this.W / 2 + Math.sin(a * 1.1 + e.phase) * Math.min(this.W * 0.3, this.body ? 380 : 1e9);
         const ty = H * 0.34 + Math.sin(a * 1.7) * H * 0.14;
         const ease = 1 - Math.exp(-dt * 2.2);
         e.x += (tx - e.x) * ease; e.y += (ty - e.y) * ease;

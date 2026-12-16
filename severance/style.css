@@ -9,6 +9,10 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #f1e4bd; 
 .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   overflow-y: auto; touch-action: pan-y; text-align: center; }
+.screen.low { justify-content: flex-end; pointer-events: none; }
+.screen.low .btn { pointer-events: auto; }
+.privacy { color: #1d5b22; }
+#cam-err { color: #a70b12; min-height: 1.2em; }
 .screen.dim { background: rgba(6, 3, 2, .6); }
 #title { background: rgba(10, 6, 4, .42); }
 .logo { width: min(520px, 88vw, 76vh); height: auto; display: block; flex: none; }
