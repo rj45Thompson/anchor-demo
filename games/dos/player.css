@@ -86,3 +86,5 @@ button:focus-visible{outline:2px solid #59e6ff;outline-offset:1px}
 /* the words on a touch button keep clear of its bevel: WEAPON ran edge to edge */
 #buttons .key:not(.big):not(.half){letter-spacing:0;padding:0 4px;font-size:11px}
 #buttons .key.half{letter-spacing:0;padding:0;font-size:13px}
+/* sideways, a menu key left alone on its row (EXIT FULL) takes the whole row */
+@media (orientation:landscape){ body.touch #menu .key:nth-last-child(1 of :not([hidden])):nth-child(odd of :not([hidden])){width:100%} }

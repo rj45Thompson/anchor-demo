@@ -14,7 +14,11 @@ s = S(('127.0.0.1', 0), functools.partial(Q, directory=str(ROOT))); threading.Th
 bad = 0
 TIGHT = """()=>{const out=[]; for(const e of document.querySelectorAll('#buttons button, #menu button')){ if(!e.getClientRects().length) continue;
   const b=e.getBoundingClientRect(), g=document.createRange(); g.selectNodeContents(e); const t=g.getBoundingClientRect();
-  const room=Math.min(t.left-b.left, b.right-t.right); if(room<8.5) out.push(e.textContent.trim()+' ('+Math.round(room)+' px)'); } return out}"""
+  const room=Math.min(t.left-b.left, b.right-t.right); if(room<8.5) out.push(e.textContent.trim()+' ('+Math.round(room)+' px)'); }
+  if(innerWidth>innerHeight){ const m=document.querySelector('#menu'), ks=[...m.querySelectorAll('button')].filter(e=>e.getClientRects().length), rows={};
+    for(const k of ks) (rows[Math.round(k.getBoundingClientRect().top)] ||= []).push(k);
+    for(const r of Object.values(rows)) if(r.length===1 && r[0].getBoundingClientRect().width < m.getBoundingClientRect().width-2) out.push(r[0].textContent.trim()+' sits alone on its row at half width'); }
+  return out}"""
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True)
     for game in ('doom', 'tyrian', 'jazz', 'omf'):
