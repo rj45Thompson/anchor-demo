@@ -19,7 +19,7 @@ import * as THREE from 'three/webgpu';
 import { texture, uniform, vec3, vec4, dot, max, min, smoothstep, mix, oneMinus, pow, normalView, positionViewDirection, positionLocal, normalLocal } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { voxelizeScene, voxelCastle, voxelCannon, voxelRock } from './voxel.js';
+import { voxelizeScene, voxelCastle, voxelCannon, voxelRock, voxelProp } from './voxel.js';
 import { C } from './look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -50,6 +50,7 @@ export class Models {
       if (key === 'castle') gltf.scene = voxelCastle();                                    // UC-V3 step 1: the wall's own blocks
       else if (key === 'cannon') gltf.scene = voxelCannon();                            // UC-PL4: a gun that reads as a gun from above
       else if (key === 'rockSmall' || key === 'rockLarge') { gltf.scene = voxelRock(key === 'rockLarge'); gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }   // UC-PL24 step 3
+      else if (['oak', 'bush', 'tower', 'houseA', 'houseB'].includes(key)) gltf.scene = voxelProp(key);   // UC-PL25 steps 1-3
       else if (MADE_OF_CUBES.has(key)) gltf.scene.traverse((o) => { if (o.isMesh) o.material.normalMap = null; });  // UC-V5 step 3
       else voxelizeScene(gltf.scene, VOXELS[key]);
       const box = new THREE.Box3().setFromObject(gltf.scene);

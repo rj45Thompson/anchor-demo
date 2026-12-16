@@ -75,3 +75,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 10 (12-15)
 - Done: Meshy model 2 of 7, kitsune (`models/kitsune.glb`, 160 KB, about 38 credits). Faces +z like the tanuki; loads in game.
 - Next: Meshy neko, usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 11 (12-15)
+- Done: Meshy model 3 of 7, neko (`models/neko.glb`, 150 KB, about 38 credits). Faces +z, loads in game.
+- Next: Meshy usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.

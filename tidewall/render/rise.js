@@ -294,9 +294,10 @@ export class RiseView {
     this.lift.fill(0);
     const glow = (pc) => { const t = now - pc.at; return t >= 0 && t < RISE.flash ? FLASH_PEAK * (1 - t / RISE.flash) : 0; };
     const put = (kind, tint, owner, moving, hot = 0, shade = 1) => {
-      c.copy(moving ? tint : STONE).lerp(owner, OWNER_TINT); if (!moving) c.multiplyScalar(shade);   // VOXEL_UC.md step 2: landed, it is the castle's stone
-      if (hot > 0) c.lerp(HOT, hot);
-      if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, m, owner); this.kindsMoving.push(kind); nm++; }
+      const merlon = kind === RISE_KIND.merlon;                    // UC-PL25 step 4: a merlon is stone in the air, no flash, no banner
+      c.copy(moving && !merlon ? tint : STONE).lerp(owner, OWNER_TINT); if (!moving || merlon) c.multiplyScalar(shade * (moving ? 0.68 : 1));
+      if (hot > 0 && !merlon) c.lerp(HOT, hot);
+      if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, kind === RISE_KIND.debris ? m : ZERO, owner); this.kindsMoving.push(kind); nm++; }
       else { this.stone.set(n, m, c); this.cloth.set(n, kind === RISE_KIND.merlon ? m : ZERO, owner); this.kinds.push(kind); n++; }   // UC-PL23: the owner's colour caps the merlons only
     };
     for (const [s, list] of this.blocks) {
