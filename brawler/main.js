@@ -11,6 +11,9 @@ let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
+// online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
+let net = null, remote = {}, remoteAt = 0, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
+const latch = new Set();   // a guest's taps, held until the host's game has seen them once
 
 // ---- input ----
 const held = new Set();
@@ -23,7 +26,14 @@ const touch = {x: 0, z: 0, down: new Set(), tapped: new Set()};
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
 function readPlayer(i) {
-  const solo = g.players.length === 1, sets = solo ? KEYS : [KEYS[i]];
+  if (i === 1 && net?.role === 'host') {
+    if (performance.now() - remoteAt > 1500) return {};
+    const inp = {...remote};
+    for (const a of latch) inp[a] = true;
+    latch.clear();
+    return inp;
+  }
+  const solo = g.players.length === 1 || net, sets = solo ? KEYS : [KEYS[i]];
   const has = (k) => sets.some((s) => s[k].some((c) => held.has(c) || taps[i].has(c)));
   const inp = {x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0)};
   for (const a of ACTS) inp[a] = has(a);
@@ -128,15 +138,104 @@ function showTitle() {
     <div class="rows">
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
-      <button class="plate" id="two">${save ? 'Continue with 2 players' : '2 players'}</button>
+      <div class="two"><button class="plate" id="two">2 players, here</button><button class="plate" id="online">2 players, online</button></div>
       <button class="plate" id="how">How to play</button>
     </div>`, 'title');
   if (save) $('#cont').onclick = () => begin(1, save);
   $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
   $('#two').onclick = () => begin(2, save);
   $('#how').onclick = () => showHow(showTitle);
+  $('#online').onclick = () => showOnline();
 }
 let confirmNew = false;
+
+// ---- online co-op ----
+function leaveNet() {
+  if (net) net.room.leave();
+  net = null; remote = {}; latch.clear(); outEvents = []; sentInput = '';
+}
+function toTitle(message) {
+  leaveNet(); g = C.newGame(); view.areaId = null; showTitle();
+  if (message) banner(message);
+}
+function showOnline(message = '') {
+  mode = 'title';
+  panel(`<h2>Play online</h2><p>One of you hosts and reads out the code. The other types it in.</p>
+    <div class="rows">
+      <button class="plate red" id="host">Host a game</button>
+      <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code">
+      <button class="plate" id="join">Join with the code</button>
+      <button class="plate" id="back">Back</button>
+    </div><div class="msg">${message}</div>`);
+  $('#back').onclick = () => { leaveNet(); showTitle(); };
+  $('#host').onclick = hostRoom;
+  $('#join').onclick = () => {
+    const code = $('#code').value.trim().toUpperCase();
+    if (code.length !== 4) { $('#panel .msg').textContent = 'The code is four letters.'; return; }
+    joinRoom(code);
+  };
+}
+async function loadNet() {
+  try { return await import('./net.js'); }
+  catch (e) { console.error('Suds & Thunder: the online part did not load', e); showOnline('Online play could not load. Check your connection and try again.'); return null; }
+}
+async function hostRoom() {
+  const N = await loadNet(); if (!N) return;
+  const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = readSave();
+  panel(`<h2>Your code</h2><h1>${code}</h1><p>Read it to your friend. They pick 2 players, online and type it in.</p>
+    <div class="rows">
+      <button class="plate red" id="go" disabled>Waiting for your friend</button>
+      <button class="plate" id="back">Cancel</button>
+    </div><div class="msg"></div>`);
+  $('#back').onclick = () => { leaveNet(); showOnline(); };
+  try {
+    const room = await N.openRoom(code, true, {
+      onGuest: () => { const b = $('#go'); if (b) { b.disabled = false; b.textContent = save ? 'Your friend is in. Continue' : 'Your friend is in. Start'; } else banner('Your friend is back'); },
+      onGuestGone: () => { remote = {}; const b = $('#go'); if (b) { b.disabled = true; b.textContent = 'Waiting for your friend'; } else banner('Your friend left. Dez is waiting for them'); },
+      onInput: (d) => { for (const a of ACTS) if (d[a] && !remote[a]) latch.add(a); remote = d; remoteAt = performance.now(); },
+      onAsk: (d) => {
+        const q = g.players[1]; if (!q || mode !== 'play' && mode !== 'shop' && mode !== 'pause') return;
+        const before = g.events; g.events = [];
+        if (d.what === 'rest') { C.rest(g); writeSave(); }
+        if (d.what === 'buy' && C.SHOPS[d.shop]?.items.some((it) => it.id === d.item)) {
+          const r = C.buy(g, q, d.shop, d.item);
+          if (r === 'known') q.special = d.item;
+          if (r !== 'poor') writeSave();
+        }
+        A.sfx(g.events); outEvents.push(...g.events); g.events = before;
+      },
+    });
+    net = {role: 'host', room, N};
+    $('#go').onclick = () => { if (net?.room.joined) begin(2, save); };
+  } catch (e) { console.error('Suds & Thunder: could not open a room', e); showOnline('Could not open a room. Check your connection and try again.'); }
+}
+async function joinRoom(code) {
+  const N = await loadNet(); if (!N) return;
+  panel(`<h2>Looking for ${code}</h2><p>This can take a few seconds.</p>
+    <div class="rows"><button class="plate" id="back">Cancel</button></div><div class="msg"></div>`);
+  $('#back').onclick = () => { leaveNet(); showOnline(); };
+  try {
+    const room = await N.openRoom(code, false, {
+      onWelcome: () => { const h = $('#panel h2'); if (h) { h.textContent = 'You are in'; $('#panel p').textContent = 'You are Dez. Waiting for the host to start.'; } },
+      onFull: () => { leaveNet(); showOnline('That game already has two players.'); },
+      onHostGone: () => toTitle('The host left the game'),
+      onSnap: guestSnap,
+    });
+    net = {role: 'guest', room, N};
+  } catch (e) { console.error('Suds & Thunder: could not join the room', e); showOnline('Could not join. Check the code and your connection.'); }
+}
+function guestSnap(s) {
+  if (net?.role !== 'guest') return;
+  const players = g.players.length;
+  net.N.decode(g, s);
+  if (mode === 'title') { resume(); buildBars(); banner(C.AREAS[g.area].name); }
+  if ($('#bars').children.length !== g.players.length || players !== g.players.length) buildBars();
+  g.events = s.ev;
+  if (s.ev.length) { view.events(g); A.sfx(s.ev); handle(s.ev.filter((e) => !['over', 'won', 'boss-down'].includes(e.type))); }
+  g.events = [];
+  net.hostMode = s.md;
+}
+
 
 function showHow(back) {
   panel(touchy ? `<h2>How to play</h2>
@@ -144,7 +243,7 @@ function showHow(back) {
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
     <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
-    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
     <div class="keys">
@@ -158,7 +257,7 @@ function showHow(back) {
       <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
     </div>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
-    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA.</p>
+    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
@@ -169,6 +268,15 @@ function statsHtml() {
 }
 
 function showPause() {
+  if (net?.role === 'guest') {
+    mode = 'pause';
+    panel(`<h2>Time out</h2><p>The game carries on while this is open.</p>
+      <div class="rows"><button class="plate red" id="back">Back to it</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button><button class="plate" id="quit">Leave the game</button></div>`);
+    $('#back').onclick = resume;
+    $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
+    $('#quit').onclick = () => toTitle();
+    return;
+  }
   mode = 'pause';
   panel(`<h2>Time out</h2>${statsHtml()}
     <div class="rows">
@@ -181,15 +289,16 @@ function showPause() {
   if ($('#join')) $('#join').onclick = () => { const d = C.addPlayer(g, 'dez'); d.moves = [...g.players[0].moves]; d.special = g.players[0].special; buildBars(); resume(); };
   $('#how').onclick = () => showHow(showPause);
   $('#mute').onclick = () => { $('#mute').textContent = 'Sound: ' + (A.toggleMute() ? 'off' : 'on'); };
-  $('#quit').onclick = () => { g = C.newGame(); view.areaId = null; showTitle(); };
+  $('#quit').onclick = () => toTitle();
 }
 
 function showShop(id, buyer = 0, msg = '') {
   mode = 'shop';
+  if (net?.role === 'guest') buyer = 1;
   const S = C.SHOPS[id], p = g.players[buyer];
   const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
   panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>${g.money}</b> quarters.</p>
-    ${g.players.length > 1 ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
+    ${g.players.length > 1 && net?.role !== 'guest' ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
     <div class="items">${S.items.map((it) => {
       const known = it.move && p.moves.includes(it.move);
       return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : it.price + ' quarters'}</em></button>`;
@@ -199,6 +308,11 @@ function showShop(id, buyer = 0, msg = '') {
   document.querySelectorAll('[data-buyer]').forEach((b) => b.onclick = () => showShop(id, +b.dataset.buyer));
   document.querySelectorAll('[data-item]').forEach((b) => b.onclick = () => {
     const it = S.items.find((i) => i.id === b.dataset.item);
+    if (net?.role === 'guest') {   // the host's game does the buying
+      net.room.ask({what: 'buy', shop: id, item: it.id});
+      showShop(id, 1, g.money < it.price ? 'Not enough quarters.' : `${it.name}. Coming right up.`);
+      return;
+    }
     g.events = [];
     const r = C.buy(g, p, id, it.id);
     if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}. Delicious.`); }
@@ -210,6 +324,7 @@ function showShop(id, buyer = 0, msg = '') {
 
 function usePlace() {
   if (place.type === 'shop') { showShop(place.id); return; }
+  if (net?.role === 'guest') { net.room.ask({what: 'rest'}); banner('Rested and saved'); return; }
   g.events = []; C.rest(g); A.sfx(g.events); writeSave();
   banner('Rested and saved');
 }
@@ -230,7 +345,7 @@ function showWon() {
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   $('#keep').onclick = resume;
-  $('#title').onclick = () => { g = C.newGame(); view.areaId = null; showTitle(); };
+  $('#title').onclick = () => toTitle();
 }
 
 // ---- HUD ----
@@ -280,7 +395,7 @@ function hud(dt) {
     s.el.style.top = Math.max(s.el.offsetHeight + 56, at.y) + 'px';
   }
   place = null;
-  if (mode === 'play') for (const p of g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
+  if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
   const busy = g.fighters.some((f) => f.team === 1 && f.state !== 'ko' && C.KINDS[f.kind].boss);
   if (busy) place = null;
   const pr = $('#prompt');
@@ -289,7 +404,7 @@ function hud(dt) {
     const text = (place.type === 'rest' ? 'Rest and save' : C.SHOPS[place.id].name) + (touchy ? '' : '  [E]');
     if (pr.textContent !== text) pr.textContent = text;
   }
-  $('[data-pad=special]').hidden = !g.players[0].special;
+  $('[data-pad=special]').hidden = !(net?.role === 'guest' ? g.players[1] : g.players[0])?.special;
 }
 
 // ---- loop ----
@@ -297,20 +412,37 @@ const songFor = () => mode === 'title' ? 'title' : g.fighters.some((f) => C.KIND
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  const running = mode === 'play' || mode === 'over' || mode === 'won';
+  if (net?.role === 'guest' && mode !== 'title') { guestFrame(dt, now); return; }
+  // with a friend connected the street does not stop for a menu
+  const running = mode === 'play' || mode === 'over' || mode === 'won' || (net?.role === 'host' && net.room.joined && (mode === 'pause' || mode === 'shop'));
   if (running) {
     time += dt;
     const inputs = mode === 'play' ? g.players.map((_, i) => readPlayer(i)) : [];
     const n = Math.ceil(dt / (1 / 60));
     for (let i = 0; i < n; i++) {
       C.step(g, dt / n, inputs);
-      if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); }
+      if (g.events.length) { view.events(g); A.sfx(g.events); handle(g.events); if (net) outEvents.push(...g.events); }
     }
     taps.forEach((t) => t.clear()); touch.tapped.clear();
+    if (net?.role === 'host' && (sendT += dt) > 0.045) { sendT = 0; net.room.sendSnap(net.N.encode(g, outEvents, mode)); outEvents = []; }
   } else if (mode === 'title') time += dt;
   A.music(songFor());
   view.draw(g, running ? dt : 0, time);
   hud(running ? dt : 0);
+}
+
+function guestFrame(dt, now) {
+  time += dt;
+  net.N.ease(g, dt);
+  const inp = mode === 'play' ? readPlayer(0) : {};
+  taps.forEach((t) => t.clear()); touch.tapped.clear();
+  const s = JSON.stringify(inp);
+  if (s !== sentInput || now - sentAt > 250) { sentInput = s; sentAt = now; net.room.sendInput(inp); }
+  if (net.hostMode === 'over') banner('Hung out to dry. Waiting for the host');
+  if (net.hostMode === 'won') banner('The washboard is home');
+  A.music(songFor());
+  view.draw(g, dt, time);
+  hud(dt);
 }
 
 showTitle();

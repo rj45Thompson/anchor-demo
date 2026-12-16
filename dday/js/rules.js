@@ -173,6 +173,14 @@ export function stepBattle(b, dt) {
   return ev;
 }
 
+// while the sky is clear the gunner may skip ahead. Where to, or null if there is nothing to skip:
+// never past the next wave's approach, and never past the start of the flak.
+export function skipTo(b) {
+  if (b.phase !== 'run' || b.t < 5 || b.t >= FLAK.from || b.enemies.some((e) => e.state !== 'down')) return null;
+  const wave = WAVES[b.wave], to = Math.min(wave ? wave.t - 3 : FLAK.from, FLAK.from);
+  return to - b.t > 6 ? to : null;
+}
+
 function flak(b, dt, ev) {
   const k = (b.t - FLAK.from) / (TARGET_AT - FLAK.from), r = b.flakRnd;
   b.flakT -= dt;
@@ -218,6 +226,15 @@ export function instruments(t, damage) {
     airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28,
     toTarget: Math.max(0, TARGET_AT - t),
   };
+}
+
+// which of our engines are trailing smoke (and which are alight) at this much damage. x is the nacelle, metres right of the nose.
+export function engineFires(damage) {
+  const out = [];
+  if (damage >= 40) out.push({x: 4.3, fire: damage >= 70});
+  if (damage >= 62) out.push({x: -7.9, fire: damage >= 88});
+  if (damage >= 84) out.push({x: 7.9, fire: false});
+  return out;
 }
 
 export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };

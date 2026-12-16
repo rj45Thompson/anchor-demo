@@ -223,3 +223,10 @@ body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s 
 .card .s .ic{width:15px;height:15px;margin-left:5px}
 .card .s .ic:first-child{margin-left:0}
 @media (max-width:640px),(pointer:coarse) and (orientation:landscape),(pointer:fine) and (max-height:520px){.card .s{display:none}}
+/* the standings sit beside the board (below it when upright), so the winners' hop is not hidden */
+@media (orientation:landscape){#board{justify-items:end;align-items:center;padding-right:max(6px,env(safe-area-inset-right))}
+  #board .panel.board{width:min(268px,42vw);padding:0 0 2px}#board .board h2{font-size:24px;margin-bottom:6px}#board .board h2 small{font-size:11px;letter-spacing:.04em}
+  #board .rank{gap:6px;padding:0 1px;border-width:7px;border-image-width:7px;margin-top:3px}#board .rank b{font-size:12px}#board .rank .faces i{width:24px;height:24px;font-size:13px}#board .rank .cups em{width:15px;height:15px}#board .board p{margin-top:6px}}
+@media (orientation:portrait){#board{align-items:end;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  #board .rank{border-width:7px;border-image-width:7px;margin-top:3px;padding:0 2px}#board .board h2{font-size:24px;margin-bottom:6px}#board .rank .faces i{width:24px;height:24px}
+  body:has(#board:not([hidden])) #touch{visibility:hidden}}

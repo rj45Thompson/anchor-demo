@@ -32,6 +32,8 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
 .row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#why{margin-top:6px;color:#9fb0e6;font-size:12.5px;min-height:34px}
 #cover{position:absolute;inset:0;display:grid;place-items:center;background:#05050ce6;text-align:center;padding:18px}
 #cover h2{margin:0 0 8px;font:800 22px/1.2 system-ui;color:#ffd166}#cover p{margin:4px auto 12px;max-width:440px;color:#b8c4f0}#cover[hidden]{display:none}
+#rules{container-type:inline-size}
+@container (max-width:430px){.rule{grid-template-columns:18px minmax(0,1fr) auto}.rule .n{grid-row:span 2}.rule select{grid-column:2}.rule .mv{grid-column:3;grid-row:1 / span 2;flex-direction:column}}   /* a narrow panel: the two halves of a rule stack, so both can be read */
 </style>
 </head>
 <body>

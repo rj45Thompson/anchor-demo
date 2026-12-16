@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 const sound = makeSound();
@@ -180,6 +180,7 @@ addEventListener('keydown', (e) => {
     const id = ORDER.find((k) => e.code === 'Digit' + STATIONS[k].key);
     if (id) moveTo(id);
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
+    if (e.code === 'KeyN' && !e.repeat) skip();
     if (e.code === 'Escape' || e.code === 'KeyP') pause();
   } else if ((S.mode === 'title' || S.mode === 'results') && e.code === 'Enter' && !e.repeat) start();
 });
@@ -198,6 +199,7 @@ function gamepad(dt) {
     if (hit(4)) moveTo(ORDER[(i + 2) % 3]);
     if (hit(5)) moveTo(ORDER[(i + 1) % 3]);
     if (hit(9)) pause();
+    if (hit(3)) skip();
   } else if (hit(0) || hit(9)) start();
   const fire = S.mode === 'play' && down(7) && S.moving <= 0;
   padBtn = p.buttons.map((b) => b.pressed);
@@ -221,6 +223,11 @@ const flying = () => S.mode === 'play' && battle.phase === 'run';
 // the cut-out: the mount will not fire while its sight line runs into our own wing, tail or fuselage
 const sightLine = new THREE.Raycaster();
 sightLine.near = 1.6; sightLine.far = 45;
+function skip() {
+  const to = flying() ? skipTo(battle) : null;
+  if (to !== null) battle.t = to;
+}
+$('#skip').onclick = (e) => { e.currentTarget.blur(); skip(); };
 function masked() {
   const a = S.aim[S.station];
   sightLine.ray.origin.fromArray(STATIONS[S.station].pivot);
@@ -334,6 +341,8 @@ function step(dt) {
       own.rotation.set(-k * 0.09, 0, -k * 0.22);
       if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
     }
+    if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage)) combat.trail(f.x, f.fire, dt);
+    $('#skip').hidden = skipTo(battle) === null;
     document.body.classList.toggle('cine', battle.phase !== 'run');
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;

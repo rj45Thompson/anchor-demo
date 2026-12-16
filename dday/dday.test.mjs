@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -133,5 +133,21 @@ check(B.phase === 'dead' && B.t > 90, `a gunner who never fires loses, but not i
 B = newBattle();
 for (let t = 0; t < TARGET_AT + 30 && B.phase !== 'dead' && B.phase !== 'won'; t += 1 / 30) { stepBattle(B, 1 / 30); B.enemies = B.enemies.filter((e) => Math.hypot(...e.p) > 520); }
 check(B.phase === 'won', `a gunner who stops them by 500 m reaches the target (${B.damage.toFixed(0)} damage)`);
+
+// ---- what a hurt ship looks like
+check(!engineFires(30).length && engineFires(45).length === 1 && !engineFires(45)[0].fire, 'a lightly hit ship is clean, then one engine trails smoke');
+check(engineFires(75)[0].fire && engineFires(95).length === 3, 'it catches fire, and by the end three engines are trailing');
+
+// ---- skipping the quiet
+B = newBattle(); B.t = 30; B.wave = 1;
+check(skipTo(B) === WAVES[1].t - 3, 'a clear sky skips to just before the next wave');
+B.enemies.push({state: 'run'});
+check(skipTo(B) === null, 'no skipping while a bandit is flying');
+B.enemies = [{state: 'down'}]; B.t = WAVES[1].t - 7;
+check(skipTo(B) === null, 'no skipping when the next wave is moments away');
+B = newBattle(); B.t = 196; B.wave = 5;
+check(skipTo(B) === FLAK.from, 'the skip stops where the flak starts');
+B.t = 260;
+check(skipTo(B) === null, 'the flak cannot be skipped');
 
 process.exit(bad ? 1 : 0);

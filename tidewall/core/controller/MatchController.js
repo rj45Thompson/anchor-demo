@@ -230,8 +230,10 @@ export class MatchController {
     }
     if (this.model.options.bombs) for (let s = 0; s < pads.length; s++) if (!(this.model.onBeach && this.model.player(s).heroAt !== null)) this._walkHero(s);
     const grid = this.model.grid, phase = this.model.phase, events = this.model.events.length;
+    const wasOut = pads.map((_, s) => this.model.player(s).heroAt !== null);
     this.model.step(this._pending);
     this._pending = [];
+    this._keepAim(wasOut);
     if (grid !== this.model.grid) this._cursorsToCastles();   // a new level: back onto the castles
     this._offerCannonSquares(phase, events);
     this._offerPieceSquares(phase);
@@ -281,6 +283,22 @@ export class MatchController {
           if (d < far && m.wallVerdict(s, shape, this._turns[s], new Cell(x, y)).result === PlacementResult.Ok) { best = new Cell(x, y); far = d; }
         }
       if (best !== null) { this._qx[s] = best.x * 65536 + 32768; this._qy[s] = best.y * 65536 + 32768; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this.offers[s]++; }
+    }
+  }
+
+  /** POLISH_UC.md UC-PL39 steps 2-3: on foot the cursor IS the hero (_syncHero), so a person's gun target is put aside as their hero
+   *  comes out and put back as it goes in, while the BATTLE lasts. */
+  _keepAim(wasOut) {
+    if (!this.stepCursor) return;
+    const m = this.model;
+    this._aim = this._aim || [];
+    for (let s = 0; s < wasOut.length; s++) {
+      if (m.phase !== Phase.Battle || this._bots[s] !== null) { this._aim[s] = null; continue; }
+      const out = m.player(s).heroAt !== null;
+      if (out && !wasOut[s]) this._aim[s] = [this._qx[s], this._qy[s]];
+      else if (!out && wasOut[s] && this._aim[s]) {
+        [this._qx[s], this._qy[s]] = this._aim[s]; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this._aim[s] = null;
+      }
     }
   }
 

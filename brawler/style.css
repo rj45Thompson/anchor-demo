@@ -40,6 +40,10 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; font-size: 13px; text-align: left; }
 .statgrid span { display: flex; justify-content: space-between; border-bottom: 2px dotted rgba(42, 28, 46, .3); text-transform: capitalize; }
 .statgrid b { color: #b2343a; }
+#code { width: 100%; text-align: center; font: 900 26px "Arial Black", Impact, sans-serif; letter-spacing: .4em; text-transform: uppercase; color: #264a86; background: transparent;
+  border: 0; border-bottom: 4px dashed #b2343a; padding: 6px 0 4px; outline: none; user-select: text; -webkit-user-select: text; }
+#code:focus { border-bottom-style: solid; }
+#code::placeholder { color: rgba(38, 74, 134, .35); }
 #panel .msg { min-height: 1.35em; font-weight: 700; color: #b2343a; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
