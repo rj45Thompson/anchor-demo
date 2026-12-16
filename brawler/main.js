@@ -31,7 +31,8 @@ const KEYS = [
   {left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], punch: ['Numpad1', 'Comma'], kick: ['Numpad2', 'Period'], block: ['Numpad3', 'Slash'], jump: ['Numpad0', 'ShiftRight'], grab: ['Numpad5', 'Semicolon'], special: ['Numpad4', 'Quote']},
 ];
 const taps = [new Set(), new Set()];   // keys pressed since the last frame, so a quick tap is never missed
-const touch = {x: 0, z: 0, down: new Set(), tapped: new Set()};
+const touch = {x: 0, z: 0, down: new Set(), tapped: new Set(), move: null};
+const STRIKE_KEYS = ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front'];
 const ACTS = ['punch', 'kick', 'block', 'jump', 'grab', 'special'];
 
 function readPlayer(i) {
@@ -47,6 +48,8 @@ function readPlayer(i) {
   const inp = {x: (has('right') ? 1 : 0) - (has('left') ? 1 : 0), z: (has('down') ? 1 : 0) - (has('up') ? 1 : 0)};
   for (const a of ACTS) inp[a] = has(a);
   if (i === 0) {
+    STRIKE_KEYS.forEach((m, n) => { if (taps[0].has('Digit' + (n + 1))) touch.move = m; });
+    if (touch.move) { inp.move = touch.move; touch.move = null; }
     if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
@@ -68,6 +71,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   held.add(e.code);
   taps.forEach((t) => t.add(e.code));
+  if (e.code === 'KeyC' && mode === 'play') setClose(!view.close);
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (mode === 'play') showPause();
     else if (mode === 'pause' || mode === 'shop') resume();
@@ -79,6 +83,14 @@ addEventListener('blur', () => { held.clear(); touch.down.clear(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') showPause(); });
 addEventListener('pointerdown', () => A.unlock(), true);
 addEventListener('resize', () => view.resize());
+
+function setClose(on) {
+  view.close = on;
+  $('#strikes').hidden = !on;
+  $('#closeBtn').textContent = on ? 'Wide' : 'Close-up';
+}
+$('#closeBtn').addEventListener('click', (e) => { e.currentTarget.blur(); setClose(!view.close); });
+for (const b of document.querySelectorAll('#strikes [data-move]')) b.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.move = b.dataset.move; });
 
 // touch: a stick on the left, sewn buttons on the right
 {
