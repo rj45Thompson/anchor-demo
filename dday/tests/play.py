@@ -80,6 +80,33 @@ with sync_playwright() as p:
     page.keyboard.up('Space')
     check(hot, 'a long burst overheats the barrels')
 
+    # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
+    page.evaluate('__dday.battle.t = 11.9')
+    page.wait_for_function('__dday.battle.enemies.length > 0', timeout=10000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '07-wave-called.png'))
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1300)
+    page.evaluate('''() => {
+      window.__track = setInterval(() => {
+        const d = __dday, e = d.battle.enemies.filter(e => e.state !== 'down').sort((a, b) => Math.hypot(...a.p) - Math.hypot(...b.p))[0];
+        const g = d.S.guns.top; g.heat = 0; g.locked = false; g.ammo = 1000;
+        if (!e) { d.fire(false); return; }
+        const t = Math.hypot(...e.p) / 880, q = e.p.map((c, i) => c + e.v[i] * t - [0, 2.25, -4.6][i]);
+        d.aimAt(Math.atan2(q[0], -q[2]), Math.atan2(q[1], Math.hypot(q[0], q[2])));
+        d.fire(Math.hypot(...e.p) < 1100);
+      }, 30);
+    }''')
+    page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
+    page.screenshot(path=str(OUT / '08-hitting.png'))
+    page.wait_for_function('__dday.battle.kills > 0', timeout=60000)
+    page.wait_for_timeout(900)
+    page.screenshot(path=str(OUT / '09-kill.png'))
+    check(page.evaluate('__dday.battle.kills') > 0, 'the guns bring down a fighter')
+    page.evaluate('clearInterval(__track); __dday.fire(false); __dday.aimAt(2.9, 0.2)')
+    page.wait_for_timeout(700)
+    page.screenshot(path=str(OUT / '10-arrow.png'))
+
     page.keyboard.press('KeyP')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'pause', 'P pauses')

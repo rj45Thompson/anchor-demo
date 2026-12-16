@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -43,5 +43,37 @@ for (const k of ['b17', 'b24', 'p51', 'p47', 'p38', 'spitfire']) check(kinds.has
 check(F.every((f) => Math.hypot(f.x, f.y, f.z) > 40), 'no bomber in the box sits on top of ours');
 check(F.every((f, i) => F.every((o, j) => i === j || Math.hypot(f.x - o.x, f.y - o.y, f.z - o.z) > 36)), 'no two bombers share airspace');
 check(GUN.rate > 0 && GUN.speed > 500, 'the guns are set');
+
+// ---- the fighters
+let B = newBattle();
+let ev = [];
+for (let t = 0; t < 11.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
+check(!B.enemies.length && !ev.length, 'the first seconds are quiet');
+for (let t = 0; t < 1; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
+check(B.enemies.length === WAVES[0].n && ev[0]?.type === 'wave', 'the first wave arrives with its call');
+check(B.enemies.every((e) => Math.hypot(...e.p) > 1500 && e.p[2] < 0 && e.p[1] > 0), 'it comes from twelve o\'clock high, a long way out');
+let fired = false, passed = false;
+for (let t = 0; t < 30; t += 1 / 60) { for (const e of stepBattle(B, 1 / 60)) if (e.type === 'pass') passed = true; fired ||= B.enemies.some((e) => e.firing); }
+check(fired && B.damage > 0, 'they open fire on the way in and the ship takes damage');
+check(passed, 'they break off past the ship');
+check(B.damage < 60, `one wave left alone does not finish the ship (${B.damage.toFixed(0)})`);
+
+B = newBattle(); B.t = WAVES[0].t - 0.001; stepBattle(B, 0.01);
+let e0 = B.enemies[0]; e0.p = [0, 0, -500];
+for (const o of B.enemies.slice(1)) o.p = [9000, 9000, 9000];
+check(strike(B, [0, 40, -490], [0, 40, -510]) === null, 'a round that passes wide is a miss');
+check(strike(B, [0, 0, -450], [0, 0, -550])?.id === e0.id, 'a round that crosses him in one frame is a hit');
+let r = null;
+for (let i = 1; i < ENEMY.hp.bf109; i++) r = strike(B, [0, 0, -450], [0, 0, -550]);
+check(r?.kill && B.kills === 1 && e0.state === 'down', 'enough hits bring him down');
+check(strike(B, [0, 0, -450], [0, 0, -550]) === null, 'a falling fighter soaks up no more rounds');
+ev = [];
+for (let t = 0; t < ENEMY.fall + 0.5; t += 1 / 60) ev.push(...stepBattle(B, 1 / 60));
+check(ev.some((x) => x.type === 'boom') && !B.enemies.includes(e0), 'he falls, explodes and is gone');
+
+B = newBattle();
+for (let t = 0; t < 420; t += 1 / 30) stepBattle(B, 1 / 30);
+check(B.wave === WAVES.length && B.enemies.length === 0, 'every wave comes and the sky clears in the end');
+check(clockOf([0, 0, -100]) === "twelve o'clock" && clockOf([100, 60, 0]) === "three o'clock high" && clockOf([0, -80, 100]) === "six o'clock low" && clockOf([-100, 0, 0]) === "nine o'clock", 'positions are called by the clock');
 
 process.exit(bad ? 1 : 0);

@@ -44,3 +44,10 @@ body[data-mode=play] #hud, body[data-mode=pause] #hud { display: block; }
 #heat.locked i { background: #e03a22; }
 #gunMsg { position: absolute; left: 0; right: 0; top: 71%; text-align: center; font: 24px var(--stencil); letter-spacing: .16em; color: #ff5b3d; text-shadow: 0 2px 0 #000c; }
 #keys { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; letter-spacing: .06em; color: #e9dfc3b8; text-shadow: 0 1px 2px #000; }
+
+#sight.hit circle, #sight.hit path { stroke: #ff4a2a; }
+#call { position: absolute; left: 0; right: 0; top: 56px; text-align: center; font-size: 21px; letter-spacing: .06em; color: var(--amber); text-shadow: 0 2px 0 #000c, 0 0 8px #000; opacity: 0; transition: opacity .25s; }
+#call.on { opacity: 1; }
+#arrow { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 4px; }
+#arrow i { width: 42px; height: 30px; background: #ff4a2a; clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%); }
+#arrow span { font-size: 13px; letter-spacing: .08em; color: #ffd7c8; text-shadow: 0 1px 0 #000, 0 0 6px #000; white-space: nowrap; }

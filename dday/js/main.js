@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike} from './rules.js';
+import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
 import {makeWorld} from './world.js';
 import {makeMount, makeRounds} from './guns.js';
@@ -37,6 +38,30 @@ const fighters = escorts().map((e) => {
 
 const mount = makeMount(camera);
 const rounds = makeRounds(scene);
+const combat = makeCombat(scene, camera, skin, $('#arrow'));
+let battle = newBattle();
+let callT = 0, shownDamage = 0;
+function call(text) {
+  $('#call').textContent = text; callT = 3.6;
+}
+function reset() {
+  battle = newBattle();
+  for (const id of ORDER) {
+    const [az, el] = STATIONS[id].home;
+    S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
+  }
+  rounds.live.length = 0; combat.update(battle, 0); setStation('ball'); $('#call').textContent = '';
+}
+const A = [0, 0, 0], B = [0, 0, 0];
+function roundHits(r) {
+  const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
+  if (!h) return false;
+  if (h.kill) { combat.boom(h.p, 9); call(h.kind === 'fw190' ? 'Got him! Focke-Wulf going down' : 'Got him! One-oh-nine going down'); }
+  else combat.spark(h.p);
+  hitT = 0.12;
+  return true;
+}
+let hitT = 0;
 
 const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
@@ -64,6 +89,7 @@ setStation('ball');
 // ---- input
 const lock = () => { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
+  if (S.mode === 'title') reset();
   S.mode = 'play';
   document.body.dataset.mode = 'play';
   lock();
@@ -204,7 +230,22 @@ function step(dt) {
   }
   shake *= Math.exp(-14 * dt);
   mount.update(dt, g.heat);
-  rounds.update(S.mode === 'pause' ? 0 : dt);
+  rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
+  if (S.mode === 'play') {
+    for (const e of stepBattle(battle, dt)) {
+      if (e.type === 'wave') call(e.call);
+      if (e.type === 'boom') combat.boom(e.p, 22);
+    }
+    if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
+    if (battle.damage < shownDamage) shownDamage = battle.damage;
+    callT -= dt; hitT -= dt;
+  }
+  combat.update(battle, S.mode === 'play' ? dt : 0);
+  combat.point(battle, S.mode === 'play' && S.moving <= 0);
+  $('#call').classList.toggle('on', callT > 0);
+  $('#sight').classList.toggle('hit', hitT > 0);
+  put('#kills', String(battle.kills).padStart(2, '0'));
+  put('#hull', Math.max(0, Math.round(100 - battle.damage)) + '%');
   const fov = S.zoom ? 34 : 62;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
@@ -242,7 +283,7 @@ renderer.setAnimationLoop((now) => {
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {S, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};
