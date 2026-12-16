@@ -170,7 +170,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [x] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
 - [x] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
 - [x] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
-- [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
+- [x] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
 
 ## Tick 26 (12-16)
 - Done: ui-1, all menu buttons are new art plates (notched lacquer, wood grain, brass corners) with separate normal, hover, pressed and disabled art. Frames on 1280x720 and 412x915; states read back from the browser; multiplayer e2e 18/18.
@@ -226,3 +226,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] The HUD behind the champion screen still shows through; dim it fully or hide it.
 - [ ] Champion screen has no celebration: confetti or petals over the winner and the winning fighters on screen.
 - [ ] Standings do not say how many wins are still needed for anyone on match point; call out MATCH POINT.
+
+## Tick 34 (12-16)
+- Done: ui-6, the panel frame is notched art and the last gradients and blur are gone. A browser sweep of menu, online, setup, match and pause finds no rounded buttons, gradients or blur. Multiplayer 18/18. The UI standard is finished except the arcade's Back button (open row from tick 26).
+- [ ] The setup screen's mode explanation is a paragraph of small text; show one line that changes with the selected mode.
+- [ ] Menu buttons touch each other almost edge to edge; give them 4 px more air.
+- [ ] Pause menu has no volume control, only the title screen has music on/off.

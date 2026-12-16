@@ -213,3 +213,9 @@ body:has(#menu:not(:empty)) #touch *{pointer-events:none}
 .legend div:nth-child(4) i{background-image:url(ui/charm-3.svg)}
 .legend div:nth-child(5) i{background-image:url(ui/charm-4.svg)}
 .legend div:nth-child(6) i{background-image:url(ui/charm-5.svg)}
+
+/* no gradient presets or blur anywhere: flat ink behind menus, art in front */
+#menu{background:#0a0510e0}
+#boot{background:#1a0f24}
+body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s infinite}
+.panel,#banner,#netwait,#ff,.card,#clock{backdrop-filter:none;border-radius:0}
