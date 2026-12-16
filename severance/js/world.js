@@ -134,7 +134,10 @@ export class World {
     scene.add(this.lamp);
     this.alarm = new THREE.PointLight(0xff1a10, 0, 14, 1.5);
     scene.add(this.alarm);
+    this.under = new THREE.PointLight(0xa8c49a, 0, 3.6, 1.7);
+    scene.add(this.under);
     this.flashLevel = 1; this.flashTarget = 1; this.blackout = 0; this.reduce = false;
+    this.near = 99; this.nearPos = new THREE.Vector3(); this.clamp = 1;
   }
 
   build(plan) {
@@ -269,7 +272,15 @@ export class World {
     let target = this.blackout > 0 ? (this.blackout < 0.35 && !calm ? (Math.sin(t * 40) > 0 ? 0.5 : 0) : 0) : this.flashTarget;
     if (this.blackout <= 0 && !calm && Math.sin(t * 1.7) * Math.sin(t * 6.3) > 0.82) target *= 0.55;
     this.flashLevel += (target - this.flashLevel) * Math.min(1, dt * 18);
-    this.flash.intensity = 90 * this.flashLevel;
+    // a face at arm's length would burn out to white: the beam backs off as they close in, and they are lit from below
+    const want = Math.min(1, Math.max(0.045, Math.pow(this.near / 4.6, 1.75)));
+    this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
+    this.flash.intensity = 90 * this.flashLevel * this.clamp;
+    if (this.near < 4 && this.blackout <= 0) {
+      this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
+      this.under.position.y = 0.45;
+      this.under.intensity += (5.5 * Math.min(1, (4 - this.near) / 2) - this.under.intensity) * Math.min(1, dt * 8);
+    } else this.under.intensity *= Math.exp(-dt * 8);
     this.muzzle.intensity *= Math.exp(-dt * 22);
     let lit = null, ld = 1e9;
     for (const f of this.fixtures) {
