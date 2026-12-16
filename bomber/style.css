@@ -134,3 +134,19 @@ input.code{user-select:text;-webkit-user-select:text;touch-action:auto}
 .rank .cups em.on{color:#ffd166;text-shadow:0 0 12px #ffd166}
 @media (max-height:520px){.setup .hint{display:none}.opts{margin:6px 0 10px;gap:3px}.opts label{margin-top:2px}.seg button{min-height:32px}.seg button small{display:none}.board h2{font-size:26px;margin-bottom:6px}.rank{padding:4px 8px;margin-top:4px}.rank .faces i{width:24px;height:24px}}
 #menu{touch-action:pan-y;align-content:safe center}   /* a tall panel scrolls on a phone instead of being cut off */
+
+/* button plates: every state is its own art (ui/btn-*.svg), no CSS shape or filter doing the work */
+button.b,button.b:hover,button.b:active,button.b:focus-visible{border-radius:0;filter:none;transition:none;transform:none;outline:none}
+button.b:active{padding-top:4px}
+button.b:hover,button.b:focus-visible{border-image-source:url(ui/btn-red-hover.svg)}
+button.b:active{border-image-source:url(ui/btn-red-down.svg)}
+button.b:disabled{border-image-source:url(ui/btn-red-off.svg);color:#b9b4be;cursor:default}
+button.b.alt:hover,button.b.alt:focus-visible{border-image-source:url(ui/btn-blue-hover.svg)}
+button.b.alt:active{border-image-source:url(ui/btn-blue-down.svg)}
+button.b.alt:disabled{border-image-source:url(ui/btn-blue-off.svg)}
+button.b.alt2:hover,button.b.alt2:focus-visible{border-image-source:url(ui/btn-green-hover.svg)}
+button.b.alt2:active{border-image-source:url(ui/btn-green-down.svg)}
+button.b.alt2:disabled{border-image-source:url(ui/btn-green-off.svg)}
+button.b.ghost:hover,button.b.ghost:focus-visible{border-image-source:url(ui/btn-ghost-hover.svg)}
+button.b.ghost:active{border-image-source:url(ui/btn-ghost-down.svg)}
+button.b.ghost:disabled{border-image-source:url(ui/btn-ghost-off.svg)}
