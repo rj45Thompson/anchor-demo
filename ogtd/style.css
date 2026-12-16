@@ -58,6 +58,8 @@ body.wide #bar { right: auto; width: 520px; }
 
 /* sheet */
 #sheet { position: fixed; left: 2px; right: 2px; bottom: calc(2px + env(safe-area-inset-bottom)); padding: 0 2px 2px; z-index: 5; border-image-width: 13px; border-width: 13px; }
+#sheet.up { bottom: auto; top: calc(122px + env(safe-area-inset-top)); }
+#sheet .road { color: #ffb36b; }
 body.wide #sheet { left: auto; right: 8px; bottom: 8px; width: 390px; }
 #sheet h3 { font-size: 15px; color: #ffe9a8; margin: 0 48px 2px 2px; min-height: 22px; }
 #sheet .close { position: absolute; right: -8px; top: -10px; min-height: 40px; z-index: 2; font-family: Georgia, serif; }

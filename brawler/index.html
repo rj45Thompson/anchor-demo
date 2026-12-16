@@ -6,9 +6,9 @@
 <script src="../arcade/fit.js"></script>
 <style>#fsPrompt { display: none !important; } /* it sat on the game's name; the first tap still asks for full screen */</style>
 <title>Suds & Thunder</title>
-<meta name="description" content="Suds & Thunder: a voxel street brawler for one or two players. Kickboxing, ragdolls, limbs that break, and three gangs between you and the man who burned your block.">
+<meta name="description" content="Suds & Thunder: a side-scrolling street brawler for one to two players. Motion-captured fighting with ragdoll knockouts, and three gangs between you and the man who burned your block.">
 <meta property="og:title" content="Suds & Thunder">
-<meta property="og:description" content="Kickboxing, ragdolls, limbs that break. Take your block back.">
+<meta property="og:description" content="Motion-captured street fighting with ragdoll knockouts. Take your block back.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -38,6 +38,9 @@
 <div id="boot">LOADING</div>
 <script>function bootFail(){var e=document.getElementById('boot');if(e&&document.body.classList.contains('booting'))e.textContent='Suds & Thunder did not load: a file it needs could not be fetched. Check your connection and reload.';}</script>
 <script src="../three.min.js" onerror="bootFail()"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js" onerror="bootFail()"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js" onerror="bootFail()"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js" onerror="bootFail()"></script>
 <script type="module" src="main.js" onerror="bootFail()"></script>
 </body>
 </html>
