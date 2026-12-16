@@ -70,6 +70,11 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 #says { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .say { position: absolute; max-width: 210px; transform: translate(-50%, -100%); padding: 7px 10px 8px; background: #0a0a10; color: #d9dbe4; font-size: 13px; font-weight: 700; line-height: 1.2; text-align: center; border: 2px solid #ff2d6f; box-shadow: 4px 4px 0 rgba(0, 0, 0, .6);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+#closeBtn { position: absolute; right: max(72px, calc(env(safe-area-inset-right) + 72px)); top: 62px; pointer-events: auto; min-height: 34px; font-size: 12px; border-width: 10px 15px; border-image-width: 10px 15px; }
+#strikes { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 5px; pointer-events: auto; }
+#strikes .plate { min-height: 38px; font-size: 12px; padding: 0 2px 3px; border-width: 11px 13px; border-image-width: 11px 13px; white-space: nowrap; }
+@media (pointer: coarse) and (orientation: landscape) { #strikes { bottom: auto; top: 6px; gap: 3px; } #strikes .plate { font-size: 10px; border-width: 9px 8px; border-image-width: 9px 8px; min-height: 34px; } }
+@media (orientation: portrait) { #strikes { width: calc(100% - 12px); flex-wrap: wrap; justify-content: center; bottom: auto; top: 112px; } }
 #pip { position: fixed; z-index: 4; width: 64px; transform: translate(-50%, -100%); pointer-events: none; }
 #pip .meter { height: 9px; border-width: 2px; box-shadow: none; clip-path: none; background: #2a0d12; }
 #pip .meter i { background: #ff3b4f; border-bottom: 2px solid #8d1622; transition: transform .08s linear; }

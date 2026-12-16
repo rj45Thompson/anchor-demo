@@ -422,6 +422,12 @@ function creditTex(r){
     { font: '700 46px ' + F, lh: 66, color: 'rgba(255,217,135,.85)', lines: [r[1]] },
     { font: '600 36px ' + F, lh: 44, color: 'rgba(255,255,255,.72)', lines: wrap(r[2], '600 36px ' + F, 590) } ];
   let y = (512 - blocks.reduce((n, b) => n + b.lh * b.lines.length, 0)) / 2;
+  // a soft see-through shade behind the words, so they read on the pale deck
+  const th = blocks.reduce((n, b) => n + b.lh * b.lines.length, 0);
+  g.save(); g.shadowBlur = 0; g.translate(320, 256); g.scale(1, (th / 2 + 60) / 320);
+  const sh = g.createRadialGradient(0, 0, 0, 0, 0, 320);
+  sh.addColorStop(0, 'rgba(6,10,16,.5)'); sh.addColorStop(.72, 'rgba(6,10,16,.36)'); sh.addColorStop(1, 'rgba(6,10,16,0)');
+  g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 320, 0, 7); g.fill(); g.restore();
   for(const b of blocks){ g.font = b.font; g.fillStyle = b.color; for(const line of b.lines){ y += b.lh; g.fillText(line, 320, y - b.lh * .22); } }
   return new THREE.CanvasTexture(c);
 }

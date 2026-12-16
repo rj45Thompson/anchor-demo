@@ -564,6 +564,9 @@ body #dslip .act:focus-visible,body #dslip .go2:focus-visible{outline:2px solid 
 body #dslip .verdict,body #dslip .novice,body #dslip .earn,body #dslip .rival,body #dslip .sellbox{border-radius:0}
 /* while the car runs AUTO stands under the row of settings (it was drawn on top of Sound on); a phone has its own place for it */
 @media (pointer:fine){html.dragonly body.dragmode:has(#dstart[hidden]) #auto{top:60px;left:16px}}
+#dnudge{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:29;pointer-events:none;font:900 clamp(26px,5vmin,48px)/1 'Open Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5dffa9;text-shadow:0 2px 14px #000,0 0 22px rgba(61,255,122,.5);white-space:nowrap}
+#dnudge[hidden],body.dragover #dnudge,#dnudge .t,html.touchui #dnudge .k{display:none}html.touchui #dnudge .t{display:inline}
+#dslip .verdict p.why{font:700 13.5px/1.35 'Open Sans',sans-serif;color:#ffd27a;margin-top:8px}
 </style>
 <script type="importmap">
 {"imports":{
@@ -629,6 +632,7 @@ body #dslip .verdict,body #dslip .novice,body #dslip .earn,body #dslip .rival,bo
   <div id="dpanel"><p id="dcar"></p><div id="dtimes"></div></div>
   <div id="dleds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="dgrade" aria-live="polite"></div>
+  <div id="dnudge" hidden role="status"><span class="k">Hold W to go</span><span class="t">Hold GAS to go</span></div>
   <div id="dfin" hidden aria-live="polite"><i>AT THE LINE</i><b id="dfinv"></b><span id="dfinl"></span><small id="dfinet"></small></div><div id="dflash" aria-hidden="true"></div>
   <div id="dslip" hidden role="dialog" aria-label="Time slip"></div>
   <div id="dhelp"><span class="np">Wait for the green · W / ↑ gas · E or Shift: shift up · Q: down</span><span class="cp">Mouse wheel: the clutch (down: in, up: out) · a mouse button, W, ↑ or Space: gas · drag the knob or 1-7: the gate, N neutral (E / Q: next, back)</span> · C: camera · G: clutch on/off · R: run again<span id="dhelplot"> · Esc: the lot</span></div>
