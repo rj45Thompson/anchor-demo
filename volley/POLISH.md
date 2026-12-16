@@ -7,6 +7,11 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 2. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
 3. The sea at the sunset pier renders dark green; give it a warm reflection.
 4. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+5. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+6. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+7. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+8. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+9. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
