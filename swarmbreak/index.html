@@ -32,7 +32,7 @@ button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;ba
 <b>Controllers:</b> left stick runs, right stick shoots. Push a stick to join, any time.<br>
 <b>Keyboard:</b> WASD runs, arrow keys or the mouse shoot.<br>
 <b>Phone:</b> left thumb runs, right thumb shoots.<br>
-Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button></div>
+Grab weapons and prizes. Clear the room, then follow the arrow.</p><button id="go" disabled>Loading the studio…</button><p><button id="online" style="background:#16324a;font-size:15px;padding:9px 20px" hidden>Play online with friends</button><br><span id="link" style="font-size:13px;user-select:text"></span></p></div>
 <script type="module">
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {createView} from '../void-titan/view.js';
@@ -245,6 +245,7 @@ function stepTrans(dt) {
 }
 let best = +localStorage.getItem('swarmbreak-best') || 0;
 function join(dev) {
+  if (net && !net.host) return null;
   let p = players.find((q) => q.dev === dev); if (p) return p;
   p = players.find((q) => q.dev === null); if (!p) return null;
   p.dev = dev; respawn(p); p.lives = 5; p.cash = 0; say(`PLAYER ${p.i + 1} JOINS THE SHOW`, 1.4); return p;
@@ -406,7 +407,10 @@ const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), -1), 
 const dead = (x, y) => Math.hypot(x, y) < .28 ? [0, 0] : [x, y];
 function readInput(p, pads) {
   let mx = 0, mz = 0, ax = 0, az = 0;
-  if (p.dev === 'keys') {
+  if (typeof p.dev === 'string' && p.dev.startsWith('net:')) {
+    const r = net?.peers.get(p.dev.slice(4)), c = (v) => Math.max(-1, Math.min(1, +v || 0));
+    if (r?.input && performance.now() - r.at < 1000) { mx = c(r.input.mx); mz = c(r.input.mz); ax = c(r.input.ax); az = c(r.input.az); }
+  } else if (p.dev === 'keys') {
     const k = (c) => keys.has(c) ? 1 : 0;
     mx = k('KeyD') - k('KeyA'); mz = k('KeyS') - k('KeyW'); ax = k('ArrowRight') - k('ArrowLeft'); az = k('ArrowDown') - k('ArrowUp');
     if (!ax && !az && mouse.down) { ray.setFromCamera(mouse, cam); if (ray.ray.intersectPlane(plane, hit)) { ax = hit.x - p.x; az = hit.z - p.z; } }
@@ -418,6 +422,92 @@ function readInput(p, pads) {
   }
   const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
   return {mx, mz, ax, az};
+}
+
+/* ---- online co-op (net.js) ---- */
+let net = null, netT = 0, fid = 0;
+const ghosts = new Map(), ghostShots = [], ghostItems = new Map();
+const PREFIX = new URL('../swarmbreak/', document.baseURI).href;
+async function goOnline(code) {
+  const N = await import(PREFIX + 'net.js');
+  const host = !code; code = code || N.newCode();
+  net = await N.openRoom(code, host);
+  window.__net = net;
+  $('#online').hidden = true;
+  if (host) {
+    const u = new URL(location.href); u.searchParams.set('join', code);
+    $('#link').textContent = 'Send your friends this link, then start the show: ' + u.href;
+    navigator.clipboard?.writeText(u.href).catch(() => {});
+  } else { $('#go').disabled = true; $('#go').textContent = 'Waiting for the host…'; $('#link').textContent = 'Room ' + code; }
+}
+$('#online').onclick = () => goOnline().catch((e) => { console.error(e); $('#link').textContent = 'Online play could not start. Check your connection.'; });
+function snapshot() {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return {st: state, pz: paused, r: room, x: exitDoor ? DOORS.indexOf(exitDoor) : -1, cut: cut.uCut.value.toArray(), left: queue.length,
+    ids: players.map((p) => p.dev), p: players.map((p) => [p.dev !== null, r2(p.x), r2(p.z), r2(p.f), p.alive, p.lives, p.cash, p.gun]),
+    f: foes.map((f) => [f.id ??= ++fid, f.kind || Object.keys(bosses).find((k) => bosses[k] === f.boss), r2(f.x), r2(f.z), f.hp, f.max || 0]),
+    s: shots.map((b) => [r2(b.m.position.x), r2(b.m.position.z), r2(b.m.rotation.y), b.p.i]),
+    e: enemyShots.map((b) => [r2(b.m.position.x), r2(b.m.position.z)]),
+    it: items.map((i) => [i.kind, r2(i.g.position.x), r2(i.g.position.z)]), m: mines.map((m) => [r2(m.x), r2(m.z)])};
+}
+function hostNet(dt) {
+  if (state === 'play') for (const id of net.peers.keys()) join('net:' + id);
+  for (const p of players) if (typeof p.dev === 'string' && p.dev.startsWith('net:') && !net.peers.has(p.dev.slice(4))) { p.dev = null; p.alive = false; p.lives = 0; p.a.g.visible = false; }
+  if ((netT -= dt) <= 0 && net.peers.size) { netT = .066; net.sendSnap(snapshot()); }
+}
+let gs = null, gRoom = -1;
+function guestFrame(dt, pads) {
+  clock += dt;
+  const got = net.take();
+  if (got?.gone) { gs = null; $('#cover').hidden = false; $('#msg').textContent = 'The host left the show.'; $('#go').disabled = false; $('#go').textContent = 'Back to the start'; $('#go').onclick = () => { location.search = ''; }; return; }
+  if (got) applySnap(got);
+  if (!gs) return;
+  const k = 1 - Math.exp(-16 * dt);
+  for (const p of players) { if (!p.to) continue; const moving = Math.hypot(p.to.x - p.x, p.to.z - p.z) > .06; p.x += (p.to.x - p.x) * k; p.z += (p.to.z - p.z) * k; p.a.g.visible = p.alive; p.a.g.position.set(p.x, 0, p.z); p.a.h.group.rotation.y = p.f; p.gunM.rotation.y = p.f; p.a.h.update(dt, clock, moving); }
+  for (const f of foes) { const dx = f.to.x - f.x, dz = f.to.z - f.z; if (dx * dx + dz * dz > .0004) f.ang = Math.atan2(dx, dz); f.x += dx * k; f.z += dz * k;
+    if (f.boss) { f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = f.ang || 0; f.boss.mixer.update(dt); f.boss.g.updateMatrixWorld(true); cut.uInv.value.copy(f.boss.g.matrixWorld).invert(); }
+    else { f.a.g.position.set(f.x, 0, f.z); f.a.h.group.rotation.y = f.ang || 0; f.a.h.update(dt, clock, true); } }
+  if ((netT -= dt) <= 0) {
+    netT = .05;
+    const pad = pads.findIndex((g) => g), mine = players.find((p) => p.dev === 'me');
+    net.sendInput(readInput({dev: touchSeen ? 'touch' : pad >= 0 ? pad : 'keys', x: mine?.x || 0, z: mine?.z || 0}, pads));
+  }
+}
+function applySnap(n) {
+  gs = n; state = n.st === 'play' ? 'play' : 'over'; room = n.r;
+  const show = n.st !== 'play' || n.pz;
+  $('#cover').hidden = !show;
+  if (show) $('#msg').textContent = n.pz ? 'The host paused the show.' : 'Waiting for the host to start.';
+  if (gRoom !== n.r && n.st === 'play') { gRoom = n.r; jumbo(ROOMS[n.r].name, `ROOM ${n.r + 1} OF ${ROOMS.length}`); say(ROOMS[n.r].name, 2); }
+  n.p.forEach(([on, x, z, f, alive, lives, cash, gun], i) => { const p = players[i]; if (!p) return; if (!p.to || Math.hypot(x - p.x, z - p.z) > 6) { p.x = x; p.z = z; } Object.assign(p, {dev: on ? (i ? 'them' : 'me') : null, to: {x, z}, f, alive, lives, cash, gun}); });
+  queue.length = n.left;
+  const seen = new Set();
+  foes.length = 0;
+  for (const [id, kind, x, z, hp, max] of n.f) {
+    seen.add(id);
+    let f = ghosts.get(id);
+    if (!f) {
+      if (bosses[kind]) f = {boss: bosses[kind], x, z};
+      else { const a = pools[kind]?.find((q) => !q.used); if (!a) continue; a.used = true; f = {kind, a, x, z}; }
+      ghosts.set(id, f);
+    }
+    f.to = {x, z}; f.hp = hp; f.max = max; (f.boss || f.a).g.visible = true; foes.push(f);
+  }
+  for (const [id, f] of ghosts) if (!seen.has(id)) { burst(f.x, 1, f.z, f.boss ? 220 : 14); sprite('fire', f.x, 1.2, f.z, f.boss ? 11 : 2.6, .45, 0xff7a2f); if (f.boss) f.boss.g.visible = false; else { f.a.used = false; f.a.g.visible = false; } ghosts.delete(id); }
+  cut.uCut.value.fromArray(n.cut);
+  const all = n.s.map(([x, z, ry, i]) => [x, z, ry, boltGeo, boltMats[i]]).concat(n.e.map(([x, z]) => [x, z, 0, orbGeo, orbMat]));
+  while (ghostShots.length < all.length) ghostShots.push(mesh(boltGeo, orbMat, 0, 1.05, 0));
+  ghostShots.forEach((m, i) => { m.visible = i < all.length; if (m.visible) { const [x, z, ry, geo, mat] = all[i]; m.geometry = geo; m.material = mat; m.position.set(x, 1.05, z); m.rotation.y = ry; } });
+  const keep = new Map(n.it.map(([kind, x, z]) => [kind + x + '/' + z, [kind, x, z]]).concat(n.m.map(([x, z]) => ['mine' + x + '/' + z, ['', x, z]])));
+  for (const [key, [kind, x, z]] of keep) if (!ghostItems.has(key)) {
+    let g;
+    if (kind) g = prizeMesh(kind, (PICKS.find((q) => q[0] === kind) || [0, 0xffffff])[1]);
+    else { g = new T.Group(); mesh(mineGeo, mineMat, 0, .08, 0, g); mesh(eyeGeo, eyeMat, 0, .2, 0, g); }
+    g.position.set(x, kind ? .7 : 0, z); root.add(g); ghostItems.set(key, g);
+  }
+  for (const [key, g] of ghostItems) if (!keep.has(key)) { root.remove(g); ghostItems.delete(key); }
+  const door = n.x >= 0 ? DOORS[n.x] : null;
+  if (door !== exitDoor) { exitDoor = door; arrow.visible = !!door; DOORS.forEach((q) => q.m.material.color.set(q === door ? 0x3bff7a : 0xff3b3b)); if (door) arrow.rotation.y = Math.atan2(door.x, door.z); }
 }
 
 /* ---- the loop ---- */
@@ -515,7 +605,9 @@ function sticksUI() {
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
+  if (net?.host) hostNet(dt);
+  if (net && !net.host) guestFrame(dt, pads);
+  else if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
   else if (!tickContinue(dt, pads)) { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;
@@ -550,6 +642,8 @@ jumbo('SMASHED TV', 'live tonight');
   for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
   for (const [ch, x] of [[8, -10.6], [9, 10.6]]) { const a = await makeActor(ch, 1.35); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
+  $('#online').hidden = false;
+  { const code = new URLSearchParams(location.search).get('join'); if (code && /^[A-Z]{4}$/.test(code)) goOnline(code).catch((e) => { console.error(e); $('#link').textContent = 'Could not reach that game. Check your connection.'; }); }
   window.__swarm = {mines, players, foes, items, start, join, ROOMS, T, cam, get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#msg').textContent = 'The show could not load. Check your connection.'; const b = $('#go'); b.textContent = 'Try again'; b.disabled = false; b.onclick = () => location.reload(); console.error(e); });
 </script></body></html>
