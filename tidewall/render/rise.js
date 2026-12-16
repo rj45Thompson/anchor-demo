@@ -15,6 +15,7 @@ import { RISE, RiseError, ringOf, runsOf, cutRun, unravelSteps, squareHash, piec
 // toward its owner (less than the coping's CAP_OWNER, 0.18, board.js: the cloth band carries the owner, and more would muddy the
 // kinds apart); a landing piece glows toward HOT, FLASH_PEAK of the way at its landing, gone RISE.flash later.
 const OWNER_TINT = 0.1, HOT = new THREE.Color(1.7, 1.7, 1.6), FLASH_PEAK = 0.6;
+const FLAT = Object.freeze({ sx: 1 / RISE_BLOCK_W, sz: 1 / RISE_BLOCK_W, ox: 0, oz: 0 });   // UC-PL24: a course fills its square, so a run is one wall
 const tintOf = (kind, j) => new THREE.Color(...pieceTint(kind, j)), STONE = tintOf('stone', 0);
 // AUTHORED (5a): a block knocked off a broken wall: its throw (outward and up, squares/s) and spin (rad/s) - from there it is a
 // physics body (bricks.js: its pull, bounce and rest) - and a blast's throw of a rubble heap's bricks (R19: up and out, squares/s);
@@ -169,6 +170,17 @@ export class RiseView {
     return at;
   }
 
+  /** UC-PL24 step 1: where a merlon stands on its square: along the ring's outer edge, or a wide post where the ring turns. Outside
+   *  is a neighbour that is neither wall nor enclosed ground. */
+  merlonAt(x, y) {
+    const g = this.grid, out = (dx, dy) => !g.in(x + dx, y + dy) || (g.occupantAt(x + dx, y + dy) !== Occupant.Wall && !(this.terr && this.terr.regionAt(x + dx, y + dy) > 0));
+    const ox = (out(1, 0) ? 1 : 0) - (out(-1, 0) ? 1 : 0), oz = (out(0, 1) ? 1 : 0) - (out(0, -1) ? 1 : 0);
+    if (ox && oz) return { sx: 0.8, sz: 0.8, ox: ox * 0.13, oz: oz * 0.13 };
+    if (ox) return { sx: 0.34, sz: 0.6, ox: ox * 0.34, oz: 0 };
+    if (oz) return { sx: 0.6, sz: 0.34, ox: 0, oz: oz * 0.34 };
+    return { sx: 0.56, sz: 0.56, ox: 0, oz: 0 };
+  }
+
   listOf(s) { let l = this.blocks.get(s); if (!l) { l = []; this.blocks.set(s, l); } return l; }
 
   /** A landed piece raises its dust (UC-L3: at the landing, not at the event). */
@@ -281,11 +293,12 @@ export class RiseView {
     this.kinds.length = 0; this.kindsMoving.length = 0;
     this.lift.fill(0);
     const glow = (pc) => { const t = now - pc.at; return t >= 0 && t < RISE.flash ? FLASH_PEAK * (1 - t / RISE.flash) : 0; };
-    const put = (kind, tint, owner, moving, hot = 0) => {
-      c.copy(moving ? tint : STONE).lerp(owner, OWNER_TINT);   // VOXEL_UC.md step 2: landed, it is the castle's stone
-      if (hot > 0) c.lerp(HOT, hot);
-      if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, m, owner); this.kindsMoving.push(kind); nm++; }
-      else { this.stone.set(n, m, c); this.cloth.set(n, m, owner); this.kinds.push(kind); n++; }
+    const put = (kind, tint, owner, moving, hot = 0, shade = 1) => {
+      const merlon = kind === RISE_KIND.merlon;                    // UC-PL25 step 4: a merlon is stone in the air, no flash, no banner
+      c.copy(moving && !merlon ? tint : STONE).lerp(owner, OWNER_TINT); if (!moving || merlon) c.multiplyScalar(shade * (moving ? 0.68 : 1));
+      if (hot > 0 && !merlon) c.lerp(HOT, hot);
+      if (moving) { this.stoneMoving.set(nm, m, c); this.clothMoving.set(nm, kind === RISE_KIND.debris ? m : ZERO, owner); this.kindsMoving.push(kind); nm++; }
+      else { this.stone.set(n, m, c); this.cloth.set(n, kind === RISE_KIND.merlon ? m : ZERO, owner); this.kinds.push(kind); n++; }   // UC-PL23: the owner's colour caps the merlons only
     };
     for (const [s, list] of this.blocks) {
       const x = s % w, y = Math.floor(s / w);
@@ -298,10 +311,10 @@ export class RiseView {
         const d = dropOf(k.piece, now);
         if (!d) continue;
         const merlon = k.course === RISE.courses, h = merlon ? RISE.merlonH : H, low = base + k.piece.low * H, y0 = base + k.course * H;
-        const sw = merlon ? RISE.merlonW / RISE_BLOCK_W : 1;          // every block its own bevel and gap: stacked bricks (step 4)
-        m.makeScale(sw, h / H * d.squash, sw).setPosition(x + 0.5, low + (y0 - low) * d.squash + d.fall, y + 0.5);
+        const f = merlon ? this.merlonAt(x, y) : FLAT;
+        m.makeScale(f.sx, h / H * d.squash, f.sz).setPosition(x + 0.5 + f.ox, low + (y0 - low) * d.squash + d.fall, y + 0.5 + f.oz);
         const still = d.fall === 0 && d.squash === 1;
-        put(merlon ? RISE_KIND.merlon : RISE_KIND.course, k.piece.tint, own, !still, glow(k.piece));
+        put(merlon ? RISE_KIND.merlon : RISE_KIND.course, k.piece.tint, own, !still, glow(k.piece), (merlon ? 1.14 : 0.93) + 0.12 * squareHash(s, 41) / 4294967296);
         if (still) this.lift[s] = Math.max(this.lift[s], y0 + h - base);
       }
     }

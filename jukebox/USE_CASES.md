@@ -35,6 +35,36 @@ in the source name the step a piece of code serves).
 
 **Checks:** `node jukebox/tests/band.test.mjs`, `node jukebox/tests/drummer.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
 
+## UC-C: Couch night (two phones, two highways)
+
+**Actor:** two to four people on a couch, the game on a laptop streamed to the TV.
+**Goal:** each scans the code with a phone and plays on a highway of their own.
+
+| Step | What happens | What you can see |
+|---|---|---|
+| C1 | The laptop opens the arcade at the Juke Box Legend cabinet (`arcade/?at=jukebox`) and presses E (or PLAY). | The game opens over the arcade; the Band party card shows a QR code and a 4-letter room code. |
+| C2 | Each phone scans the code (or opens the relay's page and types the code). | The phone says "Player 1" / "Player 2" and shows its buttons, each captioned with its fret: A GREEN, B RED, Y YELLOW, X BLUE (the phone's own button colours), RB/RT ORANGE, LB/LT STAR. The seat list on the TV gains a row per phone. |
+| C3 | The laptop presses "Start the band". | The screen splits down the middle: a full highway per player, the stage behind each, a score card over each with the player's name. |
+| C4 | The players press the buttons of the gems' colours. | Each highway clears only its own player's gems; sparks, Early/Late words and streak callouts appear over that player's road; a missed gem stays on that road only. |
+| C5 | The song ends (or Stop). | The results list both players. |
+
+**Alternate paths**
+
+- C2a: the relay cannot be reached. The card says phones are offline; the keyboard and the demo still work.
+- C3a: a player is set to Sing. The pitch band needs the whole screen, so everyone shares one highway (the lead guitar's), as before.
+- C3b: `?split=off` keeps everyone on one shared highway.
+- C4a: a tap shorter than a frame (down and up between two frames) still counts: presses are latched as they arrive (`latchPresses` in js/input.js).
+- C4b: the TV shows the game late (the screen is cast to it). Everyone presses late by the same amount. The TV delay picker in the top bar (or `?delay=<ms>`, kept on this computer) judges every press that much earlier; after a song whose presses landed consistently late (or early), the results say by how much and offer "Set TV delay to N ms" (js/tvdelay.js: the median of each press's distance to the nearest gem in its lane).
+- C3c: Start pressed before the 3D stage has loaded: the button says "Setting up the stage..." and the song waits for it (building it mid-song froze the page for seconds).
+
+- C0: the setup wizard is the first screen (js/wizard.js): who's playing (just me / two of us / the band), everyone's controller in (phones by the QR, a gamepad on the computer by pressing any button, or the keyboard; each seat shown joined), where the picture is (this screen, or cast to a TV: a ten-flash tap check sets the TV delay, `calibrate` in js/tvdelay.js), then the song. "Set up" in the top bar opens it again; `?wizard=off` skips it.
+- C6: every menu works from a phone or gamepad (js/padnav.js): the stick or d-pad moves a yellow ring tagged with whose pad moved it, A presses, B goes back, Start pauses and resumes.
+- C7: a miss clucks: a random chicken clip from sfx/chickens.json, never the same twice running, its own pitch and volume, at most one per 0.7 s and three per 4 s (js/chickens.js).
+
+**Where it lives:** the split in `app.js` (`app.split`, `drawSplit`, `splitViews`) and `js/stage3d.js` (`draw(..., split)`: one viewport per player, bloom left out); the button map and its labels in `js/input.js` (`LANE_BUTTONS`, `PAD_LABELS`).
+
+**Checks:** `node jukebox/tests/input.test.mjs` (the map, the labels, the tap latch), `node jukebox/tests/tvdelay.test.mjs` (19 checks) and `node jukebox/tests/couch.browser.mjs` (25 checks; `LAG_MS=200` plays a TV 200 ms late, with `TV_DELAY_MS=200` corrected: the arcade cabinet, the QR and code, two real phones on the real relay pressing the real buttons, two highways, each player's own gems, the frame rate, the results). It needs the network and Chrome; see its header.
+
 ## UC-Y: Play along to YouTube Music
 
 **Actor:** the players. **Goal:** play and sing along to any song playing in YouTube Music.

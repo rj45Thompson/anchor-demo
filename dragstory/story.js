@@ -12,29 +12,29 @@ export const CHAPTERS = [
     ['', 'Edmonton, a little after midnight. The dealer has locked up. The strip behind the lot has not.'],
     ['', 'Your uncle left you a black Ghost and one rule: never race for money you cannot lose.'],
     ['Marge', 'New face. Nice car. Too nice for someone who parks it like that.'],
-    ['Marge', 'Nobody climbs this ladder without going past me first. Five of us. You are talking to the bottom.'],
+    ['Marge', "Nobody climbs this ladder without going past me first. Five of us. You're talking to the bottom."],
     { choice: [
       ['I just want to learn.', 'Then learn this: watch the tree, not me.'],
-      ['Bottom rung? I will not be long.', 'Oh, I like you. I will like you less at the line.'],
-      ['Who is at the top?', 'Vee. Do not ask to meet her. Earn it.'],
+      ["Bottom rung? I won't be long.", "Oh, I like you. I'll like you less at the line."],
+      ["Who's at the top?", "Vee. Don't ask to meet her. Earn it."],
     ] },
     ['Marge', 'Three ambers, then green. Leave on the green. Early is a red light and you go home.'],
   ], win: [
     ['Marge', 'Well. Look at you. Clean off the line.'],
-    ['Marge', 'Dez will want a look at you now. Dez does not do clean.'],
+    ['Marge', "Dez will want a look at you now. Dez doesn't do clean."],
   ], lose: [['Marge', 'You waited to be sure it was green. It was. It had been for a while.']] },
 
   { title: 'Mirror Match', car: G, rival: 'dez', rivalCar: G, intro: [
     ['', 'Another Ghost rolls up beside yours. Same paint. Same wheels.'],
-    ['Dez', 'Same car. So when you lose, you cannot blame the car.'],
+    ['Dez', "Same car. So when you lose, you can't blame the car."],
     { choice: [
-      ['Then it comes down to the driver.', 'It always does. That is your problem.'],
+      ['Then it comes down to the driver.', "It always does. That's your problem."],
       ['You bought a Ghost to make a point?', 'I bought it to make this point. Line up.'],
     ] },
     ['Dez', 'Shift when the light says, not when the engine screams. Unless you want to watch me shift.'],
   ], win: [
     ['Dez', 'No. No, run that back in your head. That was luck.'],
-    ['Dez', '...It was not luck. Take the Wraith. I cannot look at it tonight.'],
+    ['Dez', "...It wasn't luck. Take the Wraith. I can't look at it tonight."],
   ], unlock: W, lose: [['Dez', 'Same car. Told you.']] },
 
   { title: 'Heavy Metal', car: W, rival: 'lou', rivalCar: W, intro: [
@@ -46,8 +46,8 @@ export const CHAPTERS = [
     ] },
     ['Big Lou', 'Two and a half tonnes, kid. Launch it gently or it just sits there smoking.'],
   ], win: [
-    ['Big Lou', 'You did not light them up. You listened. I hate that you listened.'],
-    ['Big Lou', 'Nigel drives something quicker than yours. Do not be quick. Be first.'],
+    ['Big Lou', "You didn't light them up. You listened. I hate that you listened."],
+    ['Big Lou', "Nigel drives something quicker than yours. Don't be quick. Be first."],
   ], lose: [['Big Lou', 'All that noise and no movement. Again, when your tyres have cooled.']] },
 
   { title: 'The Quicker Car', car: W, rival: 'nigel', rivalCar: I, intro: [
@@ -67,11 +67,11 @@ export const CHAPTERS = [
     ['', 'No music. No crowd. One other i8, and a woman leaning on it.'],
     ['Vee', 'Your uncle beat me once. Once. He never gave me the rematch.'],
     { choice: [
-      ['So this is the rematch.', 'It is as close as I will get.'],
-      ['He told me never to race what I cannot lose.', 'Good. Then what are you willing to lose tonight?'],
-      ['I am not him.', 'No. He talked less.'],
+      ['So this is the rematch.', "It's as close as I'll get."],
+      ["He told me never to race what I can't lose.", 'Good. Then what are you willing to lose tonight?'],
+      ["I'm not him.", 'No. He talked less.'],
     ] },
-    ['Vee', 'Same car. Same road. I do not miss shifts. Do you?'],
+    ['Vee', "Same car. Same road. I don't miss shifts. Do you?"],
   ], win: [
     ['Vee', '...There it is. He left like that.'],
     ['Vee', 'The top rung is yours. Somebody new will pull in tomorrow. Be kinder to them than I was.'],

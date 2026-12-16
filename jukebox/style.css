@@ -283,6 +283,14 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
   .credits summary { display: flex; align-items: center; }
 }
 
+/* The arcade's BACK has the top left corner, and its full-screen offer keeps off the menu's buttons. */
+body:has(#fsBack) .topbar { padding-left: max(108px, calc(env(safe-area-inset-left) + 108px)); }
+@media (orientation: portrait) { #fsPrompt { top: 38% !important; } }
+@media (pointer: coarse) {
+  #join .modes button { min-height: 40px; }
+  #pause .small { display: none; }
+}
+
 /* A short screen: a phone on its side. */
 @media (max-height: 520px) and (min-width: 560px) {
   .topbar { padding: 6px 10px; gap: 6px 10px; flex-wrap: nowrap; }
@@ -291,6 +299,7 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
   .pill.song { display: none; }
   .pill { padding: 6px 8px; font-size: 12px; max-width: 120px; }
   .brand b { display: none; }
+  body:has(#fsBack) .brand { display: none; }   /* no room for BACK, the name and the choices on one line */
   .topbar .levels button { padding: 5px 7px; font-size: 11.5px; }
   .modes { left: 10px; top: 56px; gap: 4px; width: 158px; }
   .modes button { padding: 7px 10px; font-size: 13px; }
@@ -308,6 +317,8 @@ button.ghost:disabled { opacity: .45; cursor: wait; }
 @media (max-width: 759px) and (min-height: 521px), (max-width: 559px) {
   .topbar { padding: 8px 10px; gap: 6px; justify-content: center; }
   .brand { font-size: 15px; width: 100%; text-align: center; }
+  body:has(#fsBack) .topbar { padding: 19px 10px 8px; }
+  body:has(#fsBack) .brand { padding-left: 98px; font-size: 13px; letter-spacing: .08em; margin-bottom: 8px; }
   .pills { width: 100%; justify-content: center; gap: 6px; }
   .pill.song { display: none; }
   .modes { left: 10px; right: 10px; width: auto; top: auto; bottom: 78px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
@@ -374,3 +385,78 @@ body.singing .lyric .kw[data-state="sung"] { text-shadow: 0 0 16px rgba(255,79,2
 .singwords span[data-state="sung"] { color: rgba(255,255,255,.35); }
 .lyric .kw[data-state="now"], body.singing .lyric .kw[data-state="now"] { text-shadow: none; filter: drop-shadow(0 0 10px rgba(255,79,216,.55)); }
 .singwords span { font-size: 13px; }
+
+/* Split screen: two to four players, a highway each. Each player's card sits over their
+   own road, with the name big enough to read from the couch; a line parts the roads. */
+body.split .hudrow { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); justify-items: center;
+  gap: 0; padding: 0; }
+body.split .card { min-width: 168px; text-align: center; }
+body.split .card .name { font-size: clamp(13px, 1.5vw, 20px); font-weight: 800; color: var(--ink); letter-spacing: .1em; }
+body.split .card .score { font-size: clamp(22px, 2.6vw, 34px); }
+body.split .card:nth-child(1) { border-color: #6ad7ff; box-shadow: 0 0 18px rgba(106,215,255,.25); }
+body.split .card:nth-child(2) { border-color: #ff4fd8; box-shadow: 0 0 18px rgba(255,79,216,.25); }
+body.split .card:nth-child(3) { border-color: #31f261; }
+body.split .card:nth-child(4) { border-color: #ffd36a; }
+body.split .card.star { border-color: var(--yellow); box-shadow: 0 0 22px rgba(252,219,43,.45); }
+.splitline { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(160,190,255,.55) 20%, rgba(160,190,255,.55) 80%, rgba(255,255,255,0));
+  box-shadow: 0 0 14px rgba(120,160,255,.5); }
+body:not(.split) .splitline { display: none; }
+.callout.side { font-size: clamp(22px, 3.4vw, 46px); }
+body:not(.split) .callout.side { display: none; }
+
+/* After a song: how late the presses landed, and a button to set the TV delay. */
+.delayhint { max-width: min(560px, 92vw); margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; text-align: center;
+  background: rgba(255,200,60,.1); border: 1px solid rgba(255,200,60,.45); color: var(--ink); font-size: 14px; }
+.delayhint button { margin-left: 8px; }
+
+/* The pad's focus ring: where A will press, and whose pad has the menus. */
+.padring { position: fixed; z-index: 50; pointer-events: none; border: 3px solid #ffe27a; border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(4,6,15,.85), 0 0 22px rgba(255,226,122,.7); transition: left .08s, top .08s, width .08s, height .08s; }
+.padring[hidden] { display: none; }
+.padtag { position: absolute; left: -3px; top: -22px; font: 800 11px/1 ui-sans-serif, system-ui; letter-spacing: .08em; text-transform: uppercase;
+  color: #1b1230; background: #ffe27a; border-radius: 6px; padding: 3px 7px; white-space: nowrap; }
+.padtag:empty { display: none; }
+
+/* The setup wizard: one big card over the stage. */
+.wizard { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(4,6,15,.62); backdrop-filter: blur(3px); }
+.wizard[hidden] { display: none; }
+.wcard { width: min(980px, 94vw); max-height: 94vh; overflow: auto; background: rgba(10,14,34,.94); border: 1px solid var(--line);
+  border-radius: 22px; padding: 26px 30px; box-shadow: 0 20px 80px rgba(0,0,0,.6); text-align: center; }
+.wbrand { margin: 0; font: 800 13px/1 ui-sans-serif, system-ui; letter-spacing: .3em; color: #ff4fd8; }
+.wdots { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; }
+.wdots i { width: 34px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.wdots i.on { background: var(--accent); }
+.wcard h1 { margin: 10px 0 6px; font: 800 clamp(26px, 3.4vw, 44px)/1.1 ui-sans-serif, system-ui; }
+.wsub { color: var(--dim); margin: 0 auto 16px; max-width: 62ch; font-size: 16px; }
+.wchoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+.wbtn { font: inherit; color: var(--ink); background: rgba(255,255,255,.06); border: 2px solid var(--line); border-radius: 16px;
+  padding: 12px 22px; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.wbtn b { font-size: 18px; }
+.wbtn span { font-size: 13px; color: var(--dim); }
+.wbtn.big { padding: 26px 18px; }
+.wbtn.big b { font-size: 24px; }
+.wbtn:hover, .wbtn:focus-visible { border-color: var(--accent); background: rgba(106,215,255,.12); outline: none; }
+.wbtn.go { background: #31f261; color: #04121a; border-color: #31f261; }
+.wbtn.go span { color: #04121a; }
+.wbtn:disabled { opacity: .45; cursor: default; }
+.wlink { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 10px; text-decoration: underline; }
+.wnav { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.wplayers { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; text-align: left; }
+.wplayers .joinbox { margin: 0; }
+.wseats { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wseats li { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 2px dashed var(--line); color: var(--dim); }
+.wseats li.in { border-style: solid; border-color: #31f261; color: var(--ink); background: rgba(49,242,97,.08); }
+.wseats li b { font-size: 18px; }
+.wring { width: 160px; height: 160px; margin: 18px auto; border-radius: 50%; border: 10px solid rgba(255,255,255,.18); cursor: pointer; }
+.wring.flash { animation: wflash .45s ease-out; }
+.wring.hit { box-shadow: 0 0 0 6px rgba(49,242,97,.6); }
+@keyframes wflash { 0% { border-color: #ffe27a; background: rgba(255,226,122,.55); transform: scale(1.08); } 100% { border-color: rgba(255,255,255,.18); background: transparent; transform: scale(1); } }
+.wcount { color: var(--dim); min-height: 1.4em; }
+@media (max-width: 700px) { .wplayers { grid-template-columns: 1fr; } }
+.wslot .seats, .wslot .small a#joinhere { display: none; }
+.wslot .joinbox { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.latejoin { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 12px;
+  background: rgba(10,14,34,.9); border: 2px solid #ffe27a; color: #ffe27a; font: 700 18px/1.3 ui-sans-serif, system-ui; text-align: center; z-index: 5; }
+.latejoin[hidden] { display: none; }
+.wlink.short { display: block; margin: 8px auto 0; font-size: 14px; }

@@ -279,6 +279,26 @@ export const SCREENS = {
     g.fillStyle = '#ff5a7a'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('BAKUDAN BASH', 128, 20);
     label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
   },
+  undertow(g, t) {
+    g.fillStyle = '#02030a'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#2b3fd866'; g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i <= 16; i++) { const b = Math.sin(t * 2 + i) * 5; g.moveTo(i * 16, 0); g.quadraticCurveTo(i * 16 + b, 96, i * 16, 192); if (i < 13) { g.moveTo(0, i * 16); g.quadraticCurveTo(128, i * 16 + b, 256, i * 16); } }
+    g.stroke();
+    const p = (x, y, r, n, a, c) => { g.strokeStyle = c; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(x + Math.cos(a + i * 6.283 / n) * r, y + Math.sin(a + i * 6.283 / n) * r); g.stroke(); };
+    p(128, 108, 13, 3, t * 1.5, '#fff');
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + t * 0.4, r = 88 - ((t * 20 + i * 13) % 50); p(128 + Math.cos(a) * r, 108 + Math.sin(a) * r * 0.75, 10, 3 + i % 3, -t * 2, ['#4df3ff', '#ff3b6b', '#7dff4d'][i % 3]); }
+    g.fillStyle = '#4df3ff'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText('NEON UNDERTOW', 128, 26);
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
+  swarmbreak(g, t) {
+    g.fillStyle = '#0b0910'; g.fillRect(0, 0, 256, 192);
+    g.strokeStyle = '#ff5a1f'; g.lineWidth = 3; g.beginPath(); g.arc(128, 108, 82, 0, 7); g.stroke();
+    for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 80 - ((t * 26 + i * 17) % 58); g.fillStyle = '#7bc043'; g.beginPath(); g.arc(128 + Math.cos(a) * r, 108 + Math.sin(a) * r, 5, 0, 7); g.fill(); }
+    g.fillStyle = '#eef'; g.beginPath(); g.arc(128, 108, 10, 0, 7); g.fill();
+    g.strokeStyle = '#ffe08a'; g.lineWidth = 3; for (let k = -1; k < 2; k++) { const a = t * 2 + k * 0.18, r = 22 + (t * 90 % 40); g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 108 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * (r + 14), 108 + Math.sin(a) * (r + 14)); g.stroke(); }
+    g.fillStyle = '#ffb03b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('SWARMBREAK', 128, 26);
+    label(g, 'PRESS PLAY', 128, 182, 16, Math.floor(t * 2) % 2 ? '#ffd166' : '#fff');
+  },
   minebot(g, t) {
     g.fillStyle = '#05050f'; g.fillRect(0, 0, 256, 192);
     g.fillStyle = '#ffffff66'; for (let i = 0; i < 24; i++) g.fillRect((i * 61) % 256, (i * 37) % 192, 1.5, 1.5);

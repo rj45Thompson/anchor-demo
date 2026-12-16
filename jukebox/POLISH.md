@@ -1,0 +1,31 @@
+# Juke Box Legend polish loop
+
+One item a tick: build it, test it (unit + the browser tests it touches), put it live, tick it off. The rules that
+never bend: a phone's buttons never move or change size (skins are looks only); every change keeps
+`tests/couch.browser.mjs`, `tests/join.browser.mjs` and `tests/guitarpad.browser.mjs` green; the phone guitar's
+files exist twice (here in phone/ and in the relay, github rj45Thompson/phonepad relay/public, worktree
+D:/_phonepad-guitar) and must match.
+
+Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
+
+## Next
+3. [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row
+   the pad "faints" (X eyes, tilts, BOING back) - art only.
+4. [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song
+   ("played with mittens"); a high-five when both players hit the same note.
+5. [ ] Layouts per part: bass (4 fat frets), drums (two thumb arcs + a kick strip), keys, kids (2 halves). Picked
+   from the player's part before the song; the game reads the same lanes.
+6. [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks
+   that skin family for it.
+7. [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
+
+## Done
+- 12-16 tick 2: beat pulse. The game sends each phone the tempo and where it is in the beat, as the room sees it (TV delay taken off), from the count-in on (label b15 "bpm:174@345", every 6 s and on mood changes); the neck's edge glows on every beat in the skin's colour and stays in step without restarts; still after the song. guitarpad 23/23 (both pads at 174 bpm, 1 restart each), couch 30/30, join 12/12.
+- 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
+
+## Waiting on RJ
+- More Meshy art for new skins (Kaleidoscope, Dance floor, Neon grid, Lava lamp): about 3 credits each.
+
+## Tick log
+- 12-16 tick 1: Melt + Trippy skins, thumb bursts. guitarpad 20, couch 30, join 12. Live.
+- 12-16 tick 2: beat pulse on the phone from the game's tempo. guitarpad 23, couch 30, join 12. Live.

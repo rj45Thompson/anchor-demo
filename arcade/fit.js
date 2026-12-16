@@ -4,17 +4,22 @@
 //  - the first tap asks for full screen (address bar gone) and, if the phone is held sideways, to stay sideways; refused = nothing happens
 //  - a page opened by itself (not inside the arcade's frame) gets ONE small Back button: 45% opaque, whole when pressed
 // <script src="../arcade/fit.js" data-back="none"> leaves the Back button to the page (Boss Ripper has its own menus).
+// A navigation always ends full screen, so on a phone a page marked data-shell (the arcade, the school) never navigates: it becomes a
+// SHELL, and the hall, the games and the way back all load in one same-origin frame inside it. The hall is unloaded while a game runs.
 (function () {
   'use strict';
   if (window.arcFit) return;
   var d = document, de = d.documentElement, me = d.currentScript, inFrame = window.parent !== window;
   var touchy = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+  var shellWin = null; try { if (inFrame && window.top.__arcShell) shellWin = window.top; } catch (e) { /* framed by another site */ }
   var css = d.createElement('style');
   css.textContent = ':root{--fs-w:100vw;--fs-h:100vh;--fs-h:100dvh}' +
     '#fsBack{position:fixed;z-index:2147483000;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-width:44px;height:44px;padding:0 14px;' +
     'font:800 13px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;opacity:.45;cursor:pointer;' +
     'touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .12s}' +
     '#fsBack:hover,#fsBack:active,#fsBack:focus-visible{opacity:1}';
+  // <script data-page>: a page that is read or set up first. Its top line starts under the Back button and the full-screen pill stays off it.
+  if (me && me.dataset.page !== undefined) css.textContent += 'html.fsPage{padding-top:calc(env(safe-area-inset-top) + 56px)}#fsPrompt{display:none!important}';
   (d.head || de).appendChild(css);
 
   function size() {
@@ -57,6 +62,21 @@
   }
   var api = window.arcFit = {full: full, size: size};
 
+  if (shellWin) {
+    // inside the shell every request for full screen is the shell's, so it outlives this page; a tap here asks, as on a page of its own
+    api.full = function () { shellWin.arcFit.full(); };
+    Element.prototype.requestFullscreen = function (o) { return shellWin.document.fullscreenElement ? Promise.resolve() : shellWin.document.documentElement.requestFullscreen(o); };
+    var tap = function (e) { if (e.type === 'keydown' && (e.key === 'Escape' || e.key === 'Back')) return; if (!shellWin.document.fullscreenElement) shellWin.arcFit.full(); };
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { addEventListener(t, tap, true); });
+    // a link out of the arcade (the front page, another site) takes the whole tab with it
+    addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target) return;
+      var u = new URL(a.href), root = new URL('../', me.src).pathname;
+      if (u.origin !== location.origin || u.pathname === root || u.pathname === root + 'index.html') a.target = '_top';
+    }, true);
+  }
+
   // a touch screen, a page of its own (the arcade takes a game in its frame full screen itself), not already an installed app
   var pill = null;
   function pillShow(on) {
@@ -95,7 +115,25 @@
     if (d.body) mk(); else addEventListener('DOMContentLoaded', mk);
   }
 
-  if (inFrame || (me && me.dataset.back === 'none')) return;
+  // the shell itself (only a browser with a full-screen API; automated runs ask for it with ?shell)
+  if (me && me.dataset.shell !== undefined && touchy && !inFrame && canFull && !ios && !installed() && (!navigator.webdriver || /[?&]shell\b/.test(location.search))) {
+    window.__arcShell = true;
+    var mkShell = function () {
+      var st = d.createElement('style');
+      st.textContent = 'html,body{overflow:hidden;background:#05030f}body>*:not(#arcShell):not(#fsPrompt){display:none!important}' +
+        '#arcShell{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;border:0;display:block;background:#05030f}';
+      de.appendChild(st);
+      var f = d.createElement('iframe'); f.id = 'arcShell'; f.title = 'The arcade';
+      f.allow = 'fullscreen; gamepad; autoplay; clipboard-read; clipboard-write; microphone; camera; web-share; accelerometer; gyroscope; screen-wake-lock';
+      f.allowFullscreen = true; f.src = location.href;
+      f.addEventListener('load', function () { try { d.title = f.contentDocument.title; f.focus(); } catch (e) {} });
+      d.body.appendChild(f);
+    };
+    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mkShell); else mkShell();
+    return;
+  }
+
+  if ((inFrame && !(shellWin && window.parent === shellWin)) || (me && me.dataset.back === 'none')) return;
   function back() {
     if (d.body.querySelector('#fsBack')) return;
     var b = d.createElement('button');
@@ -107,6 +145,7 @@
       location.href = home;
     });
     d.body.appendChild(b);
+    if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }
   if (d.body) back(); else addEventListener('DOMContentLoaded', back);
   api.back = back;

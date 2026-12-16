@@ -10,6 +10,9 @@ SHOTS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
 
 
+# arcade-profile: a first visit to the hall opens on CREATE YOUR PROFILE; these checks are about the hall, so they take the offered profile
+PROFILE_OK = "(()=>{const p=document.querySelector('#profile');if(p&&!p.hidden)document.querySelector('#pfGo').click();return true})()"
+
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.mjs': 'text/javascript'}
     def log_message(self, *a): pass
@@ -70,7 +73,7 @@ with sync_playwright() as p:
         if SHOTS: pg.wait_for_timeout(900); pg.screenshot(path=str(SHOTS / (name + '.png')))
 
     def hall(pg, what, near=None, t=60000):
-        try: pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null' + (f"&&__arcade.near==='{near}'" if near else ''), timeout=t); return True
+        try: pg.wait_for_function('window.__arcade&&__arcade.timing.ms!==null' + (f"&&__arcade.near==='{near}'" if near else ''), timeout=t); pg.evaluate(PROFILE_OK); return True
         except Exception: ok(False, f'{what}: not in the hall{" at " + near if near else ""}: {pg.url}'); return False
 
     for tag, w, h, touch in (('desk', 1280, 720, False), ('phone', 844, 390, True), ('upright', 390, 844, True)):
@@ -79,12 +82,12 @@ with sync_playwright() as p:
         try:
             pg.goto(BASE + 'arcade/?offline'); hall(pg, f'{tag}: the arcade opens in the hall')
             pg.wait_for_function('__arcade.hall.ready', timeout=30000); pg.wait_for_timeout(2500); shot(pg, tag + '_1_hall')
-            cabs = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>({id:s.cab.id,...s.front,pre:!!s.cab.preAlpha})))")
+            cabs = pg.evaluate("import('../arcade/places.js').then(m=>m.PLACED.map(s=>({id:s.cab.id,...s.front,pre:!!s.cab.preAlpha,broken:!!s.cab.broken})))")
             ok(sorted(s['id'] for s in cabs) == sorted(ids), f'{tag}: the hall does not stand every cabinet')
             at = lambda s: pg.evaluate(f"__arcade.lobby.place({s['x']},{s['z']},Math.PI)")
             for s in cabs:
                 at(s)
-                try: pg.wait_for_function(f"__arcade.near==='{s['id']}'&&document.querySelector('#hubAct').innerText.includes('PLAY')", timeout=4000)
+                try: pg.wait_for_function(f"__arcade.near==='{s['id']}'&&document.querySelector('#hubAct').innerText.includes('{'PC ONLY' if touch and s['broken'] else 'PLAY'}')", timeout=4000)
                 except Exception: ok(False, f"{tag}: no PLAY prompt at {s['id']}")
             boss = next(s for s in cabs if s['id'] == 'bossripper')
 

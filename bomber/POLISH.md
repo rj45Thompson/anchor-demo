@@ -41,3 +41,124 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - Fixed: border walls were drawn one tile outside the grid, leaving a ring of floor that looked walkable.
 - Arcade: moved out of the prototype wing to the front.
 - Next: CPUs should flee falling stones; Meshy kitsune/neko/usagi/bomb/crate/lantern; bordered plates on banner, HUD and touch buttons; online waiting/reconnect states; phone check; site card + thumbnail.
+
+## Loop 4 (12-15)
+- Done: CPUs get out from under falling stones (test fails on the old code).
+- Fixed: a stone crushed a player whose shoulder merely overlapped its tile; now pushed clear.
+- Done: gilded frame on HUD cards, round banner and touch pad; arrows on the d-pad.
+- Fixed: held upright, fog hid the whole board (fog now scales with camera distance); Back button covered the first HUD card on phones.
+- Checked in emulated 1280x720, 844x390 and 390x844. Not on a real phone.
+- Next: re-run the two-browser online test (renderer changed since), online waiting/reconnect states, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail.
+
+## Loop 5 (12-15)
+- Re-tested online on the WebGPU-era code, three browsers (host + 2 guests, public relays, one machine).
+- Fixed: a guest treated any peer leaving as the host leaving, so one friend quitting kicked the other out of the match.
+- Done: "The host left the game" message when the host really leaves.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, "waiting for host" state when snapshots stall, tighter camera fit on desktop.
+
+## Loop 6 (12-15)
+- Done: all sound and music are licensed recordings (bomber/sfx/SOURCES.md); the oscillator synth is gone. Checked in Chrome: 10 files decode, 0 oscillators. Not listened to by a person yet.
+- Open: music.mp3 for Safari (no encoder on this machine); effects already have mp3.
+
+## Loop 7 (12-15)
+- Done: camera fits the board to the space below the HUD (corner projection). Checked at 1280x720, 844x390, 390x844.
+- Next: "waiting for host" state when snapshots stall, Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 8 (12-15)
+- Done: guests see "Waiting for the host" when no snapshot arrives for 2.5 s (host paused, hidden tab, bad line). Two-browser test: appears on host pause, clears on resume.
+- Next: Back button overlaps the first HUD card in a narrow desktop window (~640 px, mouse), Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 9 (12-15)
+- Fixed: Back button overlapped the first HUD card in desktop windows under ~1000 px. Measured 0 overlaps at 640, 780, 900, 1000, 1280.
+- Next: Meshy kitsune/neko/usagi/bomb/crate/lantern, site card + thumbnail, music.mp3 for Safari.
+
+## Loop 10 (12-15)
+- Done: Meshy model 2 of 7, kitsune (`models/kitsune.glb`, 160 KB, about 38 credits). Faces +z like the tanuki; loads in game.
+- Next: Meshy neko, usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 11 (12-15)
+- Done: Meshy model 3 of 7, neko (`models/neko.glb`, 150 KB, about 38 credits). Faces +z, loads in game.
+- Next: Meshy usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 12 (12-15)
+- Done: Meshy model 4 of 7, usagi (`models/usagi.glb`, 114 KB, about 38 credits). All four fighters are Meshy models now.
+- Next: Meshy bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## RJ 12-15 (from playing it)
+- Fixed: models rendered black/dark. Meshy exports fully metallic materials; now non-metal with a little self-light, and the lanterns are light stone. Compared before/after in real Chrome on WebGPU.
+- Fixed: hard to move on the thumbstick. It was four buttons, and lifting off the bomb button cancelled movement. Now a floating stick. Tested with touch events: walk, bomb while walking, slide to reverse, lift to stop.
+- Now: end-to-end multiplayer test, joining especially.
+- Done: multiplayer end to end on the live site, 18/18 (12-15): short code, lowercase code, join before start, join mid-match, 4 players, 5th told "full", phone stick + bomb over the network, both sides see each other, friends leaving, rejoin into a freed seat, wrong code, host leaving. One machine, one network.
+- Open: players on different networks. There is STUN only, no TURN relay, so strict NATs (some cellular and office networks) will fail to connect. Needs a TURN server.
+
+## Loop 13 (12-15)
+- Done: Meshy model 5 of 7, the bomb (`models/bomb.glb`, 65 KB, about 38 credits).
+- Next: Meshy crate, stone lantern (many on screen at once: keep them low-poly and check the frame time); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 14 (12-15)
+- Done: Meshy model 6 of 7, the crate (`models/crate.glb`, 50 KB, 1,938 triangles, about 38 credits). Full board: median frame +13% on the software renderer (384 -> 434 ms).
+- Next: Meshy stone lantern (last one); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 15 (12-15)
+- Done: Meshy model 7 of 7, the stone lantern (`models/pillar.glb`, 31 KB, 1,632 triangles, about 38 credits). All planned Meshy models are in. Full board: median frame +15% on the software renderer (434 -> 501 ms).
+- Next: check frame rate on a real phone or draw the crates and lanterns instanced; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 16 (12-15)
+- Done: crates, lanterns and border walls are instanced. Full board: 522 -> 122 draw calls. Checked on real WebGPU and the WebGL 2 fallback, including crates disappearing when blown up.
+- Next: in a short window the player cards cover much of the board (seen at 640x360); site card + thumbnail; music.mp3 for Safari.
+
+## Loop 17 (12-15)
+- Fixed: in short windows the player cards covered half the screen. One slim row under 520 px tall; HUD 226 -> 87 px at 640x360, no Back overlap at five sizes.
+- Next: site card + thumbnail; music.mp3 for Safari; TURN relay for players on different networks (needs an account).
+
+## Loop 18 (12-15)
+- Done: music.mp3 (220 KB) for browsers without ogg (Safari). Checked in Chrome with ogg support switched off: 10/10 sounds load as mp3 and play. Not tried on an actual iPhone.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 19 (12-15)
+- Fixed: a quick tap on the bomb button or Space was dropped (input was only sampled 30 times a second). Presses are latched until a game step sees them, for local players and online guests. Headless: 0/20 before, 20/20 after on both keyboard and touch; multiplayer e2e 18/18.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 20 (12-15)
+- Fixed: a guest in an online match had no way back to the menu (Esc did nothing). Esc now asks "Leave the match?". Two-browser test 4/4, host keeps playing.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/); a leave/pause button for touch screens (no Esc there).
+
+## Loop 21 (12-15)
+- Done: pause button on touch screens (top right), opens pause for solo/host and "Leave the match?" for guests. Emulated landscape and upright, 8/8: clear of the player cards, pause, resume, quit.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 22 (12-16) - fresh review, RJ: "reload polish items, fix obvious issues"
+- Fixed: every spark, debris chip and petal had drawn stacked on the centre tile since the WebGPU port (white dome, no explosion sparks). SpriteNodeMaterial ignores instance positions in r175; now instanced quads turned to the camera.
+- Fixed: centre glare from a point light inside the middle lantern.
+- Done: fighters lean back so the camera sees their faces.
+- Done: real READY countdown (nobody moves until GO).
+- Done: solo/couch fast-forwards 3x once every human is knocked out.
+- Checked: core tests, countdown + fast-forward, quick taps 20/20, pause 8/8, multiplayer 18/18.
+
+## Open (reloaded 12-16)
+- [x] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
+- [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
+- [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
+- [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
+- [ ] Fighters have no walk animation beyond a bob; add a waddle.
+- [ ] Remember music on/off between visits.
+- [ ] TURN relay for players on different networks (needs an account).
+- [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).
+
+## Loop 23 (12-16)
+- Done: blast preview on the floor while a fuse burns, for host and guests. Test: the preview equals the flames that follow, 60 layouts.
+- Fixed: in r175 an InstancedMesh keeps the count it was first drawn with, so since loop 16 a round with more crates than the first could have invisible crates.
+- In progress (RJ 12-16): co-op and team modes, tournament with standings and champion screen, two more maps.
+
+## Loop 24 (12-16) - RJ: "make sure the coop team modes work, copy the tournament style, finish it off, two other maps"
+- [x] Three maps: Sakura Garden, Bamboo Crossroads, Snow Shrine, each with its own layout and look.
+- [x] Co-op (you + partner vs two CPUs) and Team battle (2v2), in solo, couch and online. Last team standing wins; CPUs do not hunt their partner.
+- [x] Tournament: 1 round / first to 3 / first to 5, standings with stars between rounds, champion screen with Rematch and Menu (this also closes the "match winner screen" item).
+- Tested: rules tests; modes in the browser 12/12; online co-op + map + champion + rematch 6/6 across two browsers; multiplayer e2e 18/18; phone setup screen both ways.
+
+## Tick 25 (12-16)
+- Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
+- [ ] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
+- [ ] Petals that drift close to the camera draw as big white balls; keep them small and pink.
+- [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
+- [ ] The round clock sits on the top wall of the board; give it its own space.

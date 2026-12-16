@@ -6,6 +6,7 @@
 // diving serpent's splash, a hit, a recruit's flash, a treasure taken). Everything here is procedural; every particle is fx.js's.
 // It only draws: the rules never see it.
 import * as THREE from 'three/webgpu';
+import { VoxGrid } from './voxkit.js';
 import { PartRole, SerpentRose, SerpentDove, SerpentHit, ShipRecruited, TreasureTaken, ShipPartHit, KitePlaced, MortarPlaced } from '../core/index.js';
 import { C, glow } from './look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -22,12 +23,13 @@ const KITE_UP = 3.6, KITE_SIZE = 1.7, GOLD = new THREE.Color(0xffd24a), PLATE = 
 /** P27: a treasure square is a small pile of gold coins (three stacks of flat discs, one tipped), not a flat gold square that reads as a
  *  stray decal. Centred on its square, base at y = 0. */
 function coinPile() {
-  const parts = [], disc = (x, y, z, r, tilt) => { const g = new THREE.CylinderGeometry(r, r, 0.07, 14); g.rotateZ(tilt); g.translate(x, y, z); return g; };
-  for (const [x, z, n] of [[-0.14, 0.06, 4], [0.14, -0.1, 3], [0.1, 0.18, 2]]) for (let i = 0; i < n; i++) parts.push(disc(x + (i % 2) * 0.012, 0.035 + i * 0.072, z, 0.17, 0));
-  parts.push(disc(-0.02, 0.1, -0.2, 0.17, 0.5));
-  return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }));
+  // three stacks of square-cut coins on the cube grid (UC-PL23 step 4), each coin's edge a shade darker than the next
+  const g = new VoxGrid(12, 6, 12), a = new THREE.Color(1, 1, 1), b = new THREE.Color(0.78, 0.7, 0.5);
+  const coin = (x, z, n) => { for (let i = 0; i < n; i++) g.box(x + 1, i, z, x + 4, i + 1, z + 5, i & 1 ? b : a).box(x, i, z + 1, x + 5, i + 1, z + 4, i & 1 ? b : a); };
+  coin(0, 4, 6); coin(6, 0, 4); coin(6, 7, 3);
+  return g.geometry(0.065);
 }
-function coinGold() { return new THREE.MeshStandardNodeMaterial({ color: GOLD, roughness: 0.28, metalness: 0.85, emissive: new THREE.Color(0xd09a18), emissiveIntensity: 1.1 }); }
+function coinGold() { return new THREE.MeshStandardNodeMaterial({ vertexColors: true, color: GOLD, roughness: 0.28, metalness: 0.85, emissive: new THREE.Color(0xd09a18), emissiveIntensity: 1.1 }); }
 
 export class FullView {
   /** @param units the Units this belongs to (its board, ships, colours, effects and group are used). */

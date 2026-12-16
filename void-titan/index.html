@@ -103,7 +103,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:
 #pause{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));pointer-events:auto}
 body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) + 54px)}   /* align-sweep-2: the room badge sat at the same corner as MENU and its Invite button was hidden under it */
 .tag{position:fixed;left:0;top:0;font:700 10px var(--disp);letter-spacing:.03em;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000;pointer-events:none;white-space:nowrap}
-.tag.me::after{content:" ▼";color:#fff}.tag.me{font-size:12px}.tag.cpu{opacity:.92;font-size:9px;background:rgba(6,8,14,.55);padding:0 4px;border-radius:3px}.tag.cpu::before{content:"CPU";font-size:7px;color:#c9c4e6;border:1px solid rgba(201,196,230,.55);border-radius:2px;padding:0 2px;margin-right:3px;vertical-align:1px}/* cpu-tag-prefix-mixed *//* cpu-tag-low-contrast-ground: a faint dark plate so a small CPU name reads on any backdrop */   /* tags-clutter: yours is the biggest, CPU heroes fade */
+.tag.me::after{content:" ▼";color:#fff}.tag.me{font-size:12px;color:#fff!important;background:rgba(6,8,14,.68);padding:1px 5px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--hc),inset 0 -2px 0 var(--hc)}/* own-name-tag-red-on-navy: your own name is white on the dark plate, the hero colour is the edge */.tag.cpu{opacity:.92;font-size:9px;background:rgba(6,8,14,.55);padding:0 4px;border-radius:3px}.tag.cpu::before{content:"CPU";font-size:7px;color:#c9c4e6;border:1px solid rgba(201,196,230,.55);border-radius:2px;padding:0 2px;margin-right:3px;vertical-align:1px}/* cpu-tag-prefix-mixed *//* cpu-tag-low-contrast-ground: a faint dark plate so a small CPU name reads on any backdrop */   /* tags-clutter: yours is the biggest, CPU heroes fade */
 .dmg{z-index:1;position:fixed;font:700 18px var(--disp);color:#fff;text-shadow:0 0 6px #000,0 0 10px var(--vio);pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap}
 .dmg.crit{letter-spacing:.06em;-webkit-text-stroke:5px #16040a;paint-order:stroke fill;text-shadow:0 3px 4px #000;animation:critPop .42s cubic-bezier(.2,1.6,.4,1)}   /* UC-SBF28 2: CRITICAL! pops; banner-red-on-red: a dark outline, no glow, so it reads on a red sky and boss */
 @keyframes critPop{0%{transform:translate(-50%,-50%) scale(.3)}55%{transform:translate(-50%,-50%) scale(1.35)}100%{transform:translate(-50%,-50%) scale(1)}}
@@ -155,6 +155,13 @@ body:has(#pause:not([hidden])) #room{top:calc(max(8px,env(safe-area-inset-top)) 
 /* two players on one device: each edge gets a full set */
 .two{width:min(20vw,200px);grid-template-columns:repeat(6,1fr)}
 .two .sp{grid-column:span 2}.two .btn{grid-column:span 3;height:clamp(46px,12vh,70px)}.two .move{grid-column:span 6;height:clamp(46px,13vh,74px)}
+/* team-surge-ready-silent: a round TEAM SURGE button over the super while the team meter is full; a ring steps outward, no glow */
+.tsb{--col:clamp(48px,7.4vw,64px);position:absolute;left:calc(2*(var(--col) + 7px));bottom:calc(var(--col) + 24px);width:var(--col);height:var(--col);border-radius:50%;border:2px solid #67e8f9;background:#0e7490e6;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 9px var(--disp);letter-spacing:.04em;line-height:1.15;cursor:pointer;touch-action:none;animation:tsbring 1.2s ease-out infinite}
+.tsb[hidden]{display:none}.tsb.on{transform:scale(.92)}
+.tsb .k{font:700 8px var(--body);font-style:normal;color:#fffa}body:not(.desk) .tsb .k{display:none}
+.desk .tsb{display:none}/* team-surge-shown-twice: with a keyboard the pill by the TEAM pips is the one control */
+body.vs .tsb{display:none!important}
+@keyframes tsbring{0%{outline:2px solid #67e8f9cc;outline-offset:0}100%{outline:2px solid #67e8f900;outline-offset:8px}}
 /* keyboard: just the ability icons */
 .desk .move,.desk .btn{display:none}
 .desk .ctl.one.L{display:none}.desk .one.R{grid-template-columns:repeat(3,52px)}.desk .two{width:170px}
@@ -285,7 +292,7 @@ html[data-nav] .mlist button.kf::before,html[data-nav] .mlist button:focus-visib
 #end[data-kind=loss] h1{background-image:linear-gradient(180deg,#f2c4c4,#d0505a 45%,#8a1c28);filter:drop-shadow(0 3px 0 #1a0a0d)}#end[data-kind=loss] .mpanel{background:linear-gradient(180deg,#1d1517,#100a0c);border-color:#7a2a33}#endTip{color:#f1d6d6;border-left:3px solid #b4303c;padding:2px 0 2px 10px;text-align:left;max-width:34em;margin-left:auto;margin-right:auto}@media (max-height:430px){#endTip{font-size:12px;margin-top:4px;margin-bottom:4px}}/* aaa-defeat-tone: a lost fight is ash and red, with one thing to try */
 #endStats{display:flex;justify-content:center}.stat{display:flex;gap:6px 10px;flex-wrap:wrap;justify-content:center;font:700 12px var(--disp);color:var(--mut)}.stat span{padding:3px 10px;border-radius:9px;border:1px solid #4b3a8a;background:#ffffff0c}.stat span.ok{color:#86efac;border-color:#16a34a}
 #warn,#warn2{z-index:2}#hud{z-index:2}#pause{z-index:6}/* numbers-through-plate: #hud is its own stacking layer, so it needs the z-index itself or the damage numbers (.dmg, z 1) paint over its banners */body.incard .tag,body.incard .dmg,body.incard #warn,body.incard #warn2{display:none!important}   /* !important: a number spawned while a card is up sets an inline display:block, which beat this rule */
-@media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#pausemenu .mlist button:last-child:nth-child(odd){grid-column:1/-1}/* pause-buttons-phone */#end .mlist:has(#bBoss[hidden]):has(#bChange:not([hidden])) #bLeave{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
+@media (max-height:430px){.mpanel{padding:10px 14px!important}.mpanel h1{font-size:26px}.mlist{gap:5px;margin-top:6px}.mlist button{min-height:36px;padding-top:6px;padding-bottom:6px}.mnote{margin-top:6px;font-size:11px}.setrow{margin:6px 0}#pausemenu .mlist,#end .mlist{grid-template-columns:1fr 1fr}#pausemenu .mlist button:last-child:nth-child(odd){grid-column:1/-1}/* pause-buttons-phone */#end .mlist:has(#bBoss[hidden]) #bChange{grid-column:1/-1;justify-self:center;width:calc(50% - 2.5px)}}
 #load{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font:500 12px var(--body);color:var(--mut);z-index:6}
 #title .tkick{margin:-.2em auto .5em;letter-spacing:.42em;font-size:clamp(10px,1.6vh,14px);color:#59e6ff;text-align:center;align-self:center;width:100%}   /* rename: the subtitle RJ gave with the name */
 /* Community Game Builder: the BUILD WITH US screen (mods_ui.js): suggest, tickets, fork, saved mods */
@@ -417,7 +424,7 @@ body:not(.desk) #vsCards{bottom:auto;top:30px;right:150px;gap:3px;justify-conten
 #bsel.side :is(img,hr,.rule){display:none}#hside #detail div{padding:2px 6px!important;line-height:1.2}#hside #detail{gap:3px}#hside #dtag{margin:0 0 2px;font-size:11px}}
 #bsRoom{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5;pointer-events:auto;padding:5px 12px;border-radius:20px;border:1px solid #59e6ff;background:#0b0620ee;color:#fff;font:800 14px var(--disp,sans-serif);letter-spacing:.08em;white-space:nowrap}
 #bsRoom[hidden]{display:none}body .card #bsRoom button{min-height:30px;height:30px;padding:0 10px;font-size:11px}
-body:not(.desk) .sp .k{display:none}body:not(.desk) #teamGo .kh{display:none}/* team-surge-key-on-touch: a touch screen has no T key */   /* a touch screen has no G, H or J key */
+body:not(.desk) .sp .k{display:none}body:not(.desk) #teamGo{display:none}/* team-surge-shown-twice: on touch the round button by the specials is the one control */   /* a touch screen has no G, H or J key */
 /* a sideways phone: the hero card shows its three abilities (the story waits for a taller screen); two players need their buttons, not the lesson */
 @media (max-height:500px){#hside #dmore,#hside #dstory{display:none}#hside.side{max-height:calc(100dvh - 122px)!important}#hside #detail div{padding:1px 6px!important;line-height:1.15}}
 body:has(#controls .ctl[data-slot="1"]) :is(#tutor,.tutor):has(#tuSkip){display:none!important}
@@ -482,7 +489,7 @@ body #gamemenu #gmClose{position:absolute;right:8px;top:8px;width:40px;min-width
   <button class="go" id="gmFight" data-st="gate">FIGHT</button>
   <div class="gmgrid">
     <button data-st="party">PARTY</button><button data-st="versus">VERSUS</button><button data-st="training">TRAINING</button><button data-st="mirror">HERO</button><button data-st="armory">ARMORY</button>
-    <button data-st="pit">CASINO</button><button data-st="workshop">SCHOOL</button><button data-st="theatre">THEATRE</button><button data-st="notice">PROFILE</button><button data-st="shrine">SETTINGS</button>
+    <button data-st="pit">CASINO</button><button data-st="workshop">BUILD WITH&nbsp;US</button><button data-st="theatre">THEATRE</button><button data-st="notice">PROFILE</button><button data-st="shrine">SETTINGS</button>
   </div>
   <button id="gmBack" data-back>BACK TO ARCADE</button>
 </div></div>

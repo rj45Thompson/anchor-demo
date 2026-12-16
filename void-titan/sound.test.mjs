@@ -1,6 +1,6 @@
 // h-sound: the sound mix classes, the music, the jump / land efforts and the pad rumble, with fake audio and fake pads (no browser).
 import {BANK,CLASSES,classOf,TRIM} from './sfx.js';
-import {STAGES,createMusic} from './music.js';
+import {STAGES,createMusic,gainFor,cutoffFor} from './music.js';
 import {createRumble,strength,duration} from './rumble.js';
 import {createSoundtrack,intensityFor} from './soundtrack.js';
 import {VOICE,voiceKey} from './voices.js';
@@ -14,18 +14,17 @@ for(const c of CLASSES)ok(typeof TRIM[c]==='number'&&TRIM[c]>0,'class '+c+' has 
 ok(classOf('impact_heavy')==='hit'&&classOf('slam')==='boss'&&classOf('vo_m_hurt')==='voice'&&classOf('vo_f_jump')==='move','class examples');
 ok(TRIM.boss<1&&TRIM.music<TRIM.boss,'the boss sits below the specials and the music below the boss');
 
-// music: one stage per boss, procedural, layers by intensity
+// music: one recording per boss, level and brightness by intensity
 for(const b of BOSSES)ok(STAGES[b.id],'no music stage for boss '+b.id);
-ok(new Set(Object.values(STAGES).map(s=>s.root+s.mode+s.bpm)).size===Object.keys(STAGES).length,'two stages share key, mode and tempo');
+ok(new Set(Object.values(STAGES).map(s=>s.file)).size===Object.keys(STAGES).length,'two bosses share a track');
+for(const s of Object.values(STAGES))ok((await import('fs')).existsSync(new URL('../jukebox/songs/music/'+s.file,import.meta.url)),'missing track '+s.file);
 ok(intensityFor({state:'intro',phase:1})<intensityFor({phase:1})&&intensityFor({phase:1})<intensityFor({phase:2})&&intensityFor({phase:3})===1,'intensity rises with the boss phase and is 1 in the last');
-// a fake context counts the oscillators each layer schedules at low and full intensity
-function fakeCtx(){let n=0;const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
- const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){n++},stop(){},buffer:null,type:'',Q:param()});
- return {currentTime:0,sampleRate:44100,createGain:node,createOscillator:node,createBiquadFilter:node,createBufferSource:node,createBuffer:()=>({getChannelData:()=>new Float32Array(44100)}),get started(){return n}}}
-for(const I of [.1,1]){const c=fakeCtx(),m=createMusic({ctx:c,dest:{},muted:()=>false},{manual:true});m.start('colossus',I,0);m.schedule(8);ok(c.started>0,'no notes at intensity '+I);ok(m.graph().layers.length===7,'music layers');
- (I===.1?(globalThis.lo=c.started):(globalThis.hi=c.started))}
-ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globalThis.hi+' vs '+globalThis.lo+' notes)');
-{const c=fakeCtx(),m=createMusic({ctx:c,dest:{},muted:()=>true},{manual:true});m.start('knight',1,0);m.schedule(4,true);ok(c.started===0,'a muted bed still makes notes')}
+ok(gainFor(1)>gainFor(.1)&&cutoffFor(1)>cutoffFor(.1),'full intensity is louder and clearer');
+ok(!/createOscillator|createBuffer\(|createPeriodicWave/.test((await import('fs')).readFileSync(new URL('./music.js',import.meta.url),'utf8')),'music.js must not synthesize its sound');
+for(const muted of [false,true]){let plays=0;const param=()=>({value:0,setTargetAtTime(){}});
+ const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),type:''}),ctx={currentTime:0,createGain:node,createBiquadFilter:node,createMediaElementSource:node};
+ const m=createMusic({ctx,dest:{},muted:()=>muted},{manual:true,element:()=>({paused:true,play(){plays++},pause(){}})});m.start('colossus',1);
+ ok(plays===(muted?0:1),muted?'muted music still plays':'the track was not started')}
 
 // rumble: no pad = nothing; a pad gets dual-rumble, harder for a longer hold; closer than 90 ms and weaker is dropped
 {const none=createRumble({pads:()=>[]});ok(none.play(0,.1,'x')===false&&none.all(.1,'x')===0&&none.log.length===0,'no pad must do nothing');
@@ -61,13 +60,17 @@ ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globa
  ok(lowHpLevel(S(5,{down:true}),[1])===0&&lowHpLevel(S(5),[2])===0,'a downed hero and another player\'s hero are silent');
  ok(beatPeriod(1)<beatPeriod(.1),'the heart must beat faster near death');
  let started=0,muted=false;const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
- const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){started++},stop(){},type:''});
- const ctx={currentTime:0,createGain:node,createOscillator:node};let asked=0;
- const hb=createHeartbeat(()=>{asked++;return {ctx,dest:{},muted:()=>muted}});
- const run=(k,secs)=>{const a=started;for(let t=0;t<secs;t+=1/60){ctx.currentTime+=1/60;hb.frame(k)}return (started-a)/4};   // 2 thumps x 2 oscillators a beat
+ const node=()=>({connect(){},disconnect(){},gain:param(),start(){},stop(){}}),rec={},srcs=[];
+ const ctx={currentTime:0,createGain:node,createBufferSource:()=>{const n={connect(){},start(){started++},buffer:null};srcs.push(n);return n}};let asked=0,loaded=false;
+ const hb=createHeartbeat(()=>{asked++;return {ctx,dest:{},muted:()=>muted,beat:()=>loaded?rec:null}});
+ const run=(k,secs)=>{const a=started;for(let t=0;t<secs;t+=1/60){ctx.currentTime+=1/60;hb.frame(k)}return started-a};   // one recording a beat
  hb.frame(0);ok(!hb.graph()&&!asked,'at full health there is no node and no audio is asked for');
+ ok(run(1,2)===0,'until the recording has loaded nothing plays');loaded=true;hb.stop();
  const slow=run(.1,10),fast=run(1,10);ok(hb.graph()&&hb.graph().node==='heartbeat','under 30 % the node is in the graph');
  ok(slow>=11&&slow<=13&&fast>=20&&fast<=22,'beats in 10 s: '+slow+' just under 30 %, '+fast+' near 0');
+ ok(srcs.length&&srcs.every(x=>x.buffer===rec),'every beat plays the recording');
+ // heartbeat-no-synth: no generated sound in this file
+ ok(!/createOscillator|createBuffer\(|createPeriodicWave/.test((await import('fs')).readFileSync(new URL('./heartbeat.js',import.meta.url),'utf8')),'heartbeat.js must not synthesize its sound');
  hb.frame(0);ok(!hb.graph(),'healed: the node is gone');
  hb.frame(1);muted=true;const m=run(1,3);ok(!hb.graph()&&m===0,'muted: nothing plays');
  const got=[],under=[],mus={held:null,active:false,stage:null,start(){},setIntensity(){},stop(){},under:v=>under.push(v)};
@@ -80,4 +83,4 @@ ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globa
  sideways=true;ok(last(S(15))[0]===0,'the TURN SIDEWAYS card must silence it');sideways=false;
  ok(last({...S(15),b:{id:'champion',state:'dying',phase:3}})[0]===0,'no heartbeat over the kill');
  ok(last({ph:'select',h:[],b:null})[0]===0,'no heartbeat outside a fight')}
-if(!fails)console.log('PASS sound: classes, music layers and stages, rumble rules, jump/land efforts');
+if(!fails)console.log('PASS sound: classes, a recording per boss, rumble rules, jump/land efforts');

@@ -34,7 +34,7 @@ import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat 
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
-import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
+import {LEDGES,buildSkinnedLedge,underLedge,ledgeFade} from './ledges.js';
 import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
@@ -164,10 +164,10 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // tells; its front lip stays solid then, so a hero on top still stands on something. Both boxes are compared in screen space (last frame's camera).
  const fadeV=new THREE.Vector3(),screenBox=pts=>{const r=[9,9,-9,-9];for(const [x,y,z] of pts){fadeV.set(x,y,z).project(camera);r[0]=Math.min(r[0],fadeV.x);r[1]=Math.min(r[1],fadeV.y);r[2]=Math.max(r[2],fadeV.x);r[3]=Math.max(r[3],fadeV.y)}return r};
  const bossCore=S=>{if(!S.b||S.vs||!boss.pivot.visible)return null;const H=headW();return screenBox([[H.x-4.5,H.y+2,H.z],[H.x+4.5,H.y+2,H.z],[H.x-4.5,H.y-10,H.z],[H.x+4.5,H.y-10,H.z]])};
- function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;const under=underLedge(p,S);
+ function fadePlats(S,dt,myIds){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;const under=underLedge(p,S);
   let over=false;if(core){const b=screenBox([[p.x0,p.y,1.1],[p.x1,p.y,1.1],[p.x0,p.y-.5,1.1],[p.x1,p.y-.5,1.1],[p.x0,p.y,-1.1],[p.x1,p.y,-1.1]]);over=b[0]<core[2]&&b[2]>core[0]&&b[1]<core[3]&&b[3]>core[1]}
-  p.a+=((under?.22:over?.35:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
-  const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=over&&!under?1:.5+.5*f;p.lip.depthWrite=p.a>.95;
+  const [to,cap]=ledgeFade(p,S,myIds,over),ek=Math.min(1,dt*10);p.a+=(to-p.a)*ek;p.m=(p.m??1)+(cap-(p.m??1))*ek;for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
+  const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=(over&&!under?1:.5+.5*f)*p.m;p.lip.depthWrite=p.a>.95;
   // a stone ledge keeps its own colours; only the plain platforms take the stage's trim colour
   if(p.stone)continue;p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.trim.opacity=f;p.trim.depthWrite=p.a>.95}}
  const arena0=scene.children.length;   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
@@ -208,22 +208,30 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));sp.position.set(x,y,z);sp.scale.set(s,s*.6,1);nebulae.push(sp);scene.add(sp)};const nebulae=[];
 
  /* stages: every boss fights in its own place (UC-SBF6 step 8); title and boss select use the void (step 8a) */
- const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0}},
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color()},hor:{value:new THREE.Color()},low:{value:new THREE.Color()},back:{value:new THREE.Color()},backAmt:{value:0},backW:{value:.62}},
   vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/.62,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
+  fragmentShader:'uniform vec3 top,hor,low,back;uniform float backAmt,backW;varying vec3 vp;void main(){float y=vp.y;vec3 c=y>0.?mix(hor,top,pow(clamp(y*1.6,0.,1.),.7)):mix(hor,low,clamp(-y*4.,0.,1.));c=mix(c,back,backAmt*(1.-smoothstep(.55,1.,length(vec2(vp.x/backW,(y-.03)/.4)))));gl_FragColor=vec4(c,1.);}'}));
  sky.renderOrder=-10;scene.add(sky);scene.background=null;
  const canvasTex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t};
  // forceSinglePass on every see-through double-sided material in this game (all glows or flat cards: one pass draws the same picture): three.js
  // otherwise draws them back-then-front, flagging the material for a rebuild twice per draw, every frame (measured 2026-12-10)
  const flat=(col,o=1)=>new THREE.MeshBasicMaterial({color:col,fog:false,transparent:o<1,opacity:o,depthWrite:o>=1});
+  /* sovereign-flat-purple-squares: a crystal whose eight faces each carry a baked shade, so it reads as a gem and not a flat quad (unlit, no glow) */ /* sovereign-black-shard-at-edge: lo is the shade of the face turned from the light; the dark crystals keep it high so none reads as a black hole in the sky */ const crystal=(r,col,lo=.14)=>{const geo=new THREE.OctahedronGeometry(r,0),p=geo.attributes.position,c=new Float32Array(p.count*3),L=new THREE.Vector3(-.55,.75,.6).normalize(),n=new THREE.Vector3();for(let i=0;i<p.count;i+=3){n.set(p.getX(i)+p.getX(i+1)+p.getX(i+2),p.getY(i)+p.getY(i+1)+p.getY(i+2),p.getZ(i)+p.getZ(i+1)+p.getZ(i+2)).normalize();const k=lo+(1-lo)*Math.pow(.5+.5*n.dot(L),1.6);c.fill(k,i*3,i*3+9)}geo.setAttribute('color',new THREE.BufferAttribute(c,3));return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:col,fog:false,vertexColors:true}))};
  const disc=(r,tex,col)=>new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({map:tex,color:col||0xffffff,fog:false,transparent:true,depthWrite:false}));
  const radial=(stops)=>canvasTex(256,256,(g,w)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(([u,c])=>gr.addColorStop(u,c));g.fillStyle=gr;g.fillRect(0,0,w,w)});
  const BUILD={
   sunset(){const g=new THREE.Group();const sun=disc(34,radial([[0,'#ffcf8a'],[.35,'#ffa940'],[.6,'rgba(255,110,40,.55)'],[1,'rgba(255,80,40,0)']]));sun.position.set(0,6,-200);g.add(sun);
-   // a ruined colosseum ring on the horizon
-   for(let i=0;i<46;i++){const a=Math.PI*(.06+i/46*.88),x=Math.cos(a)*-150,z=-Math.sin(a)*150-40,h=16+(i%3?0:5)-(i%7===0?9:0);
-    const col=new THREE.Mesh(new THREE.BoxGeometry(5,h,4),flat(0x2a1420));col.position.set(x,h/2-12,z);col.lookAt(0,col.position.y,-40);g.add(col);
-    if(i%2){const arch=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,4),flat(0x2a1420));arch.position.set(x,h-12,z);arch.lookAt(0,arch.position.y,-40);g.add(arch)}}
+   // br-placeholder-geometry: a ruined colosseum painted in three depths (far is paler and hazier, near is darker), arches cut through, tops broken
+   const skyLayer=({z,top,base,h,arch,seed})=>{const t=canvasTex(1024,256,(c,w,H)=>{let r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+     const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,top);gr.addColorStop(1,base);c.fillStyle=gr;c.beginPath();c.moveTo(0,H);
+     let x=0,y=H*.4;c.lineTo(0,y);while(x<w){x+=arch*(.6+rnd()*1.4);y=H*(.08+rnd()*.5);c.lineTo(x-arch*.25*rnd(),y);c.lineTo(x,y+H*.07*rnd())}c.lineTo(w,H);c.fill();
+     c.globalCompositeOperation='destination-out';for(let row=0;row<3;row++)for(let ax=arch*(.3+rnd()*.3);ax<w;ax+=arch){if(rnd()<.2)continue;const aw=arch*.27,ay=H*(.5+row*.19);
+      c.beginPath();c.moveTo(ax-aw,ay+H*.12);c.lineTo(ax-aw,ay);c.arc(ax,ay,aw,Math.PI,0);c.lineTo(ax+aw,ay+H*.12);c.fill()}
+     c.globalCompositeOperation='source-atop';for(let k=0;k<500;k++){c.fillStyle=rnd()<.5?'rgba(255,190,140,.07)':'rgba(20,4,12,.09)';c.fillRect(rnd()*w,rnd()*H,4+rnd()*14,2+rnd()*5)}});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(h*4*1.6,h),new THREE.MeshBasicMaterial({map:t,fog:false,transparent:true,depthWrite:false}));m.position.set(0,h/2-14,z);g.add(m)};
+   skyLayer({z:-192,top:'#a85848',base:'#d98055',h:46,arch:44,seed:11});
+   skyLayer({z:-172,top:'#6e3036',base:'#a9563f',h:36,arch:58,seed:23});
+   skyLayer({z:-150,top:'#321620',base:'#6a3130',h:25,arch:80,seed:5});
    return g},
   citadel(){const g=new THREE.Group();/* knight-moon-pulls-eye: a dimmer, smaller moon with no soft halo (nothing glows), pushed toward the edge so the boss head is the focal point */ const moon=disc(12,radial([[0,'#aebbd0'],[.9,'#8d9bb3'],[.96,'rgba(141,155,179,.5)'],[1,'rgba(141,155,179,0)']]));moon.position.set(88,74,-210);g.add(moon);
    const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
@@ -240,8 +248,8 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   throne(){const g=new THREE.Group();const throne=new THREE.Group();const m=flat(0x1b0f33);
    const seat=new THREE.Mesh(new THREE.BoxGeometry(40,10,20),m);seat.position.y=-6;const back=new THREE.Mesh(new THREE.BoxGeometry(40,80,8),m);back.position.set(0,30,-10);throne.add(seat,back);
    for(const x of [-26,26]){const sp=new THREE.Mesh(new THREE.ConeGeometry(5,60,4),m);sp.position.set(x,40,-8);throne.add(sp)}
-   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(5,0),flat(0xc084fc));gem.position.set(0,58,-5);throne.add(gem);throne.position.set(0,-8,-200);g.add(throne);
-   const shards=[];for(let i=0;i<18;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(2+Math.random()*4,0),flat(i%3?0x2e1065:0x7c3aed));s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
+   const gem=crystal(5,0xc084fc);gem.position.set(0,58,-5);throne.add(gem);throne.position.set(0,-8,-200);g.add(throne);
+   const shards=[];for(let i=0;i<18;i++){const s=crystal(2+Math.random()*4,i%3?0x43208f:0x7c3aed,i%3?.6:.14);s.position.set((Math.random()-.5)*260,Math.random()*70-5,-110-Math.random()*80);s.userData.r=Math.random()*2;g.add(s);shards.push(s)}
    g.userData.shards=shards;return g},
   doom(){const g=new THREE.Group();const tex=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#3a0a05';c.fillRect(0,0,w,h);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,${80+Math.random()*120|0},20,${.4+Math.random()*.6})`;c.lineWidth=1+Math.random()*3;c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*40;c.lineTo(x,y)}c.stroke()}});
    const planet=new THREE.Mesh(new THREE.SphereGeometry(60,48,32),new THREE.MeshBasicMaterial({map:tex,fog:false}));planet.position.set(70,10,-230);g.add(planet);g.userData.spin=planet;
@@ -255,7 +263,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   void:     {top:'#0a0420',hor:'#1a0b3d',low:'#05030f',fog:'#070414',hemi:['#8a7cff','#10081f'],rim:['#7c3aed','#38bdf8'],mist:'#ffffff',abyss:'#07041a',trim:null,stars:1,neb:1,deco:null},
   champion: {top:'#1e1240',hor:'#f2703a',low:'#3a1424',fog:'#3a1a2a',hemi:['#ffd3a0','#2a1020'],rim:['#ff8a3d','#ff5d8f'],mist:'#ffb27a',abyss:'#2a0f1c',trim:'#ffb347',stars:.25,neb:0,deco:'sunset',name:'Sunset Colosseum',bloomCap:.15},
   knight:   {top:'#020617',hor:'#1e3a8a',low:'#020617',fog:'#071433',hemi:['#9ec5ff','#050b1e'],rim:['#60a5fa','#e2e8f0'],mist:'#7fb2ff',abyss:'#030a1e',trim:'#93c5fd',stars:1,neb:0,deco:'citadel',name:'Starlit Citadel'},
-  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#cfc3e6',abyss:'#a893b8',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92],deckRough:.8},
+  seraph:   {top:'#3b82f6',hor:'#fde7b0',low:'#fff4d6',fog:'#e9d9b4',hemi:['#fff4d6','#7a6a9a'],rim:['#fde68a','#ffffff'],mist:'#9d8fc0',abyss:'#6e5d8c',trim:'#fbbf24',stars:0,neb:0,deco:'heaven',name:"Heaven's Gate",bloomCap:.15,back:['#2c3a7e',.92],backW:.85,deckRough:.8},
   sovereign:{top:'#12002b',hor:'#4c1d95',low:'#0a0018',fog:'#1a0638',hemi:['#c4a7ff','#12062a'],rim:['#a855f7','#ec4899'],mist:'#3a1c70',abyss:'#0b0220',trim:'#e879f9',stars:.8,neb:.25,deco:'throne',name:'Throne of the Void',grid:.35,bloomCap:.15,back:['#0d0320',.92]}   /* sov-sky-pale: a dark sky behind the last boss */,
   vharaxis: {top:'#120202',hor:'#7f1d1d',low:'#1a0303',fog:'#2a0806',hemi:['#ff9a7a','#1a0505'],rim:['#ef4444','#f97316'],mist:'#ff6a3d',abyss:'#1a0402',trim:'#f97316',stars:.5,neb:0,deco:'doom',name:'The Dying World'},
   colossus: {top:'#000000',hor:'#170a24',low:'#000000',fog:'#05020a',hemi:['#b9a7ff','#05020a'],rim:['#f59e0b','#7c3aed'],mist:'#a78bfa',abyss:'#020104',trim:'#f59e0b',stars:1,neb:.6,deco:'hole',name:'Event Horizon'}};
@@ -263,7 +271,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  function setStage(id){if(id===stageId)return;const T=STAGES[id];if(!T)throw new Error('no stage for '+id);stageId=id;STAGE_RIM.value=heroRim(id);STAGE_DARK.value=heroDark(id);markDirty();
   const U=sky.material.uniforms;U.top.value.set(T.top);U.hor.value.set(T.hor);U.low.value.set(T.low);
   // seraph-silhouette: a stage whose boss is as pale as its sky (STAGES back) darkens the sky directly behind the boss
-  U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;scene.fog.color.set(T.fog);
+  U.back.value.set(T.back?T.back[0]:T.hor);U.backAmt.value=T.back?T.back[1]:0;U.backW.value=T.backW??.62;scene.fog.color.set(T.fog);   // seraph-pale-on-pale: backW is how wide the dark sky behind the boss reaches, so a wide boss's wing tips stand on it
   hemi.color.set(T.hemi[0]);hemi.groundColor.set(T.hemi[1]);rimL.color.set(T.rim[0]);rimR.color.set(T.rim[1]);voidGlow.color.set(T.rim[0]);
   for(const q of mists)q.m.material.color.set(T.mist);const gridK=T.grid??1;   /* sov-grid-loud: how strongly the walkway and platform grid shine in the stage colour */
   deck.material[2].emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);deck.material[2].color.setScalar(gridK);deck.material[2].roughness=T.deckRough??DECK_ROUGH;for(const m of platTops){m.emissive.set(T.trim||'#ffffff').multiplyScalar(gridK);m.color.setScalar(gridK)}abyss.material.color.set(T.abyss);
@@ -337,14 +345,14 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // lag (RJ 12-13): measuring an element makes the browser lay the page out again; the HUD barely moves, so each box is measured 5 times a second
  const rects=new Map();function rectOf(el){const now=performance.now();let c=rects.get(el);if(!c||now-c.t>200){c={t:now,r:el.getBoundingClientRect()};rects.set(el,c)}return c.r}
  function floatText(txt,x,y,z,col='#fff',size=18,cls=''){let e=dmgPool.find(d=>!d._on);if(!e){if(dmgPool.length>40)return;e=document.createElement('div');e.className='dmg';document.body.appendChild(e);dmgPool.push(e)}
-  e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}}
+  e._on=true;e._m=0;e._t=0;e._n=++dmgSerial;e._p=new THREE.Vector3(x,y,z);e._sz=size;e._w=.62*size*String(txt).length;e.textContent=txt;e.style.color=col;e.style.fontSize=size+'px';e.style.display='block';e.style.opacity=0;e._side=0;e._hid=null;e.classList.toggle('crit',cls==='crit');if(cls){e.style.animation='none';void e.offsetWidth;e.style.animation=''}return e}
  // numbers-stack: two numbers on one spot in the same moment printed over each other ("6838" was 68 and 38): each, oldest first, is lifted above any earlier one it would cover.
  // tag-numbers: a number that reaches a hero's name tag is drawn just above it, so the tag stays readable. Both are screen-space and redone every frame.
  const partyEl=document.getElementById('party'),bossbarEl=document.getElementById('bossbar');   // aaa-numbers-lane
- function updText(dt){const live=[];
-  for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;const v=e._p.clone().project(camera);
+ function critDx(e,v){/* crit-word-over-own-body: clear of the body's projected half width and of the pop's 1.35x; the other side when the screen edge would push it back onto the hero */const q=e._p.clone();q.x+=.8;q.project(camera);const d=Math.abs(q.x-v.x)/2*innerWidth+e._w*(e._t<.42?.68:.5)+4,cx=(v.x+1)/2*innerWidth,at=cx+e._side*d,m=e._w/2+4;return(at<m||at>innerWidth-m?-e._side:e._side)*d}function updText(dt){const live=[];
+  for(const e of dmgPool){if(!e._on)continue;e._t+=dt;e._p.y+=dt*2.2;if(e._side){/* crit-word-over-own-body: the word rides with its hero, or a hero who runs walks under it */const o=lastS&&lastS.h.find(q=>q.id===e._hid);if(o){e._p.x=o.x;e._p.y=(o.y||0)+1.2+e._t*2.2}}const v=e._p.clone().project(camera);
    if(e._t>.9){e._on=false;e.style.display='none';continue}
-   e._x=(v.x+1)/2*innerWidth;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*(e.classList.contains('crit')?1.9:1.3);if(!e._m){e._m=1;e._w=e.offsetWidth||e._w}live.push(e)}
+   e._x=(v.x+1)/2*innerWidth+(e._side?critDx(e,v):0)/* critical-word-on-boss-chest: the word hangs beside the hero */;e._y=(1-v.y)/2*innerHeight;e._h=e._sz*(e.classList.contains('crit')?1.9:1.3);if(!e._m){e._m=1;e._w=e.offsetWidth||e._w}live.push(e)}
   live.sort((a,b)=>a._n-b._n);
   const tags=[];for(const h of heroes.values()){const T=h.tag;if(T._sx===undefined)continue;if(!T._w)T._w=T.offsetWidth;tags.push(T)}
   for(let i=0;i<live.length;i++){const e=live[i];
@@ -538,7 +546,7 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
   Titan:{file:'heroes/titan.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Right_Hand_Sword_Slash',punch:'Right_Hand_Sword_Slash',shoot:'Sword_Shout',cast:'Sword_Shout',hit:'Hit_Reaction',roll:'Running',super:'Basic_Jump'}},
   // Storm: "Shaolin man" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09
-  Storm:{file:'heroes/storm.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
+  Storm:{file:'heroes/storm.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,unweld:true,
    clips:{idle:'Combat_Stance',run:'Running',jump:'Regular_Jump',slash:'Punch_Combo',punch:'Punch_Combo',shoot:'Punch_Forward_with_Both_Fists',cast:'Charged_Spell_Cast',hit:'Hit_Reaction',roll:'Jumping_Punch',super:'Charged_Spell_Cast'}},
   // Volt: "Dark Hooded Assassin Figure" on Meshy (CC0), remeshed to 30k, rigged + animated in Meshy, 2026-12-09 (glowing cyan daggers are part of the model)
   Volt:{file:'heroes/volt.meshy.glb',bones:MIXAMO_BONES,ownWeapon:true,stripRoot:true,
@@ -584,10 +592,15 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const heroFile=ch=>modelUrl(artOf(ch).file);
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
   const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
-  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
+  loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.unweld)unweldHands(g.scene);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
    if(!art.clipFiles)return res(g);
    Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
  function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
+ // the mesh was made in a pose with a hand against the chest, so hand and vest share triangles; any clip that moves the hand away stretches them into a slab (Storm "held a gun"). Drop the triangles that join a hand or forearm to the body
+function unweldHands(scene){scene.traverse(m=>{if(!m.isSkinnedMesh)return;const g=m.geometry,I=g.index,W=g.attributes.skinWeight,J=g.attributes.skinIndex,side=new Int8Array(W.count);
+ for(let i=0;i<W.count;i++){let arm=0,body=0;for(let j=0;j<4;j++){const n=m.skeleton.bones[J.getComponent(i,j)].name,w=W.getComponent(i,j);if(/ForeArm|Hand/.test(n))arm+=w;else if(!/Arm/.test(n))body+=w}side[i]=arm>.5?1:body>.5?-1:0}
+ const keep=[];for(let t=0;t<I.count;t+=3){const a=I.getX(t),b=I.getX(t+1),c=I.getX(t+2),s=[side[a],side[b],side[c]];if(!(s.includes(1)&&s.includes(-1)))keep.push(a,b,c)}
+ g.setIndex(keep)})}
  // an airborne clip keeps its hips and legs; spine, head and arms come from the idle stance. The library jump throws the arms out, which stretched Storm's vest into a cone
 function stanceArms(g,idleName){const idle=g.animations.find(c=>c.name===idleName),LEGS=/(Hips|UpLeg|Leg|Foot|ToeBase(_End)?)\./;
   for(const c of g.animations)if(AIR[c.name]){if(!idle)throw new Error('hero model has no idle clip '+idleName+' to hold its arms in a jump');c.tracks=[...c.tracks.filter(t=>LEGS.test(t.name)),...idle.tracks.filter(t=>!LEGS.test(t.name))]}}
@@ -773,9 +786,12 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
   for(let i=0;i<TRN-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}geo.setIndex(idx);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,forceSinglePass:true,side:THREE.DoubleSide,toneMapped:false}));m.frustumCulled=false;scene.add(m);
   return {m,pts:[],col:new THREE.Color(col).multiplyScalar(.9)}}
+ // sovereign-straight-cyan-line: a thrust moves the tip along its own blade and the ribbon collapses into a straight line, so a sample is lit by how much its tip moved across the blade
+ function trailSweep(p,i){if(p.length<2)return 0;const j=Math.min(i,p.length-2),a=p[j],b=p[j+1],mx=a[1].x-b[1].x,my=a[1].y-b[1].y,bx=a[1].x-a[0].x+b[1].x-b[0].x,by=a[1].y-a[0].y+b[1].y-b[0].y,L=Math.hypot(mx,my)*Math.hypot(bx,by);
+  if(L<1e-9)return 0;const t=Math.min(1,Math.max(0,(Math.abs(mx*by-my*bx)/L-.3)/.35));return t*t*(3-2*t)}
  function updTrail(T,base,tip,on){if(on)T.pts.unshift([base.clone(),tip.clone()]);else if(T.pts.length)T.pts.pop();if(T.pts.length>TRN)T.pts.length=TRN;
   const P=T.m.geometry.attributes.position,Cc=T.m.geometry.attributes.color;T.m.visible=T.pts.length>1;
-  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1));
+  for(let i=0;i<TRN;i++){const e=T.pts[Math.min(i,T.pts.length-1)];if(!e)break;const fade=Math.max(0,1-i/(TRN-1))*trailSweep(T.pts,i);
    P.setXYZ(i*2,e[0].x,e[0].y,e[0].z);P.setXYZ(i*2+1,e[1].x,e[1].y,e[1].z);Cc.setXYZ(i*2,T.col.r*fade*.15,T.col.g*fade*.15,T.col.b*fade*.15);Cc.setXYZ(i*2+1,T.col.r*fade,T.col.g*fade,T.col.b*fade)}
   P.needsUpdate=true;Cc.needsUpdate=true}
 
@@ -804,7 +820,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
   for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
   me.userData.ex=ringStyles(r.col);for(const k in me.userData.ex)me.add(me.userData.ex[k]);   // the ring styles levels unlock (progress.js RINGS); only the one you own shows
-  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;document.body.appendChild(tag);
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;tag.style.setProperty('--hc',r.col);/* own-name-tag-red-on-navy: the hero colour for the edge of your own plate */document.body.appendChild(tag);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
@@ -844,7 +860,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
- const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
+ const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA,dirty:markDirty});globalThis.__sbfMinions=mobs;
  // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
   if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
    Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
@@ -868,8 +884,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    for(const o of L){const hh=innerHeight<500?11:14;if(!o.tag._w)o.tag._w=o.tag.offsetWidth;if(!o.tag._th)o.tag._th=o.tag.offsetHeight;const th=Math.max(hh,o.tag._th),w=Math.max(o.tag.textContent.length*(innerHeight<500?5.2:6)+8,o.tag._w+4);let x=o.tx,y=o.ty;
    const on=(px,py)=>hud.find(({r})=>px+w/2>r.left&&px-w/2<r.right&&py+th/2>r.top&&py-th/2<r.bottom);
    for(let n=0;n<6;n++){const h=on(x,y);if(!h)break;if(h.id==='party'||h.id==='tutor')x=h.r.right+w/2+2;else if(h.id==='gore')x=h.r.left-w/2-2;else if(h.id==='chest')x=x<(h.r.left+h.r.right)/2?h.r.left-w/2-2:h.r.right+w/2+2;else y=h.r.bottom+th/2+1}
-   let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;const up=on(x,hit.y-gap);if(up&&(up.id==='face'||up.id==='chest')){x=x<(up.r.left+up.r.right)/2?up.r.left-w/2-2:up.r.right+w/2+2;continue}if(step<0&&up)step=1;y=hit.y+step*gap;const b=on(x,y);if(b&&(b.id==='face'||b.id==='chest'))x=x<(b.r.left+b.r.right)/2?b.r.left-w/2-2:b.r.right+w/2+2}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
-   placed.push({x,y,w,th});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
+   /* ally-tags-stack-in-fight: two allies on one spot wear their plates side by side on the higher plate's line, left body's plate on the left; while the two are within 28 px the order they took is kept. No free room beside: the step below */
+    if(!o.tag.classList.contains('me')){const q=placed.find(p=>!p.me&&!p.paired&&Math.abs(p.o.ty-o.ty)<40&&Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<p.th+th+6);
+     if(q){const T=o.tag,U=q.o.tag,left=T._pw===U&&U._pw===T&&Math.abs(o.tx-q.o.tx)<28?T._pl:o.tx<q.o.tx,c=(o.tx+q.o.tx)/2,W=w+q.w+3,d=left?-1:1,ox=c+d*(W-w)/2,qx=c-d*(W-q.w)/2,ly=Math.min(y,q.y);
+      const free=(px,pw,ph)=>px-pw/2>2&&px+pw/2<innerWidth-2&&!hud.some(({r})=>px+pw/2>r.left&&px-pw/2<r.right&&ly+ph/2>r.top&&ly-ph/2<r.bottom)&&!placed.some(p=>p!==q&&Math.abs(p.x-px)<(p.w+pw)/2&&Math.abs(p.y-ly)<(p.th+ph)/2);
+      if(free(ox,w,th)&&free(qx,q.w,q.th)){T._pw=U;U._pw=T;T._pl=left;U._pl=!left;q.x=qx;q.y=ly;q.paired=true;U._sy=ly;U._sx=qx;U.style.transform=`translate(${qx}px,${q.y}px) translate(-50%,-50%)`;
+       placed.push({x:ox,y:q.y,w,th,o,me:false,paired:true});T._sx=ox;T._sy=q.y;T.style.transform=`translate(${ox}px,${q.y}px) translate(-50%,-50%)`;continue}}}
+    let step=-1;for(let n=0;n<10;n++){const hit=placed.find(p=>Math.abs(p.x-x)<(p.w+w)/2&&Math.abs(p.y-y)<(p.th+th)/2);if(!hit)break;const gap=(hit.th+th)/2+1;const up=on(x,hit.y-gap);if(up&&(up.id==='face'||up.id==='chest')){x=x<(up.r.left+up.r.right)/2?up.r.left-w/2-2:up.r.right+w/2+2;continue}if(step<0&&up)step=1;y=hit.y+step*gap;const b=on(x,y);if(b&&(b.id==='face'||b.id==='chest'))x=x<(b.r.left+b.r.right)/2?b.r.left-w/2-2:b.r.right+w/2+2}   // tags-overlap-800: the step is the two tags' own heights, not a fixed line (a 17 px own tag over a 12 px CPU tag overlapped by 4 px)
+   placed.push({x,y,w,th,o,me:o.tag.classList.contains('me')});o.tag._sx=x;o.tag._sy=y;o.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}}
  // TEAM VERSUS (versus.js): hero ids that are out of play right now are hidden (the hero keeps its model for the respawn); a glowing pad under each respawning hero
  const vsPads=[];let vsHid=new Set();
  function vsFrame(S){const V=S.vs,gone=new Set(V?V.h.filter(v=>v[7]||v[9]).map(v=>v[0]):[]);
@@ -882,13 +904,14 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
    top.position.y=-.08;under.position.y=-.52;under.rotation.x=Math.PI;rim.rotation.x=Math.PI/2;rim.position.y=-.02;g.add(top,under,rim);g.userData.ring=ring;scene.add(g);vsPads.push(g)}
   vsPads.forEach((g,i)=>{g.visible=i<pads.length;if(!g.visible)return;const [x,y]=pads[i];g.position.set(x,y,0);
    const h=S.h.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a),t=V.h.find(v=>v[0]===h.id);if(t)g.userData.ring.color.set(t[1]?'#38bdf8':'#ff4d5e')})}
- function drawHero(h,o,dt,clock,mine){o.t+=dt;const r=ROSTER[h.ch];
+ function drawHero(h,o,dt,clock,mine,all,ids){o.t+=dt;const r=ROSTER[h.ch];
   // smooth toward the latest known position (snapshots arrive 20 times a second)
   // controls-feel: your own hero on your own machine is drawn exactly where the sim has it (the smoothing chase cost ~30-60 ms of visible lag on every
   // move); online guests and everyone else keep the smoothing that hides network and step jitter
   const k=mine&&!asClient?1:1-Math.exp(-dt*(mine?30:18)),px=o.x;o.x+=(h.x-o.x)*k;o.y+=(h.y-o.y)*k;if(Math.abs(h.x-o.x)>3)o.x=h.x;
   const vx=(o.x-px)/Math.max(dt,1e-3),acc=(vx-o.vx)/Math.max(dt,1e-3);o.vx+=(vx-o.vx)*Math.min(1,dt*12);
-  const f=h.face||1,z=((h.id%5)-2)*.22,floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
+  /* allies-stack-one-body: allies standing on one spot are drawn side by side (around your hero when you are on it); view only, taken off o.x again at the end */let st=0;if(!mine&&h.ground&&!h.down&&!h.sup&&Math.abs(h.vx)<1){const near=all.filter(b=>!b.down&&Math.abs(b.x-h.x)<.6&&Math.abs(b.y-h.y)<.6).sort((a,b)=>ids.includes(b.id)-ids.includes(a.id)||a.id-b.id);if(near.length>1){const i=near.findIndex(b=>b.id===h.id),slot=ids.includes(near[0].id)?(i%2?-1:1)*Math.ceil(i/2):i-(near.length-1)/2;st=near[0].x+slot*.95-h.x}}o.sx=(o.sx||0)+(st-(o.sx||0))*(1-Math.exp(-dt*8));o.x+=o.sx;
+  const f=h.face||1,zt=mine&&!h.down?1.2+(h.id%5)*.06:((h.id%5)-2)*.22,z=o.z=o.z==null?zt:o.z+(zt-o.z)*(1-Math.exp(-dt*10)),/* own-hero-behind-ally: a standing hero of yours is drawn in front of every ally's lane, so a body on your spot never hides it */floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
   // new action / new hit: counters the animation keys and the hit jolt read
   const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
   if((h.hurtT||0)>o.lastHurt+1e-4){o.n++;o.jolt.v+=9}o.lastHurt=h.hurtT||0;
@@ -939,7 +962,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   o.shadow.position.set(o.x,.03,z);o.shadow.scale.setScalar(Math.max(.3,1-Math.max(0,o.y)*.08));o.shadow.visible=!o.rag;
   const shielded=bf.shield>0||bf.inv>0;o.bubble.visible=shielded&&!h.down;if(o.bubble.visible){o.bubble.position.set(o.x,1.35+o.y,z);const bw=1+.04*Math.sin(clock*12);o.bubble.scale.set(.62*bw,1.02*bw,.62*bw);o.bubble.material.opacity=mine?.45:.18;/* clear-view: a close faint outline, fainter on the party */o.bubble.material.color.copy(hdr(bf.inv>0?'#e2e8f0':'#ffd23f',.8))}
   o.rr.visible=!!h.down;if(h.down){o.rr.position.x=o.x;o.rr.scale.setScalar(1+.1*Math.sin(clock*6));o.rr.material.opacity=.4+.5*(h.revive||0)/1.5}
-  const tp=_v.set(o.x,o.y+3.5,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine)}
+  /* name-tags-float-on-boss: the tag sits just over this hero's own head bone (heads are 2.0-2.5 up); a fixed 3.5 hung it on the boss. A stickman has no bones and keeps 3.5. */let top=3.5;const hb=o.bones&&(o.bones.Head||o.bones.Neck);if(hb){hb.updateWorldMatrix(true,false);const raw=hb.matrixWorld.elements[13]-o.y+(o.bones.Head?.58:.88);o.hh=o.hh==null?raw:o.hh+(raw-o.hh)*(1-Math.exp(-dt*12));top=o.hh}const tp=_v.set(o.x,o.y+top,z).project(camera);o.tx=(tp.x+1)/2*innerWidth;o.ty=(1-tp.y)/2*innerHeight;o.tag.classList.toggle('cpu',!!h.cpu);o.tag.classList.toggle('me',!!mine);o.x-=o.sx}
  function stickRagdoll(o,h,z){if(!o.ang){const T=stickPose(h,o);o.ang={...T};for(const n in T)o.av[n]=0}   // a stickman first drawn already down (hero change on the defeat screen, a join) has no pose yet
   const P=stickPoints(o.ang,o.x,o.y,z,h.face||1,0),rd=new Ragdoll(P,STICK_LINKS,STICK_REACH),f=h.face||1,v=deathKick(h,f),s=Math.sign(v[0]);
   rd.kick(v,1/60,{hd:[s*1.6,2,0],ch:[s*.9,.8,0]});return rd}
@@ -1022,7 +1045,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    if(k==='shard'){const r=pooled('shardRing',()=>ringMesh('#ff7a1a',1.15));r.position.set(x,.04,0);r.visible=t>-.05;r.material.opacity=.4+.4*Math.sin(S.t*25);
     if(t>-.05)fx.attach('pr'+p[12],'circle.fire',x,.1,0,{scale:2.2});if(t>1.25-.45)fx.attach('p'+p[12],projFx(p),x,y,0,{scale:3,noDecals:1});continue}   // UC-SBF11: Hovl Meteor falling onto a Hovl fire circle
    if(k==='wave'&&vy===0&&y<1){const m=pooled('shock',()=>new THREE.Mesh(projGeo.shock,new THREE.MeshBasicMaterial({color:new THREE.Color(1.4,.8,4),toneMapped:false,transparent:true,opacity:.85,blending:THREE.AdditiveBlending})));m.position.set(x,.55,0);m.scale.y=1+.15*Math.sin(S.t*30);m.visible=true;
-    // polish shockring-colour: a ring wears the colour its attack sends (Mace Slam gold, Event Horizon orange); purple stays the default shock wave
+    // polish shockring-colour: a ring wears the colour its attack sends (Star Slam gold, Event Horizon orange); purple stays the default shock wave
     if(col&&m.userData.col!==col){m.userData.col=col;m.material.color.copy(hdr(col,1.6))}fx.attach('p'+p[12],projFx(p),x,.3,0,{scale:2.4});continue}
    // UC-SBF11: a projectile IS its pack effect; the boss's hoops and clone heads keep their shape too, because the shape is the tell
    fx.attach('p'+p[12],projFx(p),x,y,z,{scale:(sc||1)*(p[10]==='boss'?3:2.2),noDecals:1,dir:[vx,vy,vz]});if(!(p[11]==='hoop'||p[11]==='clone'))continue;
@@ -1072,7 +1095,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    for(const m of S.m){const [k,x]=m,id=M.summons[k];if(!id)throw new Error('no fx for summon '+k);if(every('m'+k+x,.6,dt))fx.spawn(id,x,k==='treant'?2.4:k==='turret'?.8:1.4,k==='treant'?-1.2:.5,{scale:M.scale.hero*(k==='treant'?.9:.8)})}
    // heroes: a shot or spell starts at the hand; a super keeps its element around the hero
    for(const h of S.h){const r=ROSTER[h.ch],a=h.act,prev=fxAct[h.id];
-    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
+    if(a&&(a.k==='shoot'||a.k==='cast'||a.k==='wave')&&!(a.k==='shoot'&&r.el==='phys')/* hawk-pale-slab-on-back: phys.cast is a sword slash, not drawn for a shot */&&(prev==null||a.t<prev-1e-4)){const p=handOf(h,heroes.get(h.id));fx.spawn(M.hero.castStart.replace('<el>',r.el),p.x,p.y,p.z,{scale:M.scale.hero*.8,axis:[h.face||1,0,0]})}
     fxAct[h.id]=a?a.t:null;
     if(h.sup&&every('sup'+h.id,.35,dt))fx.spawn(M.hero.superAura.replace('<el>',r.el),h.x+rs(.6),h.y+1+Math.random()*1.2,.3,{scale:M.scale.hero*.8})}}
   fx.update(dt)}
@@ -1115,7 +1138,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
    // UC-SBF13: a boss beam marked 'eyes' (Lance Charge, Collapse) is fed from the boss's eyes / beam source to its start
    if(a[10]==='eyes'&&bodyRig.cur)for(const p of bodyRig.beamPoints(_eyes)){const f=fxBeams[fbI++%fxBeams.length];f.use(a[9]||'laser.red');f.setColor(a[6]);f.setAB(p.clone(),V(a[0],a[1],a[2]),a[7]*.6);f.userData.t=a[8]||.4;f.userData.w=a[7]*.6}}
   else if(k==='tx'){if(shownTx(a))floatText(a[0],a[1],a[2],a[3],a[4],a[5])}
-  else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */floatText('CRITICAL!',h?h.x:a[1],h?(h.y||0)+3.4:a[2]+1.6,0,'#ff3d6e',coarse?18:24,'crit');flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
+  else if(k==='crit'){if(!mine(a[0]))return;const h=lastS&&lastS.h.find(o=>o.id===a[0]);if(!dmgPool.some(d=>d._on&&d.textContent==='CRITICAL!'))/* crit-word-once: allies critting together stacked up to six words; one at a time, every number still shows */{/* critical-word-on-boss-chest: smaller, at body height, on the side away from the boss (the boss stands at x 0) */const hx=h?h.x:a[1],e=floatText('CRITICAL!',hx,h?(h.y||0)+1.2:a[2],0,'#ff3d6e',coarse?15:19,'crit');if(e){e._side=hx>0?1:-1;e._hid=a[0]}}flashT=Math.max(flashT,.07)}   // UC-SBF28 2: every crit: the big number with a pop and a flash (cinema.js adds the beat, at most one per 3 s)
   else if(k==='w'){if(a[1]==='rises from the void'||a[1]==='THE MEGA BOSS RISES')return;if(a[2]==='tell'||a[2]==='stage'||mine(a[3]))warn(a[0],a[1],a[2])}   // the boss intro's own name card (cinema.js) says this; drawn twice they stacked over the projector disc
   else if(k==='s'){const n=a[0],now=performance.now();if(!sndLast[n]||now-sndLast[n]>40){sndLast[n]=now;const h=lastS&&lastS.h.find(o=>o.id===a[1]);sfx.play(n,{who:h&&ROSTER[h.ch].n,boss:lastS&&lastS.b&&lastS.b.id})}}
   // voices-mf: ['vo', heroId, kind, delay s] -> that hero's gendered recording at its own pitch; a kind its gender has no recording for stays silent
@@ -1157,12 +1180,12 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
  globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
- function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+ function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&(S.vs?S.vs.st:S.b&&S.b.id)||null,S.ph!=='select'&&!S.vs&&S.pl||null);fadePlats(S,dt,myIds);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
   const seen=new Set();
-  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id))}
+  for(const h of S.h){seen.add(h.id);let o=heroes.get(h.id);if(o&&o.ch!==h.ch){dropHero(h.id);o=null}o=o||makeHero(h);drawHero(h,o,dt,clock,myIds.includes(h.id),S.h,myIds)}
   contact=-1;updContactStar(rdt);
   vsFrame(S);   // team versus: a ring-out hero is hidden until it respawns; the respawn pads
   for(const id of [...heroes.keys()])if(!seen.has(id))dropHero(id);
@@ -1175,6 +1198,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const br=Math.sin(clock*1.3);
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
   if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
+  if(S.ph==='end'&&S.win){boss.pivot.position.set(innerWidth>innerHeight?-15:0,REST-2,0);boss.pivot.rotation.set(.3,.3,.14)}   // br-victory-next: the beaten boss, slumped, stays in the picture behind the victory card
   if(b.id&&curId===b.id&&!S.vs)bossDmg.frame(b,boss.mats,dt);   // UC-SBF30 1: the damage levels, drawn at every gore level
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires
@@ -1246,4 +1270,4 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;for(const k in mark)mark[k].visible=false;cStar.visible=false;cueEl.style.display='none';bossWas='';cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {faceRect:()=>faceNow,lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),endIntro:()=>cin.endIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
+ return {platNow:()=>platId,faceRect:()=>faceNow,lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),endIntro:()=>cin.endIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */

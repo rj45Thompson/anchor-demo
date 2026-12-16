@@ -62,7 +62,9 @@
           <button type="button" data-level="hard" aria-pressed="false">Hard</button>
         </div>
         <select class="pill" id="songsel" aria-label="Song"></select>
+        <select class="pill" id="tvdelay" aria-label="TV delay: how late the TV shows the game" title="Casting to a TV shows the game late. If your presses keep landing late, raise this."></select>
         <span class="pill song" id="songline"></span>
+        <button type="button" class="pill" id="setup">Set up</button>
         <details class="credits">
           <summary class="pill">Credits</summary>
           <div class="sheet" role="dialog" aria-label="Credits">
@@ -136,7 +138,7 @@
       <summary>How you play</summary>
       <ul>
         <li>Five frets come down five lanes. Press the matching button as a gem crosses the white line.</li>
-        <li>On a phone: <b>d-pad left, up, right</b> are the first three lanes, <b>X</b> and <b>A</b> the last two. <b>Y</b> spends star power.</li>
+        <li>On a phone, held sideways: press the button of the gem's colour, <b>green</b>, <b>red</b>, <b>yellow</b> or <b>blue</b>. <b>Orange</b> is on the right shoulder (RB), star power on the left (LB).</li>
         <li>On this keyboard: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> or <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd>, and <kbd>space</kbd> for star power.</li>
         <li>Hold a long gem to keep it scoring. Ten notes in a row doubles your score, and it climbs to four times.</li>
         <li>The singer watches the band at the top and sings the line. An octave out still counts.</li>
@@ -152,6 +154,7 @@
     <p class="titlecard" id="titlecard" hidden><b></b><span></span></p>
     <p class="countdown" id="countdown" hidden></p>
     <p class="callout" id="callout" aria-live="polite"></p>
+    <p class="latejoin" id="latejoin" hidden aria-live="polite"></p>
     <div id="judge" class="judges" aria-hidden="true"></div>
     <div id="pads" class="pads" hidden aria-hidden="true"></div>
     <div id="singwords" class="singwords" hidden aria-hidden="true"></div>
@@ -169,11 +172,13 @@
     </div>
   </section>
 
+  <section id="wizard" class="wizard" hidden aria-label="Set up the game"></section>
   <section id="duet" hidden aria-label="Duet mode"></section>
 
   <section id="results" class="panel" hidden>
     <h1>How that went</h1>
     <div id="verdict" class="verdict" hidden></div>
+    <p id="delayhint" class="delayhint" hidden><span></span> <button type="button" class="ghost"></button></p>
     <ol id="scoreboard" class="scoreboard"></ol>
     <div class="controls">
       <button id="again" type="button" class="big">Play it again</button>

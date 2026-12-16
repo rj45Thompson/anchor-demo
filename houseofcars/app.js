@@ -61,7 +61,7 @@ export const AUTHORED = [
   'lighting: an environment map, a hemisphere light and a sun whose DIRECTION is the level\'s DirectionalLight rotator (READ) but whose intensity is the page\'s (Unreal\'s Lumen lighting is not ported)',
   'sky: three.js SkyMesh (physical scattering) lit from the READ sun direction, distance fog, and the same sky as the paint\'s light probe, all the page\'s own. The level\'s SM_SkySphere baked to black in the glTF export (measured: a black sky in the first race screenshot); the sky Unreal shows comes from SkyAtmosphere and VolumetricCloud, which glTF cannot carry',
   'gates are invisible in Unreal (a BoxComponent each); the G key draws them for review only. The floating marker over the NEXT gate (the rules\' target) is the page\'s own',
-  'sound (audio.js): a synthesised engine note on the ported RPM and throttle, tyre noise on Unreal\'s IsSkidding / IsSlipping, wind, beeps and chimes; the voicing is the page\'s own (no Unreal sound is ported)',
+  'sound (audio.js): a synthesised engine note on the ported RPM and throttle, tyre noise on Unreal\'s IsSkidding / IsSlipping, wind, recorded UI sounds; the voicing is the page\'s own (no Unreal sound is ported)',
   'instruments (hud.js): the tachometer drawing (its scale and red band are the READ max and change-up RPM), the countdown motion, the lap banner with its split, the minimap, and the device record (the Blueprint\'s Best Time lasts one play)',
   'skid marks and tyre smoke (effects.js): laid where Unreal\'s IsSkidding / IsSlipping hold, at the wheel trace hit, READ wheel_width wide; their darkness, soft edges, fading and amount are the page\'s',
   'ghost (ghost.js): the best lap driven on this device, recorded on the rules\' lap clock and replayed as a see-through car; the page\'s own',
@@ -2731,9 +2731,9 @@ function quarterBoard(r, s) {
         if (!live()) return; keepName(c.name); show(after, entry); msg('Saved. You are on the board.');
         const first = ranked(after, house, true)[0];
         if (prize && first && !first.house && first.name === entry.name && first.score === entry.score) coffee(r, id, entry, msg);   // UC-46.2 first place
-      }, (err) => { if (!live()) return; $('dbform').hidden = false; msg(err.message + '. Not saved: try again.'); });
+      }, (err) => { if (!live()) return; $('dbform').hidden = false; msg((err instanceof TypeError ? 'The board cannot be reached right now' : err.message) + '. Not saved: try again.'); });
     };
-  }, (e) => { if (live()) msg(e.message + '. Your run is not on it.'); });
+  }, (e) => { if (live()) msg((e instanceof TypeError ? 'The board cannot be reached right now' : e.message) + '. Your run is not on it.'); });
 }
 // UC-46.2-3 first place: the visitor's email for the coffee, sent with the run's tape so the owner can run it again first
 function coffee(r, id, entry, msg) {

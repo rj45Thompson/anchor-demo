@@ -5,6 +5,7 @@
 // sparks and the players' markers glow, never a wall.
 import * as THREE from 'three/webgpu';
 import { stone } from './voxel.js';
+import { VoxGrid, ashlar } from './voxkit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mrt, diffuseColor } from 'three/tsl';
@@ -122,17 +123,10 @@ export function pitGeometry() {
  *  wall's own size and shades, two of them tipped up on end, a broken coping stone (white: board.js tints it with the owner's
  *  colour) and stone chips round the heap. It stands until the rules clear the square. All sizes AUTHORED. */
 export function rubbleGeometry() {
-  const st = C.stone, dk = C.stoneDark, white = new THREE.Color(0.95, 0.95, 0.95);
-  return merge([
-    at(box(0.34, 0.14, 0.2, st), -0.14, 0.07, -0.12, 0, 0.4),
-    at(box(0.3, 0.13, 0.18, dk), 0.16, 0.065, 0.1, 0, -0.5),
-    at(box(0.26, 0.12, 0.17, st.clone().multiplyScalar(0.9)), 0.02, 0.19, -0.02, 0.2, 1.2, 0.15),   // one on top of the heap
-    at(box(0.18, 0.28, 0.14, dk), -0.24, 0.13, 0.18, 0.25, 0.3, -0.35),                            // tipped up on end
-    at(box(0.15, 0.24, 0.13, st), 0.27, 0.11, -0.2, -0.3, 0.8, 0.3),
-    at(box(0.3, 0.08, 0.22, white), 0.05, 0.05, 0.27, 0.12, -0.25, 0.08),                          // the broken coping stone
-    at(box(0.08, 0.05, 0.07, dk), -0.36, 0.025, -0.3, 0, 0.6), at(box(0.07, 0.04, 0.06, st), 0.38, 0.02, 0.32, 0, 1.1),
-    at(box(0.06, 0.04, 0.08, dk), 0.36, 0.02, -0.36, 0, 0.2), at(box(0.07, 0.05, 0.05, st), -0.32, 0.025, 0.37, 0, 2.0),
-  ], 'rubble');
+  const g = new VoxGrid(8, 4, 8), st = C.wallSide.clone().multiplyScalar(1.08), dk = C.wallSide.clone().multiplyScalar(0.78), white = new THREE.Color(0.95, 0.95, 0.95);
+  g.box(1, 0, 1, 4, 2, 3, st).box(4, 0, 3, 7, 2, 6, dk).box(2, 0, 4, 4, 1, 7, white).box(2, 2, 1, 4, 3, 3, dk);
+  g.box(0, 0, 5, 2, 3, 6, dk).box(6, 0, 1, 7, 2, 2, st).box(3, 0, 3, 4, 4, 4, st).box(0, 0, 0, 1, 1, 1, st).box(7, 0, 7, 8, 1, 8, dk);
+  return g.geometry(VOX);
 }
 export function graveGeometry() {
   return merge([
@@ -174,67 +168,38 @@ function mergeSmooth(parts, what) {
   return g;
 }
 
-/** A wall block (UC-L1, "chunky rounded stone blocks"): two courses of big, well rounded stones in an alternating bond (the lower
- *  course split east-west, the upper north-south, so a run of blocks reads as laid stone, never as one plastic slab) over a dark
- *  mortar core that shows in the soft grooves. Every stone is lit lighter where it faces up and darker underneath and toward the
- *  ground (vertex colours), so the block's sides read darker than its top. The coping on top is wallCapGeometry; the owner's cloth
- *  band and the contact shadow are wallTrimGeometry and wallShadowGeometry. Footprint w x w, height h - WALL_CAP_H; y = 0 is the
+/** A wall block (POLISH_UC.md UC-PL23 step 3): eight cubes to a square. Dressed stone in two-cube courses, a flagged top
+ *  (wallCapGeometry) and the owner's four corner merlons (wallTrimGeometry), so a run of blocks is one crenellated wall. y = 0 is the
  *  ground. All sizes AUTHORED. */
-export const WALL_CAP_H = 0.13;
+export const WALL_CAP_H = 0.125;
+const VOX = 0.125;
 /** A stone's vertex shade: lighter facing up, darker facing down, and darker toward the ground (AUTHORED strengths). */
 const stoneShade = (top) => (n, p) => (1 + 0.14 * Math.max(0, n.y) - 0.22 * Math.max(0, -n.y)) * (0.8 + 0.2 * Math.min(1, p.y / top));
 export function wallStoneGeometry(w, h) {
-  const body = h - WALL_CAP_H, rows = 3, row = body / rows, gap = 0.025, bw = w - 0.02;
-  const shades = [1.0, 0.9, 1.07, 0.95].map((k) => C.wallSide.clone().multiplyScalar(k));
-  const parts = [stone(w - 0.1, body + WALL_CAP_H * 0.5, w - 0.1, C.mortar, 0, (body + WALL_CAP_H * 0.5) / 2, 0)];
-  for (let j = 0; j < rows; j++) for (let i = 0; i < 2; i++) {                 // three courses of stones, the bond turning each course
-    const o = (i - 0.5) * bw / 2, len = bw / 2 - gap, y = row * (j + 0.5), c = shades[(i + j * 2 + (j >> 1)) & 3];
-    parts.push(j & 1 ? stone(bw, row - gap, len, c, 0, y, o) : stone(len, row - gap, bw, c, o, y, 0));
-  }
-  return mergeSmooth(parts, 'wall stone');
+  const g = new VoxGrid(8, 5, 8);
+  g.box(0, 0, 0, 8, 1, 8, C.wallSide.clone().multiplyScalar(0.68));
+  g.box(0, 1, 0, 8, 5, 8, ashlar(C.wallSide.clone().multiplyScalar(1.08)));
+  return g.geometry(VOX);
 }
 /** A block still in the air (VOXEL_UC.md step 1): one plain square cube. */
 export function plainBlockGeometry(w, h) { return stone(w, h, w, new THREE.Color(1, 1, 1), 0, h / 2, 0); }
-/** The coping on a wall block (UC-L1, "chunky rounded stone blocks with a lighter top"): four chunky cap stones, two by two (a big
- *  one, two middling, a small one: COPING_SPLIT), each
- *  well rounded over its edges and lit full on its top and much darker over its rim (capShade), so every stone shows its own bevel
- *  and the grooves between them the dark core below. Each stone has its own shade, height and size (COPING, AUTHORED, a hair apart);
- *  board.js turns each block a quarter turn by a hash of its square and tints it, so neighbouring blocks never repeat the same
- *  stones and the same board always lays the same ones (no flicker). White (the instance colour is the light top stone). Together
- *  they span CAP_SPAN, overhanging the body a little. From the near top-down REPAIR camera the coping IS the wall. */
-export const CAP_SPAN = 0.93;                                  // AUTHORED: the coping's width in squares (the block's body is 0.9)
-const capShade = (n) => 0.48 + 0.52 * Math.pow(Math.max(0, n.y), 4);
-// per stone (x, z quadrant): its shade (r, g, b: a warm stone, a cool one, a sandy one, a dark one), height over WALL_CAP_H, and
-// width and depth shrink (squares), so the four never read as one tile cut in a grid
-// (kept light: a stone top in a castle's shadow must still read apart from the shadowed ground under it; at 0.79 the darkest stone
-// did not, run_page walls_drawn 11-10)
-const COPING = [[[1.06, 1.02, 0.95], 1.0, 0.0, 0.03], [[0.93, 0.95, 0.99], 1.18, 0.04, 0.01], [[1.0, 0.95, 0.87], 0.88, 0.015, 0.045], [[0.9, 0.89, 0.88], 1.1, 0.035, 0.022]];
-// the joints between the four run COPING_SPLIT off the block's middle (along x one way, along z the other), so a big stone and a
-// small one meet and the middle of every block is on a stone's flat top whatever its quarter turn: the page check (run_page.py
-// walls_drawn) looks at that point, and a joint there showed the dark core either way (11-10: 77 of 78 drawn)
-const COPING_SPLIT = 0.12;
+export const CAP_SPAN = 1.0;
+/** The walk on top of a wall block: flags of two close shades inside a light border, so each square can still be counted. White
+ *  (the instance colour is the stone's). */
 export function wallCapGeometry(w, h) {
-  const gap = 0.035, S = CAP_SPAN / 2, parts = [];
-  const span = (k, split) => (k < 0 ? [-S, split - gap / 2] : [split + gap / 2, S]);   // a stone's extent along one axis
-  COPING.forEach(([[r, g, b], hk, dw, dd], i) => {
-    const [x0, x1] = span(i & 1 ? 1 : -1, COPING_SPLIT), [z0, z1] = span(i & 2 ? 1 : -1, -COPING_SPLIT);
-    const ch = WALL_CAP_H * hk, y = h - WALL_CAP_H + ch / 2;
-    parts.push(paintSmooth(new RoundedBoxGeometry(x1 - x0 - dw, ch, z1 - z0 - dd, 1, 0.06).translate((x0 + x1) / 2, y, (z0 + z1) / 2), new THREE.Color(r, g, b), capShade));
-  });
-  return mergeSmooth(parts, 'wall cap');
+  const g = new VoxGrid(8, 1, 8), joint = new THREE.Color(0.64, 0.63, 0.6), a = new THREE.Color(0.82, 0.8, 0.76), b = new THREE.Color(0.75, 0.74, 0.71);
+  g.box(0, 0, 0, 8, 1, 8, (x, y, z) => (x === 0 || z === 0 ? joint : ((x >> 2) + (z >> 1)) & 1 ? b : a));
+  return g.geometry(VOX, h - WALL_CAP_H - 0.05);
 }
-/** The owner's cloth round a wall block (UC-L1 "coloured cloth trim"): a band of cloth in the groove between the two courses of
- *  stone, standing a little proud of the stone on every side; white (the instance colour is the owner's colour). Four bars round
- *  the block, hollow: nothing of it stands where the stone is, so with the stone hidden the block's square shows the ground
- *  (run_page.py walls_drawn). */
-// TRIM_SPAN: the band runs out to the square's edge, past the coping (CAP_SPAN), so from the near top-down REPAIR camera the cloth
-// shows as a ring of the owner's colour round each block's coping (the band of the next block meets it)
+/** A banner hanging on each side face of a block, one cube proud of it (POLISH_UC.md UC-PL24 step 1): white, the instance colour is
+ *  the owner's. Nothing of it stands over the block (run_page.py walls_drawn looks at the block's middle). */
+function bannerGeometry(s, lo, hi) {
+  const g = new VoxGrid(10, hi, 10), white = new THREE.Color(1, 1, 1);
+  g.box(0, lo, 4, 1, hi, 6, white).box(9, lo, 4, 10, hi, 6, white).box(4, lo, 0, 6, hi, 1, white).box(4, lo, 9, 6, hi, 10, white);
+  return g.geometry(s);
+}
 export const TRIM_H = 0.075, TRIM_SPAN = 1.0;
-export function wallTrimGeometry(w, h) {
-  const y = (h - WALL_CAP_H) / 2, W2 = TRIM_SPAN, t = 0.07, white = new THREE.Color(1, 1, 1);
-  const bar = (sx, sz, x, z) => paintSmooth(new THREE.BoxGeometry(sx, TRIM_H, sz).translate(x, y, z), white);   // 12 triangles a bar
-  return mergeSmooth([bar(W2, t, 0, (W2 - t) / 2), bar(W2, t, 0, -(W2 - t) / 2), bar(t, W2 - 2 * t, (W2 - t) / 2, 0), bar(t, W2 - 2 * t, -(W2 - t) / 2, 0)], 'wall cloth');
-}
+export function wallTrimGeometry(w, h) { return bannerGeometry(VOX, 3, 5); }
 /** The soft contact shadow under a wall block: a square a little bigger than the block, flat on the ground (its darkness is the
  *  material's, board.js: darkest under the block, gone at the edge), so a block sits ON the grass from every camera and in the low
  *  quality setting too (no ambient occlusion there). */
@@ -249,20 +214,18 @@ export function wallShadowGeometry() { return new THREE.PlaneGeometry(WALL_SHADO
  *  merlon and to the keep's blocks. 108 triangles: the wall's own stones' RoundedBoxGeometry at 1 segment. */
 export const RISE_BLOCK_W = 0.9;
 export function riseBlockGeometry(h) {
-  const parts = [], u = RISE_BLOCK_W / 2, v = h / 2;                            // eight voxel stones (UC-V1 step 2)
-  const shades = [1.0, 0.9, 1.07, 0.95];
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++)
-    parts.push(stone(u - 0.02, v - 0.015, u - 0.02, (j ? C.wallTop : C.wallSide).clone().multiplyScalar(shades[(i + k * 2 + j) & 3]), (i - 0.5) * u, v * (j + 0.5), (k - 0.5) * u));
-  return mergeSmooth(parts, 'rise block');
+  const n = 8, s = RISE_BLOCK_W / n, ny = Math.max(2, Math.round(h / s)), g = new VoxGrid(n, ny, n);
+  g.box(0, 0, 0, n, ny, n, ashlar(C.wallSide.clone().multiplyScalar(1.08)));
+  // the walkway: darker flags inside a light border (UC-PL24 step 1)
+  const flag = [0.7, 0.66, 0.74].map((k) => C.wallTop.clone().multiplyScalar(k)), joint = C.wallTop.clone().multiplyScalar(0.56);
+  g.box(0, ny - 1, 0, n, ny, n, (x, y, z) => (x === 0 || z === 0 ? joint : flag[((x >> 2) + (z >> 1)) % 3]));
+  return g.geometry(s).scale(1, h / (ny * s), 1);
 }
-/** The owner's cloth round a rise block (UC-L8, as wallTrimGeometry is round a wall block): four bars RISE_CLOTH_H tall at the block's
- *  middle height, standing a little proud of it and out to the square's edge (TRIM_SPAN), so a course's bands meet from block to
- *  block; white (the instance colour is the owner's). */
 export const RISE_CLOTH_H = 0.05;
 export function riseClothGeometry(h) {
-  const y = h / 2, W2 = TRIM_SPAN, t = 0.06, white = new THREE.Color(1, 1, 1);
-  const bar = (sx, sz, x, z) => paintSmooth(new THREE.BoxGeometry(sx, RISE_CLOTH_H, sz).translate(x, y, z), white);
-  return mergeSmooth([bar(W2, t, 0, (W2 - t) / 2), bar(W2, t, 0, -(W2 - t) / 2), bar(t, W2 - 2 * t, (W2 - t) / 2, 0), bar(t, W2 - 2 * t, -(W2 - t) / 2, 0)], 'rise cloth');
+  // the owner's banners on a merlon's faces (UC-PL24 step 1); rise.js draws them on the merlons only
+  const s = RISE_BLOCK_W / 8, ny = Math.round(h / s);
+  return bannerGeometry(s, 1, ny).scale(1, h / (ny * s), 1);
 }
 
 /** A METAL wall block (the shop's metal piece, six hits): riveted grey steel - a rounded steel slab with a dark seam round its
@@ -330,20 +293,26 @@ export function trapGeometry() {
 /** A grass tuft: seven thin blades leaning out from one root, dark at the root and light at the tip (vertex colours), about a fifth of
  *  a square tall. y = 0 is the ground; the blades' height is TUFT_H (the sway in board.js bends them more toward the tip). */
 export const TUFT_H = 0.24;
-export function tuftGeometry() {
-  const blades = [];
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.39996, lean = 0.3 + (i % 2) * 0.16, h = TUFT_H * (0.75 + ((i * 37) % 10) / 40);
-    const g = new THREE.ConeGeometry(0.034, h, 3, 1).toNonIndexed(); g.translate(0, h / 2, 0);
-    const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
-    for (let v = 0; v < pos.count; v++) {
-      c.copy(C.grassRoot).lerp(C.grassTip, THREE.MathUtils.clamp(pos.getY(v) / h, 0, 1));
-      col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv');
-    blades.push(at(g, Math.cos(a) * 0.03, 0, Math.sin(a) * 0.03, Math.sin(a) * lean, 0, -Math.cos(a) * lean));
-  }
-  return merge(blades, 'grass tuft');
+export const PLANT_FORMS = 4;
+export function tuftGeometry(form) {
+  // UC-PL24 step 2: four plants of cubes - grass, a fern, a low shrub, a flowering stem - dark at the root and light at the tip
+  const g = new VoxGrid(7, 6, 7), green = (a, b, top) => (x, y) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, (y + 0.5) / top));
+  const cells = (list, paint) => { for (const [x, z, h] of list) g.box(x, 0, z, x + 1, h, z + 1, paint); };
+  if (form === 0) cells([[3, 3, 4], [2, 3, 2], [4, 4, 3], [3, 1, 2], [1, 5, 1], [5, 2, 1]], (x, y) => C.grassDark.clone().lerp(C.grassTip, (y + 0.5) / 4));
+  else if (form === 1) {
+    const p = green(0x3f8f3a, 0x8ccf4e, 4);
+    g.box(2, 0, 2, 5, 3, 5, p).box(3, 3, 3, 4, 5, 4, p);
+    g.box(1, 1, 3, 2, 3, 4, p).box(0, 0, 3, 1, 2, 4, p).box(5, 1, 3, 6, 4, 4, p).box(6, 1, 3, 7, 2, 4, p);
+    g.box(3, 1, 1, 4, 4, 2, p).box(3, 0, 0, 4, 2, 1, p).box(3, 1, 5, 4, 3, 6, p).box(3, 0, 6, 4, 1, 7, p);
+  } else if (form === 2) {
+    const p = green(0x3b7d33, 0x79bb45, 4);
+    g.box(1, 0, 2, 6, 2, 5, p).box(2, 0, 1, 5, 2, 6, p).box(2, 2, 2, 5, 3, 5, p).box(3, 3, 3, 4, 4, 4, p);
+  } else if (form === 3) {
+    const p = green(0x4c9a3a, 0x86cf45, 4);
+    cells([[2, 3, 3], [4, 2, 4], [3, 5, 2]], p);
+    g.box(2, 3, 3, 3, 4, 4, C.flowerA).box(4, 4, 2, 5, 5, 3, C.flowerB).box(3, 2, 5, 4, 3, 6, C.flowerA);
+  } else throw new Error('look.js: there is no plant form ' + form);
+  return g.geometry(0.065);
 }
 
 // ---------------------------------------------------------------- deterministic noise for the land's relief and colour

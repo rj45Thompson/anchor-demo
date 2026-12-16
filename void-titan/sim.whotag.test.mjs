@@ -12,6 +12,6 @@ a.face=1;a.x=-1;b.x=4;run(90,press(a,'a'));
 const nums=seen.filter(e=>e[0]==='tx'&&/^(CRIT )?\d+$/.test(e[1]));
 ok(nums.length>0&&nums.every(e=>e.length===8&&e[7]===a.id),'a damage number ends with the hero who hit ('+JSON.stringify(nums.slice(0,2))+')');
 seen.length=0;S.fx.length=0;forceAttack(S,'maceslam');seen.push(...S.fx);run(90);   // the sweep raises no banner; the mace slam does
-const tell=seen.find(e=>e[0]==='w'&&e[1]==='MACE SLAM');
+const tell=seen.find(e=>e[0]==='w'&&e[1]==='STAR SLAM');
 ok(tell&&tell.length===5&&tell[3]==='tell'&&tell[4]===null,'a boss tell is tagged tell and belongs to no hero ('+JSON.stringify(tell)+')');
 if(!fails)console.log('PASS whotag: numbers and banners say which hero caused them');

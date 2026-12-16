@@ -11,8 +11,8 @@ export async function openRoom(code, host, h) {
   const act = (name, on) => { const a = room.makeAction(name); a.onMessage = (data, meta) => on?.(data, meta.peerId); return a; };
   const send = (a, data, target) => a.send(data, target ? { target } : undefined).catch(() => {});
   const slots = new Map();   // peerId -> slot (host only)
-  let mySlot = host ? 0 : -1;
-  const hi = act('hi', host ? null : (d) => { if (d.full) h.onFull?.(); else { mySlot = d.slot; h.onWelcome?.(d.slot); } });
+  let mySlot = host ? 0 : -1, hostId = null;   // guests are connected to each other too; only the peer that dealt our seat is the host
+  const hi = act('hi', host ? null : (d, id) => { if (d.full) h.onFull?.(); else if (d.slot != null) { hostId = id; mySlot = d.slot; h.onWelcome?.(d.slot); } });
   const inp = act('inp', host ? (d, id) => { const s = slots.get(id); if (s != null) h.onInput?.(s, d); } : null);
   const snap = act('snap', host ? null : (d) => h.onSnap?.(d));
   if (host) {
@@ -22,7 +22,7 @@ export async function openRoom(code, host, h) {
       slots.set(id, s); send(hi, { slot: s }, id); h.onRoster?.(slots.size + 1);
     };
     room.onPeerLeave = (id) => { const s = slots.get(id); slots.delete(id); if (s != null) h.onLeave?.(s); h.onRoster?.(slots.size + 1); };
-  } else room.onPeerLeave = () => h.onHostGone?.();
+  } else room.onPeerLeave = (id) => { if (id === hostId) h.onHostGone?.(); };
   return {
     selfId, get slot() { return mySlot; }, peers: () => slots.size,
     sendInput: (d) => { if (!host) send(inp, d); },

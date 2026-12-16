@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND } from './core.js';
+import { makeGame, step, botInput, W, H, DT, FUSE, NAMES, ROUND, blastCells, MAPS } from './core.js';
 import { COLORS, CSS, loadModels, make, hasModel } from './models.js';
 import { startAudio, sfx, toggleMusic } from './audio.js';
 
@@ -26,15 +26,31 @@ const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.ad
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
-  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), d = Math.max(15.5 / (2 * t), 17.5 / (camera.aspect * 2 * t)) * 1.04, pitch = THREE.MathUtils.degToRad(60);
-  camera.userData.base = new THREE.Vector3(0, Math.sin(pitch) * d, Math.cos(pitch) * d + 0.6); camera.userData.look = new THREE.Vector3(0, 0, 0.5); camera.updateProjectionMatrix();
+  // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
+  const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
+  const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
+  camera.updateProjectionMatrix();
+  const v = new THREE.Vector3(), place = (d, lz) => {
+    camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
+    let x = 0, y0 = 9, y1 = -9;
+    for (const px of [-W / 2, W / 2]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    return { x, y0, y1 };
+  };
+  let lo = 8, hi = 120, d = hi, lz = 0;
+  for (let i = 0; i < 26; i++) {
+    const m = (lo + hi) / 2; let zl = -12, zh = 12, r;
+    for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
+    if (r.x <= 0.97 && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
+  }
+  scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
+  camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
 }
 addEventListener('resize', resize); resize();
 
 scene.add(new THREE.HemisphereLight(0xffd9ee, 0x2a1a50, 0.9));
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(-6, 14, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -10, near: 1, far: 40 }); scene.add(sun);
-const warm = new THREE.PointLight(0xff9a50, 40, 18); warm.position.set(0, 3, 0); scene.add(warm);
+const warm = new THREE.PointLight(0xff9a50, 26, 26); warm.position.set(0, 8, 2); scene.add(warm);
 
 function tex(draw, w = 512, h = 512) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const floorTex = tex((g, w, h) => {
@@ -49,13 +65,23 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshSt
 const wallMat = new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillStyle = '#5a4a5e'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#6a5a70' : '#4e4054'; g.fillRect(x * 64, y * 64 + 24, 62, 62); } }, 256, 256), roughness: 0.85 });
 const capMat = new THREE.MeshStandardMaterial({ color: 0xc0302a, roughness: 0.4 });
 const statics = new THREE.Group(); scene.add(statics);
-function buildStatics() {
-  while (statics.children.length) statics.remove(statics.children[0]);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // the border walls stand ON the grid's solid edge tiles
-    if (x && y && x < W - 1 && y < H - 1) continue;
-    const p = WORLD(x, y), b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat); b.position.set(p.x, 0.35, p.z); b.castShadow = b.receiveShadow = true;
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat); cap.position.set(p.x, 0.74, p.z); cap.castShadow = true; statics.add(b, cap);
-  }
+function buildStatics() {   // the border walls stand ON the grid's solid edge tiles; two instanced draws for all of them
+  if (statics.children.length) return;
+  const edge = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!x || !y || x === W - 1 || y === H - 1) edge.push(WORLD(x, y));
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), wallMat, edge.length), caps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), capMat, edge.length), m = new THREE.Matrix4();
+  edge.forEach((p, i) => { walls.setMatrixAt(i, m.makeTranslation(p.x, 0.35, p.z)); caps.setMatrixAt(i, m.makeTranslation(p.x, 0.74, p.z)); });
+  walls.castShadow = walls.receiveShadow = caps.castShadow = true; walls.frustumCulled = caps.frustumCulled = false; statics.add(walls, caps);
+}
+const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling petals or snow
+  { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xffb6d0, 0xffd9e6] },
+  { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
+  { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
+];
+let theme = THEMES[0], foliage = null;
+function applyTheme(map) {
+  theme = THEMES[map] || THEMES[0];
+  scene.background.set(theme.sky); scene.fog.color.set(theme.sky); ground.material.color.set(theme.ground); floor.material.color.set(theme.floor);
+  if (foliage) { foliage.color.set(theme.leaf); foliage.emissive.set(theme.glow); }
 }
 (function buildSet() {   // torii gates and cherry trees behind the board
   const red = new THREE.MeshStandardMaterial({ color: 0xd8342a, roughness: 0.5 }), blk = new THREE.MeshStandardMaterial({ color: 0x1c1418 });
@@ -64,7 +90,7 @@ function buildStatics() {
     const top = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 0.5), blk); top.position.y = 5.1; const mid = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.3, 0.3), red); mid.position.y = 4.1; gr.add(top, mid);
     gr.position.set(x, 0, z); gr.scale.setScalar(s); gr.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(gr);
   }
-  const trunk = new THREE.MeshStandardMaterial({ color: 0x4a2c20 }), bl = new THREE.MeshStandardMaterial({ color: 0xffb6d0, roughness: 0.8, emissive: 0x401828, emissiveIntensity: 0.4 });
+  const trunk = new THREE.MeshStandardMaterial({ color: 0x4a2c20 }), bl = new THREE.MeshStandardMaterial({ color: 0xffb6d0, roughness: 0.8, emissive: 0x401828, emissiveIntensity: 0.4 }); foliage = bl;
   for (const [x, z] of [[-11, -5], [11.5, -2], [-12, 5], [12, 7], [-7, -11], [8, -11]]) {
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 3, 8), trunk); t.position.set(x, 1.5, z); t.castShadow = true; scene.add(t);
     for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + (i % 3) * 0.3, 1), bl); b.position.set(x + Math.sin(i * 2) * 1.3, 3.6 + (i % 3) * 0.5, z + Math.cos(i * 2.4) * 1.2); b.castShadow = true; scene.add(b); }
@@ -73,11 +99,11 @@ function buildStatics() {
 
 /* ---------------------------------------------------------------------------------------- particles */
 const dotTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fffa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
-class Particles {   // instanced billboards: WebGPU draws a point as one pixel, so each spark is a small camera-facing quad
+class Particles {   // instanced quads turned to the camera (WebGPU draws a point as one pixel; SpriteNodeMaterial ignores an instance's position)
   constructor(n, blending, size) {
     this.n = n; this.size = size; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.SpriteNodeMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); scene.add(this.mesh);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); scene.add(this.mesh);
     for (let k = 0; k < n; k++) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c); }
   }
   emit(x, y, z, vx, vy, vz, life, c, grav = 6) { const k = this.i++ % this.n; this.pos.set([x, y, z], k * 3); this.vel.set([vx, vy, vz], k * 3); this.col.set([(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], k * 3); this.life[k] = this.max[k] = life; this.grav[k] = grav; this.dirtyC = true; }
@@ -87,20 +113,21 @@ class Particles {   // instanced billboards: WebGPU draws a point as one pixel, 
       this.vel[k * 3 + 1] -= this.grav[k] * dt; for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt;
       if (this.pos[k * 3 + 1] < 0.02 && this.grav[k] > 0.5) { this.pos[k * 3 + 1] = 0.02; this.vel[k * 3 + 1] *= -0.3; this.vel[k * 3] *= 0.8; this.vel[k * 3 + 2] *= 0.8; }
       const f = Math.min(1, Math.max(0, this.life[k] / this.max[k] * 2.2)), sz = this.size * 2.4 * (0.3 + 0.7 * f);   // shrink as it dies
-      this.m.makeScale(sz, sz, sz); this.m.setPosition(this.pos[k * 3], this.pos[k * 3 + 1], this.pos[k * 3 + 2]); this.mesh.setMatrixAt(k, this.m);
+      this.m.compose(this.p.fromArray(this.pos, k * 3), camera.quaternion, this.s.setScalar(sz)); this.mesh.setMatrixAt(k, this.m);
       if (this.dirtyC) this.mesh.setColorAt(k, this.c.setRGB(this.col[k * 3], this.col[k * 3 + 1], this.col[k * 3 + 2]));
     }
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.3);
-function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, Math.random() < 0.5 ? 0xffb6d0 : 0xffd9e6, 0.05); }
+const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.17);
+function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
 function puff(x, z, c) { for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283; sparks.emit(x, 0.6, z, Math.cos(a) * 3, 1 + Math.random() * 4, Math.sin(a) * 3, 0.9, c, 5); } }
 
 /* ---------------------------------------------------------------------------------------- dynamic objects */
-const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [], pillars: [] };
+const dyn = { crates: new Map(), stones: new Map(), bombs: new Map(), flames: new Map(), items: new Map(), players: [] };
+let crateSet = null, pillarSet = null;
 const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -111,17 +138,59 @@ function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(1.2, 0.3, 1); s.renderOrder = 10; return s;
 }
+// An instanced mesh here always keeps its full count and parks unused slots at size 0: r175 compiles the count in on first draw.
+const PARKED = new THREE.Matrix4().makeScale(0, 0, 0);
+// Crates and lanterns: one instanced draw per mesh of the model, however many tiles hold one.
+function tileSet(key, max) {
+  const t = make(key).obj; t.updateMatrixWorld(true);
+  const parts = [], tile = new THREE.Matrix4(), rot = new THREE.Matrix4(), out = new THREE.Matrix4();
+  t.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, max); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let i = 0; i < max; i++) im.setMatrixAt(i, PARKED); scene.add(im); parts.push({ im, local: o.matrixWorld.clone() }); });
+  return {
+    set(cells, turn) {
+      cells.forEach(([x, y], i) => { const p = WORLD(x, y); tile.makeTranslation(p.x, p.y, p.z).multiply(rot.makeRotationY(turn(x, y))); for (const q of parts) q.im.setMatrixAt(i, out.multiplyMatrices(tile, q.local)); });
+      for (const q of parts) { for (let i = cells.length; i < max; i++) q.im.setMatrixAt(i, PARKED); q.im.instanceMatrix.needsUpdate = true; }
+    },
+  };
+}
+const warn = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.88, 0.88).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.3, depthWrite: false }), W * H);
+warn.frustumCulled = false; for (let i = 0; i < W * H; i++) warn.setMatrixAt(i, PARKED); scene.add(warn);
+const warnM = new THREE.Matrix4();
+function drawWarn(v, now) {
+  const seen = new Set();
+  for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
+  let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
+  for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
+  warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
+}
+// The name of a charm, popping up over whoever just took it.
+const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const pops = [], charmTex = {};
+function popCharm(id, type) {
+  const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
+  charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 });
+}
+function popTick(dt) {
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const q = pops[i]; q.t += dt;
+    if (q.t > 1.4 || !dyn.players.includes(q.d)) { scene.remove(q.s); q.s.material.dispose(); pops.splice(i, 1); continue; }
+    const k = 1 - (1 - Math.min(1, q.t / 0.25)) ** 3, p = q.d.root.position;
+    q.s.position.set(p.x, 2.5 + q.t * 0.7, p.z); q.s.scale.set(3.4 * k, 0.64 * k, 1); q.s.material.opacity = Math.min(1, (1.4 - q.t) * 2.5);
+  }
+}
 function clearDyn() {
-  for (const m of [dyn.crates, dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
+  for (const m of [dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
-  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; for (const p of dyn.pillars) scene.remove(p); dyn.pillars = [];
+  for (const p of dyn.players) scene.remove(p.root); dyn.players = []; dyn.crates.clear(); warn.visible = false; crateSet?.set([], () => 0); pillarSet?.set([], () => 0);
 }
 function buildLevel(v) {
-  clearDyn(); buildStatics();
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) { const o = make('pillar').obj; o.position.copy(WORLD(x, y)); scene.add(o); dyn.pillars.push(o); }
+  clearDyn(); buildStatics(); applyTheme(v.map || 0);
+  crateSet ??= tileSet('crate', W * H); pillarSet ??= tileSet('pillar', W * H);
+  const stonework = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (v.grid[y][x] === 1) stonework.push([x, y]);
+  pillarSet.set(stonework, () => 0);
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
     const label = nameSprite(NAMES[i], CSS[i]); label.position.y = 1.5; label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
@@ -129,16 +198,19 @@ function buildLevel(v) {
   }
 }
 function sync(v, dt, now) {
+  let cratesMoved = false;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.get(k);
-    if (has && !o) { const c = make('crate').obj; c.position.copy(WORLD(x, y)); c.rotation.y = ((x * 7 + y * 13) % 4) * 0.04 - 0.06; scene.add(c); dyn.crates.set(k, c); }
-    if (!has && o) { scene.remove(o); dyn.crates.delete(k); const p = WORLD(x, y); crateFx(p.x, p.z); }
+    const k = x + ',' + y, has = v.grid[y][x] === 2, o = dyn.crates.has(k);
+    if (has && !o) { dyn.crates.set(k, [x, y]); cratesMoved = true; }
+    if (!has && o) { dyn.crates.delete(k); cratesMoved = true; const p = WORLD(x, y); crateFx(p.x, p.z); }
     if (v.grid[y][x] === 3) {   // a sudden-death stone drops in from above
       let s = dyn.stones.get(k);
       if (!s) { s = new THREE.Mesh(stoneGeo, stoneMat); s.castShadow = s.receiveShadow = true; const p = WORLD(x, y); s.position.set(p.x, 7, p.z); scene.add(s); dyn.stones.set(k, s); }
       if (s.position.y > 0.4) { s.position.y = Math.max(0.4, s.position.y - dt * 26); if (s.position.y === 0.4) { puff(s.position.x, s.position.z, 0xcbb8a0); shake = Math.min(1, shake + 0.2); } }
     }
   }
+  drawWarn(v, now);
+  if (cratesMoved) crateSet.set([...dyn.crates.values()], (x, y) => ((x * 7 + y * 13) % 4) * 0.04 - 0.06);
   const seen = new Set();
   for (const b of v.bombs) {
     seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = make('bomb'); scene.add(o.obj); dyn.bombs.set(b.id, o); }
@@ -173,7 +245,7 @@ function sync(v, dt, now) {
     const d = dyn.players[i]; if (!d) return; const k = Math.min(1, dt * 16); d.dx += (pl.x - d.dx) * k; d.dy += (pl.y - d.dy) * k;
     if (Math.abs(pl.x - d.dx) > 2 || Math.abs(pl.y - d.dy) > 2) { d.dx = pl.x; d.dy = pl.y; }
     const p = WORLD(d.dx, d.dy); d.root.position.set(p.x, 0, p.z); d.root.visible = pl.alive;
-    const target = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][pl.dir]; let df = target - d.face; df = Math.atan2(Math.sin(df), Math.cos(df)); d.face += df * Math.min(1, dt * 14); d.m.obj.rotation.y = d.face;
+    const target = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][pl.dir]; let df = target - d.face; df = Math.atan2(Math.sin(df), Math.cos(df)); d.face += df * Math.min(1, dt * 14); d.m.obj.rotation.set(-0.5, d.face, 0, 'XYZ');   // leaned back so the high camera sees faces, not hats
     d.bob += dt * (pl.moving ? 14 : 2.4); const sq = pl.moving ? Math.sin(d.bob * 2) : 0; d.m.obj.position.y = pl.moving ? Math.abs(Math.sin(d.bob)) * 0.12 : Math.sin(d.bob) * 0.02; d.m.obj.scale.set(1 + sq * 0.03, 1 - sq * 0.04, 1 + sq * 0.03);
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
@@ -185,6 +257,7 @@ function sync(v, dt, now) {
 
 /* ---------------------------------------------------------------------------------------- input */
 const held = new Set(), vkeys = new Set();
+const tapped = [false, false], remoteTap = {};   // a bomb press is kept until a game step has seen it: a quick tap is shorter than a step
 const P1 = { u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], b: ['Space', 'Enter', 'KeyE', 'KeyJ', 'KeyZ'] };
 const C1 = { u: ['KeyW'], d: ['KeyS'], l: ['KeyA'], r: ['KeyD'], b: ['Space', 'KeyE'] }, C2 = { u: ['ArrowUp'], d: ['ArrowDown'], l: ['ArrowLeft'], r: ['ArrowRight'], b: ['Enter', 'Slash', 'Numpad0'] };
 const readKeys = (m) => ({ u: +m.u.some((k) => held.has(k)), d: +m.d.some((k) => held.has(k)), l: +m.l.some((k) => held.has(k)), r: +m.r.some((k) => held.has(k)), b: +m.b.some((k) => held.has(k)) });
@@ -196,20 +269,47 @@ function localInput(i) {
 }
 addEventListener('keydown', (e) => {
   startAudio(); if (e.code === 'Escape') { if (mode === 'play') togglePause(); return; }
+  if (!e.repeat && e.target.tagName !== 'INPUT' && mode === 'play' && !paused) { if ((cfg.couch ? C1 : P1).b.includes(e.code)) tapped[0] = true; else if (cfg.couch && C2.b.includes(e.code)) tapped[1] = true; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.target.tagName !== 'INPUT') held.add(e.code);
 });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear());
 $('touch').addEventListener('pointerdown', (e) => { const t = e.target.closest('[data-k]'); if (!t) return; startAudio(); vkeys.add(t.dataset.k); t.classList.add('on'); e.preventDefault(); }, true);
-addEventListener('pointerup', () => { vkeys.clear(); document.querySelectorAll('#touch .on').forEach((n) => n.classList.remove('on')); });
+$('pauseBtn').addEventListener('click', () => { if (mode === 'play') togglePause(); });
+const bombBtn = $('bombBtn'), bombUp = () => { vkeys.delete('b'); bombBtn.classList.remove('on'); };   // the bomb finger never touches the stick's state
+bombBtn.addEventListener('pointerdown', (e) => { if (mode === 'play' && !paused) tapped[0] = true; try { bombBtn.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.addEventListener(t, bombUp);
+(() => {   // a floating thumbstick: it appears under the thumb, follows it, and a slide changes direction without lifting
+  const zone = $('stickZone'), stick = $('stick'), knob = stick.firstElementChild, REACH = 52, DEAD = 10;
+  let id = null, ox = 0, oy = 0, axis = null;
+  const dirs = (k) => { for (const d of 'udlr') vkeys.delete(d); if (k) vkeys.add(k); };
+  const end = (e) => { if (e && e.pointerId !== id) return; id = null; axis = null; dirs(null); stick.classList.remove('on'); stick.style.left = stick.style.top = ''; knob.style.transform = ''; };
+  const place = () => { stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; };
+  zone.addEventListener('pointerdown', (e) => { if (id !== null) return; startAudio(); id = e.pointerId; ox = e.clientX; oy = e.clientY; place(); stick.classList.add('on'); try { zone.setPointerCapture(id); } catch { /* already gone */ } e.preventDefault(); });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    let dx = e.clientX - ox, dy = e.clientY - oy; const len = Math.hypot(dx, dy);
+    if (len > REACH) { ox += dx * (1 - REACH / len); oy += dy * (1 - REACH / len); dx *= REACH / len; dy *= REACH / len; place(); }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    if (len < DEAD) { axis = null; dirs(null); return; }
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (axis === 'x' ? ay > ax * 1.2 : axis === 'y' ? ax > ay * 1.2 : true) axis = ax >= ay ? 'x' : 'y';   // no flicker on the diagonal
+    dirs(axis === 'x' ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(t, end);
+  addEventListener('blur', () => { end(); bombUp(); });
+})();
 if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden = false;
 
 /* ---------------------------------------------------------------------------------------- game flow */
-let mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false };
+let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3 };
+const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
+const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM_COLOR = [0xff5a7a, 0x4aa8ff], TEAM_CSS = ['#ff5a7a', '#4aa8ff'], TEAM_NAME = ['Red team', 'Blue team'];
+function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
 function newRound() {
-  round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -222,44 +322,70 @@ function simStep() {
     else if (!cfg.online && cfg.couch && s === 1) inp[s] = localInput(1);
     else if (cfg.online && remote[s] && performance.now() - remoteAt[s] < 1500) inp[s] = remote[s];
     else { memos[s].cool -= DT; inp[s] = botInput(g, p, memos[s]); }
+    const local = s === 0 ? 0 : !cfg.online && cfg.couch && s === 1 ? 1 : -1;
+    if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
+    if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
   }
   step(g, inp); handleEvents(g.events); if (net) pendingEv.push(...g.events);
   if (g.winner !== null && !g.scored) { g.scored = true; onRoundEnd(); }   // once per round, however many frames the end lasts
-  if (g.winner !== null && g.over > 4.2) newRound();
+  if (g.winner !== null && g.over > 4.2 && !g.champ) newRound();
 }
 function onRoundEnd() {
-  const w = g.winner; if (w >= 0) { wins[w]++; g.players[w].wins = wins[w]; }
-  if (w >= 0 && wins[w] >= 3) { showBanner(`${NAMES[w]} 優勝!`, 'CHAMPION - first to 3 rounds', CSS[w], 4000); wins.fill(0); }
-  else if (w >= 0) showBanner(`${NAMES[w]} の勝ち!`, `${NAMES[w]} wins the round`, CSS[w], 3600); else showBanner('引き分け', 'Draw - everyone went boom', '#ffffff', 3600);
+  const w = g.winner;
+  if (w >= 0) { const team = g.players[w].team; for (const p of g.players) if (p.team === team) { wins[p.id]++; p.wins = wins[p.id]; } if (wins[w] >= cfg.target) g.champ = true; }
   sfx.win();
+}
+// Between rounds: the standings. At the end of the tournament: the champion, with rematch for whoever runs the game.
+let shownEnd = '';
+function showStandings(v) {
+  const over = mode === 'play' && v && v.winner !== null && v.winner !== undefined, champ = over && v.champ;
+  const key = over ? `${round}:${champ}` : '';
+  if (key === shownEnd) return;
+  const wasChamp = shownEnd.endsWith(':true'); shownEnd = key;
+  const board = $('board'); board.hidden = !over || champ;
+  if (wasChamp && !champ && mode === 'play') menu.innerHTML = '';
+  if (!over) return;
+  banner.classList.remove('on');
+  const w = v.winner, team = teamed(v), target = v.target || 3;
+  const who = w < 0 ? 'Draw' : team ? TEAM_NAME[v.teams[w]] : NAMES[w], col = w < 0 ? '#ffffff' : team ? TEAM_CSS[v.teams[w]] : CSS[w];
+  const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
+  const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i style="--k:${CSS[i]}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}">★</em>`).join('')}</span></div>`; }).join('');
+  if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p>First to ${target}</p></div>`; return; }
+  const mine = isHost ? `<button class="b" id="cAgain">Rematch</button><button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
+  menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
+  if ($('cAgain')) $('cAgain').onclick = () => { shownEnd = ''; wins.fill(0); menu.innerHTML = ''; newRound(); };
+  $('cMenu').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
 function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
-    else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
   }
 }
-const encode = () => ({ r: round, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
+const encode = () => ({ r: round, m: g.map, tm: g.teams.join(''), tg: g.target, ch: +!!g.champ, t: +g.t.toFixed(1), w: g.grid.map((r) => r.join('')).join(''),
   p: g.players.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.alive, p.dir, +p.moving, p.shield, p.maxBombs, p.range, +p.speed.toFixed(1), +p.kick, +p.mega, wins[p.id], p.kills, +(p.hurtCool > 0)]),
-  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2)]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
+  b: g.bombs.map((b) => [b.id, +b.x.toFixed(2), +b.y.toFixed(2), +b.t.toFixed(2), b.range]), f: g.flames.map((f) => [f.x, f.y, +f.t.toFixed(2)]), i: g.items.map((i) => [i.x, i.y, i.type]), win: g.winner, ev: pendingEv.splice(0) });
 function decode(s) {
   const grid = []; for (let y = 0; y < H; y++) grid.push([...s.w.slice(y * W, y * W + W)].map(Number));
-  return { grid, t: s.t, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
-    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
+  return { grid, t: s.t, map: s.m, teams: [...s.tm].map(Number), target: s.tg, champ: !!s.ch, players: s.p.map((a, i) => ({ id: i, x: a[0], y: a[1], alive: !!a[2], dir: a[3], moving: !!a[4], shield: a[5], maxBombs: a[6], range: a[7], speed: a[8], kick: !!a[9], mega: !!a[10], wins: a[11], kills: a[12], hurtCool: a[13] ? 1 : 0 })),
+    bombs: s.b.map((a) => ({ id: a[0], x: a[1], y: a[2], t: a[3], range: a[4] })), flames: s.f.map((a) => ({ x: a[0], y: a[1], t: a[2] })), items: s.i.map((a) => ({ x: a[0], y: a[1], type: a[2] })), winner: s.win };
 }
+let lastSnap = 0;
 function onSnap(s) {
+  lastSnap = performance.now();
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
   const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
-  if (v.winner !== null && prev === null) { const w = v.winner; if (w >= 0) showBanner(`${NAMES[w]} の勝ち!`, `${NAMES[w]} wins the round`, CSS[w], 3600); else showBanner('引き分け', 'Draw', '#fff', 3600); sfx.win(); }
+  if (v.winner !== null && prev === null) sfx.win();
 }
 
 /* ---------------------------------------------------------------------------------------- HUD */
 const labelFor = (i) => (cfg.online ? (i === mySlot ? ' (you)' : '') : i === 0 ? ' (P1)' : i === 1 && cfg.couch ? ' (P2)' : ' CPU');
 function drawHud() {
   const v = view; if (!v) return;
-  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
+  if (hud.dataset.n !== String(round)) { hud.dataset.n = round; hud.innerHTML = [0, 1, 2, 3].map((i) => `<div class="card${i === (cfg.online ? mySlot : 0) ? ' me' : ''}" id="c${i}" style="--c:${teamed(v) ? TEAM_CSS[v.teams[i]] : CSS[i]}"><div class="badge">${'狸狐猫兎'[i]}</div><div><div class="n">${NAMES[i]}${labelFor(i)}</div><div class="s"></div></div><div class="w"></div></div>`).join('') + '<div id="clock"></div>'; }
   const left = Math.ceil(ROUND - (v.t || 0)), ck = $('clock'); ck.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '突然死  SUDDEN DEATH'; ck.classList.toggle('hot', left <= 15);
   v.players.forEach((p, i) => { const c = $('c' + i); if (!c) return; c.classList.toggle('dead', !p.alive); c.querySelector('.s').textContent = `爆${p.maxBombs} 炎${p.mega ? '極' : p.range} 速${Math.round((p.speed - 3.6) / 0.6) + 1}${p.kick ? ' 蹴' : ''}${p.shield ? ' 守' : ''}`; c.querySelector('.w').textContent = '★'.repeat(p.wins || 0) || '·'; });
 }
@@ -273,11 +399,34 @@ function mainMenu() {
   <div class="legend">${[['爆', '#ff8a5a', 'More bombs'], ['炎', '#ffb23c', 'Longer flame'], ['速', '#5ad6ff', 'Speed up'], ['蹴', '#9a8aff', 'Kick bombs'], ['守', '#ffe08a', 'Shield'], ['極', '#ff5a7a', 'Mega flame']].map(([k, c, t]) => `<div><i style="--k:${c}">${k}</i>${t}</div>`).join('')}</div>
   <div class="keys"><b>WASD</b> / <b>arrows</b> move · <b>Space</b> / <b>Enter</b> bomb · <b>Esc</b> pause<br>Couch: P1 <b>WASD + Space</b> · P2 <b>arrows + Enter</b> · gamepads and phone buttons work</div>
   <div class="foot"><span>${BACKEND}</span><span>An original game · Anchor Demo Arcade</span></div></div>`;
-$('mSolo').onclick = () => start({ couch: false, online: false }); $('mCouch').onclick = () => start({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
+$('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch').onclick = () => setupMenu({ couch: true, online: false }); $('mOnline').onclick = onlineMenu; $('mSound').onclick = () => { startAudio(); toggleMusic(); };
+}
+function optionsHtml() {
+  const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]))}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
+}
+function wireOptions() {
+  menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
+    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
+    b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: cfg.map }); buildLevel(g); view = g; }
+  }; });
+}
+function setupMenu(o) {
+  menu.innerHTML = `<div class="panel setup"><div class="title" style="font-size:40px">${o.couch ? 'COUCH' : 'SOLO'}<small>SET UP THE MATCH</small></div>${optionsHtml()}
+  <div class="sub hint">Co-op: ${o.couch ? 'both players' : 'you and a CPU partner'} against two CPUs. Team battle: ${o.couch ? 'P1 and P2 on opposite sides, each with a CPU' : 'two against two, you with a CPU partner'}.</div>
+  <div class="btns"><button class="b" id="sGo">Start</button><button class="b ghost" id="sBack">Back</button></div></div>`;
+  wireOptions(); $('sGo').onclick = () => start(o); $('sBack').onclick = mainMenu;
 }
 function start(o) { startAudio(); Object.assign(cfg, o); wins.fill(0); round = 0; mySlot = 0; menu.innerHTML = ''; mode = 'play'; isHost = true; paused = false; newRound(); }
 function togglePause() {
-  if (net && !isHost) return;
+  if (view?.champ && view.winner !== null) return;
+  if (net && !isHost) {   // a guest cannot pause the host's game, but can leave it
+    if (menu.innerHTML) { menu.innerHTML = ''; return; }
+    menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">退出<small>LEAVE THE MATCH?</small></div><div class="btns" style="margin-top:22px"><button class="b" id="gStay">Keep playing</button><button class="b ghost" id="gLeave">Leave to menu</button></div></div>`;
+    $('gStay').onclick = () => { menu.innerHTML = ''; }; $('gLeave').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
+    return;
+  }
   paused = !paused; if (!paused) { menu.innerHTML = ''; return; }
   menu.innerHTML = `<div class="panel"><div class="title" style="font-size:54px">一時停止<small>PAUSED</small></div><div class="btns" style="margin-top:22px"><button class="b" id="pR">Resume</button><button class="b ghost" id="pQ">Quit to menu</button></div></div>`;
   $('pR').onclick = togglePause; $('pQ').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
@@ -292,18 +441,18 @@ async function hostRoom() {
   const msg = $('oMsg'); msg.textContent = 'Opening a room…'; startAudio();
   try {
     const { openRoom, newCode } = await import('./net.js'); const code = newCode(); let roster = 1;
-    net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
+    net = await openRoom(code, true, { onRoster: (n) => { roster = n; const el = $('lobbyRoster'); if (el) el.textContent = `${roster} of 4 here (CPUs fill the rest)`; }, onInput: (s, d) => { if (d.b && !remote[s]?.b) remoteTap[s] = true; remote[s] = d; remoteAt[s] = performance.now(); }, onLeave: (s) => { delete remote[s]; } });
     cfg.online = true; cfg.couch = false; isHost = true; mySlot = 0;
     menu.innerHTML = `<div class="panel"><div class="title" style="font-size:44px">ROOM<small>SHARE THIS CODE</small></div><div class="roomcode">${code}</div><div class="pill" id="lobbyRoster">1 of 4 here (CPUs fill the rest)</div>
-    <div class="sub">Friends choose Online, then Join, and type the code. Up to 3 can join, before or during a match.</div><div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
-    $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
+    <div class="sub">Friends choose Online, then Join, and type the code. Co-op puts you and the first friend on one team.</div>${optionsHtml()}<div class="btns"><button class="b" id="lGo">Start match</button><button class="b ghost" id="lBack">Cancel</button></div></div>`;
+    wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
 async function joinRoom(code) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
-    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); } });
+    net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
     setTimeout(() => { if (!done && net) { msg.textContent = 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
@@ -312,18 +461,24 @@ async function joinRoom(code) {
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
-  if (mode === 'play' && !paused && g && isHost) { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
-  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0), s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
+  if (mode === 'play' && !paused && g && isHost) {
+    const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
+    $('ff').hidden = !out;
+    if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
+    let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
+  if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
+  $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
+  $('pauseBtn').hidden = mode !== 'play'; showStandings(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
-  sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
+  popTick(dt); sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
-  warm.intensity = 36 + Math.sin(now * 3) * 4;
-  post.render(); requestAnimationFrame(frame);
+  warm.intensity = 26 + Math.sin(now * 3) * 3;
+  if (!window.__bbNoDraw) post.render(); requestAnimationFrame(frame);   // the online test runs three games at once and skips the drawing
 }
 (async () => {   // the title screen shows the level behind the menu
   try { await loadModels(); } catch { /* stand-ins */ }
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
 })();
-window.__bb = { start, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };
+window.__bb = { start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };

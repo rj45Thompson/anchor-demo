@@ -2,6 +2,7 @@
 // screen. The machines themselves are machines.js. Coordinates are the lobby's own (lobby.js root): +z towards the camera.
 import {HALL, PLACED, BOSS_ID, ROOM, DOOR} from './places.js';
 import {DETAIL} from '../void-titan/detail.js';
+import {mergeStatic} from './merge.js';
 
 // CC0 Meshy community models (credits.json), shrunk; models/low/ holds the phone's lighter ones
 export const MODEL = (name) => new URL('./models/' + (DETAIL === 'low' ? 'low/' : '') + name + '.glb', import.meta.url).href;
@@ -99,7 +100,8 @@ export function buildHall(V, root, {high}) {
   for (const k of [-1, 1]) { dadd(new T.BoxGeometry(0.2, DOOR.h, 0.3), frameMat, k * 0.9, DOOR.h / 2, 0); dadd(new T.BoxGeometry(0.05, DOOR.h, 0.05), lit(dc), k * 0.78, DOOR.h / 2, 0.14); }
   dadd(new T.BoxGeometry(2.0, 0.22, 0.3), frameMat, 0, DOOR.h, 0); dadd(new T.BoxGeometry(1.56, 0.05, 0.05), lit(dc), 0, DOOR.h - 0.14, 0.14);
   const way = tex(canvas(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, dc); gr.addColorStop(1, '#05030e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }));
-  dadd(new T.PlaneGeometry(1.56, DOOR.h - 0.2), new T.MeshBasicMaterial({map: way, transparent: true, opacity: 0.9, fog: false}), 0, (DOOR.h - 0.2) / 2, -0.02);
+  // the doorway glows like a portal and lets the hall show through (an opaque pane read as a flat blue box in the foreground: lobby review 12-15)
+  dadd(new T.PlaneGeometry(1.56, DOOR.h - 0.2), new T.MeshBasicMaterial({map: way, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, (DOOR.h - 0.2) / 2, -0.02);
   const mat = dadd(new T.PlaneGeometry(1.7, 1.2), new T.MeshBasicMaterial({map: soft, color: dc, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false, fog: false}), 0, 0.03, 0.55); mat.rotation.x = -Math.PI / 2;
 
   /* Boss Ripper's dais: two steps, a ring of light, two beams from above */
@@ -112,11 +114,12 @@ export function buildHall(V, root, {high}) {
   spill(7, 7, '#ff5a1f', boss.x, 3, HALL.back + 0.16, 0, 0.4);
   const beam = tex(canvas(64, 256, (g) => { for (let x = 0; x < 64; x++) { const v = Math.sin(x / 63 * Math.PI) ** 2, gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, `rgba(255,255,255,${0.7 * v})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, 0, 1, 256); } }));
   const beams = [];
-  if (high) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; beams.push(b); }
+  if (high) for (const s of [-1, 1]) { const b = add(new T.PlaneGeometry(2.2, 9), new T.MeshBasicMaterial({map: beam, color: s < 0 ? '#ff7a2f' : '#ff2fb3', transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, fog: false}), boss.x + s * 1.9, 4.4, boss.z - 0.9); b.rotation.z = s * 0.34; b.userData.keep = true; beams.push(b); }
 
   /* the edge of the floor players walk on: a thin lit strip in the carpet */
   for (const s of [-1, 1]) { const strip = add(new T.PlaneGeometry(0.09, 12), lit(CYAN), s * 3.0, 0.012, 5.6); strip.rotation.x = -Math.PI / 2; const g = spill(1.0, 12.6, CYAN, s * 3.0, 0.014, 5.6, 0, 0.25); g.rotation.x = -Math.PI / 2; }
 
+  mergeStatic(T, group, [group]);   // phone-speed: ~70 tubes, glows and rails become a handful of draws (merge.js)
   return {group, sign, spill, lit, tick(t) { beams.forEach((b, i) => { b.material.opacity = 0.13 + Math.sin(t * 0.9 + i * 2) * 0.05; }); }};
 }
 

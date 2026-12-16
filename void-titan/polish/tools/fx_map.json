@@ -170,7 +170,7 @@
   "frostShell": "ice.hit",
   "eyeGlow": "boss.cast",
   "beamFloor": "boss.hit",
-  "intro": "boss.hit",
+  "intro": "dust",
   "death": "boss.big"
  },
  "hero": {
@@ -2184,8 +2184,10 @@
  },
  "tune": {
   "_about": "GAME choice (green-leaf-ovals): single pack layers changed at load (fxtune.js). Thorn's special drew leaves up to hero size with hard pixel edges, 90 a second.",
-  "nature.big": {"LeafAtlas": {"size": 0.35, "rate": 0.5, "smooth": true, "fade": [[0, 0], [0.12, 1], [0.6, 0.85], [1, 0]]}},
-  "block": {"Shield": {"tex": "T_VFX_Shield_01_Mask_hollow.webp", "smooth": true}}
+  "nature.big": {"Flare_FatDot_Additive": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}, "LeafAtlas": {"size": 0.35, "rate": 0.5, "smooth": true, "fade": [[0, 0], [0.12, 1], [0.6, 0.85], [1, 0]]}},
+  "phys.big": {"Flare_FatDot_Additive": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}}, "light.big": {"Flare_FatDot_Additive": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}}, "dark.big": {"Flare_FatDot_Add_Soft": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}}, "cosmic.big": {"Flare_FatDot_Additive#1": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}}, "boss.big": {"Flare_FatDot_Additive#1": {"size": 0.1, "fade": [[0, 0], [0.04, 0.3], [0.12, 0.1], [0.2, 0]]}}, "block": {"Shield": {"tex": "T_VFX_Shield_01_Mask_hollow.webp", "smooth": true}},
+  "dust": {"Dust": {"tex": "T_VFX_Dust_01_puff.webp", "smooth": true, "size": 0.45}},
+  "earth.hit": {"Debris": {"color": [0.34, 0.25, 0.17]}}, "fire.hit": {"GlowBlack": {"size": 0}}
  },
  "scale": {
   "_about": "GAME choice: the packs are authored for a ~1.8 m character; the heroes here are 2.9 units and the boss 40, seen from 17 units away. Every pack size is multiplied by the scale of where it plays.",

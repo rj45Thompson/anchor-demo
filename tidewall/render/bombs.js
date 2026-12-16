@@ -11,6 +11,7 @@
 // token over a ring in its kind's colour and shape (FIRE a flame, BOMB a bomb, SPEED a double chevron), shown once its fire is out;
 // a broken soft block bursts into chunks of what it was (SoftBlockBroken).
 import * as THREE from 'three/webgpu';
+import { VoxGrid } from './voxkit.js';
 import { DepthChargeHit, BombExploded, BombDropped, BombPickedUp, BombThrown, BombLanded, BombSank, BombDefused, BombFumbled, PlayerStunned, ItemBought,
          TrapPlaced, TrapSprung, TrapRemoved, MetalPlaced, PowerUpRevealed, PowerUpTaken, PowerUpBurned, SoftBlockBroken, PowerKind,
          Occupant } from '../core/index.js';
@@ -25,6 +26,14 @@ const POWER_LIFT = 0.75, POWER_BOB = 0.1, POWER_SPIN = 2.2, POWER_RING = 1.5;   
 const POWER_KINDS_DRAWN = Object.freeze([PowerKind.Fire, PowerKind.Bomb, PowerKind.Speed]);
 /** A flat symbol lying face up (a THREE.Shape in the x / -z plane: its +y is up the screen from the south-facing camera). */
 const flatIcon = (shape) => new THREE.ShapeGeometry(shape, 8).rotateX(-Math.PI / 2);
+/** A column of fire in cubes (UC-PL23): square tiers of [half width, height] cubes, stacked, from cube row `lift`. */
+function flameCubes(s, tiers, lift) {
+  const g = new VoxGrid(8, lift + tiers.reduce((n, t) => n + t[1], 0), 8), w = new THREE.Color(1, 1, 1);
+  let y = lift;
+  for (const [r, h] of tiers) { g.box(4 - r, y, 4 - r, 4 + r, y + h, 4 + r, w); y += h; }
+  return g.geometry(s);
+}
+
 /** FIRE: a flame of three tongues, the middle one tallest, round at its foot, with a hole where its hot core is (the disc's colour
  *  shows through). BOMBER_UC step 10: a lone teardrop read as a water drop (LOOKED at shots/bombs/raid_05_power_up.png, 11-13). */
 function flameIcon() {
@@ -84,8 +93,8 @@ export class BombsView {
     for (let i = 1; i <= HOLD_STEPS; i++) this.geo.hold.push(new THREE.RingGeometry(0.62, 0.74, 32, 1, Math.PI / 2, -2 * Math.PI * i / HOLD_STEPS).rotateX(-Math.PI / 2));
     this.mat = { hot: glow(HOT, 2.4), spark: glow(SPARK, 3), star: glow(GOLD, 2.6), fireOuter: glow(FIRE_OUTER, 2.2), fireInner: glow(FIRE_INNER, 3.2) };
     // the RAID: a fire column (an open, tapering tube, and a thinner hot core) and the power-up tokens
-    this.geo.fireOuter = new THREE.CylinderGeometry(FIRE_R * 0.45, FIRE_R, 1, 10, 1, true).translate(0, 0.5, 0);
-    this.geo.fireInner = new THREE.CylinderGeometry(FIRE_R * 0.2, FIRE_R * 0.55, 0.8, 8, 1, true).translate(0, 0.4, 0);
+    this.geo.fireOuter = flameCubes(FIRE_R / 4, [[4, 3], [3, 3], [2, 2], [1, 2]], 0);
+    this.geo.fireInner = flameCubes(FIRE_R / 4, [[2, 3], [1, 3]], 5);
     // a power-up: a flat disc in its kind's colour with a white symbol lying on its face, read from the RAID's steep camera (an upright
     // spinning coin was seen edge-on, a thin bar, in the 11-13 frames)
     this.geo.token = new THREE.CylinderGeometry(0.44, 0.44, 0.1, 28);

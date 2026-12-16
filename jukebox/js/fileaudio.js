@@ -13,15 +13,31 @@ export function levelGain(buffer) {
   if (!n || !sq) return 1;
   return Math.min(Math.pow(10, -17 / 20) / Math.sqrt(sq / n), 1.08 / peak, 1.6);
 }
+import { cluck, createChickens } from "./chickens.js";
+// Chicken clips (../sfx/chickens.json): a miss clucks when there are any, else it is the plain miss thud.
+let chickens = null;
+const chickenList = fetch(new URL("../sfx/chickens.json", import.meta.url))
+  .then((r) => (r.ok ? r.json() : []))
+  .then((clips) => { chickens = createChickens(clips); return clips; })
+  .catch(() => { chickens = createChickens([]); return []; });
+// Recorded effects (sources in ../sfx/SOURCES.md). A file that fails to load is an error, never a synthetic stand-in.
+const samples = new WeakMap();
+function sample(ctx, file) {
+  let m = samples.get(ctx);
+  if (!m) samples.set(ctx, (m = new Map()));
+  if (!m.has(file)) m.set(file, fetch(new URL("../sfx/" + file, import.meta.url)).then((r) => {
+    if (!r.ok) throw new Error(file + ": HTTP " + r.status);
+    return r.arrayBuffer();
+  }).then((a) => ctx.decodeAudioData(a)));
+  return m.get(file);
+}
 export function createFileAudio(ctx, buffer) {
   const master = ctx.createGain();
   master.gain.value = 0.9 * levelGain(buffer);
   master.connect(ctx.destination);
   let src = null, startedAt = null;
-  // A short burst of noise for the crowd and the dead-string clunk.
-  const noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.4), ctx.sampleRate);
-  const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  for (const f of ["miss.mp3", "cheer.wav"]) sample(ctx, f);   // fetched before the first note needs them
+  chickenList.then((clips) => { for (const f of new Set(clips.map((c) => c.file))) sample(ctx, f); });
   return {
     get context() { return ctx; },
     now() { return startedAt === null ? 0 : ctx.currentTime - startedAt; },
@@ -44,21 +60,31 @@ export function createFileAudio(ctx, buffer) {
     async resume() { if (ctx.state === "suspended") await ctx.resume(); },
     sfx(kind) {
       if (ctx.state !== "running") return;
-      const at = ctx.currentTime + 0.005;
-      if (kind === "miss") {
-        const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-        o.type = "sawtooth"; o.frequency.setValueAtTime(95, at); o.frequency.exponentialRampToValueAtTime(76, at + 0.14);
-        f.type = "lowpass"; f.frequency.value = 650;
-        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.25, at + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.15);
-        o.connect(f); f.connect(g); g.connect(ctx.destination); o.start(at); o.stop(at + 0.2);
+      if (kind === "miss" && chickens && chickens.clips.length) {
+        const c = cluck(chickens, ctx.currentTime);
+        if (!c) return;                          // too soon after the last cluck: quiet
+        sample(ctx, c.clip.file).then((b) => {
+          const s = ctx.createBufferSource(), g = ctx.createGain();
+          s.buffer = b; s.playbackRate.value = c.rate;
+          const t0 = ctx.currentTime + 0.005, len = c.clip.len / c.rate;
+          g.gain.setValueAtTime(0.5 * c.gain, t0);
+          g.gain.setValueAtTime(0.5 * c.gain, t0 + len * 0.8);
+          g.gain.linearRampToValueAtTime(0, t0 + len);
+          s.connect(g); g.connect(ctx.destination); s.start(t0, c.clip.at, c.clip.len); s.stop(t0 + len + 0.02);
+        });
         return;
       }
-      const long = kind === "roar" ? 2.6 : 1.5;
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      s.buffer = noise; s.loop = true;
-      f.type = "bandpass"; f.Q.value = 0.6; f.frequency.value = 1000;
-      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.18, at + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, at + long);
-      s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(at); s.stop(at + long + 0.1);
+      const miss = kind === "miss", at = ctx.currentTime + 0.005;
+      sample(ctx, miss ? "miss.mp3" : "cheer.wav").then((b) => {
+        const s = ctx.createBufferSource(), g = ctx.createGain();
+        s.buffer = b;
+        const peak = miss ? 0.3 : 0.35, long = miss ? 0.35 : kind === "roar" ? b.duration : 1.6;
+        const t0 = Math.max(at, ctx.currentTime);
+        g.gain.setValueAtTime(peak, t0);
+        g.gain.setValueAtTime(peak, t0 + long * 0.6);
+        g.gain.linearRampToValueAtTime(0, t0 + long);
+        s.connect(g); g.connect(ctx.destination); s.start(t0); s.stop(t0 + long);
+      });
     },
     setLeadGain() { /* a recording has no separate lead to drop */ },
     async close() { this.stop(); },

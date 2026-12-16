@@ -8,7 +8,7 @@ export const COLORS = [0xff6f91, 0x59e6ff, 0xffd166, 0x9be564];
 export const CSS = ['#ff6f91', '#59e6ff', '#ffd166', '#9be564'];
 export const KEYS = ['tanuki', 'kitsune', 'neko', 'usagi', 'bomb', 'crate', 'pillar', 'i_bomb', 'i_fire', 'i_speed', 'i_kick', 'i_shield', 'i_megafire'];
 // how tall each loaded model should stand, in tiles
-const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 0.8, crate: 0.95, pillar: 1.15, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
+const HEIGHT = { tanuki: 1.0, kitsune: 1.0, neko: 1.0, usagi: 1.05, bomb: 1.08, crate: 0.95, pillar: 1.15, i_bomb: 0.6, i_fire: 0.6, i_speed: 0.6, i_kick: 0.6, i_shield: 0.6, i_megafire: 0.6 };
 const loaded = {};   // key -> {scene, clips}
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, ...o });
 const mesh = (g, m, s = [1, 1, 1], p = [0, 0, 0]) => { const x = new THREE.Mesh(g, m); x.scale.set(...s); x.position.set(...p); x.castShadow = true; x.receiveShadow = true; return x; };
@@ -24,7 +24,9 @@ export async function loadModels(onProgress) {
       const gltf = await loader.loadAsync(new URL(`./models/${k}.glb`, import.meta.url).href);
       const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), s = (HEIGHT[k] || 1) / (size.y || 1);
       const wrap = new THREE.Group(); gltf.scene.scale.setScalar(s); gltf.scene.position.set(-(box.min.x + box.max.x) / 2 * s, -box.min.y * s, -(box.min.z + box.max.z) / 2 * s);
-      gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); wrap.add(gltf.scene);
+      gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
+        // Meshy exports every surface as metal; with nothing to reflect, metal renders black
+        const m = o.material; if (m && 'metalness' in m) { m.metalness = 0; m.metalnessMap = null; if (m.map) { m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.42; } } } }); wrap.add(gltf.scene);
       loaded[k] = { scene: wrap, clips: gltf.animations };
     } catch { /* no model file: the stand-in is used */ }
     onProgress?.(++done / KEYS.length);
@@ -81,7 +83,7 @@ function procedural(key) {
     g.add(mesh(BOX, mat(0x6a6a78, { roughness: 0.9 }), [0.9, 0.2, 0.9], [0, 0.1, 0]));
     g.add(mesh(CYL, mat(0x8a8a98, { roughness: 0.9 }), [0.34, 0.5, 0.34], [0, 0.45, 0]));
     g.add(mesh(BOX, mat(0xffe29a, { emissive: 0xffa030, emissiveIntensity: 1.2 }), [0.4, 0.3, 0.4], [0, 0.85, 0]));
-    const roof = mesh(CONE, mat(0x5a5a68, { roughness: 0.9 }), [0.9, 0.3, 0.9], [0, 1.1, 0]); roof.rotation.y = Math.PI / 4; g.add(roof);
+    const roof = mesh(CONE, mat(0xaeb4c8, { roughness: 0.9 }), [0.9, 0.3, 0.9], [0, 1.1, 0]); roof.rotation.y = Math.PI / 4; g.add(roof);
   } else if (key.startsWith('i_')) {
     const id = key.slice(2), [ch, bg] = ITEM_GLYPH[id];
     const tex = glyphTexture(ch, bg);

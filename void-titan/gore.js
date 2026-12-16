@@ -22,7 +22,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
 import {limbPlan, limbCuts, limbReset, limbLens} from './limbs.js';   // UC-SBF25: which limb at which health
 import {createBossBlood} from './bossblood.js';
-import {BEHIND} from './bloodrule.js';
+import {decalSize, BEHIND, dropShape} from './bloodrule.js';
 import {levelOf} from './bosslevel.js';   // UC-SBF30: the boss's own blood (storm-light), boss only
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
@@ -174,8 +174,8 @@ class Drops {
       // world sizes for a 2.9 tall hero: a drop in flight is a thin streak along its velocity (half as wide as it was, at least 2.4x as long as wide),
       // never grown with distance, shrunk close to the camera, and shrunk again while it passes in front of a hero (you never lose a hero behind gore)
       const cd = Math.hypot(this.p[j] - this.camera.position.x, this.p[j + 1] - this.camera.position.y, this.p[j + 2] - this.camera.position.z), near = clamp(cd / 12, .15, 1);
-      const w = Math.min(s, .22) * f * near * .32, ln = Math.min(w * (2.4 + Math.min(this.str[i] * sp * .12 + sp * .12, 4.5)), .2 * near);
-      _s.set(w, Math.max(w * 2.4, ln), w);
+      const [w, ln] = dropShape(s, sp * (1 + this.str[i]), 1, near, f);   // blood-petals-oversized: the same shape rule as the boss drops
+      _s.set(w, ln, w);
       _m.compose(_c.set(this.p[j], this.p[j + 1], Math.min(this.p[j + 2], BEHIND)), _q, _s); this.mesh.setMatrixAt(i, _m);   // clear-view: drawn behind the fighters; the flight and the landing are unchanged
       ic[j] = this.col[j]; ic[j + 1] = this.col[j + 1]; ic[j + 2] = this.col[j + 2];
     }
@@ -302,7 +302,7 @@ export function createGore(ctx) {
     _b.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); if (_b.dot(_a) > 0) _b.negate();
     const lp = boss.pivot.worldToLocal(_c.copy(hit.point).addScaledVector(_b, .12)), ln = boss.pivot.worldToLocal(_b.clone().add(hit.point)).sub(boss.pivot.worldToLocal(hit.point.clone())).normalize();
     const info = {p: lp.clone(), n: ln.clone()};
-    (perm ? bossWounds : bossSplats).add(lp, ln, size, perm ? 6 : Math.random() * 4 | 0, 20, {perm, shade: perm ? .8 : 1});
+    (perm ? bossWounds : bossSplats).add(lp, ln, decalSize(size, perm), perm ? 6 : Math.random() * 4 | 0, 20, {perm, shade: perm ? .8 : 1});
     return info;
   }
   function hitBoss(x, y, z, dmg, big) {

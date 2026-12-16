@@ -69,8 +69,8 @@ console.log(res.join('\n'));
  // d. each attack hurts a hero standing in it, and at least one counter per boss works
  const hit=(bid,k,x,opt,sec=6,ch=0,inp)=>{const S=arena(bid,[[ch,x]]);if(opt&&opt.hp)S.boss.hp=Math.round(S.boss.max*opt.hp);forceAttack(S,k,opt||{});stepFor(S,sec,inp);return S};
  const A=(S,m)=>ok(lost(S.heroes[0])>0,m+' did not hurt a hero standing in it'),Z=(S,m)=>ok(lost(S.heroes[0])===0,m+' counter failed: hero lost '+lost(S.heroes[0]));
- A(hit('champion','maceslam',3),'Mace Slam');
- {let u=0;Z(hit('champion','maceslam',3,null,5,0,(h,i,S)=>{const near=S.projs.some(p=>p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<1.2&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {r:i<60,pc:{u}}}),'Mace Slam (walk out, jump the ring)')}
+ A(hit('champion','maceslam',3),'Star Slam');
+ {let u=0;Z(hit('champion','maceslam',3,null,5,0,(h,i,S)=>{const near=S.projs.some(p=>p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<1.2&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {r:i<60,pc:{u}}}),'Star Slam (walk out, jump the ring)')}
  A(hit('champion','rally',0,null,10),"Champion's Rally");
  {const S=hit('champion','rally',0,null,10,0,()=>({a:1}));Z(S,"Champion's Rally (swing at the stars)");ok(!S.projs.some(p=>p.ai==='home'),'rally stars left after being swung at')}
  A(hit('knight','lance',0,{hi:0},2.2),'low Lance Charge');
@@ -97,7 +97,7 @@ console.log(res.join('\n'));
  {let u=0;Z(hit('colossus','horizon',8,null,5,0,(h,i,S)=>{const near=S.projs.some(p=>p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<2&&Math.sign(h.x-p.x)===Math.sign(p.vx));if(near&&h.ground)u++;return {r:1,pc:{u}}}),'Event Horizon (walk out, jump the rings)')}
  // e. scaling: a stronger phase throws more; a 4-5 star boss chains its two signatures back to back
  {const count=(ph)=>{const S=arena('champion',[[0,9]]);S.heroes[0].inv=99;S.boss.phase=ph;forceAttack(S,'maceslam');let n=0;for(let i=0;i<180;i++){step(S,DT,{});S.fx.length=0;n=Math.max(n,S.projs.filter(p=>p.k==='wave').length)}return n};
-  ok(count(3)>count(1),'Mace Slam does not scale with phase')}
+  ok(count(3)>count(1),'Star Slam does not scale with phase')}
  // seeded (final pass 2026-12-10): unseeded, a 150 s window left about 1 run in 20 with no chain (measured: 5 of 80), a test that
  // failed by luck. Each boss now runs under three fixed seeds and EVERY seed must chain, so the check is deterministic and asks more than before.
  const realRandom=Math.random,seeded=k=>{let s=k>>>0;Math.random=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}};

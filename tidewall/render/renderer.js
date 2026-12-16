@@ -31,6 +31,7 @@ import { Units, gruntFigure, shipModel } from './units.js';
 import { CameraRig, CameraDirector } from './camera.js';
 import { Hud } from './hud.js';
 import { Fx } from './fx.js';
+import { effectScale } from './fxscale.js';
 import { Sky } from './sky.js';
 import { Mood, MOODS, moodForLevel } from './mood.js';
 import { Weather } from './weather.js';
@@ -584,6 +585,7 @@ class Renderer {
         land.x0 = Math.min(land.x0, sh.at.x); land.y0 = Math.min(land.y0, sh.at.y); land.x1 = Math.max(land.x1, sh.at.x + sh.size); land.y1 = Math.max(land.y1, sh.at.y + sh.size);
       }
       this.rig.update(dt, land, building, this.aim, drift, this.cssW, this.cssH, m.phase === Phase.Battle);
+      const fr = this.rig.free; this.units.fxs.screenK = effectScale((fr ? fr.x1 - fr.x0 : this.cssW) / this.rig.last.across);   // UC-FX1 step 3
       this.sky.update(this.rig.camera, this.rig.pose.target, seconds);
       this.weather.update(dt, this.mood.current, this.sun, this.hemi, this.renderer, this.rig.camera, this.reducedMotion);   // UC-L6
       this.scene.visible = true;

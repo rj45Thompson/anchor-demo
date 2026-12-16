@@ -24,7 +24,7 @@ export function dodgeCue(S, h, dir) {
 }
 // the warning line of an attack the sim does not announce, and the short order a phone shows for every first-boss tell
 export const VIEW_TELLS = {sweep: ['EYE BEAM', 'jump over the beam'], shock: ['GROUND SLAM', 'leave the mark, then jump the wave'], volley: ['BOLT VOLLEY', 'keep moving']};
-export const ORDERS = {'EYE BEAM': 'JUMP IT', 'GROUND SLAM': 'MOVE, THEN JUMP', 'BOLT VOLLEY': 'KEEP MOVING', 'MACE SLAM': 'MOVE, THEN JUMP', "CHAMPION'S RALLY": 'HIT THE STARS', 'BROOD': 'USE LIGHT HITS'};
+export const ORDERS = {'EYE BEAM': 'JUMP IT', 'GROUND SLAM': 'MOVE, THEN JUMP', 'BOLT VOLLEY': 'KEEP MOVING', 'STAR SLAM': 'MOVE, THEN JUMP', "CHAMPION'S RALLY": 'HIT THE STARS', 'BROOD': 'USE LIGHT HITS'};
 // hit-stop on your own swing: seconds the struck pose is held (the hero still moves and takes presses), by the sim's KICK pair [shake, hold]
 export const contactWeight = (amount, hold) => amount === .25 && hold === .03 ? 0 : amount === .45 && hold === .06 ? 1 : amount === .9 && hold === .1 ? 2 : -1;
 export const HOLD = [.035, .065, .11];
