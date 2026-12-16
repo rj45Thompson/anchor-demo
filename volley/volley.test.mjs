@@ -1,5 +1,5 @@
 // Saltwater Slam without a browser: ball physics, touches, scoring, and whole matches between computers. node volley/volley.test.mjs
-import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget} from './core.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -116,6 +116,15 @@ Object.assign(q.players[0], {x: -4, z: 0}); Object.assign(q.players[1], {x: -3.9
 for (let i = 0; i < 180; i++) step(q, []);
 check(Math.hypot(q.players[1].x - q.players[0].x, q.players[1].z - q.players[0].z) > 0.85, 'a computer teammate steps out of a player it is standing in');
 check(q.players[0].x === -4 && q.players[0].z === 0, 'and the person is not pushed');
+
+// ---- the serve goes where the aim ring says
+for (const [mx, mz] of [[0, 0], [1, 0.6], [-1, -0.6]]) {
+  const r = newMatch({humans: [0, null, null, null]}), p = r.players[0];
+  Object.assign(r.ball, {held: false, tossed: true, x: p.x, y: 2.6, z: p.z, vx: 0, vy: -0.1, vz: 0});
+  step(r, [{mx, mz, a: true, b: false}]);
+  const land = whenAt(r.ball, 0), want = serveTarget(0, mx, mz);
+  check(r.phase === 'rally' && Math.hypot(land.x - want.x, land.z - want.z) < 0.6, `a clean serve with the stick at ${mx},${mz} lands on the aim ring`);
+}
 
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');

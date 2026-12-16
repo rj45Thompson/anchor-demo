@@ -3,16 +3,16 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. A serve aim cue: show where the serve will land while the toss is up.
-2. Spike replay: half a second of slow motion with a low camera on a SUPER SLAM that scores.
-3. Touch team picker: the first tap on a team should show its stats, a second tap picks it; today one tap picks blind.
-4. A "MINE!" press to take the ball when the computer teammate owns it.
-5. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
-6. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-7. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-8. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-9. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-10. The sea at the sunset pier renders dark green; give it a warm reflection.
+1. Spike replay: half a second of slow motion with a low camera on a SUPER SLAM that scores.
+2. Touch team picker: the first tap on a team should show its stats, a second tap picks it; today one tap picks blind.
+3. A "MINE!" press to take the ball when the computer teammate owns it.
+4. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
+5. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
+6. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
+7. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+8. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+9. The sea at the sunset pier renders dark green; give it a warm reflection.
+10. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -25,6 +25,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Phone landscape buoys are smaller and see-through until touched.
 - The cabinet's attract picture shows the voxel kids.
 - A venue per cup round: beach, city rooftop, pier at sunset, night boardwalk (rounds 4 and 5).
+- Serve aim cue: a ring where the serve will land, or an edge arrow when that spot is off screen.
 
 ## WAITING ON RJ
 
@@ -45,3 +46,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 5: buoys see-through on landscape phones. Checked: unit tests, play.py on three sizes, serve frame. Not checked: a real phone.
 - 2026-12-16 tick 6: cabinet picture redrawn. Checked: unit tests, arcade tests, the picture rendered in Chrome. Not checked: the cabinet inside the 3D hall.
 - 2026-12-16 tick 7: four venues for the cup. Checked: unit tests, play.py on three sizes, a frame of each venue and the round to venue mapping for all five rounds. Not checked: frame rate on a real phone.
+- 2026-12-16 tick 8: serve aim cue. Checked: unit tests (a clean serve lands on the ring, three stick positions), play.py on three sizes, a toss frame on PC. Not checked: aiming with a real gamepad.

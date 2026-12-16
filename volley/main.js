@@ -1,5 +1,5 @@
 // Saltwater Slam: drawing, input and menus. The game itself is core.js.
-import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, newMatch, step, whenAt, claimant, canReach, serveTarget} from './core.js';
 import {play as sfx, wake, soundOn, setSound, musicIsOn, setMusic, setTune} from './audio.js';
 import * as world from './world.js';
 const project = world.project;
@@ -367,6 +367,7 @@ function drawMarks() {
     const a = clock * 4 + i * 2.1, [x, y] = project(p.x, 1.5, p.z);
     text('*', x + Math.cos(a) * S * 0.6, y - S * 0.55 + Math.sin(a) * S * 0.18, S * 0.55, 'gold');
   }
+  drawServeAim();
   // the timing ring for the player you hold: it closes on the ball as the ball comes into reach
   if (b.held || b.tossed || m.phase !== 'rally') return;
   const me = m.players[0];
@@ -378,6 +379,23 @@ function drawMarks() {
       g.strokeStyle = now ? '#ffcc33' : 'rgba(255,250,232,.85)'; g.lineWidth = S * 0.07;
       g.beginPath(); g.arc(bx, by, S * (0.5 + at.t * 1.7), 0, 7); g.stroke();
     }
+  }
+}
+
+// while your toss is up: a ring on the sand where the serve will come down, or an arrow at the edge if that is off screen
+function drawServeAim() {
+  const p = m.players[m.server];
+  if (screen !== 'play' || m.phase !== 'serve' || !m.ball.tossed || p.human === null) return;
+  const inp = humanInputs(lastPads)[p.human], t = serveTarget(p.team, inp.mx, inp.mz);
+  const [px, py] = project(t.x, 0.05, t.z);
+  g.strokeStyle = '#ffcc33'; g.lineWidth = S * 0.09;
+  if (px > 24 && px < W - 24) {
+    const r = S * (0.75 + 0.1 * Math.sin(clock * 9));
+    g.beginPath(); g.ellipse(px, py, r, r * 0.42, 0, 0, 7); g.stroke();
+    g.beginPath(); g.ellipse(px, py, r * 0.45, r * 0.19, 0, 0, 7); g.stroke();
+  } else {
+    const d = px < W / 2 ? -1 : 1, x = d < 0 ? 18 : W - 18, y = Math.min(H * 0.8, Math.max(H * 0.25, py)), k = S * 0.55;
+    blob(() => { g.moveTo(x, y); g.lineTo(x - d * k, y - k * 0.7); g.lineTo(x - d * k, y + k * 0.7); g.closePath(); }, '#ffcc33');
   }
 }
 
@@ -526,10 +544,10 @@ function drawMenus() {
 }
 
 // ---------- the loop ----------
-let last = performance.now(), acc = 0, demo = null;
+let last = performance.now(), acc = 0, demo = null, lastPads = [{mx: 0, mz: 0}, {mx: 0, mz: 0}];
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
-  const pads = readPads();
+  const pads = lastPads = readPads();
   if (screen === 'play' || screen === 'over') {
     acc += dt * (window.__slamSpeed || 1);
     let first = true;
