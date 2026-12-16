@@ -50,7 +50,7 @@ addEventListener('resize', resize); resize();
 scene.add(new THREE.HemisphereLight(0xffd9ee, 0x2a1a50, 0.9));
 const sun = new THREE.DirectionalLight(0xfff0d8, 2.3); sun.position.set(-6, 14, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -10, near: 1, far: 40 }); scene.add(sun);
-const warm = new THREE.PointLight(0xff9a50, 40, 18); warm.position.set(0, 3, 0); scene.add(warm);
+const warm = new THREE.PointLight(0xff9a50, 26, 26); warm.position.set(0, 8, 2); scene.add(warm);
 
 function tex(draw, w = 512, h = 512) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 const floorTex = tex((g, w, h) => {
@@ -88,11 +88,11 @@ function buildStatics() {   // the border walls stand ON the grid's solid edge t
 
 /* ---------------------------------------------------------------------------------------- particles */
 const dotTex = tex((g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#fff'); r.addColorStop(0.4, '#fffa'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, 64, 64);
-class Particles {   // instanced billboards: WebGPU draws a point as one pixel, so each spark is a small camera-facing quad
+class Particles {   // instanced quads turned to the camera (WebGPU draws a point as one pixel; SpriteNodeMaterial ignores an instance's position)
   constructor(n, blending, size) {
     this.n = n; this.size = size; this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n); this.grav = new Float32Array(n); this.i = 0;
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.SpriteNodeMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); scene.add(this.mesh);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dotTex, transparent: true, depthWrite: false, blending }), n);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.m = new THREE.Matrix4(); this.c = new THREE.Color(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); scene.add(this.mesh);
     for (let k = 0; k < n; k++) { this.pos[k * 3 + 1] = -99; this.m.makeScale(0, 0, 0); this.mesh.setMatrixAt(k, this.m); this.mesh.setColorAt(k, this.c); }
   }
   emit(x, y, z, vx, vy, vz, life, c, grav = 6) { const k = this.i++ % this.n; this.pos.set([x, y, z], k * 3); this.vel.set([vx, vy, vz], k * 3); this.col.set([(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], k * 3); this.life[k] = this.max[k] = life; this.grav[k] = grav; this.dirtyC = true; }
@@ -102,13 +102,13 @@ class Particles {   // instanced billboards: WebGPU draws a point as one pixel, 
       this.vel[k * 3 + 1] -= this.grav[k] * dt; for (let a = 0; a < 3; a++) this.pos[k * 3 + a] += this.vel[k * 3 + a] * dt;
       if (this.pos[k * 3 + 1] < 0.02 && this.grav[k] > 0.5) { this.pos[k * 3 + 1] = 0.02; this.vel[k * 3 + 1] *= -0.3; this.vel[k * 3] *= 0.8; this.vel[k * 3 + 2] *= 0.8; }
       const f = Math.min(1, Math.max(0, this.life[k] / this.max[k] * 2.2)), sz = this.size * 2.4 * (0.3 + 0.7 * f);   // shrink as it dies
-      this.m.makeScale(sz, sz, sz); this.m.setPosition(this.pos[k * 3], this.pos[k * 3 + 1], this.pos[k * 3 + 2]); this.mesh.setMatrixAt(k, this.m);
+      this.m.compose(this.p.fromArray(this.pos, k * 3), camera.quaternion, this.s.setScalar(sz)); this.mesh.setMatrixAt(k, this.m);
       if (this.dirtyC) this.mesh.setColorAt(k, this.c.setRGB(this.col[k * 3], this.col[k * 3 + 1], this.col[k * 3 + 2]));
     }
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.3);
+const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.17);
 function petalTick(dt) { if (Math.random() < dt * 14) petals.emit((Math.random() - 0.5) * 30, 7 + Math.random() * 3, (Math.random() - 0.5) * 22, 0.5 + Math.random(), -0.4 - Math.random() * 0.4, (Math.random() - 0.5) * 0.6, 12, Math.random() < 0.5 ? 0xffb6d0 : 0xffd9e6, 0.05); }
 function boomFx(x, z) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, s = 2 + Math.random() * 5; sparks.emit(x, 0.4, z, Math.cos(a) * s, 2 + Math.random() * 4, Math.sin(a) * s, 0.5 + Math.random() * 0.5, [0xfff2b0, 0xffb040, 0xff6020][i % 3], 9); } shake = Math.min(1, shake + 0.35); }
 function crateFx(x, z) { for (let i = 0; i < 16; i++) debris.emit(x + (Math.random() - 0.5) * 0.6, 0.5, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 1.1, [0xb8803c, 0x8a5a24, 0xd8483c][i % 3], 12); }
@@ -205,7 +205,7 @@ function sync(v, dt, now) {
     const d = dyn.players[i]; if (!d) return; const k = Math.min(1, dt * 16); d.dx += (pl.x - d.dx) * k; d.dy += (pl.y - d.dy) * k;
     if (Math.abs(pl.x - d.dx) > 2 || Math.abs(pl.y - d.dy) > 2) { d.dx = pl.x; d.dy = pl.y; }
     const p = WORLD(d.dx, d.dy); d.root.position.set(p.x, 0, p.z); d.root.visible = pl.alive;
-    const target = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][pl.dir]; let df = target - d.face; df = Math.atan2(Math.sin(df), Math.cos(df)); d.face += df * Math.min(1, dt * 14); d.m.obj.rotation.y = d.face;
+    const target = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][pl.dir]; let df = target - d.face; df = Math.atan2(Math.sin(df), Math.cos(df)); d.face += df * Math.min(1, dt * 14); d.m.obj.rotation.set(-0.5, d.face, 0, 'XYZ');   // leaned back so the high camera sees faces, not hats
     d.bob += dt * (pl.moving ? 14 : 2.4); const sq = pl.moving ? Math.sin(d.bob * 2) : 0; d.m.obj.position.y = pl.moving ? Math.abs(Math.sin(d.bob)) * 0.12 : Math.sin(d.bob) * 0.02; d.m.obj.scale.set(1 + sq * 0.03, 1 - sq * 0.04, 1 + sq * 0.03);
     if (d.m.mixer) { d.m.mixer.update(dt); if (d.m.walk) d.m.walk.paused = !pl.moving; }
     const tail = d.m.obj.getObjectByName('tail'); if (tail) tail.rotation.y = Math.sin(now * 6) * 0.4;
@@ -261,12 +261,12 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) bombBtn.ad
 if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden = false;
 
 /* ---------------------------------------------------------------------------------------- game flow */
-let mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
+let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
 const cfg = { couch: false, online: false };
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
 function newRound() {
-  tapped.fill(false); round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4); g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -380,15 +380,19 @@ async function joinRoom(code) {
 let last = performance.now(), hudT = 0, sendT = 0, inT = 0, lastInp = '';
 function frame(nowMs) {
   const dt = Math.min(0.1, (nowMs - last) / 1000); last = nowMs; const now = nowMs / 1000;
-  if (mode === 'play' && !paused && g && isHost) { acc += dt; let n = 0; while (acc >= DT && n++ < 6) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
+  if (mode === 'play' && !paused && g && isHost) {
+    const out = !cfg.online && g.winner === null && !g.players[0].alive && !(cfg.couch && g.players[1].alive), speed = out ? 3 : 1;
+    $('ff').hidden = !out;
+    if (nowMs < startHold) acc = 0; else acc += dt * speed;   // nobody moves until GO
+    let n = 0; while (acc >= DT && n++ < 6 * speed) { simStep(); acc -= DT; } if (net) { sendT += dt; if (sendT > 0.045) { sendT = 0; net.sendSnap(encode()); } } }
   if (mode === 'play' && net && !isHost) { inT += dt; const i = localInput(0); if (tapped[0]) { i.b = 1; tapped[0] = false; } const s = JSON.stringify(i); if (s !== lastInp || inT > 0.25) { lastInp = s; inT = 0; net.sendInput(i); } }
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
-  $('pauseBtn').hidden = mode !== 'play';
+  $('pauseBtn').hidden = mode !== 'play'; if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
   sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
-  warm.intensity = 36 + Math.sin(now * 3) * 4;
+  warm.intensity = 26 + Math.sin(now * 3) * 3;
   if (!window.__bbNoDraw) post.render(); requestAnimationFrame(frame);   // the online test runs three games at once and skips the drawing
 }
 (async () => {   // the title screen shows the level behind the menu

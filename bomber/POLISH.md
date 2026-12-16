@@ -126,3 +126,21 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 21 (12-15)
 - Done: pause button on touch screens (top right), opens pause for solo/host and "Leave the match?" for guests. Emulated landscape and upright, 8/8: clear of the player cards, pause, resume, quit.
 - Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
+
+## Loop 22 (12-16) - fresh review, RJ: "reload polish items, fix obvious issues"
+- Fixed: every spark, debris chip and petal had drawn stacked on the centre tile since the WebGPU port (white dome, no explosion sparks). SpriteNodeMaterial ignores instance positions in r175; now instanced quads turned to the camera.
+- Fixed: centre glare from a point light inside the middle lantern.
+- Done: fighters lean back so the camera sees their faces.
+- Done: real READY countdown (nobody moves until GO).
+- Done: solo/couch fast-forwards 3x once every human is knocked out.
+- Checked: core tests, countdown + fast-forward, quick taps 20/20, pause 8/8, multiplayer 18/18.
+
+## Open (reloaded 12-16)
+- [ ] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
+- [ ] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
+- [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
+- [ ] Charms: bigger pickup moment (name of the charm pops over the fighter).
+- [ ] Fighters have no walk animation beyond a bob; add a waddle.
+- [ ] Remember music on/off between visits.
+- [ ] TURN relay for players on different networks (needs an account).
+- [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).

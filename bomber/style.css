@@ -106,3 +106,5 @@ input.code{user-select:text;-webkit-user-select:text;touch-action:auto}
 #pauseBtn{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:46px;height:46px;border:12px solid transparent;border-image:url(ui/btn-ghost.svg) 40 fill / 12px stretch;background:none;color:#f3d389;font-size:13px;line-height:1;padding:0;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation}
 #pauseBtn[hidden]{display:none}
 @media (pointer:coarse) and (orientation:landscape){#hud{padding-right:62px}}
+#ff{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;pointer-events:none;width:max-content;max-width:calc(100vw - 16px);padding:0 12px;border:14px solid transparent;border-image:url(ui/panel.svg) 36 fill / 14px stretch;font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--gold)}
+#ff[hidden]{display:none}
