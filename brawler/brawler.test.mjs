@@ -563,6 +563,11 @@ for (const move of ['jab', 'cross', 'hook', 'upper', 'body', 'kick', 'front']) {
   check(ev.some((v) => v.type === 'swing' && v.move === move) && e.hp < 999, `the ${move} button throws a ${move}, and it lands`);
 }
 
+// the fighter a player picked stays picked
+{ const g = C.newGame(); g.players[0].look = 'auditor';
+  const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
+  check(h.players[0].look === 'auditor', 'the fighter you picked comes back with your save'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

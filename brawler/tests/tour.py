@@ -63,7 +63,7 @@ def tour(name, page):
     ehp = lambda: js('const e = g.fighters.find(f => f.team === 1); return e ? e.hp : -1;')
     full = lambda: js("return C.KINDS.baker.hp;")
 
-    click('#one')
+    click('#one'); click('[data-pick=mags]')
     # slice 2: moves and objects
     scene(); dummy(1.0); act('grab', 350)
     check(js('return p.held != null;'), f'{name}: grab catches the baker in front')

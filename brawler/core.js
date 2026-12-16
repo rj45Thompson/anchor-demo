@@ -247,7 +247,7 @@ export function enterArea(g, id, x) {
 export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
 
 export function saveData(g) {
-  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+  return {v: 1, money: g.money, beaten: [...g.beaten], progress: {...g.progress}, players: g.players.map((p) => ({kind: p.kind, look: p.look, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
 }
 export function loadData(g, d) {
   if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
@@ -255,7 +255,7 @@ export function loadData(g, d) {
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
-    Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
+    p.look = s.look; Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
   }
   g.won = g.beaten.includes('starch');
   enterArea(g, 'spin');
