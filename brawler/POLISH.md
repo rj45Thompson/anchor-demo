@@ -42,6 +42,7 @@ RJ's words of 12-16 first. He also typed: "Don't stop polishing River City Ranso
 - Versus: Mags against Dez in the pit, a knockout is a round, first to two; on one screen or online with a code. c5085122
 - RJ: multiplayer in all modes. Phones as controllers: a QR code on the big screen, first phone is Mags, second is Dez, co-op or versus (the same relay as Juke Box). 4ac8cc06
 - RJ: motion capture with ragdoll at the same time. The voxel fighters run on the shared anim/ kit: captured jab, cross, uppercut, roundhouse, guard and block, physics on the part that is hit, full ragdoll on a knockdown or knockout, captured get-up, hit camera kick. Credited. 53b064e2
+- Phone frame rate after the dark redo: cables merged into one mesh, no rim light and half the rain on touch. Slowed-phone test 30 to 45 fps, PC 60. 2eb2c128
 
 ## WAITING ON RJ
 
@@ -73,3 +74,4 @@ None spent (budget about 300).
 - 2026-12-16 versus. Checked: 237 rule checks (8 new, a whole match), a frame of the pit, play.py, tour.py, online.py. Not checked: an online versus match end to end.
 - 2026-12-16 phones as pads. Checked: a real room on the relay from the live origin (local files served at it), a second browser joining by the link and seen by the game, 237 rule checks, play.py, tour.py, online.py. Not checked: two real phones in hand.
 - 2026-12-16 mocap + active ragdoll. Checked: film strips of jabs, a roundhouse and a knockdown to get-up, 237 rule checks, fps.py, play.py, tour.py and online.py. Not checked: a full combination recorded as video, a real phone.
+- 2026-12-16 phone frame rate. Checked: tests/fps.py on three versions to find the cause and after the fix, play.py and tour.py on all three screens. Not checked: a real phone GPU.
