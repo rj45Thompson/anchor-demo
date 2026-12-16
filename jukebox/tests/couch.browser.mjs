@@ -328,6 +328,10 @@ try {
 
   // ------------------------------------------------------------ the end
   await game.evaluate(() => document.getElementById("quit").click());
+  await wait(500);
+  const asked = await game.evaluate(() => ({ running: window.jukebox.running, label: document.getElementById("quit").textContent }));
+  check("one tap on Stop does not end a two-player song; it asks first", asked.running && /end for both/i.test(asked.label), JSON.stringify(asked));
+  if (asked.running) await game.evaluate(() => document.getElementById("quit").click());
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
   const board = await game.evaluate(() => [...document.querySelectorAll("#scoreboard li b")].map((b) => b.textContent));
   check("both players are on the results", board.includes("Player 1") && board.includes("Player 2"), board.join(", "));

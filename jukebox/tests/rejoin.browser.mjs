@@ -91,7 +91,7 @@ try {
 
   // a second song, nobody refreshing anything: end this one, a phone presses "Play it again", both are still in
   const green = async (p) => { const xy = await p.evaluate(() => { const r = document.querySelector('#controls [data-button="0"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.touchscreen.tap(...xy); };
-  await game.evaluate(() => document.getElementById("quit").click());
+  await game.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
   await game.evaluate(() => document.getElementById("again").focus());
   await wait(900);
@@ -103,7 +103,7 @@ try {
   check("and player 2's frets reach the second song", second.running && await reaches(p2));
 
   // both players hit "Play it again" at the same moment: one song starts, once
-  await game.evaluate(() => document.getElementById("quit").click());
+  await game.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
   await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
   await game.evaluate(() => { document.getElementById("again").focus(); window.__starts = 0; const run = Object.getOwnPropertyDescriptor(window.jukebox, "running"); let v = window.jukebox.running; Object.defineProperty(window.jukebox, "running", { configurable: true, get: () => v, set: (x) => { if (x && !v) window.__starts++; v = x; } }); });
   await wait(900);
@@ -124,6 +124,20 @@ try {
   await startBtn(p2);
   await game.waitForFunction(() => window.jukebox.paused === false, null, { timeout: 6000, polling: 100 }).catch(() => {});
   check("player 2's Pause button resumes it", await game.evaluate(() => window.jukebox.paused === false));
+
+  // a third person scans in while the results are up: the next song has all three
+  await game.evaluate(() => { const b = document.getElementById("quit"); b.click(); if (window.jukebox.running) b.click(); });
+  await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
+  const c3 = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+  if (process.env.REAL !== "1") await c3.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, fromDisk((p) => "jukebox/phone/" + (p === "/guitar" ? "guitar.html" : p.slice(1))));
+  await openPad(c3);
+  await game.waitForFunction(() => window.jukebox.known.has(3), null, { timeout: 15000, polling: 200 }).catch(() => {});
+  await game.evaluate(() => document.getElementById("again").focus());
+  await wait(900);
+  await green(p1);
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 30000, polling: 200 }).catch(() => {});
+  const three = await game.evaluate(() => ({ running: window.jukebox.running, split: window.jukebox.split }));
+  check("a third phone that scans in on the results plays the next song: three highways", three.running && JSON.stringify(three.split) === "[1,2,3]", JSON.stringify(three));
 } finally {
   await browser.close();
 }

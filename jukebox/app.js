@@ -1595,7 +1595,20 @@ els.levels.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-level]");
   if (b && !app.running) setLevel(b.dataset.level);
 });
-els.quit.addEventListener("click", finishSong);
+// Stop ends the song for everyone, so with more than one player it asks first: the button reads "End for both?"
+// for three seconds, and a second press does it.
+let stopAsk = 0;
+function disarmStop() { clearTimeout(stopAsk); stopAsk = 0; els.quit.textContent = "Stop"; }
+els.quit.addEventListener("click", () => {
+  const players = app.play ? app.play.seats.size : 1;
+  if (players > 1 && !stopAsk) {
+    els.quit.textContent = players === 2 ? "End for both?" : "End for all?";
+    stopAsk = setTimeout(disarmStop, 3000);
+    return;
+  }
+  disarmStop();
+  finishSong();
+});
 els.pausebtn.addEventListener("click", () => setPaused(true));
 els.resume.addEventListener("click", () => setPaused(false));
 els.quit2.addEventListener("click", () => { setPaused(false, { silent: true }); finishSong(); });

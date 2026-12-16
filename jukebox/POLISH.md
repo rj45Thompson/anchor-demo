@@ -17,10 +17,12 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 Every fifth tick: review the last five, fix what the loop missed or wasted time on, re-rank.
 
 ## Next
-- [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
-- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
+- [ ] If the TV page is refreshed, both phones are dead ("The game has closed") and both must scan again. Keep the room code across a refresh so the phones just come back.
 - [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
 - [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
+- [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
+- [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
+- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Main menu at 1280x720: the Band party card is taller than its space, so "Who's playing" and the joined seats are cut off. Fit it (or scroll with a visible edge).
 - [ ] Main menu at 1280x720: the info card hides the guitarist on every screen. Narrow or move it so the whole band shows.
 - [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
@@ -29,29 +31,24 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - [ ] Layouts per part: bass (4 fat frets), drums (two thumb arcs + a kick strip), keys, kids (2 halves). Picked from the player's part before the song; the game reads the same lanes.
 - [ ] Song-mood scripting: each bundled song gets a mood (heavy, psychedelic, disco, chill), and Scripted picks that skin family for it.
 - [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
-
-- [ ] Stop ends the song for both players with one click or tap, no confirm. Ask "End the song for everyone?" when more than one person is playing.
-- [ ] Count-in, two players: nothing says who is on which side. Put "Player 1, you're left" / "Player 2, you're right" over each highway for the 3 seconds.
 - [ ] On a phone playing by itself the top bar still offers "TV delay", which means nothing there. Hide it on touch devices.
-
 - [ ] Phone, setup: "THE WHOLE BAND" wraps to two lines and its tile's text sits lower than the other two. Keep it on one line.
-
-- [ ] Phone guitar: the top line says "Room CQAL - direct", which means nothing to a player. Say "Player 1, your highway is on the left" (right for Player 2).
 - [ ] Results, one player: the grade card is still an old rounded box above the new plates. Put it on the panel plate.
 - [ ] Phone guitar: fret boxes, Star Power, Pause and the skin picker are still rounded CSS. Plates in the game's style, positions unchanged (UI standard, part e).
-
 - [ ] Per-phone latency check: if one player's hits keep landing late, offer that player alone a 10-second tap test (the TV delay is shared, phone lag is not).
 - [ ] Split screen: nothing on a highway itself says whose it is. Tint each player's rails in their card's colour (blue left, pink right).
-
 - [ ] Split screen: the new score plates lost the players' colours. Name in blue for Player 1 and pink for Player 2 (with the rails tint row).
 - [ ] The name tag over your character ("YOU") is still an orange pill. Small plate in the game's style.
 - [ ] A streak has no moment until 25. Make the multiplier punch (scale up and settle) each time it goes up, on that player's plate.
-
-- [ ] If the TV page is refreshed, both phones are dead ("The game has closed") and both must scan again. Keep the room code across a refresh so the phones just come back.
 - [ ] Count-in: the song title is in a system font with a pink gradient and the artist line under it is too dim to read. Title in the game's face, artist legible.
 - [ ] Count-in, two players: the big number sits on the divider between the two highways. Put a count over each highway.
+- [ ] Menu on the TV: the room code under the QR is small and dim; someone typing it in from the couch cannot read it. Big and bright.
+- [ ] Menu at 1280x720: the keys robot is hidden behind the mode list on the left. Keep the whole band visible.
+- [ ] Menu at 1280x720: the info card's top edge runs into the Set up and Credits buttons. Start it below the top bar.
+- [ ] UI standard (parked until last by the producer's order; RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 
 ## Done
+- 12-16 tick 14: Stop asks "End for both?" before ending a song with more than one player. Couch-test check failed before, passes after; "a third person scans in on the results" tested (works: three highways next song). tick.sh ALL GREEN.
 - 12-16 tick 13: Back and the arcade's Close are put away while a song plays (one stray click used to end it for both) and return on pause, results and menus. Couch-test check failed before, passes after; "both hit Play it again at once" tested (already one song). tick.sh ALL GREEN.
 - 12-16 tick 12: score and streak are big, on a plate beside each player's highway, off the stage sign (TV and landscape phone). New check failed before (34 px at the top), passes after; couch scenario "one pauses, the other unpauses" added to the rejoin test (already worked). tick.sh ALL GREEN.
 - 12-16 tick 11: hit feel. A hit buzzes the phone and flashes the fret pressed; a miss buzzes longer, flashes the pad red and flashes that player's half of the TV. Flashes are opacity-only (a first version repainted shadows and dropped taps). guitarpad 25 (new checks for both), rematch added to the rejoin test (second song, no refresh: works), tick.sh ALL GREEN.
@@ -83,3 +80,4 @@ Every fifth tick: review the last five, fix what the loop missed or wasted time 
 - 12-16 tick 11: hit and miss feedback on phone and TV; couch scenario tested: a second song without refreshing (already worked, now a check). Not felt on a real phone; iPhone Safari cannot vibrate, so there it is the flash only.
 - 12-16 tick 12: big score/streak by each highway; pause-by-one, resume-by-the-other tested. tour frames read at 1280x720 and 915x412. Not checked: 3-4 player split, upright phone. No relay deploy.
 - 12-16 tick 13: no accidental exit mid-song. Couch scenario: simultaneous rematch press. No relay deploy.
+- 12-16 tick 14: two-press Stop for multiplayer; couch scenario: late scan on the results. Next re-ranked, TV-refresh first. No relay deploy.
