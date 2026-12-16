@@ -28,7 +28,7 @@ Swarmbreak polish (one per tick, top first)
 - [x] Arrows over the door to take next, and a walk-through transition between rooms (camera slides to the next studio)
 - [x] Players hold visible guns (models we already have) with muzzle flash
 - [x] Final boss: huge torso on a tank (Meshy, swarmbreak/models/tank.glb)
-- [ ] Final boss parts break off (arms, then head)
+- [x] Final boss parts break off (arms, then head)
 - [ ] Studio crowd in stands, hosts on the side, announcer voice lines
 - [ ] Prize tally screen between rooms, per player; continue countdown on game over
 - [ ] Phone pass: sticks, HUD size, frame rate at 390x844 landscape
