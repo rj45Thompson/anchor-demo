@@ -1031,7 +1031,7 @@ const MENU = [
   { id: "demo", icon: "play", color: "#ffd36a", kicker: "Sit back", title: "Watch a demo",
     lines: ["The band plays the song itself.", "Sparks, star power, the crowd.", "Then it's your turn."],
     action: "Watch", run: () => startDemo(),
-    body: ["The game plays the song on its own at the level you picked, a touch human: now and then it misses."] },
+    body: ["The game plays the song for you at the level you picked. It misses a note now and then."] },
   ...(coarse ? [] : [{ id: "youtube", icon: "wave", color: "#ff5a5a", kicker: "Any song", title: "YouTube Music",
     lines: ["Play along to any song.", "Notes charted live", "from the sound itself."],
     action: "Open YouTube Music", run: () => els.ytopen.click(), slot: () => els.live,
