@@ -522,12 +522,12 @@ async function hostRoom() {
     wireOptions(); $('lGo').onclick = () => { wins.fill(0); round = 0; menu.innerHTML = ''; mode = 'play'; newRound(); }; $('lBack').onclick = () => { leaveNet(); mainMenu(); };
   } catch (e) { msg.textContent = 'Could not open a room (' + (e.message || e) + '). Check your connection.'; net = null; }
 }
-async function joinRoom(code) {
+async function joinRoom(code, invited = false) {
   const msg = $('oMsg'); if (code.length !== 4) { msg.textContent = 'Type the 4-letter code.'; return; } msg.textContent = 'Looking for the room…'; startAudio();
   try {
     const { openRoom } = await import('./net.js'); let done = false;
     net = await openRoom(code, false, { onWelcome: (s) => { done = true; mySlot = s; cfg.online = true; isHost = false; msg.textContent = `Joined as ${NAMES[s]}. Waiting for the host to start…`; }, onFull: () => { msg.textContent = 'That room is full.'; }, onSnap, onHostGone: () => { leaveNet(); clearDyn(); mainMenu(); showBanner('接続終了', 'The host left the game', '#ffffff', 4000); } });
-    setTimeout(() => { if (!done && net) { msg.textContent = 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
+    setTimeout(() => { if (!done && net) { msg.textContent = invited ? 'That game may have ended. Ask your friend for a new link, or host one yourself.' : 'No room answered to that code. Check it and try again.'; leaveNet(); } }, 15000);
   } catch (e) { msg.textContent = 'Could not connect (' + (e.message || e) + ').'; net = null; }
 }
 
@@ -555,6 +555,6 @@ function frame(nowMs) {
   g = makeGame(7, 0); g.players.forEach((p) => { p.alive = true; }); buildLevel(g); view = g; g.items.push({ x: 3, y: 1, type: 'kick', born: 0 }, { x: 11, y: 11, type: 'fire', born: 0 });
   mainMenu(); document.body.classList.remove('booting'); requestAnimationFrame(frame);
   const invite = (new URLSearchParams(location.search).get('join') || '').toUpperCase();   // opened from a friend's invite link
-  if (/^[A-Z]{4}$/.test(invite)) { onlineMenu(); $('oCode').value = invite; joinRoom(invite); }
+  if (/^[A-Z]{4}$/.test(invite)) { history.replaceState(null, '', location.pathname); onlineMenu(); $('oCode').value = invite; joinRoom(invite, true); }   // used once: a refresh is a normal visit
 })();
 window.__bb = { backend: BACKEND, start, renderer, get g() { return g; }, get view() { return view; }, hasModel, cfg, wins, mainMenu };

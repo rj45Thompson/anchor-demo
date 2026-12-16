@@ -430,5 +430,11 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 62 (12-16)
 - Done when: you can get a friend into your game by texting them one thing. Done: "Copy invite link" in the room screen (share sheet on phones); opening the link joins the room with no typing. Two-browser check 3/3; multiplayer 18/18. Not tried: the phone share sheet itself.
 - [ ] The host's lobby shows "2 of 4 here" but not who; show the joined fighters' badges.
-- [ ] A friend who opens an invite after the room is gone sees "No room answered"; say the game may have ended and offer to host.
-- [ ] After joining by link, the ?join stays in the address bar, so a refresh rejoins unexpectedly; clear it.
+- [x] A friend who opens an invite after the room is gone sees "No room answered"; say the game may have ended and offer to host.
+- [x] After joining by link, the ?join stays in the address bar, so a refresh rejoins unexpectedly; clear it.
+
+## Tick 63 (12-16)
+- Done when: an old invite link does not leave a friend confused. Done: a dead link says the game may have ended and what to do; the code leaves the address bar so a refresh is a normal visit. Browser check 2/2; multiplayer 18/18.
+- [ ] The join screen gives no sign it is working for the first few seconds beyond one line of text; add a moving indicator.
+- [ ] A friend who joins has no way to pick their fighter.
+- [ ] The host cannot see a friend's connection quality; show a small ping.
