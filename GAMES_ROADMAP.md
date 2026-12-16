@@ -29,6 +29,7 @@ management system." This file is that system. One board, one owner per game, one
 4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
    let the all-games review lane carry them one at a time?
 5. Meshy credits: Bakudan Bash wants 6 more models (about 50 credits each). OK to spend?
+6. The Résumé Galaga session is waiting on your answer (open it from the sidebar).
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
@@ -36,7 +37,7 @@ management system." This file is that system. One board, one owner per game, one
 | Arcade lobby (the front door) | lobby lane (this session), `arcade/LOBBY.md` | 1-3 yes; 5 online parties work; 6 n/a | Profile + phone speed done on `h-lobbyaaa`; next: real-phone fps check, party card portraits, front-page cards for every game | RJ: go live (Q1) |
 | Boss Ripper (Final Boss Hunter) | AAA game loop (scheduled, nonstop), `void-titan/polish/AAA_BACKLOG.md` | closest to AAA; 30+ visual faults queued | top: stray red blob on CPU Titan, ledge over own hero, own name tag unreadable, flaky sim test | - |
 | Tidewall | Tidewall AAA polish loop (2 loops, see Q2) | art and modes in progress | cannon and walk modes; moss and boulders | RJ: one loop (Q2) |
-| Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | - |
+| Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | its session is waiting on RJ's answer (12-16 03:20) |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; art half Meshy | Meshy models 2-7, explosion depth, phone layout, online waiting/reconnect states | RJ: credits (Q5) |
 | Drag Race | none | loads that fail hang with no message (`dragrace/LOAD_FAILURE_NOTE.md`) | error + Try again; low-quality note on the strip | owner (Q4) |
 | Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`) | LIVE 12-16: couch split-screen, 2-4 phone guitars, a highway each; phone frets fixed; live test with an iPhone-like and an Android phone 21/21 at 60 fps | next: a real 5-fret phone screen | 5-fret screen needs a relay worker deploy (RJ) |
