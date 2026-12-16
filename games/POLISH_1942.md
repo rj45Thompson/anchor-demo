@@ -54,6 +54,10 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - [x] ui-images - every button is an image plate with hover and pressed states
 - [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
 - [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+- [ ] globe - fly over a smaller round world you can see curving away, not a flat scroll (RJ, passed on by the games producer 12-16)
+- [ ] ground-tanks-missiles - tanks on the ground that fire missiles at you (same source; Meshy art for them waits for his OK on credits)
+- [ ] flak-dodge - a FLAK button or event: bursts you have to dodge (same source)
+- [ ] radar-fly-low - radar coverage you slip under by flying low (same source)
 - [ ] first-wave-phone - 3 of 5 lives gone in 18 s with plain dragging; measure wave 1 on touch and ease it
 - [ ] favicon - one 404 on every load
 - [ ] ui-panels - the menu card, pause card, end card and job card are still soft rounded CSS boxes; give them the same riveted frame
@@ -66,6 +70,9 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - the shared BACK button (arcade) is still a rounded purple preset button
 
 ## WAITING ON RJ
+- OK in this session to spend Meshy credits (up to 150) on models
+- OK in this session to merge h-1942 and push the finished fixes
+- OK in this session to run the loop nonstop
 - Sound starts off (site default). QA suggests START should turn music on; that is his call
 - Play a round on a real phone
 
