@@ -66,7 +66,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(base + '?dev');
   ok('the Meshy bodies load', await until(page, () => window.__sev?.ready, null, 90000));
-  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 4));
+  ok('the Meshy interior is up', await page.evaluate(() => !!window.__sev.world.interior.kit && window.__sev.world.interior.sets.length === 7));
   ok('quality is max by default', await page.evaluate(() => window.__sev.world.max === true));
   await wait(page, 1200);
   await page.screenshot({ path: join(shots, '01-title.png') });
