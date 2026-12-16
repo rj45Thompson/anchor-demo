@@ -59,7 +59,7 @@ try {
   const phones = [];
   for (let i = 0; i < 2; i++) {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-    if (!LOCAL) await ctx.route(RELAY + "**", serve(RELAY, (rel) => "jukebox/phone/" + (rel === "" ? "guitar.html" : rel)));
+    if (!LOCAL) await ctx.route(RELAY + "**", serve(RELAY, (rel) => "jukebox/phone/" + (rel === "" || rel === "guitar" ? "guitar.html" : rel)));
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(`phone ${i + 1}: ${e.message}`));
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
