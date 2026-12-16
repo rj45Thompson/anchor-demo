@@ -102,7 +102,7 @@ function moveTo(id) {
 setStation('ball');
 
 // ---- input
-const lock = () => { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
+const lock = () => { if (document.body.classList.contains('touch')) return; const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
 function start() {
   if (S.mode === 'title' || S.mode === 'results') reset();
   S.mode = 'play';
@@ -160,7 +160,7 @@ for (const b of document.querySelectorAll('#stations button')) b.onclick = () =>
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
 addEventListener('blur', () => { S.firing = false; });
 canvas.addEventListener('mousedown', (e) => {
-  if (S.mode !== 'play') return;
+  if (S.mode !== 'play' || document.body.classList.contains('touch')) return;
   if (!document.pointerLockElement) lock();
   if (e.button === 0) S.firing = S.moving <= 0;
   if (e.button === 2) S.zoom = true;
@@ -173,6 +173,27 @@ addEventListener('mousemove', (e) => {
   const k = 0.0021 * (S.zoom ? 0.5 : 1), w = S.want[S.station];
   Object.assign(w, clampAim(STATIONS[S.station], w.az + e.movementX * k, w.el - e.movementY * k));
 });
+// touch, for whoever chose to run it anyway: drag to swing the guns, hold the plate to fire
+if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
+let finger = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' || finger || S.mode !== 'play') return;
+  finger = {id: e.pointerId, x: e.clientX, y: e.clientY};
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!finger || e.pointerId !== finger.id) return;
+  if (S.mode === 'play' && S.moving <= 0) {
+    const k = 3.2 / Math.max(innerWidth, innerHeight), w = S.want[S.station];
+    Object.assign(w, clampAim(STATIONS[S.station], w.az + (e.clientX - finger.x) * k, w.el - (e.clientY - finger.y) * k));
+  }
+  finger.x = e.clientX; finger.y = e.clientY;
+});
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, (e) => { if (finger && e.pointerId === finger.id) finger = null; });
+const tFire = $('#tFire');
+tFire.addEventListener('pointerdown', (e) => { tFire.setPointerCapture(e.pointerId); if (S.mode === 'play') S.firing = S.moving <= 0; });
+for (const t of ['pointerup', 'pointercancel']) tFire.addEventListener(t, () => { S.firing = false; });
+$('#tPause').onclick = () => pause();
 const held = new Set();
 addEventListener('keydown', (e) => {
   held.add(e.code);

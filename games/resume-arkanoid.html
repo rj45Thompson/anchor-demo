@@ -379,6 +379,35 @@ function legoTank(r){
     Object.assign(spawnQ[spawnQ.length - 1], { block: { tex: blockTex(word, i === 0), w: bw, h: bh, lock: lag + 1.25 } });
   });
 }
+/* EACH JOB IS ONE GIANT TANK. It rolls in along the ground with the job written see-through across its deck, like credits.
+   Blow off its three guns, then break the hull. The tank is the Meshy rocket Sherman, rendered from above. */
+const giantTex = new THREE.TextureLoader().load('./assets/squadron/giant-tank.webp');
+function creditTex(r){
+  const c = document.createElement('canvas'); c.width = 640; c.height = 512; const g = c.getContext('2d');
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 16;
+  const wrap = (text, font, max) => { g.font = font; const out = ['']; for(const w of text.split(/\s+/)){
+    const t2 = out[out.length - 1] ? out[out.length - 1] + ' ' + w : w; if(g.measureText(t2).width > max && out[out.length - 1]) out.push(w); else out[out.length - 1] = t2; } return out; };
+  const F = '"Segoe UI", Arial, sans-serif', blocks = [
+    { font: '900 76px ' + F, lh: 78, color: 'rgba(255,255,255,.82)', lines: wrap(r[0].toUpperCase(), '900 76px ' + F, 600) },
+    { font: '700 46px ' + F, lh: 66, color: 'rgba(255,217,135,.85)', lines: [r[1]] },
+    { font: '600 36px ' + F, lh: 44, color: 'rgba(255,255,255,.72)', lines: wrap(r[2], '600 36px ' + F, 590) } ];
+  let y = (512 - blocks.reduce((n, b) => n + b.lh * b.lines.length, 0)) / 2;
+  for(const b of blocks){ g.font = b.font; g.fillStyle = b.color; for(const line of b.lines){ y += b.lh; g.fillText(line, 320, y - b.lh * .22); } }
+  return new THREE.CanvasTexture(c);
+}
+function megaTank(r){
+  const w = Math.min(10.5, W * .66), h = w * 2, side = wave % 2 ? -1 : 1, sway = Math.min(3, (W - w) / 2 * .8);
+  const at = u => {
+    const k = Math.min(1, u / 3.2), e = 1 - Math.pow(1 - k, 3), out = Math.max(0, u - 14);
+    return [Math.sin(u * .55) * sway * side, 4.5 + (1 - e) * 27 - out * out * 2.6];
+  };
+  const hull = { hp: 70, w: w * .92, h: h * .92, hull: true, tex: giantTex, label: creditTex(r) }, guns = [];
+  spawn('tank', at, 0); Object.assign(spawnQ[spawnQ.length - 1], { part: hull });
+  [[-.3, -.36], [.3, -.36], [0, .37]].forEach(([ox, oy]) => {
+    spawn('tank', u => { const [x, y] = at(u); return [x + ox * w, y + oy * h]; }, 0);
+    Object.assign(spawnQ[spawnQ.length - 1], { part: { hp: 7, w: w * .25, h: w * .25, tex: TEX.turret } });
+  });
+}
 function nameFlight(r){
   const step = Math.min(2.05, (W - 1.6) / 10), per = Math.floor((W - 1.2) / step);
   const rows = [];
@@ -476,8 +505,8 @@ function isLand(x, y){
 }
 function spawn(kind, path, delay){ spawnQ.push({ kind, path, at: t + delay }); }
 function startWave(i){
-  wave = i; waveT = 0; card(i); hud(); nameFlight(ROLES[i]);
-  const lead = HOLD + 5.5;   // the big tank gets read before the regular squadron arrives
+  wave = i; waveT = 0; hud(); megaTank(ROLES[i]);
+  const lead = 5.5;   // the big tank gets read before the regular squadron arrives
   const w = W / 2 - 2, k = i % 4, n = 5 + Math.min(4, i >> 2), side = i % 2 ? -1 : 1;
   for(let j = 0; j < n; j++){
     const type = j === 0 && i > 2 ? 'ace' : 'fighter';
@@ -561,6 +590,11 @@ function hurt(){
   if(lives <= 0){ ship.m.visible = ship.s.visible = false; end(false); }
 }
 function downFoe(f, i){
+  if(f.part && f.part.hull){
+    const { x, y } = f.m.position, h = f.part.h;
+    for(let k = -1; k <= 1; k++) boom(x + k * 2.2, y + k * h * .28, 3);
+    banner('TANK DESTROYED'); kills += 9; if(lives < 5) lives++;
+  }
   boom(f.m.position.x, f.m.position.y, f.kind === 'bomber' ? 3.5 : 1.5);
   if(f.kind === 'ace' || f.kind === 'bomber'){
     const m = sprite(glowTex, 2.2, 11, 0x5dff9b, true); m.position.copy(f.m.position); drops.push({ m });
@@ -732,16 +766,22 @@ function step(dt){
   for(let i = spawnQ.length - 1; i >= 0; i--) if(spawnQ[i].at <= t){
     const q = spawnQ.splice(i, 1)[0], K = KIND[q.kind];
     if(K.ground){
-      const xs = inlandXs(18);
+      const xs = inlandXs(18).filter(x => !foes.some(o => o.kind === 'turret' && Math.hypot(o.m.position.x - x, o.m.position.y - 18) < 2.8));   // never on top of another gun
       if(!xs.length){ q.tries = (q.tries || 0) + 1; if(q.tries < 8){ q.at = t + .8; spawnQ.push(q); } continue; }
       const x = xs[Math.floor(Math.random() * xs.length)]; q.path = u => [x, 18 - u * GROUND_SPEED];
     }
     const tagged = q.kind === 'letter' || q.kind === 'tank';
-    const m = sprite(q.block ? q.block.tex : TEX[q.kind === 'letter' ? 'fighter' : q.kind], K.size * (q.scale || 1), K.alt);
+    const m = sprite(q.part ? q.part.tex : q.block ? q.block.tex : TEX[q.kind === 'letter' ? 'fighter' : q.kind], K.size * (q.scale || 1), K.alt);
     if(q.kind !== 'tank' && !K.ground && q.kind !== 'bomber') addProp(m);
     const f = { m, kind: q.kind, path: q.path, u: 0, hp: K.hp, cool: .8 + Math.random() * 1.6, flash: 0 };
     if(q.kind === 'letter') f.l = sprite(tagTex(q.ch, false), 1.45 * q.scale, K.alt + .5);
     if(tagged){ f.safe = q.kind === 'letter' ? HOLD : 3.1; f.cool = HOLD + 1 + Math.random() * 2; }
+    if(q.part){
+      m.scale.set(q.part.hull ? q.part.w / .92 : q.part.w, q.part.hull ? q.part.h / .92 : q.part.h, 1);
+      m.position.z = m.renderOrder = q.part.hull ? 1 : 1.6;
+      f.part = q.part; f.block = { w: q.part.w, h: q.part.h }; f.hp = q.part.hp; f.safe = q.part.hull ? 8 : 2.6; f.cool = 3 + Math.random() * 2.5;
+      if(q.part.hull){ f.l = sprite(q.part.label, 1, 1.4); f.l.scale.set(q.part.w * 1.22, q.part.w * 1.22 * .8, 1); }
+    }
     if(q.block){ m.scale.set(q.block.w, q.block.h, 1); f.block = q.block; f.hp = 9; f.safe = q.block.lock + 1.6; f.cool = 3.5 + Math.random() * 4; }
     if(!K.ground && q.kind !== 'tank'){ f.s = sprite(TEX.fighter, K.size * (q.scale || 1) * .9, 2, 0x000000); f.s.material.opacity = .26; }
     const [x0, y0] = q.path(0); m.position.set(x0, y0, K.alt); foes.push(f);
@@ -755,8 +795,11 @@ function step(dt){
       y = -3 - 3.6 * (1 - Math.exp(-over / 3.6)); x += f.side * over * 1.15;
     }
     f.m.position.set(x, y, K.alt);
-    if(f.l) f.l.position.set(x, y, K.alt + .5);
-    if(f.kind === 'tank'){ f.m.rotation.z = 0;
+    if(f.part){ f.m.position.z = f.part.hull ? 1 : 1.6;
+      if(f.l){ f.l.position.set(x, y + f.part.h * .2, 1.4); f.l.material.opacity = Math.min(1, f.u / 2); }
+      if(f.part.hull && foes.some(o => o.part && !o.part.hull)) f.safe = Math.max(f.safe, f.u + .1); }   // the hull opens up once its guns are gone
+    else if(f.l) f.l.position.set(x, y, K.alt + .5);
+    if(f.kind === 'tank'){ f.m.rotation.z = f.part && !f.part.hull ? aim(x, y) + Math.PI / 2 + Math.PI : 0;
       if(f.block && !f.locked && f.u >= f.block.lock){ f.locked = true; shake = Math.max(shake, .55); play('hitWall', .35); } }
     else if(f.kind === 'letter' && f.u > 2.05 && f.u < HOLD) f.m.rotation.z = Math.PI;
     else if(K.ground) f.m.rotation.z = aim(x, y) - Math.PI / 2;
@@ -764,7 +807,7 @@ function step(dt){
     if(f.s){ f.s.position.set(x + 1.4, y - 2.2, 2); f.s.rotation.z = f.m.rotation.z; }
     f.flash = Math.max(0, f.flash - dt); f.m.material.color.setScalar(f.flash > 0 ? 2.2 : 1);
     f.cool -= dt;
-    if(f.cool <= 0 && y < 15 && y > p.y + 4 && Math.abs(x) < W / 2){
+    if(f.cool <= 0 && !(f.part && f.part.hull) && y < 15 && y > p.y + 4 && Math.abs(x) < W / 2){
       f.cool = f.kind === 'fighter' ? 2.8 + Math.random() * 3 : f.kind === 'letter' || f.kind === 'tank' ? 4 + Math.random() * 4 : 1.8;
       const a = aim(x, y);
       if(f.kind === 'bomber') for(let k = -2; k <= 2; k++) bullet(x, y, a + k * .28, 9);

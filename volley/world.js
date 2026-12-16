@@ -476,10 +476,21 @@ export function project(x, y, z) {
   return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
 }
 
-let camX = 0, low = 0;
+let camX = 0, low = 0, introKey = null, introT = 9, introFov = 0;
 const dummy = new T.Object3D();
 export function render(m, t, dt, cheer, shake, versus) {
   if (versus !== wide) { wide = versus; fitCamera(); }
+  // an upright phone opens each match on the whole court, so you see who you are playing, then closes in
+  if (m && m !== introKey) { introKey = m; introT = portrait && m.players[0].human !== null ? 0 : 9; }
+  introT += dt;
+  const open = m && m.phase !== 'over' ? 1 - Math.min(1, Math.max(0, (introT - 1.5) / 0.9)) : 0;
+  const k = open * open * (3 - 2 * open);
+  if (k !== introFov) {
+    introFov = k; fitCamera();
+    const tan = Math.tan(camera.fov * Math.PI / 360);
+    camera.fov = 2 * Math.atan(tan * (1 + 0.85 * k)) * 180 / Math.PI;
+    camera.updateProjectionMatrix();
+  }
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {
@@ -490,7 +501,8 @@ export function render(m, t, dt, cheer, shake, versus) {
     const sv = m.players[m.server];
     if (!portrait && m.phase === 'serve' && m.ball.tossed && sv.human !== null) want = sv.team ? 0.9 : -0.9;
   }
-  camX += (want - camX) * (1 - Math.exp(-4 * dt));
+  want *= 1 - k;
+  camX += (want - camX) * (1 - Math.exp(-(k > 0.99 ? 40 : 4) * dt));
   const up = portrait ? 1 : 0;
   const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
   // while a super slam is in the air the camera drops low and leans in
