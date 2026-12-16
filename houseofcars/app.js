@@ -314,7 +314,9 @@ const DRIVER = (() => {
   return d;
 })();
 function saveDriver() { try { localStorage.setItem(DRIVER_KEY, JSON.stringify(DRIVER)); } catch (e) { /* not kept: a new driver next visit */ } }
-const DRAGBOX = { clutch: (() => { let g = null; try { g = localStorage.getItem('hoc.gearbox'); } catch (e) { g = null; } return g !== null ? g !== 'paddles' : !!DRIVER.veteran; })() };
+// shift-fun (RJ 12-16 "the shifting is horrible"): everyone starts on the quick shift (one press, the clutch is automatic); the clutch and
+// H gate are the PRO choice (G or the menu). A device that had the clutch from before is moved to the quick shift once.
+const DRAGBOX = { clutch: (() => { let g = null; try { if (localStorage.getItem('hoc.gearbox.quick') !== '1') { localStorage.setItem('hoc.gearbox', 'paddles'); localStorage.setItem('hoc.gearbox.quick', '1'); } g = localStorage.getItem('hoc.gearbox'); } catch (e) { g = null; } return g === 'clutch'; })() };
 const antiStallOn = () => DRAGBOX.clutch && !DRIVER.veteran && DRIVER.clutchClean < NOVICE.CLUTCH_CLEAN_RUNS;   // UC-56.3
 const DEG = Math.PI / 180;
 const SALE_SPECS = await fetchJson('sale_specs.json');    // UC-9.1: each car for sale's factory numbers, READ with sources (tools/sale_specs.py)
@@ -1949,9 +1951,15 @@ function dragPress(dir, bot = false) {
 }
 function gradePop(text, kind) { const el = $('dgrade'); el.textContent = text; el.className = 'g-' + kind; void el.offsetWidth; el.classList.add('pop'); }
 function gradeShift(r, gear, rpm) {                                   // UC-22.3 an upshift graded against the gear it leaves
-  const grade = Drag.noteShift(r.run, gear, rpm, r.pts[gear - 1], r.v.cfg.engine.maxRPM);
-  gradePop(grade === 'PERFECT' ? 'PERFECT SHIFT' : (grade === 'EARLY' ? 'EARLY · ' : 'LATE · ') + Math.round(rpm) + ' rpm', grade.toLowerCase());
-  blip(audio, grade === 'PERFECT' ? 'go' : 'gate');
+  const grade = Drag.noteShift(r.run, gear, rpm, r.pts[gear - 1], r.v.cfg.engine.maxRPM, r.rpmRate || 0);
+  gradePop(grade === 'PERFECT' ? 'PERFECT SHIFT!' : grade === 'GOOD' ? 'GOOD SHIFT' : (grade === 'EARLY' ? 'EARLY · ' : 'LATE · ') + Math.round(rpm) + ' rpm', grade.toLowerCase());
+  blip(audio, grade === 'PERFECT' || grade === 'GOOD' ? 'go' : 'gate');
+  // shift-fun: a perfect shift kicks (more torque for a moment, a green flash); a good one a little. The house driver and the page
+  // check's bot shift on the points every run, so they get no kick and their times stay what the tests know
+  if (!r.bot && !r.selfDrive && (grade === 'PERFECT' || grade === 'GOOD')) {
+    r.shiftKick = grade === 'PERFECT' ? { t: 0.6, mult: 1.25 } : { t: 0.35, mult: 1.1 };
+    if (grade === 'PERFECT') { document.body.classList.remove('shiftflash'); void document.body.offsetWidth; document.body.classList.add('shiftflash'); }
+  }
 }
 // UC-34.4 a gear asked for through the gate: in, if the clutch is down (or the revs match); a grind, and the gear stays, if not
 const CLUTCH_REARM = 0.8;                                             // UC-55.3 AUTHORED: how far up the pedal comes before the floor clunks again
@@ -2103,6 +2111,15 @@ function tickDrag(dt) {
   const input = { throttle: finished ? 0 : raw.throttle, brake: finished ? (shut ? 1 : 0) : raw.brake, steering: raw.steering, handbrake: 0, transmission: 'manual' };
   if (r.clutchMode) { input.clutch = r.pedal.depth; input.gear = r.gate.gear; input.road = r.road; input.antiStall = r.antiStall; }   // UC-40 the wet or dry curve   // UC-34 (chaos_vehicle.js A11)
   if (GAR) GAR.tick(r, dt);                                           // the nitrous (dragrace/garage_ui.js)
+  // shift-fun: how fast the revs climb in this gear (for the time windows), and a perfect shift's kick on top of the nitrous
+  { const g = v.trans.target, rpmNow = v.trans.engineRPM;
+    if (r.rpmPrev && r.rpmPrev.g === g && dt > 0 && rpmNow > r.rpmPrev.rpm) { const inst = (rpmNow - r.rpmPrev.rpm) / Math.min(dt, 0.1); r.rpmRate = r.rpmRate ? r.rpmRate * 0.7 + inst * 0.3 : inst; }
+    else if (!r.rpmPrev || r.rpmPrev.g !== g) r.rpmRate = 0;
+    r.rpmPrev = { g, rpm: rpmNow };
+    if (r.tq0 === undefined) r.tq0 = r.nos ? r.nos.base : v.engine.maxTorque;
+    const nosMult = r.nos && r.nos.t > 0 ? r.nos.torque : 1, k = r.shiftKick && r.shiftKick.t > 0 ? r.shiftKick.mult : 1;
+    if (r.shiftKick) { r.shiftKick.t = Math.max(0, r.shiftKick.t - Math.min(dt, 0.1)); if (r.shiftKick.t === 0) r.shiftKick = null; }
+    v.engine.maxTorque = r.tq0 * nosMult * k; }
   acc += Math.min(dt, 0.1);
   let stepped = 0, crossed = false;                                    // UC-44.4: the physics time this frame ran, and the line crossed in it
   while (acc >= STEP) {
