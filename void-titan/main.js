@@ -103,6 +103,7 @@ function pickHero(title,cb,start){selCb=cb;$('#selTitle').textContent=title;$('#
  show('#select');const k=start!=null&&usable(start)?start:heroNext>=0&&usable(heroNext)?heroNext:rollHero();rollHero();showHero(k)}
 warmHero();   // select-model-pop: the first card of the page too
 $('#bFight').onclick=()=>{if(!usable(selIdx)){$('#dtip').animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:240});return}const cb=selCb;selCb=null;save.data.picks.hero=selIdx;save.save('hero pick');cb&&cb(selIdx)};
+$('#bMoves').onclick=()=>menus.heroMoves(selIdx);   // rj-chain-4: the shown hero's move list, over the hero screen
 $('#bBack').onclick=()=>{selCb=null;if(app.role==='menu'){show('#title');return}if(app.role==='lobby'){hub.home();return}landScreen();menus.afterHeroPick()};   // back to whatever the fight's phase shows (boss select, end screen) or to the pause menu
 
 /* ---------------- screens ---------------- */
