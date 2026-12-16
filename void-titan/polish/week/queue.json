@@ -948,9 +948,10 @@
    "id": "sweep-menus",
    "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-16 05:57"
   },
   {
    "id": "sweep-words",
@@ -1199,6 +1200,38 @@
    "state": "blocked",
    "kind": "polish",
    "why": "Needs an OK to download CC0 recordings: (1) a tyre squeal loop for Drag Race, now two oscillator tones plus filtered noise (houseofcars/audio.js); (2) a real laser or cannon shot for Shatterbelt, whose ship fires with a Kenney menu click (select_001), and a hyperspace whoosh instead of a menu confirm; (3) a longer arena crowd (roar and boos) for the Pit, the cheer in the repo is a short clap; (4) any effects at all for Sniper Shot, Headhunt and Gate Fly, which are silent."
+  },
+  {
+   "id": "menu-back-over-text",
+   "title": "BACK is laid over the title or breadcrumb of Head Hunt, Snipershot, Memory Sentinel, PhonePad and other read/set-up pages",
+   "check": "py -3 polish/week/checks/menus_sweep.py back",
+   "state": "done",
+   "red_at": "2026-12-16 05:52",
+   "done_at": "2026-12-16 05:54"
+  },
+  {
+   "id": "menu-pill-on-pages",
+   "title": "TAP FOR FULL SCREEN lies over the titles and controls of pages that are read or set up first",
+   "check": "py -3 polish/week/checks/menus_sweep.py pill",
+   "state": "done",
+   "red_at": "2026-12-16 05:53",
+   "done_at": "2026-12-16 05:55"
+  },
+  {
+   "id": "menu-phonepad-raw-error",
+   "title": "PhonePad with no relay shows a fetch error and a workers.dev address",
+   "check": "py -3 polish/week/checks/menus_sweep.py relay",
+   "state": "done",
+   "red_at": "2026-12-16 05:53",
+   "done_at": "2026-12-16 05:56"
+  },
+  {
+   "id": "sweep-menus-2",
+   "title": "SWEEP: EVERY menu and screen in every game: confusing, ornate, inconsistent or AI-looking UI; one consistent style; plain words",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   }
  ]
 }

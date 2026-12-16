@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="../arcade/fit.js"></script>
+<script src="../arcade/fit.js" data-page></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhonePad</title>
@@ -222,8 +222,12 @@ try {
   $('join').innerHTML = '';
   const p = document.createElement('p');
   p.className = 'err';
-  p.textContent = 'The PhonePad relay could not open a room: ' + e.message;
-  $('join').append(p);
+  console.warn(e);
+  p.textContent = 'Phones can’t join right now. Check your connection and try again.';
+  const again = document.createElement('button');
+  again.type = 'button'; again.textContent = 'Try again'; again.style.cssText = 'min-height:44px;padding:0 18px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit;font:inherit;cursor:pointer';
+  again.onclick = () => location.reload();
+  $('join').append(p, again);
 }
 </script>
 </body>

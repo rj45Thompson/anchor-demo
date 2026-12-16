@@ -18,6 +18,8 @@
     'font:800 13px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;opacity:.45;cursor:pointer;' +
     'touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .12s}' +
     '#fsBack:hover,#fsBack:active,#fsBack:focus-visible{opacity:1}';
+  // <script data-page>: a page that is read or set up first. Its top line starts under the Back button and the full-screen pill stays off it.
+  if (me && me.dataset.page !== undefined) css.textContent += 'html.fsPage{padding-top:calc(env(safe-area-inset-top) + 56px)}#fsPrompt{display:none!important}';
   (d.head || de).appendChild(css);
 
   function size() {
@@ -143,6 +145,7 @@
       location.href = home;
     });
     d.body.appendChild(b);
+    if (me && me.dataset.page !== undefined) de.classList.add('fsPage');
   }
   if (d.body) back(); else addEventListener('DOMContentLoaded', back);
   api.back = back;
