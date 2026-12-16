@@ -1576,7 +1576,7 @@
    "id": "review-juke-box-3",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1870,6 +1870,38 @@
   {
    "id": "review-school-4",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "juke-keys-behind-setup",
+   "title": "Arrows and Enter work the menu behind the setup screen (Enter starts a song under it)",
+   "check": "py -3 polish/week/checks/jukebox_review3.py wizard",
+   "state": "done",
+   "red_at": "2026-12-16 16:17",
+   "done_at": "2026-12-16 16:17"
+  },
+  {
+   "id": "juke-pause-key-repeat",
+   "title": "Holding Esc or P flickers the pause menu open and shut",
+   "check": "py -3 polish/week/checks/jukebox_review3.py repeat",
+   "state": "done",
+   "red_at": "2026-12-16 16:17",
+   "done_at": "2026-12-16 16:18"
+  },
+  {
+   "id": "juke-song-over-duet",
+   "title": "Play, then Duet Night while the stage loads: the song starts on top of the duet with dead keys",
+   "check": "py -3 polish/week/checks/jukebox_review3.py duet",
+   "state": "done",
+   "red_at": "2026-12-16 16:17",
+   "done_at": "2026-12-16 16:18"
+  },
+  {
+   "id": "review-juke-box-4",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
    "state": "open",
    "kind": "review",

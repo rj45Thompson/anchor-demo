@@ -665,7 +665,7 @@ async function startSong(live = null) {
     app.starting = false;
     els.maction.textContent = label;
     renderMenu();
-    if (app.running) return;
+    if (app.running || app.duetOpen) return;   // Duet Night was opened while the stage loaded
   }
   const seats = activeSeats();
   if (!seats.length) return;
@@ -1513,7 +1513,7 @@ window.addEventListener("keydown", (e) => {
     app.keys.add(e.code);
     if (app.running && !app.paused) pumpKeyboard(judgeTime(app.audio.now()));
   }
-  if ((e.code === "Escape" || e.code === "KeyP") && app.running) { e.preventDefault(); togglePause(); }
+  if ((e.code === "Escape" || e.code === "KeyP") && app.running) { e.preventDefault(); if (!e.repeat) togglePause(); }
 });
 window.addEventListener("keyup", (e) => {
   if (!app.keys.delete(e.code)) return;
@@ -1559,7 +1559,7 @@ els.mnext.addEventListener("click", () => selectMenu(app.menuIndex + 1));
 els.maction.addEventListener("click", () => { if (!els.maction.disabled) MENU[app.menuIndex].run(); });
 // Arrow keys step through the modes, Enter starts; a swipe over the stage steps too.
 window.addEventListener("keydown", (e) => {
-  if (els.join.hidden || e.target.closest?.("input, textarea")) return;
+  if (els.join.hidden || app.wizard?.isOpen || e.target.closest?.("input, textarea")) return;
   if (e.code === "ArrowLeft") { e.preventDefault(); selectMenu(app.menuIndex - 1); }
   else if (e.code === "ArrowRight") { e.preventDefault(); selectMenu(app.menuIndex + 1); }
   else if (e.code === "Enter" && !e.target.closest?.("button, a")) { e.preventDefault(); els.maction.click(); }
