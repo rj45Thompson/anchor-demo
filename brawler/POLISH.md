@@ -6,7 +6,7 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
-1. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, a boss with phases, score and ranks.
+1. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
 2. The look: real street scenery from Meshy in place of the plain frontage, real lighting. Waiting on the street image / models.
 3. Sounds: replace anything still synthesised with recordings (audio/README.md).
 4. AAA_LIST.md items for this game.
@@ -41,6 +41,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Until the first gang leader falls, only two enemies come in at once and the rest circle. f287df90
 - A punch snaps the head, and whoever you last hit shows a health bar over them. dde4fc94
 - Waves: a gang comes in threes, the screen locks around the players until the wave is down, then GO. bbc94fdc
+- Boss phases: at half health a leader throws back whoever is close, calls two of the gang and comes faster. 47aed065
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -79,3 +80,4 @@ None spent (budget about 300).
 - 2026-12-16 third man. Checked: rule checks incl. four enemies for 45 s before and after a leader falls, the duel bots, three full two-player games, play.py, tour.py. Not checked: how it reads to a new player.
 - 2026-12-16 hit reads. Checked: film strip at 0, 100, 200 and 300 ms around a jab, 248 rule checks, play.py, tour.py, online.py. Not checked: readability on a real phone.
 - 2026-12-16 wave locks. Checked: 257 rule checks (9 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: a human walk through all four gang streets.
+- 2026-12-16 boss phases. Checked: 262 rule checks (5 new), three full two-player games, play.py, tour.py, online.py. Not checked: how hard Stark feels in phase two by hand.

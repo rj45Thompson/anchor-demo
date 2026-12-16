@@ -4,7 +4,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. A volume step on the title (quiet, normal, loud), remembered like the mute.
+1. The title flyaround often puts our B-17 behind the menu card; hold the ship in the clear right half of the frame.
+2. Two gunners: each half crops the receivers at its outer edges; move the guns inward for a narrow view.
+3. Two gunners: the interphone plate sits across the split line at the top; put it at the bottom between the two ammo plates, or give each half the calls.
 
 ## WAITING ON RJ
 
@@ -68,6 +70,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - Phones buzz: the gunner's own phone on a kill, both when the ship is hit.
 - The two-gunner QR card sits over the flyaround of the formation.
 - Either gunner can drop into the ball turret (Change gun on the phone, Q with the mouse), one at a time; two kills close together are called as a double.
+- A volume plate on the title: quiet, normal, loud, remembered.
 
 ## TICK LOG
 
@@ -105,6 +108,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: phone buzz. Checked: play.py on stand-in pads. Not checked: a real phone's motor; the phone page does not name its gun yet (that page belongs to the relay).
 - 2026-12-16: room backdrop. Checked: play.py, frame read.
 - 2026-12-16: ball for either gunner and the double-kill call. Checked: rules test, play.py on stand-in pads, split frame read. Not checked: real phones.
+- 2026-12-16: volume step. Checked: play.py steps and reloads, landscape phone title read. Not checked: how the three levels sound.
 
 ## MESHY CREDITS
 

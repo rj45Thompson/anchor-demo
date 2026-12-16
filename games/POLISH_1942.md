@@ -77,7 +77,8 @@ The Earth is terrible."
 - [x] r3d on a phone all four boss guns stay within reach through the whole sway (check added, nothing to fix)
 - [ ] r3 is what is left: space ships and high-tech tanks need Meshy art; waits for RJ to free the credits
 - [x] r3e tank guns change with the career: aimed (jobs 1-6), three-way fans (7-12), slow rings (13-17); difficulty re-measured, unchanged
-- [ ] r3f look at whole jobs in frames on a phone for slop: escort fighters fly across the tank's text while it is being read; hold them back until the text has been up a few seconds
+- [x] r3f escort fighters wait until the job text has been up to read (check: none in the first eight seconds, all 17 jobs)
+- [ ] r3g play a full run as a stranger on desktop with a frame every few seconds; add a row for anything that looks wrong, fix the worst
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.

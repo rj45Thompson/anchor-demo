@@ -2,7 +2,14 @@
 // synthesised here and are waiting for recordings.
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, master, sfx, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
-  try { muted = store.getItem('dday.muted') === '1'; } catch { /* storage is shut: sound starts on */ }
+  const STEPS = [['quiet', 0.35], ['normal', 0.9], ['loud', 1.35]];
+  let step = 1;
+  try {
+    muted = store.getItem('dday.muted') === '1';
+    const s = STEPS.findIndex(([n]) => n === store.getItem('dday.volume'));
+    if (s >= 0) step = s;
+  } catch { /* storage is shut: sound starts on, at normal */ }
+  const gainNow = () => (muted ? 0 : STEPS[step][1]);
   const stats = {gun: 0, flak: 0, boom: 0, radio: 0, hit: 0, bars: 0, clips: 0};
   const clips = {};
   function loadClips() {
@@ -23,7 +30,7 @@ export function makeSound(store = globalThis.localStorage) {
 
   function build() {
     ctx = new AudioContext();
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+    master = ctx.createGain(); master.gain.value = gainNow();
     const comp = ctx.createDynamicsCompressor();
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
     master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
@@ -84,6 +91,12 @@ export function makeSound(store = globalThis.localStorage) {
   return {
     stats,
     get muted() { return muted; },
+    get volume() { return STEPS[step][0]; },
+    nextVolume() {
+      step = (step + 1) % STEPS.length;
+      try { store.setItem('dday.volume', STEPS[step][0]); } catch { /* storage is shut */ }
+      if (ctx) master.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.03);
+    },
     get running() { return !!ready(); },
     // call from a click or key press: browsers only start sound on a gesture
     wake() {
@@ -102,7 +115,7 @@ export function makeSound(store = globalThis.localStorage) {
     toggle() {
       muted = !muted;
       try { store.setItem('dday.muted', muted ? '1' : '0'); } catch { /* storage is shut */ }
-      if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.03);
+      if (ctx) master.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.03);
       return muted;
     },
     gun() {

@@ -226,6 +226,15 @@ st = await pg.evaluate(() => { setPause(true); state = 'play';
   return [0, 8, 14].map(j => { clearAll(); wave = j; ship.m.position.set(0, -10, 10); const f = {}; tankVolley(f, 0, 5, -Math.PI / 2); return enemyShots.length; }); });
 ok(JSON.stringify(st) === '[1,3,8]', 'R8', 'tank guns fire aimed shots early, a fan in the middle jobs and a ring at the end', JSON.stringify(st));
 await pg.close();
+// R18: no escort fighters fly over the tank's text for its first eight seconds, in any job
+pg = await game(412, 860, true);
+st = await pg.evaluate(() => { setPause(true); state = 'play'; const bad = [];
+  for (let i = 0; i < 17; i++) { clearAll(); boss = null; startWave(i); inv = 999;
+    for (let k = 0; k < 200; k++) { waveT = 0; inv = 999; lives = 5; step(.04);
+      if (foes.some(f => f.kind === 'fighter' || f.kind === 'ace' || f.kind === 'bomber')) { bad.push(`${i + 1}@${(k * .04).toFixed(1)}s`); break; } } }
+  return bad; });
+ok(!st.length, 'R18', 'phone: no escort fighters cross the job text in its first eight seconds', st.join(' '));
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);
