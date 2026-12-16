@@ -3,6 +3,7 @@
 // stage with its screen at the far end. Every model is listed, with its licence, in models/credits.json.
 // Held upright, a phone cannot see the side decks, so the band moves to a high riser at the back.
 import * as THREE from "three/webgpu";
+import { buildCrowd } from "./crowd.js";
 
 export const DECK = { inner: 2.85, outer: 11.5, front: 3, back: -15.5, drop: 1.1 };
 export const BACK_RISER = { y: 3.1, z: -21 };
@@ -66,7 +67,7 @@ function deckTexture() {
 }
 
 export async function buildVenue(load) {
-  const [stageGltf, kitGltf, ampGltf, ...fans] = await Promise.all([PROPS.stage, PROPS.drumkit, PROPS.amp, ...PROPS.fans].map(load));
+  const [stageGltf, kitGltf, ampGltf] = await Promise.all([PROPS.stage, PROPS.drumkit, PROPS.amp].map(load));
   const root = new THREE.Group();
   const wide = new THREE.Group();   // everything Song Road leaves behind
   const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -140,57 +141,16 @@ export async function buildVenue(load) {
   main.position.set(0, -DECK.drop, -56);
   root.add(main);
 
-  // the crowd: three fans, many times over, jumping on the beat
-  const people = [];
-  for (let i = 0; i < CROWD.count; i++) {
-    const s = i % 2 ? 1 : -1, j = i >> 1;
-    let x, z;
-    if (j < 30) {           // beside the decks
-      x = s * (DECK.outer + 1.2 + (j % 4) * 2.1 + rand(i) * 1.2);
-      z = 0 - Math.floor(j / 4) * 3.4 - rand(i + 50) * 1.6;
-    } else {                // between the decks and the main stage
-      const k = j - 30;
-      x = s * (3.4 + (k % 6) * 2.3 + rand(i) * 1.3);
-      z = DECK.back - 3 - Math.floor(k / 6) * 3.6 - rand(i + 50) * 2;
-    }
-    people.push({ x, z, scale: 0.86 + rand(i + 900) * 0.26, turn: -s * (j < 30 ? 0.6 : 0.12) + (rand(i + 1300) - 0.5) * 0.5,
-      phase: rand(i + 1700) * 0.3, model: i % fans.length });
-  }
-  const crowd = fans.map((gltf, k) => {
-    let source = null;
-    gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse((o) => { if (!source && o.isMesh) source = o; });
-    const geometry = source.geometry.clone();
-    // bake the model's own node transform (the models are quantized), then stand it on its feet
-    const from = source.geometry.getAttribute("position"), to = new Float32Array(from.count * 3), v = new THREE.Vector3();
-    for (let i = 0; i < from.count; i++) v.fromBufferAttribute(from, i).applyMatrix4(source.matrixWorld).toArray(to, i * 3);
-    geometry.setAttribute("position", new THREE.BufferAttribute(to, 3));
-    geometry.computeBoundingBox();
-    const b = geometry.boundingBox, s = CROWD.height / (b.max.y - b.min.y);
-    geometry.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2).scale(s, s, s);
-    geometry.computeVertexNormals();
-    const material = std({ map: source.material.map, color: 0xb4b8d8, roughness: 0.85 });
-    const mesh = new THREE.InstancedMesh(geometry, material, people.filter((p) => p.model === k).length);
-    mesh.frustumCulled = false;
-    wide.add(mesh);
-    return mesh;
-  });
+  // the crowd (crowd.js): flat lit silhouettes, a few hundred of them
+  const fans = buildCrowd(DECK, CROWD.height);
+  const { people } = fans, crowd = fans.meshes;
+  wide.add(...crowd);
   root.add(wide);
 
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(), at = new THREE.Vector3();
   return {
     root, wide, high, riser, kit, kitUnits, stool, post, ground, people,
     setCrowd(on) { for (const mesh of crowd) mesh.visible = on; },
-    // Jumps on the beat, higher as the band's combo climbs.
-    update(now, bpm, hype) {
-      const beat = 60 / bpm, next = crowd.map(() => 0);
-      for (const p of people) {
-        const phase = ((now / beat + p.phase) % 1 + 1) % 1;
-        const jump = Math.sin(phase * Math.PI) ** 2 * (0.05 + 0.4 * hype) * p.scale;
-        m.compose(at.set(p.x, -DECK.drop + jump, p.z), q.setFromAxisAngle(up, p.turn), one.setScalar(p.scale));
-        crowd[p.model].setMatrixAt(next[p.model]++, m);
-      }
-      for (const mesh of crowd) mesh.instanceMatrix.needsUpdate = true;
-    },
+    // Bobbing on the beat, jumping higher as the band's combo climbs.
+    update(now, bpm, hype) { fans.update(now, bpm, hype, -DECK.drop); },
   };
 }

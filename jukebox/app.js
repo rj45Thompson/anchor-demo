@@ -701,7 +701,10 @@ async function startSong(live = null) {
   // A live song needs no count-in of its own: the room hears it LEAD seconds after it
   // starts, and those seconds count down.
   if (live) await app.audio.start(); else await app.audio.start(-COUNT_IN);
-  if (app.stage) app.stage.setTempo(app.song.bpm);
+  if (app.stage) {
+    app.stage.setTempo(app.song.bpm);
+    app.stage.setSound(app.audio.levels ? () => app.audio.levels() : null);
+  }
   els.lyric.textContent = live ? "Listening to the shared tab..." : "";
   app.running = true;
   if (document.hidden) setPaused(true);         // it finished loading after the player left

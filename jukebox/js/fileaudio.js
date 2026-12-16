@@ -35,11 +35,18 @@ export function createFileAudio(ctx, buffer) {
   const master = ctx.createGain();
   master.gain.value = 0.9 * levelGain(buffer);
   master.connect(ctx.destination);
+  // listens to the song for the light show (show.js): how much bass and treble is playing right now
+  const ear = ctx.createAnalyser();
+  ear.fftSize = 512; ear.smoothingTimeConstant = 0.55;
+  master.connect(ear);
+  const bins = new Uint8Array(ear.frequencyBinCount);
+  const band = (from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += bins[i]; return sum / ((to - from) * 255); };
   let src = null, startedAt = null;
   for (const f of ["miss.mp3", "cheer.wav"]) sample(ctx, f);   // fetched before the first note needs them
   chickenList.then((clips) => { for (const f of new Set(clips.map((c) => c.file))) sample(ctx, f); });
   return {
     get context() { return ctx; },
+    levels() { ear.getByteFrequencyData(bins); return { bass: band(0, 4), high: band(40, 140) }; },
     now() { return startedAt === null ? 0 : ctx.currentTime - startedAt; },
     async start(fromSongTime = 0) {
       await ctx.resume();
