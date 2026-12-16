@@ -602,12 +602,45 @@
    "done_at": "2026-12-15 21:46"
   },
   {
+   "id": "bp-back-over-home",
+   "title": "Blueprint on a phone: the shell BACK button is drawn on top of the All projects link (two back controls stacked)",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/blueprint_page.py back",
+   "state": "open",
+   "why": "Fresh-eyes review of the school 2026-12-15."
+  },
+  {
+   "id": "bp-fullscreen-offer-in-play",
+   "title": "Blueprint on a phone: TAP FOR FULL SCREEN floats over the panes during play (over SHIPS and the graph)",
+   "kind": "bug",
+   "check": "py -3 polish/week/checks/blueprint_page.py offer",
+   "state": "open",
+   "why": "Fresh-eyes review of the school 2026-12-15."
+  },
+  {
+   "id": "bp-title-clipped",
+   "title": "Blueprint at 412x800: the page title is cut to \"Shatter...\"",
+   "kind": "polish",
+   "check": "py -3 polish/week/checks/blueprint_page.py title",
+   "state": "open",
+   "why": "Fresh-eyes review of the school 2026-12-15."
+  },
+  {
+   "id": "bp-code-doc-runon",
+   "title": "Blueprint CODE panel: the description runs two comment lines together (\"the main loop One fixed step\")",
+   "kind": "polish",
+   "check": "py -3 polish/week/checks/blueprint_page.py doc",
+   "state": "open",
+   "why": "Fresh-eyes review of the school 2026-12-15."
+  },
+  {
    "id": "review-school",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
-   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "done_at": "2026-12-15 22:19"
   },
   {
    "id": "review-juke-box",
@@ -730,6 +763,14 @@
   {
    "id": "review-arcade-hall-2",
    "title": "FRESH-EYES REVIEW: the arcade hall lobby (arcade/): models, lighting, labels, invite menu, GAMES list, portrait phone",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-school-2",
+   "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
    "check": "",
    "state": "open",
    "kind": "review",
