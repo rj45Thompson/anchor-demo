@@ -511,43 +511,51 @@
   },
   {
    "id": "br-slots-emoji",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/slots_symbols.py",
    "title": "Casino slots reels and paytable are OS emoji and rest on three bells like a win, hi-lo cards are a letter with no suit: draw our own symbols and suited cards, rest on a non-winning line",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png",
+   "red_at": "2026-12-15 18:15",
+   "done_at": "2026-12-15 18:17"
   },
   {
    "id": "br-victory-next",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/victory_next.py",
    "title": "Victory screen is a form whose gold default button is BACK TO MENU: make CHOOSE NEXT BOSS the primary and show the beaten boss behind the panel as the defeat screen does",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-06-victory.png",
+   "red_at": "2026-12-15 18:46",
+   "done_at": "2026-12-15 18:52"
   },
   {
    "id": "br-versus-prefill",
-   "state": "open",
+   "state": "blocked",
    "kind": "polish",
    "check": "",
    "title": "Versus opens in an error state (empty BLUE, red message, START disabled): open with one CPU already on BLUE so START works on the first tap",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/land-04-versus.png"
+   "why": "Conflicts with RJ 12-13 (versus.ui.js openLocal: no computer players unless you add them with ADD CPU). Needs RJ: prefill a CPU on BLUE, or keep empty?"
   },
   {
    "id": "br-school-label",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/school_label.py",
    "title": "Menu button SCHOOL opens a screen titled COMMUNITY GAME BUILDER / BUILD WITH US, and its name field placeholder is cut at \"(optiona\" on a phone: label the button BUILD WITH US and shorten the placeholder",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-11-school.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/port-11-school.png",
+   "red_at": "2026-12-15 19:16",
+   "done_at": "2026-12-15 19:18"
   },
   {
    "id": "br-placeholder-geometry",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/fight_scenery.py",
    "title": "Fight skyline is a row of flat extruded boxes and the Versus floating platforms are plain purple boxes with yellow trim: use the broken-stone platform from stage one in Versus and a painted skyline with depth",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-09-versus-match.png, rv-bossripper/desk-05-fight.png",
+   "red_at": "2026-12-15 19:46",
+   "done_at": "2026-12-15 19:52"
   },
   {
    "id": "review-bossripper",

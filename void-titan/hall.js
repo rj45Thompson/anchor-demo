@@ -40,7 +40,6 @@ export const RANK = c => c === 1 ? 'A' : c === 11 ? 'J' : c === 12 ? 'Q' : c ===
 
 // ---- SLOTS: three reels of the same ten stops. Pays by what lines up; the table's return is computed by enumerating all 1000 stops (hall.test.mjs) ----
 export const STRIP = ['cherry', 'cherry', 'cherry', 'cherry', 'bell', 'bell', 'bar', 'bar', 'gem', 'seven'];
-export const SYM = {cherry: '\u{1F352}', bell: '\u{1F514}', bar: '\u25A4', gem: '\u{1F48E}', seven: '7'};
 export const PAYTABLE = {seven: 40, gem: 18, bar: 9, bell: 6, cherry: 4};   // three of a kind, x the wager
 export const TWO_CHERRIES = 1, ONE_CHERRY = 0.5;
 export function slotsPay(r) {   // r: three symbols -> the multiplier of the wager

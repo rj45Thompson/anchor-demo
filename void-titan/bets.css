@@ -128,3 +128,5 @@ body .card #hall[data-mode=games] .hlw button.mx{font-size:11px;width:auto;min-w
 body .card #hall[data-mode=games] .hlb button{height:46px;min-width:130px;font-size:15px}
 .cpays{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:6px;font:600 12px var(--body,sans-serif);color:#c4b5fd}.cpays b{color:#fde68a;margin-left:4px}
 @media (max-height:470px){#hall[data-mode=games] .hlh>b{font-size:18px}body .card #hall[data-mode=games] .hltabs button{height:30px;font-size:11px}#hall[data-mode=games] .hlbody{min-height:118px;padding:4px;border-width:3px}#hall[data-mode=games] .coin{width:48px;height:48px;font-size:20px}#hall[data-mode=games] .pcard{width:42px;height:56px;font-size:22px}#hall[data-mode=games] .reel{width:48px;height:50px;font-size:24px}body .card #hall[data-mode=games] .hlb button{height:32px;font-size:12px}body .card #hall[data-mode=games] .hlw button{width:28px;height:28px}.cpays{display:none}}
+.reel svg{width:78%;height:auto}.cpays span{display:inline-flex;align-items:center;gap:1px}.cpays svg{width:19px;height:19px}
+#hall .pcard{flex-direction:column;line-height:.95}#hall .pcard svg{width:48%;height:auto}
