@@ -37,3 +37,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 ## Noticed while playing
 - [ ] The four undead-style enemies are horror models next to a cute castle. Owner to look before building the roster on them.
 - [ ] 300 skinned enemies at once drops to about 20 fps on PC; needs instanced animation.
+- [ ] Healers heal their neighbours when they fall (that is what the source does; the requirement text says "periodically"). Owner can say which.
+- [ ] Balance has not been played by a person yet. A simple scripted player reaches wave 39 on Normal; the full 55 has only been run with extra gold.
+- [ ] Sound is Ogg only; check it on an iPhone and add AAC if it is silent there.
+- [ ] "Challenge" rule (creep abilities from a separate table) and co-op are not built.
