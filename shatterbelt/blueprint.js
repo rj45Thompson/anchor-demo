@@ -58,6 +58,10 @@ async function main() {
     w = Object.assign(watch(G, graph), { G }); $('#wait').hidden = true;
   };
   const poll = setInterval(hook, 250); hook();
+  // Esc shuts the code, from the page or from inside the game
+  const esc = (e) => { if (e.key === 'Escape' && !$('#code').hidden) { e.preventDefault(); e.stopPropagation(); select(null); } };
+  const escIn = () => { try { frame.contentWindow.addEventListener('keydown', esc, true); } catch (_) {} };
+  addEventListener('keydown', esc, true); frame.addEventListener('load', escIn); escIn();
   addEventListener('pagehide', () => { clearInterval(poll); if (w) w.stop(); });
 
   /* ---------------- pan, zoom, fit, follow ---------------- */
@@ -83,7 +87,7 @@ async function main() {
     p.x = e.clientX; p.y = e.clientY;
   });
   const up = (e) => {
-    if (pts.size === 1 && moved <= 6) { const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node'); select(g ? g.dataset.id : null); }
+    if (pts.size === 1 && moved <= 6) { const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.node'); select(g ? g.dataset.id : null); frame.focus(); }
     pts.delete(e.pointerId); pinch = 0;
   };
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinch = 0; });
@@ -93,6 +97,8 @@ async function main() {
   $('#fit').onclick = () => { setFollow(false); };
   $('#follow').onclick = () => setFollow(!follow);
   $('#codeBtn').onclick = () => select(selected ? null : graph.root);   // CODE: the main loop's own source, or close it
+  // a mouse or a finger on the page's buttons does not take the keys from the game (a button worked with the keyboard keeps them)
+  for (const id of ['#fit', '#follow', '#codeBtn', '#codeX']) $(id).addEventListener('click', (e) => { if (e.detail) frame.focus(); });
   new ResizeObserver(() => { if (follow) setFollow(true); else fit(); }).observe(svg);
 
   /* ---------------- the frame loop: light what ran ---------------- */
