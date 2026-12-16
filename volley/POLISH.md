@@ -53,6 +53,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - PLAY WITH A FRIEND: host a game, a friend joins by 4-letter code as your teammate.
 - Online versus by room code: HOST: VERSUS puts the friend on the other team.
 - Online with four players: HOST: FOUR PLAYERS, up to three friends by the same code, a kid each.
+- Design review (15/24), top three fixed: a serve clock, a missed swing costs a moment so mashing loses, and FIRST TO 15 / GAME POINT under the score.
 
 ## WAITING ON RJ
 
@@ -101,3 +102,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 33: online co-op by room code. Checked: unit tests, full play.py, tests/online.py (two pages: join, friend input, score and result sync, rematch, leaving). Not checked: two real phones on different networks.
 - 2026-12-16 tick 34: online versus. Checked: unit tests, full play.py, tests/online.py including a versus match end to end. Not checked: two real phones.
 - 2026-12-16 tick 35: four-player online. Checked: unit tests, full play.py, tests/online.py with three friends, a fifth refused and one leaving. Not checked: four real phones.
+- 2026-12-16 tick 36: design review and its top 3. Checked: unit tests, full play.py, tests/online.py, tests/masher.mjs (masher wins went from 28% to 0%), a game-point frame. Not checked: how the whiff feels to a person.

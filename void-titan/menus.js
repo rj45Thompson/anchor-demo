@@ -73,7 +73,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     hideCard('#pausemenu'); hideCard('#settings'); hideCard('#movelist'); app.menuOpen = false; document.body.classList.remove('incard');
     if (app.role === 'local') app.paused = rotPaused && rotMq.matches;   // br-rotate-back-unpause: closing the menu under TURN SIDEWAYS does not run the fight
   }
-  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) { hideCard('#movelist'); openFightSettings(); } else closePause(); } else openPause(); };
+  const togglePause = () => { if (isOpen()) { if (!$('#settings').hidden) { if (standalone()) closeStandalone(); else { hideCard('#settings'); showCard('#pausemenu'); } } else if (!$('#movelist').hidden) $('#mlBack').click(); else closePause(); } else openPause(); };
   $('#pmResume').onclick = closePause;
   // br-pause-app-switch: the fight ticks on a worker timer, so a solo or couch fight left for another app would be lost unseen
   document.addEventListener('visibilitychange', () => { if (document.hidden && app.role === 'local') openPause(); });
@@ -93,7 +93,16 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     $('#mlBody').innerHTML = mine.map((p) => moveListHtml(p.ch, p.slot)).join('');
     hideCard('#settings'); showCard('#movelist');
   };
-  $('#mlBack').onclick = () => { hideCard('#movelist'); openFightSettings(); };
+  // rj-chain-4 (RJ 12-16): the same card from the hero screen, for the hero on show; BACK returns there
+  let mlFromHero = false;
+  function heroMoves(ch) { mlFromHero = true; $('#mlBody').innerHTML = moveListHtml(ch, 0); $('#select').classList.add('mlover'); showCard('#movelist'); }
+  // the hero screen behind it takes no key: Esc and Backspace close the list, nothing else reaches the carousel or FIGHT
+  addEventListener('keydown', (e) => {
+    if (!mlFromHero) return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Escape' || e.code === 'Backspace') { e.preventDefault(); $('#mlBack').click(); }
+  }, true);
+  $('#mlBack').onclick = () => { hideCard('#movelist'); if (mlFromHero) { mlFromHero = false; $('#select').classList.remove('mlover'); return; } openFightSettings(); };
   $('#pmLeave').onclick = () => { closePause(); toMenu(''); };
   $('#rotLeave').onclick = () => $('#pmLeave').click();   // br-rotate-dead-end: a phone with rotation locked must still get out
   $('#pause').onclick = togglePause;
@@ -191,7 +200,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   addEventListener('pointerdown', () => { steering(false); mark(null); }, true);
   // gamepad: d-pad / stick moves, A presses, B goes back, Start opens or closes the match menu
   const pp = {}; let rep = 0;
-  function tick(dt, sfx) {
+  function tick(dt, sfx) { if (mlFromHero && $('#select').hidden) { mlFromHero = false; $('#select').classList.remove('mlover'); hideCard('#movelist'); }   /* rj-chain-4: the hero screen went away under the list */
     sfxRef = sfx;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     rep -= dt;
@@ -226,5 +235,5 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
   }
   // (after main.js's own start-up has put the title up, which resets the menus)
   if (/[?&]soundtest(&|$)/.test(location.search)) setTimeout(() => { openSettings(); soundTest.show(true); }, 300);
-  return {soundTest, togglePause, openPause, openSettings, closePause, endScreen, tick, swap, reset, afterHeroPick, get open() { return isOpen(); }, usable};
+  return {soundTest, togglePause, openPause, openSettings, closePause, endScreen, tick, swap, reset, afterHeroPick, heroMoves, get open() { return isOpen(); }, usable};
 }

@@ -5,7 +5,7 @@ import { ELS, multiplier } from './elements.js';
 import { rand } from './rng.js';
 import { classicBoard, pointAt } from './board.js';
 import { mazeBoard, mazeInit, mazeMoveCreep, mazePlace, mazeRemove, mazeCheck, mazeFlies } from './maze.js';
-import { SPECIALS, DEFAULT_MODE } from './specials.js';
+import { SPECIALS, DEFAULT_MODE, AREAS } from './specials.js';
 
 export const HZ = 30, DT = 1 / HZ;
 export const TOWER = Object.fromEntries(TOWERS.map((t) => [t.id, t]));
@@ -91,7 +91,7 @@ export function spawnCreep(g, spec) {
   return c;
 }
 function placeAtStart(g, c) {
-  c.d = 0; c.leg = 0;
+  c.d = 0; c.leg = 0; delete c.wx;
   [c.x, c.y] = g.board.kind === 'maze' ? g.board.points[0] : pointAt(g.board, 0);
 }
 
@@ -213,7 +213,7 @@ function creepTick(g) {
         }
         break;
       case 'mechanical':
-        if (g.t >= c.next) { c.next = g.t + 8; c.slows = {}; c.dots = []; c.amps = {}; c.stunUntil = 0; delete c.jinx; delete c.napalm; c.immuneUntil = g.t + 2; g.events.push({ e: 'shield', id: c.id }); }
+        if (g.t >= c.next) { c.next = g.t + 8; c.slows = {}; c.dots = []; c.amps = {}; c.stunUntil = 0; c.purgedAt = g.t; delete c.napalm; c.immuneUntil = g.t + 2; g.events.push({ e: 'shield', id: c.id }); }
         break;
       case 'image':
         if (g.t >= c.next && c.kind !== 'image') { c.next = g.t + 15; spawnCreep(g, { wave: c.wave, armor: c.armor, kind: 'image', hp: c.max, expire: g.t + 10, at: { d: c.d, x: c.x, y: c.y, leg: c.leg } }); }
@@ -263,7 +263,7 @@ export function hurt(g, c, raw, el, t, o = {}) {
   if (dmg <= 0) return 0;
   if (c.ability === 'timelapse' && !c.lapsed && g.t - c.born >= 5 && c.hp - dmg <= c.max * 0.25 && c.hist.length) {
     const h = c.hist[0];
-    c.lapsed = true; c.hp = h[1]; c.d = h[2]; c.x = h[3]; c.y = h[4]; c.leg = h[5]; c.hist = [];
+    c.lapsed = true; delete c.wx; c.hp = h[1]; c.d = h[2]; c.x = h[3]; c.y = h[4]; c.leg = h[5]; c.hist = [];
     g.events.push({ e: 'lapse', id: c.id });
     return 0;
   }
@@ -430,6 +430,7 @@ function areaTick(g) {
   const keep = [];
   for (const a of now) {
     const t = towerById(g, a.src);
+    if (AREAS[a.kind]) { if (AREAS[a.kind](g, a, t)) keep.push(a); continue; }
     if (a.kind === 'boom' || a.kind === 'aftershock') {
       if (g.t < a.at) { keep.push(a); continue; }
       if (a.kind === 'boom') for (const c of inRadius(g, a.x, a.y, a.r)) hurt(g, c, a.dmg, a.el, t);
@@ -531,7 +532,7 @@ export function makeTower(g, type, cx, cy) {
 }
 export function removeTower(g, t) {
   g.towers.splice(g.towers.indexOf(t), 1);
-  if (g.board.kind === 'maze') mazeRemove(g, t.cx, t.cy);
+  if (g.board.kind === 'maze' && !t.clone) mazeRemove(g, t.cx, t.cy);
   g.events.push({ e: 'gone', id: t.id });
 }
 function randomPick(g) {

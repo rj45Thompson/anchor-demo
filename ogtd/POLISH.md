@@ -11,8 +11,9 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 - [x] Step 2, first playable: one road, Watchtower + its six element upgrades, waves 1-10, gold, 2% interest (locked by leaks), 50 lives, element picks and guardians, touch and PC.
 
 ## Next
-- [ ] Step 3: all 144 tower states with their specials, all 55 waves and the boss waves.
-- [ ] Step 4: maze field (towers are walls, never sealed, checkpoints, flyers).
+- [x] Step 3: all 144 tower states with their specials (one test per family), damage/armour table, all 55 waves, endless boss waves, difficulties, 30-wave game, shuffled / rush / random rules.
+- [x] Step 4: maze field. Towers are 2x2 walls, the road can never be closed, seven checkpoints, road length shown before you build, flyers on waves 8, 16, 24, 32, 40, 48 (our choice of waves).
+- [ ] Optional gem-round maze mode (place five, keep one) is not built.
 - [ ] Step 5 (later run): multiplayer. Commands already go through `command(g, cmd)` and the whole game is one JSON object.
 
 ## Waiting for Meshy credits (borrowing an owned model until then)
@@ -36,3 +37,7 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 ## Noticed while playing
 - [ ] The four undead-style enemies are horror models next to a cute castle. Owner to look before building the roster on them.
 - [ ] 300 skinned enemies at once drops to about 20 fps on PC; needs instanced animation.
+- [ ] Healers heal their neighbours when they fall (that is what the source does; the requirement text says "periodically"). Owner can say which.
+- [ ] Balance has not been played by a person yet. A simple scripted player reaches wave 39 on Normal; the full 55 has only been run with extra gold.
+- [ ] Sound is Ogg only; check it on an iPhone and add AAC if it is silent there.
+- [ ] "Challenge" rule (creep abilities from a separate table) and co-op are not built.

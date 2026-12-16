@@ -178,6 +178,32 @@ ok(st.hit, 'snd', "with sound on a hit on the tank's guns is heard", JSON.string
 ok(st.winLoops === false, 'snd', 'the victory music plays once and stops', String(st.winLoops));
 ok(st.hidden === 0, 'snd', 'no music starts while the tab is hidden');
 await pg.close();
+// R10: three planes to pick from, each plays differently, and START is still on screen
+for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'desktop']]) {
+  pg = await b.newPage({ viewport: { width: w, height: h }, hasTouch: t2, isMobile: t2 });
+  await pg.goto(`http://127.0.0.1:${srv.address().port}/games/resume-arkanoid.html`);
+  await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(() => groundU.uOrbit.value === 0), 'R13', `${name}: no planet ball behind the title screen`);
+  ok(await pg.locator('.ship.on').count() === 1, 'R10', `${name}: one plane is already highlighted when the page opens`);
+  const go = await pg.locator('#go').boundingBox();
+  ok(await pg.locator('.ship').count() === 3 && go.y + go.height <= h, 'R10', `${name}: three planes are offered and START is still on screen`);
+  await pg.screenshot({ path: path.join(ROOT, `games/squadron-req/pick-${name}.png`) });
+  if (!t2) {
+    const got = {};
+    for (const id of ['player', 'ace', 'bomber']) {
+      await pg.reload(); await pg.waitForTimeout(1500);
+      await pg.click(`.ship[data-ship=${id}]`); await pg.click('#go');
+      got[id] = await pg.evaluate(() => { intro = 0; setPause(true); state = 'play'; clearAll(); waveT = 0; fireT = 0; roll = 0;
+        ship.m.position.set(0, -10, 10); keys.d = true; step(.1); keys.d = false; const speed = +(ship.m.position.x / .1).toFixed(0);
+        clearAll(); fireT = 0; keys[' '] = true; step(.01); keys[' '] = false;
+        return { speed, rounds: shots.length, dmg: shots[0] && shots[0].dmg, art: ship.m.material.map === TEX[pick] }; });
+    }
+    ok(got.player.rounds === 2 && got.ace.rounds === 3 && got.bomber.rounds === 1 && got.bomber.dmg === 3, 'R10', 'each plane fires its own guns', JSON.stringify(got));
+    ok(got.ace.speed > got.player.speed && got.player.speed > got.bomber.speed, 'R10', 'each plane flies at its own speed');
+    ok(got.player.art && got.ace.art && got.bomber.art, 'R10', 'the plane on screen is the one that was picked');
+  }
+  await pg.close();
+}
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

@@ -328,12 +328,13 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 1) $('touch').hidden 
 
 /* ---------------------------------------------------------------------------------------- game flow */
 let startHold = 0, mode = 'menu', paused = false, g = null, view = null, net = null, isHost = true, acc = 0, round = 0, mySlot = 0, pendingEv = [];
-const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3 };
+const cfg = { couch: false, online: false, map: 0, rules: 'ffa', target: 3, cpu: 'normal' };
 try {   // the last map, mode and tournament length you picked
   const s = JSON.parse(localStorage.getItem('bakudan.match') || '{}');
   if (Number.isInteger(s.map) && s.map >= -1 && s.map < MAPS.length) cfg.map = s.map;
   if (['ffa', 'coop', 'teams'].includes(s.rules)) cfg.rules = s.rules;
   if ([1, 3, 5].includes(s.target)) cfg.target = s.target;
+  if (['easy', 'normal'].includes(s.cpu)) cfg.cpu = s.cpu;
 } catch { /* nothing saved, or storage blocked */ }
 const TEAMS = { ffa: [0, 1, 2, 3], coop: [0, 0, 1, 1], teams: [0, 1, 1, 0] };
 const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM_COLOR = [0xff5a7a, 0x4aa8ff], TEAM_CSS = ['#ff5a7a', '#4aa8ff'], TEAM_NAME = ['Red team', 'Blue team'];
@@ -364,7 +365,7 @@ function simStep() {
     if (s === 0) inp[s] = localInput(0);
     else if (!cfg.online && cfg.couch && s === 1) inp[s] = localInput(1);
     else if (cfg.online && remote[s] && performance.now() - remoteAt[s] < 1500) inp[s] = remote[s];
-    else { memos[s].cool -= DT; inp[s] = botInput(g, p, memos[s]); }
+    else { memos[s].cool -= DT; memos[s].easy = cfg.cpu === 'easy' && p.team !== g.players[0].team /* your CPU partner always plays properly */; inp[s] = botInput(g, p, memos[s]); }
     const local = s === 0 ? 0 : !cfg.online && cfg.couch && s === 1 ? 1 : -1;
     if (local >= 0 && tapped[local]) { inp[s] = { ...inp[s], b: 1 }; tapped[local] = false; }
     if (cfg.online && remoteTap[s]) { inp[s] = { ...inp[s], b: 1 }; remoteTap[s] = false; }
@@ -455,12 +456,12 @@ $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}<label>CPUs</label>${seg('cpu', [['easy', 'Easy'], ['normal', 'Normal']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
-    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
-    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target })); } catch { /* storage blocked */ }
+    const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' || k === 'cpu' ? b.dataset.v : +b.dataset.v;
+    try { localStorage.setItem('bakudan.match', JSON.stringify({ map: cfg.map, rules: cfg.rules, target: cfg.target, cpu: cfg.cpu })); } catch { /* storage blocked */ }
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });

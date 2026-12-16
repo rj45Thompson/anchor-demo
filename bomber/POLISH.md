@@ -369,4 +369,16 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Done when: no round drags. Found: sudden death stopped four rings in, so some rounds never ended. Stones now close to the centre and the bell is at 1:15. 120 bot rounds: median 52 s, 90th percentile 148 -> 99 s, longest 300+ (stalled) -> 109 s. Core test: four players standing still are resolved within a minute of the bell. Not re-run: multiplayer (rules only, host-side).
 - [ ] The clock turns red at 15 s left but the music does not change; lift the tempo for the last 15 s.
 - [ ] A round where nobody has broken a crate for 20 s is dead air; drop a charm in a random open tile.
-- [ ] CPU difficulty is one level; add Easy for new players.
+- [x] CPU difficulty is one level; add Easy for new players.
+
+## Tick 53 (12-16)
+- Done when: someone new can learn without being hunted. Done: CPUs Easy / Normal on the setup screen; Easy CPUs break crates and dodge but never go after anyone. Core test, remembered across a reload, phone setup fits, multiplayer 18/18.
+- [ ] Easy could be the default for a player's very first visit.
+- [ ] There is no how-to-play: a first-time player is not told that crates hide charms; show three short lines on the first round only.
+- [x] CPU partners in co-op should not use the Easy setting; it makes them useless as partners.
+
+## Tick 54 (12-16)
+- Done when: choosing Easy does not saddle you with a useless partner. Done: in co-op and team battle only the other team goes easy. Browser check. Not re-run: multiplayer (CPU flag only).
+- [ ] A CPU partner sometimes bombs right next to you; give it a rule against dropping when its blast would cover its teammate.
+- [ ] In team battle the HUD does not say which team is yours; mark "Your team" on the plate.
+- [ ] Team battle's ring colours replace the fighters' own colours, so Tanuki and Usagi look alike; keep a small fighter-colour notch.

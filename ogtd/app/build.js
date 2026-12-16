@@ -1,2 +1,2 @@
-// What this release contains. Step 2: the archer line and ten waves.
-export const RELEASE = { towers: ['ARCHER'], waves: 10, maze: false };
+// What this release contains. Step 4: the road game and the maze game.
+export const RELEASE = { towers: null, waves: 0, maze: true };
