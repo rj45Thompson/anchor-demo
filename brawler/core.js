@@ -178,7 +178,7 @@ function makeFighter(g, kind, x, z) {
 
 export function newGame(opts = {}) {
   const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
-    money: 0, beaten: [], progress: {}, wounds: {}, downs: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
+    money: 0, beaten: [], progress: {}, wounds: {}, downs: 0, lock: null, rest: 0, spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
   addPlayer(g, 'mags');
   if (opts.versus) {
     addPlayer(g, 'dez').team = 2;
@@ -228,6 +228,7 @@ export function enterArea(g, id, x) {
   g.area = id;
   const A = AREAS[id];
   g.fighters = [...g.players];
+  g.lock = null; g.rest = 0;
   // a partner who was knocked out is helped up on the way to the next street
   if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.limbs = freshLimbs(p); p.hold = null; }
   g.players.forEach((p, i) => {
@@ -600,6 +601,7 @@ function fighterStep(g, f, dt) {
   f.x += f.vx * dt; f.z += f.vz * dt;
   const lo = 0.6, hi = A.length - 0.6;
   f.x = clamp(f.x, f.team ? lo - 2 : lo, f.team ? hi + 2 : hi);
+  if (g.lock && f.player >= 0) f.x = clamp(f.x, Math.max(lo, g.lock.lo), Math.min(hi, g.lock.hi));
   f.z = clamp(f.z, 0.15, DEPTH);
 }
 
@@ -668,9 +670,27 @@ function coinStep(g, dt) {
   g.coins = g.coins.filter((c) => !c.got);
 }
 
+// a gang comes in waves of three, three, then the rest. While a wave is up the screen is locked.
+const waveEnd = (n, total) => n < 3 ? 3 : n < 6 ? Math.min(6, total) : total;
 function spawnStep(g, dt) {
   const A = AREAS[g.area];
   const alive = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko').length;
+  const inGang = A.boss && !g.beaten.includes(A.boss) && !g.bossOut;
+  if (inGang) {
+    if (alive && !g.lock) {
+      const up = g.players.filter((p) => p.state !== 'ko');
+      if (up.length) { const xs = up.map((p) => p.x); g.lock = {lo: Math.min(...xs) - 6.5, hi: Math.max(...xs) + 6.5, to: waveEnd(g.spawned - 1, A.total)}; }
+    }
+    if (g.lock && !alive && g.spawned >= g.lock.to) {
+      g.lock = null; g.rest = 6;
+      if (g.spawned < A.total) g.events.push({type: 'go'});
+    }
+    if (g.lock && g.spawned >= g.lock.to) return;
+    if (!g.lock && g.rest > 0) {   // the next wave waits until you have walked on a little, or hung about
+      g.rest -= dt;
+      if (g.rest > 0) { g.spawnT = Math.max(g.spawnT, 0.4); return; }
+    }
+  } else g.lock = null;
   g.spawnT -= dt;
   const far = Math.max(...g.players.map((p) => p.x));
   if (A.boss && !g.beaten.includes(A.boss) && !g.bossOut && g.spawned >= A.total && !alive) {
