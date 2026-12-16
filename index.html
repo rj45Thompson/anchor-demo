@@ -98,6 +98,7 @@ h1,h2,h3,h4{font-family:var(--head);font-weight:600;line-height:1.15;text-wrap:b
 .btn.to3d{border-color:var(--accent)}
 .g.star{width:12px;height:12px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 li.gr.best>.rowwrap .row{color:var(--accent)}
+@media (pointer:coarse){ #tree .row, #tree .ch, #menuHead .view3d, #menuHead #filter{min-height:40px} #menuHead .view3d{margin-top:6px} }
 .claude{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--well)}
 .claude>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;font:600 13.5px/1.2 var(--head);color:var(--fg)}
 .claude>summary::-webkit-details-marker{display:none}
@@ -407,7 +408,7 @@ h3 a:hover{color:var(--accent)}
         </ul></li>
       <li class="gr" data-sec="games"><div class="rowwrap"><button class="ch" type="button" aria-expanded="true" aria-label="Show or hide Games"><span>&#9656;</span></button><a class="row" href="#games"><span class="g" style="--c:var(--c-games)"></span><span class="l">Games</span><span class="n"></span></a></div>
         <ul>
-          <li class="leaf"><a class="row" href="arcade/" data-card="arcadelobby"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Arcade lobby: play here</span></a></li>
+          <li class="leaf"><a class="row" href="arcade/" data-card="arcadelobby" data-find="doom tyrian jazz jackrabbit 2048 classics"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Arcade lobby: play here</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=jukebox" data-card="jukebox"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Juke Box Legend</span></a></li>
           <li class="leaf"><a class="row" href="arcade/play.html?g=dragstory" data-card="houseofcars"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Night Quarter drag story</span></a></li>
           <li class="leaf"><a class="row" href="arcade/?at=tidewall" data-card="tidewall"><span class="g dot" style="--c:var(--c-games)"></span><span class="l">Tidewall</span></a></li>
@@ -1133,8 +1134,9 @@ h3 a:hover{color:var(--accent)}
 
   /* the drawer on a phone */
   function isOpen(){ return body.classList.contains("menuOpen"); }
-  function openMenu(){
+  function openMenu(quiet){
     body.classList.add("menuOpen"); btn.setAttribute("aria-expanded", "true");
+    if(quiet) return; /* opened by the page itself: no focus box on a row nobody chose */
     var cur = tree.querySelector('.row[aria-current="true"]') || tree.querySelector(".row");
     setTimeout(function(){ (cur || filter).focus({ preventScroll: true }); }, 30);
   }
@@ -1142,7 +1144,7 @@ h3 a:hover{color:var(--accent)}
     body.classList.remove("menuOpen"); btn.setAttribute("aria-expanded", "false");
     if(back) btn.focus({ preventScroll: true });
   }
-  btn.addEventListener("click", function(){ isOpen() ? closeMenu(true) : openMenu(); });
+  btn.addEventListener("click", function(){ isOpen() ? closeMenu(true) : openMenu(false); });
   scrim.addEventListener("click", function(){ closeMenu(true); });
   doc.addEventListener("keydown", function(e){ if(e.key === "Escape" && isOpen()) closeMenu(true); });
   tree.addEventListener("click", function(e){
@@ -1153,7 +1155,7 @@ h3 a:hover{color:var(--accent)}
   phone.addEventListener && phone.addEventListener("change", function(){ if(!phone.matches) closeMenu(false); });
   /* on a phone the contents open with the page, so the first thing a visitor sees is what is here,
      the highlights first; a link to one card (an address with #) goes straight to that card instead */
-  if(phone.matches && !location.hash) openMenu();
+  if(phone.matches && !location.hash) openMenu(true);
 
   /* Have Claude install it: the button beside a command puts that command on the clipboard; where
      the clipboard cannot be written, the command is selected so it can be copied by hand */
@@ -1171,7 +1173,7 @@ h3 a:hover{color:var(--accent)}
   function norm(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " "); }
   leaves.forEach(function(li){
     var a = li.querySelector("a.row"), id = a.dataset.card || a.getAttribute("href").slice(1), sec = doc.getElementById(id);
-    li.setAttribute("data-hay", norm(a.textContent + " " + (sec ? sec.textContent : "")));
+    li.setAttribute("data-hay", norm(a.textContent + " " + (a.dataset.find || "") + " " + (sec && id !== "top" ? sec.textContent : "")));
   });
   var groupsLi = [].slice.call(tree.querySelectorAll("li.gr"));
   groupsLi.forEach(function(li){ li.setAttribute("data-hay", norm(li.querySelector(".rowwrap").textContent)); });
@@ -1198,7 +1200,10 @@ h3 a:hover{color:var(--accent)}
   filter.addEventListener("keydown", function(e){
     if(e.key === "Escape" && filter.value){ e.stopPropagation(); filter.value = ""; applyFilter(); }
     if(e.key === "Enter"){
-      var first = tree.querySelector("li.gr:not([hidden]) li.leaf:not([hidden]) a.row") || tree.querySelector("li.leaf:not([hidden]) a.row");
+      /* an entry with the word in its name comes before one that only mentions it */
+      var q = norm(filter.value).trim();
+      var named = q && [].slice.call(tree.querySelectorAll("li.leaf:not([hidden]) a.row")).filter(function(a){ return a.getAttribute("href") !== "#top" && norm(a.textContent).indexOf(q) >= 0; })[0];
+      var first = named || tree.querySelector("li.gr:not([hidden]) li.leaf:not([hidden]) a.row") || tree.querySelector("li.leaf:not([hidden]) a.row");
       if(first){ e.preventDefault(); first.click(); }
     }
   });
