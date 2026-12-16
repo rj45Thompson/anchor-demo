@@ -15,15 +15,17 @@ A horror game played with your body. You walk down through three levels by flash
 - Camera and microphone. That is the game. The microphone can be refused.
 - `?dev` in the address: swipe to slash, a finger on the glass is movement, hold the glass to creep, the "Make noise" button is your voice (tap: a sound, hold: a scream). `?dev&floor=3` starts on the third level.
 
+- Quality is MAX by default, phones included (shadows, clearcoat, breathing walls, up to 2.5x resolution). `Quality: light` on the title screen is the opt-out.
+
 ## Files
 - `js/floors.js` the levels as data: walks, encounters, scares
 - `js/core.js` rules and slash geometry, no DOM (tested in Node)
 - `js/body.js` pose landmarks to slashes and a movement level, no DOM (tested in Node)
 - `js/monsters.js` the Meshy bodies: animation, dismemberment by skin weights, ragdoll
-- `js/world.js` corridors, doors, light, fog; `js/fx.js` blood and the lens
+- `js/world.js` the walk, light, fog; `js/interior.js` the Meshy wall section and rib archway, instanced along it, wet and breathing; `js/fx.js` blood and the lens
 - `js/camera.js` camera play; `js/pose.js` MediaPipe Pose Landmarker (Google, Apache 2.0); `js/mic.js` microphone
 - `js/audio.js` all sound, synthesized; `js/main.js` loop, HUD, screens, dev input
-- `models/` four Meshy characters, rigged in Meshy, shrunk with gltf-transform (meshopt + webp)
+- `models/` four Meshy characters (rigged in Meshy) and two Meshy interior pieces, shrunk with gltf-transform (meshopt + webp)
 - `ui/` plates and logo, drawn by `tools/make-ui.mjs`
 
 ## Tests

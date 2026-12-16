@@ -20,18 +20,22 @@ const store = {
 };
 
 const stage = $('stage'), lensCanvas = $('lens'), g = lensCanvas.getContext('2d');
+// MAX unless the player has chosen otherwise, phones included
+const MAX = store.get('quality', 'max') !== 'light';
 let renderer = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: !touchDevice, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: MAX, powerPreference: 'high-performance' });
 } catch (e) {
   $('play').textContent = 'This browser has no 3D';
   throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = MAX;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
-const world = new World(scene, camera, touchDevice);
+const world = new World(scene, camera, MAX, touchDevice);
 const gore = new Gore(scene, world);
 const lens = new Lens();
 const mic = new Mic(audio.quietFor);
@@ -47,7 +51,7 @@ for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () =
 let W = 1, Hpx = 1, dpr = 1;
 function resize() {
   W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
-  dpr = Math.min(devicePixelRatio || 1, touchDevice ? 1.5 : 2);
+  dpr = MAX ? Math.min(devicePixelRatio || 1, 2.5) : 1;
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, Hpx, false);
   camera.aspect = W / Hpx;
@@ -227,11 +231,14 @@ function paintOptions() {
   for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'red' : 'black');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
   for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).textContent = 'Flashing: ' + (reduce ? 'reduced' : 'full');
+  $('opt-quality').textContent = 'Quality: ' + (MAX ? 'max' : 'light');
 }
 for (const id of ['opt-blood', 'opt-blood2']) $(id).onclick = () => { gore.setBlood(!gore.blood); store.set('blood', gore.blood); if (!gore.blood) lens.drops = []; paintOptions(); };
 for (const id of ['opt-sound', 'opt-sound2']) $(id).onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); audio.setEnabled(soundOn); paintOptions(); };
 for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).onclick = () => { reduce = !reduce; world.reduce = lens.reduce = reduce; store.set('reduce', reduce); paintOptions(); };
 paintOptions();
+// the renderer is built for one setting or the other, so changing it starts the page again
+$('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
 $('play').onclick = () => { state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
@@ -566,7 +573,8 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-modelsReady().then(() => {
+Promise.all([modelsReady(), world.interior.load()]).then(() => {
+  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
   $('play').disabled = false;
   $('play').textContent = DEV ? 'Go in (dev)' : 'Go in';
   api.ready = true;
