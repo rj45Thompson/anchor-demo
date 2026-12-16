@@ -19,7 +19,9 @@ for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) 
 for (const s of list) ok(inBlock(s.x, s.z) && Math.abs(s.x) < HALL.x - 1 && s.z > HALL.back + DEPTH * s.h / 2, s.cab.id + ': stands outside the walk area and inside the walls');
 const boss = list.find((s) => s.cab.id === BOSS_ID);
 ok(boss && boss.x === 0 && list.every((s) => s === boss || s.h < boss.h), 'Boss Ripper stands in the middle and is the biggest');
-const row = list.filter((s) => s !== boss && !s.cab.broken).sort((a, b) => around(a) - around(b));
+const row = list.filter((s) => s !== boss && !s.cab.broken && !s.cab.corner).sort((a, b) => around(a) - around(b));
+// RJ 12-16 "put some shitty games in the corner": a corner machine stands farther round the horseshoe than every other machine
+{ const all = list.filter((s) => s !== boss && !s.cab.broken).sort((a, b) => around(a) - around(b)), far = (s) => Math.abs(all.indexOf(s) - (all.length - 1) / 2), cor = all.filter((s) => s.cab.corner); ok(cor.length > 0 && cor.every((c) => all.every((s) => s.cab.corner || far(s) <= far(c) + 1e-9)), 'the corner machines (2048) stand at the far end of the row'); }
 { const far = (s) => Math.abs(row.indexOf(s) - (row.length - 1) / 2); const fin = row.filter((s) => !s.cab.prototype), pro = row.filter((s) => s.cab.prototype); ok(pro.length > 0 && Math.max(...fin.map(far)) <= Math.min(...pro.map(far)) + 1e-9, 'the finished games stand nearer the middle of the horseshoe than every prototype'); }
 // a straight walk (what a click does) from the door to every cabinet arrives, and never passes through a machine
 for (const goal of list.map((s) => ({...s.front, n: s.cab.id}))) {
