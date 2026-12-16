@@ -22,6 +22,7 @@ canvas{display:block;width:100vw;height:100vh}
 #cover h1{font-size:clamp(36px,8vw,84px);margin:0;letter-spacing:4px;font-style:italic;color:#ffe14d;text-shadow:0 0 30px #ff2fb3,5px 5px 0 #b0006a}
 #cover p{max-width:600px;line-height:1.55;font-weight:600}
 button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#ff2fb3;color:#fff;cursor:pointer}
+@media (pointer:coarse){#hud{justify-content:flex-end;right:8px;gap:4px}#hud div{min-width:0;font-size:11px;padding:3px 7px}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div hidden><i id="bossbar"></i><i id="bossname"></i><i id="cinema"></i><i id="err"></i><i id="party"></i><i id="warn"></i><i id="warn2"></i></div>
@@ -293,7 +294,20 @@ function start() {
   join(touchSeen ? 'touch' : pad >= 0 ? pad : 'keys'); startRoom();
   if (!muted) { snd.music.currentTime = 0; snd.music.play().catch(() => {}); }
 }
-$('#go').onclick = start;
+let paused = false;
+function pause() {
+  if (state !== 'play' || paused) return;
+  paused = true; snd.music.pause(); keys.clear(); mouse.down = false; sticks.l = sticks.r = null;
+  $('#msg').textContent = `Paused in room ${room + 1}.`; $('#go').textContent = 'Resume'; $('#cover').hidden = false;
+}
+function resume() {
+  paused = false; $('#cover').hidden = true; $('#go').blur();
+  if (!muted) snd.music.play().catch(() => {});
+}
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+if (matchMedia('(pointer: coarse)').matches) $('#msg').innerHTML = 'The deadliest game show on television.<br>Left thumb runs, right thumb shoots.<br>Grab weapons and prizes. Clear the room, then run through a door.';
+$('#go').onclick = () => paused ? resume() : start();
 
 /* ---- input: keyboard+mouse, touch sticks, up to 4 gamepads ---- */
 const keys = new Set(), mouse = {x: 0, y: 0, down: false}, sticks = {l: null, r: null};
@@ -412,7 +426,8 @@ function update(dt, pads) {
 let hudT = 0;
 function hud(dt) {
   if ((hudT -= dt) > 0) return; hudT = .15;
-  $('#hud').innerHTML = state !== 'play' ? '' : players.map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+  $('#hud').innerHTML = state !== 'play' ? '' : players.filter((p) => p.dev !== null || !touchSeen || pads.some((x) => x)).map((p) => `<div style="border-color:#${COLS[p.i].toString(16).padStart(6, '0')}">${p.dev === null ? `P${p.i + 1}<br>push a stick to join` : `P${p.i + 1}  $${p.cash.toLocaleString('en-US')}<br>${p.lives > 0 ? 'lives ' + p.lives + (p.gun ? ' · ' + p.gun : '') : 'OUT'}`}</div>`).join('');
   const b = foes.find((f) => f.boss);
   $('#room').textContent = state !== 'play' ? '' : `Room ${room + 1}/${ROOMS.length}  ·  ` + (b ? `BOSS ${Math.ceil(b.hp / b.max * 100)}%` : `${queue.length + foes.length} left`);
 }
@@ -422,7 +437,7 @@ function sticksUI() {
 V.setHook((dt) => {
   dt = Math.min(dt, .05);
   const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
-  if (state === 'play') { if (trans) stepTrans(dt); else update(dt, pads); }
+  if (state === 'play') { if (paused) { if (pads.some((x) => x && x.buttons[9]?.pressed)) resume(); } else if (trans) stepTrans(dt); else update(dt, pads); }
   else { const g = pads.find((x) => x && x.buttons[9]?.pressed); if (g && !$('#go').disabled) start(); }
   if (state !== 'play') trans = null;
   let ox = 0, oz = 0, dark = 0;
