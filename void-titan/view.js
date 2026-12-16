@@ -220,10 +220,17 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const radial=(stops)=>canvasTex(256,256,(g,w)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);stops.forEach(([u,c])=>gr.addColorStop(u,c));g.fillStyle=gr;g.fillRect(0,0,w,w)});
  const BUILD={
   sunset(){const g=new THREE.Group();const sun=disc(34,radial([[0,'#ffcf8a'],[.35,'#ffa940'],[.6,'rgba(255,110,40,.55)'],[1,'rgba(255,80,40,0)']]));sun.position.set(0,6,-200);g.add(sun);
-   // a ruined colosseum ring on the horizon
-   for(let i=0;i<46;i++){const a=Math.PI*(.06+i/46*.88),x=Math.cos(a)*-150,z=-Math.sin(a)*150-40,h=16+(i%3?0:5)-(i%7===0?9:0);
-    const col=new THREE.Mesh(new THREE.BoxGeometry(5,h,4),flat(0x2a1420));col.position.set(x,h/2-12,z);col.lookAt(0,col.position.y,-40);g.add(col);
-    if(i%2){const arch=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,4),flat(0x2a1420));arch.position.set(x,h-12,z);arch.lookAt(0,arch.position.y,-40);g.add(arch)}}
+   // br-placeholder-geometry: a ruined colosseum painted in three depths (far is paler and hazier, near is darker), arches cut through, tops broken
+   const skyLayer=({z,top,base,h,arch,seed})=>{const t=canvasTex(1024,256,(c,w,H)=>{let r=seed;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+     const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,top);gr.addColorStop(1,base);c.fillStyle=gr;c.beginPath();c.moveTo(0,H);
+     let x=0,y=H*.4;c.lineTo(0,y);while(x<w){x+=arch*(.6+rnd()*1.4);y=H*(.08+rnd()*.5);c.lineTo(x-arch*.25*rnd(),y);c.lineTo(x,y+H*.07*rnd())}c.lineTo(w,H);c.fill();
+     c.globalCompositeOperation='destination-out';for(let row=0;row<3;row++)for(let ax=arch*(.3+rnd()*.3);ax<w;ax+=arch){if(rnd()<.2)continue;const aw=arch*.27,ay=H*(.5+row*.19);
+      c.beginPath();c.moveTo(ax-aw,ay+H*.12);c.lineTo(ax-aw,ay);c.arc(ax,ay,aw,Math.PI,0);c.lineTo(ax+aw,ay+H*.12);c.fill()}
+     c.globalCompositeOperation='source-atop';for(let k=0;k<500;k++){c.fillStyle=rnd()<.5?'rgba(255,190,140,.07)':'rgba(20,4,12,.09)';c.fillRect(rnd()*w,rnd()*H,4+rnd()*14,2+rnd()*5)}});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(h*4*1.6,h),new THREE.MeshBasicMaterial({map:t,fog:false,transparent:true,depthWrite:false}));m.position.set(0,h/2-14,z);g.add(m)};
+   skyLayer({z:-192,top:'#a85848',base:'#d98055',h:46,arch:44,seed:11});
+   skyLayer({z:-172,top:'#6e3036',base:'#a9563f',h:36,arch:58,seed:23});
+   skyLayer({z:-150,top:'#321620',base:'#6a3130',h:25,arch:80,seed:5});
    return g},
   citadel(){const g=new THREE.Group();/* knight-moon-pulls-eye: a dimmer, smaller moon with no soft halo (nothing glows), pushed toward the edge so the boss head is the focal point */ const moon=disc(12,radial([[0,'#aebbd0'],[.9,'#8d9bb3'],[.96,'rgba(141,155,179,.5)'],[1,'rgba(141,155,179,0)']]));moon.position.set(88,74,-210);g.add(moon);
    const tw=(x,z,h,w)=>{const t=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),flat(0x0b1430));t.position.set(x,h/2-14,z);g.add(t);const r=new THREE.Mesh(new THREE.ConeGeometry(w*.8,w*1.6,4),flat(0x0b1430));r.position.set(x,h-14+w*.8,z);r.rotation.y=Math.PI/4;g.add(r);
@@ -1162,7 +1169,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
  globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
- function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&S.b&&S.b.id||null,S.ph!=='select'&&S.pl||null);fadePlats(S,dt,myIds);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+ function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&(S.vs?S.vs.st:S.b&&S.b.id)||null,S.ph!=='select'&&!S.vs&&S.pl||null);fadePlats(S,dt,myIds);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
@@ -1180,6 +1187,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   const br=Math.sin(clock*1.3);
   bossRoot.position.z=b.z??BOSS_Z;boss.pivot.position.y=(b.rise??REST)+br*.25;for(const q of mists){q.t.offset.x+=q.sp*wdt*6;q.t.offset.y+=q.sp*wdt*2}(scene.userData.spinners||[]).forEach(c=>c.rotation.y+=wdt*1.5);boss.pivot.rotation.set((b.lean||0)+(b.flash>0?.02:0),b.yaw||0,Math.sin(clock*.7)*.02);boss.pivot.scale.set(1,1+br*.006,1);boss.pivot.position.x=0;boss.pivot.position.z=0;
   if(b.id&&!S.vs){bossAnim.update(b,bossDef(b.id),S.h,dt);const h0=headW();bossAnim.applyRoot(boss.pivot);bossShift.copy(headW()).sub(h0)}else bossShift.set(0,0,0)   // UC-SBF29 (bossanim.js): offsets on top of the sim's rise / lean / yaw
+  if(S.ph==='end'&&S.win){boss.pivot.position.set(innerWidth>innerHeight?-15:0,REST-2,0);boss.pivot.rotation.set(.3,.3,.14)}   // br-victory-next: the beaten boss, slumped, stays in the picture behind the victory card
   if(b.id&&curId===b.id&&!S.vs)bossDmg.frame(b,boss.mats,dt);   // UC-SBF30 1: the damage levels, drawn at every gore level
   const frozen=(b.fz&&(b.fz.freeze>0||b.fz.tstop>0));
   // UC-SBF6 step 6-7: no glow while fighting; it shows only while something is burning or a super fires
@@ -1251,4 +1259,4 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   setHook(f){hook=f;if(!f)return;dropCrew();drawMobs([],0);showPlats(null);atm.off();for(const id of [...heroes.keys()])dropHero(id);for(const k in pools)pools[k].list.forEach(m=>m.visible=false);
    [teleLine,sweepBeam,novaBeam,...eyeBeams2,wallShell,hole].forEach(x=>x.visible=false);novaZone.material.opacity=0;frostShell.material.opacity=0;eyeGlow.material.opacity=0;warnEl.style.opacity=0;for(const k in mark)mark[k].visible=false;cStar.visible=false;cueEl.style.display='none';bossWas='';cin.endIntro()},   // a boss intro's name card and captions do not outlive the fight (they showed over the lobby)
   setStage,tickStage,setBoss,loadBoss,boss,bossRoot,showcaseHero,loader,loadClip,retargetClip,get hook(){return hook},tickFx(dt){updParts(dt);updSparks(dt);fx.update(dt);updText(dt)},get bossId(){return curId},get bossGlow(){return curGlow}};
- return {faceRect:()=>faceNow,lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),endIntro:()=>cin.endIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
+ return {platNow:()=>platId,faceRect:()=>faceNow,lens,limp:id=>!!heroes.get(id)?.fl?.on,setDrain:v=>{drain=v},mobScreen:(x,y)=>{_v.set(x,y,MOB_Z).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},guardScreen:id=>{const a=mobs.pipTop(id);if(!a)return null;_v.set(...a).project(camera);return [(_v.x+1)/2*innerWidth,(1-_v.y)/2*innerHeight]},showcase,render,play,titleSpin,loaded,loadBoss,holdFetch,loadHero,prewarm,heroPortrait,audio,AC,music,rumble,warn,replayIntro:()=>cin.replayIntro(),endIntro:()=>cin.endIntro(),introDue:()=>cin.introDue(),setSidePad:v=>{sidePad=v;resize()},setRing:k=>{ringStyle=k},sparks:sparkPool,cam:camera}}   /* sparks, cam: read by polish/tools/spark_probe.py (green-star-burst) */
