@@ -63,7 +63,7 @@ try {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await cdp.detach();
   };
-  const NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 8: 'Back', 9: 'Start' };
+  const NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start' };
   const press = async (p, b) => {
     const xy = await p.evaluate((n) => { const e = [...document.querySelectorAll('#controls .key')].find((k) => k.firstChild.textContent === n); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, NAMES[b]);
     await touch(p, xy, null, 130);
@@ -193,6 +193,42 @@ try {
   await press(ph[0], 9);
   s = await st();
   check('Start on a phone is a rematch with fresh lanes', s.state === 'play' && s.p.every((x) => x.towers.length === 0 && x.gold === 250), JSON.stringify(s));
+  // ---- versus: sending, income, and a stolen life, from the phones
+  await game.evaluate(() => window.__mp.lobby());
+  await game.getByText('Versus: send enemies').click();
+  await game.waitForTimeout(500);
+  await ph[0].waitForFunction(() => /Send enemy/.test(document.getElementById('controls').textContent), null, { timeout: 15000, polling: 200 });
+  check('choosing Versus puts Send enemy on the phones', true);
+  await wait(800);
+  await press(ph[0], 9);
+  await game.waitForFunction(() => window.__mp.state === 'play' && window.__mp.m.opts.kind === 'versus', null, { timeout: 8000, polling: 200 });
+  s = await st();
+  check('versus: maze lanes, 65 gold and 25 lives each', s.p.every((x) => x.gold >= 65 && x.lives === 25) && await game.evaluate(() => window.__mp.m.p.every((g) => g.board.kind === 'maze')));
+  await press(ph[0], 0); await press(ph[1], 0);
+  await press(ph[0], 0);
+  s = await st();
+  check('versus: a Watchtower costs 20', s.p[0].towers.length === 1 && s.p[0].gold === 45, JSON.stringify(s.p[0]));
+  await press(ph[0], 7);
+  check('versus: nothing to send before the first enemy unlocks', await game.evaluate(() => window.__mp.m.income[0] === 20 && /None of those/.test(window.__mp.pilots[0].msg)));
+  await game.evaluate(() => { for (const shop of window.__mp.m.shop) for (const x of shop) x.stock = 5; });
+  const before = await game.evaluate(() => window.__mp.m.p[0].gold);
+  await press(ph[0], 7);
+  await wait(900);
+  let v = await game.evaluate(() => ({ income: window.__mp.m.income.slice(), inLane2: window.__mp.m.p[1].creeps.map((c) => c.kind + c.owner), gold: window.__mp.m.p[0].gold }));
+  check("versus: RT on player 1's phone puts an enemy in player 2's lane", v.inLane2.includes('sent0'), JSON.stringify(v));
+  check('versus: and raises player 1 income from 20 to 21, player 2 unchanged', v.income[0] === 21 && v.income[1] === 20);
+  await press(ph[1], 6); await press(ph[1], 7);
+  await wait(900);
+  v = await game.evaluate(() => ({ income: window.__mp.m.income.slice(), inLane1: window.__mp.m.p[0].creeps.map((c) => c.kind + c.owner + c.ability) }));
+  check('versus: LT then RT on player 2 sends the second enemy (a Sprinter) the other way', v.inLane1.includes('sent1fast') && v.income[1] === 22, JSON.stringify(v));
+  await shot('couch-versus');
+  await game.evaluate(() => { const g = window.__mp.m.p[1], c = g.creeps.find((q) => q.kind === 'sent'), b = g.board, last = b.points.length - 1; c.leg = last - 1; [c.x, c.y] = b.points[last]; delete c.wx; });
+  await wait(900);
+  s = await st();
+  check('versus: it gets through: player 2 has 24 lives and player 1 has stolen one (26)', s.p[1].lives === 24 && s.p[0].lives === 26, JSON.stringify(s.p.map((x) => x.lives)));
+  await game.evaluate(() => { const [a, b] = window.__mp.m.p; b.phase = 'lost'; b.lives = 0; });
+  await game.waitForFunction(() => window.__mp.state === 'over', null, { timeout: 8000, polling: 200 });
+  check('versus: the castle that runs out of lives loses', /Player 1 wins/.test(await game.locator('.modal.over').textContent()));
   check('no page errors', !errors.length, errors.join(' | '));
 } catch (e) {
   check('the run finished', false, e.stack);
