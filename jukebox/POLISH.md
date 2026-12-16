@@ -9,6 +9,7 @@ D:/_phonepad-guitar) and must match.
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## Next
+- [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard, (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
 - [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
 - [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
 - [ ] Split screen: the two score cards sit on top of the stage's BEACH PARTY sign at 1280x720. Move them clear of it.
