@@ -126,8 +126,12 @@ try {
   });
   if (process.env.TRACE) await browser.startTracing(page, { path: process.env.TRACE, screenshots: false,
     categories: ["devtools.timeline", "v8.execute", "toplevel", "disabled-by-default-v8.cpu_profiler"] });
+  const pressedAt = Date.now();
   await game.evaluate(() => document.getElementById("maction").click());
-  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 15000, polling: 200 });
+  const waitLabel = await game.evaluate(() => document.getElementById("maction").textContent);
+  // Start waits for the 3D stage (up to 25 s); on the live site its models come over the network.
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 });
+  console.log(`Start to song: ${((Date.now() - pressedAt) / 1000).toFixed(1)} s (button said "${waitLabel}")`);
   if (process.env.TRACE) setTimeout(() => browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)), 9000);
   const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level, stage: !!window.jukebox.stage }));
   check("the 3D stage was ready when the song started", setup.stage);
