@@ -1,6 +1,6 @@
 // blood-flood: airborne blood never buries the fight
 import {readFileSync} from 'node:fs';
-import {BOSS_DROPS, LEAK_SHARE, BEHIND, BIRTH, leakRoom, birthAt, stretchAt, REACH, reachAt, DROP, dropShape} from './bloodrule.js';
+import {BOSS_DROPS, LEAK_SHARE, BEHIND, BIRTH, leakRoom, birthAt, stretchAt, REACH, reachAt, DROP, dropShape, decalSize} from './bloodrule.js';
 let bad = 0;
 const ok = (c, what) => { if (!c) { bad++; console.log('FAIL ' + what); } };
 // clear-view: heroes stand at z 0 and are about .5 deep; a drop drawn at BEHIND or farther can never cover one, and both drop meshes must clamp to it
@@ -27,5 +27,9 @@ for (const s of [.05, .1, .16, .25, 1]) for (const sp of [0, 2, 6, 12, 30]) { co
   ok(slow[1] / slow[0] < 1.5 && fast[1] / fast[0] > 5.5, 'blood-petals-oversized: length comes from speed'); }
 ok(dropShape(.15, 12, 1, 1, 0).every(x => x === 0), 'blood-petals-oversized: a faded drop is not drawn');
 for (const f of ['gore.js', 'bossblood.js']) ok(/= dropShape\(/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f + ' shapes its airborne drops with dropShape');
+// seraph-red-slab-on-shoulder: no hit decal is wider than the cap, wounds are untouched, and gore.js sizes its boss decals by the rule
+for (const s of [1.6, 3.4, 4.58, 5.9]) ok(decalSize(s, false) <= 1.5, `seraph-red-slab-on-shoulder: a ${s} hit decal is capped`);
+ok(decalSize(.9, false) === .9 && decalSize(4.2, true) === 4.2, 'seraph-red-slab-on-shoulder: small decals and wounds keep their size');
+ok(/decalSize\(size, perm\)/.test(readFileSync(new URL('gore.js', import.meta.url), 'utf8')), 'gore.js sizes its boss decals with decalSize');
 if (bad) process.exit(1);
 console.log('PASS blood-flood: drops drawn behind the heroes, short list, leak leaves room for hits; blood-rosette: no flower');
