@@ -19,6 +19,21 @@ function flashTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// the cooling jacket of an AN/M2: a steel sleeve drilled with rows of holes
+function jacketTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 512);
+  g.fillStyle = '#000';
+  for (let row = 0; row < 13; row++) for (let i = 0; i < 6; i++) {
+    g.beginPath(); g.ellipse((i + (row % 2) * 0.5) * 128 / 6 + 10, 46 + row * 35, 6.5, 12, 0, 0, 7); g.fill();
+    if (i === 0) { g.beginPath(); g.ellipse((6 + (row % 2) * 0.5) * 128 / 6 + 10 - 128, 46 + row * 35, 6.5, 12, 0, 0, 7); g.fill(); }
+  }
+  return new THREE.CanvasTexture(c);
+}
+// only these two take the heat of a long burst
+const barrelMat = new THREE.MeshStandardMaterial({color: 0x2b2d2c, roughness: 0.38, metalness: 0.9});
+
 function bar(a, b, r, mat) {
   const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
   m.position.copy(a).addScaledVector(d, 0.5);
@@ -32,12 +47,14 @@ export function makeMount(camera) {
   const flashMap = flashTexture(), root = new THREE.Group();
   camera.add(root);
   const guns = [], flashes = [];
+  const sleeveMat = new THREE.MeshStandardMaterial({color: 0x3a3d3b, roughness: 0.4, metalness: 0.88, alphaMap: jacketTexture(), alphaTest: 0.5, side: THREE.DoubleSide});
   for (const s of [-1, 1]) {
     const g = new THREE.Group(); g.position.set(s * 0.335, -0.235, -0.5);
     const rec = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.12, 0.42), steel); rec.position.z = 0.02; g.add(rec);
-    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.62, 16), steel); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; g.add(jacket);
-    for (let i = 0; i < 9; i++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 16), frameMat); ring.position.z = -0.24 - i * 0.065; g.add(ring); }
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), steel); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; g.add(tube);
+    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.62, 28, 1, true), sleeveMat); jacket.rotation.x = Math.PI / 2; jacket.position.z = -0.5; g.add(jacket);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.64, 12), barrelMat); core.rotation.x = Math.PI / 2; core.position.z = -0.5; g.add(core);
+    for (const z of [-0.19, -0.81]) { const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 20), steel); collar.rotation.x = Math.PI / 2; collar.position.z = z; g.add(collar); }
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 10), barrelMat); tube.rotation.x = Math.PI / 2; tube.position.z = -1.02; g.add(tube);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({map: flashMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0}));
     f.position.set(0, 0, -1.33); f.scale.setScalar(0.55); g.add(f); flashes.push(f);
     // the belt climbing into the feed
@@ -90,7 +107,7 @@ export function makeMount(camera) {
         flashes[i].material.opacity = kick[i] > 0.45 ? kick[i] : 0;
         flashes[i].material.rotation = flip * 1.7 + i;
       }
-      steel.emissive.setRGB(heat * heat * 0.55, heat * heat * 0.09, 0);
+      barrelMat.emissive.setRGB(heat * heat * 2.2, heat * heat * 0.32, heat ** 4 * 0.05);
     },
   };
 }
