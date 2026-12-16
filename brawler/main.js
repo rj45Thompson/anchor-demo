@@ -134,7 +134,7 @@ function showTitle() {
   mode = 'title'; $('#hud').hidden = true;
   const save = readSave();
   panel(`<h1>SUDS <span>&amp; THUNDER</span></h1>
-    <p>Monsieur Starch stole Nana's Golden Washboard. Beat the three gangs, take his tower, bring it home.</p>
+    <p>Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>
     <div class="rows">
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
@@ -242,7 +242,7 @@ function showHow(back) {
     <p>Walk with the stick. The sewn buttons punch, kick, jump, block and grab.</p>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
-    <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
+    <p>Spend your cash on Meat Row. Rest and save at Nana's, the first street.</p>
     <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
@@ -297,11 +297,11 @@ function showShop(id, buyer = 0, msg = '') {
   if (net?.role === 'guest') buyer = 1;
   const S = C.SHOPS[id], p = g.players[buyer];
   const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
-  panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>${g.money}</b> quarters.</p>
+  panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>$${g.money}</b>.</p>
     ${g.players.length > 1 && net?.role !== 'guest' ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
     <div class="items">${S.items.map((it) => {
       const known = it.move && p.moves.includes(it.move);
-      return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : it.price + ' quarters'}</em></button>`;
+      return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : '$' + it.price}</em></button>`;
     }).join('')}</div>
     <div class="msg">${msg}</div>
     <button class="plate red" id="back">Back to the street</button>`, 'wide');
@@ -310,14 +310,14 @@ function showShop(id, buyer = 0, msg = '') {
     const it = S.items.find((i) => i.id === b.dataset.item);
     if (net?.role === 'guest') {   // the host's game does the buying
       net.room.ask({what: 'buy', shop: id, item: it.id});
-      showShop(id, 1, g.money < it.price ? 'Not enough quarters.' : `${it.name}. Coming right up.`);
+      showShop(id, 1, g.money < it.price ? 'Not enough cash.' : `${it.name}. Coming right up.`);
       return;
     }
     g.events = [];
     const r = C.buy(g, p, id, it.id);
-    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}. Delicious.`); }
+    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}.`); }
     else if (r === 'known') { p.special = it.move; writeSave(); showShop(id, buyer, `${it.name} is your special now.`); }
-    else showShop(id, buyer, 'Not enough quarters.');
+    else showShop(id, buyer, 'Not enough cash.');
   });
   $('#back').onclick = resume;
 }
@@ -333,15 +333,15 @@ $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(
 
 function showOver() {
   mode = 'over';
-  panel(`<h2>Hung out to dry</h2><p>Nana drags you home. A third of your quarters fell out on the way.</p>
+  panel(`<h2>You went down</h2><p>Nana dragged you off the street. A third of your cash is gone.</p>
     <button class="plate red" id="again">Get back up</button>`);
   $('#again').onclick = () => { C.revive(g); view.areaId = null; resume(); };
 }
 function showWon() {
   mode = 'won';
-  panel(`<h2>The washboard is home</h2><p>Monsieur Starch is folded neatly. Nana Bea hangs the Golden Washboard back on the wall and tells you to take your shoes off.</p>
+  panel(`<h2>The block is yours</h2><p>Stark is finished. By morning the lights are back on in Nana Bea's window.</p>
     <h2>Credits</h2>
-    <p>Mags ran the washers. ${g.players.length > 1 ? 'Dez ran the deliveries.' : 'Dez sends their regards.'}<br>Big Coo has returned to bread. Mother Crumb is taking a long prove. The Auditor found everything in order.<br>Monsieur Starch is on a gentle cycle.<br>All limbs have been returned to their owners.</p>
+    <p>Mags${g.players.length > 1 ? ' and Dez' : ''} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   $('#keep').onclick = resume;
@@ -438,8 +438,8 @@ function guestFrame(dt, now) {
   taps.forEach((t) => t.clear()); touch.tapped.clear();
   const s = JSON.stringify(inp);
   if (s !== sentInput || now - sentAt > 250) { sentInput = s; sentAt = now; net.room.sendInput(inp); }
-  if (net.hostMode === 'over') banner('Hung out to dry. Waiting for the host');
-  if (net.hostMode === 'won') banner('The washboard is home');
+  if (net.hostMode === 'over') banner('You went down. Waiting for the host');
+  if (net.hostMode === 'won') banner('The block is yours');
   A.music(songFor());
   view.draw(g, dt, time);
   hud(dt);
