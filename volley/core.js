@@ -79,7 +79,7 @@ export function newMatch({teams = [TEAMS[0], TEAMS[1]], humans = [0, null, null,
       const team = i >> 1;
       return {i, team, ...statsOf(teams[team]), look: teams[team].players[i & 1], human: humans[i],
         x: HOME[i][0], z: HOME[i][1], y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0,
-        dx: 0, dz: 0, pose: 'idle', poseT: 9, ai: {plan: '', delay: 0, aim: 0, jumped: false, seen: -1, err: 0}};
+        dx: 0, dz: 0, called: -1, pose: 'idle', poseT: 9, ai: {plan: '', delay: 0, aim: 0, jumped: false, seen: -1, err: 0}};
     }),
   };
   setupServe(m);
@@ -95,7 +95,7 @@ function setupServe(m) {
     if (p.i === m.server) { x = sideOf(p.team) * (L + 0.7); z = 1; }
     else if (mate === m.server) { x = sideOf(p.team) * 3.2; z = -0.8; }
     else { x = sideOf(p.team) * (p.i & 1 ? 3.4 : 6.2); z = p.i & 1 ? -1.6 : 1.6; }
-    Object.assign(p, {x, z, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0, pose: 'idle', poseT: 9});
+    Object.assign(p, {x, z, y: 0, vx: 0, vz: 0, vy: 0, state: 'idle', st: 0, buf: 0, called: -1, pose: 'idle', poseT: 9});
   }
   Object.assign(m.ball, {held: true, tossed: false, perfect: false, sup: false, hot: false, vx: 0, vy: 0, vz: 0});
   holdBall(m);
@@ -126,6 +126,12 @@ function struck(m, p, kind, extra = {}) {
   p.pose = kind; p.poseT = 0;
   b.held = false; b.tossed = false; b.spin = (m.rand() - 0.5) * 20;
   m.events.push({type: kind, who: p.i, team: p.team, x: b.x, y: b.y, z: b.z, ...extra});
+}
+
+// where a cleanly hit serve comes down, for the stick as it is held now
+export function serveTarget(team, mx, mz) {
+  const opp = -sideOf(team);
+  return {x: opp * clamp(5.6 + 2.4 * clamp(mx, -1, 1) * opp, 2.4, L - 0.5), z: clamp(clamp(mz, -1, 1) * 3.3, -D + 0.5, D - 0.5)};
 }
 
 function hit(m, p, inp, dist) {
@@ -205,6 +211,9 @@ export function claimant(m, team) {
   const a = team * 2, c = a + 1;
   if (m.poss === team && m.last === a) return c;
   if (m.poss === team && m.last === c) return a;
+  // a person who called for this flight gets it
+  if (m.players[a].called === m.rally) return a;
+  if (m.players[c].called === m.rally) return c;
   const d = (p) => Math.hypot(land.x - p.x, land.z - p.z) + (p.state === 'down' || p.state === 'getup' ? 6 : 0);
   const P = m.players;
   if (m.poss === team && m.touches === 2) return d(P[a]) < d(P[c]) ? a : c;
@@ -300,6 +309,12 @@ export function step(m, inputs = [], dt = DT) {
     if (len > 1) { mx /= len; mz /= len; }
     if (inp.a) {
       p.buf = 0.22;
+      if (p.human !== null && m.phase === 'rally' && m.players[p.i ^ 1].human === null && p.called !== m.rally
+          && claimant(m, p.team) === (p.i ^ 1) && mayTouch(m, p) && canReach(p, b, 1.15) < 0 && (whenAt(b, 0.5)?.t ?? 0) >= 0.6) {
+        // too early to dive, and it is your teammate's ball: this is "mine!"
+        p.called = m.rally; p.buf = 0;
+        m.events.push({type: 'mine', who: p.i, x: p.x, z: p.z});
+      }
       if (serving && !b.tossed) {
         p.buf = 0; b.held = false; b.tossed = true; b.vx = 0; b.vz = 0; b.vy = 7.4;
         m.events.push({type: 'toss', who: p.i});

@@ -1,0 +1,126 @@
+// node severance/tests/rules.test.mjs
+import { Game, hitTest, clipPoly, polyArea, KINDS, QUARTERS, HIT, H, SPRITE_W, SPRITE_H, money, comboName, rng } from '../js/core.js';
+
+let pass = 0; const bad = [];
+const ok = (label, cond, detail = '') => { if (cond) pass++; else bad.push(label + (detail ? ': ' + detail : '')); };
+const rect = [[0, 0], [SPRITE_W, 0], [SPRITE_W, SPRITE_H], [0, SPRITE_H]];
+const ent = (over = {}) => Object.assign({ x: 500, y: 500, rot: 0, scale: 1 }, over);
+
+// cutting a body in two
+ok('a horizontal swipe through the middle hits', hitTest(ent(), 200, 500, 800, 500));
+ok('a swipe far above misses', !hitTest(ent(), 200, 100, 800, 100));
+ok('a short swipe that never reaches misses', !hitTest(ent(), 100, 500, 250, 500));
+ok('a rotated body is hit where it now lies', hitTest(ent({ rot: Math.PI / 2 }), 660, 400, 660, 600) && !hitTest(ent(), 660, 400, 660, 600));
+for (let a = 0; a < 6.28; a += 0.37) {
+  const c = Math.cos(a), s = Math.sin(a);
+  const h = hitTest(ent(), 500 - c * 600 + s * 80, 500 - s * 600 - c * 80, 500 + c * 600 + s * 80, 500 + s * 600 - c * 80);
+  ok('off-centre swipe at ' + a.toFixed(2) + ' hits', h);
+  if (!h) continue;
+  const n = [-h.dy, h.dx], k = -(n[0] * h.x + n[1] * h.y);
+  const p = clipPoly(rect, n[0], n[1], k), q = clipPoly(rect, -n[0], -n[1], -k);
+  const A = polyArea(p), B = polyArea(q);
+  ok('the two pieces add up to the whole at ' + a.toFixed(2), Math.abs(A + B - SPRITE_W * SPRITE_H) < 1);
+  ok('neither piece is a sliver at ' + a.toFixed(2), Math.min(A, B) > SPRITE_W * SPRITE_H * 0.05, String(Math.min(A, B)));
+}
+
+const fresh = (opt = {}) => { const g = new Game(Object.assign({ seed: 7 }, opt)); g.drain(); g.phase = 'waves'; g.spawned = 1; g.waveT = 1e9; g.stapleT = 1e9; return g; };
+const still = (g, kind, x = 500, y = 500) => { const e = g.make(kind, { x, y, vx: 0, vy: 0 }); e.g = 0; e.vr = 0; e.rot = 0; e.age = 1; e.k = Object.assign({}, e.k, { zig: false }); return e; };
+
+let g = fresh();
+let e = still(g, 'steve');
+ok('a swipe kills Steve', g.swipe('m', 100, 500, 900, 500) === 1 && !g.ents.includes(e));
+ok('his salary is saved', g.saved === KINDS.steve.salary);
+
+g = fresh(); e = still(g, 'karl');
+g.swipe('m', 100, 500, 900, 500);
+ok('Karl survives the first cut (clipboard)', g.ents.includes(e) && e.hp === 1);
+e.cool = 0; e.x = 500; e.y = 500; e.vy = 0;
+g.swipe('m', 900, 500, 100, 500);
+ok('one pass of the blade is one cut, even back and forth inside', g.ents.includes(e));
+g.swipe('m', 5000, 5000, 6000, 6000);
+g.swipe('m', 100, 500, 900, 500);
+ok('leaving and coming back cuts Karl again', !g.ents.includes(e));
+
+g = fresh(); e = still(g, 'micro');
+g.swipe('m', 100, 500, 900, 500);
+ok('the Micromanager splits into three minis', g.ents.filter((x) => x.kind === 'mini').length === 3);
+
+g = fresh(); still(g, 'intern');
+g.swipe('m', 100, 500, 900, 500);
+ok('slicing the intern is a strike', g.strikes === 1 && g.saved === 0);
+still(g, 'dog'); g.swipe('b', 100, 500, 900, 500);
+ok('slicing the office dog is a strike', g.strikes === 2);
+still(g, 'intern'); g.swipe('c', 100, 500, 900, 500);
+ok('three strikes end the game', g.over && g.drain().some((x) => x.type === 'gameover'));
+
+g = fresh(); e = still(g, 'steve', 500, H + 400); e.vy = 10;
+g.step(0.016);
+ok('a boss who gets away is a strike', g.strikes === 1);
+g = fresh(); e = still(g, 'intern', 500, H + 400); e.vy = 10;
+g.step(0.016);
+ok('an intern who falls away is not a strike', g.strikes === 0);
+
+g = fresh();
+still(g, 'steve', 300); still(g, 'pam', 550); still(g, 'brad', 800);
+g.swipe('m', 0, 500, 1100, 500);
+g.drain(); g.step(0.5);
+let ev = g.drain().find((x) => x.type === 'combo');
+ok('three in one swing is a MASS LAYOFF', ev && ev.n === 3 && ev.name === 'MASS LAYOFF');
+ok('a combo pays a bonus', g.saved > KINDS.steve.salary + KINDS.pam.salary + KINDS.brad.salary);
+
+g = fresh();
+g.head = { x: 500, y: 700, ok: true };
+g.throwStapler(0, 0);
+for (let i = 0; i < 200; i++) g.step(0.02);
+ok('a stapler hits a head that did not move', g.strikes === 1);
+g = fresh();
+g.head = { x: 500, y: 700, ok: true };
+g.throwStapler(0, 0);
+g.head.x = 850;
+for (let i = 0; i < 200; i++) g.step(0.02);
+ok('a stapler misses a head that moved', g.strikes === 0 && g.dodges === 1);
+
+// a whole fiscal year, played by a bot that cuts everything except the innocent
+g = new Game({ seed: 3 });
+const bosses = []; let years = 0, ticks = 0, spawnedInnocent = 0, quarters = [];
+while (!years && !g.over && ticks < 400000) {
+  g.step(1 / 60); ticks++;
+  if (ticks % 6 === 0) for (const x of [...g.ents]) {
+    if (x.k.innocent || x.age < 0.2 || x.y > H - 100 || x.cool > 0) continue;
+    const before = g.ents.length;
+    const blockers = g.ents.filter((o) => o.k.innocent && hitTest(o, x.x - 1, x.y, x.x + 1, x.y));
+    if (blockers.length) continue;
+    g.swipe('bot' + ticks + '-' + x.id, x.x - 1, x.y, x.x + 1, x.y);
+    g.rest('bot' + ticks + '-' + x.id);
+  }
+  g.staplers.length = 0;
+  for (const v of g.drain()) {
+    if (v.type === 'bossdown') bosses.push(v.kind);
+    if (v.type === 'year') years++;
+    if (v.type === 'quarter') quarters.push(v.q);
+    if (v.type === 'spawn' && v.e.k.innocent) spawnedInnocent++;
+  }
+  if (g.strikes) g.strikes = 0;
+}
+ok('the year has four boss fights in order', bosses.join() === 'vibes,consult,cfo,ceo', bosses.join());
+ok('finishing Q4 ends the year and starts year 2', years === 1 && g.year === 2);
+ok('innocents do turn up', spawnedInnocent > 0);
+ok('the CEO takes many cuts', KINDS.ceo.hp >= 20);
+
+g = fresh(); e = g.make('vibes'); e.age = 2; e.x = 500; e.y = 500; g.phase = 'boss'; g.strikes = 2;
+for (let i = 0; i < KINDS.vibes.hp; i++) {
+  e.cool = 0; e.x = 500; e.y = 500; e.rot = 0;
+  g.swipe('z', 0, 500, 1000, 500); g.rest('z');
+}
+ok('a quarter boss dies after its hp in cuts', !g.ents.includes(e));
+ok('beating a quarter boss forgives one strike', g.strikes === 1);
+
+ok('money reads well', money(4.2e6) === '$4.2M' && money(185e3) === '$185K');
+ok('one kill is no combo', comboName(1) === null);
+ok('quarters get harder', QUARTERS.every((q, i) => !i || (q.n > QUARTERS[i - 1].n && q.staplers < QUARTERS[i - 1].staplers)));
+const a1 = rng(5), a2 = rng(5);
+ok('the same seed deals the same game', a1() === a2() && a1() === a2());
+
+console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
+for (const b of bad) console.log('FAIL ' + b);
+process.exit(bad.length ? 1 : 0);

@@ -1,6 +1,7 @@
 // The aircraft, built in code: lathed fuselages, airfoil-thick wings, nacelles, props. Nose to -z, metres, span on x.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {vec3, float, uv, length, smoothstep} from 'three/tsl';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -215,8 +216,11 @@ export function skinMaterial() {
   return new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.52, metalness: 0.45, side: THREE.DoubleSide});
 }
 
-const propDiscMat = new THREE.MeshBasicMaterial({color: 0xbfc4c4, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false});
-const bladeMat = new THREE.MeshBasicMaterial({color: 0x2a2a28, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false});
+// a turning prop: almost nothing face on, a soft smear that strengthens toward the blade tips
+const propDiscMat = new THREE.MeshBasicNodeMaterial({transparent: true, side: THREE.DoubleSide, depthWrite: false});
+propDiscMat.colorNode = vec3(0.62, 0.64, 0.62);
+propDiscMat.opacityNode = smoothstep(0.1, 0.48, length(uv().sub(0.5))).mul(float(1).sub(smoothstep(0.46, 0.5, length(uv().sub(0.5))))).mul(0.085);
+const bladeMat = new THREE.MeshBasicMaterial({color: 0x2a2a28, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false});
 
 const cache = new Map();
 function geos(kind) {

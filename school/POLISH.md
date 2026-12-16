@@ -3,7 +3,7 @@
 ## DOING
 
 ## NEXT
-- [ ] lesson-priorgpt - PriorGPT opens straight into a demo that assumes you know what a GPT is - a teenager bounces off it - done when the machine opens a lesson in the five-part shape and "beat the machine" can be finished on a phone without reading anything else
+- [ ] lesson-arena - Agent Arena opens on an agent playing test games on a clock - a teenager does not know what an agent is - done when the machine opens lesson 4 in the five-part shape and its TRY IT (give the agent one rule so it reaches the flag) can be finished on a phone
 - [ ] welcome-layman - the welcome card says "token", "represents", "interpretability" - it is the first thing a 13-year-old reads and it is homework - done when it says what the lab is in three short sentences with no word they would have to look up
 - [ ] readme-board-layman - the READ ME board says "next-token prediction" and "the inner plan" - jargon on the wall - done when its lines are plain and readable at 1280x720
 - [ ] lab-host - nobody greets you - RJ asked for the scientist - done when an original rigged host stands by Blueprint and waves (Meshy: tell the producer before the spend)
@@ -13,7 +13,15 @@
 - [ ] touch-hint - a landscape phone shows "or click the floor to walk ... press ... menu" with the key names missing - broken sentence - done when touch screens show a touch sentence or none
 
 ## DONE
+- [x] lesson-engine - lesson 3, Connect the dots (school/lessons/engine/): answer three questions by snapping two facts together, pull a fact out and watch it say it does not know
+- [x] lesson-headhunt - lesson 2, Where is it looking? (school/lessons/headhunt/): tap the word three times, see the real GPT-2 head that looks there, then drive any of the 144
+- [x] lesson-priorgpt - lesson 1, Beat the machine (school/lessons/priorgpt/): guess Shakespeare's next word three times against real counts, make a counting machine write, then open PriorGPT
 - [x] lab-look - the school was the arcade hall with other machines - now a lab: tiles, iron walls, sparking Tesla coils, bubbling flasks, cables, chalkboard, THE LAB sign; plan in LAB.md
+
+## NEXT, SEEN IN LESSON 1
+- [ ] lesson-back - a lesson's only way back is the arcade's rounded BACK chip - done when the page has its own BACK TO THE LAB plate
+- [ ] lesson-done-mark - nothing in the room remembers you finished a lesson - done when a finished machine wears a green tick
+- [ ] lesson-slider-plate - the memory slider is the browser's default control - done when it is a lab gauge
 
 ## WAITING ON RJ
 
@@ -21,3 +29,6 @@
 
 ## TICK LOG
 - 2026-12-16 LAB.md plan + the lab look (school/lab.js, guarded by ROOM === 'school'). Checked: layout.mjs, arcade.test.mjs, school.py; frames at 1280x720, 915x412 and 412x915. Not checked: fps on a throttled phone, a real phone.
+- 2026-12-16 lesson 1, Beat the machine; the PriorGPT machine opens it. Checked: school/tests/priorgpt.py at 1280x720, 915x412 and 412x915 (all three guesses, the writer, links), school.py, layout.mjs, arcade.test.mjs; frames read. Not checked: a real phone, a real teenager.
+- 2026-12-16 lesson 2, Where is it looking?; the Head Hunt machine opens it. Checked: school/tests/headhunt.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
+- 2026-12-16 lesson 3, Connect the dots; the Knowledge Engine machine opens it. Checked: school/tests/engine.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js"></script>
+<title>Connect the dots: answering questions with facts</title>
+<meta name="description" content="A five-minute lesson from the lab: snap two facts together to answer a question, with no AI brain at all.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+.facts{display:grid;gap:8px;margin:12px 0}
+.facts button{justify-content:flex-start;text-align:left;font-weight:500}
+.facts button.picked{border-image-source:url(../ui/btn-hover.svg);color:#fff}
+#said{min-height:52px;text-align:center}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+#trail{margin:10px 0;min-height:48px;padding:10px 12px;background:#030806;border-left:3px solid #a46bff;font-size:16px}
+#trail b{color:#7dff4f}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 3</div>
+  <h1>Connect the dots</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>Ask a chatbot something it doesn't know and it might <strong>make up an answer</strong>, sounding completely sure.</p>
+    <p>There's another way to build a question-answerer: give it a giant pile of tiny facts and let it snap them together. It can show you its work, and when a piece is missing it can just say <strong>"I don't know."</strong></p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div class="facts" id="facts"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>Chop knowledge into tiny facts.</strong> Each one is just three parts: a thing, a link, another thing. "Saturn / is a / planet."</li>
+      <li><strong>Facts that share a thing snap together.</strong> Like dominoes: the end of one is the start of the next.</li>
+      <li><strong>A question is a path.</strong> Start at what you know and follow links until you land on the answer.</li>
+      <li><strong>No path, no answer.</strong> Try it. Pull a fact out of this chain and ask again:
+        <div id="trail"></div>
+        <div class="row"><button id="pull">Pull the middle fact out</button></div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real one</h2>
+    <p>The Knowledge Engine does this with <strong>66 million facts</strong>. Ask it something and watch which facts it used to answer.</p>
+    <div class="row"><a class="btn" href="../../../engine.html#think">Open the Knowledge Engine</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../priorgpt/">Lesson 1: Beat the machine</a>
+      <a class="btn" href="https://www.wikidata.org/wiki/Wikidata:Introduction" target="_blank" rel="noopener">Wikidata: everyone's pile of facts</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Knowledge_graph" target="_blank" rel="noopener">What a knowledge graph is</a>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const ROUNDS = [
+  {q: 'What language do people speak in the city with the Eiffel Tower?', need: [0, 3], a: 'French',
+   facts: ['The Eiffel Tower is in Paris', 'Pizza is from Italy', 'A tower is a building', 'People in Paris speak French', 'Paris has a river']},
+  {q: 'Can a penguin lay an egg?', need: [1, 4], a: 'Yes',
+   facts: ['Ice is cold', 'A penguin is a bird', 'Fish can swim', 'Penguins eat fish', 'Birds lay eggs']},
+  {q: 'Is the planet with the big rings bigger than Earth?', need: [2, 3], a: 'Yes',
+   facts: ['Mars is red', 'The Moon goes around Earth', 'The planet with the big rings is Saturn', 'Saturn is bigger than Earth', 'Earth has oceans']},
+];
+let round = 0, picked = new Set();
+function ask() {
+  const r = ROUNDS[round]; picked = new Set();
+  $('#ask').textContent = r.q; $('#next').hidden = true;
+  $('#said').textContent = 'Tap the two facts you need.';
+  $('#facts').replaceChildren(...r.facts.map((t, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => tap(b, i);
+    return b;
+  }));
+}
+function tap(b, i) {
+  const r = ROUNDS[round];
+  if (!r.need.includes(i)) { b.classList.add('wrong'); b.disabled = true; $('#said').textContent = 'True, but it does not help with this question. Try another.'; return; }
+  picked.add(i); b.classList.add('picked');
+  if (picked.size < 2) { $('#said').textContent = 'Yes. Now find the fact that snaps onto it.'; return; }
+  [...$('#facts').children].forEach((x, k) => { x.onclick = null; x.classList.remove('picked'); if (r.need.includes(k)) x.classList.add('right'); else x.disabled = true; });
+  $('#said').textContent = 'Snap! Answer: ' + r.a + '. And you can prove it: ' + r.need.map((k) => r.facts[k]).join(' + ') + '.';
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) $('#next').hidden = false;
+  else $('#said').textContent += ' That is how the Knowledge Engine thinks.';
+}
+$('#next').onclick = ask;
+let whole = true;
+function trail() {
+  $('#trail').innerHTML = 'Does a shark have teeth?<br>' + (whole
+    ? 'A shark is a <b>fish with jaws</b>. Jaws come with <b>teeth</b>. &rarr; <b>Yes, and here is why.</b>'
+    : 'A shark is a <b>fish with jaws</b>. <b>???</b> &rarr; <b>I don’t know. I am missing a fact about jaws.</b>');
+  $('#pull').textContent = whole ? 'Pull the middle fact out' : 'Put it back';
+}
+$('#pull').onclick = () => { whole = !whole; trail(); };
+ask(); trail();
+</script>
+</body>
+</html>

@@ -43,6 +43,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   const planes = new Map();
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
+  const glintMap = blob('rgba(255,244,214,1)', 'rgba(255,200,120,0)');
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
   const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 240);
   tr.frustumCulled = false; tr.count = 0; scene.add(tr);
@@ -103,7 +104,16 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       for (const e of b.enemies) {
         seen.add(e.id);
         let g = planes.get(e.id);
-        if (!g) { g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0; }
+        if (!g) {
+          g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
+          // sun on the canopy: what gives a fighter away while he is still a few pixels long
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false}));
+          g.add(s); g.userData.glint = s;
+        }
+        const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
+        gl.visible = far > 0 && e.state !== 'down';
+        gl.material.opacity = far * (0.55 + 0.45 * Math.sin(clock * 3.1 + e.ph) ** 2);
+        gl.scale.setScalar(0.024);
         g.position.fromArray(e.p);
         v.fromArray(e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));

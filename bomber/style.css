@@ -183,3 +183,39 @@ input.code:disabled{opacity:.5}
 #hud{row-gap:3px}
 #clock{border-width:6px;border-image-width:6px;padding:0 6px;font-size:17px;line-height:1.05;letter-spacing:.1em}
 @media (max-height:520px){#clock{border-width:5px;border-image-width:5px;font-size:13px;padding:0 4px;line-height:1}}
+
+/* touch controls are art, and they are only there while a match is being played */
+#stick,#stick i,#bombBtn{border:0;border-radius:0;box-shadow:none;backdrop-filter:none;background:center/contain no-repeat;color:transparent;transform-origin:center}
+#stick{background-image:url(ui/stick-base.svg)}
+#stick i{background-image:url(ui/stick-knob.svg);width:74px;height:74px;margin:-37px 0 0 -37px}
+#bombBtn{background-image:url(ui/bomb-btn.svg)}
+#bombBtn.on{background-color:transparent;background-image:url(ui/bomb-btn-down.svg);transform:none}
+body:has(#menu:not(:empty)) #touch{visibility:hidden}
+body:has(#menu:not(:empty)) #touch *{pointer-events:none}
+
+/* standings, champion, legend, keycaps, pills: art, same family as the rest */
+.rank,.rank.won{border-radius:0;background:none;border:10px solid transparent;border-image:url(ui/hud.svg) 34 fill / 10px stretch;padding:2px 4px}
+.rank.won{border-image-source:url(ui/hud-me.svg)}
+.rank .faces i{border-radius:0;box-shadow:none;background:center/contain no-repeat}
+.rank .cups em{width:24px;height:24px;background:url(ui/star-off.svg) center/contain no-repeat;text-shadow:none}
+.rank .cups em.on{background-image:url(ui/star-on.svg)}
+.legend div{border-radius:0;background:none;border:8px solid transparent;border-image:url(ui/hud.svg) 34 fill / 8px stretch;padding:0 2px}
+.legend i{border-radius:0;box-shadow:none;background:center/contain no-repeat}
+.keys b{border-radius:0;background:none;border:5px solid transparent;border-image:url(ui/field.svg) 32 fill / 5px stretch;padding:0 3px}
+.pill{border-radius:0;background:none;border:10px solid transparent;border-image:url(ui/field.svg) 32 fill / 10px stretch;padding:0 6px}
+.rank .faces i[data-f="0"]{background-image:url(ui/badge-0.svg)}
+.rank .faces i[data-f="1"]{background-image:url(ui/badge-1.svg)}
+.rank .faces i[data-f="2"]{background-image:url(ui/badge-2.svg)}
+.rank .faces i[data-f="3"]{background-image:url(ui/badge-3.svg)}
+.legend div:nth-child(1) i{background-image:url(ui/charm-0.svg)}
+.legend div:nth-child(2) i{background-image:url(ui/charm-1.svg)}
+.legend div:nth-child(3) i{background-image:url(ui/charm-2.svg)}
+.legend div:nth-child(4) i{background-image:url(ui/charm-3.svg)}
+.legend div:nth-child(5) i{background-image:url(ui/charm-4.svg)}
+.legend div:nth-child(6) i{background-image:url(ui/charm-5.svg)}
+
+/* no gradient presets or blur anywhere: flat ink behind menus, art in front */
+#menu{background:#0a0510e0}
+#boot{background:#1a0f24}
+body.booting #boot::after{border-radius:0;background:#ff5a7a;animation:pulse 1s infinite}
+.panel,#banner,#netwait,#ff,.card,#clock{backdrop-filter:none;border-radius:0}

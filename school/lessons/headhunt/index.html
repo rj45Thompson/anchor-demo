@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js"></script>
+<title>Where is it looking? How an AI reads a sentence</title>
+<meta name="description" content="A five-minute lesson from the lab: find the word that matters, then see where a real GPT-2 looks.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.words{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0}
+.words button{min-height:46px;border-width:7px;padding:0 4px;font-size:17px;position:relative;isolation:isolate}
+.words button.me{color:#ffb020}
+.words button .heat{position:absolute;inset:-3px;z-index:-1;background:#7dff4f;opacity:0;pointer-events:none}
+.words button.hot{color:#fff;text-shadow:0 1px 2px #000}
+.ask{text-align:center;font:italic 700 20px/1.3 Georgia,serif;color:#fff}
+#said{min-height:52px;text-align:center}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+input[type=range]{width:100%;height:44px;accent-color:#7dff4f}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 2</div>
+  <h1>Where is it looking?</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>Read this: <strong>"Sam dropped the glass and it smashed."</strong> What smashed? To know what "it" means, your brain glanced back at "glass".</p>
+    <p>An AI has to do that too. It has little parts whose whole job is <strong>glancing back at the right word</strong>. You can catch them doing it.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask">waking up GPT-2&hellip;</p>
+    <div class="words" id="words"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>Every word gets to look back.</strong> When the AI reads a word, it can look at any word that came before it. Never ahead.</li>
+      <li><strong>It splits its attention.</strong> It has 100% to spend, and can put 90% on one word and crumbs on the rest.</li>
+      <li><strong>Lots of lookers at once.</strong> Each looker is called a <em>head</em>. GPT-2, the model on this page, has 144 of them, and each has its own habits.</li>
+      <li><strong>Catch one.</strong> Pick a head with the slider, then tap any word. The greener a word glows, the harder that head is staring at it.
+        <label for="head" style="display:block;margin-top:10px">Head <strong id="headN">1</strong> of 144</label>
+        <input id="head" type="range" min="1" max="144" value="61">
+        <div class="words" id="play"></div>
+      </li>
+    </ol>
+    <p class="small">Those glows are real: they were recorded from GPT-2 small reading this sentence.</p>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>Head Hunt has all 144 heads as orbs you can spin and tap. Some have simple habits, like "look at the word before me". Some, nobody can explain yet.</p>
+    <div class="row"><a class="btn" href="../../../headhunt/">Open Head Hunt</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../priorgpt/">Lesson 1: Beat the machine</a>
+      <a class="btn" href="https://jalammar.github.io/illustrated-transformer/" target="_blank" rel="noopener">Pictures: how a transformer works</a>
+      <a class="btn" href="https://poloclub.github.io/transformer-explainer/" target="_blank" rel="noopener">Poke a real GPT-2</a>
+    </div>
+  </section>
+</main>
+<script type="module">
+const $ = (s) => document.querySelector(s);
+// sentence, the word doing the looking, the word it should find (positions in the recorded sentences of headhunt/data.json)
+const ROUNDS = [
+  {s: 0, me: 9, want: 8, ask: 'The AI just read the second "sat". Who sat? Tap the word.'},
+  {s: 3, me: 13, want: 1, ask: 'John is handing over a drink. Who gets it? Tap the word the AI should look back at.'},
+  {s: 2, me: 10, want: 7, ask: 'It just read "three" again. Tap the word it should look at to guess what comes next.'},
+];
+let sents, attn, round = 0;
+const look = (s, head, q, k) => { const n = sents[s].tokens.length; return attn[s].charCodeAt((head * n + q) * n + k) / 255; };
+function chips(box, s, upto, tap) {
+  box.replaceChildren(...sents[s].tokens.slice(0, upto).map((t, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = '<span class="heat"></span>'; b.append(t.trim()); b.onclick = () => tap(i);
+    return b;
+  }));
+}
+function glow(box, s, head, q) {
+  [...box.children].forEach((b, k) => {
+    const a = k <= q ? look(s, head, q, k) : 0;
+    b.firstChild.style.opacity = a * 0.85; b.classList.toggle('me', k === q); b.classList.toggle('hot', a > 0.3);
+  });
+}
+function ask() {
+  const r = ROUNDS[round], box = $('#words');
+  $('#ask').textContent = r.ask; $('#said').textContent = ''; $('#next').hidden = true;
+  chips(box, r.s, r.me + 1, (i) => answer(i));
+  box.children[r.me].classList.add('me'); box.children[r.me].disabled = true;
+}
+function answer(i) {
+  const r = ROUNDS[round], box = $('#words'), t = sents[r.s].tokens;
+  let head = 0; for (let h = 1; h < 144; h++) if (look(r.s, h, r.me, r.want) > look(r.s, head, r.me, r.want)) head = h;
+  for (const b of box.children) { b.onclick = null; b.disabled = false; }
+  glow(box, r.s, head, r.me);
+  const word = '"' + t[r.want].trim() + '"';
+  $('#said').textContent = (i === r.want ? 'Got it: ' + word + '. ' : 'Close! It is ' + word + '. ') + 'And look: head ' + (head + 1) + ' inside GPT-2 puts ' + Math.round(100 * look(r.s, head, r.me, r.want)) + '% of its attention right there.';
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) $('#next').hidden = false;
+  else $('#said').textContent += ' You just did an attention head\'s job three times.';
+}
+$('#next').onclick = ask;
+let at = 9;
+function play() {
+  $('#headN').textContent = $('#head').value;
+  glow($('#play'), 1, $('#head').value - 1, at);
+}
+$('#head').oninput = play;
+try {
+  const get = async (f) => { const r = await fetch('../../../headhunt/' + f); if (!r.ok) throw new Error(f + ': HTTP ' + r.status); return r.json(); };
+  const [d, a] = await Promise.all([get('data.json'), get('attn.json')]);
+  sents = d.sents; attn = a.map(atob);
+  ask();
+  chips($('#play'), 1, undefined, (i) => { at = i; play(); });
+  play();
+} catch (e) {
+  $('#ask').textContent = 'GPT-2 did not download (' + e.message + '). Check your connection and reload.';
+}
+</script>
+</body>
+</html>
