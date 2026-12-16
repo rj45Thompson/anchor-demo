@@ -98,10 +98,11 @@ function start() {
   function goCabinet(s) { if (cab === s) { play(s); return; } auto = s; lobby.walkTo(s.front.x, s.front.z); }   // a click walks there, then plays
   function pick(ray) { const h = ray.intersectObjects(machines.picks, false)[0]; if (!h) return false; goCabinet(h.object.userData.cab); return true; }
   // the prompt. Desktop: a pill over the button bar while a machine is in reach. Touch: one big button, always there (it waves otherwise)
+  const finished = (id) => { try { return localStorage.getItem('lab.done.' + id) === '1'; } catch (e) { return false; } };   // a lesson's challenge done on this device (school/lessons/back.js)
   function prompt() {
     const b = $('#hubAct');
     if (cab && cab.cab.broken && coarse) { b.innerHTML = '<span>PC ONLY</span><span class="hc">' + escH(cab.cab.title) + ' is out of order on phones</span>'; b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
-    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
+    else if (cab) { b.innerHTML = (coarse ? '' : '<kbd>E</kbd> ') + '<span>' + (cab.cab.door ? 'ENTER ' : 'PLAY ') + escH(cab.cab.title) + '</span>' + (cab.cab.sub ? '<span class="hc lo">' + escH(cab.cab.sub) + '</span>' : '') + (cab.cab.preAlpha ? '<span class="hc">PRE-ALPHA</span>' : '') + (ROOM === 'school' && finished(cab.cab.id) ? '<span class="hc">FINISHED</span>' : '') + (cab.cab.about ? '<span class="hc lo">' + escH(cab.cab.about) + '</span>' : ''); b.hidden = false; b.classList.add('st'); b.dataset.st = 'cabinet'; }
     else { b.innerHTML = '<span>WAVE</span>'; b.hidden = !coarse; b.classList.remove('st'); delete b.dataset.st; }
   }
   $('#hubAct').onclick = () => { if (cab) play(cab); else lobby.act.emote(); };
@@ -193,7 +194,7 @@ function start() {
   function pads() {
     if (game.cab) return;
     for (const g of navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []) {
-      if (profile.isOpen()) { profile.gamepad(g); continue; }
+      if (profile.isOpen()) { pad.a = !!(g.buttons[0] && g.buttons[0].pressed); profile.gamepad(g); continue; }   // the A that says DONE is not a press in the hall
       const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), dz = (v) => Math.abs(v) > 0.2 ? v : 0, x = dz(g.axes[0] || 0), z = dz(g.axes[1] || 0), a = B(0), st = B(9);
       if ($('#arcMenu').hidden) { if (x || z || pad.mv) { lobby.setPad(x, z); pad.mv = !!(x || z); } if (a && !pad.a) $('#hubAct').onclick(); if (st && !pad.s) menu(true); }
       else if (st && !pad.s || B(1)) menu(false);

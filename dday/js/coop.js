@@ -38,7 +38,7 @@ export function makeCoop(renderer, scene, masked) {
     async open(canvas, changed) {
       if (!phones) {
         const {PhonePad} = window.__ddayPhonePad ? {PhonePad: window.__ddayPhonePad} : await import(`${RELAY}/phonepad-host.js`);
-        phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Fire', b7: 'Fire'}, onJoin: changed, onLeave: changed});
+        phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Fire', b3: 'Change gun', b7: 'Fire'}, onJoin: changed, onLeave: changed});
         phones.overlay?.hide?.();
       }
       phones.drawQR(canvas, 6);
@@ -51,7 +51,10 @@ export function makeCoop(renderer, scene, masked) {
       on = true;
       for (const g of gunners) {
         const [az, el] = g.id === 'top' ? [0, 20 * Math.PI / 180] : STATIONS.tail.home;
-        Object.assign(g, {aim: {az, el}, want: {az, el}, gun: newGun(STATIONS[g.id].ammo), kills: 0, shake: 0, firing: false});
+        g.id = SEATS[g.seat];
+        g.mount.setStation(g.id);
+        const guns = {[g.id]: newGun(STATIONS[g.id].ammo), ball: newGun(STATIONS.ball.ammo)};
+        Object.assign(g, {aim: {az, el}, want: {az, el}, guns, gun: guns[g.id], held3: false, kills: 0, shake: 0, firing: false});
       }
       document.body.classList.add('coop');
     },
@@ -63,6 +66,15 @@ export function makeCoop(renderer, scene, masked) {
       const g = api.mouseSeat();
       if (g) Object.assign(g.want, clampAim(STATIONS[g.id], g.want.az + dx, g.want.el - dy));
     },
+    // down into the ball and back: one gunner at a time may have it
+    swap(g) {
+      const next = g.id === 'ball' ? SEATS[g.seat] : gunners.some((o) => o.id === 'ball') ? null : 'ball';
+      if (!next) return;
+      g.id = next; g.gun = g.guns[next]; g.mount.setStation(next);
+      const [az, el] = STATIONS[next].home;
+      g.aim = {az, el}; g.want = {az, el};
+    },
+    shots: () => gunners.reduce((n, g) => n + Object.values(g.guns).reduce((m, q) => m + q.shots * 2, 0), 0),
     shake(n) { for (const g of gunners) g.shake = Math.max(g.shake, n); },
     // a buzz in the hand: one seat for a kill, both when the ship is hit
     buzz(ms, seat = null) {
@@ -72,13 +84,16 @@ export function makeCoop(renderer, scene, masked) {
     step(dt, flying, mouseFire, held, rounds, sound) {
       const mine = api.mouseSeat();
       for (const g of gunners) {
-        const st = STATIONS[g.id], p = pad(g.seat);
+        const p = pad(g.seat), change = p?.connected ? !!p.buttons[3]?.pressed : g === mine && held.has('KeyQ');
+        if (change && !g.held3 && flying) api.swap(g);
+        g.held3 = change;
+        const st = STATIONS[g.id];
         let trigger = false;
         if (p?.connected) {
           const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.12 ? p.axes[i] : 0);
           const x = ax(0) || ax(2), y = ax(1) || ax(3);
           Object.assign(g.want, clampAim(st, g.want.az + x * Math.abs(x) * 2.4 * dt, g.want.el - y * Math.abs(y) * 1.7 * dt));
-          trigger = [0, 1, 2, 3, 5, 7].some((b) => p.buttons[b]?.pressed);
+          trigger = [0, 1, 2, 5, 7].some((b) => p.buttons[b]?.pressed);
         } else if (g === mine) {
           const kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
           const ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
@@ -104,7 +119,7 @@ export function makeCoop(renderer, scene, masked) {
         }
         g.shake *= Math.exp(-14 * dt);
         g.mount.update(dt, g.gun.heat);
-        const who = p?.connected ? 'Phone ' + (g.seat + 1) : g === mine ? 'Mouse' : 'Waiting for a phone';
+        const who = p?.connected ? 'Phone ' + (g.seat + 1) : g === mine ? 'Mouse, Q changes gun' : 'Waiting for a phone';
         const text = `${st.name} · ${who}`, el = g.el;
         if (el.children[0].textContent !== text) el.children[0].textContent = text;
         const count = `${String(g.gun.ammo).padStart(4, '0')} rounds · ${g.kills} down`;

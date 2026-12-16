@@ -46,7 +46,7 @@ export function streetCabinets(list = ROOM === 'school' ? SCHOOL : CABINETS, bos
   };
   // out of order: off the row, against the right wall by the door
   const broken = list.filter((c) => c.broken).map((c, i) => at(c, {x: 8.05 + i * 0.45, z: 7.1 + i * 1.6, yaw: -1.45}, CAB_H));
-  return [at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
+  return [{...at(boss, {x: 0, z: -4.5, yaw: 0}, BOSS_H), also: {x: 0, z: -2.9}}, ...rest.map((c, i) => at(c, spots[i], CAB_H)), ...corner.map((c, i) => at(c, CORNER[i], CAB_H)), ...broken];
 }
 export const PLACED = streetCabinets();   // the room as built: the one set of places everything points at
 // the door to the other room, at the front left of the floor: a frame you walk up to like a machine. Its front is on the walk area.
@@ -68,6 +68,9 @@ export function walkRound(from, to) {
 
 export function cabinetAt(x, z) {
   let best = null, bd = REACH;
-  for (const s of SPOTS) { const d = Math.hypot(x - s.front.x, z - s.front.z); if (d <= bd) { best = s; bd = d; } }
+  // s.also: the big middle machine is also played from dead ahead
+  for (const s of SPOTS) { let d = Math.hypot(x - s.front.x, z - s.front.z);
+    if (s.also) d = Math.min(d, Math.hypot(x - s.also.x, z - s.also.z));
+    if (d <= bd) { best = s; bd = d; } }
   return best;
 }

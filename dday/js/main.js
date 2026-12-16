@@ -147,7 +147,7 @@ function results() {
   const rows = [['Fighters shot down', battle.kills], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
     ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
   if (coop.on) rows.splice(1, 0, ...coop.gunners.map((g) => [{top: 'Top gunner', tail: 'Tail gunner'}[g.id], g.kills]));
-  if (coop.on) rows.find((r) => r[0] === 'Rounds fired')[1] = coop.gunners.reduce((n, g) => n + g.gun.shots * 2, 0);
+  if (coop.on) rows.find((r) => r[0] === 'Rounds fired')[1] = coop.shots();
   if (coop.on) rows.find((r) => r[0] === 'Accuracy')[1] = ((n) => (n ? (battle.hits / n * 100).toFixed(1) + '%' : 'no rounds fired'))(rows.find((r) => r[0] === 'Rounds fired')[1]);
   $('#resRows').replaceChildren(...rows.flatMap(([k, x]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = x; return [a, b]; }));
 }

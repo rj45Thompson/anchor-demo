@@ -217,3 +217,22 @@ test('a whole versus match plays itself out: undefended player loses to a sender
   }
   assert.equal(m.over?.winner, 0);
 });
+
+test('online: a match survives the wire: the other device sees both lanes, gold, towers and enemies', async () => {
+  const { pack, unpack } = await import('../mp/snap.js');
+  const m = stocked(versus());
+  matchCommand(m, 0, { c: 'build', type: 'ARCHER', cx: 6, cy: 6 });
+  matchCommand(m, 1, { c: 'send', k: 0 });
+  run(m, 0.6);
+  let far = unpack(JSON.parse(JSON.stringify(pack(m, [[], []]))), null, true);
+  assert.deepEqual(far.p.map((g) => [g.gold, g.lives, g.phase]), m.p.map((g) => [g.gold, g.lives, g.phase]));
+  assert.equal(far.p[0].towers[0].type, 'ARCHER');
+  assert.equal(S.canPlace(far.p[0], 6, 6), 'taken');
+  assert.equal(far.p[0].creeps[0].kind, 'sent');
+  assert.deepEqual(far.income, m.income);
+  run(m, 3);
+  const same = far.p[0];
+  far = unpack(JSON.parse(JSON.stringify(pack(m, [[{ e: 'leak', cost: 1 }], []]))), far, false);
+  assert.equal(far.p[0], same, 'a later snapshot updates the same lane in place');
+  assert.deepEqual(far.p[0].events, [{ e: 'leak', cost: 1 }]);
+});

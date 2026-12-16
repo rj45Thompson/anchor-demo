@@ -237,7 +237,7 @@ export function createLobby({view, net, sfx, onMatch, status, hub}) {
   // click / tap the floor to walk there
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), ndc = new T.Vector2();
   addEventListener('pointerdown', (e) => {
-    if (paused || !open || $('#lobby').hidden || e.target.id !== 'view') return;
+    if (paused || !open || shot.to > 0 || $('#lobby').hidden || e.target.id !== 'view') return;   // not while the profile card is up
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
     if (hub.pick(ray)) return;   // a click on a machine walks there and plays it
     if (ray.ray.intersectPlane(plane, hit)) { const to = {x: hit.x - ORG[0], z: hit.z - ORG[2]}; target = walkRound(me() || to, to); }
