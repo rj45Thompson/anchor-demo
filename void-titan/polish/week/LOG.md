@@ -44,3 +44,4 @@
 - 12-15 review-arcade-hall: played the hall at 844x390, 412x800, 1280x640 (offline); 3 items added, each seen failing: arcade-games-no-exit, arcade-fullscreen-on-sign, arcade-invite-note. Check: checks/arcade_hall.py <case>. Review re-queued as -2.
 - 12-15 arcade-games-no-exit: GAMES opens a list-only sheet titled GAMES with RESUME on screen and pinned while the list scrolls; chat/sound/graphics/credits stay under MENU; looked at 844x390 and 412x800. Check: checks/arcade_hall.py games-close (red then green).
 - 12-15 arcade-fullscreen-on-sign: in landscape the arcade's TAP FOR FULL SCREEN offer sits in the empty top-left corner, so the BOSS RIPPER sign reads; portrait unchanged; looked at 844x390 and 412x800. Check: checks/arcade_hall.py fullscreen (red then green).
+- 12-15 21:46 arcade-invite-note: offline invite and chat messages in player wording, invite note on a dark plate. check: arcade_hall.py note (844x390, 412x800)

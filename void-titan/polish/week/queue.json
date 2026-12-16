@@ -596,8 +596,10 @@
    "id": "arcade-invite-note",
    "title": "Arcade offline: the invite message is bare white text over the neon hall and speaks developer (lobby server, this hub)",
    "check": "py -3 polish/week/checks/arcade_hall.py note",
-   "state": "open",
-   "kind": "polish"
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-15 21:45",
+   "done_at": "2026-12-15 21:46"
   },
   {
    "id": "review-school",
