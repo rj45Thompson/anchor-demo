@@ -681,6 +681,7 @@ class Game {
     this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
+    this.renderer.hud.hintBottom = this.hint.covering ? this.hint.el.getBoundingClientRect().bottom : 0;   // UC-PL38
     // the action bar: shown to the keyboard-and-mouse player in a match, above the HUD's cards; its rect is a camera cover rect, so the
     // camera frames round it. A touch screen has its own stick and A / B / Y: it gets the shop row alone, in REPAIR, in the bomb rule set.
     const bombs = this.model.options.bombs, repair = this.model.phase === core.Phase.Repair;
