@@ -8,7 +8,7 @@ import {
   STAR_NEEDED, activateStar, activeMultiplier, advance, createPlay,
   multiplierFor, press, release, starReady, summary,
 } from "./js/scoring.js";
-import { createTracker, dropSeat, lanesDownFromKeys, readPads, update, LANE_KEYS, STAR_KEYS } from "./js/input.js";
+import { clearLatches, createTracker, dropSeat, lanesDownFromKeys, latchPresses, readPads, update, LANE_KEYS, PAD_LABELS, STAR_KEYS } from "./js/input.js";
 import { createVocals, feed as feedVocals, finish as finishVocals } from "./js/vocals.js";
 import { detectPitch } from "./js/pitch.js";
 import { PITCH, createDuet } from "./js/duet/screen.js";
@@ -26,6 +26,8 @@ import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
+// ?split=off keeps every player on one shared highway, as before the split screen.
+const noSplit = new URLSearchParams(location.search).get("split") === "off";
 const SEATS = 4;
 const KEYBOARD_SEAT = 99;          // the player at this machine, not on a phone
 const COUNT_IN = 3;                // seconds of countdown before the song starts
@@ -78,7 +80,7 @@ function show(which) {
   els.hud.hidden = which !== "play";
   document.body.dataset.screen = which;
   if (which === "join" && app.stage) app.stage.setRoad(false);
-  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding", "starlit"); }
+  if (which !== "play") { els.roadmap.hidden = true; document.body.classList.remove("riding", "starlit", "split"); }
 }
 
 // ---------------------------------------------------------------- seats
@@ -332,6 +334,7 @@ function frame() {
   // Input first, so a press this frame is judged against this frame's clock.
   if (t >= 0) {
     const fromPads = readPads(() => navigator.getGamepads());
+    clearLatches(app.pads);
     for (const [seat, snapshot] of fromPads) {
       noticeSeat(seat);
       if (app.roles.get(seat) !== "guitar") continue;
@@ -353,6 +356,63 @@ function frame() {
   // Draw.
   dropSlowStage();
   const { w, h } = sizeCanvas();
+  const split = !!(app.split && app.stage);
+  document.body.classList.toggle("split", split);
+  if (split) drawSplit(t, w, h); else drawOne(t, w, h);
+
+  if (app.effects.length > 40) app.effects = app.effects.slice(-24);
+  renderHud();
+  placePads();
+  placeSingWords(Math.max(0, t));
+  showLyric(t);
+
+  if (app.live) {
+    // UC-Y: the tempo is read as the song plays; the song ends when its music stops
+    // (six seconds of silence) or the tab stops being shared.
+    const c = app.live.audio.charter;
+    if (c.bpm && c.bpm !== app.song.bpm) {
+      app.song.bpm = app.live.song.bpm = c.bpm;
+      if (app.stage) app.stage.setTempo(c.bpm);
+    }
+    liveStatus(c, t);
+    if (app.live.shareEnded || (c.ended !== null && t > c.ended + 1)) finishSong();
+  } else if (t > app.song.duration + 1.5) {
+    finishSong();
+  }
+}
+
+// Two players, two highways: the screen splits down the middle and each half is the
+// stage seen down that player's own road, with their own gems clearing, their own held
+// frets lit and their own sparks. Seats are app.split, left then right.
+function splitViews(t, w, h) {
+  const now = Math.max(0, t);
+  return app.split.map((id) => {
+    const seat = app.play.seats.get(id);
+    const starLit = !!(seat && seat.starUntil > app.play.time);
+    const effects = app.effects.filter((e) => e.seat === id);
+    const cam = camera(app.song, now, { starLit, ...cameraFeel(effects, now), aspect: w / app.split.length / h });
+    return {
+      id, cam,
+      road: {
+        song: app.song, gems: app.gems, now: t, held: app.tracker.seats.get(id)?.lanes || new Set(),
+        settled: seat ? seat.settled : new Set(), effects, starLit, lanes: true,
+      },
+    };
+  });
+}
+function drawSplit(t, w, h) {
+  const views = splitViews(t, w, h);
+  app.lastViews = views.map((v, i) => ({ cam: v.cam, w: w / views.length, h, x: (i * w) / views.length }));
+  app.lastView = null;
+  document.body.classList.toggle("starlit", views.some((v) => v.road.starLit));
+  // the flat canvas carries nothing over a split stage (no singer plays in a split)
+  app.scene.reset();
+  app.backend.draw(app.scene, viewProjection(views[0].cam.eye, views[0].cam.target, views[0].cam.up, views[0].cam.fov, w / h, 0.1, 260, app.backend.depth01), w, h, true);
+  app.stage.draw(t, app.play, views[0].cam, w, h, null, null, null, views);
+  for (const tag of app.tagEls.values()) tag.hidden = true;
+}
+
+function drawOne(t, w, h) {
   // Song Road: the world bends with the song, and the camera leans into the curves and
   // looks up a climb or down a drop.
   const riding = !!(app.track && app.track.active && !app.live);
@@ -389,26 +449,6 @@ function frame() {
     }, app.vocalSeat !== null && app.song.vocals.length ? { only: app.singOnly } : null);
     placeTags();
   }
-
-  if (app.effects.length > 40) app.effects = app.effects.slice(-24);
-  renderHud();
-  placePads();
-  placeSingWords(Math.max(0, t));
-  showLyric(t);
-
-  if (app.live) {
-    // UC-Y: the tempo is read as the song plays; the song ends when its music stops
-    // (six seconds of silence) or the tab stops being shared.
-    const c = app.live.audio.charter;
-    if (c.bpm && c.bpm !== app.song.bpm) {
-      app.song.bpm = app.live.song.bpm = c.bpm;
-      if (app.stage) app.stage.setTempo(c.bpm);
-    }
-    liveStatus(c, t);
-    if (app.live.shareEnded || (c.ended !== null && t > c.ended + 1)) finishSong();
-  } else if (t > app.song.duration + 1.5) {
-    finishSong();
-  }
 }
 
 // Which seat the highway is drawn for: the first guitar seat, since everyone reads
@@ -420,59 +460,79 @@ function leadSeatId() {
 
 // Early / Late: a small word over the circle when a hit was not perfect, so a player
 // can tell which way they are off. Placed by projecting the lane's circle each time.
-function judge(lane, which) {
-  const v = app.lastView;
+function judge(lane, which, side = -1) {
+  const v = side >= 0 && app.lastViews ? app.lastViews[side] : app.lastView;
   if (!v || !app.song) return;
   const r = els.stage.getBoundingClientRect();
+  const k = r.width / (app.lastViews && side >= 0 ? app.lastViews.reduce((a, b) => a + b.w, 0) : v.w);
   const vp = viewProjection(v.cam.eye, v.cam.target, v.cam.up, v.cam.fov, v.w / v.h, v.cam.near, v.cam.far, false);
   const p = transform(vp, [laneX(lane, app.song.lanes), 0.85, 0]);
   const el = document.createElement("span");
   el.className = `judge ${which}`;
   el.textContent = which === "early" ? "Early" : "Late";
-  el.style.left = `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
+  el.style.left = side >= 0 ? `${(v.x + (p[0] / p[3] * 0.5 + 0.5) * v.w) * k}px` : `${(p[0] / p[3] * 0.5 + 0.5) * r.width}px`;
   el.style.top = `${(-p[1] / p[3] * 0.5 + 0.5) * r.height}px`;
   els.judge.append(el);
-  while (els.judge.children.length > 6) els.judge.firstChild.remove();
+  while (els.judge.children.length > 8) els.judge.firstChild.remove();
   setTimeout(() => el.remove(), 650);
 }
 
 // The big words over the highway: a streak, a new multiplier, star power, a lost
 // streak. One at a time; a newer one replaces what is showing.
 const STREAKS = [25, 50, 100, 150, 200, 300, 400, 500];
-function callout(text, kind = "") {
-  const el = els.callout;
+// In a split screen each half has its own (side 0 left, 1 right), over that player's road.
+function callout(text, kind = "", side = -1) {
+  let el = els.callout;
+  if (side >= 0) {
+    app.sideCallouts = app.sideCallouts || [];
+    el = app.sideCallouts[side];
+    if (!el) {
+      el = app.sideCallouts[side] = document.createElement("p");
+      el.setAttribute("aria-live", "polite");
+      els.callout.after(el);
+    }
+  }
+  if (side >= 0) {
+    const n = app.split ? app.split.length : 2;
+    el.style.left = `${(100 * side) / n}%`;
+    el.style.right = `${100 - (100 * (side + 1)) / n}%`;
+  }
   el.textContent = text;
-  el.className = `callout ${kind}`;
+  el.className = `callout ${kind}${side >= 0 ? " side" : ""}`;
   void el.offsetWidth;          // restart the animation
   el.classList.add("go");
 }
 
 function handle(ev, t) {
-  const lead = ev.seat === leadSeatId();
+  // In a split screen every player has a road of their own, so each gets the sounds,
+  // words and camera kicks on it; otherwise only the lead seat does (four players would
+  // shake one camera constantly).
+  const side = app.split ? app.split.indexOf(ev.seat) : -1;
+  const lead = side >= 0 || (!app.split && ev.seat === leadSeatId());
   for (const lane of ev.pressed) {
     const seat = app.play.seats.get(ev.seat);
     const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
-    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead });
+    app.effects.push({ lane, at: t, kind: r.verdict ? "hit" : "miss", lead, seat: ev.seat });
     if (!before || !lead) continue;
     if (!r.verdict && app.audio && app.audio.sfx) app.audio.sfx("miss");
-    if (r.verdict && r.verdict !== "perfect") judge(lane, r.off > 0 ? "early" : "late");
+    if (r.verdict && r.verdict !== "perfect") judge(lane, r.off > 0 ? "early" : "late", side);
     if (r.verdict) {
       if (r.multiplier > before.mult) {
-        app.effects.push({ lane: 0, at: t, kind: "level" });
-        callout(`${r.multiplier}x multiplier`, "level");
+        app.effects.push({ lane: 0, at: t, kind: "level", seat: ev.seat });
+        callout(`${r.multiplier}x multiplier`, "level", side);
       } else if (STREAKS.includes(r.combo)) {
-        callout(`${r.combo} note streak!`, "streak");
+        callout(`${r.combo} note streak!`, "streak", side);
         if (r.combo >= 50 && app.audio && app.audio.sfx) app.audio.sfx("cheer");
       }
     } else if (before.combo >= 20) {
-      callout("streak lost", "lost");
+      callout("streak lost", "lost", side);
     }
   }
   for (const lane of ev.released) release(app.play, ev.seat, lane, t);
   if (ev.star && activateStar(app.play, ev.seat, t).started) {
-    app.effects.push({ lane: 0, at: t, kind: "star" });
-    callout("Star power!", "star");
+    app.effects.push({ lane: 0, at: t, kind: "star", seat: ev.seat });
+    callout("Star power!", "star", app.split ? app.split.indexOf(ev.seat) : -1);
     if (app.audio && app.audio.sfx) app.audio.sfx("cheer");
   }
 }
@@ -539,6 +599,10 @@ async function startSong(live = null) {
   const final = activeSeats();
   app.play = createPlay(app.song, app.gems, final);
   app.vocalSeat = final.find((s) => s.role === "vocals")?.id ?? null;
+  // Two to four guitars and nobody singing: a highway each, side by side (drawSplit).
+  // A singer's pitch band needs the whole screen, so with a singer everyone shares one.
+  const guitars = final.filter((s) => s.role === "guitar").map((s) => s.id);
+  app.split = !riding && app.vocalSeat === null && guitars.length >= 2 && guitars.length <= 4 && !noSplit ? guitars : null;
   app.singOnly = final.every((s) => s.role === "vocals");
   document.body.classList.toggle("singing", app.singOnly);
   app.vocalState = createVocals(app.song);
@@ -549,6 +613,14 @@ async function startSong(live = null) {
   app.tracker = createTracker();
 
   els.hudseats.replaceChildren(...final.map(hudFor));
+  els.hudseats.style.setProperty("--n", String(app.split ? app.split.length : 1));
+  els.hud.querySelectorAll(".splitline").forEach((el) => el.remove());
+  if (app.split) for (let i = 1; i < app.split.length; i++) {
+    const line = document.createElement("div");
+    line.className = "splitline";
+    line.style.left = `${(100 * i) / app.split.length}%`;
+    els.hud.prepend(line);
+  }
   castBand(final);
   show("play");
 
@@ -858,7 +930,7 @@ const MENU = [
   { id: "party", icon: "phones", color: "#31f261", kicker: "Up to four players", title: "Band party",
     lines: ["Phones are the guitars.", "Scan the code to join.", "One of you can sing."],
     action: "Start the band", run: () => startParty(), slot: () => els.joinbox,
-    body: ["Everyone scans the code and their phone becomes a guitar. Each player gets a character on stage. Set one player to Sing and this device's microphone is theirs."] },
+    body: ["Everyone scans the code and their phone becomes a guitar: hold it sideways and press the button of the gem's colour. Two to four guitars get a highway each, side by side. Set one player to Sing and this device's microphone is theirs (then everyone shares one highway)."] },
   { id: "demo", icon: "play", color: "#ffd36a", kicker: "Sit back", title: "Watch a demo",
     lines: ["The band plays the song itself.", "Sparks, star power, the crowd.", "Then it's your turn."],
     action: "Watch", run: () => startDemo(),
@@ -946,6 +1018,13 @@ function duetCamera(aspect) {
 function startParty() {
   leaveRoad();
   app.demo = false;
+  // Band party: the phones are the guitars. A keyboard seat left over from playing solo
+  // sits out, so it does not take a highway nobody is playing (K brings it back).
+  if ([...app.known].some((seat) => seat !== KEYBOARD_SEAT) && app.known.has(KEYBOARD_SEAT)) {
+    app.keyboardIn = false;
+    app.known.delete(KEYBOARD_SEAT);
+    renderSeats();
+  }
   if (!activeSeats().length) return startSolo();
   return startSong();
 }
@@ -1163,16 +1242,12 @@ async function boot() {
   // The phones.
   try {
     const { PhonePad } = await import(/* webpackIgnore: true */ `${RELAY}/phonepad-host.js`);
-    app.pads = await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS });
+    // Each phone's buttons carry their fret's colour name (js/input.js PAD_LABELS).
+    app.pads = latchPresses(await PhonePad.start({ relay: RELAY, layout: "pad", seats: SEATS, labels: PAD_LABELS }));
     app.pads.drawQR(els.qr, 8);
     els.code.textContent = app.pads.code;
     els.joinhost.textContent = new URL(app.pads.join).host;
     els.joinhere.href = app.pads.join;
-    // Name the buttons for this game where the relay supports it; a layout it does
-    // not recognise just leaves the default labels on the phone.
-    try {
-      app.pads.layout("pad", { dpadLeft: "GREEN", dpadUp: "RED", dpadRight: "YELLOW", X: "BLUE", A: "ORANGE", Y: "STAR" });
-    } catch { /* the phone keeps its usual labels */ }
     window.addEventListener("pagehide", () => app.pads.close());
     setInterval(() => {
       for (const seat of readPads(() => navigator.getGamepads()).keys()) noticeSeat(seat);

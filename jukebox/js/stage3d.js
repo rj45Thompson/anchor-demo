@@ -204,6 +204,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     venue.wide.visible = !roadMode;
     venue.kit.visible = !roadMode;
     venue.kit.position.set(...(portrait ? [0, BACK_RISER.y, BACK_RISER.z] : KIT.at));
+    venue.riser.visible = !portrait;
     venue.kit.rotation.y = Math.PI + (portrait ? 0 : KIT.face);
     venue.ground.visible = !roadMode;
     for (const part of PARTS) {
@@ -238,7 +239,7 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     post = null;
   }
 
-  const state = { cast: null, unplaced: [], bpm, drawnAt: null, quality: 0, tooSlow: false };
+  const state = { cast: null, unplaced: [], bpm, drawnAt: null, quality: 0, tooSlow: false, split: 0, halves: [] };
 
   // A slow machine sheds the costly things, a step at a time, until the song runs smoothly: presses are judged when
   // the page gets to them, so frame rate is timing. 1: no bloom or shadows. 2: fewer pixels, no crowd. 3: fewer still,
@@ -273,12 +274,8 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
   const projected = new THREE.Vector3();
   arrange();
 
-  function place(w, h, cam) {
-    renderer.setPixelRatio(1);
-    const k = [1, 1, 0.66, 0.45][state.quality];
-    const bw = Math.round(w * k), bh = Math.round(h * k);
-    if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
-    camera.aspect = w / h;
+  function aim(cam, aspect) {
+    camera.aspect = aspect;
     camera.fov = (cam.fov * 180) / Math.PI;
     camera.near = cam.near;
     camera.far = cam.far;
@@ -286,8 +283,18 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     camera.up.set(...cam.up);
     camera.lookAt(...cam.target);
     camera.updateProjectionMatrix();
-    const narrow = w / h < PORTRAIT_ASPECT;
+  }
+  // `views` is how many highways share the screen side by side (2 for a two-player split screen): each is
+  // views times narrower, so the band takes the shape a narrow screen gets.
+  function place(w, h, cam, views = 1) {
+    renderer.setPixelRatio(1);
+    const k = [1, 1, 0.66, 0.45][state.quality];
+    const bw = Math.round(w * k), bh = Math.round(h * k);
+    if (canvas.width !== bw || canvas.height !== bh) renderer.setSize(bw, bh, false);
+    aim(cam, w / views / h);
+    const narrow = w / views / h < PORTRAIT_ASPECT;
     if (narrow !== portrait) { portrait = narrow; arrange(); }
+    return { bw, bh };
   }
 
   // build the shaders before the first frame, so the page does not freeze on it
@@ -328,9 +335,12 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     // One frame. `now` is song time, `play` the scoring state (or null between songs), `cam` the highway camera,
     // w and h the canvas size, `bend` Song Road's hills, `road` what comes down the fretboard (track3d.update) and
     // `sing` whether there is a pitch band to back.
-    draw(now, play, cam, w, h, bend = null, road = null, sing = null) {
+    // `split` (two players, each on their own highway): [{ cam, road }, { cam, road }], left half then right half.
+    // Each half is the whole stage seen by that player's camera, with that player's gems, held lanes and sparks on
+    // the road. Bloom is left out of a split frame: it would run once per half.
+    draw(now, play, cam, w, h, bend = null, road = null, sing = null, split = null) {
       pace(!!play);
-      place(w, h, cam);
+      const { bw, bh } = place(w, h, split ? split[0].cam : cam, split ? split.length : 1);
       for (const part of RIDERS) {
         const m = members[part];
         const [dx, dy] = bend && roadMode ? bend(m.home.z) : [0, 0];
@@ -362,6 +372,31 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
       let hype = 0;
       if (play) for (const s of play.seats.values()) hype = Math.max(hype, Math.min(1, s.combo / 40), s.starUntil > now ? 1 : 0);
       venue.update(now, state.bpm, hype);
+      if (split) {
+        track.group.visible = true;
+        shade.visible = false;
+        renderer.autoClear = false;
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, bw, bh);
+        renderer.clear();
+        renderer.setScissorTest(true);
+        const n = split.length, each = bw / n;
+        split.forEach((view, i) => {
+          const x = Math.round(i * each), vw = Math.round((i + 1) * each) - x;
+          renderer.setViewport(x, 0, vw, bh);
+          renderer.setScissor(x, 0, vw, bh);
+          aim(view.cam, w / n / h);
+          track.update({ ...view.road, now: Math.max(0, now), bend });
+          renderer.render(scene, camera);
+          state.halves[i] = track.drawn;
+        });
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, bw, bh);
+        renderer.autoClear = true;
+        state.split = n;
+        return;
+      }
+      state.split = 0;
       track.group.visible = !!road && !duet;
       if (track.group.visible) track.update({ ...road, now: Math.max(0, now), bend });
       if (roadMode && road && road.bassAt) mountains.update(Math.max(0, now), road.bassAt, bend, road.starLit);
@@ -380,7 +415,8 @@ export async function createStage(canvas, { bpm, forceWebGL = false, keep = fals
     get portrait() { return portrait; },
     // What the last frame drew, for the browser test.
     stats() {
-      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, track: track.drawn, parts: {} };
+      const out = { backend: backendName, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawnAt: state.drawnAt, track: track.drawn,
+        split: state.split, halves: state.split ? state.halves.slice(0, state.split) : [], parts: {} };
       for (const part of PARTS) {
         const m = members[part];
         out.parts[part] = { time: m.action.time, clip: m.clip.duration, light: m.spot.intensity, seat: m.seat ? m.seat.id : null, seen: m.holder.visible };

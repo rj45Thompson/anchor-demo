@@ -1,8 +1,8 @@
 //   node jukebox/tests/input.test.mjs
 import { suite } from "./harness.mjs";
 import {
-  LANE_BUTTONS, LANE_COLORS, LANE_KEYS, LANE_NAMES, STAR_BUTTONS,
-  anyDown, createTracker, dropSeat, edges, lanesDown, lanesDownFromKeys,
+  LANE_BUTTONS, LANE_COLORS, LANE_KEYS, LANE_NAMES, PAD_LABELS, STAR_BUTTONS,
+  anyDown, clearLatches, createTracker, dropSeat, edges, latchPresses, lanesDown, lanesDownFromKeys,
   readPads, seatFromPadId, update,
 } from "../js/input.js";
 
@@ -39,22 +39,36 @@ t.eq("no id", seatFromPadId(undefined), null);
 t.eq("player 0 is not a seat", seatFromPadId("PhonePad player 0 x"), null);
 
 // --- which lanes are down ----------------------------------------------------
-t.deep("d-pad left is lane 0", sorted(lanesDown(held(14))), [0]);
-t.deep("X is lane 3", sorted(lanesDown(held(2))), [3]);
-t.deep("A is lane 4", sorted(lanesDown(held(0))), [4]);
-t.deep("a chord of two", sorted(lanesDown(held(14, 2))), [0, 3]);
+t.deep("A (green) is lane 0", sorted(lanesDown(held(0))), [0]);
+t.deep("B (red) is lane 1", sorted(lanesDown(held(1))), [1]);
+t.deep("Y (yellow) is lane 2", sorted(lanesDown(held(3))), [2]);
+t.deep("X (blue) is lane 3", sorted(lanesDown(held(2))), [3]);
+t.deep("RB (orange) is lane 4", sorted(lanesDown(held(5))), [4]);
+t.deep("RT doubles for lane 4", sorted(lanesDown(held(7))), [4]);
+t.deep("d-pad left doubles for lane 0", sorted(lanesDown(held(14))), [0]);
+t.deep("a chord of two", sorted(lanesDown(held(0, 2))), [0, 3]);
 t.deep("nothing held", sorted(lanesDown(held())), []);
-t.deep("LB doubles for lane 0", sorted(lanesDown(held(4))), [0]);
-t.deep("RB doubles for lane 4", sorted(lanesDown(held(5))), [4]);
-t.deep("both buttons for one lane is still one lane", sorted(lanesDown(held(0, 5))), [4]);
-t.deep("star power is not a lane", sorted(lanesDown(held(3))), []);
-t.deep("a narrower chart ignores the high lanes", sorted(lanesDown(held(14, 0), 3)), [0]);
-t.eq("star power is seen", anyDown(held(3), STAR_BUTTONS), true);
+t.deep("both buttons for one lane is still one lane", sorted(lanesDown(held(5, 7))), [4]);
+t.deep("star power is not a lane", sorted(lanesDown(held(4, 6))), []);
+t.deep("a narrower chart ignores the high lanes", sorted(lanesDown(held(0, 5), 3)), [0]);
+t.eq("star power is seen (LB)", anyDown(held(4), STAR_BUTTONS), true);
+t.eq("star power is seen (LT)", anyDown(held(6), STAR_BUTTONS), true);
 t.eq("star power is not seen when up", anyDown(held(0), STAR_BUTTONS), false);
+// The phone's "pad" screen draws A, B, X, Y, LB, RB, LT, RT, Back and Start, and no
+// d-pad: every fret and star power must be on a button it draws, and be labelled.
+{
+  const onPhone = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  t.check("every fret has a button on the phone", LANE_BUTTONS.every((b) => b.some((i) => onPhone.includes(i))));
+  t.check("star power has a button on the phone", STAR_BUTTONS.some((i) => onPhone.includes(i)));
+  t.check("every fret's phone button is labelled with its colour",
+    LANE_BUTTONS.every((b, lane) => b.filter((i) => onPhone.includes(i)).every((i) => PAD_LABELS[`b${i}`] === LANE_NAMES[lane])));
+  t.check("star buttons are labelled", STAR_BUTTONS.every((i) => PAD_LABELS[`b${i}`] === "STAR"));
+  t.check("labels use PhonePad's b0-b16 keys", Object.keys(PAD_LABELS).every((k) => /^b([0-9]|1[0-6])$/.test(k)));
+}
 
 // Raw shapes a Gamepad can present.
-t.deep("bare booleans work", sorted(lanesDown([true, false, false])), [4]);
-t.deep("analogue values work", sorted(lanesDown([{ value: 0.9 }])), [4]);
+t.deep("bare booleans work", sorted(lanesDown([true, false, false])), [0]);
+t.deep("analogue values work", sorted(lanesDown([{ value: 0.9 }])), [0]);
 t.deep("a half-pressed analogue is up", sorted(lanesDown([{ value: 0.2 }])), []);
 t.deep("a missing array is nothing", sorted(lanesDown(undefined)), []);
 
@@ -105,7 +119,7 @@ t.deep("edges come out sorted", edges(set(), set(4, 0, 2)), { pressed: [0, 2, 4]
 {
   const pads = [
     { id: "PhonePad player 1 (direct)", connected: true, buttons: held(14) },
-    { id: "PhonePad player 2 (relay)", connected: true, buttons: held(2, 3) },
+    { id: "PhonePad player 2 (relay)", connected: true, buttons: held(2, 4) },
     { id: "PhonePad player 3 (relay)", connected: false, buttons: held(0) },
     { id: "Some Other Pad", connected: true, buttons: held(0) },
     null,
@@ -119,6 +133,28 @@ t.deep("edges come out sorted", edges(set(), set(4, 0, 2)), { pressed: [0, 2, 4]
   t.eq("a disconnected pad is absent", read.has(3), false);
   t.eq("an empty list is fine", readPads(() => []).size, 0);
   t.eq("a null list is fine", readPads(() => null).size, 0);
+}
+
+// --- a tap shorter than a frame ----------------------------------------------
+{
+  // A stand-in PhonePad host: onMessage applies a state message to the seat's gamepad.
+  const pad = { id: "PhonePad player 1 (relay)", connected: true, buttons: held() };
+  const host = { pads: new Map([[0, pad]]), onMessage(m) { if (m.t === "s") pad.buttons = Array.from({ length: 17 }, (_, i) => !!((m.b >> i) & 1)); } };
+  latchPresses(host);
+  host.onMessage({ t: "s", seat: 0, b: 1 << 1, a: [0, 0, 0, 0], p: [0, 0] });   // RED down
+  host.onMessage({ t: "s", seat: 0, b: 0, a: [0, 0, 0, 0], p: [0, 0] });        // and up, before the frame
+  const tr = createTracker();
+  let read = readPads(() => [pad]);
+  clearLatches(host);
+  t.deep("a tap that came and went between frames is still a press", update(tr, 1, read.get(1).down).pressed, [1]);
+  read = readPads(() => [pad]);
+  t.deep("and the next frame lets it go", update(tr, 1, read.get(1).down).released, [1]);
+  host.onMessage({ t: "s", seat: 0, b: 1 << 4, a: [0, 0, 0, 0], p: [0, 0] });   // LB (star) down and up
+  host.onMessage({ t: "s", seat: 0, b: 0, a: [0, 0, 0, 0], p: [0, 0] });
+  t.eq("a quick star tap is seen too", readPads(() => [pad]).get(1).starDown, true);
+  clearLatches(host);
+  t.eq("once read, the latch is empty", readPads(() => [pad]).get(1).starDown, false);
+  t.deep("latched lanes come with held ones", sorted(lanesDown(held(0), 5, 1 << 3)), [0, 2]);
 }
 
 t.done();

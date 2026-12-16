@@ -35,6 +35,30 @@ in the source name the step a piece of code serves).
 
 **Checks:** `node jukebox/tests/band.test.mjs`, `node jukebox/tests/drummer.test.mjs` (rules), `node jukebox/tests/band.browser.mjs` (in a browser).
 
+## UC-C: Couch night (two phones, two highways)
+
+**Actor:** two to four people on a couch, the game on a laptop streamed to the TV.
+**Goal:** each scans the code with a phone and plays on a highway of their own.
+
+| Step | What happens | What you can see |
+|---|---|---|
+| C1 | The laptop opens the arcade at the Juke Box Legend cabinet (`arcade/?at=jukebox`) and presses E (or PLAY). | The game opens over the arcade; the Band party card shows a QR code and a 4-letter room code. |
+| C2 | Each phone scans the code (or opens the relay's page and types the code). | The phone says "Player 1" / "Player 2" and shows its buttons, each captioned with its fret: A GREEN, B RED, Y YELLOW, X BLUE (the phone's own button colours), RB/RT ORANGE, LB/LT STAR. The seat list on the TV gains a row per phone. |
+| C3 | The laptop presses "Start the band". | The screen splits down the middle: a full highway per player, the stage behind each, a score card over each with the player's name. |
+| C4 | The players press the buttons of the gems' colours. | Each highway clears only its own player's gems; sparks, Early/Late words and streak callouts appear over that player's road; a missed gem stays on that road only. |
+| C5 | The song ends (or Stop). | The results list both players. |
+
+**Alternate paths**
+
+- C2a: the relay cannot be reached. The card says phones are offline; the keyboard and the demo still work.
+- C3a: a player is set to Sing. The pitch band needs the whole screen, so everyone shares one highway (the lead guitar's), as before.
+- C3b: `?split=off` keeps everyone on one shared highway.
+- C4a: a tap shorter than a frame (down and up between two frames) still counts: presses are latched as they arrive (`latchPresses` in js/input.js).
+
+**Where it lives:** the split in `app.js` (`app.split`, `drawSplit`, `splitViews`) and `js/stage3d.js` (`draw(..., split)`: one viewport per player, bloom left out); the button map and its labels in `js/input.js` (`LANE_BUTTONS`, `PAD_LABELS`).
+
+**Checks:** `node jukebox/tests/input.test.mjs` (the map, the labels, the tap latch) and `node jukebox/tests/couch.browser.mjs` (21 checks: the arcade cabinet, the QR and code, two real phones on the real relay pressing the real buttons, two highways, each player's own gems, the frame rate, the results). It needs the network and Chrome; see its header.
+
 ## UC-Y: Play along to YouTube Music
 
 **Actor:** the players. **Goal:** play and sing along to any song playing in YouTube Music.
