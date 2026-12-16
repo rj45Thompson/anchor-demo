@@ -11,9 +11,10 @@ canvas{display:block}
 button{font:800 18px system-ui;padding:12px 30px;border-radius:999px;border:0;background:#e12bff;color:#fff;cursor:pointer}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br>WASD to move, mouse to aim and click to fire, Space for a bomb. On a phone: left thumb moves, right thumb fires, two-finger tap bombs. M mutes.</p><button id="go">Play</button></div>
+<div id="cover"><h1>NEON UNDERTOW</h1><p id="msg">Everything wants you. Gravity wells pull you, your bullets and the grid.<br><span id="how">WASD to move, mouse to aim and click to fire, Space for a bomb. M mutes.</span></p><button id="go">Play</button></div>
 <script>
 const $ = (s) => document.querySelector(s), c = $('#c'), g = c.getContext('2d');
+if (matchMedia('(pointer:coarse)').matches) $('#how').textContent = 'Left thumb moves, right thumb fires. Tap with two fingers for a bomb.';
 let W, H, S; const AW = 1400, AH = 900;
 function size() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; c.style.width = W + 'px'; c.style.height = H + 'px'; g.setTransform(d, 0, 0, d, 0, 0); S = Math.max(W / AW, H / AH) * (W < H ? .8 : 1.15); }
 addEventListener('resize', size); size();
