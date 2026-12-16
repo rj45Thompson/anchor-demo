@@ -70,6 +70,15 @@
     #stats{position:absolute;left:10px;top:58px;margin:0;gap:12px;font-size:11px;white-space:nowrap}
     #lives i{width:10px;height:10px;margin-left:3px}
     #bossbar{top:80px} #banner{top:104px} }
+  #ships{display:flex;gap:6px;justify-content:center;margin:6px 0}
+  .ship{flex:1 1 0;min-width:0;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;cursor:pointer;color:#f6ecd0;background:none;border-style:solid;border-color:transparent;
+    border-width:11px 10px;border-image:url(assets/squadron/ui/steel.png) 22 28 fill / 11px 14px;outline:none;-webkit-tap-highlight-color:transparent}
+  .ship:hover{border-image-source:url(assets/squadron/ui/steel-hover.png)}
+  .ship.on{border-image-source:url(assets/squadron/ui/red.png)}
+  .ship img{width:100%;max-width:74px;height:54px;object-fit:contain}
+  .ship b{font:700 12px Georgia,"Times New Roman",serif;letter-spacing:.08em}
+  .ship small{font-size:10px;line-height:1.2;opacity:.8}
+  .ship:focus-visible b{text-decoration:underline}
 </style>
 <body data-s="menu">
 <canvas id="c"></canvas>
@@ -91,6 +100,11 @@
   <p>30 years, 17 jobs, one squadron each. Something big is waiting at the end.</p>
   <p class="muted"><span class="kb-only">WASD / arrows move &middot; space or click shoots &middot; Shift rolls over bullets &middot; Esc pauses</span>
      <span class="touch-only">Drag to fly and shoot &middot; ROLL dodges bullets</span></p>
+  <div id="ships" role="radiogroup" aria-label="Pick your plane">
+    <button class="ship" data-ship="player" role="radio"><img src="assets/squadron/player.webp" alt=""><b>LIGHTNING</b><small>twin guns, balanced</small></button>
+    <button class="ship" data-ship="ace" role="radio"><img src="assets/squadron/ace.webp" alt=""><b>FURY</b><small>fast, wide spread</small></button>
+    <button class="ship" data-ship="bomber" role="radio"><img src="assets/squadron/bomber.webp" alt=""><b>HAMMER</b><small>slow, heavy guns</small></button>
+  </div>
   <button class="btn go" id="go">START</button>
   <div><button class="btn" id="sndBtn2"></button><button class="btn" id="aboutBtn">About</button>
   <a class="btn" href="./RJ_Thompson_Resume.pdf" target="_blank" rel="noopener">PDF résumé</a></div>
@@ -293,6 +307,20 @@ function toggleSound(){
   soundLabels(); if(muted){ if(music) music.pause(); } else if(state === 'play') setMusic(musicName || 'combat');
 }
 
+/* ---- the three planes. Same run, different guns: lanes are [x offset, angle]. */
+const SHIPS = {
+  player: { vx: 21, vy: 19, every: .12, dmg: 1, size: 3.9, mercy: 1.8, lanes: [[[-.45, 0], [.45, 0]], [[-.7, -.07], [0, 0], [.7, .07]], [[-.9, -.12], [-.35, 0], [.35, 0], [.9, .12]]] },
+  ace:    { vx: 27, vy: 24, every: .15, dmg: 1, size: 3.5, mercy: 1.6, lanes: [[[-.3, -.2], [0, 0], [.3, .2]], [[-.5, -.3], [-.2, -.1], [.2, .1], [.5, .3]], [[-.6, -.38], [-.3, -.19], [0, 0], [.3, .19], [.6, .38]]] },
+  bomber: { vx: 16, vy: 15, every: .24, dmg: 3, size: 4.6, mercy: 2.6, lanes: [[[0, 0]], [[-.6, 0], [.6, 0]], [[-.9, -.06], [0, 0], [.9, .06]]] },
+};
+let pick = (() => { try { return SHIPS[localStorage.getItem('rs_ship')] ? localStorage.getItem('rs_ship') : 'player'; } catch(e){ return 'player'; } })();
+function choose(id){
+  pick = id; try { localStorage.setItem('rs_ship', id); } catch(e){}
+  document.querySelectorAll('.ship').forEach(b => { const on = b.dataset.ship === id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  if(ship){ ship.m.material.map = ship.s.material.map = TEX[id]; ship.m.material.needsUpdate = ship.s.material.needsUpdate = true; }
+}
+document.querySelectorAll('.ship').forEach(b => b.addEventListener('click', () => { b.blur(); choose(b.dataset.ship); }));
+document.querySelectorAll('.ship').forEach(b => { const on = b.dataset.ship === pick; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
 /* ---- state */
 /* For the game the resume is flown oldest job first, 1996 to now, and each employer gets a name short enough to spell in planes. */
 const ROLES = ROWS.flatMap(r => r.items).reverse();
@@ -324,6 +352,7 @@ function reset(){
     // the one plane with a light under it is yours
     ship.halo = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ map: glowTex, color: 0x6fe4ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
     ship.halo.scale.set(1.9, 1.9, 1); ship.halo.position.z = -.01; ship.halo.renderOrder = ship.m.renderOrder - 1; ship.m.add(ship.halo); }
+  choose(pick);
   ship.m.visible = ship.s.visible = true; ship.m.position.set(0, -11, 10);
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
@@ -588,7 +617,7 @@ function boom(x, y, size){
 }
 function hurt(){
   if(inv > 0 || roll > 0 || state !== 'play' || (boss && boss.dying)) return;   // once the Deadline is going down, the run is won
-  lives--; inv = 1.8; power = Math.max(1, power - 1); hud(); boom(ship.m.position.x, ship.m.position.y, 1.6);
+  lives--; inv = SHIPS[pick].mercy; power = Math.max(1, power - 1); hud(); boom(ship.m.position.x, ship.m.position.y, 1.6);
   if(lives <= 0){ ship.m.visible = ship.s.visible = false; end(false); }
 }
 function downFoe(f, i){
@@ -741,8 +770,8 @@ function step(dt){
   const p = ship.m.position;
   let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
   let dy = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
-  p.x = Math.max(-W / 2 + 1.3, Math.min(W / 2 - 1.3, p.x + dx * 21 * dt));
-  p.y = Math.max(innerWidth <= 700 ? -12.3 : -14, Math.min(9, p.y + dy * 19 * dt));
+  p.x = Math.max(-W / 2 + 1.3, Math.min(W / 2 - 1.3, p.x + dx * SHIPS[pick].vx * dt));
+  p.y = Math.max(innerWidth <= 700 ? -12.3 : -14, Math.min(9, p.y + dy * SHIPS[pick].vy * dt));
   roll = Math.max(0, roll - dt); rollCool = Math.max(0, rollCool - dt); inv = Math.max(0, inv - dt);
   const rk = roll > 0 ? Math.sin((1 - roll / .9) * Math.PI) : 0;
   ship.bank += (dx - ship.bank) * Math.min(1, dt * 9);
@@ -753,19 +782,19 @@ function step(dt){
   if(lives <= 2 && smokeT <= 0){ smokeT = lives <= 1 ? .07 : .16;
     const m = sprite(fireFrames[9], 1.7, 9); m.position.set(p.x + (Math.random() - .5) * .6, p.y - 1.5, 9); m.rotation.z = Math.random() * 7;
     fx.push({ m, vx: (Math.random() - .5) * 2, vy: -6, life: .7, max: 1.6, book: true }); }
-  ship.m.scale.set(3.9 * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), 3.9 * (1 + rk * .45), 1);
+  ship.m.scale.set(SHIPS[pick].size * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), SHIPS[pick].size * (1 + rk * .45), 1);
   ship.m.material.opacity = inv > 0 && Math.sin(t * 30) > 0 ? .45 : 1;
   ship.s.position.set(p.x + 1.4 + rk * 2.5, p.y - 2.2 - rk * 3, 3);
   $('rollBtn').classList.toggle('cool', rollCool > 0);
 
   fireT -= dt;
   if((keys[' '] || mouseFire || drag) && fireT <= 0 && roll <= 0){
-    fireT = .12;
-    const lanes = power >= 3 ? [[-.9, -.12], [-.35, 0], [.35, 0], [.9, .12]] : power === 2 ? [[-.7, -.07], [0, 0], [.7, .07]] : [[-.45, 0], [.45, 0]];
+    fireT = SHIPS[pick].every;
+    const lanes = SHIPS[pick].lanes[Math.min(3, power) - 1];
     for(const [ox, a] of lanes){
       const m = sprite(tracerTex, 1, 11, 0xffffff, true); m.scale.set(.55, 2.6, 1); m.rotation.z = -a; m.position.set(p.x + ox, p.y + 1.9, 11);
       const fl = sprite(glowTex, 1.5, 11, 0xbfe9ff, true); fl.position.set(p.x + ox, p.y + 1.5, 11); fx.push({ m: fl, vx: 0, vy: 0, life: .06, max: .06 });
-      shots.push({ m, vx: Math.sin(a) * 42, vy: 42 });
+      shots.push({ m, vx: Math.sin(a) * 42, vy: 42, dmg: SHIPS[pick].dmg });
     }
     play('shot', .12);
   }
@@ -838,14 +867,14 @@ function step(dt){
       const f = foes[j], r = KIND[f.kind].size * .42, rx = f.block ? f.block.w * .48 : r, ry = f.block ? f.block.h * .5 : r + .7;
       if(f.u < (f.safe || 0)) continue;   // still forming up: let it be read
       if(Math.abs(q.x - f.m.position.x) < rx && Math.abs(q.y - f.m.position.y) < ry){
-        hit = true; f.flash = .07; if(f.part) play('hitWall', .2); if(--f.hp <= 0) downFoe(f, j);
+        hit = true; f.flash = .07; if(f.part) play('hitWall', .2); if((f.hp -= b.dmg || 1) <= 0) downFoe(f, j);
       }
     }
     if(!hit && boss && boss.t > 6 && !boss.dying) for(let j = boss.parts.length - 1; j >= 0 && !hit; j--){
       const g = boss.parts[j], r = g.m.scale.x * .5;
       if(Math.abs(q.x - g.m.position.x) < r && Math.abs(q.y - g.m.position.y) < r){
         hit = true; g.flash = .07;
-        if(--g.hp <= 0){ boom(g.m.position.x, g.m.position.y, 3); kill(g); boss.parts.splice(j, 1);
+        if((g.hp -= b.dmg || 1) <= 0){ boom(g.m.position.x, g.m.position.y, 3); kill(g); boss.parts.splice(j, 1);
           boss.hp = Math.max(1, boss.hp - 60); banner('GUN DESTROYED'); }
       }
     }
@@ -853,7 +882,7 @@ function step(dt){
       const s = boss.m.scale.x;
       if(!boss.parts.some(g => Math.abs(q.x - g.m.position.x) < g.m.scale.x * .5 && q.y < g.m.position.y) &&   // a live gun above takes the shot
          Math.abs(q.x - boss.m.position.x) < s * .42 && q.y > boss.m.position.y - s * .28 && q.y < boss.m.position.y + s * .4){
-        hit = true; boss.hp -= 1;
+        hit = true; boss.hp -= b.dmg || 1;
         const m = sprite(glowTex, 1.4, 13, 0xffc070, true); m.position.set(q.x, q.y, 13); fx.push({ m, vx: 0, vy: -4, life: .18, max: .18 });
         if(boss.hp <= 0){ boss.hp = 0; boss.dying = .001; slow = .45; enemyShots.forEach(kill); enemyShots.length = 0; if(music) music.pause(); }
       }
@@ -888,7 +917,7 @@ function director(dt){
   else if(boss && boss.t < 6.2 && state === 'play'){ const k = Math.sin(Math.min(1, boss.t / 6.2) * Math.PI); z = 1 + k * .28; y = k * 4; r = k * -.07; }
   const a = 1 - Math.pow(.04, dt);
   view.x += (x - view.x) * a; view.y += (y - view.y) * a; view.z += (z - view.z) * a; view.r += (r - view.r) * a;
-  groundU.uOrbit.value = state === 'menu' ? 1 : ease(intro / INTRO);
+  groundU.uOrbit.value = 0;   // no planet ball, the title screen included
 }
 function tick(now){
   requestAnimationFrame(tick);
