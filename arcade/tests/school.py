@@ -138,7 +138,9 @@ with sync_playwright() as p:
             pg.goto(BASE + 'school/?offline'); room(pg, f'{tag}: school again')
             press('#toArcade'); pg.wait_for_url('**/arcade/**', timeout=15000); room(pg, f'{tag}: the ARCADE button leads back to the hall')
         except Exception as e:
-            ok(False, f'{tag}: ' + ' | '.join(str(e).splitlines()[:4])[:500])
+            import traceback   # an exception with no message used to print as a bare "FAIL desk:"; say what it was and which line
+            f = traceback.extract_tb(e.__traceback__)[0]
+            ok(False, f'{tag}: {type(e).__name__} at school.py:{f.lineno} ({f.line}) ' + ' | '.join(str(e).splitlines()[:4])[:500])
         ok(not errs, f'{tag}: page errors {errs[:3]}')
         c.close()
 
