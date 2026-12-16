@@ -189,6 +189,11 @@ function poseRig(r, p, m, t, dt) {
   r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
   r.root.position.set(p.x, p.y, p.z);
   r.root.rotation.y = r.yaw;
+  if (m.phase === 'over') {   // the winners come up to the camera to dance, one each side of the result board
+    const side = p.i & 1 ? 1 : -1;
+    r.root.position.set(side * (portrait ? 1.25 : 3.55), 0, 4);
+    r.root.rotation.y = -side * 0.25 + Math.sin(tt * 3.5) * 0.35;
+  }
   r.tilt.rotation.x = r.tz; r.tilt.position.y = r.lift;
   for (const [b, s] of r.rest) { b.quaternion.copy(s.q); b.position.copy(s.p); }
   if (running) {
@@ -202,10 +207,10 @@ function poseRig(r, p, m, t, dt) {
     if (lR) leg(r, 'Right', lR[0], lR[1]);
   }
   for (const [b, s] of r.shown) { s.slerp(b.quaternion, running ? 0.6 : k); b.quaternion.copy(s); }
-  r.tag.visible = p.human !== null;
+  r.tag.visible = p.human !== null && m.phase !== 'over';
   if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
   r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
-  r.shadow.position.set(p.x, 0.02, p.z);
+  r.shadow.position.set(r.root.position.x, 0.02, r.root.position.z);
   const s = (p.state === 'dive' || p.state === 'down' ? 1.5 : 1) * (1 + p.y * 0.08);
   r.shadow.scale.set(s, s, 1);
   r.shadow.material.opacity = Math.max(0.06, 0.25 - p.y * 0.06);
@@ -475,6 +480,10 @@ export function render(m, t, dt, cheer, shake, versus) {
   low += ((m && m.ball.sup && m.phase === 'rally' ? 1 : 0) - low) * (1 - Math.exp(-7 * dt));
   camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 - low * (3.6 + up * 4) + jy, 22.6 - up * 2.4 - low * 2.6);
   camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + low * 0.3 + jy, 0);
+  if (m && m.phase === 'over') {
+    camera.position.set(0, 3.1, portrait ? 16 : 16.5);
+    camera.lookAt(0, portrait ? -1.3 : 1.75, 4);
+  }
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {
@@ -508,7 +517,11 @@ export function render(m, t, dt, cheer, shake, versus) {
   ball.visible = ballShadow.visible = !!m;
   marker.visible = false;
   if (m) {
-    m.players.forEach((q, i) => poseRig(rigs[i], q, m, t, dt));
+    m.players.forEach((q, i) => {
+      poseRig(rigs[i], q, m, t, dt);
+      if (m.phase === 'over') rigs[i].root.visible = rigs[i].shadow.visible = q.team === m.winner;
+    });
+    if (m.phase === 'over') ball.visible = ballShadow.visible = false;
     const b = m.ball;
     ball.position.set(b.x, b.y, b.z);
     if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }
