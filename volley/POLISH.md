@@ -3,7 +3,7 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. A "MINE!" press to take the ball when the computer teammate owns it.
+1. The game fetches three.js from a CDN before it can show its title, and a load has timed out at 40 s more than once; serve three from volley/vendor/ and time the load.
 2. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
 3. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
 4. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
@@ -26,6 +26,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Serve aim cue: a ring where the serve will land, or an edge arrow when that spot is off screen.
 - Super slams fly in slow motion with the camera dropped low until they are met or land.
 - Touch team picker: first tap shows the team's stats, second tap picks it.
+- MINE!: press hit early on your teammate's ball and it becomes yours for that flight.
 
 ## WAITING ON RJ
 
@@ -49,3 +50,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 8: serve aim cue. Checked: unit tests (a clean serve lands on the ring, three stick positions), play.py on three sizes, a toss frame on PC. Not checked: aiming with a real gamepad.
 - 2026-12-16 tick 9: super slam slow motion with a low camera. Checked: unit tests, play.py on three sizes, a forced super slam frame on PC. Not checked: the same on a phone screen.
 - 2026-12-16 tick 10: two-tap team picker on touch. Checked: unit tests, play.py on three sizes, which now asserts the first tap does not pick. Not checked: a real phone.
+- 2026-12-16 tick 11: call for the ball. Checked: unit tests (the call takes the ball and lasts one flight), play.py on three sizes. Not checked: how it feels with a real gamepad.

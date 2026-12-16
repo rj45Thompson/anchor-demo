@@ -56,3 +56,4 @@ body[data-mode=results] #results { display: flex; justify-content: center; }
 #resRows dt { font-size: 14px; letter-spacing: .06em; color: #bdb191; }
 #resRows dd { font: 18px var(--stencil); text-align: right; font-variant-numeric: tabular-nums; }
 body.cine #sight, body.cine #gauges, body.cine #stations, body.cine #stName, body.cine #keys, body.cine #gunMsg { display: none; }
+#hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 48% 58% at var(--hx, 50%) var(--hy, 0%), #ff2a10a6, #ff2a1000 72%); }

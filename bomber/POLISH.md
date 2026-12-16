@@ -236,5 +236,11 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 ## Tick 35 (12-16)
 - Done: name labels float above the fighters' heads instead of on their faces (frame checked); music on/off is remembered (checked across a reload).
 - [ ] A name label can sit on a crate face and get lost; give labels a small plate.
-- [ ] A fighter standing directly behind a lantern is completely hidden; draw a silhouette or their ring through it.
+- [x] A fighter standing directly behind a lantern is completely hidden; draw a silhouette or their ring through it.
 - [ ] Music button says "Music on / off"; it should say which it is now.
+
+## Tick 36 (12-16)
+- Done: a fighter behind a lantern, crate or wall shows their coloured ring through it. Frames checked, no page errors. Not re-run: multiplayer (drawing only).
+- [ ] A dropped bomb does not show whose it is; tint its ring with the owner's colour.
+- [ ] Kicking a bomb has no visual: no dust or motion streak while it slides.
+- [ ] When you die your fighter just vanishes in a puff; spin and pop them off the board.
