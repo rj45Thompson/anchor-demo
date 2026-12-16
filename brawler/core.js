@@ -126,6 +126,8 @@ export function enterArea(g, id, x) {
   g.area = id;
   const A = AREAS[id];
   g.fighters = [...g.players];
+  // a partner who was knocked out is helped up on the way to the next street
+  if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.hold = null; }
   g.players.forEach((p, i) => {
     p.x = x ?? 3; p.z = 2.2 + i * 0.9; p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
