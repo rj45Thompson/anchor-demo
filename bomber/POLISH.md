@@ -330,5 +330,11 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 46 (12-16)
 - Done when: there are new maps to pick that play differently. Done: Lantern Maze (tight, extra stone) and Moon Courtyard (big open centre), five maps in all, Meshy models already in the game. Reachability test covers all five; both play on desktop, setup screen works on a phone; multiplayer 18/18.
 - [ ] The map picker shows names only; add a small picture of each layout.
-- [ ] A "Random map" option for tournaments, changing map each round.
+- [x] A "Random map" option for tournaments, changing map each round.
 - [ ] Snow Shrine and Lantern Maze share the same border wall colour as Sakura; tint the walls per map.
+
+## Tick 47 (12-16)
+- Done when: a tournament can take you through different maps. Done: Random in the map picker, a different stage every round (browser check: 7 rounds, no repeats back to back); multiplayer 18/18 (the wrong-code check failed once on relay timing and passed on a full rerun).
+- [ ] When the map changes between rounds nothing says where you are; show the map name under READY.
+- [ ] The wrong-code check in the multiplayer test is timing-sensitive; give it the same poll-until approach as the bomb check.
+- [ ] Remember the last map, mode and tournament length between visits.

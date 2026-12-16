@@ -334,6 +334,10 @@ const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM
 function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
+function pickMap() {   // -1 is Random: a different stage every round
+  if (cfg.map >= 0) return cfg.map;
+  let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
+}
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
   const t = v?.t || 0;
@@ -341,7 +345,7 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
   lastT = t;
 }
 function newRound() {
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -436,13 +440,13 @@ $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]))}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
     const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: cfg.map }); buildLevel(g); view = g; }
+    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
 }
 function setupMenu(o) {
