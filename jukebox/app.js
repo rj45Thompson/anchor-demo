@@ -26,6 +26,7 @@ import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
+import { createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection } from "./js/padnav.js";
 
 const RELAY = "https://phonepad-relay.tami-play.workers.dev";
@@ -362,7 +363,8 @@ function frame() {
       }
     }
     pumpKeyboard(tj);
-    advance(app.play, tj);
+    for (const m of advance(app.play, tj).missed) noteResult(app.moods, m.seat, false, tj);
+    sendMoods(tj);
     if (app.vocalSeat !== null) {
       feedVocals(app.vocalState, app.play, app.vocalSeat, readVoice(), tj);
     }
@@ -394,6 +396,22 @@ function frame() {
   } else if (t > app.song.duration + 1.5) {
     finishSong();
   }
+}
+
+// The phone guitar's Scripted skin (phone/guitar.html): each phone player's mood, in a label PhonePad passes to
+// the phones (b16, a button no pad draws). Sent when it changes, at most five times a second; `off` puts every
+// pad back on the stage between songs.
+function sendMoods(t, off = false) {
+  if (!app.pads || !app.pads.layout || !app.play) return;
+  const map = new Map();
+  for (const [id, player] of app.play.seats) {
+    if (id === KEYBOARD_SEAT || id >= GAMEPAD_SEAT_BASE) continue;
+    map.set(id, off ? "stage" : moodAt(app.moods, id, player, t));
+  }
+  const label = moodLabel(map), now = performance.now();
+  if (label === app.moodSent || (!off && now - (app.moodSentAt || 0) < 200)) return;
+  app.moodSent = label; app.moodSentAt = now;
+  try { app.pads.layout("pad", { ...PAD_LABELS, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
 }
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
@@ -536,6 +554,7 @@ function handle(ev, t) {
     const seat = app.play.seats.get(ev.seat);
     const before = seat ? { combo: seat.combo, mult: activeMultiplier(app.play, seat) } : null;
     const r = press(app.play, ev.seat, lane, t);
+    if (app.moods) noteResult(app.moods, ev.seat, !!r.verdict, t);
     if (!app.demo) { const off = pressOffset(app.gems, lane, t); if (off !== null) app.offsets.push(off); }
     app.effects.push({ lane, at: shown, kind: r.verdict ? "hit" : "miss", lead, seat: ev.seat });
     if (!before || !lead) continue;
@@ -647,6 +666,7 @@ async function startSong(live = null) {
   app.vocalState = createVocals(app.song);
   app.effects = [];
   app.offsets = [];
+  app.moods = createMoods();
   app.paused = false;
   els.pause.hidden = true;
   app.lyricIndex = -2;
@@ -735,6 +755,7 @@ function finishSong() {
     els.scoreboard.append(li);
   });
   showDelayHint();
+  sendMoods(0, true);
   show("results");
   clearTags();
   if (app.live) {
