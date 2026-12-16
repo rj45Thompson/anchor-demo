@@ -18,6 +18,7 @@ let g = C.newGame();
 let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
+let pip = null;   // whoever was last hit, and for how much longer their health shows
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
 let phones = null;   // phones as controllers: the PhonePad room, once it is open
 let net = null, remote = {}, remoteAt = 0, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
@@ -451,6 +452,7 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'parry') banner('Counter');
+    if (e.type === 'hit' && g.fighters.find((f) => f.id === e.id)?.team === 1) pip = {id: e.id, t: 2.6};
     if (e.type === 'over') showOver();
     if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
     if (e.type === 'match') { if (net?.role === 'guest') banner(`${C.KINDS[g.players[e.winner].kind].name} wins the match`); else showMatch(e.winner); }
@@ -479,6 +481,15 @@ function hud(dt) {
     const at = view.screen(s.x, 2.3, s.z), w = s.el.offsetWidth / 2 + 6;
     s.el.style.left = Math.min(innerWidth - w, Math.max(w, at.x)) + 'px';
     s.el.style.top = Math.max(s.el.offsetHeight + 56, at.y) + 'px';
+  }
+  {
+    const f = pip && g.fighters.find((o) => o.id === pip.id), show = f && f.state !== 'ko' && !C.KINDS[f.kind].boss && (pip.t -= dt) > 0;
+    $('#pip').hidden = !show;
+    if (show) {
+      const at = view.screen(f.x, f.y + 2.05 * C.KINDS[f.kind].size, f.z);
+      $('#pip').style.left = at.x + 'px'; $('#pip').style.top = at.y + 'px';
+      $('#pip i').style.transform = `scaleX(${Math.max(0, f.hp / C.maxHp(f))})`;
+    }
   }
   place = null;
   if (mode === 'play') for (const p of net?.role === 'guest' ? g.players.slice(1) : g.players) if (p.state !== 'ko' && (place = C.placeAt(g, p))) break;
