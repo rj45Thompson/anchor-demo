@@ -12,9 +12,9 @@ export function makeWorld(scene) {
     const zen = vec3(0.07, 0.16, 0.36), mid = vec3(0.38, 0.5, 0.68), hor = vec3(0.93, 0.66, 0.5);
     let c = mix(hor, mid, smoothstep(-0.02, 0.16, h));
     c = mix(c, zen, smoothstep(0.12, 0.7, h));
-    c = c.add(vec3(1.0, 0.55, 0.22).mul(pow(s, 6).mul(0.75)));
-    c = c.add(vec3(1.0, 0.82, 0.55).mul(pow(s, 90).mul(2.2)));
-    c = c.add(vec3(1.0, 0.95, 0.8).mul(smoothstep(0.9994, 0.9998, s).mul(14)));
+    c = c.add(vec3(1.0, 0.55, 0.22).mul(pow(s, 6).mul(0.48)));
+    c = c.add(vec3(1.0, 0.82, 0.55).mul(pow(s, 160).mul(1.15)));
+    c = c.add(vec3(1.0, 0.95, 0.8).mul(smoothstep(0.9994, 0.9998, s).mul(6)));
     return c;
   });
 
@@ -35,7 +35,7 @@ export function makeWorld(scene) {
     const view = normalize(positionWorld.sub(cameraPosition));
     const sh = smoothstep(-0.08, 0.1, n.sub(lit));
     let c = mix(vec3(0.5, 0.5, 0.6), vec3(1.0, 0.86, 0.74), sh);
-    c = c.add(vec3(1.0, 0.6, 0.3).mul(pow(max(dot(view, sun), 0), 5).mul(0.6)));
+    c = c.add(vec3(1.0, 0.6, 0.3).mul(pow(max(dot(view, sun), 0), 7).mul(0.34)));
     const far = length(positionWorld.xz);
     const haze = float(1).sub(exp(far.mul(-0.000055)));
     m.colorNode = mix(c, skyCol(normalize(vec3(view.x, 0.0, view.z))), haze);
