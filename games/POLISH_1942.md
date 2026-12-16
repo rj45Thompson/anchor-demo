@@ -54,6 +54,18 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - [x] ui-images - every button is an image plate with hover and pressed states
 - [x] phone-under-thumb - on a phone planes peel out sideways above the thumb rows (9.8% -> 0% of on-screen samples over 65 s) and the job tank leaves by the top
 - [x] which-plane-is-me - the player is bigger (3.9), enemy fighters a little smaller, and only the player has a cyan light under it
+## AAA plan (RJ 12-16: "This is my resume. This one has to be like one of the best." Nonstop, push live, Meshy up to 150 credits)
+- [x] a1 3D: small round planet, perspective camera, 3D aircraft (models shared with dday/, made with Meshy), real barrel roll, B-17 boss, orbiting death camera
+- [x] a2 ground tanks: a Meshy rocket Sherman (44 credits of the 150) rides over the horizon and fires homing missiles that can be shot down
+- [ ] a3 ball-turret mini game: drop into the bomber's belly gun for 30 s (borrow from dday/, its agent has been messaged)
+- [ ] a4 flak: bursts that bloom where you are about to be; a FLAK warning and a dodge
+- [ ] a5 radar: sweeping cones from the ground, a fly-low control to slip under them, fighters scramble if seen
+- [ ] a6 more theatrical camera: job-change flyby, low chase on a near miss, victory orbit of the player
+- [ ] a7 end boss redesign: four engines catch fire in turn, breaks in half, falls to the planet
+- [ ] a8 sound and music: engines, guns, brass (credited CC0 already in the repo first)
+- [ ] a9 panels and cards to the image UI standard; phone pass; performance on a phone
+
+Older rows below; do them when they still apply to the 3D game.
 - [ ] globe - fly over a smaller round world you can see curving away, not a flat scroll (RJ, passed on by the games producer 12-16)
 - [ ] ground-tanks-missiles - tanks on the ground that fire missiles at you (same source; Meshy art for them waits for his OK on credits)
 - [ ] flak-dodge - a FLAK button or event: bursts you have to dodge (same source)

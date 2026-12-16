@@ -234,7 +234,14 @@ function aimCamera(t) {
     // the end of the run is watched from outside: the load falling away, or the ship going down
     const k = battle.phaseT, lost = battle.phase === 'lost' || battle.phase === 'dead';
     if (lost) { camera.position.set(62, 26, 70); camera.lookAt(own.position); }
-    else { camera.position.set(-15, -2 - k * k * 4.6, -9 + k * k * 1.2); camera.lookAt(0, -7 - k * k * 6.6, 7 + k * k * 2.1); }
+    else if (k < 6.6) {
+      // below and off the port bow, sinking slowly: our ship at the top of the frame, the stick stringing out under her
+      const u = k / 6.6, d = u * u;
+      camera.position.set(-34 - 26 * u, -16 - 120 * d, -26 + 30 * u); camera.lookAt(0, -15 - 135 * d, 8 + 38 * d);
+    } else {
+      // then the cloud, lit from underneath as the load arrives
+      camera.position.set(-120, -900, -700); camera.lookAt(0, -1900, 500);
+    }
     return;
   }
   let px, py, pz, az = a.az, el = a.el;
@@ -372,7 +379,7 @@ renderer.setAnimationLoop((now) => {
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   step(dt);
-  if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
+  if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
   post.render();

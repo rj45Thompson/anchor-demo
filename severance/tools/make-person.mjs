@@ -16,7 +16,7 @@ const PAGE = `<!doctype html><script type="importmap">{"imports":{"three":"https
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-r.setSize(640, 480); document.body.append(r.domElement);
+r.setSize(__W__, __H__); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9aa39a);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.4));
 const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1, 2, 3); scene.add(d);
@@ -29,7 +29,7 @@ const b2 = new THREE.Box3().setFromObject(m); m.position.y -= b2.min.y;
 const bones = {}; m.traverse((o) => { if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '')] = o; if (o.isSkinnedMesh) o.frustumCulled = false; });
 m.updateMatrixWorld(true);
 const rest = {}; for (const k in bones) rest[k] = bones[k].quaternion.clone();
-const cam = new THREE.PerspectiveCamera(42, 4 / 3, 0.1, 20); cam.position.set(0, 1.35, 3.7); cam.lookAt(0, 1.22, 0);
+const cam = new THREE.PerspectiveCamera(__W__ < __H__ ? 56 : 42, __W__ / __H__, 0.1, 20); cam.position.set(0, 1.35, __W__ < __H__ ? 4.1 : 3.7); cam.lookAt(0, 1.22, 0);
 // point a bone's child direction along a world vector
 function aim(name, child, dir) {
   const b = bones[name], c = bones[child];
@@ -51,8 +51,9 @@ window.pose = (L, R, LF, RF) => {
 window.names = Object.keys(bones);
 window.ready = true;
 </script>`;
+const vw = process.env.W || 640, vh = process.env.H || 480;
 const server = createServer(async (req, res) => {
-  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PAGE); }
+  if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(PAGE.replaceAll('__W__', vw).replaceAll('__H__', vh)); }
   try { const b = await readFile(join(root, decodeURIComponent(req.url))); res.writeHead(200, { 'content-type': extname(req.url) === '.glb' ? 'model/gltf-binary' : 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end(); }
 });

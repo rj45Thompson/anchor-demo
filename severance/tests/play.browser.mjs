@@ -61,6 +61,22 @@ try {
   await wait(page, 500);
   await page.screenshot({ path: join(shots, '04-falling.png') });
 
+  // the pieces can be cut again
+  await page.evaluate(() => { for (const p of window.__sev.gore.pieces) { p.vx = p.vy = p.vr = 0; p.age = 1; if (!p.limb) { p.x = window.__sev.game.W / 2; p.y = 250; } } });
+  const before = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
+  await page.evaluate(() => { const a = window.__sev; a.bladeSegs('again', [[a.game.W / 2 - 500, 250, a.game.W / 2 + 500, 250]]); });
+  r = await page.evaluate(() => window.__sev.gore.pieces.filter((p) => p.gen > 1 && !p.limb).length);
+  ok('a piece in the air can be cut again', before === 0 && r >= 2, String(r));
+  ok('words fall out of Steve', await page.evaluate(() => window.__sev.gore.words.length > 0));
+
+  await still(page, 'dog');
+  await page.evaluate(() => { const gm = window.__sev.game, e = gm.ents[0]; window.__sev.gore.pieces.length = 0; gm.swipe('dogtest', e.x - 500, e.y, e.x + 500, e.y); gm.rest('dogtest'); });
+  await wait(page, 700);
+  await page.screenshot({ path: join(shots, '04b-biscuit.png') });
+  r = await page.evaluate(() => ({ s: window.__sev.game.strikes, p: window.__sev.gore.pieces.length, g: window.__sev.gore.ghosts.length }));
+  ok('slicing Biscuit is a strike, and he is never shown in pieces', r.s === 1 && r.p === 0 && r.g === 1, JSON.stringify(r));
+  await page.evaluate(() => { window.__sev.game.strikes = 0; window.__sev.gore.ghosts.length = 0; });
+
   await page.mouse.move(380, 330);
   await wait(page, 300);
   await still(page, 'pam');
@@ -109,6 +125,24 @@ try {
   await wait(page, 350);
   await page.screenshot({ path: join(shots, '08-ceo-down.png') });
   ok('the last cut finishes him', await page.evaluate(() => !window.__sev.game.bossEnt));
+
+  // the end of a fiscal year
+  await page.evaluate(() => { const gm = window.__sev.game; gm.ents.length = 0; gm.phase = 'cleared'; gm.phaseT = 0.2; gm.q = 3; });
+  await page.locator('#year').waitFor({ state: 'visible', timeout: 15000 });
+  await page.screenshot({ path: join(shots, '08b-year.png') });
+  ok('closing Q4 offers another year or retirement', await page.locator('#year-quit').isVisible());
+  await page.click('#year-more');
+  ok('Work another year starts year 2 at Q1', await page.evaluate(() => window.__sev.state === 'play' && window.__sev.game.year === 2 && window.__sev.game.q === 0));
+
+  // a quarter boss hiding behind the intern
+  await page.evaluate(() => {
+    const gm = window.__sev.game;
+    gm.ents.length = 0; gm.phase = 'boss'; gm.f.staplers = false;
+    gm.bossEnt = gm.make('consult'); gm.bossEnt.minionT = 1e9; gm.bossEnt.age = 3.6;
+  });
+  await wait(page, 2300);
+  await page.screenshot({ path: join(shots, '08c-shield.png') });
+  ok('the Consultant puts the intern between you and him', await page.evaluate(() => window.__sev.game.ents.some((e) => e.kind === 'intern' && e.orbit)));
 
   await still(page, 'intern', 'gm.strikes = 2;');
   await wait(page, 500);

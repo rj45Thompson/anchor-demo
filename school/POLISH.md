@@ -4,6 +4,7 @@
 
 ## NEXT
 - [ ] lesson-arena - Agent Arena opens on an agent playing test games on a clock - a teenager does not know what an agent is - done when the machine opens lesson 4 in the five-part shape and its TRY IT (give the agent one rule so it reaches the flag) can be finished on a phone
+- [ ] lesson-back - a lesson's only way back is the arcade's rounded BACK chip, and on a phone it lies over the text as you scroll (seen over "Why it's cool" in lesson 3) - done when the page has its own BACK TO THE LAB plate and nothing floats over the reading
 - [ ] welcome-layman - the welcome card says "token", "represents", "interpretability" - it is the first thing a 13-year-old reads and it is homework - done when it says what the lab is in three short sentences with no word they would have to look up
 - [ ] readme-board-layman - the READ ME board says "next-token prediction" and "the inner plan" - jargon on the wall - done when its lines are plain and readable at 1280x720
 - [ ] lab-host - nobody greets you - RJ asked for the scientist - done when an original rigged host stands by Blueprint and waves (Meshy: tell the producer before the spend)
@@ -19,7 +20,6 @@
 - [x] lab-look - the school was the arcade hall with other machines - now a lab: tiles, iron walls, sparking Tesla coils, bubbling flasks, cables, chalkboard, THE LAB sign; plan in LAB.md
 
 ## NEXT, SEEN IN LESSON 1
-- [ ] lesson-back - a lesson's only way back is the arcade's rounded BACK chip - done when the page has its own BACK TO THE LAB plate
 - [ ] lesson-done-mark - nothing in the room remembers you finished a lesson - done when a finished machine wears a green tick
 - [ ] lesson-slider-plate - the memory slider is the browser's default control - done when it is a lab gauge
 
@@ -32,3 +32,4 @@
 - 2026-12-16 lesson 1, Beat the machine; the PriorGPT machine opens it. Checked: school/tests/priorgpt.py at 1280x720, 915x412 and 412x915 (all three guesses, the writer, links), school.py, layout.mjs, arcade.test.mjs; frames read. Not checked: a real phone, a real teenager.
 - 2026-12-16 lesson 2, Where is it looking?; the Head Hunt machine opens it. Checked: school/tests/headhunt.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
 - 2026-12-16 lesson 3, Connect the dots; the Knowledge Engine machine opens it. Checked: school/tests/engine.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.
+- 2026-12-16 UPGRADE TICK. Read the four ticks so far: each changed something a player sees; what was missed was caught late (a button visible before answering, the BACK chip over text). Added school/tests/lessons.py (every lesson whole, linked and tested), a LESSON TICKS section to the loop file, and moved lesson-back up to second.

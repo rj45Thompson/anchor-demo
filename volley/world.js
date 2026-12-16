@@ -62,6 +62,8 @@ const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], wi
 const B = (n) => 'mixamorig' + n;
 function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
+  // no mipmaps on the skins: the smaller levels blend neighbouring UV islands into light seams along every cube edge
+  if (src.map.generateMipmaps) { src.map.generateMipmaps = false; src.map.minFilter = T.LinearFilter; src.map.needsUpdate = true; }
   const top = new T.Color(team.top), trim = new T.Color(team.trim);
   m.onBeforeCompile = (s) => {
     s.uniforms.uTop = {value: top}; s.uniforms.uTrim = {value: trim};
@@ -411,6 +413,42 @@ function fitCamera() {
   if (!portrait) tan = Math.max(tan, 5.1 / dist);
   camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
   camera.updateProjectionMatrix();
+}
+
+// a picture of a team's two kids in its colours, for the menus: drawn once by a small renderer of its own
+const pairs = new Map();
+let booth = null;
+export function teamPicture(team) {
+  if (pairs.has(team.id)) return pairs.get(team.id);
+  if (!booth) {
+    const r = new T.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
+    r.setSize(420, 300, false);
+    r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
+    const s = new T.Scene(), c = new T.PerspectiveCamera(27, 420 / 300, 0.5, 30);
+    s.add(new T.HemisphereLight(0xfff3d6, 0xe8b978, 1.55));
+    const l = new T.DirectionalLight(0xfff0c8, 2.3); l.position.set(3, 6, 6); s.add(l);
+    c.position.set(0, 1.55, 5.9); c.lookAt(0, 1.2, 0);
+    booth = {r, s, c};
+  }
+  const kids = [0, 1].map((slot) => {
+    const body = cloneSkinned(models[ROSTER[team.id][slot]].scene);
+    body.traverse((o) => { if (o.isMesh) { o.material = teamMaterial(o.material, team); o.frustumCulled = false; } });
+    const g = new T.Group();
+    g.add(body); g.scale.setScalar(2.3 / 1.9); g.position.x = slot ? 0.95 : -0.95; g.rotation.y = slot ? -0.35 : 0.35;
+    booth.s.add(g);
+    const bones = {};
+    body.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const rig = {bones, tilt: g};
+    g.updateWorldMatrix(true, true);
+    arm(rig, 'Left', [0.55, -0.83, 0.1], [0.35, -0.8, 0.5]); arm(rig, 'Right', [0.55, -0.83, 0.1], [0.35, -0.8, 0.5]);
+    return g;
+  });
+  booth.r.render(booth.s, booth.c);
+  const out = document.createElement('canvas'); out.width = 420; out.height = 300;
+  out.getContext('2d').drawImage(booth.r.domElement, 0, 0);
+  for (const g of kids) { booth.s.remove(g); g.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
+  pairs.set(team.id, out);
+  return out;
 }
 
 const v3 = new T.Vector3();

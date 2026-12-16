@@ -3,13 +3,15 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Play a full cup and tune the five opponent skills (round 1 should be winnable by a first-time player).
-2. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-3. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-4. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-5. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-6. The sea at the sunset pier renders dark green; give it a warm reflection.
-7. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+1. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+2. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+3. The sea at the sunset pier renders dark green; give it a warm reflection.
+4. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+5. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+6. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+7. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+8. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+9. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -27,6 +29,9 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - Touch team picker: first tap shows the team's stats, second tap picks it.
 - MINE!: press hit early on your teammate's ball and it becomes yours for that flight.
 - three.js is served from volley/vendor/; nothing loads from another host.
+- Cup difficulty smoothed (opponent skills .32 .42 .44 .52 .70), measured with tests/cup.mjs.
+- The light seams on the kids' shirts and shorts are gone (no mipmaps on their skins; there was no normal map in use).
+- The team picker shows each team's two kids in its colours.
 
 ## WAITING ON RJ
 
@@ -52,3 +57,6 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 10: two-tap team picker on touch. Checked: unit tests, play.py on three sizes, which now asserts the first tap does not pick. Not checked: a real phone.
 - 2026-12-16 tick 11: call for the ball. Checked: unit tests (the call takes the ball and lasts one flight), play.py on three sizes. Not checked: how it feels with a real gamepad.
 - 2026-12-16 tick 12: three.js vendored (0.182, MIT). Checked: unit tests, play.py on three sizes including a new no-outside-requests check, a rally frame. Live load before: 2.0 to 3.5 s on PC. Not checked: load on a phone network.
+- 2026-12-16 tick 13: cup difficulty tuned by simulation, 200 matches a round: a weak player wins 94/84/52/30/3%, a good one 100/100/97/96/62% (before: 94/73/11/3/0 and 100/100/78/53/19). Checked: unit tests, play.py on three sizes. Not checked: a person playing a whole cup.
+- 2026-12-16 tick 14: skin seams fixed. Checked: unit tests, play.py on three sizes, before and after close-ups at 2x. Not checked: a real phone.
+- 2026-12-16 tick 15: kids in the team picker. Checked: unit tests, play.py on three sizes, picker frames on phone landscape and upright. Not checked: a real phone.

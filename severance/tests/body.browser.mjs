@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core');
 const [person, shots] = process.argv.slice(2);
+// PHONE=1 plays "Phone, propped up" on a portrait touch screen (give it a portrait mjpeg: W=480 H=640 make-person)
+const phone = !!process.env.PHONE, tag = phone ? 'p' : '';
 if (!person || !shots) throw new Error('give the mjpeg and a folder for the screenshots');
 let base = process.argv[4], server = null;
 if (!base) {
@@ -31,23 +33,25 @@ const browser = await chromium.launch({
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + person, '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['camera'] });
+  const ctx = await browser.newContext(phone
+    ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, permissions: ['camera'] }
+    : { viewport: { width: 1280, height: 720 }, permissions: ['camera'] });
   const page = await ctx.newPage();
   const errors = [], uploads = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('request', (q) => { if (q.method() !== 'GET') uploads.push(q.method() + ' ' + q.url()); });
   await page.goto(base);
   await page.waitForTimeout(800);
-  await page.click('#play-body');
+  await page.click(phone ? '#play-phone' : '#play-webcam');
   ok('the permission screen says the picture stays on the device', await page.getByText('Your camera picture stays on this device').isVisible());
-  await page.screenshot({ path: join(shots, '20-camera-ask.png') });
+  await page.screenshot({ path: join(shots, tag + '20-camera-ask.png') });
   await page.click('#cam-go');
   await page.waitForFunction(() => window.__sev.state === 'calib', null, { timeout: 90000 });
   ok('the camera and the tracker start', true);
   const seen = await page.waitForFunction(() => window.__sev.body.source?.lm, null, { timeout: 60000 }).then(() => true, () => false);
   ok('MediaPipe finds the person in the camera picture', seen);
   await page.waitForTimeout(600);
-  await page.screenshot({ path: join(shots, '21-calibrating.png') });
+  await page.screenshot({ path: join(shots, tag + '21-calibrating.png') });
   const calibrated = await page.waitForFunction(() => window.__sev.state === 'play', null, { timeout: 120000 }).then(() => true, () => false);
   ok('raising both arms finishes the calibration and starts the game', calibrated);
   const ref = await page.evaluate(() => window.__sev.body.ref);
@@ -65,7 +69,7 @@ try {
       gm.strikes = 0;
       if (gm.ents.length) return;
       side = -side;
-      const e = gm.make('steve', { x: api.W / 2 + side * 430, y: 330, vx: 0, vy: 0 });
+      const e = gm.make('steve', { x: api.W / 2 + side * Math.min(430, api.W * 0.3), y: 330, vx: 0, vy: 0 });
       e.g = 0; e.vr = 0; e.rot = 0; e.age = 1;
     }, 400);
   });
@@ -73,15 +77,15 @@ try {
   for (let i = 0; i < 80 && kills < 6; i++) {
     await page.waitForTimeout(500);
     kills = await page.evaluate(() => window.__sev.game.killCount);
-    if (kills >= 2 && !shot) { shot = true; await page.screenshot({ path: join(shots, '22-body-cut.png') }); }
+    if (kills >= 2 && !shot) { shot = true; await page.screenshot({ path: join(shots, tag + '22-body-cut.png') }); }
   }
   ok('the person\'s swinging arms cut bosses', kills >= 2, kills + ' cut');
   const perf = await page.evaluate(() => ({ detectMs: Math.round(window.__sev.body.source.ms), frames: window.__sev.body.source.frames }));
   console.log('      tracker', JSON.stringify(perf));
-  await page.screenshot({ path: join(shots, '23-body-play.png') });
+  await page.screenshot({ path: join(shots, tag + '23-body-play.png') });
   await page.evaluate(() => { clearInterval(window.__sev.feeder); const gm = window.__sev.game; gm.ents.length = 0; gm.strikes = 0; gm.throwStapler(0, 100); });
   await page.waitForTimeout(700);
-  await page.screenshot({ path: join(shots, '24-body-stapler.png') });
+  await page.screenshot({ path: join(shots, tag + '24-body-stapler.png') });
   const aimed = await page.evaluate(() => { const gm = window.__sev.game, s = gm.staplers[0]; return s && { d: Math.round(Math.hypot(s.tx - gm.head.x, s.ty - gm.head.y)), ok: gm.head.ok }; });
   ok('a stapler aims at the tracked head', aimed && aimed.ok && aimed.d < 160, JSON.stringify(aimed));
   await page.waitForFunction(() => !window.__sev.game.staplers.length, null, { timeout: 30000 });
@@ -96,7 +100,7 @@ try {
   const t0 = await page.evaluate(() => window.__sev.game.t);
   await page.waitForTimeout(1500);
   ok('the game waits while nobody is in the picture', await page.evaluate((t0) => window.__sev.game.t === t0, t0));
-  await page.screenshot({ path: join(shots, '25-body-lost.png') });
+  await page.screenshot({ path: join(shots, tag + '25-body-lost.png') });
   await page.evaluate(() => { window.__sev.body.source.poll = window.__sev.realPoll; });
   await page.waitForFunction((t0) => window.__sev.game.t > t0 + 0.3, t0, { timeout: 30000 }).catch(() => {});
   ok('it carries on when they come back', await page.evaluate((t0) => window.__sev.game.t > t0, t0));
