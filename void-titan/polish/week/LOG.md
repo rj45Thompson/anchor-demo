@@ -55,3 +55,4 @@
 - 12-15 juke-fullscreen-offer-on-menu: held upright, the full-screen offer sits over the stage, off the menu's buttons. Check: checks/jukebox_page.py offer (red then green).
 - 12-15 juke-keys-on-phone: on a touch screen the card says tap the circles and the pause menu drops the Esc line. Check: checks/jukebox_page.py keys (red then green).
 - 12-15 juke-mode-tap-targets: the mode buttons are at least 40 px tall under a finger. Check: checks/jukebox_page.py taps (red then green).
+- 12-16 review-drag-race: played strip, garage and time slip at 844x390, 412x800, 1280x640; 3 items added, each seen failing: drag-slip-raw-error, drag-keys-on-phone, drag-gfx-note-over-garage (BACK over MENU/Phone pad is already queued as drag-back-over-brand). Check: checks/drag_review.py <case>. Review re-queued as -2.
