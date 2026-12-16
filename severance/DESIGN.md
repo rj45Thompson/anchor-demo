@@ -15,8 +15,12 @@ Terrible bosses fly up at you and you chop them apart. A phone or laptop camera 
 - `js/art.js` every picture, drawn with canvas paths
 - `js/gore.js` blood, splitting bodies, limbs, paperwork
 - `js/main.js` the page: loop, drawing, screens, mouse and touch
+- `js/body.js` pose landmarks to blades and a head, no DOM (tested in Node)
+- `js/pose.js` the camera and MediaPipe Pose Landmarker (Google, Apache 2.0, loaded from jsDelivr when the player turns the camera on)
+- `js/bodymode.js` calibration and the letter openers in your hands
 - `ui/` button plates, panel and logo, drawn by `tools/make-ui.mjs`
 
 ## Tests
 - `node severance/tests/rules.test.mjs`
 - `node severance/tests/play.browser.mjs <screenshot folder>` (headless system Chrome)
+- `node severance/tools/make-person.mjs <person.mjpeg>` then `node severance/tests/body.browser.mjs <person.mjpeg> <screenshot folder>` (the real tracker, a fake camera filming a rigged character who raises and swings both arms)
