@@ -816,7 +816,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
   for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
   me.userData.ex=ringStyles(r.col);for(const k in me.userData.ex)me.add(me.userData.ex[k]);   // the ring styles levels unlock (progress.js RINGS); only the one you own shows
-  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;document.body.appendChild(tag);
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;tag.style.setProperty('--hc',r.col);/* own-name-tag-red-on-navy: the hero colour for the edge of your own plate */document.body.appendChild(tag);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
