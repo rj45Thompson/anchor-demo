@@ -362,7 +362,17 @@ function onEvent(ev) {
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'hurt': wound(ev); break;
-    case 'kill': wound(ev); audio.sfx('die'); break;
+    case 'kill': {
+      wound(ev); audio.sfx('die');
+      const v = views.get(ev.m.id);
+      if (v && v.def.bursts) {
+        const p = v.point ? v.point() : v.root.position.clone().setY(1.1);
+        for (const d of [[1, 0.6, 0], [-1, 0.6, 0], [0, 1, 0], [0, 0.4, 1], [0, 0.4, -1]]) gore.spray(p, new THREE.Vector3(...d), 200, 1.4);
+        lens.splash(W, Hpx, 50, gore.blood);
+        audio.sfx('bite');
+      }
+      break;
+    }
     case 'bite':
       audio.sfx('bite');
       lens.crack(W, Hpx);

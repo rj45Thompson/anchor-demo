@@ -30,6 +30,7 @@ export class Mic {
   }
 
   hear(samples) {
+    if (!this.ctx) return;   // one last callback can arrive after stop()
     let s = 0;
     for (let i = 0; i < samples.length; i++) s += samples[i] * samples[i];
     const db = 10 * Math.log10(s / samples.length + 1e-10);
@@ -80,7 +81,7 @@ export class Mic {
 
   stop() {
     this.stream?.getTracks().forEach((t) => t.stop());
-    this.node?.disconnect();
+    if (this.node) { this.node.onaudioprocess = null; this.node.disconnect(); }
     this.ctx?.close().catch(() => {});
     this.stream = this.ctx = this.node = null;
     this.on = false; this.level = 0; this.clip = null; this.chunks = null;

@@ -45,6 +45,7 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - Battle damage on our ship: an engine trails oil smoke at 40% damage, catches fire at 70%, and three are trailing by the end.
 - When the sky is clear a plate offers NEXT CONTACT (N, or Y on a pad), which skips to just before the next wave; the flak cannot be skipped.
 - The prop blur sits on each modelled propeller's hub, found from the model itself.
+- PC only, with a RUN IT ANYWAY plate for anyone who wants to try it on a phone: drag to aim, a FIRE plate, a PAUSE plate. (RJ: "let them in run anyway if they want")
 
 ## TICK LOG
 
@@ -69,6 +70,7 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - 2026-12-16: engine smoke and fire by damage. Checked: rules test, play.py, a ball turret frame at 78% damage. Not checked: the same from the tail.
 - 2026-12-16: skip the quiet. Checked: rules test, play.py presses N and lands before wave two, frame read. Not checked: the gamepad button.
 - 2026-12-16: prop hubs; rows waiting on Meshy credits moved to WAITING ON RJ. Checked: play.py, each aircraft in a close frame. Not checked: the baked blades still do not turn (needs models without props).
+- 2026-12-16: run it anyway, at RJ's word. Checked: play.py at both phone sizes taps through, drags, fires and pauses; frames read. Not checked: a real phone.
 
 ## MESHY CREDITS
 

@@ -11,9 +11,9 @@ const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function netplay(ui) {
   if (!RELAY) return;
   const make = (tag, attrs, text = '') => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.textContent = text; return e; };
-  const btn = 'padding:8px 14px', field = 'font:800 15px system-ui;padding:6px;border-radius:8px;text-align:center;text-transform:uppercase;width:9ch';
+  const btn = 'padding:8px 14px', field = 'font:800 15px system-ui;padding:2px;text-align:center;text-transform:uppercase;width:7ch';
   const host = make('button', {type: 'button', id: 'host', style: btn}, 'HOST');
-  const mode = make('select', {id: 'mode', style: 'padding:6px;border-radius:8px'});
+  const mode = make('select', {id: 'mode', style: 'padding:2px'});
   mode.append(make('option', {value: 'coop'}, 'Co-op'), make('option', {value: 'deathmatch'}, 'Deathmatch'));
   const code = make('input', {id: 'code', maxlength: '5', placeholder: 'CODE', autocomplete: 'off', style: field});
   const join = make('button', {type: 'button', id: 'join', style: btn}, 'JOIN');

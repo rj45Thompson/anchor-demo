@@ -126,7 +126,7 @@ export class Game {
     let dmg = 0;
     const severed = [];
     for (const z of zones) {
-      dmg = Math.max(dmg, DAMAGE[z] || 1);
+      dmg = Math.max(dmg, z === 'torso' && KINDS[mon.kind].ribbed ? 0 : DAMAGE[z] || 1);
       if (z === 'torso' || mon.lost[z]) continue;
       if (z === 'head') continue;
       mon.lost[z] = true; severed.push(z);
@@ -235,7 +235,8 @@ export class Game {
     if (mon.mode !== 'fight' || mon.state === 'dead') return;
     if (mon.stagger > 0) { mon.stagger -= dt; return; }
     if (mon.state === 'coming') {
-      mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1));
+      const hunt = KINDS[mon.kind].hunts && this.motion > 0.5 ? KINDS[mon.kind].hunts : 1;
+      mon.u = Math.min(1, mon.u + dt / mon.reach * (mon.crawling ? 0.5 : 1) * hunt);
       if (mon.u >= 1) { mon.state = 'strike'; mon.t = 0; this.emit('lunge', { m: mon }); }
     } else if (mon.state === 'strike' && mon.t >= WINDUP * this.ease) {
       mon.state = 'dead'; mon.t = 0; mon.vanish = true;

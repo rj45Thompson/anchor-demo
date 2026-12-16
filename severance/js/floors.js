@@ -12,10 +12,10 @@ const m = (kind, from, after, reach) => ({ kind, from, after, reach });
 
 // Which body each kind wears, how much it takes to put it down, how tall it stands.
 export const KINDS = {
-  flayed: { model: 'flayed', hp: 7, height: 1.98 },
-  bloated: { model: 'bloated', hp: 8, height: 1.84 },
-  hollow: { model: 'hollow', hp: 5, height: 1.74 },
-  gaunt: { model: 'gaunt', hp: 6, height: 2.08 },
+  flayed: { model: 'flayed', hp: 7, height: 1.98 },                  // the plain rule: cut it before it reaches you
+  bloated: { model: 'bloated', hp: 8, height: 1.84, bursts: true },  // bursts when it dies: the lens goes red
+  hollow: { model: 'hollow', hp: 5, height: 1.74, hunts: 2.3 },      // drawn by movement: flail and it comes this much faster
+  gaunt: { model: 'gaunt', hp: 6, height: 2.08, ribbed: true },      // the body feels nothing: take its limbs or its head
 };
 
 export const FLOORS = [
