@@ -251,6 +251,7 @@ with sync_playwright() as p:
     cp.wait_for_timeout(500)
     cp.screenshot(path=str(OUT / '17-room-empty.png'))
     check(cp.locator('#coopGo').is_disabled(), 'two gunners: no start until a phone has joined')
+    check(cp.evaluate('__dday.camera.position.length() > 25 && __dday.camera.children.every(c => !c.visible)'), 'two gunners: the room is over the flyaround, with no guns in the picture')
     cp.evaluate('__join(0); __join(1)')
     cp.wait_for_timeout(300)
     check(not cp.locator('#coopGo').is_disabled(), 'two gunners: a joined phone enables the start')
