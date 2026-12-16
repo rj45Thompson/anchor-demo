@@ -178,46 +178,68 @@ function dropPuppet(scene, p) {
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (k) => k * k * (3 - 2 * k);
-// 0 -> 1 up to the hit, held through the window, back to 0 by the end of the move
+// 0 -> 1 up to the hit (fast at the end, like a strike), held through the window, back to 0 by the end of the move
 function strike(f, m) {
-  if (f.t < m.a) return ease(f.t / m.a);
+  if (f.t < m.a) { const u = f.t / m.a; return u * u * (2 - u); }
   if (f.t < m.b) return 1;
   return 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
 }
 
+// Poses are kickboxing: orthodox stance, left side leading. Angles in radians.
+//   hy hip height, hx hips forward, bz body fallen over, by body yaw, tz torso lean (negative is forward), ty torso turn, hz chin
+//   aR aL shoulder [raise, out]   eR eL elbow bend   lR lL hip flex   kR kL knee bend   xR xL leg out to the side
+const GUARD = {hy: 0.7, hx: 0, bz: 0, by: -0.42, tz: -0.2, ty: 0, hz: -0.16,
+  aR: [0.78, -0.42], eR: 2.38, aL: [1.02, 0.34], eL: 2.08, lR: -0.3, kR: -0.5, lL: 0.4, kL: -0.46, xR: -0.08, xL: 0.08};
+function mixPose(R, to, k) {
+  for (const [key, v] of Object.entries(to)) {
+    if (Array.isArray(v)) R[key] = [lerp(R[key][0], v[0], k), lerp(R[key][1], v[1], k)];
+    else R[key] = lerp(R[key], v, k);
+  }
+}
+
 function posePuppet(p, f, time) {
-  const R = {hy: 0.74, bz: 0, by: 0, tz: -0.12, ty: 0, hz: 0.05,
-    aR: [0.75, -0.18], eR: 1.55, aL: [0.6, 0.18], eL: 1.75, lR: 0.22, kR: -0.3, lL: -0.18, kL: -0.25};
+  const R = {...GUARD, aR: [...GUARD.aR], aL: [...GUARD.aL]};
   const s = f.state, ph = time * 10 + f.id;
-  if (s === 'idle') { const b = Math.sin(time * 3 + f.id); R.hy += b * 0.02; R.tz += b * 0.03; R.eR += b * 0.08; R.eL -= b * 0.08; }
-  if (s === 'walk') {
-    const w = Math.sin(ph); R.lR = w * 0.75; R.lL = -w * 0.75; R.kR = -0.2 - Math.max(0, -w) * 0.8; R.kL = -0.2 - Math.max(0, w) * 0.8;
-    R.hy += Math.abs(Math.cos(ph)) * 0.06; R.aR[0] = 0.5 - w * 0.6; R.aL[0] = 0.5 + w * 0.6; R.eR = R.eL = 1.2; R.tz = -0.22;
+  if (s === 'idle') {   // light on the feet
+    const b = Math.sin(time * 5.2 + f.id);
+    R.hy += b * 0.022; R.kR -= b * 0.07; R.kL -= b * 0.07; R.tz += Math.sin(time * 2.6 + f.id) * 0.035; R.aL[0] += b * 0.05; R.aR[0] -= b * 0.03;
   }
-  if (s === 'block') { R.aR = [1.5, -0.55]; R.aL = [1.5, 0.55]; R.eR = R.eL = 2.0; R.tz = -0.3; R.hz = -0.15; R.hy -= 0.06; }
-  if (s === 'jump') { R.lR = 0.9; R.kR = -1.5; R.lL = 0.5; R.kL = -1.4; R.aR[0] = 2.3; R.aL[0] = 2.0; R.eR = R.eL = 0.5; }
-  if (s === 'hurt') { const k = 1 - Math.min(1, f.t / 0.34); R.tz = 0.55 * k; R.hz = 0.5 * k; R.aR[0] = 0.2; R.aL[0] = 0.1; R.eR = R.eL = 0.6; }
-  if (s === 'held') { R.tz = 0.2; R.hz = -0.4 + Math.sin(time * 12) * 0.12; R.aR[0] = 0.1; R.aL[0] = 0.1; R.eR = R.eL = 0.3; R.lR = Math.sin(time * 14) * 0.4; R.lL = -R.lR; R.hy += 0.1; }
+  if (s === 'walk') {   // step and slide, hands stay home
+    const w = Math.sin(ph); R.lR = -0.1 + w * 0.6; R.lL = 0.15 - w * 0.6; R.kR = -0.35 - Math.max(0, -w) * 0.75; R.kL = -0.35 - Math.max(0, w) * 0.75;
+    R.hy += Math.abs(Math.cos(ph)) * 0.045; R.ty = w * 0.1; R.by = -0.3;
+  }
+  if (s === 'block') mixPose(R, {aR: [1.38, -0.55], aL: [1.38, 0.55], eR: 2.45, eL: 2.45, tz: -0.38, hz: -0.34, hy: 0.64, kR: -0.7, kL: -0.7}, 1);
+  if (s === 'jump') mixPose(R, {lR: 0.9, kR: -1.6, lL: 0.6, kL: -1.5, hy: 0.76}, 1);
+  if (s === 'hurt') { const k = 1 - Math.min(1, f.t / 0.34); mixPose(R, {tz: 0.5, hz: 0.55, ty: -0.45, aR: [0.35, -0.55], aL: [0.3, 0.6], eR: 1.3, eL: 1.2, hx: -0.14, lR: -0.55}, k); }
+  if (s === 'held') mixPose(R, {tz: 0.2, hz: -0.4 + Math.sin(time * 12) * 0.12, aR: [0.1, -0.2], aL: [0.1, 0.2], eR: 0.3, eL: 0.3, lR: Math.sin(time * 14) * 0.4, lL: -Math.sin(time * 14) * 0.4, hy: 0.84, by: 0}, 1);
   if (s === 'down' || s === 'ko') {
-    const k = ease(Math.min(1, f.t / 0.3)); R.bz = k * 1.45; R.hy = lerp(0.74, 0.74, k);
-    R.aR[0] = 2.6 * k; R.aL[0] = 2.4 * k; R.eR = R.eL = 0.3; R.lR = 0.5; R.lL = 0.2; R.kR = -0.5; R.hz = 0.3;
+    const k = ease(Math.min(1, f.t / 0.3));
+    mixPose(R, {bz: 1.45, aR: [2.6, -0.3], aL: [2.4, 0.3], eR: 0.3, eL: 0.3, lR: 0.5, lL: 0.2, kR: -0.5, kL: -0.3, hz: 0.3, by: 0, tz: 0}, k);
   }
-  if (s === 'getup') { const k = ease(Math.min(1, f.t / 0.5)); R.bz = 1.45 * (1 - k); R.tz = -0.6 * Math.sin(k * Math.PI); R.kR = R.kL = -1.2 * Math.sin(k * Math.PI); R.lR = R.lL = 0.6 * Math.sin(k * Math.PI); }
+  if (s === 'getup') { const k = ease(Math.min(1, f.t / 0.5)), mid = Math.sin(k * Math.PI); R.bz = 1.45 * (1 - k); R.tz -= 0.5 * mid; R.kR -= 0.9 * mid; R.kL -= 0.9 * mid; R.lR += 0.7 * mid; R.lL += 0.4 * mid; }
   if (s === 'attack') {
-    const m = MOVES[f.move], k = strike(f, m), mv = f.move;
-    if (mv === 'jab') { R.aL = [lerp(0.6, 1.6, k), 0.12]; R.eL = lerp(1.75, 0.05, k); R.tz = -0.12 - 0.2 * k; R.ty = -0.5 * k; }
-    if (mv === 'cross') { R.aR = [lerp(0.75, 1.6, k), -0.12]; R.eR = lerp(1.55, 0.05, k); R.tz = -0.12 - 0.28 * k; R.ty = 0.75 * k; R.lR = 0.5 * k; }
-    if (mv === 'upper') { R.aR = [lerp(-0.2, 2.75, k), -0.1]; R.eR = lerp(1.9, 0.5, k); R.tz = lerp(-0.6, 0.3, k); R.ty = 0.6 * k; R.hy += 0.18 * k; R.kR = R.kL = -0.2; }
-    if (mv === 'kick') { R.lR = lerp(0.2, 1.75, k); R.kR = lerp(-1.2, -0.05, k); R.tz = 0.42 * k; R.aR[0] = 0.3; R.aL[0] = 1.2; }
-    if (mv === 'jumpkick') { R.lR = 1.55; R.kR = -0.05; R.lL = 0.5; R.kL = -1.8; R.tz = 0.5; R.aR[0] = -0.4; R.aL[0] = 2.0; }
-    if (mv === 'swing') { R.aR = [f.t < m.a ? lerp(0.8, 3.1, k) : lerp(0.5, 1.2, k), -0.15]; R.eR = 0.25; R.tz = f.t < m.a ? 0.3 * k : -0.5 * k; R.ty = f.t < m.a ? -0.5 * k : 0.8 * k; }
-    if (mv === 'toss' || mv === 'hurl') { const r = Math.min(1, f.t / m.a), after = f.t > m.a; R.aR = R.aL = [after ? lerp(1.0, 2.0, k) : lerp(1.5, 3.0, r), 0]; R.aR = [...R.aR]; R.eR = R.eL = 0.4; R.tz = after ? -0.55 * k : 0.35 * r; }
-    if (mv === 'spin') { R.aR = [0.2, -1.5]; R.aL = [0.2, 1.5]; R.aR[1] = -1.5; R.eR = R.eL = 0.05; R.by = f.t * 17; R.tz = 0; }
-    if (mv === 'cling') { R.aR = [1.6, -0.1]; R.eR = 0.0; R.aL = [-0.7, 0.2]; R.tz = -0.75 * k; R.lR = -0.3; R.lL = -0.9 * k; R.ty = 0.5; }
-    if (mv === 'slam') { const up = f.t < m.a; R.aR = [up ? 3.0 : 0.6, -0.2]; R.aL = [up ? 3.0 : 0.6, 0.2]; R.eR = R.eL = 0.2; R.tz = up ? 0.25 : -0.85 * k; R.kR = R.kL = -1.0; R.lR = R.lL = 0.7; R.hy -= up ? 0 : 0.2 * k; }
-    if (mv === 'charge') { const wind = f.t < m.a; R.tz = wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9 * k; R.hz = -0.2; R.aR = [-0.7, -0.5]; R.aL = [-0.7, 0.5]; R.eR = R.eL = 0.3; if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
+    const m = MOVES[f.move], k = strike(f, m), mv = f.move, load = f.t < m.a ? Math.sin(Math.min(1, f.t / m.a) * Math.PI) : 0;
+    if (mv === 'jab') mixPose(R, {aL: [1.6, 0.06], eL: 0.04, ty: -0.42, tz: -0.3, hx: 0.17, lL: 0.58, kL: -0.55, lR: -0.46, kR: -0.38, hz: -0.24, aR: [0.84, -0.48], eR: 2.48}, k);
+    if (mv === 'cross') mixPose(R, {aR: [1.62, -0.04], eR: 0.04, ty: 0.98, by: -0.12, tz: -0.38, hx: 0.26, lL: 0.66, kL: -0.7, lR: -0.62, kR: -0.22, xR: 0.12, hz: -0.26, aL: [0.95, 0.5], eL: 2.45}, k);
+    if (mv === 'upper') {
+      mixPose(R, {hy: 0.57, tz: -0.5, kR: -0.95, kL: -0.95, ty: -0.25, aR: [0.3, -0.3], eR: 1.9}, load * 0.9);
+      mixPose(R, {aR: [2.25, -0.12], eR: 1.45, ty: 0.85, by: -0.1, tz: 0.12, hy: 0.78, hx: 0.22, lR: -0.4, kR: -0.15, kL: -0.2, aL: [1.0, 0.5], eL: 2.4}, k);
+    }
+    if (mv === 'kick') {   // roundhouse off the rear leg: knee up, hip turns over, shin whips through, knee folds it home
+      const up = f.t < m.a ? ease(Math.min(1, f.t / (m.a * 0.55))) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / (m.dur - m.b)));
+      const out = f.t < m.a * 0.55 ? 0 : f.t < m.a ? ease((f.t - m.a * 0.55) / (m.a * 0.45)) : f.t < m.b ? 1 : 1 - ease(Math.min(1, (f.t - m.b) / ((m.dur - m.b) * 0.45)));
+      mixPose(R, {lR: 1.05, kR: -2.15, xR: -0.75, by: 0.15, tz: 0.12, hy: 0.76, lL: 0.05, kL: -0.3, aL: [1.15, 0.55], eL: 2.2, aR: [0.55, -0.75], eR: 1.5}, up);
+      mixPose(R, {lR: 2.02, kR: -0.04, xR: -0.3, by: 0.38, ty: -0.45, tz: 0.82, hx: -0.06, hy: 0.8, lL: -0.18, kL: -0.12, hz: -0.42, aR: [-0.25, -0.95], eR: 0.45}, out);
+    }
+    if (mv === 'jumpkick') mixPose(R, {lR: 1.62, kR: -0.04, lL: 0.95, kL: -2.2, tz: 0.42, by: 0.1, hy: 0.78, aR: [0.3, -0.8], eR: 1.1, aL: [1.2, 0.5], eL: 2.2}, Math.min(1, f.t / 0.1));
+    if (mv === 'swing') { mixPose(R, {aR: [3.05, -0.25], eR: 0.55, tz: 0.28, ty: -0.6, hx: -0.08}, load); mixPose(R, {aR: [0.75, -0.05], eR: 0.2, tz: -0.55, ty: 0.95, hx: 0.24, lL: 0.66, kL: -0.7, lR: -0.55}, k * (f.t < m.a ? k : 1)); }
+    if (mv === 'toss' || mv === 'hurl') { const r = Math.min(1, f.t / m.a), after = f.t > m.a; R.aR = R.aL = [after ? lerp(1.0, 2.0, k) : lerp(1.5, 3.0, r), 0]; R.aR = [...R.aR]; R.eR = R.eL = 0.4; R.tz = after ? -0.55 * k : 0.35 * r; R.by = 0; }
+    if (mv === 'spin') mixPose(R, {aR: [0.2, -1.5], aL: [0.2, 1.5], eR: 0.05, eL: 0.05, by: f.t * 17, tz: 0}, 1);
+    if (mv === 'cling') mixPose(R, {aR: [1.6, -0.1], eR: 0.0, aL: [0.9, 0.45], eL: 2.3, tz: -0.75, lR: -0.6, lL: 0.7, kL: -0.8, ty: 0.7, hx: 0.3, by: 0}, k);
+    if (mv === 'slam') { const up = f.t < m.a; mixPose(R, up ? {aR: [3.0, -0.2], aL: [3.0, 0.2], eR: 0.2, eL: 0.2, tz: 0.25, kR: -1.0, kL: -1.0, lR: 0.7, lL: 0.7, by: 0} : {aR: [0.6, -0.2], aL: [0.6, 0.2], eR: 0.2, eL: 0.2, tz: -0.85, kR: -1.2, kL: -1.2, lR: 0.9, lL: 0.9, hy: 0.52, by: 0}, up ? 1 : k); }
+    if (mv === 'charge') { const wind = f.t < m.a; mixPose(R, {tz: wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9, hz: -0.2, aR: [-0.7, -0.5], aL: [-0.7, 0.5], eR: 0.3, eL: 0.3, by: 0}, wind ? 1 : k); if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
+    if (mv === 'headbutt') { const wind = f.t < m.a; mixPose(R, wind ? {tz: 0.4, hz: 0.35} : {tz: -0.95, hz: -0.55, hx: 0.3, lL: 0.7, kL: -0.8}, k); }
   }
-  if (s === 'attack' && f.move === 'headbutt') { const k = strike(f, MOVES.headbutt), wind = f.t < MOVES.headbutt.a; R.tz = wind ? 0.45 * k : -0.95 * k; R.hz = wind ? 0.3 * k : -0.5 * k; R.lR = 0.4; R.kR = -0.5; }
   // what is left to stand on
   const lost = (l) => f.limbs[l] <= 0, noLegs = lost('legR') && lost('legL');
   if (!['down', 'ko', 'getup', 'held'].includes(s)) {
@@ -227,17 +249,17 @@ function posePuppet(p, f, time) {
       if (s === 'walk') { const hop = Math.abs(Math.sin(ph * 0.75)); R.hy += hop * 0.28; const tuck = -hop * 0.9; if (lost('legR')) { R.lL = 0.35 * hop; R.kL = tuck; } else { R.lR = 0.35 * hop; R.kR = tuck; } }
     }
   }
-  if (f.held != null && s !== 'attack') { R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
+  if (f.held != null && s !== 'attack') { R.by = 0; R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
   if (f.hold && s !== 'attack' && !KINDS[f.kind].weapon && (f.hold.kind === 'crate' || f.hold.kind === 'can')) { R.aR = [2.85, -0.12]; R.aL = [2.85, 0.12]; R.eR = R.eL = 0.3; }
   p.body.rotation.set(0, R.by, 0);
   p.body.rotation.z = R.bz;
   p.body.position.set(0, R.bz * 0.2, 0);
-  p.hips.position.y = R.hy;
+  p.hips.position.set(R.hx, R.hy, 0);
   p.torso.rotation.set(0, R.ty, R.tz);
   p.head.rotation.z = R.hz;
   p.aR.sh.rotation.set(R.aR[1], 0, R.aR[0]); p.aL.sh.rotation.set(R.aL[1], 0, R.aL[0]);
   p.aR.el.rotation.z = R.eR; p.aL.el.rotation.z = R.eL;
-  p.lR.hp.rotation.z = R.lR; p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.z = R.lL; p.lL.kn.rotation.z = R.kL;
+  p.lR.hp.rotation.set(R.xR, 0, R.lR); p.lR.kn.rotation.z = R.kR; p.lL.hp.rotation.set(R.xL, 0, R.lL); p.lL.kn.rotation.z = R.kL;
 }
 
 function buildObject(kind) {
@@ -261,13 +283,14 @@ function mix(a, b, k) {
 }
 
 const THEMES = {
-  spin:   {sky: ['#3b2a6b', '#ff9e6d'], walls: [0xc75b4a, 0x3f7d8c, 0xe0a458, 0x8a5a9e], walk: 0xb7a99a, road: 0x4b4658, lit: '#ffe08a', signs: ['FRESH SOCKS', 'BINGO', 'KEYS CUT', 'HATS', 'FIX-IT'], rest: "NANA BEA'S SUDS"},
-  yards:  {sky: ['#22304f', '#e8837a'], walls: [0x2f6690, 0xbc4749, 0xe09f3e, 0x3a7d44], walk: 0x8d8a83, road: 0x3b4148, lit: '#bde0fe', signs: ['PIER 3', 'NO COOING', 'ROPE', 'FISH ICE', 'PIER 5'], containers: true},
-  market: {sky: ['#5a2a5f', '#ffb37a'], walls: [0xf2cc8f, 0xe07a5f, 0x81b29a, 0xd8a7b1], walk: 0xd9c6a5, road: 0x6d5a63, lit: '#fff1b8', signs: ['BUTTONS', 'PIES', 'MORE PIES', 'WIGS', 'PIE REPAIR'], awnings: true},
-  ledger: {sky: ['#0f1b3d', '#6fa8dc'], walls: [0x4a6fa5, 0x6b7fa0, 0x3c5a80, 0x7d8fb3], walk: 0xaab2bf, road: 0x343a48, lit: '#cdeaff', signs: ['FORMS', 'MORE FORMS', 'STAPLES', 'ABACUS', 'LINE 4'], rest: 'STREET CLINIC', tall: true},
-  tower:  {sky: ['#1c0f33', '#a35bd6'], walls: [0x4c2a85, 0x6b3fa0, 0x3a1d6e, 0x7d55b8], walk: 0xcfc4e0, road: 0x2b2140, lit: '#f7d6ff', signs: ['STARCH', 'STARCH', 'PRESS', 'FOLD', 'STARCH'], tall: true},
+  spin:   {sky: ['#05060f', '#2a1238'], walls: [0x3a2830, 0x22303b, 0x3b3128, 0x2d2438], walk: 0x1b1a21, road: 0x15151c, lit: '#c98b3a', neon: ['#ff2d6f', '#22e4ff'], signs: ['PAWN', 'HOTEL', 'BAIL BONDS', 'LIQUOR', '24 HRS'], rest: "NANA BEA'S"},
+  yards:  {sky: ['#04070d', '#142a3a'], walls: [0x1f313d, 0x3b2326, 0x3a3224, 0x23352c], walk: 0x181a1e, road: 0x101418, lit: '#8fb4c8', neon: ['#22e4ff', '#ffb020'], signs: ['PIER 3', 'KEEP OUT', 'FREIGHT', 'COLD STORE', 'PIER 5'], containers: true},
+  market: {sky: ['#0b0509', '#3a0f1d'], walls: [0x3d2624, 0x302630, 0x2b3230, 0x3b2b1f], walk: 0x1d181c, road: 0x171116, lit: '#e09a4a', neon: ['#ff3b30', '#ff2d6f'], signs: ['MEATS', 'CASH', 'TATTOO', 'CARDS', 'OPEN LATE'], awnings: true},
+  ledger: {sky: ['#03050e', '#111f45'], walls: [0x1f2a3f, 0x272c3a, 0x1b2638, 0x2c3344], walk: 0x191c24, road: 0x11141d, lit: '#7fb4e6', neon: ['#3d7bff', '#22e4ff'], signs: ['LOANS', 'CAPITAL', 'SECURITY', 'HOLDINGS', 'LINE 4'], rest: 'STREET CLINIC', tall: true},
+  pit:    {sky: ['#0d0306', '#3a070d'], walls: [0x2e1417, 0x1f1a1d, 0x35171a, 0x221b1f], walk: 0x1c1416, road: 0x0f0a0b, lit: '#d0453a', neon: ['#ff3b30', '#ffb020'], signs: ['NO RULES', 'THE PIT', 'BETS', 'EXIT']},
+  tower:  {sky: ['#07030f', '#2b0b45'], walls: [0x241838, 0x30203f, 0x1d1230, 0x35264a], walk: 0x1a1623, road: 0x120d1c, lit: '#c47ae0', neon: ['#b23bff', '#ff2d6f'], signs: ['STARK', 'PRIVATE', 'VAULT', 'NO ENTRY', 'STARK'], tall: true},
 };
-const SHOP_SIGNS = {dumpling: ["DUMPLING DAN'S", 0xd62828], gym: ['IRON LUNG GYM', 0x1d6b73], books: ['DOG-EARED BOOKS', 0x5b4a9e]};
+const SHOP_SIGNS = {dumpling: ['LUCKY NOODLE', 0xff3b30], gym: ['IRON LUNG GYM', 0x22e4ff], books: ['BACK ROOM DOJO', 0xb23bff]};
 
 function seeded(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
@@ -288,21 +311,30 @@ class Bricks {
 }
 const B = 0.25, FRONT = -0.55;   // a brick, and where the shop fronts stand
 
-function signBoard(text, w, door) {
+function signBoard(text, w, color) {   // a neon sign: dark box, lit tube round it, lit letters
   const tex = canvasTexture(512, 96, (g, cw, ch) => {
-    g.fillStyle = door ? hex(door) : '#f4ecd8'; g.fillRect(0, 0, cw, ch);
-    g.fillStyle = door ? '#fff8e7' : '#3a2a2e';
-    let px = 60; g.textAlign = 'center'; g.textBaseline = 'middle';
-    do { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; px -= 2; } while (g.measureText(text).width > cw - 36 && px > 16);
-    g.fillText(text, cw / 2, ch / 2 + 3);
+    g.fillStyle = '#07070b'; g.fillRect(0, 0, cw, ch);
+    g.shadowColor = color; g.shadowBlur = 16; g.strokeStyle = color; g.lineWidth = 4; g.strokeRect(9, 9, cw - 18, ch - 18);
+    let px = 58; g.textAlign = 'center'; g.textBaseline = 'middle';
+    do { g.font = `900 ${px}px "Arial Black", Impact, sans-serif`; px -= 2; } while (g.measureText(text).width > cw - 56 && px > 16);
+    g.fillStyle = color; g.fillText(text, cw / 2, ch / 2 + 3); g.fillText(text, cw / 2, ch / 2 + 3);
+    g.shadowBlur = 4; g.globalAlpha = 0.55; g.fillStyle = '#ffffff'; g.fillText(text, cw / 2, ch / 2 + 3);
   });
   return new T.Mesh(new T.PlaneGeometry(w, w * 96 / 512), new T.MeshBasicMaterial({map: tex}));
 }
 
+let glow = null;
+function glowTex() {
+  return glow ||= canvasTexture(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+}
 // one shop front in bricks: a window and a door below, the sign over them, flats with flower boxes above
-function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning) {
+function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning, neon) {
   const cols = Math.round(w / B), rows = Math.round(h / B);
-  const dark = mix(wall, 0x000000, 0.28), trim = mix(wall, 0xfff4e2, 0.5), glass = door ? mix(door, 0xfff4e2, 0.55) : mix(wall, 0x2b3a4a, 0.55);
+  const dark = mix(wall, 0x000000, 0.4), trim = mix(wall, 0x8a8f9c, 0.22), glass = door ? mix(door, 0x0a0a10, 0.55) : mix(wall, 0x05080d, 0.6);
   const doorC = door || mix(wall, 0x3a1d14, 0.55);
   const winTop = rows - 3;
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
@@ -317,59 +349,54 @@ function front(bk, g, x0, w, h, wall, lit, sign, r, door, awning) {
     } else if (j >= 15 && j < winTop) {   // the flats
       const u = (i - 2) % 6, v = (j - 15) % 7;
       if (i > 1 && i < cols - 2 && u < 4 && v < 5) {
-        const on = ((Math.floor((i - 2) / 6) * 7 + Math.floor((j - 15) / 7) * 11 + Math.round(x0)) % 5) < 3;
+        const on = ((Math.floor((i - 2) / 6) * 7 + Math.floor((j - 15) / 7) * 11 + Math.round(x0)) % 7) < 2;
         c = on ? parseInt(lit.slice(1), 16) : mix(wall, 0x1d2740, 0.6); z -= B;
-        if (v === 0) { bk.add(x, y, FRONT + 0.06, B, B * 0.6, 0.24, 0x8a5a3a); if (r() < 0.75) bk.add(x, y + B * 0.55, FRONT + 0.08, B * 0.8, B * 0.6, 0.2, [0xe0606a, 0xf2c14e, 0x6b9a4f, 0xe98fb0][Math.floor(r() * 4)]); }
+        if (v === 0) bk.add(x, y, FRONT + 0.06, B, B * 0.5, 0.24, 0x17171d);
       }
     }
     bk.add(x, y, z, B, B, B, c);
   }
   for (let i = -1; i <= cols; i++) { bk.add(x0 + (i + 0.5) * B, h + B / 2, FRONT + 0.02, B, B, B * 1.6, trim); bk.add(x0 + (i + 0.5) * B, h + B * 1.5, FRONT - 0.2, B, B, B * 3, dark); }
   bk.add(x0 + w / 2, h / 2, FRONT - 1.7, w, h, 2.4, dark);   // the building behind its face
-  if (awning) for (let i = 1; i < cols - 1; i++) for (let k = 0; k < 4; k++) bk.add(x0 + (i + 0.5) * B, 2.42 - k * 0.09, FRONT + 0.12 + k * B, B, 0.12, B, Math.floor(i / 2) % 2 ? 0xf7efe0 : 0xcf4a45);
-  const board = signBoard(sign, Math.min(w - 0.7, 4.6), door);
+  if (awning) for (let i = 1; i < cols - 1; i++) for (let k = 0; k < 4; k++) bk.add(x0 + (i + 0.5) * B, 2.42 - k * 0.09, FRONT + 0.12 + k * B, B, 0.12, B, Math.floor(i / 2) % 2 ? 0x23222a : 0x5e1820);
+  const color = door ? hex(door) : neon[Math.floor(r() * neon.length)];
+  const board = signBoard(sign, Math.min(w - 0.7, 4.6), color);
   board.position.set(x0 + w / 2, 3.12, FRONT + 0.1); g.add(board);
+  // the sign again, in the wet of the pavement
+  const wet = new T.Mesh(new T.PlaneGeometry(Math.min(w - 0.9, 4.2), 2.6), new T.MeshBasicMaterial({map: glowTex(), color: new T.Color(color), transparent: true, opacity: 0.3, depthWrite: false, blending: T.AdditiveBlending}));
+  wet.rotation.x = -Math.PI / 2; wet.position.set(x0 + w / 2, 0.035, FRONT + 1.55); g.add(wet);
 }
 
 // one landmark per area, against the wall, so each street is known at a glance
 function landmark(g, id, x) {
   const l = new T.Group(); l.position.set(x, 0, -0.35);
-  if (id === 'spin') {   // the washing machine nobody could get up the stairs
-    part(l, box(), 0xf4f1e8, [2.3, 2.6, 0.7], [0, 1.3, 0], 0.035);
-    part(l, tube(), 0x66767f, [0.88, 0.12, 0.88], [0, 1.2, 0.4], 0.03).rotation.x = Math.PI / 2;
-    part(l, tube(), 0x7fdcff, [0.68, 0.16, 0.68], [0, 1.2, 0.43], 0).rotation.x = Math.PI / 2;
-    for (const [bx, c] of [[-0.7, 0xe63946], [-0.3, 0xffd23f]]) part(l, ball(), c, [0.13, 0.13, 0.13], [bx, 2.34, 0.38], 0.016);
-    for (let i = 0; i < 6; i++) part(l, ball(), 0xdff6ff, [0.2 + i % 3 * 0.09, 0.2 + i % 3 * 0.09, 0.2], [0.6 + Math.sin(i * 2) * 0.6, 3 + i * 0.42, 0.2], 0.016);
-  } else if (id === 'yards') {   // the dock crane, a sock on its hook
-    part(l, box(), 0xffb000, [0.5, 6.2, 0.5], [0, 3.1, 0], 0.035);
-    part(l, box(), 0xffb000, [5.4, 0.42, 0.45], [1.9, 5.9, 0], 0.035);
-    part(l, box(), 0x14101c, [0.05, 2.2, 0.05], [3.9, 4.6, 0], 0);
-    part(l, box(), 0xe63946, [0.5, 1.15, 0.3], [3.9, 3.0, 0], 0.025);
-    part(l, ball(), 0xe63946, [0.55, 0.3, 0.22], [4.2, 2.45, 0], 0.025);
-  } else if (id === 'market') {   // the giant dumpling
-    part(l, box(), 0x8a5a24, [3.4, 0.75, 0.9], [0, 0.38, 0], 0.03);
-    part(l, ball(), 0xfff1d0, [1.55, 1.25, 0.6], [0, 1.95, 0], 0.035);
-    part(l, cone(), 0xfff1d0, [0.5, 0.75, 0.4], [0, 3.35, 0], 0.03);
-    for (const s of [-1, 1]) { part(l, ball(), 0x14101c, [0.1, 0.17, 0.08], [s * 0.45, 2.2, 0.6], 0); part(l, ball(), 0xff8fab, [0.2, 0.11, 0.06], [s * 0.82, 1.78, 0.53], 0); }
-    part(l, box(), 0x5b1a1a, [0.45, 0.08, 0.08], [0, 1.68, 0.6], 0);
-  } else if (id === 'ledger') {   // the municipal abacus
-    part(l, box(), 0x5a3b2a, [0.25, 4, 0.4], [-2, 2, 0], 0.03); part(l, box(), 0x5a3b2a, [0.25, 4, 0.4], [2, 2, 0], 0.03);
-    for (let row = 0; row < 4; row++) {
-      part(l, box(), 0x14101c, [4, 0.07, 0.07], [0, 0.8 + row * 0.9, 0], 0);
-      for (let k = 0; k < 6; k++) part(l, ball(), [0xe63946, 0xffd23f, 0x1fb5ab, 0xb388ff][row], [0.24, 0.34, 0.26], [-1.6 + k * 0.46 + (k >= 2 + row % 3 ? 0.55 : 0), 0.8 + row * 0.9, 0], 0.022);
-    }
-    part(l, box(), 0x5a3b2a, [4.25, 0.25, 0.4], [0, 4.05, 0], 0.03);
-  } else {   // the steam iron of Starch
-    part(l, box(), 0x3a1d6e, [3.8, 0.7, 0.9], [0, 0.35, 0], 0.03);
-    part(l, box(), 0xcfd5e6, [3.0, 0.3, 0.75], [0, 0.88, 0], 0.03);
-    part(l, ball(), 0xa35bd6, [1.45, 1.05, 0.5], [-0.1, 1.55, 0], 0.035);
-    part(l, box(), 0x1c0f33, [1.9, 0.3, 0.4], [-0.1, 3.05, 0], 0.03);
-    for (const s of [-1, 1]) part(l, box(), 0x1c0f33, [0.28, 0.85, 0.4], [-0.1 + s * 0.82, 2.65, 0], 0.03);
-    for (let i = 0; i < 5; i++) part(l, ball(), 0xf7f0ff, [0.28 + i * 0.07, 0.25 + i * 0.06, 0.2], [1.8 + i * 0.3, 1.3 + i * 0.55, 0.1], 0.016);
+  const lit = (color, s, p) => { const m = new T.Mesh(box(), new T.MeshBasicMaterial({color})); m.scale.set(...s); m.position.set(...p); l.add(m); };
+  if (id === 'spin') {   // the burning barrel on the corner
+    part(l, tube(), 0x3b2a24, [0.45, 1.0, 0.45], [0, 0.5, 0.3], 0.02);
+    for (let i = 0; i < 9; i++) lit([0xff6a00, 0xffb020, 0xff3b30][i % 3], [0.2, 0.3 + (i % 4) * 0.16, 0.2], [Math.sin(i * 2.4) * 0.26, 1.12 + (i % 4) * 0.08, 0.3 + Math.cos(i * 2.4) * 0.26]);
+  } else if (id === 'yards') {   // the dock crane
+    part(l, box(), 0x6b4a12, [0.5, 6.2, 0.5], [0, 3.1, 0], 0.035);
+    part(l, box(), 0x6b4a12, [5.4, 0.42, 0.45], [1.9, 5.9, 0], 0.035);
+    part(l, box(), 0x07070a, [0.06, 2.6, 0.06], [3.9, 4.4, 0], 0);
+    part(l, box(), 0x3b2326, [1.5, 1.1, 0.8], [3.9, 2.6, 0], 0.03);
+    lit(0xff2020, [0.22, 0.22, 0.22], [4.5, 6.25, 0]);
+  } else if (id === 'market') {   // the gate of Meat Row
+    for (const s of [-1, 1]) { part(l, box(), 0x17171d, [0.4, 4.6, 0.4], [s * 2.1, 2.3, 0], 0.03); lit(0xff2d6f, [0.1, 4.2, 0.1], [s * 2.1, 2.3, 0.25]); }
+    part(l, box(), 0x17171d, [4.9, 0.55, 0.45], [0, 4.75, 0], 0.03);
+    lit(0xff2d6f, [4.4, 0.1, 0.1], [0, 4.75, 0.28]);
+  } else if (id === 'ledger') {   // a dead billboard with one eye on the street
+    part(l, box(), 0x10131c, [4.6, 2.6, 0.3], [0, 4.2, 0], 0.03);
+    for (const s of [-1, 1]) part(l, box(), 0x17171d, [0.25, 3, 0.25], [s * 1.6, 1.5, 0], 0.02);
+    lit(0x22e4ff, [3.4, 0.14, 0.1], [0, 4.2, 0.2]); lit(0x22e4ff, [0.6, 0.6, 0.1], [0, 4.2, 0.21]);
+  } else {   // the spire over Stark Tower
+    part(l, box(), 0x1d1230, [3.2, 1.2, 0.9], [0, 0.6, 0], 0.03);
+    part(l, box(), 0x241838, [2.0, 3.4, 0.7], [0, 2.9, 0], 0.03);
+    part(l, box(), 0x30203f, [0.9, 3.0, 0.5], [0, 6.1, 0], 0.03);
+    lit(0xb23bff, [0.14, 6.2, 0.1], [0, 4.0, 0.48]);
   }
   g.add(l);
 }
-const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31};
+const LANDMARK_X = {spin: 22, yards: 28, market: 51, ledger: 36, tower: 31, pit: 10};
 
 function buildArea(id) {
   const A = AREAS[id], th = THEMES[id], g = new T.Group(), r = seeded(id.length * 7919 + 13);
@@ -392,7 +419,7 @@ function buildArea(id) {
       else { w = sp.x + 3.2 - x; special.splice(special.indexOf(sp), 1); }
     }
     const h = (th.tall ? 8 : 5.75) + r() * (th.tall ? 5 : 2.5);
-    front(bk, g, x, w, h, th.walls[i % th.walls.length], th.lit, sp ? sp.sign : th.signs[i % th.signs.length], r, sp && sp.door, th.awnings);
+    front(bk, g, x, w, h, th.walls[i % th.walls.length], th.lit, sp ? sp.sign : th.signs[i % th.signs.length], r, sp && sp.door, th.awnings, th.neon);
     edges.push(x);
     if (sp) {   // a doormat of light shows where to stand
       const mat = new T.Mesh(new T.PlaneGeometry(2.6, 1.25), new T.MeshBasicMaterial({color: 0xfff2a8, transparent: true, opacity: 0.38, depthWrite: false}));
@@ -416,7 +443,10 @@ function buildArea(id) {
   for (let k = 1; k < edges.length; k += 2) {
     const px = edges[k], pz = FRONT + 0.3;
     for (let y = 0; y < 15; y++) bk.add(px, y * B + B / 2, pz, 0.14, B, 0.14, 0x3b3540);
-    bk.add(px, 3.95, pz, 0.42, 0.42, 0.42, 0xffe9a0); bk.add(px, 4.26, pz, 0.56, 0.2, 0.56, 0x3b3540);
+    bk.add(px, 4.26, pz, 0.56, 0.2, 0.56, 0x17171d);
+    const bulb = new T.Mesh(box(), new T.MeshBasicMaterial({color: 0xffc46b})); bulb.scale.set(0.42, 0.42, 0.42); bulb.position.set(px, 3.95, pz); g.add(bulb);
+    const pool = new T.Mesh(new T.PlaneGeometry(5.2, 4.6), new T.MeshBasicMaterial({map: glowTex(), color: 0xff9d3b, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending}));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(px, 0.03, pz + 1.6); g.add(pool);
   }
   g.add(bk.mesh(r));
   if (th.containers) for (let px = 6; px < L; px += 14) {
@@ -424,15 +454,8 @@ function buildArea(id) {
     part(g, box(), c, [4.6, 1.9, 1.3], [px, 0.95, -0.62], 0.03);
     for (let k = -4; k <= 4; k++) part(g, box(), mix(c, 0x000000, 0.25), [0.1, 1.7, 0.05], [px + k * 0.48, 0.95, 0.06], 0);
   }
-  // washing lines over the street: this is that kind of town
-  for (let px = 1; px < L; px += 9) {
-    for (let k = 0; k < 4; k++) {
-      const s = part(g, box(), [0xff6b6b, 0xffd23f, 0x4ecdc4, 0xf7f7f7, 0xb388ff][Math.floor(r() * 5)], [0.55, 0.62, 0.04], [px + k * 1.05, 5.0 - Math.sin((k + 0.5) / 4 * Math.PI) * 0.35, -0.55], 0.014);
-      s.userData.sway = px + k;
-      (g.userData.cloth ||= []).push(s);
-    }
-    part(g, box(), 0x14101c, [4.6, 0.03, 0.03], [px + 1.6, 5.3, -0.55], 0);
-  }
+  // cables sagging between the buildings
+  for (let px = 1; px < L; px += 7) for (let k = 0; k < 8; k++) part(g, box(), 0x07070a, [0.8, 0.035, 0.035], [px + k * 0.78, 5.45 - Math.sin((k + 0.5) / 8 * Math.PI) * 0.55, -0.4], 0);
   landmark(g, id, LANDMARK_X[id]);
   // exits
   const arrow = (ax, dir) => {
@@ -440,8 +463,8 @@ function buildArea(id) {
     part(a, tube(), 0x2b2b3a, [0.07, 2.6, 0.07], [0, 1.3, 0], 0.02);
     const to = dir > 0 ? A.right : A.left;
     const tex = canvasTexture(256, 96, (c, w, h) => {
-      c.fillStyle = '#14101c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4ecd8'; c.fillRect(5, 5, w - 10, h - 10);
-      c.fillStyle = '#14101c'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#07070b'; c.fillRect(0, 0, w, h); c.strokeStyle = th.neon[1]; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
+      c.fillStyle = th.neon[1]; c.textAlign = 'center'; c.textBaseline = 'middle';
       const txt = AREAS[to].name.toUpperCase(), words = txt.split(' ');
       c.font = '900 30px "Arial Black", Impact, sans-serif';
       c.fillText(dir > 0 ? words[0] + '  ▶' : '◀  ' + words[0], w / 2, 32, w - 24); c.fillText(words.slice(1).join(' '), w / 2, 67, w - 24);
@@ -461,9 +484,10 @@ export class View {
     this.r.outputEncoding = T.sRGBEncoding;
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
-    // late-afternoon light: warm sun from the left, a dusky fill, soft shadows where the machine can afford them
-    this.scene.add(new T.HemisphereLight(0xffe4c4, 0x6b4a63, 0.62));
-    const sun = this.sun = new T.DirectionalLight(0xffd9a0, 0.72); sun.position.set(-5, 9, 7);
+    // night: a cold fill, a sodium key light from the left and a magenta rim from the right; soft shadows where the machine can afford them
+    this.scene.add(new T.HemisphereLight(0x5c6da6, 0x241626, 0.6));
+    const rim = this.rim = new T.DirectionalLight(0xff3b8a, 0.5); rim.position.set(6, 4, 2); this.scene.add(rim, rim.target);
+    const sun = this.sun = new T.DirectionalLight(0xffb066, 0.88); sun.position.set(-5, 9, 7);
     this.scene.add(sun, sun.target);
     if (!matchMedia('(pointer: coarse)').matches) {
       this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFSoftShadowMap;
@@ -693,11 +717,29 @@ export class View {
     const want = L + 3 < halfW * 2 ? L / 2 : Math.min(L + 1.5 - halfW, Math.max(halfW - 1.5, cx));
     this.camX = this.camX == null ? want : lerp(this.camX, want, 1 - Math.exp(-5 * dt));
     this.sun.position.set(this.camX - 5, 9, 7); this.sun.target.position.set(this.camX, 0, 1.5);
+    this.rim.position.set(this.camX + 6, 4, 2); this.rim.target.position.set(this.camX, 1, 2);
+    this.rainStep(dt);
     this.shake *= Math.exp(-9 * dt);
     const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) + sy, DEPTH / 2 + dist);
     this.cam.lookAt(this.camX + sx, tall ? 1.3 : 1.75 + sy, 1.2);
     this.r.render(this.scene, this.cam);
+  }
+  rainStep(dt) {
+    const n = this.touch ? 140 : 420;
+    if (!this.rain) {
+      this.rain = new T.InstancedMesh(box(), new T.MeshBasicMaterial({color: 0x9fb8e0, transparent: true, opacity: 0.32, depthWrite: false}), n);
+      this.rain.frustumCulled = false;
+      this.drops = Array.from({length: n}, () => [Math.random() * 30 - 15, Math.random() * 9, Math.random() * 7 - 0.5, 13 + Math.random() * 7]);
+      this.scene.add(this.rain);
+    }
+    for (let i = 0; i < n; i++) {
+      const d = this.drops[i];
+      d[1] -= d[3] * dt; if (d[1] < 0) d[1] += 9;
+      tmpM.makeScale(0.018, 0.42, 0.018).setPosition(this.camX + d[0] + d[1] * 0.12, d[1], d[2]);
+      this.rain.setMatrixAt(i, tmpM);
+    }
+    this.rain.instanceMatrix.needsUpdate = true;
   }
   // a point in the world as CSS pixels
   screen(x, y, z) {

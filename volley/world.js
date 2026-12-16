@@ -482,7 +482,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   if (versus !== wide) { wide = versus; fitCamera(); }
   // an upright phone opens each match on the whole court, so you see who you are playing, then closes in
   if (m && m !== introKey) { introKey = m; introT = portrait && m.players[0].human !== null ? 0 : 9; }
-  introT += dt;
+  introT += m && m.hold ? 0 : dt;   // the opening shot waits while a card is up
   const open = m && m.phase !== 'over' ? 1 - Math.min(1, Math.max(0, (introT - 1.5) / 0.9)) : 0;
   const k = open * open * (3 - 2 * open);
   if (k !== introFov) {
@@ -494,7 +494,7 @@ export function render(m, t, dt, cheer, shake, versus) {
   setVenue(m && m.venue || 0);
   let want = 0;
   if (m && !wide) {
-    const me = m.players[0], lim = portrait ? 6 : 4.6;
+    const me = m.players[m.me || 0], lim = portrait ? 6 : 4.6;
     want = m.ball.x * 0.62 + (me.human !== null ? me.x * 0.22 : 0);
     want = Math.max(-lim, Math.min(lim, want));
     // while your toss is up, pull back toward the net so the ring where the serve will land is on screen

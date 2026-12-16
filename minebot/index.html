@@ -34,6 +34,7 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
 #cover h2{margin:0 0 8px;font:800 22px/1.2 system-ui;color:#ffd166}#cover p{margin:4px auto 12px;max-width:440px;color:#b8c4f0}#cover[hidden]{display:none}
 #rules{container-type:inline-size}
 @container (max-width:430px){.rule{grid-template-columns:18px minmax(0,1fr) auto}.rule .n{grid-row:span 2}.rule select{grid-column:2}.rule .mv{grid-column:3;grid-row:1 / span 2;flex-direction:column}}   /* a narrow panel: the two halves of a rule stack, so both can be read */
+#teach{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:0 0 6px;padding:6px 4px;color:#ffb4ad;font-weight:600}#teach[hidden]{display:none}#teach button{flex:none}
 </style>
 </head>
 <body>
@@ -43,7 +44,7 @@ button.go{color:#1b1230;font-weight:800;border-image-source:url(ui/go.svg);paddi
     <div id="stage"><canvas id="cv" width="640" height="400"></canvas>
       <div id="cover"><div><h2>Shift starts now</h2><p>Your drone mines ore and sells it at the base for money. Pirates arrive in waves. Your first rules are, charitably, naive: re-teach the drone while it works. Ten waves and the contract is yours.</p><button class="go" id="start">START THE SHIFT</button><p id="best"></p></div></div>
     </div>
-    <div id="hud"></div><div id="log"></div>
+    <div id="hud"></div><div id="teach" hidden><span>Pirates! Your drone has no rule for them, so it will keep mining while they take the base.</span><button type="button" class="go" id="teachgo">Teach it to shoot</button></div><div id="log"></div>
   </div>
   <div>
     <div class="panel"><h2>Your AI: first rule that fits wins</h2><div id="rules"></div>
@@ -68,6 +69,7 @@ function drawRules() {
 $('#rules').onchange = (e) => { const row = e.target.closest('.rule'); if (!row) return; rules[+row.dataset.i][e.target.dataset.k] = e.target.value; save(); };
 $('#rules').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const i = +b.closest('.rule').dataset.i, m = b.dataset.m;
   if (m === 'x') rules.splice(i, 1); else { const j = i + (m === 'up' ? -1 : 1); if (j < 0 || j >= rules.length) return; [rules[i], rules[j]] = [rules[j], rules[i]]; } save(); drawRules(); };
+$('#teachgo').onclick = () => { rules.unshift({c: 'enemy_near', a: 'SHOOT'}); save(); drawRules(); };
 $('#add').onclick = () => { rules.push({c: 'enemy_near', a: 'SHOOT'}); save(); drawRules(); };
 $('#reset').onclick = () => { rules = STARTER.map((r) => ({...r})); save(); drawRules(); };
 $('#prog').onclick = () => { const r = parseWords($('#words').value); if (!r.length) { $('#say').textContent = "I couldn't turn that into rules. Try: \"shoot pirates when they are near, sell when full, then mine\"."; return; }
@@ -82,6 +84,7 @@ $('#best').textContent = best() ? 'Best on this device: $' + best() : '';
 function hud() {
   const d = w.drone, t = Math.max(0, w.nextWave - w.t);
   $('#hud').innerHTML = `<span>Money <b>$${Math.floor(w.money)}</b></span><span>Wave <b>${w.wave}/${WAVES}</b>${w.wave < WAVES ? ' (next ' + Math.ceil(t) + 's)' : ''}</span><span>Drone <b class="${d.hull < 40 ? 'bad' : ''}">${Math.max(0, Math.round(d.hull))}</b></span><span>Base <b class="${w.base.hull < 40 ? 'bad' : ''}">${Math.max(0, Math.round(w.base.hull))}</b></span><span>Cargo <b>${Math.round(d.cargo)}/10</b></span><span>Kills <b>${w.kills}</b></span>`;
+  $('#teach').hidden = !(running && w.pirates.length && !rules.some((r) => r.a === 'SHOOT'));   // the first thing a new player needs to learn, offered at the moment it matters
   document.querySelectorAll('.rule').forEach((el, i) => el.classList.toggle('fire', i === d.rule));
   $('#why').textContent = d.rule < 0 ? 'No rule fits right now, so the drone is just floating there.' : 'Doing rule ' + (d.rule + 1) + ': ' + describe(rules[d.rule]) + '.';
 }

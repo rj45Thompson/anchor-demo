@@ -5,6 +5,7 @@ import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
+import {makeGunCam} from './guncam.js';
 const sound = makeSound();
 import {makeCombat} from './combat.js';
 import {makePlane, makeOwnShip, skinMaterial, loadModels} from './planes.js';
@@ -20,7 +21,7 @@ renderer.toneMappingExposure = 0.95;
 await renderer.init();
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 90000);
+const camera = new THREE.PerspectiveCamera(54, 1, 0.05, 90000);
 scene.add(camera);
 const world = makeWorld(scene);
 scene.environment = skyEnvironment(renderer);
@@ -63,13 +64,14 @@ function reset() {
     const [az, el] = STATIONS[id].home;
     S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
   }
-  rounds.live.length = 0; combat.clear(); combat.update(battle, 0); setStation('ball');
+  rounds.live.length = 0; guncam.reset(); combat.clear(); combat.update(battle, 0); setStation('ball');
   own.visible = true; own.position.set(0, 0, 0); own.rotation.set(0, 0, 0);
 }
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
+  guncam.hitOn(h.id, battle);
   if (h.kill) combat.boom(h.p, 9);
   else combat.spark(h.p);
   sound.hit();
@@ -81,9 +83,13 @@ let hitT = 0;
 const post = new THREE.PostProcessing(renderer);
 const scenePass = pass(scene, camera);
 const color = scenePass.getTextureNode();
-post.outputNode = color.add(bloom(color, 0.22, 0.28, 1.02));
+// the gun camera is a second render of the scene: PC only, a phone that ran the game anyway goes without it
+const phone = matchMedia('(pointer:coarse)').matches;
+const guncam = phone ? {hitOn() {}, reset() {}, update() {}, render() {}} : makeGunCam(renderer, scene, $('#guncam'));
+const framed = color.add(bloom(color, 0.22, 0.28, 1.02));
+post.outputNode = phone ? framed : guncam.node(framed);
 
-const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 62, zoom: false, moving: 0, next: null, fps: 0};
+const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 54, zoom: false, moving: 0, next: null, fps: 0};
 for (const id of ORDER) {
   const [az, el] = STATIONS[id].home;
   S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
@@ -350,12 +356,13 @@ function step(dt) {
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
       if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; hurtFrom(e.p); } }
-      if (e.type === 'drop') sound.whistle();
+      if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
       if (e.type === 'end') results();
     }
+    if (S.impactsDue && battle.phase === 'drop' && battle.phaseT > 7.2) { S.impactsDue = false; sound.impacts(); }
     if (battle.phase === 'lost') {
       const k = battle.phaseT;
       own.position.set(k * 3, -5 * k * k, k * 7);
@@ -375,8 +382,9 @@ function step(dt) {
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   combat.point(battle, flying() && S.moving <= 0);
+  guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0);
   $('#sight').classList.toggle('hit', hitT > 0);
-  const fov = S.zoom ? 34 : 62;
+  const fov = S.zoom ? 30 : 54;
   S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
   if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
   hud(g, S.aim[id]);
@@ -412,12 +420,13 @@ renderer.setAnimationLoop((now) => {
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
+  guncam.render();
   post.render();
 });
 
 document.body.classList.remove('booting');
 toTitle();
-window.__dday = {sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
+window.__dday = {guncam, sound, inspect, S, get battle() { return battle; }, rounds, friends, fighters, camera, moveTo, start, pause,
   aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
   fire(on) { S.firing = on; },
   renderer};

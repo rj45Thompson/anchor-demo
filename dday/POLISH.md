@@ -4,10 +4,8 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
-2. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
-3. The left receiver runs under the three position plates; move the plates up clear of the gun.
-4. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
+2. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
 
@@ -19,6 +17,14 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - Replace with Meshy: the twin .50 Browning mount, the closest model to the player for the whole game (code-built).
 - Replace with Meshy: the three turret interiors (ball frame, top dome, tail glazing), which are bars and rings in code.
 - Replace with Meshy: the falling bomb (a capsule in code).
+
+
+Also code-generated and seen by the player, waiting for a professional source (no new homemade versions):
+- Sky, overcast, sea and the cloud puffs (procedural shaders and a drawn texture).
+- Smoke, fire, flak bursts, explosions, muzzle flash and tracers (drawn sprites).
+- UI plates and buttons (drawn by script) and the instrument dials (drawn on a canvas).
+- Markings and invasion stripes (drawn decals).
+- Engine, gun and radio sound and the march (synthesised; no usable machine gun or aircraft engine recording in the owned library as of 2026-12-16).
 
 ## FOR OTHER LANES
 
@@ -46,6 +52,11 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - When the sky is clear a plate offers NEXT CONTACT (N, or Y on a pad), which skips to just before the next wave; the flak cannot be skipped.
 - The prop blur sits on each modelled propeller's hub, found from the model itself.
 - PC only, with a RUN IT ANYWAY plate for anyone who wants to try it on a phone: drag to aim, a FIRE plate, a PAUSE plate. (RJ: "let them in run anyway if they want")
+- Gun camera: a telephoto picture of the fighter being aimed at or hit, which follows him down; the combat box flown tighter and the gunner's lens longer, so aircraft are seen big. (RJ: "those planes only look good close up ... we need a camera that's going to make it look good")
+- Explosions, flak bursts and the bombs landing play recorded CC0 blasts in place of generated noise.
+- The bandit arrow's label sits on a dark plate.
+- The station name sits on its own plate, clear of the window frames.
+- The position plates moved up, clear of the left gun.
 
 ## TICK LOG
 
@@ -71,6 +82,11 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - 2026-12-16: skip the quiet. Checked: rules test, play.py presses N and lands before wave two, frame read. Not checked: the gamepad button.
 - 2026-12-16: prop hubs; rows waiting on Meshy credits moved to WAITING ON RJ. Checked: play.py, each aircraft in a close frame. Not checked: the baked blades still do not turn (needs models without props).
 - 2026-12-16: run it anyway, at RJ's word. Checked: play.py at both phone sizes taps through, drags, fires and pauses; frames read. Not checked: a real phone.
+- 2026-12-16: gun camera and a tighter box, at RJ's word. Checked: play.py, hit and kill frames read. Not checked: with a human aiming.
+- 2026-12-16: owned-asset search: usable for explosions and flak (swapped in); nothing usable yet for the aircraft, guns, engines or smoke. Checked: play.py counts the clips playing. Not checked: how they sound to an ear.
+- 2026-12-16: arrow label plate. Checked: play.py, frame read.
+- 2026-12-16: station name plate. Checked: play.py, tail frame read.
+- 2026-12-16: position plates moved. Checked: play.py HUD overlap at three sizes, frame read.
 
 ## MESHY CREDITS
 

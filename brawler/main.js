@@ -12,6 +12,7 @@ let mode = 'title';   // title | play | pause | shop | over | won
 let place = null, time = 0, last = performance.now();
 const says = [];
 // online co-op: null, or {role: 'host' | 'guest', room, N}. N is net.js
+let phones = null;   // phones as controllers: the PhonePad room, once it is open
 let net = null, remote = {}, remoteAt = 0, outEvents = [], sendT = 0, sentInput = '', sentAt = 0;
 const latch = new Set();   // a guest's taps, held until the host's game has seen them once
 
@@ -41,7 +42,9 @@ function readPlayer(i) {
     if (Math.hypot(touch.x, touch.z) > 0.2) { inp.x = touch.x; inp.z = touch.z; }
     for (const a of ACTS) inp[a] ||= touch.down.has(a) || touch.tapped.has(a);
   }
-  const gp = (navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [])[i];
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  // with phones in the room, the first phone is Mags and the second is Dez
+  const gp = phones ? pads.find((q) => q.seat === i) : pads[i];
   if (gp) {
     const b = (n) => !!gp.buttons[n]?.pressed;
     const ax = gp.axes[0] + (b(15) ? 1 : 0) - (b(14) ? 1 : 0), az = gp.axes[1] + (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
@@ -116,7 +119,7 @@ function readSave() {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
-function writeSave() { localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
+function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 function begin(players, save) {
   g = C.newGame({seed: Date.now() & 0x7fffffff});
@@ -134,13 +137,16 @@ function showTitle() {
   mode = 'title'; $('#hud').hidden = true;
   const save = readSave();
   panel(`<h1>SUDS <span>&amp; THUNDER</span></h1>
-    <p>Monsieur Starch stole Nana's Golden Washboard. Beat the three gangs, take his tower, bring it home.</p>
+    <p>Silas Stark burned Nana Bea's block to build his tower. Three gangs hold the streets between you and him.</p>
     <div class="rows">
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
       <div class="two"><button class="plate" id="two">2 players, here</button><button class="plate" id="online">2 players, online</button></div>
+      <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="phones">Phones as pads</button></div>
       <button class="plate" id="how">How to play</button>
     </div>`, 'title');
+  $('#versus').onclick = showVersus;
+  $('#phones').onclick = showPhones;
   if (save) $('#cont').onclick = () => begin(1, save);
   $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
   $('#two').onclick = () => begin(2, save);
@@ -149,13 +155,81 @@ function showTitle() {
 }
 let confirmNew = false;
 
-// ---- online co-op ----
+// ---- versus ----
+function showVersus() {
+  panel(`<h2>Versus</h2><p>Mags against Dez in the pit. A knockout is a round. First to two.</p>
+    <div class="rows">
+      <button class="plate red" id="here">On this screen</button>
+      <button class="plate" id="host">Online, I host</button>
+      <button class="plate" id="joinv">Online, I have a code</button>
+      <button class="plate" id="back">Back</button>
+    </div>`);
+  $('#here').onclick = () => beginVersus();
+  $('#host').onclick = () => hostRoom(true);
+  $('#joinv').onclick = () => showOnline();
+  $('#back').onclick = showTitle;
+}
+function beginVersus() {
+  g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true});
+  view.areaId = null;
+  buildBars(); resume();
+  banner('Round one');
+}
+function showMatch(winner) {
+  mode = 'won';
+  panel(`<h2>${C.KINDS[g.players[winner].kind].name} wins</h2><p>${g.versus.wins[0]} to ${g.versus.wins[1]}</p>
+    <div class="rows"><button class="plate red" id="again">Rematch</button><button class="plate" id="title">Title</button></div>`);
+  $('#again').onclick = beginVersus;
+  $('#title').onclick = () => toTitle();
+}
+
+// ---- phones as controllers: a QR code on this screen, a gamepad on each phone ----
+const RELAY = 'https://phonepad-relay.tami-play.workers.dev';
+async function showPhones() {
+  panel(`<h2>Phones as pads</h2><p>Put this on the big screen. Each player scans the code and their phone becomes their gamepad.</p>
+    <div id="qrbox"><canvas id="qr" hidden></canvas><b id="qrcode"></b></div>
+    <p class="small" id="seats">Opening a room...</p>
+    <div class="rows">
+      <div class="two"><button class="plate red" id="pcoop" disabled>Co-op</button><button class="plate red" id="pvs" disabled>Versus</button></div>
+      <button class="plate" id="back">Back</button>
+    </div><div class="msg"></div>`);
+  $('#back').onclick = () => { closePhones(); showTitle(); };
+  $('#pcoop').onclick = () => begin(2, readSave());
+  $('#pvs').onclick = () => beginVersus();
+  const seated = () => {
+    if (!phones || !$('#seats')) return;
+    const n = [...phones.pads.values()].filter((q) => q.connected).length;
+    $('#seats').textContent = n ? `${n} phone${n > 1 ? 's' : ''} in. First is Mags, second is Dez.` : 'Scan the code with a phone camera.';
+    $('#pcoop').disabled = $('#pvs').disabled = !n;
+  };
+  try {
+    if (!phones) {
+      const {PhonePad} = await import(`${RELAY}/phonepad-host.js`);
+      phones = await PhonePad.start({relay: RELAY, layout: 'pad', seats: 2, labels: {b0: 'Jump', b1: 'Kick', b2: 'Punch', b3: 'Grab', b4: 'Special', b5: 'Block'}, onJoin: seated, onLeave: seated});
+    }
+    if (!$('#qr')) return;
+    phones.drawQR($('#qr'), 5);
+    $('#qr').hidden = false; $('#qrcode').textContent = phones.code;
+    seated();
+  } catch (e) {
+    console.error('Suds & Thunder: phone controllers did not open', e);
+    closePhones();
+    if ($('#seats')) { $('#seats').textContent = ''; $('#panel .msg').textContent = 'Phone controllers are offline right now. Check your connection and try again.'; }
+  }
+}
+function closePhones() {
+  if (!phones) return;
+  phones.close();
+  phones = null;
+}
+
+// ---- online ----
 function leaveNet() {
   if (net) net.room.leave();
   net = null; remote = {}; latch.clear(); outEvents = []; sentInput = '';
 }
 function toTitle(message) {
-  leaveNet(); g = C.newGame(); view.areaId = null; showTitle();
+  leaveNet(); closePhones(); g = C.newGame(); view.areaId = null; showTitle();
   if (message) banner(message);
 }
 function showOnline(message = '') {
@@ -179,9 +253,9 @@ async function loadNet() {
   try { return await import('./net.js'); }
   catch (e) { console.error('Suds & Thunder: the online part did not load', e); showOnline('Online play could not load. Check your connection and try again.'); return null; }
 }
-async function hostRoom() {
+async function hostRoom(versus = false) {
   const N = await loadNet(); if (!N) return;
-  const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = readSave();
+  const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = versus ? null : readSave();
   panel(`<h2>Your code</h2><h1>${code}</h1><p>Read it to your friend. They pick 2 players, online and type it in.</p>
     <div class="rows">
       <button class="plate red" id="go" disabled>Waiting for your friend</button>
@@ -206,7 +280,7 @@ async function hostRoom() {
       },
     });
     net = {role: 'host', room, N};
-    $('#go').onclick = () => { if (net?.room.joined) begin(2, save); };
+    $('#go').onclick = () => { if (net?.room.joined) { if (versus) beginVersus(); else begin(2, save); } };
   } catch (e) { console.error('Suds & Thunder: could not open a room', e); showOnline('Could not open a room. Check your connection and try again.'); }
 }
 async function joinRoom(code) {
@@ -242,8 +316,8 @@ function showHow(back) {
     <p>Walk with the stick. The sewn buttons punch, kick, jump, block and grab.</p>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold.</p>
     <p>Kick in mid-air for a jump kick. Three punches in a row end in an uppercut.</p>
-    <p>Spend quarters in Flourside Market. Rest and save at Nana's, the first street.</p>
-    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
+    <p>Spend your cash on Meat Row. Rest and save at Nana's, the first street.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
     <button class="plate" id="back">Back</button>`
   : `<h2>How to play</h2>
     <div class="keys">
@@ -257,7 +331,7 @@ function showHow(back) {
       <span>Enter shop</span><b>E</b><span>Pause</span><b>Esc</b>
     </div>
     <p>Grab picks up cans, crates and pipes, or catches somebody in front of you. Punch to swing or throw what you hold. Alone, the arrows walk too. Gamepads work.</p>
-    <p class="credit">Music, all CC0 from opengameart.org: Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
+    <p class="credit">Music from opengameart.org: "Classic Fuzz Rock" by Bogart VGM (CC BY 4.0); CC0 tracks by Pro Sensory, Ragnar Random, vitalezzz, Emma_MA. Sound effects from the Sonniss #GameAudioGDC bundle.</p>
     <button class="plate" id="back">Back</button>`, 'wide');
   $('#back').onclick = back;
 }
@@ -281,7 +355,7 @@ function showPause() {
   panel(`<h2>Time out</h2>${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
-      ${g.players.length === 1 ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
+      ${g.players.length === 1 && !g.versus ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
       <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
       <button class="plate" id="quit">Quit to title</button>
     </div>`, 'wide');
@@ -297,11 +371,11 @@ function showShop(id, buyer = 0, msg = '') {
   if (net?.role === 'guest') buyer = 1;
   const S = C.SHOPS[id], p = g.players[buyer];
   const label = (it) => it.move ? 'Learn this special move' : [it.heal ? (it.heal > 999 ? 'full health' : `+${it.heal} health`) : null, ...Object.entries(it.stats || {}).map(([k, v]) => `+${v} ${k}`)].filter(Boolean).join(', ');
-  panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>${g.money}</b> quarters.</p>
+  panel(`<h2>${S.name}</h2><p>${S.hello} You have <b>$${g.money}</b>.</p>
     ${g.players.length > 1 && net?.role !== 'guest' ? `<div class="two">${g.players.map((q, i) => `<button class="plate ${i === buyer ? 'red' : ''}" data-buyer="${i}">For ${C.KINDS[q.kind].name}</button>`).join('')}</div>` : ''}
     <div class="items">${S.items.map((it) => {
       const known = it.move && p.moves.includes(it.move);
-      return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : it.price + ' quarters'}</em></button>`;
+      return `<button class="plate" data-item="${it.id}" ${g.money < it.price && !known ? 'disabled' : ''}>${it.name}<small>${label(it)}</small><em>${known ? (p.special === it.move ? 'Ready to use' : 'Use this one') : '$' + it.price}</em></button>`;
     }).join('')}</div>
     <div class="msg">${msg}</div>
     <button class="plate red" id="back">Back to the street</button>`, 'wide');
@@ -310,14 +384,14 @@ function showShop(id, buyer = 0, msg = '') {
     const it = S.items.find((i) => i.id === b.dataset.item);
     if (net?.role === 'guest') {   // the host's game does the buying
       net.room.ask({what: 'buy', shop: id, item: it.id});
-      showShop(id, 1, g.money < it.price ? 'Not enough quarters.' : `${it.name}. Coming right up.`);
+      showShop(id, 1, g.money < it.price ? 'Not enough cash.' : `${it.name}. Coming right up.`);
       return;
     }
     g.events = [];
     const r = C.buy(g, p, id, it.id);
-    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}. Delicious.`); }
+    if (r === 'ok') { A.sfx(g.events); writeSave(); showShop(id, buyer, it.move ? `You learned ${it.name}. ${touchy ? 'The lightning button' : 'U'} uses it, for a little health.` : `${it.name}.`); }
     else if (r === 'known') { p.special = it.move; writeSave(); showShop(id, buyer, `${it.name} is your special now.`); }
-    else showShop(id, buyer, 'Not enough quarters.');
+    else showShop(id, buyer, 'Not enough cash.');
   });
   $('#back').onclick = resume;
 }
@@ -333,15 +407,15 @@ $('#pauseBtn').addEventListener('click', () => { if (mode === 'play') showPause(
 
 function showOver() {
   mode = 'over';
-  panel(`<h2>Hung out to dry</h2><p>Nana drags you home. A third of your quarters fell out on the way.</p>
+  panel(`<h2>You went down</h2><p>Nana dragged you off the street. A third of your cash is gone.</p>
     <button class="plate red" id="again">Get back up</button>`);
   $('#again').onclick = () => { C.revive(g); view.areaId = null; resume(); };
 }
 function showWon() {
   mode = 'won';
-  panel(`<h2>The washboard is home</h2><p>Monsieur Starch is folded neatly. Nana Bea hangs the Golden Washboard back on the wall and tells you to take your shoes off.</p>
+  panel(`<h2>The block is yours</h2><p>Stark is finished. By morning the lights are back on in Nana Bea's window.</p>
     <h2>Credits</h2>
-    <p>Mags ran the washers. ${g.players.length > 1 ? 'Dez ran the deliveries.' : 'Dez sends their regards.'}<br>Big Coo has returned to bread. Mother Crumb is taking a long prove. The Auditor found everything in order.<br>Monsieur Starch is on a gentle cycle.<br>All limbs have been returned to their owners.</p>
+    <p>Mags${g.players.length > 1 ? ' and Dez' : ''} took it back a street at a time.<br>The docks went quiet. Meat Row opened again. Ledger Row burned its books.<br>Nobody says Stark's name any more.</p>
     ${statsHtml()}
     <div class="rows"><button class="plate red" id="keep">Keep brawling</button><button class="plate" id="title">Title</button></div>`, 'wide');
   $('#keep').onclick = resume;
@@ -369,6 +443,8 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'over') showOver();
+    if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
+    if (e.type === 'match') { if (net?.role === 'guest') banner(`${C.KINDS[g.players[e.winner].kind].name} wins the match`); else showMatch(e.winner); }
   }
 }
 function hud(dt) {
@@ -381,7 +457,8 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   $('#money b').textContent = g.money;
-  $('#place').textContent = C.AREAS[g.area].name;
+  $('#place').textContent = g.versus ? `Mags ${g.versus.wins[0]} : ${g.versus.wins[1]} Dez` : C.AREAS[g.area].name;
+  $('#money').hidden = !!g.versus;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
   if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / (boss.max || C.maxHp(boss))})`; }
@@ -408,7 +485,7 @@ function hud(dt) {
 }
 
 // ---- loop ----
-const songFor = () => mode === 'title' ? 'title' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
+const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -438,8 +515,8 @@ function guestFrame(dt, now) {
   taps.forEach((t) => t.clear()); touch.tapped.clear();
   const s = JSON.stringify(inp);
   if (s !== sentInput || now - sentAt > 250) { sentInput = s; sentAt = now; net.room.sendInput(inp); }
-  if (net.hostMode === 'over') banner('Hung out to dry. Waiting for the host');
-  if (net.hostMode === 'won') banner('The washboard is home');
+  if (net.hostMode === 'over') banner('You went down. Waiting for the host');
+  if (net.hostMode === 'won') banner('The block is yours');
   A.music(songFor());
   view.draw(g, dt, time);
   hud(dt);

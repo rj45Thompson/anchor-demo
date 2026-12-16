@@ -1,242 +1,443 @@
-// Blood in the world (spray, splats on walls and floor, pools) and everything painted on the lens.
+// Blood. Everything liquid you see comes from fx/blood.webp (baked by tools/make-blood.py from fluid flipbooks): splashes
+// in the air, arterial jets from a wound, splats that wrap onto the walls and floor, and the blood on the lens.
 import * as THREE from 'three';
+import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 
-const N = 1400, DECALS = 140;
+const N = 420, DECALS = 140, AW = 2048, AH = 2560, C = 256;
+const BURST = 0, WIDE = 1, JET = 2, WEB = 3;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const UP = new THREE.Vector3(0, 1, 0);
 
-function splatTexture(seed) {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
-  const g = c.getContext('2d');
-  let s = seed;
-  const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  g.translate(128, 128);
-  g.fillStyle = '#fff';
-  g.beginPath();
-  const n = 26;
-  for (let i = 0; i <= n; i++) {
-    const a = i / n * Math.PI * 2, r = 46 + R() * (R() < 0.25 ? 70 : 24);
-    const am = a - Math.PI / n, rm = 40 + R() * 30;
-    if (!i) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.quadraticCurveTo(Math.cos(am) * rm, Math.sin(am) * rm, Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.fill();
-  for (let i = 0; i < 46; i++) {
-    const a = R() * 6.28, d = 60 + R() * 62, r = 1.5 + R() * R() * 13;
-    g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, r * (1.4 + R()), r, a, 0, 7); g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  return t;
+let atlas = null, atlasImage = null;
+export function loadBlood() {
+  return new THREE.TextureLoader().loadAsync('fx/blood.webp').then((t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    atlas = t; atlasImage = t.image;
+  });
 }
+
+// ---- in the air: camera-facing flipbook splashes, turned along the way the blood is going ----
+const VERT = `
+attribute vec3 iPos; attribute vec3 iVel; attribute vec4 iA; attribute vec4 iB;
+varying vec2 vUv; varying vec4 vA; varying vec3 vView; varying float vAlpha;
+void main() {
+  vec3 p = (viewMatrix * vec4(iPos, 1.0)).xyz;
+  vec2 v = (viewMatrix * vec4(iVel, 0.0)).xy;
+  float book = iA.z;
+  float axis = book < 0.5 ? 1.4 : (book > 1.5 && book < 2.5 ? 0.42 : 0.0);
+  float ang = (length(v) > 0.05 ? atan(v.y, v.x) : iA.w * 6.2831) - axis * iB.z + (iB.z < 0.0 ? 3.14159 : 0.0) + iB.y;
+  float size = iA.x * (0.55 + 0.75 * sqrt(iA.y));
+  vec2 c = position.xy;
+  c.x *= iB.z;
+  c = vec2(cos(axis) * c.x + sin(axis) * c.y, -sin(axis) * c.x * iB.z + cos(axis) * c.y * iB.z);
+  c.x = (c.x + 0.22) * iB.x;
+  float a = ang + axis * iB.z - (iB.z < 0.0 ? 3.14159 : 0.0);
+  vec2 r = vec2(cos(a) * c.x - sin(a) * c.y, sin(a) * c.x + cos(a) * c.y) * size;
+  vec3 q = p + vec3(r, 0.0);
+  vView = q;
+  vUv = uv;
+  vA = iA;
+  vAlpha = iB.w * smoothstep(0.18, 0.55, -p.z);
+  gl_Position = projectionMatrix * vec4(q, 1.0);
+}`;
+const FRAG = `
+uniform sampler2D uMap; uniform float uLight; uniform vec3 uDark; uniform vec3 uMid; uniform float uShine;
+varying vec2 vUv; varying vec4 vA; varying vec3 vView; varying float vAlpha;
+vec4 frameAt(float f) {
+  float b = vA.z;
+  vec2 o = vec2(mod(b, 2.0), floor(b / 2.0)) * 1024.0 + vec2(mod(f, 4.0), floor(f / 4.0)) * 256.0;
+  vec2 px = o + vec2(vUv.x, 1.0 - vUv.y) * 252.0 + 2.0;
+  return texture2D(uMap, vec2(px.x / ${AW}.0, 1.0 - px.y / ${AH}.0));
+}
+void main() {
+  float f = clamp(vA.y, 0.0, 0.999) * 14.0;
+  vec4 s = mix(frameAt(floor(f)), frameAt(floor(f) + 1.0), fract(f));
+  float a = smoothstep(0.06, 0.42, s.a) * vAlpha * (1.0 - smoothstep(0.78, 1.0, vA.y));
+  if (a < 0.01) discard;
+  float l = s.r;
+  float d = length(vView);
+  float cone = smoothstep(0.8, 0.97, -vView.z / d);
+  float lit = 0.16 + uLight * (0.25 + 0.95 * cone) / (1.0 + 0.045 * d * d);
+  vec3 col = mix(uDark, uMid, l) * lit + pow(l, 3.0) * uShine * lit * vec3(1.0, 0.55, 0.5);
+  col *= exp(-0.011 * d * d);
+  gl_FragColor = vec4(col, a * 0.96);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 
 export class Gore {
   constructor(scene, world) {
     this.scene = scene; this.world = world; this.blood = true; this.onLand = null;
-    this.pos = new Float32Array(N * 3); this.vel = new Float32Array(N * 3); this.life = new Float32Array(N);
-    this.pos.fill(-999);
-    this.next = 0; this.live = false;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    const dot = document.createElement('canvas'); dot.width = dot.height = 32;
-    const dg = dot.getContext('2d'), gr = dg.createRadialGradient(16, 16, 0, 16, 16, 16);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    dg.fillStyle = gr; dg.fillRect(0, 0, 32, 32);
-    this.mat = new THREE.PointsMaterial({ color: 0x6d0003, size: 0.05, map: new THREE.CanvasTexture(dot), transparent: true, depthWrite: false });
-    this.points = new THREE.Points(geo, this.mat);
-    this.points.frustumCulled = false;
-    scene.add(this.points);
-    this.texes = [splatTexture(7), splatTexture(1234), splatTexture(99881)];
-    this.mats = this.texes.map((t) => new THREE.MeshStandardMaterial({ color: 0x4d0002, alphaMap: t, transparent: true, depthWrite: false, roughness: 0.12, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }));
-    this.quad = new THREE.PlaneGeometry(1, 1);
-    this.decals = []; this.di = 0; this.pools = [];
+    this.p = [];
+    const geo = new THREE.InstancedBufferGeometry();
+    const quad = new THREE.PlaneGeometry(1, 1);
+    geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
+    const attr = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * k), k); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; };
+    this.aPos = attr('iPos', 3); this.aVel = attr('iVel', 3); this.aA = attr('iA', 4); this.aB = attr('iB', 4);
+    geo.instanceCount = 0;
+    this.uniforms = { uMap: { value: null }, uLight: { value: 1 }, uDark: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uShine: { value: 0.5 } };
+    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 3;
+    scene.add(this.mesh);
+    this.wounds = [];
+    this.decals = []; this.di = 0; this.pools = []; this.jobs = [];
     this.ray = new THREE.Raycaster();
+    this.mat = null; this.wallMats = {}; this.quads = []; this.grids = new Map();
+    this.setBlood(true);
+  }
+
+  // once the atlas is in
+  ready() {
+    this.uniforms.uMap.value = atlas;
+    const make = (amp) => {
+      const m = new THREE.MeshStandardMaterial({ map: atlas, transparent: true, depthWrite: false, roughness: 0.1, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      if (amp && this.world.max) {
+        // the walls breathe; what is on them has to breathe with them
+        m.onBeforeCompile = (shader) => {
+          shader.uniforms.uTime = this.world.interior.time;
+          shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          {
+            float ph = position.x * 0.83 + position.z * 0.71 + position.y * 1.37;
+            float breath = 0.5 + 0.5 * sin(uTime * 1.15 + ph);
+            float twitch = pow(0.5 + 0.5 * sin(uTime * 0.37 + ph * 2.3), 9.0);
+            transformed += normal * ${amp.toFixed(3)} * (breath * (0.65 + 0.35 * sin(ph * 2.9)) + twitch * 0.8);
+          }`);
+        };
+        m.customProgramCacheKey = () => 'blood' + amp;
+      }
+      return m;
+    };
+    this.mat = make(0);
+    this.wallMats = { wall: make(0.05), ceil: make(0.045) };
+    for (let v = 0; v < 16; v++) {
+      const g = new THREE.PlaneGeometry(1, 1);
+      cellUv(g.attributes.uv, v);
+      this.quads.push(g);
+    }
+    this.setBlood(this.blood);
   }
 
   setBlood(on) {
     this.blood = on;
-    const c = on ? 0x6d0003 : 0x050505;
-    this.mat.color.setHex(c);
-    this.mats.forEach((m) => m.color.setHex(on ? 0x4d0002 : 0x040404));
+    this.uniforms.uDark.value.setHex(on ? 0x2e0001 : 0x000000);
+    this.uniforms.uMid.value.setHex(on ? 0x8e0507 : 0x0a0a0a);
+    this.uniforms.uShine.value = on ? 0.55 : 0.12;
+    for (const m of [this.mat, ...Object.values(this.wallMats)]) m?.color.setHex(on ? 0x8d0a0c : 0x070707);
+  }
+
+  get floorY() { return this.world.interior?.kit ? 0.045 : 0.005; }
+
+  emit(book, p, v, size, life, o = {}) {
+    if (this.p.length >= N) this.p.shift();
+    this.p.push({ book, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, size, life, t: 0,
+      g: o.g ?? 6, drag: o.drag ?? 1.8, stretch: o.stretch ?? 1, rot: o.rot ?? rnd(-0.25, 0.25), flip: Math.random() < 0.5 ? -1 : 1,
+      alpha: o.alpha ?? 1, seed: Math.random(), mark: o.mark || 0 });
+  }
+
+  // The blade going through: a sheet of blood thrown along the cut, never the same twice.
+  spray(p, dir, n, power = 1) {
+    const d = dir.clone().normalize();
+    const big = Math.round(3 + n / 55);
+    for (let i = 0; i < big; i++) {
+      const v = d.clone().add(new THREE.Vector3(rnd(-0.55, 0.55), rnd(-0.35, 0.6), rnd(-0.55, 0.55))).normalize().multiplyScalar(rnd(0.9, 2.8) * power);
+      const book = [BURST, WIDE, WEB][Math.random() * 3 | 0];
+      this.emit(book, p, v, rnd(0.55, 1.0) * power, rnd(0.55, 0.95), { g: 3.5, drag: 2.6, stretch: rnd(0.95, 1.4) });
+    }
+    for (let i = 0; i < big + 3; i++) {
+      const v = d.clone().add(new THREE.Vector3(rnd(-0.7, 0.7), rnd(-0.2, 0.9), rnd(-0.7, 0.7))).normalize().multiplyScalar(rnd(2.6, 5.6) * power);
+      this.emit(JET, p, v, rnd(0.3, 0.62), rnd(0.45, 0.8), { g: 9.8, drag: 0.5, stretch: rnd(1.2, 2.1), mark: 0.45 });
+    }
+    if (!this.world.group) return;
+    const rays = Math.min(6, 2 + (n / 60 | 0));
+    for (let i = 0; i < rays; i++) {
+      const r = d.clone().add(new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.9, 0.35), rnd(-0.6, 0.6))).normalize();
+      this.ray.set(p, r); this.ray.far = 4.5;
+      const hit = this.ray.intersectObjects(this.world.solids, false)[0];
+      if (!hit) continue;
+      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+      this.decal(hit.point, normal, rnd(0.6, 1.5) * power);
+    }
+  }
+
+  // A cut artery. `where()` gives { p, d } each frame (the wound and the way out of it), or null once it is gone.
+  squirt(where, seconds = 3.2, power = 1) {
+    if (this.wounds.length > 10) this.wounds.shift();
+    this.wounds.push({ where, t: 0, life: seconds, power, acc: 0, beat: rnd(0.36, 0.5) });
   }
 
   decal(point, normal, size) {
+    if (!this.mat) return null;
     let d = this.decals[this.di];
-    if (!d) { d = new THREE.Mesh(this.quad, this.mats[0]); this.decals[this.di] = d; this.scene.add(d); }
+    if (!d) { d = new THREE.Mesh(this.quads[0], this.mat); d.receiveShadow = !!this.world.max; this.decals[this.di] = d; this.scene.add(d); }
     this.di = (this.di + 1) % DECALS;
-    d.material = this.mats[Math.random() * this.mats.length | 0];
+    if (d.userData.own) { d.geometry.dispose(); d.userData.own = false; }
+    const v = Math.random() * 16 | 0;
+    d.userData.job = null;
+    d.geometry = this.quads[v];
+    d.material = this.mat;
     d.visible = true;
-    d.position.copy(point).addScaledVector(normal, 0.012 + Math.random() * 0.006);
-    d.lookAt(point.clone().add(normal));
+    d.position.copy(point).addScaledVector(normal, 0.006 + Math.random() * 0.012);
+    d.quaternion.identity();
+    d.lookAt(d.position.clone().add(normal));
     d.rotateZ(Math.random() * 6.28);
-    d.scale.setScalar(size);
+    d.scale.set(size * rnd(0.8, 1.25) * (Math.random() < 0.5 ? -1 : 1), size * rnd(0.8, 1.25), 1);
+    // on a wall or the ceiling it is wrapped onto the real surface, a frame or two later, so it is not a sheet in the air
+    if (this.world.interior?.kit && normal.y < 0.5) {
+      d.visible = false;
+      d.userData.job = { point: point.clone(), normal: normal.clone(), size, v, kind: normal.y < -0.5 ? 'ceil' : 'wall' };
+      this.jobs.push(d);
+    }
     return d;
   }
 
-  // Arterial spray from a wound, in the direction of the cut. Droplets fly; a few rays find the walls and floor.
-  spray(p, dir, n, power = 1) {
-    for (let i = 0; i < n; i++) {
-      const k = this.next; this.next = (this.next + 1) % N;
-      this.pos[k * 3] = p.x; this.pos[k * 3 + 1] = p.y; this.pos[k * 3 + 2] = p.z;
-      const sp = (1.2 + Math.random() * 4.2) * power;
-      this.vel[k * 3] = (dir.x + (Math.random() - 0.5) * 0.75) * sp;
-      this.vel[k * 3 + 1] = (dir.y + (Math.random() - 0.3) * 0.75) * sp;
-      this.vel[k * 3 + 2] = (dir.z + (Math.random() - 0.5) * 0.75) * sp;
-      this.life[k] = 0.6 + Math.random() * 1.2;
+  wrap(d) {
+    const j = d.userData.job;
+    d.userData.job = null;
+    d.visible = true;
+    const set = this.world.interior.sets.find((s) => s.name === j.kind);
+    if (!set) return;
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < set.pos.length; i++) {
+      const q = set.pos[i], k = (q.x - j.point.x) ** 2 + (q.z - j.point.z) ** 2;
+      if (k < bd) { bd = k; best = i; }
     }
-    this.live = true;
-    if (!this.world.group) return;
-    const rays = Math.min(7, 2 + (n / 40 | 0));
-    for (let i = 0; i < rays; i++) {
-      const d = dir.clone().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.75, Math.random() - 0.5).multiplyScalar(1.1)).normalize();
-      this.ray.set(p, d); this.ray.far = 4.5;
-      const hit = this.ray.intersectObjects(this.world.solids, false)[0];
-      if (hit) this.decal(hit.point, hit.face.normal.clone().transformDirection(hit.object.matrixWorld), 0.5 + Math.random() * 1.1 * power);
+    if (best < 0) return;
+    const m = set.list[best], src = set.mesh.geometry;
+    let grid = this.grids.get(src);
+    if (!grid) this.grids.set(src, (grid = makeGrid(src)));
+    const local = j.point.clone().applyMatrix4(m.clone().invert());
+    const tris = grid.near(local, j.size * 0.75 + 0.55);
+    if (!tris.length) return;
+    const pos = src.attributes.position, idx = src.index, out = new Float32Array(tris.length * 9), v = new THREE.Vector3();
+    tris.forEach((t, k) => {
+      for (let c = 0; c < 3; c++) {
+        v.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + c) : t * 3 + c).applyMatrix4(m);
+        out[k * 9 + c * 3] = v.x; out[k * 9 + c * 3 + 1] = v.y; out[k * 9 + c * 3 + 2] = v.z;
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(out, 3));
+    g.computeVertexNormals();
+    const tmp = new THREE.Mesh(g), o = new THREE.Object3D();
+    o.lookAt(j.normal);
+    o.rotateZ(Math.random() * 6.28);
+    const s = j.size;
+    const dg = new DecalGeometry(tmp, j.point.clone().addScaledVector(j.normal, -0.1), o.rotation, new THREE.Vector3(s * rnd(0.8, 1.25), s * rnd(0.8, 1.25), 1.25));
+    g.dispose();
+    if (!dg.attributes.position || !dg.attributes.position.count) { dg.dispose(); return; }
+    // only what faces out into the corridor
+    const P = dg.attributes.position, Nn = dg.attributes.normal, U = dg.attributes.uv, kp = [], kn = [], ku = [];
+    for (let i = 0; i < P.count; i += 3) {
+      const dot = (Nn.getX(i) + Nn.getX(i + 1) + Nn.getX(i + 2)) * j.normal.x + (Nn.getY(i) + Nn.getY(i + 1) + Nn.getY(i + 2)) * j.normal.y + (Nn.getZ(i) + Nn.getZ(i + 1) + Nn.getZ(i + 2)) * j.normal.z;
+      if (dot < 0.15) continue;
+      for (let c = 0; c < 3; c++) {
+        kp.push(P.getX(i + c) + j.normal.x * 0.006, P.getY(i + c) + j.normal.y * 0.006, P.getZ(i + c) + j.normal.z * 0.006);
+        kn.push(Nn.getX(i + c), Nn.getY(i + c), Nn.getZ(i + c)); ku.push(U.getX(i + c), U.getY(i + c));
+      }
     }
+    dg.dispose();
+    if (!kp.length) return;
+    const fin = new THREE.BufferGeometry();
+    fin.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
+    fin.setAttribute('normal', new THREE.Float32BufferAttribute(kn, 3));
+    fin.setAttribute('uv', new THREE.Float32BufferAttribute(ku, 2));
+    cellUv(fin.attributes.uv, j.v);
+    d.geometry = fin; d.userData.own = true;
+    d.material = this.wallMats[j.kind] || this.mat;
+    d.position.set(0, 0, 0); d.quaternion.identity(); d.scale.set(1, 1, 1);
   }
 
   drip(p) {
-    const k = this.next; this.next = (this.next + 1) % N;
-    this.pos[k * 3] = p.x; this.pos[k * 3 + 1] = p.y; this.pos[k * 3 + 2] = p.z;
-    this.vel[k * 3] = (Math.random() - 0.5) * 0.8; this.vel[k * 3 + 1] = Math.random() * 0.6; this.vel[k * 3 + 2] = (Math.random() - 0.5) * 0.8;
-    this.life[k] = 0.9; this.live = true;
+    this.emit(JET, p, new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.4, 0.6), rnd(-0.6, 0.6)), rnd(0.14, 0.3), 0.6, { g: 9.8, drag: 0.4, stretch: 1.6, mark: 0.2 });
   }
 
   land(p, speed) {
-    this.decal(new THREE.Vector3(p.x, 0, p.z), new THREE.Vector3(0, 1, 0), 0.5 + Math.min(1, speed * 0.12));
+    this.decal(new THREE.Vector3(p.x, this.floorY, p.z), UP, 0.6 + Math.min(1.1, speed * 0.14));
     this.onLand?.();
   }
 
   pool(p, size) {
-    const d = this.decal(new THREE.Vector3(p.x, 0, p.z), new THREE.Vector3(0, 1, 0), 0.05);
-    this.pools.push({ d, t: 0, size });
+    const d = this.decal(new THREE.Vector3(p.x, this.floorY, p.z), UP, 0.05);
+    if (!d) return;
+    const flip = Math.random() < 0.5 ? -1 : 1;
+    d.geometry = this.quads[Math.random() * 4 | 0];
+    this.pools.push({ d, t: 0, size, flip });
   }
 
   clear() {
-    this.pos.fill(-999); this.life.fill(0);
-    this.points.geometry.attributes.position.needsUpdate = true;
-    this.decals.forEach((d) => { d.visible = false; });
+    this.p = []; this.wounds = []; this.jobs = [];
+    this.mesh.geometry.instanceCount = 0;
+    this.decals.forEach((d) => { d.visible = false; d.userData.job = null; });
     this.pools = [];
   }
 
   update(dt) {
-    if (this.live) {
-      let any = false;
-      for (let k = 0; k < N; k++) {
-        if (this.life[k] <= 0) continue;
-        any = true;
-        this.life[k] -= dt;
-        const i = k * 3;
-        this.vel[i + 1] -= 9.8 * dt;
-        this.pos[i] += this.vel[i] * dt; this.pos[i + 1] += this.vel[i + 1] * dt; this.pos[i + 2] += this.vel[i + 2] * dt;
-        if (this.pos[i + 1] < 0.02) { this.pos[i + 1] = 0.02; this.vel[i] = this.vel[i + 1] = this.vel[i + 2] = 0; }
-        if (this.life[k] <= 0) this.pos[i + 1] = -999;
-      }
-      this.points.geometry.attributes.position.needsUpdate = true;
-      this.live = any;
+    if (this.jobs.length) {
+      const d = this.jobs.shift();
+      if (d.userData.job) this.wrap(d);
     }
+    for (let i = this.wounds.length - 1; i >= 0; i--) {
+      const w = this.wounds[i], at = w.where();
+      w.t += dt;
+      if (!at || w.t > w.life) { this.wounds.splice(i, 1); continue; }
+      const phase = (w.t / w.beat) % 1, amp = Math.exp(-w.t * 0.75) * w.power;
+      if (phase > 0.5) continue;
+      const push = Math.sin(phase * 2 * Math.PI);
+      w.acc += dt * (14 + 30 * push) * Math.min(1, amp + 0.25);
+      while (w.acc >= 1) {
+        w.acc -= 1;
+        const v = at.d.clone().add(new THREE.Vector3(rnd(-0.16, 0.16), rnd(-0.08, 0.22), rnd(-0.16, 0.16))).normalize().multiplyScalar((1.6 + 3.4 * push) * (0.45 + 0.75 * amp) * rnd(0.8, 1.15));
+        this.emit(Math.random() < 0.82 ? JET : BURST, at.p, v, rnd(0.24, 0.5) * (0.6 + 0.6 * amp), rnd(0.4, 0.7), { g: 9.8, drag: 0.55, stretch: rnd(1.4, 2.3), mark: 0.3 });
+      }
+    }
+    const P = this.aPos.array, V = this.aVel.array, A = this.aA.array, B = this.aB.array;
+    let n = 0;
+    for (let i = this.p.length - 1; i >= 0; i--) {
+      const q = this.p[i];
+      q.t += dt;
+      if (q.t >= q.life) { this.p.splice(i, 1); continue; }
+      const k = Math.exp(-q.drag * dt);
+      q.vx *= k; q.vz *= k; q.vy = q.vy * k - q.g * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      if (q.y < this.floorY) {
+        if (q.mark && Math.random() < q.mark) this.decal(new THREE.Vector3(q.x, this.floorY, q.z), UP, rnd(0.25, 0.6));
+        if (q.mark) { this.p.splice(i, 1); continue; }
+        q.y = this.floorY; q.vy = 0;
+      }
+    }
+    for (const q of this.p) {
+      P[n * 3] = q.x; P[n * 3 + 1] = q.y; P[n * 3 + 2] = q.z;
+      V[n * 3] = q.vx; V[n * 3 + 1] = q.vy; V[n * 3 + 2] = q.vz;
+      A[n * 4] = q.size; A[n * 4 + 1] = q.t / q.life; A[n * 4 + 2] = q.book; A[n * 4 + 3] = q.seed;
+      B[n * 4] = q.stretch; B[n * 4 + 1] = q.rot; B[n * 4 + 2] = q.flip; B[n * 4 + 3] = q.alpha;
+      n++;
+    }
+    const geo = this.mesh.geometry;
+    geo.instanceCount = n;
+    this.mesh.visible = n > 0;
+    if (n) for (const a of [this.aPos, this.aVel, this.aA, this.aB]) a.needsUpdate = true;
+    this.uniforms.uLight.value = 1.5 * (this.world.flashLevel ?? 1) * Math.max(0.3, this.world.clamp ?? 1);
     for (let i = this.pools.length - 1; i >= 0; i--) {
       const q = this.pools[i];
       q.t += dt;
-      q.d.scale.setScalar(q.size * (1 - Math.exp(-q.t * 0.55)) * 1.6);
+      const s = q.size * (1 - Math.exp(-q.t * 0.55)) * 1.9;
+      q.d.scale.set(s * q.flip, s, 1);
       if (q.t > 7) this.pools.splice(i, 1);
     }
   }
 }
 
-// ---- the lens ----
-
-function paintCrack(w, h) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h));
-  const g = c.getContext('2d');
-  const x = w * (0.22 + Math.random() * 0.56), y = h * (0.18 + Math.random() * 0.5), size = Math.min(w, h) * 0.85;
-  const n = 9 + (Math.random() * 5 | 0), rays = [];
-  for (let i = 0; i < n; i++) {
-    let a = i / n * Math.PI * 2 + (Math.random() - 0.5) * 0.45, px = x, py = y;
-    const pts = [[px, py]], len = size * (0.3 + Math.pow(Math.random(), 1.6) * 0.95);
-    for (let k = 1; k <= 7; k++) {
-      a += (Math.random() - 0.5) * 0.34;
-      const d = len / 7 * (0.55 + k * 0.13);
-      px += Math.cos(a) * d; py += Math.sin(a) * d;
-      pts.push([px, py]);
-    }
-    rays.push(pts);
-  }
-  for (let i = 0; i < n; i++) {
-    const p = rays[i], q = rays[(i + 1) % n];
-    for (const [k0, k1] of [[0, 2], [2, 4]]) {
-      if (Math.random() < 0.3) continue;
-      const gr = g.createLinearGradient(p[k0][0], p[k0][1], q[k1][0], q[k1][1]);
-      gr.addColorStop(0, Math.random() < 0.6 ? `rgba(205,225,235,${0.05 + Math.random() * 0.13})` : `rgba(0,0,0,${0.1 + Math.random() * 0.2})`);
-      gr.addColorStop(1, 'rgba(205,225,235,0.01)');
-      g.fillStyle = gr;
-      g.beginPath(); g.moveTo(p[k0][0], p[k0][1]); g.lineTo(p[k1][0], p[k1][1]); g.lineTo(q[k1][0], q[k1][1]); g.lineTo(q[k0][0], q[k0][1]); g.closePath(); g.fill();
-    }
-  }
-  const fracture = (pts, w0) => {
-    for (let k = 1; k < pts.length; k++) {
-      const t = 1 - (k - 1) / pts.length, lw = w0 * t * t + 0.5;
-      const [x0, y0] = pts[k - 1], [x1, y1] = pts[k];
-      g.lineCap = 'round';
-      g.strokeStyle = `rgba(0,0,0,${0.55 * t + 0.1})`; g.lineWidth = lw * 1.5;
-      g.beginPath(); g.moveTo(x0 + lw * 0.7, y0 + lw * 0.8); g.lineTo(x1 + lw * 0.6, y1 + lw * 0.7); g.stroke();
-      g.strokeStyle = `rgba(235,245,250,${0.35 + 0.6 * t})`; g.lineWidth = lw;
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    }
-  };
-  for (const pts of rays) fracture(pts, size * 0.009);
-  const r = size * 0.075, gr = g.createRadialGradient(x, y, 0, x, y, r);
-  gr.addColorStop(0, 'rgba(240,248,252,.85)'); gr.addColorStop(0.35, 'rgba(210,225,235,.4)'); gr.addColorStop(1, 'rgba(210,225,235,0)');
-  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-  return c;
+function cellUv(uv, v) {
+  const x0 = (v % 8) * C + 2, y0 = 2048 + (v >> 3) * C + 2, s = C - 4;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * s) / AW, 1 - (y0 + (1 - uv.getY(i)) * s) / AH);
+  uv.needsUpdate = true;
 }
 
-const CRACK_HOLD = 1.3, CRACK_GONE = 3.0;
+// which triangles of a kit piece are near a point, without walking all of them every time
+function makeGrid(geo) {
+  const B = 0.4, map = new Map(), pos = geo.attributes.position, idx = geo.index;
+  const n = (idx ? idx.count : pos.count) / 3;
+  for (let t = 0; t < n; t++) {
+    let x = 0, y = 0, z = 0;
+    for (let c = 0; c < 3; c++) { const i = idx ? idx.getX(t * 3 + c) : t * 3 + c; x += pos.getX(i) / 3; y += pos.getY(i) / 3; z += pos.getZ(i) / 3; }
+    const k = Math.floor(x / B) + ',' + Math.floor(y / B) + ',' + Math.floor(z / B);
+    let l = map.get(k); if (!l) map.set(k, (l = []));
+    l.push(t);
+  }
+  return {
+    near(p, r) {
+      const out = [];
+      for (let x = Math.floor((p.x - r) / B); x <= Math.floor((p.x + r) / B); x++)
+        for (let y = Math.floor((p.y - r) / B); y <= Math.floor((p.y + r) / B); y++)
+          for (let z = Math.floor((p.z - r) / B); z <= Math.floor((p.z + r) / B); z++) { const l = map.get(x + ',' + y + ',' + z); if (l) out.push(...l); }
+      return out;
+    },
+  };
+}
+
+// ---- the lens ----
+
+let tinted = null;
+function splats(blood) {
+  if (!atlasImage) return null;
+  tinted ||= {};
+  const key = blood ? 'red' : 'black';
+  if (tinted[key]) return tinted[key];
+  const out = [];
+  for (let v = 0; v < 16; v++) {
+    const c = document.createElement('canvas'); c.width = c.height = C;
+    const g = c.getContext('2d');
+    g.drawImage(atlasImage, (v % 8) * C, 2048 + (v >> 3) * C, C, C, 0, 0, C, C);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = blood ? '#8f0608' : '#0b0b0b'; g.fillRect(0, 0, C, C);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(atlasImage, (v % 8) * C, 2048 + (v >> 3) * C, C, C, 0, 0, C, C);
+    out.push(c);
+  }
+  return (tinted[key] = out);
+}
 
 export class Lens {
   constructor() {
-    this.cracks = []; this.drops = []; this.hurt = 0; this.dark = 0; this.blades = [];
+    this.drops = []; this.hurt = 0; this.dark = 0; this.blades = [];
     this.grain = document.createElement('canvas');
     this.grain.width = this.grain.height = 160;
     const g = this.grain.getContext('2d'), d = g.createImageData(160, 160);
     for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255 | 0; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
     g.putImageData(d, 0, 0);
     this.pattern = null;
-    this.reduce = false;
+    this.reduce = false; this.blood = true;
   }
 
-  crack(w, h) {
-    this.cracks.push({ img: paintCrack(w, h), t: 0 });
-    if (this.cracks.length > 3) this.cracks.shift();
-    this.hurt = 1;
+  add(x, y, size, alpha, life, v) {
+    if (this.drops.length >= 28) this.drops.shift();
+    this.drops.push({ x, y, size, alpha, life, t: 0, v: v ?? (Math.random() * 16 | 0), rot: Math.random() * 6.28, sx: rnd(0.8, 1.3) * (Math.random() < 0.5 ? -1 : 1) });
   }
 
-  // blood on the glass, thrown along the cut
+  // it got you: blood across the glass, see-through, gone in about a second
+  hit(w, h, blood) {
+    this.hurt = 1; this.blood = blood;
+    const m = Math.min(w, h);
+    for (let i = 0; i < 9; i++) {
+      const a = (i + Math.random()) / 9 * Math.PI * 2, r = rnd(0.55, 0.95);
+      this.add(w / 2 + Math.cos(a) * w * 0.5 * r, h / 2 + Math.sin(a) * h * 0.55 * r, m * rnd(0.55, 1.15), rnd(0.42, 0.62), rnd(0.85, 1.15));
+    }
+  }
+
+  // spatter thrown at the glass along a cut
   splash(w, h, n, blood, at = null, dir = null) {
     if (!blood) return;
-    for (let i = 0; i < n && this.drops.length < 70; i++) {
-      let x = Math.random() * w, y = Math.random() * h * 0.85;
-      if (at && dir) { const k = Math.random() * Math.min(w, h) * 0.75, s = (Math.random() - 0.5) * Math.min(w, h) * 0.18; x = at[0] + dir[0] * k - dir[1] * s; y = at[1] + dir[1] * k + dir[0] * s; }
-      this.drops.push({ x, y, r: Math.min(w, h) * (0.006 + Math.random() * Math.random() * 0.05), run: 0, v: Math.min(w, h) * (0.02 + Math.random() * 0.09), t: 0, life: 2.5 + Math.random() * 3, seed: Math.random() * 9 });
+    this.blood = true;
+    const m = Math.min(w, h), k = Math.min(7, 2 + Math.round(n / 8));
+    for (let i = 0; i < k; i++) {
+      let x = Math.random() * w, y = Math.random() * h;
+      if (at && dir) { const d = rnd(0.05, 0.9) * m, s = rnd(-0.2, 0.2) * m; x = at[0] + dir[0] * d - dir[1] * s; y = at[1] + dir[1] * d + dir[0] * s; }
+      this.add(x, y, m * rnd(0.14, 0.38), rnd(0.34, 0.55), rnd(0.65, 1.05));
     }
   }
 
   // the edge of the blade, for the length of a blink
   blade(a, b) { this.blades.push({ a: [...a], b: [...b], t: 0 }); }
 
-  clear() { this.cracks = []; this.drops = []; this.blades = []; this.hurt = 0; this.dark = 0; }
+  clear() { this.drops = []; this.blades = []; this.hurt = 0; this.dark = 0; }
 
   draw(g, w, h, dt, t, hp) {
+    const imgs = this.drops.length ? splats(this.blood) : null;
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
-      d.t += dt; d.run += d.v * dt; d.v *= 1 - dt * 0.6;
+      d.t += dt;
       if (d.t > d.life) { this.drops.splice(i, 1); continue; }
-      g.globalAlpha = Math.min(1, (d.life - d.t)) * 0.78;
-      g.fillStyle = '#5c0003';
-      g.beginPath();
-      for (let k = 0; k < 4; k++) {
-        const ox = Math.sin(d.seed * (k + 2)) * d.r * 0.9, oy = Math.cos(d.seed * (k + 5)) * d.r * 0.6, rr = d.r * (k ? 0.42 : 0.85);
-        g.moveTo(d.x + ox + rr, d.y + oy); g.ellipse(d.x + ox, d.y + oy, rr, rr * 0.72, k + d.seed, 0, 7);
-      }
-      g.moveTo(d.x - d.r * 0.16, d.y); g.lineTo(d.x + d.r * 0.16, d.y); g.lineTo(d.x + d.r * 0.06, d.y + d.run); g.lineTo(d.x - d.r * 0.06, d.y + d.run); g.closePath();
-      g.fill();
+      if (!imgs) continue;
+      const k = d.t / d.life, fade = k < 0.3 ? 1 : 1 - (k - 0.3) / 0.7;
+      g.save();
+      g.globalAlpha = d.alpha * fade * fade * Math.min(1, d.t * 25 + 0.3);
+      g.translate(d.x, d.y + k * d.size * 0.1);
+      g.rotate(d.rot);
+      g.scale(d.sx, 1 + k * 0.12);
+      g.drawImage(imgs[d.v], -d.size / 2, -d.size / 2, d.size, d.size);
+      g.restore();
     }
     g.globalAlpha = 1;
     for (let i = this.blades.length - 1; i >= 0; i--) {
@@ -249,19 +450,11 @@ export class Lens {
       g.fillStyle = gr;
       g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(s.a[0] + dx * 0.7 + nx * wd, s.a[1] + dy * 0.7 + ny * wd); g.lineTo(s.b[0], s.b[1]); g.lineTo(s.a[0] + dx * 0.7 - nx * wd, s.a[1] + dy * 0.7 - ny * wd); g.closePath(); g.fill();
     }
-    for (let i = this.cracks.length - 1; i >= 0; i--) {
-      const c = this.cracks[i];
-      c.t += dt;
-      if (c.t > CRACK_GONE) { this.cracks.splice(i, 1); continue; }
-      g.globalAlpha = c.t < CRACK_HOLD ? 1 : 1 - (c.t - CRACK_HOLD) / (CRACK_GONE - CRACK_HOLD);
-      g.drawImage(c.img, 0, 0, w, h);
-    }
-    g.globalAlpha = 1;
     const low = 5 - hp, beat = low >= 3 ? 0.22 + 0.16 * Math.pow(Math.max(0, Math.sin(t * 4.2)), 6) : low * 0.05;
     const red = Math.max(this.hurt * (this.reduce ? 0.45 : 0.8), beat);
     const v = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
     v.addColorStop(0, `rgba(${90 * red | 0},0,0,${red * 0.18})`);
-    v.addColorStop(1, `rgba(${120 * red | 0},0,0,${0.72 + red * 0.25})`);
+    v.addColorStop(1, `rgba(${120 * red | 0},0,0,${0.5 + red * 0.3})`);
     g.fillStyle = v; g.fillRect(0, 0, w, h);
     this.hurt = Math.max(0, this.hurt - dt * 1.4);
     if (this.dark > 0.01) { g.fillStyle = `rgba(0,0,0,${Math.min(1, this.dark)})`; g.fillRect(0, 0, w, h); }

@@ -211,3 +211,7 @@ body:not(.desk) #lobby #hubAct{padding:4px 12px}
 body #lobby .ltop.ltop #lMe{border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;padding:0 9px 0 0!important}
 body #lobby .ltop.ltop #lMe:hover{border-image-source:url(ui/plate-hover.svg)!important}
 body #lobby .ltop.ltop #lMe:active{border-image-source:url(ui/plate-down.svg)!important}
+/* a touch screen has no keys to name: the walking hint is its own sentence there (with the key caps hidden the desktop one read "press · menu") */
+body:not(.desk) .card.lobby .lhelp{font-size:0}
+body:not(.desk) .card.lobby .lhelp::after{content:"Drag the stick or tap the floor to walk \b7  walk up to a machine and tap PLAY";font-size:13px}
+body:not(.desk) .card.lobby .lhelp *{display:none}

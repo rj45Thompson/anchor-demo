@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Game, FLOORS, MAX_HP, cutBy } from './core.js';
 import { World, EYE } from './world.js';
 import { MonsterView, ready as modelsReady } from './monsters.js';
-import { Gore, Lens } from './fx.js';
+import { Gore, Lens, loadBlood } from './fx.js';
 import { Mic } from './mic.js';
 import * as audio from './audio.js';
 
@@ -20,18 +20,22 @@ const store = {
 };
 
 const stage = $('stage'), lensCanvas = $('lens'), g = lensCanvas.getContext('2d');
+// MAX unless the player has chosen otherwise, phones included
+const MAX = store.get('quality', 'max') !== 'light';
 let renderer = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: !touchDevice, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: MAX, powerPreference: 'high-performance' });
 } catch (e) {
   $('play').textContent = 'This browser has no 3D';
   throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = MAX;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
-const world = new World(scene, camera, touchDevice);
+const world = new World(scene, camera, MAX, touchDevice);
 const gore = new Gore(scene, world);
 const lens = new Lens();
 const mic = new Mic(audio.quietFor);
@@ -42,12 +46,13 @@ let reduce = store.get('reduce', matchMedia('(prefers-reduced-motion: reduce)').
 gore.setBlood(store.get('blood', true));
 world.reduce = lens.reduce = reduce;
 audio.setEnabled(soundOn);
+audio.attach(() => ({ camera, views, game, state }));
 for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () => audio.unlock(), { capture: true });
 
 let W = 1, Hpx = 1, dpr = 1;
 function resize() {
   W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
-  dpr = Math.min(devicePixelRatio || 1, touchDevice ? 1.5 : 2);
+  dpr = MAX ? Math.min(devicePixelRatio || 1, 2.5) : 1;
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, Hpx, false);
   camera.aspect = W / Hpx;
@@ -57,7 +62,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-let state = 'title', game = null, mode = 'dev';
+let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
@@ -110,6 +115,7 @@ function newGame(m) {
   api.game = game;
   state = 'play'; show(null);
   banner = null; overTimer = downTimer = 0;
+  dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
 
 function setPause(on) {
@@ -164,20 +170,25 @@ function wound(ev) {
   gore.spray(at, out, kill ? 260 : 130, kill ? 1.25 : 1);
   for (const zone of ev.severed) {
     const joint = v.sever(zone, at, dir);
-    if (joint) gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.35);
+    if (!joint) continue;
+    gore.spray(joint, out.clone().setY(out.y + 0.6), 220, 1.25);
+    // both sides of the cut bleed: the stump in pulses, the piece for a moment
+    gore.squirt(v.wound(), zone === 'head' ? 4.5 : 3.4, zone === 'head' ? 1.25 : 1);
   }
+  if (!ev.severed.length) gore.squirt(v.gash(at, out), 1.3, 0.7);
   if (v.cutScreen && at.distanceTo(camera.position) < 7) {
     const [a, b] = v.cutScreen, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     lens.splash(W, Hpx, kill ? 26 : 12, gore.blood, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]);
   }
-  audio.sfx('cut');
+  audio.sfx('cut', ev);
   hitStop = kill ? 0.14 : 0.085;
   shake = Math.max(shake, kill ? 0.085 : 0.05);
   navigator.vibrate?.(kill ? 90 : 45);
 }
 
-if (DEV) {
+{
   stage.addEventListener('pointerdown', (e) => {
+    if (mode !== 'dev' || state !== 'play') return;
     dev.down = true; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
@@ -227,16 +238,23 @@ function paintOptions() {
   for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'red' : 'black');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
   for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).textContent = 'Flashing: ' + (reduce ? 'reduced' : 'full');
+  $('opt-quality').textContent = 'Quality: ' + (MAX ? 'max' : 'light');
 }
 for (const id of ['opt-blood', 'opt-blood2']) $(id).onclick = () => { gore.setBlood(!gore.blood); store.set('blood', gore.blood); if (!gore.blood) lens.drops = []; paintOptions(); };
 for (const id of ['opt-sound', 'opt-sound2']) $(id).onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); audio.setEnabled(soundOn); paintOptions(); };
 for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).onclick = () => { reduce = !reduce; world.reduce = lens.reduce = reduce; store.set('reduce', reduce); paintOptions(); };
 paintOptions();
+// the renderer is built for one setting or the other, so changing it starts the page again
+$('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
-$('play').onclick = () => { state = 'warn'; show('warn'); };
+$('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
+$('play-swipe').onclick = () => { way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
 $('warn-go').onclick = () => {
-  if (DEV) return newGame('dev');
+  if (way === 'swipe') {
+    if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    return newGame('dev');
+  }
   state = 'needcam'; show('needcam');
 };
 $('cam-back').onclick = () => toTitle();
@@ -344,39 +362,38 @@ function onEvent(ev) {
     }
     case 'helped': announce('', 'Footsteps. Then a door unlocks ahead of you.', 3.4, '#d9cfb8'); audio.sfx('door'); break;
     case 'wrong': if (ev.screamed) { audio.speak('I heard somebody...'); setTimeout(() => audio.sfx('laugh'), 1500); announce('', 'That is not help.', 2.6); } break;
-    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump'); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
+    case 'appear': if (ev.m.mode === 'still') { audio.sfx('jump', ev.m); shake = Math.max(shake, 0.1); navigator.vibrate?.(140); } else audio.sfx('breath'); break;
     case 'jump':
       if (ev.m.from === 'door-l' || ev.m.from === 'door-r') {
         const fr = fightFrame.at(0);
         world.door(fr.pos.clone().addScaledVector(fr.fwd, 3).addScaledVector(fr.right, ev.m.from === 'door-l' ? -2 : 2), true);
       }
-      audio.sfx('jump');
+      audio.sfx('jump', ev.m);
       shake = Math.max(shake, 0.085);
       navigator.vibrate?.(110);
       break;
-    case 'lunge': audio.sfx('groan'); break;
-    case 'turning': audio.sfx('groan'); break;
-    case 'wake': audio.sfx('wake'); break;
-    case 'leaves': audio.sfx('sniff'); break;
-    case 'opening': audio.sfx('sniff'); break;
+    case 'lunge': audio.sfx('groan', ev.m); break;
+    case 'turning': audio.sfx('turning', ev.m); break;
+    case 'wake': audio.sfx('wake', ev.m); break;
+    case 'leaves': audio.sfx('sniff', ev.m); break;
+    case 'opening': audio.sfx('sniff', ev.m); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
     case 'taken': lens.dark = 1.4; break;
     case 'hurt': wound(ev); break;
     case 'kill': {
-      wound(ev); audio.sfx('die');
+      wound(ev); audio.sfx('die', ev.m);
       const v = views.get(ev.m.id);
       if (v && v.def.bursts) {
         const p = v.point ? v.point() : v.root.position.clone().setY(1.1);
         for (const d of [[1, 0.6, 0], [-1, 0.6, 0], [0, 1, 0], [0, 0.4, 1], [0, 0.4, -1]]) gore.spray(p, new THREE.Vector3(...d), 200, 1.4);
         lens.splash(W, Hpx, 50, gore.blood);
-        audio.sfx('bite');
+        audio.sfx('burst', ev.m);
       }
       break;
     }
     case 'bite':
       audio.sfx('bite');
-      lens.crack(W, Hpx);
-      lens.splash(W, Hpx, 16, gore.blood);
+      lens.hit(W, Hpx, gore.blood);
       shake = 0.24;
       world.blackout = Math.max(world.blackout, 0.55);
       navigator.vibrate?.([180, 60, 260]);
@@ -410,7 +427,7 @@ function drawHud(dt) {
       const mon = game.monsters.find((m) => m.id === e.id);
       if (mon.state === 'staring') {
         text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
-        text(game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
+        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
         g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
       } else if (mon.state === 'opening') text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
       else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
@@ -423,6 +440,8 @@ function drawHud(dt) {
       }
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+      text('swipe across it to cut', W / 2, Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
       text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
@@ -566,13 +585,16 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-modelsReady().then(() => {
-  $('play').disabled = false;
-  $('play').textContent = DEV ? 'Go in (dev)' : 'Go in';
+Promise.all([modelsReady(), world.interior.load(), loadBlood().then(() => gore.ready())]).then(() => {
+  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
+  $('play').disabled = $('play-swipe').disabled = false;
+  $('play').textContent = 'Play with camera';
+  $('play-swipe').textContent = 'Play with swipe';
   api.ready = true;
 }).catch((e) => {
   console.error(e);
   $('play').textContent = 'Could not load. Refresh.';
+  $('play-swipe').hidden = true;
 });
 
-if (!DEV) import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));
+import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));

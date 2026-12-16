@@ -1,5 +1,5 @@
 // Saltwater Slam without a browser: ball physics, touches, scoring, and whole matches between computers. node volley/volley.test.mjs
-import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget, claimant} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget, claimant, advice} from './core.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -147,6 +147,13 @@ for (const mateX of [-2.6, -6]) {
   for (let i = 0; i < 240; i++) { step(r, []); Object.assign(r.players[0], {x: mateX, z: 1.5}); }
   check(Math.abs(r.players[1].x - mateX) > 1.3, `a waiting teammate steps out of line with a player standing at ${mateX}`);
 }
+
+// ---- advice after a loss
+const did = {touches: 9, jumps: 4, out: 0, dives: 2, calls: 1};
+check(/GET UNDER THE RING/.test(advice({...did, touches: 0}, false)), 'someone who never touched the ball is told how to');
+check(/BLUE BUOY: JUMP/.test(advice({...did, jumps: 0}, true)), 'someone who never jumped is told about spiking, in touch words on a phone');
+check(/LANDING OUT/.test(advice({...did, out: 3}, false)), 'someone who kept hitting out is told about aiming');
+check(/DIVE/.test(advice({...did, dives: 0}, false)) && /MINE/.test(advice({...did, calls: 0}, false)) && /SUPER SLAM/.test(advice(did, false)), 'then dives, then calling, then the super slam');
 
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');

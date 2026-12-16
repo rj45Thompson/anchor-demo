@@ -18,6 +18,7 @@
 import * as THREE from 'three/webgpu';
 import { texture, uniform, vec3, vec4, dot, max, min, smoothstep, mix, oneMinus, pow, normalView, positionViewDirection, positionLocal, normalLocal } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { voxelizeScene, voxelCastle, voxelCannon, voxelRock, voxelProp } from './voxel.js';
 import { C } from './look.js';
@@ -25,7 +26,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FILES = { knight: 'knight.glb', goblin: 'goblin.glb', ship: 'ship.glb', castle: 'castle.glb', cannon: 'cannon.glb',
                 oak: 'oak.glb', bush: 'bush.glb', rockSmall: 'rock_small.glb', rockLarge: 'rock_large.glb',
-                bomb: 'bomb.glb', barrel: 'barrel.glb', tower: 'tower.glb', houseA: 'house_a.glb', houseB: 'house_b.glb' };
+                bomb: 'bomb.glb', barrel: 'barrel.glb', tower: 'tower.glb', houseA: 'house_a.glb', houseB: 'house_b.glb',
+                serpent: 'serpent.glb', kite: 'kite.glb', treasure: 'treasure.glb' };
+const AS_MADE = new Set(['serpent', 'kite', 'treasure']);   // POLISH_UC.md UC-PL40: the full rules' three, drawn as Meshy made them
 // VOXEL_UC.md UC-V1 step 4: cubes along each model's longest side (AUTHORED: enough to read what it is at play zoom)
 const VOXELS = { knight: 24, goblin: 22, ship: 30, cannon: 18, oak: 14, bush: 10, rockSmall: 9, rockLarge: 12, bomb: 11, barrel: 9, tower: 18, houseA: 16, houseB: 16 };
 const MADE_OF_CUBES = new Set(['goblin', 'knight', 'ship']);   // UC-V5 step 3: Meshy made these out of cubes already
@@ -38,7 +41,7 @@ export class ModelLoadError extends Error {
 /** The loaded models: each a glTF scene (the template every figure is cloned from), its clips by name, and its size. */
 export class Models {
   static async load() {
-    const loader = new GLTFLoader(), out = new Models();
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = new Models();
     await Promise.all(Object.entries(FILES).map(async ([key, file]) => {
       const url = new URL('../assets/models/' + file, import.meta.url).href;
       let gltf;
@@ -52,7 +55,7 @@ export class Models {
       else if (key === 'rockSmall' || key === 'rockLarge') { gltf.scene = voxelRock(key === 'rockLarge'); gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }   // UC-PL24 step 3
       else if (['oak', 'bush', 'tower', 'houseA', 'houseB'].includes(key)) gltf.scene = voxelProp(key);   // UC-PL25 steps 1-3
       else if (MADE_OF_CUBES.has(key)) gltf.scene.traverse((o) => { if (o.isMesh) o.material.normalMap = null; });  // UC-V5 step 3
-      else voxelizeScene(gltf.scene, VOXELS[key]);
+      else if (!AS_MADE.has(key)) voxelizeScene(gltf.scene, VOXELS[key]);
       const box = new THREE.Box3().setFromObject(gltf.scene);
       out[key] = { scene: gltf.scene, clips, box, size: box.getSize(new THREE.Vector3()) };
     }));

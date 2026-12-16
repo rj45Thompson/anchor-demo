@@ -1,0 +1,56 @@
+{
+ "fps": 60,
+ "packs": {
+  "fight": {
+   "guard": {"file":"E8 - bounce.c3d","mirror":true,"from":1.0,"loop":true,"cycle":[1.6,4.5],"inplace":true,"face":"gaze:1.0","fps":30,"credit":"ACCAD Male2 martial arts, E8 bounce"},
+   "guard_still": {"file":"D9 - warm up to ready to warm up.c3d","mirror":true,"from":7.2,"loop":true,"cycle":[0.9,1.25],"blend":0.18,"inplace":true,"face":"gaze:7.8","fps":30,"credit":"ACCAD Male2 stances, D9"},
+   "advance": {"file":"E3 - advance.c3d","mirror":true,"from":0.9,"loop":true,"cycle":[0.7,3.0],"inplace":true,"face":"gaze:1.5","fps":30,"credit":"ACCAD Male2 martial arts, E3 advance"},
+   "retreat": {"file":"E5 - retreat.c3d","mirror":true,"from":1.6,"loop":true,"cycle":[0.7,3.0],"inplace":true,"face":"gaze:2.0","fps":30,"credit":"ACCAD Male2 martial arts, E5 retreat"},
+   "jab":          {"file":"E1 -  Jab left.c3d","from":0.72,"to":1.62,"face":"reach:Lfin","effector":"LeftHand","credit":"ACCAD Male2 martial arts, E1"},
+   "cross":        {"file":"E4 -  cross right.c3d","from":0.24,"to":1.28,"face":"reach:Rfin","effector":"RightHand","credit":"ACCAD Male2 martial arts, E4"},
+   "hook_left": {"file":"E6 -  hook right.c3d","mirror":true,"from":0.58,"to":1.72,"face":"gaze:1.09","effector":"LeftHand","contact":1.08,"credit":"ACCAD Male2 martial arts, E6 (mirrored)"},
+   "hook_right": {"file":"E5 -  hook left.c3d","mirror":true,"from":0.48,"to":1.58,"face":"gaze:0.95","effector":"RightHand","contact":0.95,"credit":"ACCAD Male2 martial arts, E5 (mirrored)"},
+   "uppercut_left": {"file":"E8 - uppercut right.c3d","mirror":true,"from":0.16,"to":1.32,"face":"gaze:0.68","effector":"LeftHand","contact":0.68,"credit":"ACCAD Male2 martial arts, E8 (mirrored)"},
+   "uppercut_right": {"file":"E7 - uppercut left.c3d","mirror":true,"from":0.35,"to":1.5,"face":"gaze:0.85","effector":"RightHand","contact":0.85,"credit":"ACCAD Male2 martial arts, E7 (mirrored)"},
+   "body_jab":     {"file":"E16 - body jab left.c3d","from":0.25,"to":1.3,"face":"reach:Lfin","effector":"LeftHand","credit":"ACCAD Male2 martial arts, E16"},
+   "body_cross":   {"file":"E14 - body cross right.c3d","from":0.52,"to":1.62,"face":"reach:Rfin","effector":"RightHand","credit":"ACCAD Male2 martial arts, E14"},
+   "body_hook_left": {"file":"E11 - body hook right t2.c3d","mirror":true,"from":0.25,"to":1.4,"face":"gaze:0.76","effector":"LeftHand","contact":0.76,"credit":"ACCAD Male2 martial arts, E11 (mirrored)"},
+   "body_hook_right": {"file":"E9 - body hook left.c3d","mirror":true,"from":0.65,"to":1.78,"face":"gaze:1.15","effector":"RightHand","contact":1.15,"credit":"ACCAD Male2 martial arts, E9 (mirrored)"},
+   "kick_roundhouse":{"file":"G15-  roundhouse body right.c3d","from":0.22,"to":1.85,"face":"gaze:0.78","effector":"RightFoot","contact":0.78,"credit":"ACCAD Male2 kicks, G15"},
+   "kick_head":    {"file":"G9 -  roundhouse right.c3d","from":0.0,"to":1.45,"face":"gaze:0.30","effector":"RightFoot","contact":0.30,"credit":"ACCAD Male2 kicks, G9"},
+   "kick_left": {"file":"G10-  roundhouse leading left.c3d","from":0.15,"to":1.75,"face":"gaze:0.72","effector":"LeftFoot","contact":0.72,"credit":"ACCAD Male2 kicks, G10"},
+   "kick_front": {"file":"G3 - front kick.c3d","mirror":true,"from":0.22,"to":1.7,"face":"reach:Rtoe","effector":"LeftFoot","credit":"ACCAD Male2 kicks, G3 (mirrored)"},
+   "kick_push": {"file":"G18-  push kick right.c3d","mirror":true,"from":0.3,"to":1.95,"face":"reach:Rtoe","effector":"LeftFoot","credit":"ACCAD Male2 kicks, G18 (mirrored)"},
+   "block_left": {"file":"E13 - block right high.c3d","mirror":true,"from":0.2,"to":1.45,"face":"gaze:0.2","credit":"ACCAD Male2 martial arts, E13 (mirrored)"},
+   "block_right": {"file":"E11 - block left high.c3d","mirror":true,"from":0.4,"to":1.5,"face":"gaze:0.4","credit":"ACCAD Male2 martial arts, E11 (mirrored)"},
+   "block_high": {"file":"E17 - block middle high.c3d","mirror":true,"from":0.05,"to":1.3,"face":"gaze:0.05","credit":"ACCAD Male2 martial arts, E17 (mirrored)"},
+   "block_low": {"file":"E18 - block middle low.c3d","mirror":true,"from":0.5,"to":1.7,"face":"gaze:0.5","credit":"ACCAD Male2 martial arts, E18 (mirrored)"},
+   "slip_left": {"file":"E20 - dodge right.c3d","mirror":true,"face":"gaze:0.0","credit":"ACCAD Male2 martial arts, E20 (mirrored)"},
+   "slip_right": {"file":"E19 - dodge left.c3d","mirror":true,"face":"gaze:0.0","credit":"ACCAD Male2 martial arts, E19 (mirrored)"},
+   "duck_left": {"file":"E22 - duck right.c3d","mirror":true,"from":0.4,"to":1.9,"face":"gaze:0.4","credit":"ACCAD Male2 martial arts, E22 (mirrored)"},
+   "duck_right": {"file":"E21 - duck left.c3d","mirror":true,"from":0.6,"to":2.2,"face":"gaze:0.6","credit":"ACCAD Male2 martial arts, E21 (mirrored)"},
+   "step_left": {"file":"E10 - side step right.c3d","mirror":true,"from":0.25,"to":1.55,"face":"gaze:0.25","credit":"ACCAD Male2 martial arts, E10 (mirrored)"},
+   "step_right": {"file":"E9 - side step left.c3d","mirror":true,"from":0.3,"to":1.6,"face":"gaze:0.3","credit":"ACCAD Male2 martial arts, E9 (mirrored)"},
+   "taunt": {"file":"D11 - ready to taunt one to ready.c3d","mirror":true,"face":"gaze:0.0","fps":30,"credit":"ACCAD Male2 stances, D11 (mirrored)"},
+   "victory": {"file":"D9 - victory 1.c3d","mirror":true,"from":4.6,"to":9.6,"face":"gaze:4.6","fps":30,"credit":"ACCAD Male2 stances, D9 victory (mirrored)"}
+  },
+  "horror": {
+   "zombie_walk":  {"file":"104_41.c3d","from":7.0,"loop":true,"cycle":[1.6,3.9],"blend":0.35,"inplace":true,"face":"travel","fps":30,"credit":"CMU 104_41"},
+   "limp":         {"file":"105_16.c3d","from":3.3,"loop":true,"cycle":[0.9,2.6],"blend":0.3,"inplace":true,"face":"travel","fps":30,"credit":"CMU 105_16"},
+   "wounded_walk": {"file":"105_26.c3d","from":4.3,"loop":true,"cycle":[0.9,2.8],"blend":0.3,"inplace":true,"face":"travel","fps":30,"credit":"CMU 105_26"},
+   "drag_leg":     {"file":"77_19.c3d","from":5.0,"loop":true,"cycle":[1.2,3.5],"blend":0.3,"inplace":true,"face":"hips","fps":30,"credit":"CMU 77_19"},
+   "creep":        {"file":"77_29.c3d","from":28.3,"loop":true,"cycle":[1.2,4.0],"blend":0.3,"inplace":true,"face":"hips","fps":30,"credit":"CMU 77_29"},
+   "crawl":        {"file":"111_03.c3d","from":5.0,"loop":true,"cycle":[1.2,4.0],"blend":0.35,"inplace":true,"face":"spine","fps":30,"credit":"CMU 111_03"},
+   "stumble":      {"file":"104_13.c3d","face":"hips","credit":"CMU 104_13"}
+  },
+  "move": {
+   "walk":         {"file":"104_02.c3d","from":0.6,"loop":true,"cycle":[0.8,1.6],"blend":0.2,"inplace":true,"face":"travel","fps":30,"credit":"CMU 104_02"},
+   "run":          {"file":"16_35.c3d","loop":true,"cycle":[0.5,1.0],"blend":0.12,"inplace":true,"face":"travel","fps":60,"credit":"CMU 16_35"},
+   "jump":         {"file":"16_01.c3d","from":0.2,"to":2.2,"face":"hips","credit":"CMU 16_01"},
+   "reach_up":     {"file":"13_10.c3d","from":11.4,"to":14.4,"face":"hips","fps":30,"credit":"CMU 13_10"},
+   "overhand":     {"file":"124_01.c3d","from":2.3,"to":4.7,"face":"travel","effector":"RightHand","credit":"CMU 124_01"},
+   "getup_back":   {"file":"140_08.c3d","from":0.8,"to":6.4,"face":"hips","fps":30,"credit":"CMU 140_08"},
+   "getup_front":  {"file":"140_01.c3d","from":0.6,"to":5.2,"face":"hips","fps":30,"credit":"CMU 140_01"}
+  }
+ }
+}

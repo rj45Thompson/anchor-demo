@@ -315,3 +315,46 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] slop-2 procedural textures: tatami floor, wall texture, petal and particle sprites, charm glyph textures.
 - [ ] slop-3 code-built scenery: covered by meshy-1..4 (trees, torii, border wall, charms).
 - [ ] slop-4 code-built stand-in fighters in models.js: only shown if a GLB fails to load; decide whether to drop them.
+
+## RJ 12-16: "I got trapped on a bomb"
+- [x] Fixed, three causes, each with a test that fails on the old rules: a rival dropping a bomb on a shared tile, a kicked bomb coming to rest against a fighter, and your own bomb turning solid while you still overlapped it diagonally.
+- [x] RJ: "the bloom on top of the bomb, I can't see the bomb at all". The fuse sparks were drawn as big as the bomb and additive; now small and unlit. Before/after frames of three lit bombs.
+- [ ] RJ: better explosions from the VFX packs. WAITING ON RJ: previewed locally with the Piloto fire explosion (D:/code/anchor-demo-vfx-local/effects/dday-explosion.*, plays through vfx/shuriken.js); publishing its textures to this public repo needs RJ's OK on the licence.
+- [x] RJ: new maps; more testing. (Two more maps in tick 46; keep adding tests with every bug.)
+
+## Next, from the producer (12-16)
+- [x] New maps built only from Meshy models already on the site (this game's or other games'); no code-built stand-ins.
+- [ ] Explosions without the purchased pack: the shared vfx/shuriken.js runtime with CC0 professional textures (Kenney particle pack, credited) if they are already on disk; otherwise list the download under WAITING ON RJ.
+- Asset index is being built by the producer in C:/Users/r_jay/.claude/games-polish/asset-index/; search it before asking for art. Model rows wait for credits.
+
+## Tick 46 (12-16)
+- Done when: there are new maps to pick that play differently. Done: Lantern Maze (tight, extra stone) and Moon Courtyard (big open centre), five maps in all, Meshy models already in the game. Reachability test covers all five; both play on desktop, setup screen works on a phone; multiplayer 18/18.
+- [ ] The map picker shows names only; add a small picture of each layout.
+- [x] A "Random map" option for tournaments, changing map each round.
+- [ ] Snow Shrine and Lantern Maze share the same border wall colour as Sakura; tint the walls per map.
+
+## Tick 47 (12-16)
+- Done when: a tournament can take you through different maps. Done: Random in the map picker, a different stage every round (browser check: 7 rounds, no repeats back to back); multiplayer 18/18 (the wrong-code check failed once on relay timing and passed on a full rerun).
+- [x] When the map changes between rounds nothing says where you are; show the map name under READY.
+- [ ] The wrong-code check in the multiplayer test is timing-sensitive; give it the same poll-until approach as the bomb check.
+- [x] Remember the last map, mode and tournament length between visits.
+
+## RJ 12-16: "In the Brave browser, all the guys seem black"
+- Not reproduced on this PC: fighters render correctly in Brave on WebGPU, on the WebGL 2 fallback, and with strict fingerprinting protection on. Shipped the likely cause for other GPUs: normal maps on meshes without tangents removed (also roughness map and double-sided). No visible change where it already worked.
+- [ ] Confirm with RJ on the device where it was black.
+
+## Tick 48 (12-16)
+- Done when: you know which map you are on, and you do not have to pick your settings again. Done: the READY banner names the map; map, mode and tournament length are remembered. Browser check across a reload; multiplayer 18/18.
+- [x] Couch mode still has no automated end-to-end check; add one (both key sets move and bomb).
+- [x] Gamepad support is still unverified; check with a mocked gamepad.
+- [x] "Couch - 2 players + 2 CPU" wraps on an upright phone, where couch makes no sense; hide Couch on touch-only devices.
+
+## Tick 49 (12-16)
+- Checked, no bugs: couch (both key sets walk, Space bombs for P1 only, Enter for P2 only) and gamepad (mocked pad: stick walks, A bombs). Fixed: Couch is no longer offered on touch-only phones; checked phone and desktop.
+- [ ] Gamepad cannot operate the menus (you need a mouse to press Start).
+- [ ] Gamepad Start/Options does not pause.
+- [ ] Nothing tells a gamepad player that their pad was detected.
+
+## Tick 50 (12-16) - from the producer's design review
+- [x] Your first bomb could kill you with no escape: 40% of spawns on Sakura Garden had no reachable tile outside the blast. Every corner now has a guaranteed side step. Test: all 5 maps x 500 boards x 4 corners, 0 traps (fails on the old code).
+- Loop upgrade (5th tick): the two worst bugs so far (trapped on a bomb, death-trap spawns) were rules bugs that no screenshot would show; add a property test over many seeds when touching rules or level generation.

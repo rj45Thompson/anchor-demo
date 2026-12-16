@@ -1,5 +1,7 @@
 // The place, in three.js: one level at a time, built from the level's `path`, lit by a flashlight and very little else.
 import * as THREE from 'three';
+import { Interior } from './interior.js';
+import { Water } from './wet.js';
 
 const CELL = 4, WALL_H = 3, EYE = 1.6;
 
@@ -94,9 +96,11 @@ function layout(path) {
 }
 
 export class World {
-  constructor(scene, camera, lite) {
-    this.scene = scene; this.camera = camera; this.lite = lite;
+  constructor(scene, camera, max, touch) {
+    this.scene = scene; this.camera = camera; this.max = max;
+    this.interior = new Interior(scene, max);
     this.mat = materials();
+    this.water = new Water(scene, max, this.interior.time);
     this.group = null;
     this.doors = [];
     this.fixtures = []; this.solids = [];
@@ -105,10 +109,24 @@ export class World {
     scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x000000, 0.105);
     scene.add(new THREE.HemisphereLight(0x39424f, 0x0a0806, 0.22));
-    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.5, 0.62, 1.55);
+    this.flash = new THREE.SpotLight(0xfff0cf, 90, 24, 0.6, 1, 1.6);
     this.flash.position.set(0.18, -0.16, 0.1);
     this.flash.target.position.set(0, -0.05, -4);
+    if (max) {
+      this.flash.position.set(0.34, -0.28, 0.1);
+      this.flash.castShadow = true;
+      this.flash.shadow.mapSize.setScalar(touch ? 1024 : 2048);
+      this.flash.shadow.camera.near = 0.2; this.flash.shadow.camera.far = 16;
+      this.flash.shadow.bias = -0.0004; this.flash.shadow.normalBias = 0.03;
+      // never fully black: a hard shadow of a rib on the far wall reads as a shape cut out of paper
+      this.flash.shadow.intensity = 0.7;
+    }
     camera.add(this.flash, this.flash.target);
+    // what a real torch throws outside its beam, so the light dies into the dark instead of ending at a disc
+    this.spill = new THREE.SpotLight(0xe9d9b8, 4.5, 13, 1.25, 1, 2);
+    this.spill.position.copy(this.flash.position);
+    this.spill.target = this.flash.target;
+    camera.add(this.spill);
     scene.add(camera);
     this.muzzle = new THREE.PointLight(0xffb060, 0, 9, 1.6);
     this.muzzle.position.set(0.15, -0.1, -0.7);
@@ -140,35 +158,43 @@ export class World {
     let seed = plan.number * 97 + 13;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const done = new Set();
+    const kit = !!this.interior.kit, walls = [];
     for (const [cx, cz] of cells) {
       const key = cx + ',' + cz;
       if (done.has(key)) continue;
       done.add(key);
       const x = cx * CELL, z = cz * CELL;
-      plane(CELL, CELL, M.carpet, x, 0, z, -Math.PI / 2, 0);
-      plane(CELL, CELL, M.ceiling, x, WALL_H, z, Math.PI / 2, 0);
+      // with the kit, these planes are unseen: they are what thrown blood lands on
+      const f = plane(CELL, CELL, M.carpet, x, kit ? 0.02 : 0, z, -Math.PI / 2, 0);
+      const c = plane(CELL, CELL, M.ceiling, x, WALL_H - (kit ? 0.14 : 0), z, Math.PI / 2, 0);
+      f.visible = c.visible = !kit;
       const sides = [[0, -1, 0], [1, 0, -Math.PI / 2], [0, 1, Math.PI], [-1, 0, Math.PI / 2]];
       for (const [dx, dz, ry] of sides) {
         if (keys.has((cx + dx) + ',' + (cz + dz))) continue;
         const wx = x + dx * CELL / 2, wz = z + dz * CELL / 2;
-        plane(CELL, WALL_H, M.wall, wx, WALL_H / 2, wz, 0, ry);
+        const inset = kit ? 0.43 : 0;
+        plane(CELL, WALL_H, M.wall, wx - dx * inset, WALL_H / 2, wz - dz * inset, 0, ry).visible = !kit;
+        walls.push({ x: wx, z: wz, ry });
         const r = rand();
-        const inx = -dx * 0.03, inz = -dz * 0.03;
-        if (r < 0.42) this.addDoor(g, wx + inx, wz + inz, ry);
+        const off = kit ? 0.46 : 0.03, inx = -dx * off, inz = -dz * off;
+        if (r < 0.42) { if (!kit) this.addDoor(g, wx + inx, wz + inz, ry); }
         else if (r < 0.62) {
           const tex = writingTexture(WRITINGS[rand() * WRITINGS.length | 0]);
+          // with the kit there is no flat wall to write on, and writing hung in the air in front of ribs is a cutout
+          if (kit) { tex.dispose(); continue; }
           const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.25, depthWrite: false }));
           d.position.set(wx + inx, 1.65, wz + inz); d.rotation.y = ry; d.userData.own = true;
           g.add(d);
         }
       }
-      if (rand() < 0.4) {
+      if (rand() < 0.4 && !kit) {
         const tube = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.16), new THREE.MeshBasicMaterial({ color: 0x0b0e0b }));
         tube.position.set(x, WALL_H - 0.03, z); tube.userData.own = true;
         g.add(tube);
         this.fixtures.push({ mesh: tube, phase: rand() * 100 });
       }
     }
+    this.interior.build(walls, cells);
     const pts = cells.map(([a, b]) => new THREE.Vector3(a * CELL, 0, b * CELL));
     // soften the corners so the walk turns instead of snapping
     const path = new THREE.CurvePath();
@@ -224,6 +250,7 @@ export class World {
   }
 
   update(dt, t) {
+    this.interior.update(t, this.camera);
     for (const d of this.doors) {
       d.open += (d.target - d.open) * Math.min(1, dt * d.speed);
       d.pivot.rotation.y = -d.open * 1.75;
@@ -236,7 +263,9 @@ export class World {
     // a face at arm's length would burn out to white: the beam backs off as they close in, and they are lit from below
     const want = Math.min(1, Math.max(0.045, Math.pow(this.near / 4.6, 1.75)));
     this.clamp += (want - this.clamp) * Math.min(1, dt * 10);
-    this.flash.intensity = 90 * this.flashLevel * this.clamp;
+    this.flash.intensity = (this.interior.kit ? 115 : 90) * this.flashLevel * this.clamp;
+    this.water.update(dt, t, this.camera, !!this.interior.kit, this.flashLevel * Math.max(0.25, this.clamp));
+    this.spill.intensity = 4.5 * this.flashLevel * Math.max(0.2, this.clamp);
     if (this.near < 4 && this.blackout <= 0) {
       this.under.position.copy(this.nearPos).lerp(this.camera.position, 0.38);
       this.under.position.y = 0.45;

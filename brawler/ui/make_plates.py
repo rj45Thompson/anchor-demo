@@ -34,11 +34,11 @@ def denim(name, base, thread, press=0, grey=False):
         d.ellipse((cx - 6 * S, cy - 6 * S, cx + 6 * S, cy + 6 * S), fill=(120, 120, 128, 255) if grey else (217, 122, 43, 255), outline=INK, width=2 * S)
     im.resize((W, H), Image.LANCZOS).save(os.path.join(here, name))
 
-denim('btn.png', (38, 74, 134), (255, 196, 61))
-denim('btn-hover.png', (52, 100, 174), (255, 226, 130))
-denim('btn-press.png', (26, 52, 100), (255, 196, 61), press=5)
-denim('btn-off.png', (96, 100, 112), (168, 170, 178), grey=True)
-denim('btn-red.png', (178, 52, 58), (255, 226, 130))
+denim('btn.png', (30, 32, 42), (34, 228, 255))
+denim('btn-hover.png', (46, 50, 66), (140, 242, 255))
+denim('btn-press.png', (16, 17, 24), (34, 228, 255), press=5)
+denim('btn-off.png', (58, 60, 66), (116, 118, 124), grey=True)
+denim('btn-red.png', (126, 16, 30), (255, 70, 120))
 
 def ticket(name):
     W, H = 300, 300
@@ -46,12 +46,12 @@ def ticket(name):
     pts = []; n = 15; tooth = 9 * S; top, bot = 0, H * S
     for i in range(n + 1): pts.append((i * W * S / n, top + (tooth if i % 2 else 0)))
     for i in range(n, -1, -1): pts.append((i * W * S / n, bot - (tooth if i % 2 else 0)))
-    d.polygon(pts, fill=(246, 238, 216, 255))
+    d.polygon(pts, fill=(10, 10, 16, 240))
     d.line(pts + [pts[0]], fill=INK, width=4 * S)
-    d.rectangle((13 * S, 20 * S, (W - 13) * S, (H - 20) * S), outline=(178, 52, 58, 255), width=3 * S)
+    d.rectangle((13 * S, 20 * S, (W - 13) * S, (H - 20) * S), outline=(255, 45, 111, 255), width=3 * S)
     for x in (24, W - 24):
         for y in (31, H - 31):
-            d.ellipse(((x - 5) * S, (y - 5) * S, (x + 5) * S, (y + 5) * S), fill=(178, 52, 58, 255))
+            d.ellipse(((x - 5) * S, (y - 5) * S, (x + 5) * S, (y + 5) * S), fill=(255, 45, 111, 255))
     im.resize((W, H), Image.LANCZOS).save(os.path.join(here, name))
 ticket('ticket.png')
 

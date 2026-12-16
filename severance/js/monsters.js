@@ -193,6 +193,7 @@ export class MonsterView {
     this.body.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
+      o.castShadow = o.receiveShadow = true;
       o.material = o.material.clone();
       // wet and dark: it should shine where the light catches it
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }
@@ -421,9 +422,37 @@ export class MonsterView {
     stump.updateMatrixWorld(true);
     parent.attach(stump);
     this.stumps.push(stump);
+    this.lastStump = { stump, from: parent, up: zone === 'head' };
     this.cutBones.push(best);
     best.scale.setScalar(0.001);
     return joint;
+  }
+
+  // where the newest stump is and which way it points, for as long as this body exists
+  wound() {
+    const { stump, from, up } = this.lastStump;
+    return () => {
+      if (!this.root.parent || !this.root.visible) return null;
+      stump.updateWorldMatrix(true, false);
+      const p = stump.getWorldPosition(V()), d = p.clone().sub(from.getWorldPosition(V()));
+      if (d.lengthSq() < 1e-8) d.set(0, 1, 0);
+      d.normalize();
+      d.y += up ? 0.9 : 0.55;
+      return { p, d: d.normalize() };
+    };
+  }
+
+  // a cut that took nothing off still bleeds, from the place the blade went in
+  gash(at, out) {
+    const bone = this.b.chest || this.b.hips;
+    bone.updateWorldMatrix(true, false);
+    const local = bone.worldToLocal(at.clone());
+    const d = out.clone().normalize();
+    return () => {
+      if (!this.root.parent || !this.root.visible) return null;
+      bone.updateWorldMatrix(true, false);
+      return { p: bone.localToWorld(local.clone()), d };
+    };
   }
 
   // the capsules a blade can cross, projected to the screen
