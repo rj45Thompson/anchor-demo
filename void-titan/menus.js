@@ -195,7 +195,7 @@ export function createMenus({app, view, slots, press, show, toMenu, changeHero, 
     if (e.target.tagName === 'INPUT' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
     const D = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.code];
     if (D && activeMenu()) { move(D[0], D[1]); e.preventDefault(); e.stopPropagation(); return; }
-    if (e.code === 'Escape' && (!$('#settings').hidden || !$('#movelist').hidden)) { e.stopPropagation(); e.preventDefault(); togglePause(); }
+    if (e.code === 'Escape' && !e.repeat && (!$('#settings').hidden || !$('#movelist').hidden)) { e.stopPropagation(); e.preventDefault(); togglePause(); }
   }, true);
   addEventListener('pointerdown', () => { steering(false); mark(null); }, true);
   // gamepad: d-pad / stick moves, A presses, B goes back, Start opens or closes the match menu

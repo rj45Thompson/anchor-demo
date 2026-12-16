@@ -88,6 +88,19 @@ try {
   check("and its frets reach the same song", await reaches(p2), JSON.stringify(await state()));
   check("the song never stopped for any of it", (await state()).running);
   check("player 1 was never disturbed", (await p1.evaluate(() => document.getElementById("seatTag").textContent)) === "Player 1");
+
+  // a second song, nobody refreshing anything: end this one, a phone presses "Play it again", both are still in
+  const green = async (p) => { const xy = await p.evaluate(() => { const r = document.querySelector('#controls [data-button="0"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.touchscreen.tap(...xy); };
+  await game.evaluate(() => document.getElementById("quit").click());
+  await game.waitForFunction(() => !document.getElementById("results").hidden, null, { timeout: 10000, polling: 200 });
+  await game.evaluate(() => document.getElementById("again").focus());
+  await wait(900);
+  await green(p2);
+  await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 30000, polling: 200 }).catch(() => {});
+  const second = await game.evaluate(() => ({ running: window.jukebox.running, split: window.jukebox.split }));
+  check("a phone's green on Play it again starts a second song with both players, two highways", second.running && JSON.stringify(second.split) === "[1,2]", JSON.stringify(second));
+  await wait(4500);
+  check("and player 2's frets reach the second song", second.running && await reaches(p2));
 } finally {
   await browser.close();
 }

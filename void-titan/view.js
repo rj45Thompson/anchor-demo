@@ -595,11 +595,11 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  const artOf=ch=>HERO_ART[ROSTER[ch].n]||{file:'heroes/'+ROSTER[ch].n.toLowerCase()+'.glb',bones:QUAT_BONES,clips:QUAT_CLIPS};
  const heroFile=ch=>modelUrl(artOf(ch).file);
  function loadHero(ch){return heroSrc[ch]||(heroSrc[ch]=new Promise((res,rej)=>{
-  const fail=e=>{const m='Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')';console.error(m);showError(m);rej(e)};
+  const fail=e=>{console.error('Hero model failed to load: '+heroFile(ch)+' ('+(e&&e.message||e)+')');delete heroSrc[ch];setTimeout(()=>delete portraits[ch],5000);showError(ROSTER[ch].n+' could not load. Check your connection and try again.');rej(e)};
   loader.load(heroFile(ch),g=>{const art=artOf(ch);if(art.unweld)unweldHands(g.scene);if(art.stripRoot){stripRootMotion(g,art.bones.Hips);stanceArms(g,art.clips.idle);faceForward(g,art.bones.Hips,['punch','slash','shoot','cast'].map(k=>art.clips[k]))}const box=new THREE.Box3().setFromObject(g.scene);g.k=HERO_H/(box.max.y-box.min.y);
    if(!art.clipFiles)return res(g);
    Promise.all(Object.entries(art.clipFiles).map(([act,f])=>loadClip(f).then(S=>retargetClip(g.scene,S,act,art.keepRest)))).then(cs=>{g.animations.push(...cs);res(g)},fail)},undefined,fail)}))}
- function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false}
+ function showError(m){let el=document.getElementById('err');if(!el){el=document.createElement('div');el.id='err';document.body.appendChild(el)}el.textContent=m;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},7000)}
  // the mesh was made in a pose with a hand against the chest, so hand and vest share triangles; any clip that moves the hand away stretches them into a slab (Storm "held a gun"). Drop the triangles that join a hand or forearm to the body
 function unweldHands(scene){scene.traverse(m=>{if(!m.isSkinnedMesh)return;const g=m.geometry,I=g.index,W=g.attributes.skinWeight,J=g.attributes.skinIndex,side=new Int8Array(W.count);
  for(let i=0;i<W.count;i++){let arm=0,body=0;for(let j=0;j<4;j++){const n=m.skeleton.bones[J.getComponent(i,j)].name,w=W.getComponent(i,j);if(/ForeArm|Hand/.test(n))arm+=w;else if(!/Arm/.test(n))body+=w}side[i]=arm>.5?1:body>.5?-1:0}
@@ -627,7 +627,7 @@ function stripRootMotion(g,hips){const name=THREE.PropertyBinding.sanitizeNodeNa
  const RT_NEXT={Hips:['Spine','Spine1','Spine2'],Spine:['Spine1','Spine2','Neck'],Spine1:['Spine2','Neck'],Spine2:['Neck'],Neck:['Head']};
  for(const s of RT_SIDES)Object.assign(RT_NEXT,{[s+'Shoulder']:[s+'Arm',s+'ForeArm'],[s+'Arm']:[s+'ForeArm',s+'Hand'],[s+'ForeArm']:[s+'Hand'],[s+'Hand']:[s+'HandMiddle1'],[s+'UpLeg']:[s+'Leg',s+'Foot'],[s+'Leg']:[s+'Foot'],[s+'Foot']:[s+'ToeBase']});
  const clipSrc={},_rq=new THREE.Quaternion(),_rv=new THREE.Vector3();
- function loadClip(file){return clipSrc[file]||(clipSrc[file]=new Promise((res,rej)=>loader.load('clips/'+file+'.glb',c=>{try{res(sampleClip(c,file))}catch(e){rej(e)}},undefined,e=>rej(new Error('clip failed to load: clips/'+file+'.glb ('+(e&&e.message||e)+')')))))}
+ function loadClip(file){return clipSrc[file]||(clipSrc[file]=new Promise((res,rej)=>loader.load('clips/'+file+'.glb',c=>{try{res(sampleClip(c,file))}catch(e){rej(e)}},undefined,e=>{delete clipSrc[file];rej(new Error('clip failed to load: clips/'+file+'.glb ('+(e&&e.message||e)+')'))})))}
  // sample the clip once at 30 fps into world rotations of each body bone (shared by every hero that uses it)
  function sampleClip(c,file){const clip=c.animations[0];if(!clip)throw new Error('clip file has no animation: '+file);const root=c.scene,node=b=>root.getObjectByName('mixamorig'+b);
   if(!node('Hips'))throw new Error('clip file has no mixamorig:Hips: '+file);

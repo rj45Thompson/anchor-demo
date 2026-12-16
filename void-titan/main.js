@@ -48,7 +48,7 @@ function press(s,k,down){const S=slots[s];if(!S)return;if(down&&!S.held[k]){S.n=
 const KEYS0={KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'u',KeyF:'a',KeyR:'m',KeyE:'hv',KeyG:'s0',KeyH:'s1',KeyJ:'s2',KeyK:'i0',KeyL:'i1',KeyI:'i2',KeyO:'i3',KeyT:'ts'};
 const KEYS1={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Slash:'a',Period:'s0',Semicolon:'s1',Quote:'s2',Numpad0:'a',Numpad8:'m',Numpad9:'hv',BracketLeft:'m',BracketRight:'hv',Numpad1:'s0',Numpad2:'s1',Numpad3:'s2',Numpad4:'i0',Numpad5:'i1',Numpad6:'i2',Numpad7:'i3',NumpadDecimal:'ts'};
 function keySlot(code){if(KEYS0[code])return[0,KEYS0[code]];if(KEYS1[code])return[app.local.length>1?1:0,KEYS1[code]];return null}
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)menus.togglePause();return}if(menus.open)return;const m=keySlot(e.code);if(m){e.preventDefault();view.AC();press(m[0],m[1],true)}});
 addEventListener('keyup',e=>{const m=keySlot(e.code);if(m)press(m[0],m[1],false)});
 addEventListener('blur',()=>slots.forEach((s,i)=>{for(const k in s.held)press(i,k,false)}));
 const padPrev=[{},{}],padMem=[{},{}],wpPrev=[false,false];

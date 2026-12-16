@@ -72,7 +72,8 @@ The Earth is terrible."
 - [x] r2i sound: hits on the giant tank are heard, victory music plays once, no music from a hidden tab (checks added)
 - [x] r2j first load measured live on a slow 4G phone: START usable in 4.8 s, 316 KB; tab icon added
 - [x] r3a three planes to pick from (Lightning, Fury, Hammer), each with its own guns and speed; no Earth behind the title screen
-- [ ] r3b play a full run with Fury and with Hammer on a phone: each should be winnable and none clearly best; tune from measurements
+- [x] r3b measured on a phone over 36 runs each, same non-dodging player: hull lost per job 0.9 / 1.2 / 1.0 and kills per job 20.6 / 20.6 / 19.8 for Lightning / Fury / Hammer. None clearly best, all finishable with the per-job repair; no tuning needed
+- [ ] r3c the end boss with the Meshy art: its four destructible guns sit as shiny discs away from the guns painted on it; line them up and check the fight on phone and desktop
 - [ ] r3 the space version: original vertical shooter, pick 1 of 3 different ships, high-tech tanks, flat scrolling ground (no planet ball), Meshy models (spending on hold until RJ frees credits)
 - [ ] art rule (all games, passed on by the producer 12-16): no new agent-drawn art. Still code-drawn here and to be replaced with Meshy or other professional art when credits allow: terrain, explosions, bullets, tank blocks, letter discs, airstrip, ships, button plates. Bug fixes don't wait on this
 Rows from the AAA plan and older are parked unless RJ brings them back.

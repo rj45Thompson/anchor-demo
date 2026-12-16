@@ -534,3 +534,8 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
 #results .controls #again:hover, #results .controls #again:focus-visible { border-image-source: url(ui/go-hover.png); background: #4dff80 padding-box; }
 #results .controls #again:active { border-image-source: url(ui/go-press.png); }
 @media (max-height: 520px) { #results.versus h1 { font-size: 40px; } .resultsub { font-size: 13px; } #results .scoreboard li { border-width: 10px; padding: 2px 8px; } }
+
+/* A miss: that player's part of the screen flashes red at the edges. */
+.missflash { position: absolute; top: 0; bottom: 0; pointer-events: none; box-shadow: inset 0 0 70px 14px rgba(255,40,60,.6); animation: missflash .4s ease-out forwards; }
+@keyframes missflash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .missflash { display: none; } }

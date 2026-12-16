@@ -73,7 +73,7 @@ function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
   if (!h) return false;
   guncam.hitOn(h.id, battle);
-  if (h.kill) { combat.boom(h.p, 9); if (coop.on) coop.credit(r.owner); }
+  if (h.kill) { combat.boom(h.p, 9); if (coop.on) { coop.credit(r.owner); coop.buzz(260, r.owner); } }
   else combat.spark(h.p);
   sound.hit();
   hitT = 0.12;
@@ -383,7 +383,7 @@ function step(dt) {
     }
     for (const e of ev) {
       if (e.type === 'boom') { combat.boom(e.p, 22); sound.boom(Math.hypot(...e.p)); }
-      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); hurtFrom(e.p); } }
+      if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
       if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
@@ -405,11 +405,12 @@ function step(dt) {
     hitT -= dt; hurtT -= dt;
     let shooter = null;
     for (const e of battle.enemies) if (e.firing && (!shooter || Math.hypot(...e.p) < Math.hypot(...shooter.p))) shooter = e;
-    if (shooter && hurtT < 0.2) hurtFrom(shooter.p);
+    if (shooter && hurtT < 0.2) { hurtFrom(shooter.p); if (coop.on) coop.buzz(110); }
     $('#hurt').style.opacity = battle.phase === 'run' ? Math.max(0, hurtT / 0.55).toFixed(2) : 0;
   }
   combat.update(battle, S.mode === 'play' ? dt : 0);
   combat.point(battle, flying() && S.moving <= 0 && !coop.on);
+  for (const seat of [0, 1]) combat.point(battle, coop.on && flying(), coop.gunners[seat]?.camera, $('#arrow' + seat), seat ? 0.75 : 0.25, 0.5);
   guncam.update(battle, S.aim[id], S.mode === 'play' ? dt : 0, flying() && S.moving <= 0 && !coop.on);
   $('#sight').classList.toggle('hit', hitT > 0);
   const fov = S.zoom ? 30 : 54;
