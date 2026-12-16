@@ -562,6 +562,8 @@ body #dslip .act.go:hover{border-image-source:url(../dragrace/ui/go-hover.svg)}
 body #dslip .act.go:active{border-image-source:url(../dragrace/ui/go-down.svg)}
 body #dslip .act:focus-visible,body #dslip .go2:focus-visible{outline:2px solid #5dffa9;outline-offset:2px}
 body #dslip .verdict,body #dslip .novice,body #dslip .earn,body #dslip .rival,body #dslip .sellbox{border-radius:0}
+/* while the car runs AUTO stands under the row of settings (it was drawn on top of Sound on); a phone has its own place for it */
+@media (pointer:fine){html.dragonly body.dragmode:has(#dstart[hidden]) #auto{top:60px;left:16px}}
 </style>
 <script type="importmap">
 {"imports":{
