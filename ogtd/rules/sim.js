@@ -91,7 +91,7 @@ export function spawnCreep(g, spec) {
   return c;
 }
 function placeAtStart(g, c) {
-  c.d = 0; c.leg = 0;
+  c.d = 0; c.leg = 0; delete c.wx;
   [c.x, c.y] = g.board.kind === 'maze' ? g.board.points[0] : pointAt(g.board, 0);
 }
 
@@ -263,7 +263,7 @@ export function hurt(g, c, raw, el, t, o = {}) {
   if (dmg <= 0) return 0;
   if (c.ability === 'timelapse' && !c.lapsed && g.t - c.born >= 5 && c.hp - dmg <= c.max * 0.25 && c.hist.length) {
     const h = c.hist[0];
-    c.lapsed = true; c.hp = h[1]; c.d = h[2]; c.x = h[3]; c.y = h[4]; c.leg = h[5]; c.hist = [];
+    c.lapsed = true; delete c.wx; c.hp = h[1]; c.d = h[2]; c.x = h[3]; c.y = h[4]; c.leg = h[5]; c.hist = [];
     g.events.push({ e: 'lapse', id: c.id });
     return 0;
   }
@@ -532,7 +532,7 @@ export function makeTower(g, type, cx, cy) {
 }
 export function removeTower(g, t) {
   g.towers.splice(g.towers.indexOf(t), 1);
-  if (g.board.kind === 'maze') mazeRemove(g, t.cx, t.cy);
+  if (g.board.kind === 'maze' && !t.clone) mazeRemove(g, t.cx, t.cy);
   g.events.push({ e: 'gone', id: t.id });
 }
 function randomPick(g) {

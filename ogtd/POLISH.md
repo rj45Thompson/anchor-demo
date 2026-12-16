@@ -12,7 +12,8 @@ Live: https://rj45thompson.github.io/anchor-demo/ogtd/
 
 ## Next
 - [x] Step 3: all 144 tower states with their specials (one test per family), damage/armour table, all 55 waves, endless boss waves, difficulties, 30-wave game, shuffled / rush / random rules.
-- [ ] Step 4: maze field (towers are walls, never sealed, checkpoints, flyers).
+- [x] Step 4: maze field. Towers are 2x2 walls, the road can never be closed, seven checkpoints, road length shown before you build, flyers on waves 8, 16, 24, 32, 40, 48 (our choice of waves).
+- [ ] Optional gem-round maze mode (place five, keep one) is not built.
 - [ ] Step 5 (later run): multiplayer. Commands already go through `command(g, cmd)` and the whole game is one JSON object.
 
 ## Waiting for Meshy credits (borrowing an owned model until then)
