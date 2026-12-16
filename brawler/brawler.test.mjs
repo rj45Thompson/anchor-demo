@@ -232,6 +232,27 @@ for (const [to, x] of [['market', 2], ['spin', C.AREAS.spin.length - 2], ['spin'
   check(g.area === to, `${where}: standing still does not walk them back out`);
 }
 
+// the voxel bodies: every fighter has every part, small enough for a phone, and hollow to the renderer
+import * as V from './voxel.js';
+{ let most = 0;
+  for (const kind of Object.keys(C.KINDS)) {
+    check(V.LOOKS[kind], `${kind} has a look`);
+    let drawn = 0, empty = [];
+    for (const part of V.PART_NAMES) {
+      const vox = V.voxelsFor(kind, part);
+      if (vox.count < 20) empty.push(part);
+      drawn += V.exposed(vox, new Uint8Array(vox.count).fill(1)).length;
+    }
+    check(!empty.length, `${kind}: every part is made of cubes ${empty}`);
+    most = Math.max(most, drawn);
+    check(drawn > 700 && drawn < 4200, `${kind}: ${drawn} cubes drawn`);
+  }
+  const vox = V.voxelsFor('mags', 'torso'), alive = new Uint8Array(vox.count).fill(1), before = V.exposed(vox, alive);
+  check(before.length < vox.count, 'cubes with every side covered are not drawn');
+  for (const n of before) alive[n] = 0;
+  check(V.exposed(vox, alive).length > 0, 'knocking the outside off shows the cubes underneath');
+}
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
