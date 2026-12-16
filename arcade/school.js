@@ -29,4 +29,4 @@ export const INTRO = {
   unknown: 'We do not know what it is thinking while it does it. It is a young science: even the people who build these cannot explain them yet.',
   here: 'Machines you can play with. Each one gives you a tiny challenge first, then lets you peek inside a real piece of AI.',
 };
-export const BOARD = ['READ ME', 'KNOWN: next-token prediction', 'NOT KNOWN: the inner plan', 'HERE: machines that look inside'];
+export const BOARD = ['READ ME', 'AI guesses the next word', 'Nobody knows what it thinks', 'Pick a machine and play'];
