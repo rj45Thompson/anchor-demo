@@ -169,6 +169,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(5000)
     page.screenshot(path=str(OUT / '11-flak.png'))
 
+    # a hurt ship: an engine alight, seen from the ball turret
+    page.keyboard.press('Digit1')
+    page.wait_for_timeout(1300)
+    page.evaluate('__dday.battle.t = 190; __dday.battle.damage = 78; __dday.aimAt(2.15, 0.06)')
+    page.wait_for_timeout(2500)
+    page.screenshot(path=str(OUT / '11b-engine-fire.png'))
+
     page.keyboard.press('KeyP')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'pause', 'P pauses')

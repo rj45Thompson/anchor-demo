@@ -220,6 +220,15 @@ export function instruments(t, damage) {
   };
 }
 
+// which of our engines are trailing smoke (and which are alight) at this much damage. x is the nacelle, metres right of the nose.
+export function engineFires(damage) {
+  const out = [];
+  if (damage >= 40) out.push({x: 4.3, fire: damage >= 70});
+  if (damage >= 62) out.push({x: -7.9, fire: damage >= 88});
+  if (damage >= 84) out.push({x: 7.9, fire: false});
+  return out;
+}
+
 export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 
 const SCHEDULE = [
