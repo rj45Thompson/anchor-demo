@@ -3,7 +3,7 @@
 
     python3 tools/ask_glm.py "what is a navmesh"
     python3 tools/ask_glm.py --model glm-4.6 --system "answer in one line" "why is the sky blue"
-    cat file.txt | python3 tools/ask_glm.py --model glm-4.6 "summarise this"
+    cat file.txt | python3 tools/ask_glm.py --model glm-4.6 "summarise this" -
 
 Models: glm-4.5-flash / glm-4.7-flash / glm-4.6v-flash are free; glm-4.6 is
 paid (about $0.60 per million input tokens, $2.20 output as of Dec 2026).
@@ -36,8 +36,15 @@ def main() -> int:
     p.add_argument("--raw", action="store_true", help="print the whole JSON response")
     args = p.parse_args()
 
-    prompt = " ".join(args.prompt).strip()
-    piped = "" if sys.stdin.isatty() else sys.stdin.read().strip()
+    # A bare "-" means "and read stdin too". Without it, stdin is only consulted
+    # when no prompt came in as arguments: reading it unconditionally hangs
+    # forever whenever stdin is an unfed pipe, which is what a subprocess looks
+    # like, and that hang is how this was found.
+    words = [w for w in args.prompt if w != "-"]
+    want_stdin = "-" in args.prompt
+    prompt = " ".join(words).strip()
+    piped = "" if not (want_stdin or (not prompt and not sys.stdin.isatty())) \
+        else sys.stdin.read().strip()
     if piped:
         prompt = f"{prompt}\n\n{piped}".strip() if prompt else piped
     if not prompt:

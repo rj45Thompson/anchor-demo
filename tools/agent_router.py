@@ -89,6 +89,7 @@ def _local_llama(messages: list[dict], opts: dict) -> str:
     cmd.append(user)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL,
                            timeout=opts.get("timeout", 600))
     except subprocess.TimeoutExpired as e:
         raise Fault(f"local llama timed out after {e.timeout:.0f}s") from e
@@ -234,16 +235,21 @@ def main() -> int:
     p.add_argument("--max-tokens", type=int, default=1024)
     p.add_argument("--trace", default=None, help="append a JSONL decision record here")
     p.add_argument("--probe", action="store_true", help="health-check every provider and exit")
+    p.add_argument("--probe-timeout", type=int, default=120,
+                   help="seconds a provider gets to answer a probe before it counts as down")
     args = p.parse_args()
 
     providers = build_providers()
 
     if args.probe:
+        # A probe has to answer quickly to be worth running. A local model that
+        # has not answered in two minutes is down as far as the caller cares,
+        # so this does not inherit the generous per-call timeout.
         msgs = [{"role": "user", "content": "Reply with the single word: ok"}]
         for name, prov in providers.items():
             t0 = time.time()
             try:
-                out = prov.call(msgs, {"max_tokens": 8, "timeout": 600})
+                out = prov.call(msgs, {"max_tokens": 8, "timeout": args.probe_timeout})
                 print(f"{name:10s} UP    {time.time()-t0:5.1f}s  {out[:60]!r}")
             except Exception as e:  # noqa: BLE001 - a probe reports whatever it hits
                 print(f"{name:10s} DOWN  {time.time()-t0:5.1f}s  {str(e)[:110]}")

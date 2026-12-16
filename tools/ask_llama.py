@@ -3,7 +3,7 @@
 
     python3 tools/ask_llama.py "what is a navmesh"
     python3 tools/ask_llama.py --system "answer in one line" "why is the sky blue"
-    cat notes.txt | python3 tools/ask_llama.py "summarise this"
+    cat notes.txt | python3 tools/ask_llama.py "summarise this" -
 
 The weights are a GGUF file on disk and the model runs on the CPU in this
 container, so nothing leaves the machine and nothing is billed. Expect a few
@@ -45,8 +45,15 @@ def main() -> int:
     p.add_argument("--quiet", action="store_true", help="suppress the timing line")
     args = p.parse_args()
 
-    prompt = " ".join(args.prompt).strip()
-    piped = "" if sys.stdin.isatty() else sys.stdin.read().strip()
+    # A bare "-" means "and read stdin too". Without it, stdin is only consulted
+    # when no prompt came in as arguments: reading it unconditionally hangs
+    # forever whenever stdin is an unfed pipe, which is what a subprocess looks
+    # like, and that hang is how this was found.
+    words = [w for w in args.prompt if w != "-"]
+    want_stdin = "-" in args.prompt
+    prompt = " ".join(words).strip()
+    piped = "" if not (want_stdin or (not prompt and not sys.stdin.isatty())) \
+        else sys.stdin.read().strip()
     if piped:
         prompt = f"{prompt}\n\n{piped}".strip() if prompt else piped
     if not prompt:
