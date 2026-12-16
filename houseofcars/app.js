@@ -1353,7 +1353,7 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;   // a name being typed (UC-25.3) drives nothing: R would rerun, E shift
   audio.start();
   if (e.key === 'm' || e.key === 'M') { audio.setMuted(!audio.muted); syncMute(); return; }
-  if (e.key === 'n' || e.key === 'N') { radio.next(); return; }
+  if ((e.key === 'n' || e.key === 'N') && !(mode === 'drag' && race && race.clutchMode)) { radio.next(); return; }   // on the manual strip N is neutral
   if (e.key === 'v' || e.key === 'V') { toggleMotion(); return; }   // UC-33.4a   // UC-27.2: the next station, or the one before
   if (e.key === 'b' || e.key === 'B') { radio.back(); return; }
   if (mode === 'walk') {                                  // UC-28: walking keys; Enter opens the car faced, Esc leaves
@@ -1399,6 +1399,7 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
 });
 addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') startSpace = false; });
+addEventListener('blur', () => { keys.clear(); startSpace = false; });   // a key let go in another window sends no keyup
 $('back').addEventListener('click', () => backToShowroom());   // UC-5.6: a phone has no Esc
 // UC-47 a phone as the controller (phone_controller.js, the PhonePad session's): the pill opens the room and its QR code, and closes
 // it again; the phone is then a standard gamepad (gamepad.js, the pad pill), so nothing else here changes

@@ -1009,7 +1009,7 @@
    "id": "review-drag-race-2",
    "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1407,6 +1407,38 @@
   {
    "id": "review-juke-box-3",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "drag-neutral-key",
+   "title": "Manual gearbox: N is neutral (it changed the radio station)",
+   "check": "py -3 polish/week/checks/drag_review2.py neutral",
+   "state": "done",
+   "red_at": "2026-12-16 08:49",
+   "done_at": "2026-12-16 08:50"
+  },
+  {
+   "id": "drag-garage-keys",
+   "title": "Garage open: Space does not start the race behind it, Esc shuts it",
+   "check": "py -3 polish/week/checks/drag_review2.py garage",
+   "state": "done",
+   "red_at": "2026-12-16 08:46",
+   "done_at": "2026-12-16 08:48"
+  },
+  {
+   "id": "drag-keys-stuck-on-blur",
+   "title": "Gas does not stick after switching windows",
+   "check": "py -3 polish/week/checks/drag_review2.py blur",
+   "state": "done",
+   "red_at": "2026-12-16 08:47",
+   "done_at": "2026-12-16 08:49"
+  },
+  {
+   "id": "review-drag-race-3",
+   "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
    "state": "open",
    "kind": "review",

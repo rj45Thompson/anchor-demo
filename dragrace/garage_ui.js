@@ -88,7 +88,8 @@ export function createGarage(hooks) {
     box.hidden = true;
     if (drive && dirty) { dirty = false; hooks.drive(save.car, {}); }
   };
-  box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+  // on the window, first: a repaint drops the focused button, and the keys would reach the strip behind the garage
+  addEventListener('keydown', (e) => { if (box.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') close(); }, true);
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) { if (e.target === box) close(); return; }
     const d = b.dataset;
