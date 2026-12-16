@@ -321,3 +321,8 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [x] RJ: "the bloom on top of the bomb, I can't see the bomb at all". The fuse sparks were drawn as big as the bomb and additive; now small and unlit. Before/after frames of three lit bombs.
 - [ ] RJ: better explosions from the VFX packs. WAITING ON RJ: previewed locally with the Piloto fire explosion (D:/code/anchor-demo-vfx-local/effects/dday-explosion.*, plays through vfx/shuriken.js); publishing its textures to this public repo needs RJ's OK on the licence.
 - [ ] RJ: new maps; more testing.
+
+## Next, from the producer (12-16)
+- [ ] New maps built only from Meshy models already on the site (this game's or other games'); no code-built stand-ins.
+- [ ] Explosions without the purchased pack: the shared vfx/shuriken.js runtime with CC0 professional textures (Kenney particle pack, credited) if they are already on disk; otherwise list the download under WAITING ON RJ.
+- Asset index is being built by the producer in C:/Users/r_jay/.claude/games-polish/asset-index/; search it before asking for art. Model rows wait for credits.
