@@ -75,9 +75,12 @@ const OVER = ['dead', 'won', 'descend'];
 const m = (kind, from, after, reach) => ({ kind, from, after, reach });
 
 export class Game {
-  constructor({ seed = 1, floor = 0, ease = 1, mic = false } = {}) {
+  constructor({ seed = 1, floor = 0, ease = 1, mic = false, strict = false } = {}) {
     this.rand = rng(seed);
     this.ease = ease;
+    // strict (swipe play, where aiming is easy): a miss costs, and a cut to the body barely slows it
+    this.strict = strict;
+    this.recover = 0; this.freeze = null; this.lastCause = null;
     this.mic = mic;
     this.hp = MAX_HP;
     this.stats = { kills: 0, limbs: 0, heads: 0, held: 0, crept: 0, taken: 0, heard: 0, time: 0 };
@@ -93,7 +96,7 @@ export class Game {
     this.plan = FLOORS[floor];
     this.s = 0; this.beat = 0;
     this.phase = 'walk'; this.phaseT = 0; this.hold = 0;
-    this.monsters = []; this.enc = null;
+    this.monsters = []; this.enc = null; this.freeze = null; this.recover = 0;
     this.events.push({ type: 'floor', floor });
   }
 
@@ -115,18 +118,69 @@ export class Game {
     return mon;
   }
 
+  // A swing that cut nothing. It heard that: they come on, and the blade takes a moment to come back.
+  miss() {
+    if (!this.strict || this.paused || this.phase !== 'fight' || this.recover > 0 || this.freeze?.on) return false;
+    let any = false;
+    for (const x of this.monsters) if (x.state === 'coming') { x.u = Math.min(1, x.u + 0.12); any = true; }
+    if (!any && !this.monsters.some((x) => x.state === 'strike')) return false;
+    this.recover = 0.7;
+    this.emit('miss');
+    return true;
+  }
+
+  // moved or made a sound while they were holding still in the middle of a fight
+  caught(cause) {
+    const f = this.freeze;
+    f.on = false; f.done = true;
+    this.stats.taken++;
+    this.emit('taken', {});
+    this.hp -= 1;
+    this.bite(null, cause);
+    for (const x of this.monsters) if (x.state === 'coming') x.u = Math.max(0, x.u - 0.2);
+  }
+
+  updateFreeze(dt) {
+    const f = this.freeze;
+    if (!f || f.done) return false;
+    if (!f.on) {
+      if (this.phaseT < f.after || !this.monsters.some((x) => x.state === 'coming')) return false;
+      f.on = true; f.t = 0; f.give = 0; f.grace = 0.9; f.baited = 0;
+      this.emit('freeze');
+      return true;
+    }
+    if (f.grace > 0) { f.grace -= dt; return true; }
+    const bad = this.motion > MOVE_LIMIT || this.noise > NOISE_LIMIT;
+    f.give = bad ? f.give + dt : Math.max(0, f.give - dt * 0.6);
+    if (f.give >= GIVE) { this.caught(this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return true; }
+    f.t += dt;
+    this.bait(f, f.t / f.hold);
+    if (f.t >= f.hold) { f.on = false; f.done = true; this.stats.held++; this.emit('held'); }
+    return true;
+  }
+
+  // the things it does to make you move
+  bait(e, k) {
+    const at = [0.3, 0.6];
+    const i = e.baited || 0;
+    if (i < at.length && k >= at[i]) { e.baited = i + 1; this.emit('bait', { kind: i ? 'now' : 'lunge' }); }
+  }
+
   // A blade crossed these zones of this monster.
   slash(id, zones) {
     if (this.paused || OVER.includes(this.phase)) return 'no';
+    if (this.freeze?.on) { if (this.freeze.grace > 0) return 'no'; this.caught('moved'); return 'taken'; }
+    if (this.recover > 0) return 'no';
     const mon = this.monsters.find((x) => x.id === id);
     if (!mon || mon.state === 'pending' || mon.state === 'dead' || mon.state === 'leave' || mon.cool > 0) return 'no';
-    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
+    if (mon.mode === 'still') { if (mon.state !== 'opening') { this.take(mon, 'moved'); return 'taken'; } mon.mode = 'fight'; this.phase = 'fight'; }
     if (mon.mode === 'sleep') { this.wake(mon); return 'woke'; }
-    mon.cool = 0.16;
+    const body = this.strict && zones.every((z) => z === 'torso');
+    mon.cool = body ? 0.6 : 0.16;
     let dmg = 0;
     const severed = [];
     for (const z of zones) {
-      dmg = Math.max(dmg, z === 'torso' && KINDS[mon.kind].ribbed ? 0 : DAMAGE[z] || 1);
+      dmg = Math.max(dmg, z === 'torso' && KINDS[mon.kind].ribbed ? 0 : z === 'torso' && this.strict ? 1 : DAMAGE[z] || 1);
       if (z === 'torso' || mon.lost[z]) continue;
       if (z === 'head') continue;
       mon.lost[z] = true; severed.push(z);
@@ -141,31 +195,35 @@ export class Game {
       this.emit('kill', { m: mon, zones, severed });
       return 'kill';
     }
-    mon.stagger = 0.4;
-    mon.u = Math.max(0, mon.u - 0.07);
-    if (mon.state === 'strike') mon.t = Math.max(0, mon.t - 0.4);
+    mon.stagger = body ? 0.08 : 0.4;
+    if (!body) {
+      mon.u = Math.max(0, mon.u - 0.07);
+      if (mon.state === 'strike') mon.t = Math.max(0, mon.t - 0.4);
+    }
     this.emit('hurt', { m: mon, zones, severed });
     return 'hit';
   }
 
-  bite(mon) {
+  bite(mon, cause = 'reached') {
     this.hp--;
-    this.emit('bite', { m: mon, hp: this.hp });
+    this.lastCause = cause;
+    this.emit('bite', { m: mon, hp: this.hp, cause });
     if (this.hp <= 0) { this.hp = 0; this.phase = 'dead'; this.emit('dead', { m: mon }); }
   }
 
   // it saw you move, or heard you
-  take(mon) {
+  take(mon, cause = 'moved') {
     mon.state = 'dead'; mon.t = 0; mon.vanish = true;
     this.stats.taken++;
     this.emit('taken', { m: mon });
     this.hp -= 1;
-    this.bite(mon);
+    this.bite(mon, cause);
     if (this.phase !== 'dead') { this.phase = 'clear'; this.phaseT = 0; }
     this.enc = null;
   }
 
   wake(mon) {
+    this.lastCause = null;
     mon.mode = 'fight'; mon.state = 'coming'; mon.t = 0; mon.u = 0; mon.reach = 2.6 * this.ease;
     this.phase = 'fight'; this.phaseT = 0; this.enc = null;
     this.emit('wake', { m: mon });
@@ -175,6 +233,7 @@ export class Game {
   startBeat(b) {
     this.beat++;
     this.monsters = [];
+    this.freeze = b.fight && b.freeze ? { after: b.freeze.after, hold: b.freeze.hold, on: false, done: false } : null;
     if (b.scare) {
       this.hold = b.scare === 'blackout' || b.scare === 'fakeout' || b.scare === 'repeat' ? 2.8 : 2;
       this.emit('scare', { kind: b.scare });
@@ -277,6 +336,8 @@ export class Game {
     if (this.paused || OVER.includes(this.phase)) return;
     this.stats.time += dt;
     this.listen(dt);
+    if (this.recover > 0) this.recover -= dt;
+    if (this.phase === 'fight' && this.updateFreeze(dt)) return;
     const beats = this.plan.beats;
     const ph = this.phase;
     if (ph === 'walk') {
@@ -301,8 +362,9 @@ export class Game {
         if (e.grace > 0) { e.grace -= dt; return; }
         const bad = this.motion > MOVE_LIMIT || this.noise > NOISE_LIMIT;
         e.give = bad ? e.give + dt : Math.max(0, e.give - dt * 0.6);
-        if (e.give >= GIVE) { this.take(mon); return; }
+        if (e.give >= GIVE) { this.take(mon, this.noise > NOISE_LIMIT ? 'heard' : 'moved'); return; }
         e.t += dt;
+        this.bait(e, e.t / e.hold);
         if (e.t >= e.hold) {
           this.stats.held++;
           if (this.rand() < 0.5) { mon.state = 'leave'; mon.t = 0; this.emit('leaves', { m: mon }); }

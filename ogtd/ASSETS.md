@@ -1,0 +1,20 @@
+# OG Tower Defense: where everything comes from
+
+| What | Source | Licence |
+|---|---|---|
+| `castle`, `cannon`, `goblin`, `knight`, `kite`, `treasure` (.glb) | Made with Meshy (meshy.ai) on the owner's account (copied from Tidewall) | Owner's |
+| `hollow`, `gaunt`, `bloated`, `flayed` (.glb) | Made with Meshy on the owner's account (copied from DON'T MOVE) | Owner's |
+| `tower.glb` | "Medieval Tower" by farooq.smurf, https://sketchfab.com/3d-models/c4d4b41b87fd427fbfc9c61f3c151ae9 | CC BY 4.0, credited on the title screen |
+| `oak.glb` | "Oak Tree / Game Ready" by mapletree, https://sketchfab.com/3d-models/2f4ae6b907fd4741abda5d1b71c83b10 | CC BY 4.0, credited |
+| `bush.glb` | "Low Poly Trees & Nature Pack" by anastasita.3d, https://sketchfab.com/3d-models/9e80530909f84da9bc226273974f75f1 | CC BY 4.0, credited |
+| `rock_small.glb`, `rock_large.glb` | "Free Pack - Rocks Stylized" by polyone, https://sketchfab.com/3d-models/7c60b4d1b8ab4187965f30c5e0212fc0 | CC BY 4.0, credited |
+| `bomb.glb` | "Round Bomb" by rectus, https://sketchfab.com/3d-models/2148b02dd8c948f797903f75988d8717 | CC BY 4.0, credited |
+| `barrel.glb` | "Old wooden Barrel 3d Model" by aarav.sharma2310, https://sketchfab.com/3d-models/1afde542abdd49daa67ccf1a4cab2eef | CC BY 4.0, credited |
+| `house_a.glb`, `house_b.glb` | "FREE Low Poly Medieval Village - 5 Houses" by wErTT, https://sketchfab.com/3d-models/c9f1b1ab017544d7b68c35890d27a3fc | CC BY 4.0, credited |
+| Every other `.glb` (ground tiles, trees, statues, rocks, pot, campfire, mushrooms, stump, log) | Kenney Nature Kit, https://kenney.nl | CC0 |
+| `assets/ui/*.webp` | Frames made with Meshy on the owner's account (from VOID TITAN), recoloured to gold | Owner's |
+| `assets/sound/*.ogg` | The CC0 recordings listed in `../tidewall/ASSETS.md` (thimras, rubberduck, randommind, celestialghost8, Kenney) | CC0 |
+| `assets/fonts/Cinzel-var.woff2` | Cinzel by Natanael Gama | SIL Open Font License 1.1 |
+| three.js 0.175.0 | cdn.jsdelivr.net | MIT |
+
+Models are tinted and scaled when drawn. Nothing is modelled or textured in code.
