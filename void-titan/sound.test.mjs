@@ -61,13 +61,17 @@ ok(globalThis.hi>globalThis.lo*2,'full intensity is not busier than low ('+globa
  ok(lowHpLevel(S(5,{down:true}),[1])===0&&lowHpLevel(S(5),[2])===0,'a downed hero and another player\'s hero are silent');
  ok(beatPeriod(1)<beatPeriod(.1),'the heart must beat faster near death');
  let started=0,muted=false;const param=()=>({value:0,setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
- const node=()=>({connect(){},disconnect(){},gain:param(),frequency:param(),start(){started++},stop(){},type:''});
- const ctx={currentTime:0,createGain:node,createOscillator:node};let asked=0;
- const hb=createHeartbeat(()=>{asked++;return {ctx,dest:{},muted:()=>muted}});
- const run=(k,secs)=>{const a=started;for(let t=0;t<secs;t+=1/60){ctx.currentTime+=1/60;hb.frame(k)}return (started-a)/4};   // 2 thumps x 2 oscillators a beat
+ const node=()=>({connect(){},disconnect(){},gain:param(),start(){},stop(){}}),rec={},srcs=[];
+ const ctx={currentTime:0,createGain:node,createBufferSource:()=>{const n={connect(){},start(){started++},buffer:null};srcs.push(n);return n}};let asked=0,loaded=false;
+ const hb=createHeartbeat(()=>{asked++;return {ctx,dest:{},muted:()=>muted,beat:()=>loaded?rec:null}});
+ const run=(k,secs)=>{const a=started;for(let t=0;t<secs;t+=1/60){ctx.currentTime+=1/60;hb.frame(k)}return started-a};   // one recording a beat
  hb.frame(0);ok(!hb.graph()&&!asked,'at full health there is no node and no audio is asked for');
+ ok(run(1,2)===0,'until the recording has loaded nothing plays');loaded=true;hb.stop();
  const slow=run(.1,10),fast=run(1,10);ok(hb.graph()&&hb.graph().node==='heartbeat','under 30 % the node is in the graph');
  ok(slow>=11&&slow<=13&&fast>=20&&fast<=22,'beats in 10 s: '+slow+' just under 30 %, '+fast+' near 0');
+ ok(srcs.length&&srcs.every(x=>x.buffer===rec),'every beat plays the recording');
+ // heartbeat-no-synth: no generated sound in this file
+ ok(!/createOscillator|createBuffer\(|createPeriodicWave/.test((await import('fs')).readFileSync(new URL('./heartbeat.js',import.meta.url),'utf8')),'heartbeat.js must not synthesize its sound');
  hb.frame(0);ok(!hb.graph(),'healed: the node is gone');
  hb.frame(1);muted=true;const m=run(1,3);ok(!hb.graph()&&m===0,'muted: nothing plays');
  const got=[],under=[],mus={held:null,active:false,stage:null,start(){},setIntensity(){},stop(){},under:v=>under.push(v)};
