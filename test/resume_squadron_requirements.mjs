@@ -204,6 +204,13 @@ for (const [w, h, t2, name] of [[412, 860, true, 'phone'], [1280, 720, false, 'd
   }
   await pg.close();
 }
+// R2: the boss's shootable guns sit on the guns painted on it
+pg = await game(1280, 720, false);
+await pg.evaluate(() => { intro = 0; inv = 999; __g.toBoss(); }); await wait(pg, 7500);
+st = await pg.evaluate(() => { const painted = [[147, 225], [190, 197], [321, 197], [365, 225]].map(([x, y]) => [-(x - 256) / 512, -(256 - y) / 512]), s = boss.m.scale.x;
+  return Math.max(...boss.parts.map(p => Math.min(...painted.map(([px, py]) => Math.hypot((p.m.position.x - boss.m.position.x) / s - px, (p.m.position.y - boss.m.position.y) / s - py))))); });
+ok(st < .02, 'R2', "the boss's four guns are on the guns painted on it", 'worst offset ' + st.toFixed(3) + ' of its width');
+await pg.close();
 // R11: tanks and guns on the ground attack
 pg = await game(1280, 720, false);
 await pg.evaluate(() => { clearAll(); window.__shots = 0; const real = bullet; bullet = function(...a){ __shots++; return real(...a); }; ship.m.position.set(0, -12, 10);

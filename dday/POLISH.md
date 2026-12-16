@@ -4,10 +4,9 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. Two gunners: the single-player guns show behind the QR card while the room is open; show the title flyaround there.
-2. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
-3. Two gunners: let either gunner take the ball turret, and call a double kill on the interphone.
-4. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. No-slop rule (RJ 2026-12-16): keep searching the assets we already own (explosions done) for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
+2. Two gunners: let either gunner take the ball turret, and call a double kill on the interphone.
+3. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
 
@@ -65,6 +64,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - AAA list 22, first part: the sky is a photographed dawn (Poly Haven, CC0) lighting the aircraft too; the drawn cloud puffs are gone.
 - Each half of the split screen has its own arrow to the nearest bandit that gunner cannot see.
 - Phones buzz: the gunner's own phone on a kill, both when the ship is hit.
+- The two-gunner QR card sits over the flyaround of the formation.
 
 ## TICK LOG
 
@@ -100,6 +100,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: UPGRADE TICK. The last five all changed what a player sees. Time was lost to one-call play+ship runs cut off mid-wait, and a row that needs real phones sat at the top of NEXT. Procedure: play.py and ship.sh are separate calls, and a row that needs a person goes to WAITING ON RJ at once. NEXT re-ranked.
 - 2026-12-16: split-screen arrows. Checked: play.py with a bandit astern (arrow for the top gunner only), frame read. Not checked: real phones.
 - 2026-12-16: phone buzz. Checked: play.py on stand-in pads. Not checked: a real phone's motor; the phone page does not name its gun yet (that page belongs to the relay).
+- 2026-12-16: room backdrop. Checked: play.py, frame read.
 
 ## MESHY CREDITS
 

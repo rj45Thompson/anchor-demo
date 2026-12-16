@@ -648,7 +648,7 @@ function startBoss(){
   enemyShots.forEach(kill); enemyShots.length = 0;   // the close-up is only theatre if nothing can hit you during it
   boss = { m: sprite(TEX.boss, 4, 7), t: 0, hp: 900, max: 900, phase: 0, fire: 0, dying: 0, parts: [] };
   boss.s = sprite(softShadow(TEX.boss), 4, 2, 0x000000); boss.s.material.opacity = .35;
-  boss.parts = [[-.36, .1], [-.21, .02], [.21, .02], [.36, .1]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
+  boss.parts = [[-.213, -.061], [-.128, -.115], [.128, -.115], [.213, -.061]].map(([ox, oy]) => ({ m: sprite(TEX.turret, 2, 8), ox, oy, hp: 45, flash: 0 }));
   $('warn').classList.add('on'); play('warp', .5); setMusic('musicBattle');
 }
 function runBoss(dt){
@@ -664,7 +664,7 @@ function runBoss(dt){
   b.m.rotation.z = Math.PI + (b.dying ? b.dying * .08 : 0);
   b.s.position.set(x + 2.5 * e + 1, y - 4 * e, 2); b.s.scale.copy(b.m.scale); b.s.rotation.z = b.m.rotation.z;
   for(const q of b.parts){
-    q.m.position.set(x + q.ox * sc, y + q.oy * sc, 8); q.m.scale.setScalar(sc * .11);
+    q.m.position.set(x + q.ox * sc, y + q.oy * sc, 8); q.m.scale.setScalar(sc * .078);
     q.m.rotation.z = aim(q.m.position.x, q.m.position.y) - Math.PI / 2;
     q.flash = Math.max(0, q.flash - dt); q.m.material.color.setScalar(q.flash > 0 ? 2.2 : 1);
   }
