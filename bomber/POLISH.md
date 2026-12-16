@@ -18,7 +18,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Found: online play failed to start (Trystero 0.26 API differs). Rewrote `net.js`; two browsers now connect and play.
 
 ## Open
-- [ ] Meshy models 2-7: kitsune, neko, usagi, bomb, crate, stone lantern. Pipeline (RJ's Chrome, signed in; the Meshy MCP has no key): Image tool (Nano Banana, 1 image, 3 credits) -> Image to 3D (35) -> Texture (10) -> download GLB -> `npx @gltf-transform/cli@4 optimize in.glb out.glb --simplify true --simplify-ratio 0.012 --simplify-error 0.02 --texture-compress webp --texture-size 512 --compress meshopt` -> add the key to `models/manifest.json`.
+- [x] Meshy models 2-7: kitsune, neko, usagi, bomb, crate, stone lantern. Pipeline (RJ's Chrome, signed in; the Meshy MCP has no key): Image tool (Nano Banana, 1 image, 3 credits) -> Image to 3D (35) -> Texture (10) -> download GLB -> `npx @gltf-transform/cli@4 optimize in.glb out.glb --simplify true --simplify-ratio 0.012 --simplify-error 0.02 --texture-compress webp --texture-size 512 --compress meshopt` -> add the key to `models/manifest.json`.
 - [ ] Charm models (6) - the procedural omamori read well; only replace if the Meshy ones are clearly better.
 - [ ] Site: card on `index.html` and a thumbnail in `thumbs/`.
 - [ ] Look at the real tanuki next to the stand-ins up close (facing, colour, ring, label); explosion reads as a flat orange band, give it depth (cross-shaped arms with rounded ends, brighter core).
@@ -179,7 +179,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] Menu title is a flat font with a glow; draw a proper logo plate for it.
 
 ## From producer QA (12-16, played live on PC and phone)
-- [ ] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
+- [x] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
 - [ ] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
 - [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
 - [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
@@ -195,3 +195,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] The win count on a player card is a tiny dot until you win a round; show empty stars up to the tournament target.
 - [ ] A knocked-out fighter's card only goes grey; stamp it KO.
 - [ ] On a phone the bomb button shows nothing about how many bombs you have left; put the count on it.
+
+## Tick 29 (12-16) - loop set to nonstop
+- Done: qa-1, held upright the board runs edge to edge (camera 78 degrees, outer wall cropped): 290 -> 377 px tall at 412x915, all playable tiles in view. Desktop and landscape unchanged. Pause 8/8.
+- [ ] Upright: a large band of empty grass and sky stays above the board; put the player cards lower or add scenery there.
+- [ ] Upright: the thumbstick's ring overlaps the bottom row of the board at rest; rest it lower.
+- [ ] Sparks from a bomb fuse draw as soft cream balls as big as a fighter's head; make them small.

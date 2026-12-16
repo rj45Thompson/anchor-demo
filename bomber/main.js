@@ -27,20 +27,21 @@ let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
   // stand as close as the board allows: all of it inside the screen below the HUD, centred in that space
-  const pitch = THREE.MathUtils.degToRad(60), sy = Math.sin(pitch), cz = Math.cos(pitch);
+  const upright = h > w * 1.2, pitch = THREE.MathUtils.degToRad(upright ? 78 : 60), sy = Math.sin(pitch), cz = Math.cos(pitch);   // held upright: look more from above, so the board uses the height
+  const halfW = upright ? W / 2 - 0.8 : W / 2, edgeX = upright ? 0.995 : 0.97;   // and let the outer wall run off the sides
   const touch = matchMedia('(pointer:coarse)').matches, top = 1 - 2 * Math.min(0.3, (touch ? (h > w ? 222 : 50) : h <= 520 ? 50 : w > 1000 ? 100 : w >= 800 ? 158 : 205) / h), bot = -0.97;
   camera.updateProjectionMatrix();
   const v = new THREE.Vector3(), place = (d, lz) => {
     camera.position.set(0, sy * d, cz * d + lz); camera.lookAt(0, 0, lz); camera.updateMatrixWorld();
     let x = 0, y0 = 9, y1 = -9;
-    for (const px of [-W / 2, W / 2]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    for (const px of [-halfW, halfW]) for (const pz of [-H / 2, H / 2]) for (const py of [0, 0.85]) { v.set(px, py, pz).project(camera); x = Math.max(x, Math.abs(v.x)); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
     return { x, y0, y1 };
   };
   let lo = 8, hi = 120, d = hi, lz = 0;
   for (let i = 0; i < 26; i++) {
     const m = (lo + hi) / 2; let zl = -12, zh = 12, r;
     for (let j = 0; j < 22; j++) { const z = (zl + zh) / 2; r = place(m, z); if (r.y0 + r.y1 > top + bot) zh = z; else zl = z; }
-    if (r.x <= 0.97 && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
+    if (r.x <= edgeX && r.y1 - r.y0 <= top - bot) { hi = d = m; lz = (zl + zh) / 2; } else lo = m;
   }
   scene.fog.near = d + 8; scene.fog.far = d + 42;   // fog starts behind the board however far back the camera must stand
   camera.userData.base = new THREE.Vector3(0, sy * d, cz * d + lz); camera.userData.look = new THREE.Vector3(0, 0, lz);
