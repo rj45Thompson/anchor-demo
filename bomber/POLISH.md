@@ -274,7 +274,7 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 ## Tick 40 (12-16)
 - Done: meshy-5, sudden-death stones are the Meshy lantern, instanced (one draw for all of them), no credits spent. Browser check: 19 drop and land, no page errors. Not re-run: multiplayer (drawing only).
 - Loop upgrade (5th tick): rows now start with a one-line "done when", per the Master-Child loop; drawing-only rows skip the multiplayer run and say so.
-- [ ] A landing stone's dust is white light that blooms; use grey dust with no glow.
+- [x] A landing stone's dust is white light that blooms; use grey dust with no glow.
 - [ ] CPU fighters often end up stacked on one tile in the middle; make a CPU prefer a free tile.
 - [x] The bomb count on a card can read 爆0, which looks broken; show bombs as icons.
 
@@ -298,6 +298,13 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 
 ## Tick 44 (12-16)
 - Done when: at the end of a round you can see the winner celebrating and the scores at the same time. Done: standings sit at the right in landscape and below the board upright. Measured off-centre and fully on screen at 1280x720 and 412x915; modes 12/12.
-- [ ] A bright white cloud covers the winner for the first second (knockout puffs stacking); make puffs smaller and coloured, without glow.
+- [x] A bright white cloud covers the winner for the first second (knockout puffs stacking); make puffs smaller and coloured, without glow.
 - [ ] Upright, the standings card covers the lower third of the board; a shorter two-column version would clear it.
 - [ ] "Tanuki takes the round" should say "You win the round" when it is you.
+
+## Tick 45 (12-16)
+- Done when: a knockout does not hide the fighters still standing. Done: knockout, pickup and landing puffs are coloured flecks with no glow (90 glowing particles -> 0 for three knockouts). Frame checked. Not re-run: multiplayer (drawing only).
+- Loop upgrade (5th tick): when a row is about something looking wrong, the check counts the thing itself (particles, marked tiles, overlap) as well as taking the frame; the last five that did this were right first time.
+- [ ] Debris from broken crates hangs in the air as big soft blobs for over a second; make it small wood chips that drop fast.
+- [ ] Nothing shows who knocked whom out; a small "Kitsune > Neko" line at the top would.
+- [ ] After being knocked out in solo you only wait; let the player press a button to skip to the next round.
