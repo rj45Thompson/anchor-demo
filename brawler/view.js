@@ -4,6 +4,7 @@ import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, 
 import {Debris} from './debris.js';
 import {Ragdoll, LIMB_STICKS} from './ragdoll.js';
 import {loadClips, clipUrl, Actor, makeSkeleton, createImpact} from '../anim/anim.js';
+import {loadFx} from '../vfx/lib/fx.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -467,7 +468,7 @@ function buildArea(id) {
 
 export class View {
   constructor(canvas, clips, cast) {
-    this.clips = clips; this.cast = cast; this.feel = createImpact();
+    this.clips = clips; this.cast = cast; this.feel = createImpact(); this.fx = null;
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.r = new T.WebGLRenderer({canvas, antialias: !this.touch, powerPreference: 'high-performance'});
     this.r.outputEncoding = T.sRGBEncoding;
@@ -485,6 +486,7 @@ export class View {
       Object.assign(sun.shadow.camera, {left: -11, right: 11, top: 8, bottom: -4, near: 1, far: 30}); sun.shadow.camera.updateProjectionMatrix();
     }
     this.puppets = new Map(); this.objs = new Map(); this.coins = new Map(); this.sparks = []; this.area = null; this.areaId = null;
+    this.loadEffects();
     this.camX = null; this.shake = 0; this.v = new T.Vector3();
     this.close = false; this.shot = null; this.zoom = 1; this.lookX = null;
     this.debris = new Debris(matchMedia('(pointer: coarse)').matches ? 700 : 2600);
@@ -573,6 +575,11 @@ export class View {
     this.cam.updateProjectionMatrix();
   }
   get raining() { return !!this.area?.group.userData.weather; }
+  // the shared effects (vfx/lib); the game plays on without them until they have loaded
+  loadEffects() {
+    loadFx(T, this.scene, ['pixel', 'impact']).then((fx) => { this.fx = fx; })
+      .catch((e) => console.error('Suds & Thunder: the hit effects did not load', e));
+  }
   setArea(id) {
     if (this.area) this.scene.remove(this.area.group);
     this.area = buildArea(id); this.areaId = id; this.scene.add(this.area.group);
@@ -621,7 +628,12 @@ export class View {
         this.feel.hit(power, dir);
         if (p && p.actor.state !== 'ragdoll') p.actor.hit({part: e.move === 'jab' || e.move === 'cross' ? 'jaw' : PART_HIT[e.zone] || 'body', dir, power: 0.8 + 0.2 * power});
       }
-      if (e.type === 'hit') { this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
+      if (e.type === 'hit' && this.fx) {
+        const position = new T.Vector3(e.x, e.y, e.z + 0.35);
+        this.fx.play('px-hit', {position, scale: e.heavy ? 1.5 : 0.8});   // no cartoon stars: this street is serious
+      }
+      if (e.type === 'slam' && this.fx) this.fx.play('px-explosion', {position: new T.Vector3(e.x, 0.5, e.z), scale: 1.4});
+      if (e.type === 'hit') { if (!this.fx) this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
       if (e.type === 'block') { this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
@@ -733,6 +745,7 @@ export class View {
     const low = 1 - this.zoom;   // coming in, the camera also drops toward eye level
     this.cam.position.set(this.camX + sx, (tall ? 4.6 : 4.1) - low * 3.6 + sy, DEPTH / 2 + dist);
     this.cam.lookAt(this.camX + sx, (tall ? 1.3 : 1.75) - low * 0.85 + sy, 1.2);
+    this.fx?.update(dt, this.cam);
     this.feel.step(dt);
     this.feel.apply(this.cam);
     this.r.render(this.scene, this.cam);
