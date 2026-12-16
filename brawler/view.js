@@ -424,7 +424,8 @@ function buildArea(id) {
 
 export class View {
   constructor(canvas) {
-    this.r = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+    this.touch = matchMedia('(pointer: coarse)').matches;
+    this.r = new T.WebGLRenderer({canvas, antialias: !this.touch, powerPreference: 'high-performance'});
     this.r.outputEncoding = T.sRGBEncoding;
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(30, 1, 0.5, 120);
@@ -512,7 +513,7 @@ export class View {
   }
   resize() {
     const w = innerWidth, h = innerHeight;
-    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.touch ? 1.35 : 2));
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
     this.cam.fov = w < h ? 46 : 30;

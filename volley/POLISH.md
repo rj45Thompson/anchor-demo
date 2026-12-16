@@ -3,13 +3,15 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-2. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
-3. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-4. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-5. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-6. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-7. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+1. No test has ever played a match to its end: add one to play.py that plays at high speed to 15, sees the dancing winners and taps REMATCH.
+2. The POINT card drops over the middle of the court on PC and hides the ball bouncing away; move it up or make it smaller.
+3. The crowd sounds the same for everything: an ohhh when a ball lands just out, a roar on a super slam.
+4. When the two teammates stand in line with the camera, one kid hides the other (seen at serve receive); spread their waiting spots in depth.
+5. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+6. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+7. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+8. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+9. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -32,6 +34,8 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - The team picker shows each team's two kids in its colours.
 - Win screen: the winning two kids come up to the camera and dance either side of the result.
 - The sea has its own colours per venue: warm at sunset, deep blue at night.
+- While your toss is up the camera pulls back so the serve aim ring is on screen (wide screens).
+- Models download alongside the UI art instead of after it.
 
 ## WAITING ON RJ
 
@@ -62,3 +66,5 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 15: kids in the team picker. Checked: unit tests, play.py on three sizes, picker frames on phone landscape and upright. Not checked: a real phone.
 - 2026-12-16 tick 16: win celebration. Checked: unit tests, play.py on three sizes, before and after frames of the result screen on PC, phone landscape and upright. Not checked: a match played all the way to 15, a real phone.
 - 2026-12-16 tick 17: sea colours per venue. Checked: unit tests, play.py on three sizes, a frame of each venue. Not checked: a real phone.
+- 2026-12-16 tick 18: camera eases to the aim ring. Checked: unit tests, play.py on three sizes, a toss frame on PC. Not checked: player 2 serving in versus (that camera already shows the whole court).
+- 2026-12-16 tick 19: models and UI art load in parallel (smaller change than the listed lazy load). Checked: unit tests, play.py on three sizes, live load timed before and after. Not checked: a phone network.
