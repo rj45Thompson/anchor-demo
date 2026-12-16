@@ -1,4 +1,4 @@
-# Drag Race's review items, one case each: py -3 polish/week/checks/drag_review.py fetch|keys|toast
+# Drag Race's review items, one case each: py -3 polish/week/checks/drag_review.py fetch|keys|toast|brand
 import http.server, socketserver, threading, functools, pathlib, sys
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[4]; case = sys.argv[1]
@@ -27,6 +27,15 @@ with sync_playwright() as p:
         if 'START\nSpace' in txt: bad.append('START says Space on a phone')
         finish(); txt = pg.inner_text('body')
         if 'RACE AGAIN\nR\n' in txt: bad.append('RACE AGAIN says R on a phone')
+    elif case == 'brand':   # BACK lies on neither the page's name nor its top-left buttons, on the lot and on the strip
+        for url, sz, tt in (('houseofcars/', (844, 390), True), ('houseofcars/', (1280, 640), False), ('dragrace/', (844, 390), True), ('dragrace/', (1280, 640), False)):
+            q = b.new_context(viewport={'width': sz[0], 'height': sz[1]}, has_touch=tt, is_mobile=tt).new_page()
+            q.goto(f'http://127.0.0.1:{srv.server_address[1]}/{url}')
+            q.wait_for_function("()=>window.HOC&&getComputedStyle(document.getElementById('loading')).display==='none'", timeout=180000); q.wait_for_timeout(2500)
+            r = q.evaluate("""() => { const a = document.querySelector('#fsBack'); if (!a || !a.checkVisibility()) return ['no BACK']; const x = a.getBoundingClientRect();
+              return [...document.querySelectorAll('header h1, header button, #dgear, #auto')].filter(e => e.checkVisibility({opacityProperty: true, visibilityProperty: true})).filter(e => { const y = e.getBoundingClientRect(); return x.left < y.right - 1 && x.right > y.left + 1 && x.top < y.bottom - 1 && x.bottom > y.top + 1 }).map(e => e.id || e.innerText) }""")
+            if r: bad.append(f'{url} {sz[0]}x{sz[1]}: BACK is on {r}')
+            q.context.close()
     else:   # no signal: the slip says it in the game's words, not the browser's
         finish(); txt = pg.inner_text('body')
         for s in ('Failed to fetch', 'NetworkError', 'TypeError'):

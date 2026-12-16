@@ -445,6 +445,8 @@ body.walking #card,body.walking #showroom .nav,body.walking #foot{display:none}
 #walklabel span{display:block;font-size:12px;color:var(--accent-soft);margin-top:3px}
 .walkbtn{font:inherit;font-size:12px;font-weight:800;letter-spacing:.06em;padding:8px 12px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;cursor:pointer}
 @media (pointer:coarse){#walkhud span{display:none}}
+body:has(#fsBack) header{padding-left:calc(114px + env(safe-area-inset-left,0px))}html.touchui body:has(#fsBack) #dgear{left:calc(114px + env(safe-area-inset-left,0px))}html.touchui body:has(#fsBack) #auto{left:calc(178px + env(safe-area-inset-left,0px))!important}   /* the arcade's BACK has the top-left corner */
+@media (pointer:coarse){#dstart small,#drerun small,#dlot small,#dfailr small{display:none}}   /* a phone has no Space, R or Esc */
 header #dcam,header #dbox,header #donlinebtn{display:none}body.dragmode header #dcam,body.dragmode header #dbox,body.dragmode header #donlinebtn{display:inline-block}
 @media (max-width:1000px){body.inrun header #donlinebtn{font-size:11px;padding:3px 6px}}
 /* UC-42 the online lobby's box (online.js mountLobby draws inside it) */

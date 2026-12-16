@@ -708,22 +708,28 @@
    "id": "drag-slip-raw-error",
    "title": "Drag Race: with no signal the time slip says \"Failed to fetch. Your run is not on it.\" (the browser's own error text, houseofcars/app.js:2736); say it in the game's words",
    "check": "py -3 polish/week/checks/drag_review.py fetch",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 00:46",
+   "done_at": "2026-12-16 00:49"
   },
   {
    "id": "drag-keys-on-phone",
    "title": "Drag Race: on a touch screen START is captioned \"Space\" and RACE AGAIN is captioned \"R\"; a phone has neither key",
    "check": "py -3 polish/week/checks/drag_review.py keys",
-   "state": "open",
-   "kind": "polish"
+   "state": "done",
+   "kind": "polish",
+   "red_at": "2026-12-16 00:46",
+   "done_at": "2026-12-16 00:50"
   },
   {
    "id": "drag-gfx-note-over-garage",
    "title": "Drag Race: the \"Lower picture quality\" note stays up over the open garage and covers its title and top (dragrace/strip.js gfxNotice)",
    "check": "py -3 polish/week/checks/drag_review.py toast",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 00:47",
+   "done_at": "2026-12-16 00:51"
   },
   {
    "id": "review-tidewall",
@@ -824,8 +830,10 @@
   {
    "id": "drag-back-over-brand",
    "title": "Drag Race: the BACK button is drawn on top of the HOUSE OF CARS title at 844x390 and 1280x640 (houseofcars/)",
-   "check": "",
-   "state": "open"
+   "check": "py -3 polish/week/checks/drag_review.py brand",
+   "state": "done",
+   "red_at": "2026-12-16 00:48",
+   "done_at": "2026-12-16 00:53"
   },
   {
    "id": "review-arcade-hall-2",

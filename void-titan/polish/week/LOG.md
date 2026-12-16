@@ -56,3 +56,7 @@
 - 12-15 juke-keys-on-phone: on a touch screen the card says tap the circles and the pause menu drops the Esc line. Check: checks/jukebox_page.py keys (red then green).
 - 12-15 juke-mode-tap-targets: the mode buttons are at least 40 px tall under a finger. Check: checks/jukebox_page.py taps (red then green).
 - 12-16 review-drag-race: played strip, garage and time slip at 844x390, 412x800, 1280x640; 3 items added, each seen failing: drag-slip-raw-error, drag-keys-on-phone, drag-gfx-note-over-garage (BACK over MENU/Phone pad is already queued as drag-back-over-brand). Check: checks/drag_review.py <case>. Review re-queued as -2.
+- 12-16 drag-slip-raw-error: with no signal the slip says the board cannot be reached (load and save), not the browser's error text. Check: checks/drag_review.py fetch (red then green).
+- 12-16 drag-keys-on-phone: on a touch screen START, RACE AGAIN, Lot and RESTART carry no key captions. Check: checks/drag_review.py keys (red then green).
+- 12-16 drag-gfx-note-over-garage: the lower-quality note is off while the garage is open. Check: checks/drag_review.py toast (red then green).
+- 12-16 drag-back-over-brand: the header, MENU and AUTO start to the right of the arcade's BACK; looked at 844x390, 1280x640 and 412x800 (rotate card). Check: checks/drag_review.py brand (red then green).

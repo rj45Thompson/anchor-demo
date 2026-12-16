@@ -2731,9 +2731,9 @@ function quarterBoard(r, s) {
         if (!live()) return; keepName(c.name); show(after, entry); msg('Saved. You are on the board.');
         const first = ranked(after, house, true)[0];
         if (prize && first && !first.house && first.name === entry.name && first.score === entry.score) coffee(r, id, entry, msg);   // UC-46.2 first place
-      }, (err) => { if (!live()) return; $('dbform').hidden = false; msg(err.message + '. Not saved: try again.'); });
+      }, (err) => { if (!live()) return; $('dbform').hidden = false; msg((err instanceof TypeError ? 'The board cannot be reached right now' : err.message) + '. Not saved: try again.'); });
     };
-  }, (e) => { if (live()) msg(e.message + '. Your run is not on it.'); });
+  }, (e) => { if (live()) msg((e instanceof TypeError ? 'The board cannot be reached right now' : e.message) + '. Your run is not on it.'); });
 }
 // UC-46.2-3 first place: the visitor's email for the coffee, sent with the run's tape so the owner can run it again first
 function coffee(r, id, entry, msg) {
