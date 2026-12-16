@@ -7,11 +7,12 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
 1. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-2. Rain and thunder sound under the weather, from recordings in the asset index (find.py rain --kind audio --usable), thunder on the lightning flash. Reflections of the fighters in the wet ground.
-3. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
-4. Sounds: replace anything still synthesised with recordings (audio/README.md).
-5. AAA_LIST.md items for this game.
-6. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
+2. vfx-swap: hits, stars and slams drawn with the shared effects in vfx/lib (how is at the top of the procedure file).
+3. Reflections of the fighters in the wet ground.
+4. The genre, fully: juggles and wall bounces, grabs and throws, a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
+5. Sounds: replace anything still synthesised with recordings (audio/README.md).
+6. AAA_LIST.md items for this game.
+7. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
 
 ## DONE
 - Slice 1: design, first street with pigeons, title, touch pad, cabinet. 7182b08
@@ -48,6 +49,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - RJ: close-up mode (button, or C) with jab, cross, hook, uppercut, body, roundhouse and front kick buttons (keys 1 to 7), and a theatrical camera: in on heavy hits, knockouts, counters, a boss walking on or turning, and whoever is talking. 56291308
 - RJ: character select. Six fighters, each pictured from their own model; two players pick in turn, versus too; the pick is saved. c701b93f
 - Painted level art for the Docks, with its own light positions. b2cc05b5
+- Rain sound on the painted streets and thunder with the lightning, both from Sonniss recordings. 973bb828
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -93,3 +95,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 close-up and theatrical camera. Checked: 269 rule checks (7 new, one per strike button), film strip into a knockout, the buttons on PC, landscape and upright, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 character select. Checked: 270 rule checks, the select screen on PC, play.py, tour.py, online.py. Not checked: a gamepad or phone pad driving the select screen.
 - 2026-12-16 painted Docks. Checked: frames in game, 270 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
+- 2026-12-16 rain and thunder sound. Checked: both files load in play in headless Chrome, rule checks, play.py, tour.py, online.py. Not checked: how it sounds, by ear.
