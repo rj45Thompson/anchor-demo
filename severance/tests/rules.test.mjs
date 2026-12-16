@@ -125,7 +125,7 @@ while (g.phase !== 'won' && g.phase !== 'dead' && ticks < 2e6) {
 }
 ok('the tower can be finished', g.phase === 'won', g.phase + ' on floor ' + g.floor);
 ok('four boss fights, the CEO last', bosses.join() === 'karl,steve,gordon,ceo', bosses.join());
-ok('every kind of scare happens', ['breath', 'door', 'blackout', 'figure', 'printer', 'whisper'].every((k) => scares.has(k)), [...scares].join());
+ok('every kind of scare happens', ['breath', 'door', 'blackout', 'figure', 'printer', 'whisper', 'eyes', 'fakeout'].every((k) => scares.has(k)), [...scares].join());
 ok('every floor ends on its boss', FLOORS.every((f) => KINDS[f.beats.at(-1).fight[0].kind].boss));
 ok('every beat is on the walk', FLOORS.every((f) => f.beats.every((b, i) => b.at < f.path.length * 4 - 3 && (!i || b.at > f.beats[i - 1].at))));
 const a1 = rng(5), a2 = rng(5);

@@ -47,6 +47,8 @@ export async function ready() {
 }
 
 const bare = (name) => name.replace(/^mixamorig:?/i, '');
+// how each kind of dead holds its head: [tip forward, turn, broken sideways], in radians
+const NECK = { temp: [0.25, 0.1, 0.62], rebecca: [-0.3, -0.15, -0.75], manager: [0.35, 0.2, -0.5], auditor: [0.15, -0.3, 0.7], karl: [0.3, 0, 0.45], steve: [-0.2, 0.2, -0.55], gordon: [0.4, -0.1, 0.5], ceo: [0.2, 0, -0.35] };
 const BONES = {
   head: 'Head', headTop: 'HeadTop_End', headFront: 'headfront', neck: 'Neck', hips: 'Hips',
   lArm: 'LeftArm', lFore: 'LeftForeArm', lHand: 'LeftHand', rArm: 'RightArm', rFore: 'RightForeArm', rHand: 'RightHand',
@@ -85,7 +87,7 @@ export class MonsterView {
       o.frustumCulled = false;
       o.material = o.material.clone();
       // dead skin: drained, a little green
-      o.material.color?.multiply(new THREE.Color(0.68, 0.76, 0.66));
+      o.material.color?.multiply(this.def.tint ? new THREE.Color(this.def.tint) : new THREE.Color(0.5, 0.58, 0.48));
       if ('roughness' in o.material) o.material.roughness = Math.max(o.material.roughness, 0.72);
       if ('metalness' in o.material) o.material.metalness = Math.min(o.material.metalness, 0.15);
       this.materials.push(o.material);
@@ -128,8 +130,8 @@ export class MonsterView {
 
   addEyes() {
     const h = this.b.head;
-    if (!h) return;
-    const color = this.def.eyes ?? 0xe8f2c8;
+    if (!h || !this.def.boss) return;   // only the bosses' eyes burn; everyone else's are dead
+    const color = this.def.eyes;
     const mat = new THREE.MeshBasicMaterial({ color, fog: false });
     this.eyeMat = mat;
     const hp = h.getWorldPosition(V());
@@ -235,6 +237,12 @@ export class MonsterView {
       else this.play(mon.from === 'dark' && mon.u < 0.3 ? 'walk' : 'run', 1.05);
     }
     this.mixer.update(dt);
+    if (this.b.head && !this.dead) {
+      // the neck is broken, and it jerks now and then
+      const [fx, fy, fz] = NECK[this.kind] || NECK.temp;
+      const t = performance.now() / 1000 + this.id * 1.7, jerk = Math.pow(Math.max(0, Math.sin(t * 2.3)), 14) * 0.5;
+      this.b.head.rotateX(fx); this.b.head.rotateY(fy + jerk * 0.6); this.b.head.rotateZ(fz + jerk);
+    }
     for (const zone in mon.lost) {
       const bone = this.b[SEVER[zone]];
       if (bone) bone.scale.setScalar(0.001);

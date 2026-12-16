@@ -237,7 +237,7 @@ export class Game {
       if (b && this.s >= b.at) {
         this.beat++;
         if (b.scare) {
-          this.hold = b.scare === 'blackout' ? 2.6 : b.scare === 'figure' ? 2.2 : 1.6;
+          this.hold = b.scare === 'blackout' || b.scare === 'fakeout' ? 2.6 : b.scare === 'figure' || b.scare === 'eyes' ? 2.2 : 1.6;
           this.emit('scare', { kind: b.scare });
         } else {
           this.phase = 'fight'; this.phaseT = 0;

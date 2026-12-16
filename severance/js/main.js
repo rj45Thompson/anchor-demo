@@ -59,6 +59,7 @@ let views = new Map(), fightFrame = null, figure = null;
 let shake = 0, bob = 0, T = 0, roll = 0, rollTarget = 0, dip = 0, dipTarget = 0, side = 0, sideTarget = 0;
 let subtitle = null, banner = null, overTimer = 0, memoTimer = 0, stepT = 0;
 const marks = [];          // where recent shots went, for the muzzle star
+let eyes = null;           // a pair of eyes a long way down the corridor, when there is one
 let lookYaw = 0;           // how far the head has turned to face whatever is coming
 let devDodge = { d: null, t: 0 };
 const hooks = { aim: () => null, frame: () => {}, hud: () => {}, leave: () => {}, begin: () => {} };
@@ -71,6 +72,24 @@ function show(id) {
 function say(text, life = 2.6) { subtitle = { text, t: 0, life }; }
 function announce(big, small, life = 2.6, color = '#c4141b') { banner = { big, small, t: 0, life, color }; }
 
+function showEyes(seconds) {
+  if (!eyes) {
+    eyes = { group: new THREE.Group(), t: 0, life: 0 };
+    const mat = new THREE.MeshBasicMaterial({ color: 0xdfe8b0, fog: false, transparent: true });
+    for (const s of [-1, 1]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mat);
+      e.position.x = s * 0.055;
+      eyes.group.add(e);
+    }
+    eyes.mat = mat;
+    scene.add(eyes.group);
+  }
+  const f = world.frameAt(Math.min(world.length - 0.5, game.s + 9));
+  eyes.group.position.copy(f.pos).addScaledVector(f.right, (Math.random() - 0.5) * 2);
+  eyes.group.position.y = 1.55 + Math.random() * 0.6;
+  eyes.group.rotation.y = Math.atan2(-f.fwd.x, -f.fwd.z);
+  eyes.t = 0; eyes.life = seconds; eyes.group.visible = true;
+}
 function clearViews() {
   for (const v of views.values()) v.dispose();
   views.clear();
@@ -226,6 +245,16 @@ const SCARES = {
     audio.hush(3); audio.sfx('door');
     if (d) setTimeout(() => { d.target = 0; d.speed = 14; }, 1400);
   },
+  eyes() { showEyes(2); audio.hush(2.8); audio.sfx('whisper'); },
+  fakeout() {
+    // everything a jump scare does, with nobody there
+    world.door(world.frameAt(game.s + 3).pos, true);
+    audio.hush(3.4); audio.sfx('jump');
+    lens.gust(W, Hpx, 22);
+    shake = Math.max(shake, 0.07);
+    navigator.vibrate?.(120);
+    setTimeout(() => audio.sfx('breath'), 1300);
+  },
   blackout() { world.blackout = 2.3; audio.hush(3); audio.sfx('blackout'); navigator.vibrate?.(80); },
   figure() {
     // something crosses the corridor at the edge of the light, and is gone
@@ -258,6 +287,8 @@ function onEvent(ev) {
       if (m.boss) { audio.sfx('roar'); announce(KINDS[m.kind].name, 'It has seen you.', 3); }
       else audio.sfx('jump');
       shake = Math.max(shake, m.boss ? 0.14 : 0.075);
+      lens.gust(W, Hpx, m.boss ? 40 : 16);
+      if (m.boss) world.blackout = Math.max(world.blackout, 0.9);
       navigator.vibrate?.(m.boss ? 260 : 90);
       api.onScare?.('jump');
       break;
@@ -296,7 +327,11 @@ function onEvent(ev) {
     case 'shot': audio.sfx('shot'); navigator.vibrate?.(25); break;
     case 'dry': audio.sfx('dry'); break;
     case 'reload': audio.sfx('reload'); break;
-    case 'clear': audio.setMood('calm'); break;
+    case 'clear':
+      audio.setMood('calm');
+      // sometimes there was one more, further back
+      if (!game.plan.beats[game.beat - 1]?.fight?.some((x) => KINDS[x.kind].boss) && Math.random() < 0.45) { showEyes(1.4); audio.sfx('whisper'); }
+      break;
     case 'dead': audio.setMood(null); audio.sfx('dead'); world.blackout = 3.5; overTimer = 2.4; break;
     case 'won': audio.setMood(null); audio.sfx('won'); overTimer = 0.6; break;
     case 'memo': memoTimer = 0.4; break;
@@ -473,6 +508,12 @@ function tick(dt, now) {
   }
   if (!frozen) {
     moveCamera(dt);
+    world.near = 99;
+    for (const v of views.values()) {
+      if (v.dead || !v.root.visible) continue;
+      const d = v.root.position.distanceTo(camera.position) - (EYE - 0.35) * 0.5;
+      if (d < world.near) { world.near = d; world.nearPos.copy(v.root.position); }
+    }
     world.update(dt, T);
     gore.update(dt);
     if (game && fightFrame) {
@@ -482,6 +523,12 @@ function tick(dt, now) {
       const m = game && game.monsters.find((x) => x.id === id);
       v.update(m, camera, dt);
       if (v.gone) { v.dispose(); views.delete(id); }
+    }
+    if (eyes && eyes.group.visible) {
+      eyes.t += dt;
+      const blink = eyes.t > eyes.life * 0.55 && eyes.t < eyes.life * 0.62;
+      eyes.mat.opacity = blink ? 0 : Math.min(1, eyes.t * 2.5, (eyes.life - eyes.t) * 5);
+      if (eyes.t > eyes.life) eyes.group.visible = false;
     }
     if (figure) {
       figure.t += dt;
@@ -504,7 +551,7 @@ const api = {
   game: null, hooks, store, $, params, DEV, touchDevice, audio, gore, lens, world, camera, scene,
   show, say, announce, newGame, setPause, toTitle, fireAt, tick,
   get state() { return state; }, set state(v) { state = v; },
-  get mode() { return mode; }, get views() { return views; }, get size() { return { W, H: Hpx }; },
+  get mode() { return mode; }, get eyes() { return eyes; }, get views() { return views; }, get size() { return { W, H: Hpx }; },
 };
 window.__sev = api;
 
