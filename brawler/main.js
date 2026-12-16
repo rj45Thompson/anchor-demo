@@ -449,4 +449,4 @@ showTitle();
 document.body.classList.remove('booting');
 requestAnimationFrame(frame);
 // for tests/play.py
-window.__suds = {get g() { return g; }, get mode() { return mode; }, core: C};
+window.__suds = {get g() { return g; }, get mode() { return mode; }, core: C, view};

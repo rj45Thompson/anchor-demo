@@ -17,7 +17,7 @@ function setup(kind = 'pigeon', gap = 1.0) {
 function addEnemy(g, kind, x, z = 2) {
   const tmp = C.newGame(); const f = C.addPlayer(tmp, 'mags');
   Object.assign(f, {id: g.nextId++, kind, team: 1, x, z, stats: null, player: -1, hp: C.KINDS[kind].hp, inv: 0, think: 1e9, goal: null, face: -1, state: 'idle'});
-  f.limbs = C.freshLimbs(f); f.wear = 0;
+  f.limbs = C.freshLimbs(f); f.wear = 0; f.struck = 0;
   g.fighters.push(f); return f;
 }
 const hold = (f) => { f.frozen = true; };
@@ -374,9 +374,18 @@ for (const [lost, never] of [[['armR', 'armL'], ['jab', 'cross', 'upper']], [['l
   check(g.objects.filter((o) => o.kind === 'arm' || o.kind === 'leg').length === 12, 'a street holds a dozen loose limbs at most'); }
 
 // floppy bodies
-import {Ragdoll, BODY_STICKS, BODY_PARTS} from './ragdoll.js';
+import {Ragdoll, BODY_STICKS, BODY_PARTS, BODY_MASS, bodyLimits} from './ragdoll.js';
 { const pts = [[0, .8, 2], [0, 1.4, 2], [0, 1.75, 2], [0, 1.35, 2.35], [0, 1.35, 1.65], [0, 1.05, 2.35], [0, 1.05, 1.65], [0, .75, 2.35], [0, .75, 1.65], [0, .76, 2.14], [0, .76, 1.86], [0, .42, 2.14], [0, .42, 1.86], [0, .1, 2.14], [0, .1, 1.86]].map((q) => [...q, 0.1]);
-  const d = new Ragdoll(pts, BODY_STICKS, (i) => [pts[i][1] * 3, 2, 0]);
+  const lim = bodyLimits(pts), d = new Ragdoll(pts, BODY_STICKS, (i) => [pts[i][1] * 3, 2, 0], {mass: BODY_MASS, limits: lim});
+  { const w = new Ragdoll(pts, BODY_STICKS, (i) => [pts[i][1] * 5, 4, i % 2 ? 2 : -2], {mass: BODY_MASS, limits: lim});
+    let worst = 0, moved = 0;
+    for (let t = 0; t < 180; t++) {
+      w.step(1 / 60);
+      for (const [a, c, lo] of lim.slice(0, 4)) worst = Math.max(worst, lo - Math.hypot(w.p[a * 3] - w.p[c * 3], w.p[a * 3 + 1] - w.p[c * 3 + 1], w.p[a * 3 + 2] - w.p[c * 3 + 2]));
+      moved = Math.max(moved, w.p[0]);
+    }
+    check(worst < 0.06, `thrown hard, elbows and knees stay in human range (worst ${worst.toFixed(3)} m)`);
+    check(moved > 0.8, `and the body really travels (${moved.toFixed(1)} m)`); }
   check(Object.keys(BODY_PARTS).sort().join() === [...V.PART_NAMES].sort().join(), 'every voxel part hangs on the ragdoll');
   for (let t = 0; t < 60 * 7; t++) d.step(1 / 60);
   check(d.asleep, 'a knocked-out body comes to rest');
@@ -433,6 +442,26 @@ for (const [players, seed] of [[2, 7919], [2, 15838], [2, 23757]]) {
   const r = fullRun(players, seed);
   check(r.won, `two players can finish the whole game (seed ${seed}: ${r.won ? r.minutes.toFixed(1) + ' min, knocked out ' + r.downs + ' times' : 'stuck at ' + r.stuckAt})`);
 }
+
+// a blow takes its voxels from the part of the body it lands on
+{ const seen = new Set();
+  for (const move of ['jab', 'cross', 'upper', 'kick', 'jumpkick', 'swing']) {
+    const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 1e6; e.limbs = {armR: 1e6, armL: 1e6, legR: 1e6, legL: 1e6};
+    const mine = new Set();
+    for (let i = 0; i < 24; i++) { e.state = 'idle'; e.inv = 0; e.y = 0; g.events = []; C.damage(g, e, 5, 1, 0, false, {state: 'attack', move}); const h = g.events.find((v) => v.type === 'hit'); mine.add(h.zone); seen.add(h.zone); }
+    if (move === 'kick') check(['thighR', 'thighL', 'shinR', 'shinL'].every((z) => mine.has(z)), 'kicks take voxels off both thighs and both shins: ' + [...mine]);
+    if (move === 'jab') check(mine.has('head') && [...mine].some((z) => /^(fore|upper)/.test(z)), 'jabs take them off the head and the arms: ' + [...mine]);
+  }
+  check(V.PART_NAMES.every((n) => seen.has(n)), 'between them, punches and kicks reach every part of the body: ' + [...seen]); }
+{ const {g, p, e} = setup('baker', 1.2); hold(e); e.hp = 1e6; e.limbs.armR = 0; e.limbs.armL = 0;
+  const z = new Set();
+  for (let i = 0; i < 30; i++) { e.state = 'idle'; e.inv = 0; g.events = []; C.damage(g, e, 1, 1, 0, false, {state: 'attack', move: 'jab'}); z.add(g.events.find((v) => v.type === 'hit').zone); }
+  check(![...z].some((n) => /^(fore|upper)/.test(n)), 'nothing comes off an arm that is already gone'); }
+{ const {g, p, e} = setup('baker', 1.2); hold(e);
+  p.state = 'block'; p.face = 1; p.inv = 0; g.events = [];
+  C.damage(g, p, 12, -1, 0, false, {state: 'attack', move: 'jab'});
+  const b = g.events.find((v) => v.type === 'block');
+  check(b && b.id === p.id && /^fore/.test(b.zone), 'a blocked punch chips the forearms'); }
 
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';

@@ -2,7 +2,7 @@
 import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, objectVoxels, exposed} from './voxel.js';
 import {Debris} from './debris.js';
-import {Ragdoll, BODY_STICKS, BODY_PARTS, LIMB_STICKS} from './ragdoll.js';
+import {Ragdoll, BODY_STICKS, BODY_PARTS, BODY_MASS, bodyLimits, LIMB_STICKS} from './ragdoll.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -103,21 +103,53 @@ function hang(mesh, rag, a, b, sign, size) {
   mesh.matrix.compose(atV, rotQ, scaleV.setScalar(size));
   mesh.matrixWorldNeedsUpdate = true;
 }
-// a fighter who is out goes floppy: the points start where their joints are, moving the way the last blow sent them
+const hangM = new T.Matrix4(), poseP = new T.Vector3(), poseQ = new T.Quaternion(), ragP = new T.Vector3(), ragQ = new T.Quaternion(), oneV = new T.Vector3();
+function frameOf(out, rag, a, b) {
+  atV.fromArray(rag.p, a * 3);
+  dirV.fromArray(rag.p, b * 3).sub(atV).normalize();
+  rotQ.setFromUnitVectors(UP, dirV);
+  return out.compose(atV, rotQ, scaleV.setScalar(1));
+}
+// a fighter who is knocked down or out goes limp: the points start where their joints are, moving the way the blow sent them
 function goLimp(scene, p, f) {
   p.root.updateMatrixWorld(true);
   const size = KINDS[f.kind].size, at = (obj, x, y, z, r) => [...obj.localToWorld(new T.Vector3(x, y, z)).toArray(), r * size];
   const pts = [at(p.hips, 0, 0, 0, 0.17), at(p.torso, 0, 0.72, 0, 0.17), at(p.head, 0, 0.45, 0, 0.2),
     at(p.aR.sh, 0, 0, 0, 0.1), at(p.aL.sh, 0, 0, 0, 0.1), at(p.aR.el, 0, 0, 0, 0.09), at(p.aL.el, 0, 0, 0, 0.09), at(p.aR.el, 0, -0.35, 0, 0.12), at(p.aL.el, 0, -0.35, 0, 0.12),
     at(p.lR.hp, 0, 0, 0, 0.12), at(p.lL.hp, 0, 0, 0, 0.12), at(p.lR.kn, 0, 0, 0, 0.1), at(p.lL.kn, 0, 0, 0, 0.1), at(p.lR.kn, 0, -0.32, 0, 0.11), at(p.lL.kn, 0, -0.32, 0, 0.11)];
-  const push = f.vx || -f.face * 3;
-  p.rag = new Ragdoll(pts, BODY_STICKS, (i) => { const h = pts[i][1]; return [push * (0.45 + h * 0.55), 2.2 + h * 0.6, (i % 3 - 1) * 0.5]; });
+  const push = f.vx || -f.face * 3, up = Math.max(f.vy, 2.5);
+  // the top of the body is thrown harder than the feet, so it folds over and tumbles
+  p.rag = new Ragdoll(pts, BODY_STICKS, (i) => { const h = pts[i][1] - f.y; return [push * (0.25 + h * 0.75), up * (0.55 + h * 0.3), (Math.random() - 0.5) * 2.2]; }, {mass: BODY_MASS, limits: bodyLimits(pts)});
   p.ragGroup = new T.Group(); scene.add(p.ragGroup);
-  for (const k of Object.values(p.parts)) { k.mesh.matrixAutoUpdate = false; p.ragGroup.add(k.mesh); }
+  p.ragOff = {};
+  for (const [name, k] of Object.entries(p.parts)) {
+    const [a, b] = BODY_PARTS[name];
+    p.ragOff[name] = frameOf(new T.Matrix4(), p.rag, a, b).invert().multiply(k.mesh.matrixWorld.clone());
+    k.home = k.mesh.parent; k.mesh.matrixAutoUpdate = false; p.ragGroup.add(k.mesh);
+  }
+  p.rise = 0;
+}
+function getUp(scene, p) {
+  for (const k of Object.values(p.parts)) { k.home.add(k.mesh); k.mesh.matrix.identity(); k.mesh.position.set(0, 0, 0); k.mesh.quaternion.identity(); k.mesh.scale.set(1, 1, 1); k.mesh.matrixAutoUpdate = true; }
+  scene.remove(p.ragGroup);
+  p.rag = null; p.ragGroup = null; p.root.visible = true;
 }
 function drawLimp(p, f, dt) {
   p.rag.step(dt);
-  for (const [name, [a, b, sign]] of Object.entries(BODY_PARTS)) hang(p.parts[name].mesh, p.rag, a, b, sign, KINDS[f.kind].size);
+  if (!p.rag.asleep) p.rag.shift((f.x - p.rag.p[0]) * Math.min(1, dt * 3), (f.z - p.rag.p[2]) * Math.min(1, dt * 3));   // stay with where the rules say they are
+  // getting up: each part is brought back from where it lies to where the animation wants it
+  p.rise = f.state === 'getup' ? ease(Math.min(1, f.t / 0.48)) : 0;
+  if (p.rise > 0) p.root.updateMatrixWorld(true);
+  for (const [name, [a, b]] of Object.entries(BODY_PARTS)) {
+    const k = p.parts[name], m = k.mesh.matrix;
+    frameOf(hangM, p.rag, a, b); m.multiplyMatrices(hangM, p.ragOff[name]);
+    if (p.rise > 0) {
+      m.decompose(ragP, ragQ, oneV);
+      k.home.matrixWorld.decompose(poseP, poseQ, scaleV);
+      m.compose(ragP.lerp(poseP, p.rise), ragQ.slerp(poseQ, p.rise), oneV);
+    }
+    k.mesh.matrixWorldNeedsUpdate = true;
+  }
 }
 // an arm or a leg on its own: two voxel parts
 function buildLimb(kind, of) {
@@ -477,10 +509,16 @@ export class View {
     const p = this.puppets.get(e.id);
     if (!p || !f) return;
     const size = KINDS[f.kind].size;
-    const at = new T.Vector3(f.x - (e.dir || 1) * 0.28 * size, f.y + (BLOW_HEIGHT[e.move] ?? 1.25) * size, f.z + 0.24 * size);
-    p.root.updateMatrixWorld(true);
-    const list = Object.values(p.parts);
-    const off = knock(list.map((k) => ({vox: k.vox, alive: k.alive, toLocal: (pt) => k.mesh.worldToLocal(pt.clone()).toArray()})), at, blowSize(e.amount));
+    (p.rag ? p.ragGroup : p.root).updateMatrixWorld(true);
+    const zone = p.parts[e.zone] && p.parts[e.zone].mesh.visible ? p.parts[e.zone] : p.parts.torso;
+    // the blow lands on the near side of that part, somewhere along it
+    const i0 = Math.floor(Math.random() * zone.vox.count) * 3;
+    const at = zone.mesh.localToWorld(new T.Vector3().fromArray(zone.vox.pos, i0));
+    at.x -= (e.dir || 1) * 0.1 * size; at.z += 0.08 * size;
+    const list = Object.values(p.parts).filter((k) => k.mesh.visible);
+    const as = (k) => ({vox: k.vox, alive: k.alive, toLocal: (pt) => k.mesh.worldToLocal(pt.clone()).toArray()});
+    const n = blowSize(e.amount), on = knock([as(zone)], at, Math.ceil(n * 0.75)).map((o) => ({part: list.indexOf(zone), n: o.n}));
+    const off = [...on, ...knock(list.map(as), at, n - on.length)];
     const touched = new Set(), w = new T.Vector3();
     for (const {part, n} of off) {
       const k = list[part]; touched.add(k);
@@ -546,7 +584,7 @@ export class View {
   events(g) {
     for (const e of g.events) {
       if (e.type === 'hit') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, e.heavy); this.shake = Math.max(this.shake, e.heavy ? 0.22 : 0.09); }
-      if (e.type === 'block') this.spark(e.x, e.y, e.z, false, 0x9be7ff);
+      if (e.type === 'block') { this.knockOff(e, g.fighters.find((o) => o.id === e.id)); this.spark(e.x, e.y, e.z, false, 0x9be7ff); }
       if (e.type === 'break') { if (e.kind !== 'arm' && e.kind !== 'leg') this.burst(e.kind, e.x, e.z); this.spark(e.x, 0.8, e.z, true, 0xc98a3e); this.shake = Math.max(this.shake, 0.16); }
       if (e.type === 'slam') { this.spark(e.x, 0.4, e.z, true, 0xffffff); this.shake = 0.42; }
       if (e.type === 'thud') this.shake = Math.max(this.shake, 0.12);
@@ -559,13 +597,20 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      if (p && (p.kind !== f.kind || (p.rag && f.state !== 'ko'))) { dropPuppet(this.scene, p); p = null; }
+      if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
+      if (p?.rag && !['ko', 'down', 'getup'].includes(f.state)) getUp(this.scene, p);
       if (!p) { p = buildPuppet(f.kind); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       if (p.hp !== null && f.hp > p.hp) mend(p, (f.hp - p.hp) / Math.max(1, maxHp(f) - p.hp));
       p.hp = f.hp;
-      if (f.state === 'ko' && !p.rag) goLimp(this.scene, p, f);
-      if (p.rag) { drawLimp(p, f, dt); p.root.visible = false; p.ragGroup.visible = !(f.t > 1.8 && f.team === 1 && Math.floor(time * 12) % 2); continue; }
+      if ((f.state === 'ko' || f.state === 'down') && !p.rag) { p.root.position.set(f.x, f.y, f.z); p.root.scale.setScalar(size); goLimp(this.scene, p, f); }
+      if (p.rag) {
+        posePuppet(p, f, time); this.limbs(p, f);
+        p.root.position.set(f.x, f.y, f.z); p.root.visible = false;
+        drawLimp(p, f, dt);
+        p.ragGroup.visible = !(f.state === 'ko' && f.t > 3.8 && f.team === 1 && Math.floor(time * 12) % 2);
+        continue;
+      }
       posePuppet(p, f, time);
       this.limbs(p, f);
       p.root.position.set(f.x, f.y, f.z);
