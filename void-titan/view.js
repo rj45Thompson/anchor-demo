@@ -910,7 +910,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   // move); online guests and everyone else keep the smoothing that hides network and step jitter
   const k=mine&&!asClient?1:1-Math.exp(-dt*(mine?30:18)),px=o.x;o.x+=(h.x-o.x)*k;o.y+=(h.y-o.y)*k;if(Math.abs(h.x-o.x)>3)o.x=h.x;
   const vx=(o.x-px)/Math.max(dt,1e-3),acc=(vx-o.vx)/Math.max(dt,1e-3);o.vx+=(vx-o.vx)*Math.min(1,dt*12);
-  const f=h.face||1,z=((h.id%5)-2)*.22,floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
+  const f=h.face||1,zt=mine&&!h.down?1.2+(h.id%5)*.06:((h.id%5)-2)*.22,z=o.z=o.z==null?zt:o.z+(zt-o.z)*(1-Math.exp(-dt*10)),/* own-hero-behind-ally: a standing hero of yours is drawn in front of every ally's lane, so a body on your spot never hides it */floating=h.sup&&!['cuts','flurry','leap'].includes(h.sup.st);
   // new action / new hit: counters the animation keys and the hit jolt read
   const a=h.act,na=!!a&&(o.lastAT==null||a.t<o.lastAT-1e-4);if(na)o.n++;o.lastAT=a?a.t:null;
   if((h.hurtT||0)>o.lastHurt+1e-4){o.n++;o.jolt.v+=9}o.lastHurt=h.hurtT||0;
