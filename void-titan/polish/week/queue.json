@@ -606,32 +606,40 @@
    "title": "Blueprint on a phone: the shell BACK button is drawn on top of the All projects link (two back controls stacked)",
    "kind": "bug",
    "check": "py -3 polish/week/checks/blueprint_page.py back",
-   "state": "open",
-   "why": "Fresh-eyes review of the school 2026-12-15."
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:45",
+   "done_at": "2026-12-15 22:46"
   },
   {
    "id": "bp-fullscreen-offer-in-play",
    "title": "Blueprint on a phone: TAP FOR FULL SCREEN floats over the panes during play (over SHIPS and the graph)",
    "kind": "bug",
    "check": "py -3 polish/week/checks/blueprint_page.py offer",
-   "state": "open",
-   "why": "Fresh-eyes review of the school 2026-12-15."
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:46",
+   "done_at": "2026-12-15 22:47"
   },
   {
    "id": "bp-title-clipped",
    "title": "Blueprint at 412x800: the page title is cut to \"Shatter...\"",
    "kind": "polish",
    "check": "py -3 polish/week/checks/blueprint_page.py title",
-   "state": "open",
-   "why": "Fresh-eyes review of the school 2026-12-15."
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:47",
+   "done_at": "2026-12-15 22:48"
   },
   {
    "id": "bp-code-doc-runon",
    "title": "Blueprint CODE panel: the description runs two comment lines together (\"the main loop One fixed step\")",
    "kind": "polish",
    "check": "py -3 polish/week/checks/blueprint_page.py doc",
-   "state": "open",
-   "why": "Fresh-eyes review of the school 2026-12-15."
+   "state": "done",
+   "why": "Fresh-eyes review of the school 2026-12-15.",
+   "red_at": "2026-12-15 22:48",
+   "done_at": "2026-12-15 22:49"
   },
   {
    "id": "review-school",

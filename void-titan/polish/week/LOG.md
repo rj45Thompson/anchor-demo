@@ -46,3 +46,7 @@
 - 12-15 arcade-fullscreen-on-sign: in landscape the arcade's TAP FOR FULL SCREEN offer sits in the empty top-left corner, so the BOSS RIPPER sign reads; portrait unchanged; looked at 844x390 and 412x800. Check: checks/arcade_hall.py fullscreen (red then green).
 - 12-15 21:46 arcade-invite-note: offline invite and chat messages in player wording, invite note on a dark plate. check: arcade_hall.py note (844x390, 412x800)
 - 12-15 review-school: played the school room and Blueprint at 844x390, 412x800, 1280x640 (offline); 4 items added, each seen failing: bp-back-over-home, bp-fullscreen-offer-in-play, bp-title-clipped, bp-code-doc-runon. Check: checks/blueprint_page.py <case>. Review re-queued as -2.
+- 12-15 bp-back-over-home: BACK sits in the Blueprint top bar in place of All projects; looked at 844x390 and 412x800. Check: checks/blueprint_page.py back (red then green).
+- 12-15 bp-fullscreen-offer-in-play: the full-screen offer goes away at the first touch or key in the game. Check: checks/blueprint_page.py offer (red then green).
+- 12-15 bp-title-clipped: on a narrow phone the buttons take a second row, so the page's name is whole. Check: checks/blueprint_page.py title (red then green).
+- 12-15 bp-code-doc-runon: a "// ----" section heading no longer joins the next method's description in CODE. Check: checks/blueprint_page.py doc (red then green).
