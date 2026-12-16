@@ -24,6 +24,7 @@ export function makeCoop(renderer, scene, masked) {
       scene.add(camera);
       const mount = makeMount(camera);
       mount.setStation(id);
+      mount.spread(0.215);
       return {id, seat, camera, mount, aim: null, want: null, gun: null, kills: 0, shake: 0, firing: false, masked: false, el: hud.children[seat]};
     });
     api.hideViews();

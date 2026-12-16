@@ -6,6 +6,8 @@ b.type = 'button'; b.id = 'toLab'; b.textContent = 'Back to the lab';
 b.style.cssText = 'display:flex;margin:-40px 0 14px';
 b.onclick = () => { if (parent !== window) parent.postMessage({arcade: 'close'}, location.origin); else location.assign('../../?at=' + id); };
 document.querySelector('main').prepend(b);
+// Esc closes the machine, as it does in the hall
+if (parent !== window) addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.repeat) b.click(); });
 // a finished challenge is remembered on this device, so the lab can say so at its machine
 const dots = document.querySelector('#dots');
 if (dots) new MutationObserver(() => {

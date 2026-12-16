@@ -314,8 +314,12 @@ function aimCamera(t) {
     const k = t * 0.06 + 2.35;
     camera.position.set(Math.sin(k) * 34, 7 + Math.sin(t * 0.11) * 5, Math.cos(k) * 34);
     camera.up.set(0, 1, 0); camera.lookAt(0, 0.5, 0);
+    // on the title the menu card has the left of the screen, so the ship is held in the clear right
+    if (S.mode === 'title' && innerWidth > 1000) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.22, 0, innerWidth, innerHeight);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     return;
   }
+  if (camera.view?.enabled) camera.clearViewOffset();
   [px, py, pz] = st.pivot;
   camera.position.set(px, py, pz);
   const j = shake * 0.0022;

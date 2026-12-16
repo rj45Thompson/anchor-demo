@@ -127,3 +127,4 @@ body.coop #calls p:not(:last-child) { display: none; }
 body.coop #skip { top: auto; bottom: 110px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pair .btn { font-size: 15px; }
+body.coop #calls { top: auto; bottom: 112px; width: min(380px, 34vw); }

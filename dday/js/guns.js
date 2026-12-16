@@ -124,6 +124,8 @@ export function makeMount(camera) {
   const lamp = new THREE.PointLight(0xffc890, 0.55, 3, 1.6); lamp.position.set(0, 0.15, -0.25); root.add(lamp);
   let kick = [0, 0], flip = 0;
   return {
+    // how far out from the sight the guns sit: a half-width view brings them in
+    spread(x) { guns.forEach((g, i) => { g.position.x = (i ? 1 : -1) * x; }); },
     setStation(id) { for (const [k, f] of Object.entries(frames)) f.visible = k === id; },
     fired() { kick = [1, 1]; flip++; },
     update(dt, heat) {

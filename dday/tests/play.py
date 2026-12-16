@@ -43,6 +43,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(2500)
     page.screenshot(path=str(OUT / '01-title.png'))
     check(page.locator('#go').is_visible(), 'the title offers MAN THE GUNS')
+    check(page.evaluate('__dday.camera.view?.enabled && __dday.camera.view.offsetX < -200'), 'the title holds our ship right of the menu')
     page.click('#volume')
     check(page.inner_text('#volume').lower() == 'volume: loud', 'the volume plate steps normal to loud')
     page.reload()
