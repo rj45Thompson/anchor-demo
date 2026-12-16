@@ -79,3 +79,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 11 (12-15)
 - Done: Meshy model 3 of 7, neko (`models/neko.glb`, 150 KB, about 38 credits). Faces +z, loads in game.
 - Next: Meshy usagi, bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
+
+## Loop 12 (12-15)
+- Done: Meshy model 4 of 7, usagi (`models/usagi.glb`, 114 KB, about 38 credits). All four fighters are Meshy models now.
+- Next: Meshy bomb, crate, stone lantern; site card + thumbnail; music.mp3 for Safari.
