@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -382,6 +382,8 @@ function step(dt) {
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
     const ev = stepBattle(battle, dt);
+    stepLull(battle, dt);
+    $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
     for (const c of stepCrew(crew, battle, ev, g)) call(c.who, c.text);
     for (let i = said.length - 1; i >= 0; i--) {
       said[i].t -= dt;
