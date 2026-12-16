@@ -90,3 +90,5 @@ not by ear; the full reason is the `why` of its entry in `app/soundbank.js`. 36 
 
 Not in the library, so not in the game (said, never substituted): a fuse hiss for a lit bomb (the one candidate, a firework loop,
 swings 28 dB between quarter-second frames: crackle, not a fuse).
+
+- serpent.glb, kite.glb, treasure.glb: made with Meshy (meshy.ai) on the owner's account, 2026-12-16 (AI-generated models).
