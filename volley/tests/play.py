@@ -211,14 +211,23 @@ def cup_is_safe():
 def sounds_load():
     name = 'sounds'
     print(f'--- {name}', flush=True)
+    here = os.path.dirname(os.path.abspath(__file__))
+    homemade = [f for f in os.listdir(os.path.dirname(here)) if f.endswith('.js') and any(w in open(os.path.join(os.path.dirname(here), f), encoding='utf8').read() for w in ('createOscillator', 'createBiquadFilter'))]
+    check(not homemade, f'{name}: nothing in the game synthesises sound {homemade}')
     with sync_playwright() as pw:
         br = pw.chromium.launch(executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe', headless=True, args=['--autoplay-policy=no-user-gesture-required'])
         page = br.new_page()
         page.goto(URL + 'share.jpg')
         got = page.evaluate("""async (u) => { const a = await import(u + 'audio.js'); a.wake();
-          for (let i = 0; i < 80 && a.clipsReady() < 11; i++) await new Promise(r => setTimeout(r, 100));
-          return a.clipsReady(); }""", URL)
-        check(got == 11, f'{name}: all 11 recorded effects download and decode ({got})')
+          const wait = (ms) => new Promise(r => setTimeout(r, ms));
+          for (let i = 0; i < 150 && !(a.probe().loaded > 0 && a.probe().loaded >= a.probe().total); i++) await wait(100);
+          const names = ['bump','set','free','shank','dig','spike','super','block','crush','dive','jump','toss','land','net','perfect','point','roar','ohh','over','ui'];
+          const silent = [];
+          for (const n of names) { const before = (a.probe().fired || {})[n] || 0; a.play(n); await wait(30); if (((a.probe().fired || {})[n] || 0) <= before) silent.push(n); }
+          return {probe: a.probe(), silent}; }""", URL)
+        p = got['probe']
+        check(not p.get('failed'), f"{name}: every recording downloads and decodes {p.get('failed')}")
+        check(not got['silent'], f"{name}: every moment in the game has a sound that plays {got['silent']}")
         br.close()
 
 def whole_match():
