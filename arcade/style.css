@@ -145,3 +145,4 @@ body:not(.desk) .card.lobby .lp.linv button{min-height:44px;padding:4px 12px}
 #amBroken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 body #amBroken button{min-height:36px;padding:4px 6px;font-size:12px;opacity:.55}
 body:not(.desk) #lobby:has(#lChat.open) :is(#hubAvatar,.lp.lbar){display:none}   /* an open chat takes the right-hand stack */
+@media (orientation:landscape){#fsPrompt{left:max(12px,env(safe-area-inset-left))!important;top:max(12px,env(safe-area-inset-top))!important;transform:none!important}}   /* the full-screen offer sits in the empty top-left corner, off the Boss Ripper sign */

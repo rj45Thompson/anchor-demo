@@ -587,8 +587,10 @@
    "id": "arcade-fullscreen-on-sign",
    "title": "Arcade, 844x390: TAP FOR FULL SCREEN lies on top of the BOSS RIPPER sign, both unreadable",
    "check": "py -3 polish/week/checks/arcade_hall.py fullscreen",
-   "state": "open",
-   "kind": "bug"
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-15 21:15",
+   "done_at": "2026-12-15 21:16"
   },
   {
    "id": "arcade-invite-note",
