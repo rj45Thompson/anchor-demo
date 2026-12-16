@@ -12,16 +12,27 @@ const touchy = matchMedia('(pointer:coarse)').matches;
 const IMG = {};
 let FONT = null;
 const NAMES = ['plank', 'plank-hot', 'plank-down', 'plank-off', 'board', 'score', 'hit', 'hit-down', 'jump', 'jump-down', 'stick', 'knob', 'pause', 'pause-down', 'logo', 'font-white', 'font-gold', 'font-coral', 'font-aqua'];
+// one dropped request must not stop the game from starting: each file gets three tries
+async function withRetry(name, get) {
+  for (let t = 1; ; t++) {
+    try { return await get(); } catch (e) {
+      if (t === 3) throw new Error(name + ' could not be fetched');
+      await new Promise((r) => setTimeout(r, 400 * t));
+    }
+  }
+}
 async function load() {
   const url = (f) => new URL('./ui/' + f, import.meta.url);
-  await Promise.all(NAMES.map((n) => new Promise((ok, no) => {
+  await Promise.all(NAMES.map((n) => withRetry(n + '.png', () => new Promise((ok, no) => {
     const im = new Image();
-    im.onload = ok; im.onerror = () => no(new Error(n + '.png'));
-    im.src = url(n + '.png'); IMG[n] = im;
-  })));
-  const r = await fetch(url('font.json'));
-  if (!r.ok) throw new Error('font.json');
-  FONT = await r.json();
+    im.onload = () => { IMG[n] = im; ok(); }; im.onerror = no;
+    im.src = url(n + '.png');
+  }))));
+  FONT = await withRetry('font.json', async () => {
+    const r = await fetch(url('font.json'));
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
 }
 function textW(str, size) {
   let w = 0;

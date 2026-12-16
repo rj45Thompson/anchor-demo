@@ -395,7 +395,15 @@ function buildBall() {
 
 export async function init(canvas) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  models = await Promise.all(KIDS.map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
+  const get = async (n) => {   // three tries each: one dropped request must not stop the game from starting
+    for (let t = 1; ; t++) {
+      try { return await loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href); } catch (e) {
+        if (t === 3) throw new Error(n + '.glb: ' + e.message);
+        await new Promise((r) => setTimeout(r, 400 * t));
+      }
+    }
+  };
+  models = await Promise.all(KIDS.map(get));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
