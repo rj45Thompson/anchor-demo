@@ -5,8 +5,8 @@
 export const SCHOOL = [
   {id: 'blueprint', released: '2026-12-15', title: 'BLUEPRINT', url: '../shatterbelt/blueprint.html', keepEsc: true, color: 0x59a7ff, body: 0x0d2a4a,
    about: 'Shatterbelt beside a graph of its own code, lit as it runs'},
-  {id: 'headhunt', released: '2026-12-01', title: 'HEAD HUNT', url: '../headhunt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10,
-   about: 'the 144 attention heads of GPT-2 small, and what each one looks at'},
+  {id: 'headhunt', released: '2026-12-01', title: 'HEAD HUNT', url: '../school/lessons/headhunt/', keepEsc: true, color: 0xf59e0b, body: 0x3a2a10,
+   about: 'where is the AI looking? catch it glancing back at a word'},
   {id: 'gatefly', released: '2026-11-28', title: 'GATE FLY', url: '../harness/gatefly/', keepEsc: true, color: 0x34d399, body: 0x0b3a2c,
    about: 'fly round a net that plays a game and read its gates'},
   {id: 'vecscope', released: '2026-11-24', title: 'VECSCOPE', url: '../vecscope/vecscope.html', keepEsc: true, color: 0xa78bfa, body: 0x24184a,
