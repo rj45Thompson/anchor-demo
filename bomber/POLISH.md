@@ -308,3 +308,10 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 - [ ] Debris from broken crates hangs in the air as big soft blobs for over a second; make it small wood chips that drop fast.
 - [ ] Nothing shows who knocked whom out; a small "Kitsune > Neko" line at the top would.
 - [ ] After being knocked out in solo you only wait; let the player press a button to skip to the next round.
+
+## Rule (12-16): no hand-generated art (MASTER_CHILD_LOOP rule 2)
+New art comes from Meshy or another professional tool; rows that need art wait, take another row. Code, layout, timing and bug rows carry on. Already in the game and agent-made, to replace when a source is available:
+- [ ] slop-1 ui/*.svg: button plates, panel, HUD plates, badges, touch controls, stars, stat icons (drawn by this agent).
+- [ ] slop-2 procedural textures: tatami floor, wall texture, petal and particle sprites, charm glyph textures.
+- [ ] slop-3 code-built scenery: covered by meshy-1..4 (trees, torii, border wall, charms).
+- [ ] slop-4 code-built stand-in fighters in models.js: only shown if a GLB fails to load; decide whether to drop them.
