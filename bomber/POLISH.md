@@ -141,7 +141,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
 - [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
 - [ ] Fighters have no walk animation beyond a bob; add a waddle.
-- [ ] Remember music on/off between visits.
+- [x] Remember music on/off between visits.
 - [ ] TURN relay for players on different networks (needs an account).
 - [ ] Home-page card + thumbnail (site index.html, outside bomber/; needs RJ's OK for this loop).
 
@@ -158,7 +158,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 
 ## Tick 25 (12-16)
 - Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
-- [ ] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
+- [x] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
 - [x] Petals that drift close to the camera draw as big white balls; keep them small and pink.
 - [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
@@ -232,3 +232,9 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] The setup screen's mode explanation is a paragraph of small text; show one line that changes with the selected mode.
 - [ ] Menu buttons touch each other almost edge to edge; give them 4 px more air.
 - [ ] Pause menu has no volume control, only the title screen has music on/off.
+
+## Tick 35 (12-16)
+- Done: name labels float above the fighters' heads instead of on their faces (frame checked); music on/off is remembered (checked across a reload).
+- [ ] A name label can sit on a crate face and get lost; give labels a small plate.
+- [ ] A fighter standing directly behind a lantern is completely hidden; draw a silhouette or their ring through it.
+- [ ] Music button says "Music on / off"; it should say which it is now.

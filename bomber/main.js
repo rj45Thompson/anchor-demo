@@ -198,7 +198,7 @@ function buildLevel(v) {
   for (let i = 0; i < 4; i++) {
     const m = make(KEY_NAME[i]), root = new THREE.Group(); root.add(m.obj); root.scale.setScalar(1.75);
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: teamed(v) ? TEAM_COLOR[v.teams[i]] : COLORS[i], transparent: true, opacity: 0.9, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
-    const label = nameSprite(NAMES[i], CSS[i]); label.position.y = 1.5; label.scale.set(0.9, 0.225, 1); root.add(label);
+    const label = nameSprite(NAMES[i], CSS[i]); label.position.set(0, 1.78, -0.62); label.scale.set(0.9, 0.225, 1); root.add(label);
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.28, depthWrite: false })); shield.position.y = 0.55; shield.visible = false; root.add(shield);
     scene.add(root); dyn.players.push({ root, m, ring, shield, dx: v.players[i].x, dy: v.players[i].y, face: 0, bob: Math.random() * 6, alive: true });
     m.obj.traverse((o) => { if (o.name === 'band' && o.material) { o.material = o.material.clone(); o.material.color.setHex(COLORS[i]); } });
