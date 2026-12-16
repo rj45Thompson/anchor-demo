@@ -205,6 +205,50 @@ ok('a hand by your side does not', !got);
 const a1 = rng(5), a2 = rng(5);
 ok('the same seed deals the same game', a1() === a2() && a1() === a2());
 
+
+// ---- swipe play: a miss costs, the body barely counts, and it tries to make you move ----
+{
+  let q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 6 }] }, { strict: true });
+  run(q, 0.3);
+  let x = q.monsters[0], u0 = x.u;
+  ok('a miss brings it closer', q.miss() && x.u > u0 + 0.1);
+  ok('and the blade is out for a moment', q.slash(x.id, ['head']) === 'no' && !q.miss());
+  run(q, 0.8);
+  x.cool = 0;
+  ok('then it cuts again', q.slash(x.id, ['torso']) === 'hit');
+  ok('a cut to the body is one point and no knockback', x.hp === KINDS.flayed.hp - 1 && x.stagger < 0.1);
+  run(q, 0.3);
+  ok('and body cuts cannot be spammed', q.slash(x.id, ['torso']) === 'no');
+  let lax = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 6 }] });
+  run(lax, 0.3);
+  ok('camera play has no miss penalty', !lax.miss());
+
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 3 } });
+  q.phase = 'fight';
+  run(q, 1.3);
+  ok('a fight can freeze into a hold', q.freeze.on);
+  x = q.monsters[0]; u0 = x.u;
+  run(q, 2.2);
+  ok('nobody advances while it holds', x.u === u0);
+  ok('it baits you', q.drain().some((e) => e.type === 'bait'));
+  let hp = q.hp;
+  run(q, 0.6, 1, 0);
+  let ev = q.drain();
+  ok('move and it has you, and says why', q.hp === hp - 2 && ev.some((e) => e.type === 'bite' && e.cause === 'moved') && q.lastCause === 'moved');
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 9 }], freeze: { after: 1, hold: 2 } });
+  run(q, 5);
+  ok('hold through it and the fight goes on', q.freeze.done && !q.freeze.on && q.stats.held === 1 && q.hp === MAX_HP);
+  q = beat({ at: 0, still: { kind: 'flayed', hold: 4 } }, { mic: true });
+  run(q, 2.5); run(q, 0.8, 0, 0.6);
+  ok('a sound in a hold is IT HEARD YOU', q.lastCause === 'heard');
+  q = beat({ at: 0, fight: [{ kind: 'flayed', from: 'dark', after: 0, reach: 1 }] });
+  run(q, 4);
+  ok('left alone it is IT REACHED YOU', q.lastCause === 'reached');
+  const holds = FLOORS[0].beats.filter((b) => b.still || b.freeze);
+  ok('level 1 has three holds, one in a fight', holds.length === 3 && holds.some((b) => b.fight));
+}
+
 console.log(`rules: ${pass + bad.length} checks, ${bad.length} failed.`);
+
 for (const b of bad) console.log('FAIL ' + b);
 process.exit(bad.length ? 1 : 0);

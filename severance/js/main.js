@@ -112,7 +112,8 @@ function enterFloor(floor) {
 function newGame(m) {
   mode = m;
   const floor = Math.max(0, Math.min(FLOORS.length - 1, (+params.get('floor') || 1) - 1));
-  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on });
+  game = new Game({ seed: (Math.random() * 1e9) | 0, floor: DEV ? floor : 0, ease: m === 'dev' ? 1 : 1.35, mic: m === 'dev' || mic.on, strict: m === 'dev' });
+  swing = null; bodyCuts = 0;
   api.game = game;
   state = 'play'; show(null);
   banner = null; overTimer = downTimer = 0;
@@ -141,15 +142,23 @@ function toTitle() {
 }
 
 // ---- the slash ----
-let lastSwing = 0;
+let lastSwing = 0, swing = null, bodyCuts = 0;
+// one swing is every stroke until the blade rests. a swing that touched nothing is a miss
+function endSwing() {
+  if (swing && !swing.touched && game && state === 'play') game.miss();
+  swing = null;
+}
 function stroke(a, b, assist) {
   if (!game || state !== 'play') return null;
+  if (!swing) swing = { touched: false, t: T };
+  swing.t = T;
   if (T - lastSwing > 0.25) { lastSwing = T; audio.sfx('swing'); }
   lens.blade(a, b);
   const targets = [];
   for (const v of views.values()) v.targets(targets, camera, W, Hpx);
   const hit = cutBy(a, b, targets, assist);
   if (!hit) return null;
+  swing.touched = true;
   const v = views.get(hit.id), mon = game.monsters.find((x) => x.id === hit.id);
   if (!v || !mon) return null;
   // where on the body the blade crossed, and which way it was going, in the world
@@ -192,7 +201,7 @@ function wound(ev) {
 {
   stage.addEventListener('pointerdown', (e) => {
     if (mode !== 'dev' || state !== 'play') return;
-    dev.down = true; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
+    dev.down = true; dev.touched = 0.5; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
   stage.addEventListener('pointermove', (e) => {
@@ -204,7 +213,7 @@ function wound(ev) {
     dev.last = [e.clientX, e.clientY, e.timeStamp];
     if (state === 'play' && mode === 'dev' && dev.speed > 0.9 && game && game.phase !== 'creep') stroke([x, y], [e.clientX, e.clientY], touchDevice ? 0.5 : 0.2);
   });
-  const up = () => { dev.down = false; dev.last = null; dev.speed = 0; };
+  const up = () => { dev.down = false; dev.last = null; dev.speed = 0; endSwing(); };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
   const nb = $('dev-noise');
@@ -230,6 +239,9 @@ function senses(dt) {
     noise = dev.noiseHeld >= 0.45 ? 0.96 : dev.noiseT > 0 ? 0.6 : 0;
     // in DON'T MOVE, a finger on the glass is movement. while creeping, a finger held down is a slow step
     if (dev.down) motion = game.phase === 'creep' && game.enc.look !== 'looking' ? (dev.speed > 1.6 ? 1 : 0.3) : 1;
+    // and a flick counts for half a second, or quick swipes would slip between the beats of a hold
+    else if (dev.touched > 0 && (game.phase === 'still' || game.freeze?.on)) motion = 1;
+    if (dev.touched > 0) dev.touched -= dt;
     dev.speed *= Math.exp(-dt * 6);
   }
   game.sense(motion, noise);
@@ -275,7 +287,7 @@ function showOver(won) {
   state = 'over'; show('over');
   const s = game.stats;
   $('over-head').textContent = won ? 'You got out' : 'It has you';
-  $('over-why').textContent = won ? 'The door at the bottom opens onto the night. Something behind you is breathing in time with you.' : 'You died in ' + FLOORS[game.floor].name + '.';
+  $('over-why').textContent = won ? 'The door at the bottom opens onto the night. Something behind you is breathing in time with you.' : (CAUSE[game.lastCause] ? CAUSE[game.lastCause] + '. ' : '') + 'You died in ' + FLOORS[game.floor].name + '.';
   const n = (v, one, many) => v + ' ' + (v === 1 ? one : many);
   const rows = [n(s.kills, 'thing put down', 'things put down'), n(s.limbs, 'limb taken off', 'limbs taken off'), n(s.heads, 'head taken off', 'heads taken off'), n(s.held, 'time you did not move', 'times you did not move'), n(s.heard, 'time it heard you', 'times it heard you')];
   $('over-stats').replaceChildren(...rows.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
@@ -343,6 +355,8 @@ const SCARES = {
   },
 };
 
+const CAUSE = { moved: 'YOU MOVED', heard: 'IT HEARD YOU', reached: 'IT REACHED YOU' };
+let baitNow = 0, lurchT = 0;
 const HEARD = ['I heard somebody...', 'I heard somebody scream.', 'Was that you?', 'I can hear you.'];
 function onEvent(ev) {
   switch (ev.type) {
@@ -382,7 +396,17 @@ function onEvent(ev) {
     case 'opening': audio.sfx('sniff', ev.m); break;
     case 'crept': announce('', 'It did not hear you.', 2.6, '#d9cfb8'); break;
     case 'taken': lens.dark = 1.4; break;
-    case 'hurt': wound(ev); break;
+    case 'freeze': audio.hush(3.6); audio.sfx('jump'); break;
+    case 'held': audio.sfx('sniff'); break;
+    case 'bait':
+      if (ev.kind === 'now') { baitNow = 0.75; audio.sfx('turning'); }
+      else { lurchT = 0.55; audio.sfx('jump'); shake = Math.max(shake, 0.07); navigator.vibrate?.(90); }
+      break;
+    case 'miss': announce('', 'missed. it heard that', 1.1, '#8d8472'); break;
+    case 'hurt':
+      wound(ev);
+      if (game.strict && ev.zones.every((z) => z === 'torso') && ++bodyCuts === 2) announce('', 'the body barely feels it. take the head', 2.6, '#d9cfb8');
+      break;
     case 'kill': {
       wound(ev); audio.sfx('die', ev.m);
       const v = views.get(ev.m.id);
@@ -397,6 +421,7 @@ function onEvent(ev) {
     case 'bite':
       audio.sfx('bite');
       lens.hit(W, Hpx, gore.blood);
+      announce(CAUSE[ev.cause] || '', '', 2.2);
       shake = 0.24;
       world.blackout = Math.max(world.blackout, 0.55);
       navigator.vibrate?.([180, 60, 260]);
@@ -426,9 +451,16 @@ function drawHud(dt) {
       g.restore();
     }
     const ph = game.phase, e = game.enc, y = Hpx * 0.2;
-    if (ph === 'still' && e) {
+    if (ph === 'fight' && game.freeze?.on) {
+      if (baitNow > 0) text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
+      else {
+        text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
+        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
+      }
+    } else if (ph === 'still' && e) {
       const mon = game.monsters.find((m) => m.id === e.id);
-      if (mon.state === 'staring') {
+      if (mon.state === 'staring' && baitNow > 0) text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
+      else if (mon.state === 'staring') {
         text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
         text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
         g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
@@ -527,6 +559,11 @@ function tick(real, now) {
   // and a kill is watched in slow motion for a moment, so you see it fall
   else if (slowT > 0) { slowT -= real; dt = real * (0.42 + 0.58 * Math.max(0, 1 - slowT / 0.5)); }
   hooks.frame(real, now);
+  if (state === 'play') {
+    if (baitNow > 0) baitNow -= real;
+    if (lurchT > 0) lurchT -= real;
+    if (swing && !dev.down && T - swing.t > 0.25) endSwing();
+  }
   if (game && state === 'play') {
     sensed = senses(real);
     if (!api.hold?.()) game.step(dt);
@@ -551,6 +588,8 @@ function tick(real, now) {
     }
     for (const [id, v] of views) {
       const m = game && game.monsters.find((x) => x.id === id);
+      v.held = !!(game && game.freeze?.on);
+      v.lurch = lurchT > 0 ? Math.sin((0.55 - lurchT) / 0.55 * Math.PI) : 0;
       v.update(m, camera, dt, game && game.enc);
       if (v.gone) { v.dispose(); views.delete(id); }
     }

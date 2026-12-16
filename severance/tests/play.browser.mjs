@@ -209,6 +209,7 @@ try {
   await until(page, () => window.__sev.game.monsters[0]?.state === 'coming');
   await page.evaluate(() => { const gm = window.__sev.game; gm.hp = 1; gm.monsters[0].u = 0.99; gm.monsters[0].reach = 1; });
   ok('the last heart ends it', await page.locator('#over').waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false));
+  ok('and the card says what got you', await page.locator('#over-why').textContent().then((t) => /^IT REACHED YOU\. You died in/.test(t)));
   await page.screenshot({ path: join(shots, '14-it-has-you.png') });
   await page.click('#again');
   ok('Try again restarts the level', await until(page, () => window.__sev.state === 'play' && window.__sev.game.hp === 5 && window.__sev.game.floor === 1));

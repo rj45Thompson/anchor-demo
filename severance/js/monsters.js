@@ -242,7 +242,7 @@ export class MonsterView {
       this.pos.copy(this.spawnAt);
       yaw = Math.atan2(-fwd.x, -fwd.z) - mon.lane * 0.55;
     } else if (mon.state === 'staring' || mon.state === 'opening') {
-      this.pos.copy(this.spawnAt).addScaledVector(fwd, (this.size - 1) * 0.3);
+      this.pos.copy(this.spawnAt).addScaledVector(fwd, (this.size - 1) * 0.3 - 0.3 * (this.lurch || 0));
       lean = 0.16;
       if (mon.state === 'opening') { this.turn = Math.min(Math.PI, this.turn + dt * 2.4); this.pos.addScaledVector(fwd, this.turn * 0.22); }
     } else if (mon.state === 'leave') {
@@ -266,6 +266,7 @@ export class MonsterView {
       } else if (mon.from === 'ceiling' || mon.from === 'low') this.pos.y *= Math.max(0, 1 - (u + 0.1) * 6);
       if (mon.state === 'strike') { this.pos.addScaledVector(fwd, -0.3 * Math.min(1, mon.t / 0.9)); lean = mon.crawling ? 0 : 0.12; }
     }
+    if (this.held && this.lurch) this.pos.lerp(camera.position.clone().setY(this.pos.y), 0.22 * this.lurch);
     this.root.position.copy(this.pos);
     const face = Math.atan2(camera.position.x - this.pos.x, camera.position.z - this.pos.z);
     this.root.rotation.y = yaw ?? face + this.turn;
@@ -298,6 +299,7 @@ export class MonsterView {
     }
     (this.lastAt ||= V()).copy(this.root.position);
     this.perform(mon, dt, enc);
+    if (this.held && this.track) this.track.speed = 0.04;
     this.actor.update(dt);
     this.pose(mon, camera, enc);
     for (const bone of this.cutBones) bone.scale.setScalar(0.001);
