@@ -147,11 +147,36 @@ async function makeActor(ch, scale) {
   const h = await V.showcaseHero(ch), g = new T.Group(); h.group.scale.multiplyScalar(scale); g.add(h.group); g.visible = false; root.add(g);
   return {h, g, used: false};
 }
+// the tank boss is one mesh: his arms and head come off by discarding the pixels inside those regions (boss space, metres)
+const cut = {uCut: {value: new T.Vector3()}, uInv: {value: new T.Matrix4()}};
+function breakable(root3) {
+  root3.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, cut);
+      sh.vertexShader = 'varying vec3 vBossP; uniform mat4 uInv;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvBossP = (uInv * modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vBossP; uniform vec3 uCut;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (uCut.x > .5 && vBossP.x > 1.05 && vBossP.y > 2.75) discard;
+        if (uCut.y > .5 && vBossP.x < -1.05 && vBossP.y > 2.75) discard;
+        if (uCut.z > .5 && abs(vBossP.x) < .8 && vBossP.y > 5.25) discard;`);
+    };
+    o.material.customProgramCacheKey = () => 'tank-breakable';
+  });
+}
+const BREAKS = [[.7, 'x', 1.9, 4.3, 'THERE GOES AN ARM!'], [.45, 'y', -1.9, 4.3, 'AND THE OTHER ONE!'], [.2, 'z', 0, 5.8, 'OFF WITH HIS HEAD!']];
+function breakParts(f) {
+  cut.uInv.value.copy(f.boss.g.matrixWorld).invert();
+  for (const [at, k, lx, y, line] of BREAKS) if (!cut.uCut.value[k] && f.hp < f.max * at) {
+    cut.uCut.value[k] = 1;
+    const ry = f.boss.g.rotation.y, x = f.x + Math.cos(ry) * lx, z = f.z - Math.sin(ry) * lx;
+    burst(x, y, z, 120); sprite('fire', x, y, z, 7, .7, 0xff7a2f); shake = 1; play('big', .5, 0); say(line, 1.8);
+  }
+}
 async function loadBossModel(name, height) {
   const gl = await V.loader.loadAsync(name === 'tank' ? '../swarmbreak/models/tank.glb' : `bosses/${name}.glb`), m = gl.scene, g = new T.Group();
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), s = height / ((b.max.y - b.min.y) || 1); m.scale.multiplyScalar(s); m.position.y = -b.min.y * s;
-  g.add(m); g.visible = false; root.add(g);
+  g.add(m); g.visible = false; root.add(g); if (name === 'tank') breakable(m);
   const mixer = new T.AnimationMixer(m); if (gl.animations[0]) mixer.clipAction(gl.animations[0]).play();
   return {g, mixer};
 }
@@ -270,7 +295,7 @@ function startRoom() {
   queue.sort(() => Math.random() - .5);
   if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp, max: R.hp, pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
   if (room > 0 && !R.boss) layMines(3 + room * 2);
-  clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
+  cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
 }
 function clearField() {
@@ -405,6 +430,7 @@ function update(dt, pads) {
         f.x += (Math.sin(f.wob * .5) * (AX - 4) - f.x) * dt; f.z += (-AZ + 3.5 + (Math.sin(f.wob * .31) + 1) * 4 - f.z) * dt;
         if ((f.cd -= dt) <= 0) { const rage = f.hp < f.max * .4, n = rage ? 18 : 11; for (let k = 0; k < n; k++) enemyFire(f, ang + (k - (n - 1) / 2) * (rage ? .35 : .2), rage ? 10 : 8); f.cd = rage ? 1.3 : 1.9; }
         f.boss.g.position.set(f.x, 0, f.z); f.boss.g.rotation.y = ang; f.boss.mixer.update(dt);
+        f.boss.g.updateMatrixWorld(true); if (f.boss === bosses.tank) breakParts(f);
       } else {
         const keep = f.kind === 'gunner' && d < 7 ? -.4 : 1;
         f.x += dx / d * f.k.speed * keep * (1 + room * .04) * dt; f.z += dz / d * f.k.speed * keep * (1 + room * .04) * dt;

@@ -4,16 +4,15 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. The modelled aircraft are plain: add the US star, the invasion stripes on the P-47 and the straight cross on the 109 and 190.
-2. The bomb drop shot shows one or two bombs on empty cloud; frame our ship with the whole stick falling and flashes under the cloud at the end.
-3. Hits from flak and fighters leave no mark on our ship; add holes of light and an engine trailing smoke as the airframe drops.
-4. A run is six minutes with a quiet stretch between waves; let the player skip to the next contact when the sky is clear.
-5. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
-6. P-51, P-38, Spitfire and B-24 are still code-built and look plainer beside the modelled four; model them or upgrade their skins.
-7. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
-8. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
-9. The left receiver runs under the three position plates; move the plates up clear of the gun.
-10. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
+1. The bomb drop shot shows one or two bombs on empty cloud; frame our ship with the whole stick falling and flashes under the cloud at the end.
+2. Hits from flak and fighters leave no mark on our ship; add holes of light and an engine trailing smoke as the airframe drops.
+3. A run is six minutes with a quiet stretch between waves; let the player skip to the next contact when the sky is clear.
+4. The spinning prop discs sit a little off the modelled propellers, and the modelled blades do not turn; place the discs on the hubs.
+5. P-51, P-38, Spitfire and B-24 are still code-built and look plainer beside the modelled four; model them or upgrade their skins.
+6. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
+7. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
+8. The left receiver runs under the three position plates; move the plates up clear of the gun.
+9. Sound has not been heard by a person yet; get the mix balanced (guns against engines against music) and add a volume step.
 
 ## WAITING ON RJ
 
@@ -37,6 +36,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - Gun cut-out: a mount will not fire while its sight line runs into our own airframe.
 - Distant bandits glint, so they can be found before they open fire.
 - A red wash on the edge of the screen that hits on our ship come from, for fighters and near flak.
+- National markings on the modelled aircraft: US stars, invasion stripes on the P-47, the straight cross on the 109 and 190, tails plain.
 
 ## TICK LOG
 
@@ -55,6 +55,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 - 2026-12-16: canopy glint on distant bandits. Checked: play.py, a contact frame read. Not checked: a glint against the sun.
 - 2026-12-16: damage direction wash. Checked: play.py waits for it under fire, frame read. Not checked: fire from two sides at once.
 - 2026-12-16: UPGRADE TICK. The last five changes were all things a player sees, but three log lines in the first ten left the mouse and other window sizes unchecked. play.py now drags and fires with a real mouse and checks the HUD for overlap at 1280x1024, 1920x1080 and 1024x640; the record and ship steps are scripts in tests/; NEXT re-ranked with insignia, the bomb drop shot and damage marks first. Procedure file updated.
+- 2026-12-16: markings projected onto the four models. Checked: play.py, each aircraft in a close frame. Not checked: the undersides from the ball.
 
 ## MESHY CREDITS
 

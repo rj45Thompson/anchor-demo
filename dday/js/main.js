@@ -372,7 +372,7 @@ renderer.setAnimationLoop((now) => {
   S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
   prev = now;
   step(dt);
-  if (subject) { camera.position.set(9020, 6, 9016); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
+  if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
   for (const c of camera.children) c.visible = S.mode !== 'title' && battle.phase === 'run' && !subject;
   post.render();
