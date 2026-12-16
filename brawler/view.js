@@ -2,6 +2,7 @@
 import {KINDS, MOVES, AREAS, DEPTH, maxHp} from './core.js';
 import {LOOKS, STUFFING, BLOW_HEIGHT, blowSize, knock, voxelsFor, exposed} from './voxel.js';
 import {Debris} from './debris.js';
+import {Ragdoll, BODY_STICKS, BODY_PARTS, LIMB_STICKS} from './ragdoll.js';
 const T = window.THREE;
 
 const ramp = (() => {
@@ -78,7 +79,7 @@ function buildPuppet(kind) {
     const kn = joint(hp, 0, -0.35, 0); add('shin' + side, kn);
     return {hp, kn};
   };
-  const p = {root, body, hips, torso, head, parts, hp: null, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
+  const p = {root, body, hips, torso, head, parts, hp: null, off: {}, mat, aR: arm(1, 'R'), aL: arm(-1, 'L'), lR: leg(1, 'R'), lL: leg(-1, 'L'), kind, holding: null, held: null};
   const sh = new T.Mesh(geo('shadow', () => new T.CircleGeometry(0.55, 24)), new T.MeshBasicMaterial({color: 0x2a1408, transparent: true, opacity: 0.28, depthWrite: false}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; root.add(sh); p.shadow = sh;
   return p;
@@ -93,7 +94,51 @@ function mend(p, share) {
     paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive));
   }
 }
+// hangs a voxel part between two points of a ragdoll: from the first, pointing at the second
+const UP = new T.Vector3(0, 1, 0), dirV = new T.Vector3(), atV = new T.Vector3(), rotQ = new T.Quaternion(), scaleV = new T.Vector3();
+function hang(mesh, rag, a, b, sign, size) {
+  atV.fromArray(rag.p, a * 3);
+  dirV.fromArray(rag.p, b * 3).sub(atV).normalize().multiplyScalar(sign);
+  rotQ.setFromUnitVectors(UP, dirV);
+  mesh.matrix.compose(atV, rotQ, scaleV.setScalar(size));
+  mesh.matrixWorldNeedsUpdate = true;
+}
+// a fighter who is out goes floppy: the points start where their joints are, moving the way the last blow sent them
+function goLimp(scene, p, f) {
+  p.root.updateMatrixWorld(true);
+  const size = KINDS[f.kind].size, at = (obj, x, y, z, r) => [...obj.localToWorld(new T.Vector3(x, y, z)).toArray(), r * size];
+  const pts = [at(p.hips, 0, 0, 0, 0.17), at(p.torso, 0, 0.72, 0, 0.17), at(p.head, 0, 0.45, 0, 0.2),
+    at(p.aR.sh, 0, 0, 0, 0.1), at(p.aL.sh, 0, 0, 0, 0.1), at(p.aR.el, 0, 0, 0, 0.09), at(p.aL.el, 0, 0, 0, 0.09), at(p.aR.el, 0, -0.35, 0, 0.12), at(p.aL.el, 0, -0.35, 0, 0.12),
+    at(p.lR.hp, 0, 0, 0, 0.12), at(p.lL.hp, 0, 0, 0, 0.12), at(p.lR.kn, 0, 0, 0, 0.1), at(p.lL.kn, 0, 0, 0, 0.1), at(p.lR.kn, 0, -0.32, 0, 0.11), at(p.lL.kn, 0, -0.32, 0, 0.11)];
+  const push = f.vx || -f.face * 3;
+  p.rag = new Ragdoll(pts, BODY_STICKS, (i) => { const h = pts[i][1]; return [push * (0.45 + h * 0.55), 2.2 + h * 0.6, (i % 3 - 1) * 0.5]; });
+  p.ragGroup = new T.Group(); scene.add(p.ragGroup);
+  for (const k of Object.values(p.parts)) { k.mesh.matrixAutoUpdate = false; p.ragGroup.add(k.mesh); }
+}
+function drawLimp(p, f, dt) {
+  p.rag.step(dt);
+  for (const [name, [a, b, sign]] of Object.entries(BODY_PARTS)) hang(p.parts[name].mesh, p.rag, a, b, sign, KINDS[f.kind].size);
+}
+// an arm or a leg on its own: two voxel parts
+function buildLimb(kind, of) {
+  const g = new T.Group(), mat = new T.MeshLambertMaterial();
+  g.userData.parts = (kind === 'arm' ? ['upperR', 'foreR'] : ['thighR', 'shinR']).map((name) => {
+    const vox = voxelsFor(of, name), alive = new Uint8Array(vox.count).fill(1), skin = new Uint8Array(vox.count), shown = exposed(vox, alive);
+    for (const i of shown) skin[i] = 1;
+    const mesh = new T.InstancedMesh(cube(), mat, vox.count);
+    mesh.frustumCulled = false; mesh.castShadow = true;
+    paint(mesh, vox, skin, shown); g.add(mesh);
+    return mesh;
+  });
+  g.userData.mat = mat;
+  return g;
+}
+function holdLimb(g) {   // straight, as something to swing
+  const [a, b] = g.userData.parts;
+  a.position.set(0, 0, 0); b.position.set(0, -0.32, 0);
+}
 function dropPuppet(scene, p) {
+  if (p.ragGroup) scene.remove(p.ragGroup);
   scene.remove(p.root);
   for (const k of Object.values(p.parts)) k.mesh.dispose();
   p.mat.dispose(); p.shadow.material.dispose();
@@ -139,6 +184,16 @@ function posePuppet(p, f, time) {
     if (mv === 'cling') { R.aR = [1.6, -0.1]; R.eR = 0.0; R.aL = [-0.7, 0.2]; R.tz = -0.75 * k; R.lR = -0.3; R.lL = -0.9 * k; R.ty = 0.5; }
     if (mv === 'slam') { const up = f.t < m.a; R.aR = [up ? 3.0 : 0.6, -0.2]; R.aL = [up ? 3.0 : 0.6, 0.2]; R.eR = R.eL = 0.2; R.tz = up ? 0.25 : -0.85 * k; R.kR = R.kL = -1.0; R.lR = R.lL = 0.7; R.hy -= up ? 0 : 0.2 * k; }
     if (mv === 'charge') { const wind = f.t < m.a; R.tz = wind ? -0.35 + Math.sin(f.t * 40) * 0.06 : -0.9 * k; R.hz = -0.2; R.aR = [-0.7, -0.5]; R.aL = [-0.7, 0.5]; R.eR = R.eL = 0.3; if (!wind) { R.lR = Math.sin(time * 22) * 0.9; R.lL = -R.lR; } }
+  }
+  if (s === 'attack' && f.move === 'headbutt') { const k = strike(f, MOVES.headbutt), wind = f.t < MOVES.headbutt.a; R.tz = wind ? 0.45 * k : -0.95 * k; R.hz = wind ? 0.3 * k : -0.5 * k; R.lR = 0.4; R.kR = -0.5; }
+  // what is left to stand on
+  const lost = (l) => f.limbs[l] <= 0, noLegs = lost('legR') && lost('legL');
+  if (!['down', 'ko', 'getup', 'held'].includes(s)) {
+    if (noLegs) { R.hy = 0.3 + (s === 'walk' ? Math.abs(Math.sin(ph)) * 0.07 : 0); R.tz -= 0.25; }
+    else if (lost('legR') || lost('legL')) {
+      R.by += 0; R.tz += (lost('legR') ? 1 : -1) * 0.12;
+      if (s === 'walk') { const hop = Math.abs(Math.sin(ph * 0.75)); R.hy += hop * 0.28; const tuck = -hop * 0.9; if (lost('legR')) { R.lL = 0.35 * hop; R.kL = tuck; } else { R.lR = 0.35 * hop; R.kR = tuck; } }
+    }
   }
   if (f.held != null && s !== 'attack') { R.aR = [1.45, -0.1]; R.aL = [1.45, 0.1]; R.eR = R.eL = 0.5; }
   if (f.hold && s !== 'attack' && !KINDS[f.kind].weapon && (f.hold.kind === 'crate' || f.hold.kind === 'can')) { R.aR = [2.85, -0.12]; R.aL = [2.85, 0.12]; R.eR = R.eL = 0.3; }
@@ -367,6 +422,31 @@ export class View {
     this.scene.add(this.loose);
     this.resize();
   }
+  // an arm or a leg that has given out comes apart where it is; one that has been healed is whole again
+  limbs(p, f) {
+    for (const limb of ['armR', 'armL', 'legR', 'legL']) {
+      const gone = f.limbs[limb] <= 0;
+      if (!!p.off[limb] === gone) continue;
+      p.off[limb] = gone;
+      const side = limb.slice(3), names = limb.startsWith('arm') ? ['upper' + side, 'fore' + side] : ['thigh' + side, 'shin' + side];
+      for (const name of names) {
+        const k = p.parts[name];
+        k.mesh.visible = !gone;
+        if (!gone) { k.alive.fill(1); paint(k.mesh, k.vox, k.skin, exposed(k.vox, k.alive)); continue; }
+        p.root.updateMatrixWorld(true);
+        const w = new T.Vector3(), size = KINDS[f.kind].size, shown = exposed(k.vox, k.alive);
+        for (let n = 0; n < shown.length; n += 7) {
+          const c = shown[n];
+          w.fromArray(k.vox.pos, c * 3); k.mesh.localToWorld(w);
+          const i = this.debris.add(w.x, w.y, w.z, k.vox.size * size, painted(k.vox, k.skin, c), f.face * -1, 3.2);
+          this.loose.setColorAt(i, tmpC.setHex(this.debris.color[i]).convertSRGBToLinear());
+        }
+        k.alive.fill(0);
+        this.loose.instanceColor.needsUpdate = true; this.looseDirty = true;
+        this.shake = Math.max(this.shake, 0.28);
+      }
+    }
+  }
   // a blow: the nearest cubes come off the fighter and join the loose ones
   knockOff(e, f) {
     const p = this.puppets.get(e.id);
@@ -445,12 +525,15 @@ export class View {
     for (const f of g.fighters) {
       seen.add(f.id);
       let p = this.puppets.get(f.id);
-      if (p && p.kind !== f.kind) { dropPuppet(this.scene, p); p = null; }
+      if (p && (p.kind !== f.kind || (p.rag && f.state !== 'ko'))) { dropPuppet(this.scene, p); p = null; }
       if (!p) { p = buildPuppet(f.kind); this.puppets.set(f.id, p); this.scene.add(p.root); }
       const size = KINDS[f.kind].size;
       if (p.hp !== null && f.hp > p.hp) mend(p, (f.hp - p.hp) / Math.max(1, maxHp(f) - p.hp));
       p.hp = f.hp;
+      if (f.state === 'ko' && !p.rag) goLimp(this.scene, p, f);
+      if (p.rag) { drawLimp(p, f, dt); p.root.visible = false; p.ragGroup.visible = !(f.t > 1.8 && f.team === 1 && Math.floor(time * 12) % 2); continue; }
       posePuppet(p, f, time);
+      this.limbs(p, f);
       p.root.position.set(f.x, f.y, f.z);
       p.root.scale.setScalar(size);
       // three-quarter turn toward the camera, so faces read
@@ -465,6 +548,7 @@ export class View {
         if (p.held) p.held.parent.remove(p.held);
         p.held = null; p.holding = hk;
         if (hk) {
+          if (hk === 'arm' || hk === 'leg') { p.held = buildLimb(hk, f.hold.of); holdLimb(p.held); p.held.position.set(0, -0.36, 0); p.held.rotation.z = Math.PI * 0.62; p.aR.el.add(p.held); continue; }
           p.held = buildObject(hk);
           if (hk === 'pipe' || hk === 'baguette') { p.held.position.set(0, -0.42, 0); p.held.rotation.z = -Math.PI / 2; const inner = p.held.children; inner.forEach((c) => { c.position.x += 0.42; }); p.aR.el.add(p.held); }
           else { p.held.position.set(0, 1.25, 0); p.torso.add(p.held); }
@@ -476,7 +560,22 @@ export class View {
     for (const o of [...g.objects, ...g.flying]) {
       seen.add(o.id);
       let m = this.objs.get(o.id);
-      if (!m) { m = buildObject(o.kind); this.objs.set(o.id, m); this.scene.add(m); }
+      const limb = o.kind === 'arm' || o.kind === 'leg';
+      if (!m) {
+        m = limb ? buildLimb(o.kind, o.of) : buildObject(o.kind);
+        if (limb && o.vx === undefined) {   // it flops down where it fell
+          const d = o.dir || 1, x = o.x - d * 0.3, y = 1.05;
+          m.userData.rag = new Ragdoll([[x, y, o.z, 0.11], [x, y - 0.32, o.z, 0.1], [x, y - 0.66, o.z, 0.13]], LIMB_STICKS, (i) => [d * (2.4 - i), 2.6, (i - 1) * 1.2]);
+          m.userData.parts.forEach((part) => { part.matrixAutoUpdate = false; });
+        } else if (limb) holdLimb(m);
+        this.objs.set(o.id, m); this.scene.add(m);
+      }
+      if (m.userData.rag) {
+        const rag = m.userData.rag;
+        rag.step(dt);
+        hang(m.userData.parts[0], rag, 0, 1, -1, 1); hang(m.userData.parts[1], rag, 1, 2, -1, 1);
+        continue;
+      }
       m.position.set(o.x, o.y || 0, o.z);
       if (o.vx !== undefined) m.rotation.z -= o.vx * dt * 0.9;
     }

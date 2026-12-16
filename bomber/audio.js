@@ -1,7 +1,7 @@
 // Recorded sound and music (sfx/SOURCES.md), nothing synthesized. Starts on the first key or tap (browsers need one).
 // A file that fails to load is silent and says so in the console; there is no made-up stand-in.
-const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone'];
-const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5 };
+const NAMES = ['drop', 'boom', 'crate', 'item', 'kick', 'shield', 'die', 'win', 'stone', 'gong'];
+const VOL = { drop: 0.5, boom: 0.75, crate: 0.4, item: 0.55, kick: 0.5, shield: 0.6, die: 0.6, win: 0.7, stone: 0.5, gong: 0.8 };
 let ac = null, master = null, musicGain = null, musicOn = true;
 try { musicOn = localStorage.getItem('bakudan.music') !== 'off'; } catch { /* storage blocked: music starts on */ }
 const bufs = {}, last = {};

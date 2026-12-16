@@ -11,6 +11,7 @@ export const MOVES = {
   cross:   {a: 0.08, b: 0.17, dur: 0.29, dmg: 7,  reach: 1.3,  stat: 'punch', kb: 1.8},
   upper:   {a: 0.12, b: 0.24, dur: 0.46, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
   kick:    {a: 0.13, b: 0.26, dur: 0.46, dmg: 10, reach: 1.55, stat: 'kick',  kb: 3.2},
+  headbutt:{a: 0.16, b: 0.28, dur: 0.55, dmg: 9,  reach: 1.3,  stat: 'strength', kb: 3},
   jumpkick:{a: 0.06, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
   swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
   toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
@@ -22,11 +23,55 @@ export const MOVES = {
 };
 export const SPECIALS = {spin: 'Spin Cycle', cling: 'Static Cling', slam: 'Heavy Load'};
 
+// arms and legs have health of their own. A blow wears down the kind of limb it lands on; at nothing the limb comes off.
+export const LIMBS = ['armR', 'armL', 'legR', 'legL'];
+const LEG_MOVES = ['kick', 'slam', 'charge'];
+export function freshLimbs(f) {
+  const hp = Math.round(maxHp(f) * (KINDS[f.kind].team ? (KINDS[f.kind].boss ? 0.3 : 0.38) : 0.6));
+  return {armR: hp, armL: hp, legR: hp, legL: hp};
+}
+export const broken = (f, limb) => f.limbs[limb] <= 0;
+const arms = (f) => (broken(f, 'armR') ? 0 : 1) + (broken(f, 'armL') ? 0 : 1);
+const legs = (f) => (broken(f, 'legR') ? 0 : 1) + (broken(f, 'legL') ? 0 : 1);
+export function walkFactor(f) { return [0.34, 0.58, 1][legs(f)]; }
+// what a fighter does with what is left, when they mean to do `move`
+export function usable(f, move) {
+  switch (move) {
+    case 'jab': return !broken(f, 'armL') ? 'jab' : !broken(f, 'armR') ? 'cross' : 'headbutt';
+    case 'cross': case 'upper': case 'swing': case 'cling': return !broken(f, 'armR') ? move : !broken(f, 'armL') ? 'jab' : 'headbutt';
+    case 'spin': return arms(f) ? move : 'headbutt';
+    case 'kick': return legs(f) ? move : 'headbutt';
+    case 'jumpkick': return legs(f) === 2 ? move : usable(f, 'kick');
+    case 'charge': return legs(f) === 2 ? move : usable(f, 'cross');
+    default: return move;
+  }
+}
+function canLift(f, kind) { return OBJECT_KINDS[kind].swing ? !broken(f, 'armR') : arms(f) === 2; }
+function wearLimb(g, f, amount, move, dir) {
+  const pair = LEG_MOVES.includes(move) ? ['legR', 'legL'] : ['armR', 'armL'];
+  const whole = pair.filter((l) => !broken(f, l));
+  if (!whole.length) return;
+  const limb = whole[f.wear++ % whole.length];
+  f.limbs[limb] -= amount;
+  if (f.limbs[limb] > 0) return;
+  f.limbs[limb] = 0;
+  g.events.push({type: 'limb', limb, id: f.id, kind: f.kind, dir, x: f.x, z: f.z, player: f.player});
+  const kind = limb.startsWith('arm') ? 'arm' : 'leg';
+  g.objects.push({id: g.nextId++, kind, of: f.kind, dir, x: clamp(f.x + dir * 0.7, 0.6, AREAS[g.area].length - 0.6), z: clamp(f.z + 0.35, 0.2, DEPTH), hp: OBJECT_KINDS[kind].hp});
+  const loose = g.objects.filter((o) => o.kind === 'arm' || o.kind === 'leg');
+  if (loose.length > 12) g.objects.splice(g.objects.indexOf(loose[0]), 1);
+  if (f.hold && !KINDS[f.kind].weapon && !canLift(f, f.hold.kind)) dropHeldObject(g, f);
+  if (f.hold && KINDS[f.kind].weapon && broken(f, 'armR')) f.hold = null;
+  if (!arms(f)) release(g, f);
+}
+
 export const OBJECT_KINDS = {
   crate:    {hp: 2, dmg: 14, swing: false, fly: 9},
   can:      {hp: 6, dmg: 16, swing: false, fly: 13},
   pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
   baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
+  arm:      {hp: 4, dmg: 11, swing: true,  fly: 12},   // somebody's
+  leg:      {hp: 4, dmg: 14, swing: true,  fly: 11},
 };
 
 export const KINDS = {
@@ -101,7 +146,7 @@ function makeFighter(g, kind, x, z) {
   const f = {id: g.nextId++, kind, team: k.team, x, z, y: 0, vx: 0, vz: 0, vy: 0, face: k.team ? -1 : 1,
     state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
     stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
-  f.hp = maxHp(f);
+  f.hp = maxHp(f); f.limbs = freshLimbs(f); f.wear = 0;
   if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
   return f;
 }
@@ -127,7 +172,7 @@ export function enterArea(g, id, x) {
   const A = AREAS[id];
   g.fighters = [...g.players];
   // a partner who was knocked out is helped up on the way to the next street
-  if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.hold = null; }
+  if (g.players.some((p) => p.state !== 'ko')) for (const p of g.players) if (p.state === 'ko') { set(p, 'idle'); p.hp = Math.round(maxHp(p) / 2); p.limbs = freshLimbs(p); p.hold = null; }
   g.players.forEach((p, i) => {
     p.x = (x ?? 3) + i * 1.3 * ((x ?? 3) < A.length / 2 ? 1 : -1); p.z = 2.2 + i * 0.9;   // side by side, the second one further into the street p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
     if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
@@ -148,7 +193,7 @@ export function loadData(g, d) {
   g.players = []; g.fighters = [];
   for (const s of d.players) {
     const p = addPlayer(g, s.kind);
-    Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p);
+    Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p); p.limbs = freshLimbs(p);
   }
   g.won = g.beaten.includes('starch');
   enterArea(g, 'spin');
@@ -162,13 +207,13 @@ export function buy(g, p, shopId, itemId) {
   g.money -= it.price;
   if (it.move) { for (const q of g.players) { if (!q.moves.includes(it.move)) q.moves.push(it.move); q.special = it.move; } }
   for (const [k, v] of Object.entries(it.stats || {})) p.stats[k] += v;
-  if (it.heal) p.hp = Math.min(maxHp(p), p.hp + it.heal);
+  if (it.heal) { p.hp = Math.min(maxHp(p), p.hp + it.heal); p.limbs = freshLimbs(p); }
   g.events.push({type: 'buy', item: it.id, x: p.x, z: p.z});
   return 'ok';
 }
 
 export function rest(g) {
-  for (const p of g.players) { p.hp = maxHp(p); if (p.state === 'ko') { p.state = 'idle'; p.t = 0; } }
+  for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); if (p.state === 'ko') { p.state = 'idle'; p.t = 0; } }
   g.events.push({type: 'rest'});
 }
 
@@ -199,7 +244,7 @@ function release(g, f) {
 
 function dropHeldObject(g, f) {
   if (f.hold && !KINDS[f.kind].weapon) {
-    g.objects.push({id: g.nextId++, kind: f.hold.kind, x: f.x, z: f.z, hp: f.hold.hp});
+    g.objects.push({id: g.nextId++, ...f.hold, x: f.x, z: f.z});
     f.hold = null;
   }
 }
@@ -235,6 +280,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
     g.events.push({type: 'ko', x: f.x, z: f.z, id: f.id, kind: f.kind});
     return true;
   }
+  if (!blocking) wearLimb(g, f, amount, from?.state === 'attack' ? from.move : null, dir);
   if (armoured) return true;
   if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
   else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; }
@@ -309,30 +355,30 @@ function act(g, f, inp) {
   if (!free(f)) return;
   const b = f.buffer; f.buffer = null;
   if (b) {
-    if (b.k === 'jump') { set(f, 'jump'); f.vy = 9.6; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
+    if (b.k === 'jump' && legs(f)) { set(f, 'jump'); f.vy = legs(f) === 2 ? 9.6 : 7.4; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
     if (f.held != null) {   // holding a person: any attack throws them
       startMove(g, f, 'hurl'); return;
     }
     if (b.k === 'punch') {
       if (f.hold) { startMove(g, f, OBJECT_KINDS[f.hold.kind].swing ? 'swing' : 'toss'); return; }
       const chain = f.comboT > 0 ? f.combo : 0;
-      startMove(g, f, ['jab', 'cross', 'upper'][chain]);
+      startMove(g, f, usable(f, ['jab', 'cross', 'upper'][chain]));
       f.combo = (chain + 1) % 3; f.comboT = 0.75; return;
     }
-    if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : 'kick'); return; }
+    if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : usable(f, 'kick')); return; }
     if (b.k === 'grab') {
       if (f.hold) { startMove(g, f, 'toss'); return; }
       const ob = nearestObject(g, f);
-      if (ob) {
-        f.hold = {kind: ob.kind, hp: ob.hp}; g.objects.splice(g.objects.indexOf(ob), 1);
+      if (ob && canLift(f, ob.kind)) {
+        f.hold = {kind: ob.kind, hp: ob.hp, ...(ob.of && {of: ob.of})}; g.objects.splice(g.objects.indexOf(ob), 1);
         g.events.push({type: 'pickup', kind: ob.kind, x: f.x, z: f.z}); return;
       }
-      const v = nearestGrab(g, f);
+      const v = arms(f) ? nearestGrab(g, f) : null;
       if (v) { dropHeldObject(g, v); set(v, 'held'); v.by = f.id; v.vx = v.vz = 0; f.held = v.id; f.holdT = 1.8; g.events.push({type: 'grab', x: f.x, z: f.z}); return; }
     }
     if (b.k === 'special' && f.special && !f.hold && f.held == null) {
       const cost = 14;
-      if (f.hp > cost) { f.hp -= cost; startMove(g, f, f.special); return; }
+      if (f.hp > cost) { f.hp -= cost; startMove(g, f, usable(f, f.special)); return; }
       g.events.push({type: 'tired', x: f.x, z: f.z});
     }
   }
@@ -340,7 +386,7 @@ function act(g, f, inp) {
   let x = inp.x || 0, z = inp.z || 0;
   const len = Math.hypot(x, z);
   if (len > 1) { x /= len; z /= len; }
-  const sp = KINDS[f.kind].speed * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
+  const sp = KINDS[f.kind].speed * walkFactor(f) * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
   f.vx = x * sp; f.vz = z * sp * 0.75;
   if (Math.abs(x) > 0.15) f.face = x < 0 ? -1 : 1;
   const want = len > 0.15 ? 'walk' : 'idle';
@@ -361,7 +407,7 @@ function think(g, f, dt) {
   const dx = target.x - f.x, dz = target.z - f.z;
   if (f.think <= 0) {
     f.think = k.wait[0] + rand(g) * (k.wait[1] - k.wait[0]);
-    const move = k.moves[Math.floor(rand(g) * k.moves.length)];
+    const move = usable(f, k.moves[Math.floor(rand(g) * k.moves.length)]);
     f.goal = {move, patience: 3.5};
     if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block) { f.goal = {block: 0.7}; }
   }
@@ -395,7 +441,7 @@ function think(g, f, dt) {
   const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
   f.face = dx < 0 ? -1 : 1;
   if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
-  const sp = k.speed * (goal ? 1 : 0.6);
+  const sp = k.speed * walkFactor(f) * (goal ? 1 : 0.6);
   f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;
   if (f.state !== 'walk') set(f, 'walk');
 }
@@ -410,7 +456,7 @@ function fighterStep(g, f, dt) {
       const m = MOVES[f.move];
       if (f.move === 'toss' && f.t >= m.a && f.hold) {
         const str = f.stats ? f.stats.strength / 10 : 1;
-        g.flying.push({id: g.nextId++, kind: f.hold.kind, hp: f.hold.hp, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
+        g.flying.push({id: g.nextId++, ...f.hold, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
           dmg: OBJECT_KINDS[f.hold.kind].dmg * (f.stats ? f.stats.throw / 10 : 1), hits: []});
         f.hold = null; g.events.push({type: 'throw', x: f.x, z: f.z});
       }
@@ -509,7 +555,7 @@ function flyingStep(g, dt) {
     if (!o.done && (o.y <= 0 || o.x < 0 || o.x > AREAS[g.area].length)) {
       o.done = true;
       o.hp -= o.kind === 'crate' ? 9 : 1;
-      if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
+      if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, ...(o.of && {of: o.of}), x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
       else breakHit(g, {...o, hp: 1});
       g.events.push({type: 'thunk', kind: o.kind, x: o.x, z: o.z});
     }
@@ -610,6 +656,6 @@ export function step(g, dt, inputs) {
 export function revive(g) {
   g.over = false;
   g.money -= Math.floor(g.money / 3);
-  for (const p of g.players) { p.hp = maxHp(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; }
+  for (const p of g.players) { p.hp = maxHp(p); p.limbs = freshLimbs(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; }
   enterArea(g, 'spin', AREAS.spin.rest);
 }

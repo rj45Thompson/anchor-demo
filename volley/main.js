@@ -91,7 +91,7 @@ const HUMANS = {solo: [0, null, null, null], together: [0, 1, null, null], versu
 let mode = 'solo';
 
 // the tournament: the four other open teams from weakest to strongest, then the Leviathans
-const SKILLS = [0.32, 0.45, 0.58, 0.72, 0.88];
+const SKILLS = [0.32, 0.42, 0.44, 0.52, 0.7];
 function readCup() {
   try {
     const c = JSON.parse(localStorage.getItem('slam.cup'));
@@ -490,17 +490,19 @@ function drawTeam() {
   text(armed >= 0 ? 'TAP AGAIN TO PICK' : 'PICK YOUR TEAM', W / 2, portrait ? H * 0.075 : H * 0.11, Math.min(H * 0.1, W * 0.09), 'gold');
   const box = portrait ? {x: W * 0.04, y: H * 0.12, w: W * 0.92, h: H * 0.28} : {x: W * 0.5, y: H * 0.22, w: W * 0.46, h: H * 0.7};
   board(box.x, box.y, box.w, box.h);
-  const fs = Math.min(box.h * 0.13, box.w * 0.075);
-  text(t.name, box.x + box.w / 2, box.y + box.h * 0.2, fs * 1.25, 'aqua', 'center', box.w * 0.84);
-  text(t.players.map((p) => p.name).join(' + '), box.x + box.w / 2, box.y + box.h * 0.36, fs * 0.85, 'white', 'center', box.w * 0.8);
+  const fs = Math.min(box.h * 0.105, box.w * 0.075);
+  text(t.name, box.x + box.w / 2, box.y + box.h * 0.135, fs * 1.25, 'aqua', 'center', box.w * 0.84);
+  const ph = box.h * 0.42, pw = ph * 1.4;
+  g.drawImage(world.teamPicture(t), box.x + (box.w - pw) / 2, box.y + box.h * 0.2, pw, ph);
+  text(t.players.map((p) => p.name).join(' + '), box.x + box.w / 2, box.y + box.h * 0.67, fs * 0.8, 'white', 'center', box.w * 0.8);
   [['POWER', t.power], ['SPEED', t.speed], ['JUMP', t.jump]].forEach(([k, v], i) => {
-    const y = box.y + box.h * (0.53 + i * 0.145);
-    text(k, box.x + box.w * 0.44, y, fs * 0.9, 'white', 'right');
+    const y = box.y + box.h * (0.765 + i * 0.085);
+    text(k, box.x + box.w * 0.44, y, fs * 0.7, 'white', 'right');
     for (let j = 0; j < 5; j++) {
       const bw_ = box.w * 0.08;
       g.fillStyle = j < v ? t.top : 'rgba(38,22,14,.45)'; g.strokeStyle = INK; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + 5, y - fs * 0.34); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_, y - fs * 0.34);
-      g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_ - 5, y + fs * 0.34); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1, y + fs * 0.34); g.closePath();
+      g.beginPath(); g.moveTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + 5, y - fs * 0.27); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_, y - fs * 0.27);
+      g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1 + bw_ - 5, y + fs * 0.27); g.lineTo(box.x + box.w * 0.48 + j * bw_ * 1.1, y + fs * 0.27); g.closePath();
       g.fill(); g.stroke();
     }
   });

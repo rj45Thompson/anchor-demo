@@ -1,6 +1,7 @@
 // Blood, chunks, splats, paperwork. All of it in world units (1000 tall); main.js sets the transform.
-import { clipPoly, centroid, HIT, SPRITE_W, SPRITE_H, H } from './core.js';
+import { clipPoly, centroid, polyArea, segInPoly, HIT, SPRITE_W, SPRITE_H, H } from './core.js';
 import { makeCanvas, drawLimb } from './art.js';
+import { INNARDS } from './cast.js';
 
 const TAU = Math.PI * 2;
 const REDS = ['#c8060f', '#a3040b', '#e3141c', '#7d0006'];
@@ -12,6 +13,7 @@ export class Gore {
     this.blood = true;
     this.lite = false;
     this.drops = []; this.pieces = []; this.paper = []; this.lens = []; this.limbs = new Map();
+    this.words = []; this.ghosts = []; this.pool = 0; this.t = 0;
     this.decal = null; this.dscale = 0.5; this.fadeT = 0;
     this.W = 1000;
   }
@@ -24,7 +26,8 @@ export class Gore {
   }
 
   clear() {
-    this.drops.length = this.pieces.length = this.paper.length = this.lens.length = 0;
+    this.drops.length = this.pieces.length = this.paper.length = this.lens.length = this.words.length = this.ghosts.length = 0;
+    this.pool = 0;
     if (this.decal) this.decal.getContext('2d').clearRect(0, 0, this.decal.width, this.decal.height);
   }
 
@@ -130,6 +133,47 @@ export class Gore {
     return out;
   }
 
+  // a blade went through pieces that were already falling: cut them again. Returns how many.
+  slicePieces(segs) {
+    let n = 0;
+    for (let i = this.pieces.length - 1; i >= 0 && n < 6; i--) {
+      const p = this.pieces[i];
+      if (p.limb || p.gen > 2 || p.age < 0.22 || p.y > H || polyArea(p.poly) < 9000) continue;
+      const co = Math.cos(-p.rot), si = Math.sin(-p.rot);
+      const loc = (x, y) => { const dx = x - p.x, dy = y - p.y; return [(dx * co - dy * si) / p.scale + p.cen[0], (dx * si + dy * co) / p.scale + p.cen[1]]; };
+      for (const s of segs) {
+        const [ax, ay] = loc(s[0], s[1]), [bx, by] = loc(s[2], s[3]);
+        const span = segInPoly(p.poly, ax, ay, bx, by);
+        if (!span) continue;
+        const len = Math.hypot(bx - ax, by - ay);
+        if (len < 1) continue;
+        const hit = { x: p.cen[0], y: p.cen[1], dx: (bx - ax) / len, dy: (by - ay) / len };
+        const c2 = Math.cos(p.rot), s2 = Math.sin(p.rot), ox = (HIT.cx - p.cen[0]) * p.scale, oy = (HIT.cy - p.cen[1]) * p.scale;
+        this.pieces.splice(i, 1);
+        this.split({ kind: p.kind, poly: p.poly, rot: p.rot, scale: p.scale, x: p.x + ox * c2 - oy * s2, y: p.y + ox * s2 + oy * c2, vx: p.vx, vy: p.vy }, p.c, hit, p.gen + 1);
+        this.spray(p.x, p.y, 0, -1, 26, 1);
+        this.splat(p.x, p.y, 44);
+        n++;
+        break;
+      }
+    }
+    return n;
+  }
+
+  onKill(e) {
+    if (this.blood) this.pool = Math.min(95, this.pool + (e.k.boss ? 45 : 2.6));
+    const list = INNARDS[e.kind] || [];
+    const n = list.length ? (e.k.boss ? 7 : e.kind === 'mini' ? 1 : 2) : 0;
+    for (let i = 0; i < n && this.words.length < 40; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 420 + Math.random() * 620;
+      this.words.push({ text: pick(list), x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: (Math.random() - 0.5), vr: (Math.random() - 0.5) * 7, size: (30 + Math.random() * 22) * (e.k.boss ? 1.35 : 1), life: 2 });
+    }
+  }
+
+  ghost(e, sprite, text) {
+    this.ghosts.push({ c: sprite, x: e.x, y: e.y, scale: e.scale, t: 0, text });
+  }
+
   flingLimbs(e, n) {
     for (let i = 0; i < n; i++) {
       const which = Math.random() < 0.55 ? 'arm' : 'leg', key = e.kind + which;
@@ -150,6 +194,17 @@ export class Gore {
         if (d.stick && d.y < H && d.x > 0 && d.x < W) this.splat(d.x, d.y, d.r * (1.4 + Math.random() * 2));
         this.drops[i] = this.drops[this.drops.length - 1]; this.drops.pop();
       }
+    }
+    this.t += dt;
+    for (let i = this.words.length - 1; i >= 0; i--) {
+      const w = this.words[i];
+      w.vy += 1500 * dt; w.x += w.vx * dt; w.y += w.vy * dt; w.rot += w.vr * dt; w.life -= dt;
+      if (w.life <= 0 || w.y > H + 200) this.words.splice(i, 1);
+    }
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const q = this.ghosts[i];
+      q.t += dt; q.y -= 150 * dt;
+      if (q.t > 3.6) this.ghosts.splice(i, 1);
     }
     for (let i = this.paper.length - 1; i >= 0; i--) {
       const p = this.paper[i];
@@ -207,6 +262,42 @@ export class Gore {
       g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.w * 0.65, p.w, p.w * 1.3);
       g.fillStyle = 'rgba(30,30,30,.35)';
       for (let j = 0; j < 3; j++) g.fillRect(-p.w * 0.32, -p.w * 0.35 + j * p.w * 0.32, p.w * 0.64, p.w * 0.09);
+      g.restore();
+    }
+  }
+
+  drawOver(g) {
+    for (const w of this.words) {
+      g.save();
+      g.translate(w.x, w.y); g.rotate(w.rot);
+      g.globalAlpha = Math.min(1, w.life * 2);
+      g.font = `400 ${w.size}px Impact, "Arial Narrow Bold", sans-serif-condensed, sans-serif`; g.textAlign = 'center';
+      g.lineJoin = 'round'; g.lineWidth = w.size * 0.22; g.strokeStyle = this.blood ? '#5c0004' : '#2a2a2a'; g.fillStyle = this.blood ? '#ff5a5f' : '#fdfaf0';
+      g.strokeText(w.text, 0, 0); g.fillText(w.text, 0, 0);
+      g.restore();
+    }
+    for (const q of this.ghosts) {
+      g.save();
+      g.translate(q.x + Math.sin(q.t * 2.6) * 28, q.y); g.scale(q.scale, q.scale);
+      g.globalAlpha = Math.min(0.75, q.t * 4, (3.6 - q.t) * 0.9);
+      g.fillStyle = '#eef8ff'; g.strokeStyle = '#7aa7bd'; g.lineWidth = 6;
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.ellipse(s * 170, 0, 110, 58 + Math.sin(q.t * 9) * 16, s * -0.5, 0, TAU); g.fill(); g.stroke();
+      }
+      g.drawImage(q.c, -HIT.cx, -HIT.cy);
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 18; g.beginPath(); g.ellipse(0, -230, 105, 32, 0, 0, TAU); g.stroke();
+      g.font = '700 46px "Courier New", monospace'; g.textAlign = 'center';
+      g.lineWidth = 10; g.strokeStyle = '#000'; g.fillStyle = '#fff';
+      g.strokeText(q.text, 0, 265); g.fillText(q.text, 0, 265);
+      g.restore();
+    }
+    // what has collected on the floor
+    if (this.blood && this.pool > 1) {
+      g.save();
+      g.globalAlpha = 0.82; g.fillStyle = '#8d0309';
+      g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= this.W + 60; x += 60) g.lineTo(x, H - this.pool + Math.sin(x * 0.012 + this.t * 2.2) * 9 + Math.sin(x * 0.031 - this.t * 1.4) * 5);
+      g.lineTo(this.W + 60, H); g.closePath(); g.fill();
       g.restore();
     }
   }

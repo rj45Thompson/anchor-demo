@@ -29,3 +29,35 @@ export const CAST = {
   ceo: { name: 'Maximilian Goldenparachute III', title: 'Chief Executive Officer', skin: '#f2a878', hair: '#f4d35e', style: 'swoop', top: '#141414', shirt: '#fff', tie: '#e0112b', pants: '#141414', acc: ['crown', 'chain', 'parachute'], mouth: 'grin',
     words: ['Tell the board... I want a bigger bonus'], taunt: 'We are all going to have to make sacrifices. You first.' },
 };
+
+// what the quarter bosses say while you work on them
+export const TAUNTS = {
+  vibes: ['Your energy is very Q3', 'Smile more while you murder', 'Let us hold space for this', 'I am noticing some friction', 'This could have been an email'],
+  consult: ['I will need a bigger invoice', 'Slide 4 predicted this', 'Have you tried offshoring the knife?', 'That cut was not scalable', 'I bill in six minute increments'],
+  cfo: ['That swing is not tax deductible', 'I am capitalizing this injury', 'Your arms are a cost center', 'Do you know what blood costs now?', 'Deny. Delay. Depreciate.'],
+  ceo: ['I will still get my bonus', 'We are all making sacrifices', 'I started with nothing but a small emerald empire', 'You will never work in this torso again', 'Is this about the yacht?', 'I feel terrible. About the share price'],
+};
+
+// what the ones you must not touch say on the way up
+export const PLEAS = {
+  intern: ['I am just shadowing!', 'Please, I have four roommates', 'Not me, not me, not me', 'I only do the coffee', 'I have an exam on Thursday'],
+  dog: ['boof', 'i am doing my best', 'hello friend', 'is this agile?'],
+};
+
+// what falls out of them
+export const INNARDS = {
+  steve: ['SYNERGY', 'KPI', 'BANDWIDTH', 'ALIGNMENT'],
+  micro: ['FORM 27B', 'CC', 'STATUS?', 'DRAFT v9'],
+  mini: ['cc', 'fyi', 'eod'],
+  karl: ['POLICY', 'WRITE-UP', 'NDA', 'PIP'],
+  rebecca: ['RE: RE: RE:', '@everyone', 'FWD', '+1'],
+  brad: ['EBITDA', '$$$', 'ROI', 'EQUITY'],
+  pam: ['PEPPERONI', 'MORALE', 'RAFFLE'],
+  chad: ['HODL', 'NFT', 'WAGMI', '-99%'],
+  intern: ['COLLEGE CREDIT', 'HOPE', 'DREAMS'],
+  dog: [],
+  vibes: ['VIBES', 'MINDFULNESS', 'WELLNESS', 'CRYSTALS'],
+  consult: ['INVOICE', 'DECK', 'LEVERAGE', 'FRAMEWORK'],
+  cfo: ['DIVIDENDS', 'OFFSHORE', '$$$', 'AUDIT'],
+  ceo: ['BONUS', 'YACHT', 'STOCK', 'THIRD YACHT', 'ALIBI'],
+};
