@@ -153,10 +153,12 @@ function hit(m, p, inp, dist) {
     kind = sup ? 'super' : 'spike';
     v = drive(b, opp * clamp(deep - 0.6 + jx, 1.6, L - 0.45), 0, clamp(line + jz, -D + 0.45, D - 0.45), sup ? p.spikeT * 0.66 : p.spikeT);
     b.sup = sup; b.hot = true; b.perfect = false;
-  } else if (touch === 0 && !wasSuper && (human ? wasHot && dist > 1.05 : m.rand() < (wasHot ? 0.74 - 0.5 * p.skill + m.rally * 0.012 : (m.rally - 9) * 0.035))) {
+  } else if (touch === 0 && !wasSuper && (human ? wasHot && dist > 1.05 : m.rand() < Math.max(wasHot ? 0.74 - 0.5 * p.skill + m.rally * 0.012 : 0, (m.rally - 9) * 0.07))) {
     // a spike met badly, or tired arms in a long rally: it comes off wild
     kind = 'shank';
-    v = lob(b, s * (L * 0.6 + 6 * m.rand()), 0, (m.rand() * 2 - 1) * (D + 3), 5.5);
+    // off a spike it may still be chased down; tired arms put it in the car park
+    v = wasHot && m.rally < 16 ? lob(b, s * (L * 0.6 + 6 * m.rand()), 0, (m.rand() * 2 - 1) * (D + 3), 5.5)
+      : lob(b, s * (L + 4.5 + 3 * m.rand()), 0, (m.rand() * 2 - 1) * (D + 2), 3.2);
     b.perfect = false;
   } else if (wasSuper && !(dist < 0.7)) {
     // a cannonball met badly knocks the player flat and flies off
