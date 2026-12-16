@@ -20,18 +20,22 @@ const store = {
 };
 
 const stage = $('stage'), lensCanvas = $('lens'), g = lensCanvas.getContext('2d');
+// MAX unless the player has chosen otherwise, phones included
+const MAX = store.get('quality', 'max') !== 'light';
 let renderer = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: !touchDevice, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: MAX, powerPreference: 'high-performance' });
 } catch (e) {
   $('play').textContent = 'This browser has no 3D';
   throw e;
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
+renderer.shadowMap.enabled = MAX;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 60);
-const world = new World(scene, camera, touchDevice);
+const world = new World(scene, camera, MAX, touchDevice);
 const gore = new Gore(scene, world);
 const lens = new Lens();
 const mic = new Mic(audio.quietFor);
@@ -47,7 +51,7 @@ for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, () =
 let W = 1, Hpx = 1, dpr = 1;
 function resize() {
   W = Math.max(1, innerWidth); Hpx = Math.max(1, innerHeight);
-  dpr = Math.min(devicePixelRatio || 1, touchDevice ? 1.5 : 2);
+  dpr = MAX ? Math.min(devicePixelRatio || 1, 2.5) : 1;
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, Hpx, false);
   camera.aspect = W / Hpx;
@@ -57,7 +61,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-let state = 'title', game = null, mode = 'dev';
+let state = 'title', game = null, mode = 'dev', way = 'camera';   // mode 'dev' is swipe play: on the menu for everyone
 let views = new Map(), bodies = [], fightFrame = null, figure = null, eyes = null;
 let shake = 0, bob = 0, T = 0, lookYaw = 0, lookDown = 0, hitStop = 0, stepT = 0;
 let banner = null, overTimer = 0, downTimer = 0;
@@ -110,6 +114,7 @@ function newGame(m) {
   api.game = game;
   state = 'play'; show(null);
   banner = null; overTimer = downTimer = 0;
+  dev.down = false; dev.last = null; dev.speed = 0; dev.noiseHeld = dev.noiseT = 0;
 }
 
 function setPause(on) {
@@ -176,8 +181,9 @@ function wound(ev) {
   navigator.vibrate?.(kill ? 90 : 45);
 }
 
-if (DEV) {
+{
   stage.addEventListener('pointerdown', (e) => {
+    if (mode !== 'dev' || state !== 'play') return;
     dev.down = true; dev.speed = 0; dev.last = [e.clientX, e.clientY, e.timeStamp];
     try { stage.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
@@ -227,16 +233,23 @@ function paintOptions() {
   for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'red' : 'black');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
   for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).textContent = 'Flashing: ' + (reduce ? 'reduced' : 'full');
+  $('opt-quality').textContent = 'Quality: ' + (MAX ? 'max' : 'light');
 }
 for (const id of ['opt-blood', 'opt-blood2']) $(id).onclick = () => { gore.setBlood(!gore.blood); store.set('blood', gore.blood); if (!gore.blood) lens.drops = []; paintOptions(); };
 for (const id of ['opt-sound', 'opt-sound2']) $(id).onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); audio.setEnabled(soundOn); paintOptions(); };
 for (const id of ['opt-flash', 'opt-flash2', 'warn-flash']) $(id).onclick = () => { reduce = !reduce; world.reduce = lens.reduce = reduce; store.set('reduce', reduce); paintOptions(); };
 paintOptions();
+// the renderer is built for one setting or the other, so changing it starts the page again
+$('opt-quality').onclick = () => { store.set('quality', MAX ? 'light' : 'max'); location.reload(); };
 
-$('play').onclick = () => { state = 'warn'; show('warn'); };
+$('play').onclick = () => { way = 'camera'; state = 'warn'; show('warn'); };
+$('play-swipe').onclick = () => { way = 'swipe'; state = 'warn'; show('warn'); };
 $('warn-back').onclick = () => toTitle();
 $('warn-go').onclick = () => {
-  if (DEV) return newGame('dev');
+  if (way === 'swipe') {
+    if (touchDevice && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    return newGame('dev');
+  }
   state = 'needcam'; show('needcam');
 };
 $('cam-back').onclick = () => toTitle();
@@ -410,7 +423,7 @@ function drawHud(dt) {
       const mon = game.monsters.find((m) => m.id === e.id);
       if (mon.state === 'staring') {
         text("DON'T MOVE", W / 2, y, u * 15, '#c4141b', W * 0.9);
-        text(game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
+        text(mode === 'dev' ? 'finger off the screen' : game.mic ? 'do not make a sound' : '', W / 2, y + u * 7, u * 4, '#d9cfb8', W * 0.8);
         g.fillStyle = 'rgba(217,207,184,.35)'; g.fillRect(W * 0.3, y + u * 10, W * 0.4 * (1 - e.t / e.hold), u * 0.8);
       } else if (mon.state === 'opening') text('NOW', W / 2, y, u * 18, '#d9cfb8', W * 0.9);
       else if (mon.state === 'leave') text('...', W / 2, y, u * 12, '#8d8472', W * 0.9);
@@ -423,6 +436,8 @@ function drawHud(dt) {
       }
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W * 0.25, y + u * 10, W * 0.5, u * 1.3);
       g.fillStyle = '#d9cfb8'; g.fillRect(W * 0.25, y + u * 10, W * 0.5 * e.p, u * 1.3);
+    } else if (ph === 'fight' && mode === 'dev' && !game.stats.limbs && !game.stats.kills && game.monsters.some((m) => m.state === 'coming' || m.state === 'strike')) {
+      text('swipe across it to cut', W / 2, Hpx - u * 6, u * 4.2, '#d9cfb8', W * 0.6);
     } else if (ph === 'scream' && e) {
       const p = 1 + Math.sin(T * (reduce ? 2 : 7)) * 0.03;
       text('SCREAM FOR HELP', W / 2, y, u * 13 * p, '#c4141b', W * 0.92);
@@ -566,13 +581,16 @@ window.__sev = api;
 resize();
 toTitle();
 requestAnimationFrame(frame);
-modelsReady().then(() => {
-  $('play').disabled = false;
-  $('play').textContent = DEV ? 'Go in (dev)' : 'Go in';
+Promise.all([modelsReady(), world.interior.load()]).then(() => {
+  if (world.interior.kit) world.build(game ? game.plan : FLOORS[0]);
+  $('play').disabled = $('play-swipe').disabled = false;
+  $('play').textContent = 'Play with camera';
+  $('play-swipe').textContent = 'Play with swipe';
   api.ready = true;
 }).catch((e) => {
   console.error(e);
   $('play').textContent = 'Could not load. Refresh.';
+  $('play-swipe').hidden = true;
 });
 
-if (!DEV) import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));
+import('./camera.js').then((m) => m.install(api)).catch((e) => console.warn('camera controls:', e));

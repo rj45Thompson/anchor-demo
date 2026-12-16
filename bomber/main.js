@@ -77,6 +77,8 @@ const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling
   { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xff86b3, 0xffabc9] },
   { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
   { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
+  { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, leaf: 0xff9a4a, glow: 0x4a1c06, petals: [0xff9a3d, 0xffc46a] },
+  { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, leaf: 0x9b8cff, glow: 0x1c1450, petals: [0xb9a8ff, 0xded4ff] },
 ];
 let theme = THEMES[0], foliage = null;
 function applyTheme(map) {
@@ -124,7 +126,7 @@ class Particles {   // instanced quads turned to the camera (WebGPU draws a poin
     this.dirtyC = false; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 }
-const sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex);
+const fuseSparks = new Particles(240, THREE.NormalBlending, 0.05), sparks = new Particles(1400, THREE.AdditiveBlending, 0.34), debris = new Particles(500, THREE.NormalBlending, 0.22), petals = new Particles(90, THREE.NormalBlending, 0.13, petalTex);
 function petalTick(dt) {   // they fall beside and behind the board, never over the tiles you are reading
   const side = Math.random() < 0.7, sx = Math.random() < 0.5 ? -1 : 1;
   if (Math.random() < dt * 14) petals.emit(side ? sx * (9 + Math.random() * 6) : (Math.random() - 0.5) * 30, 5 + Math.random() * 3, side ? (Math.random() - 0.6) * 18 : -9 - Math.random() * 6, (Math.random() - 0.5) * 0.3, -0.5 - Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 12, theme.petals[Math.random() < 0.5 ? 0 : 1], 0.05); }
@@ -230,7 +232,7 @@ function sync(v, dt, now) {
     seen.add(b.id); let o = dyn.bombs.get(b.id); if (!o) { o = make('bomb'); scene.add(o.obj); dyn.bombs.set(b.id, o); }
     const p = WORLD(b.x, b.y), left = Math.max(0, b.t), pulse = 1 + Math.sin(now * (6 + (FUSE - left) * 9)) * (0.05 + (FUSE - left) * 0.03);
     o.obj.position.set(p.x, 0, p.z); o.obj.scale.setScalar(pulse); const sp = o.obj.getObjectByName('spark');
-    if (sp) sp.scale.setScalar(0.12 + Math.random() * 0.1); if (Math.random() < 0.5) sparks.emit(p.x + 0.14, 1.1, p.z, Math.random() - 0.5, 1.5 + Math.random(), Math.random() - 0.5, 0.35, 0xffc040, 2);
+    if (sp) sp.scale.setScalar(0.12 + Math.random() * 0.1); if (Math.random() < 0.35) fuseSparks.emit(p.x + 0.12, 1.08, p.z, (Math.random() - 0.5) * 1.4, 0.8 + Math.random(), (Math.random() - 0.5) * 1.4, 0.28, Math.random() < 0.5 ? 0xff8a10 : 0xffc21a, 6);   // small and unlit: the bomb has to stay readable under them
   }
   for (const [id, o] of dyn.bombs) if (!seen.has(id)) { scene.remove(o.obj); dyn.bombs.delete(id); }
   const fseen = new Set();
@@ -332,6 +334,10 @@ const RULES = { ffa: 'Free for all', coop: 'Co-op', teams: 'Team battle' }, TEAM
 function teamed(v) { return !!v.teams && new Set(v.teams).size < 4; }
 const remote = {}, remoteAt = {}, memos = [0, 1, 2, 3].map(() => ({ cool: 0, hunt: 0 })), wins = [0, 0, 0, 0];
 
+function pickMap() {   // -1 is Random: a different stage every round
+  if (cfg.map >= 0) return cfg.map;
+  let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
+}
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
   const t = v?.t || 0;
@@ -339,7 +345,7 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
   lastT = t;
 }
 function newRound() {
-  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: cfg.map, teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
+  tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
   buildLevel(g); view = g; showBanner('はじめ！', 'READY - GO!', '#ffd166', 1100);
 }
@@ -434,13 +440,13 @@ $('mSolo').onclick = () => setupMenu({ couch: false, online: false }); $('mCouch
 }
 function optionsHtml() {
   const seg = (key, items) => `<div class="seg" data-key="${key}">${items.map(([v, t]) => `<button type="button" data-v="${v}" class="${String(cfg[key]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  return `<div class="opts"><label>Map</label>${seg('map', MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]))}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
+  return `<div class="opts"><label>Map</label>${seg('map', [...MAPS.map((x, i) => [i, `${x.jp}<small>${x.name}</small>`]), [-1, 'おまかせ<small>Random</small>']])}<label>Mode</label>${seg('rules', Object.entries(RULES))}<label>Tournament</label>${seg('target', [[1, '1 round'], [3, 'First to 3'], [5, 'First to 5']])}</div>`;
 }
 function wireOptions() {
   menu.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => {
     const k = b.parentElement.dataset.key; cfg[k] = k === 'rules' ? b.dataset.v : +b.dataset.v;
     b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: cfg.map }); buildLevel(g); view = g; }
+    if (k === 'map' && mode === 'menu') { g = makeGame(7, 0, { map: Math.max(0, cfg.map) }); buildLevel(g); view = g; }
   }; });
 }
 function setupMenu(o) {
@@ -501,7 +507,7 @@ function frame(nowMs) {
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   $('pauseBtn').hidden = mode !== 'play'; showStandings(view); bell(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
-  popTick(dt); sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
+  popTick(dt); sparks.update(dt); fuseSparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;

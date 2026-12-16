@@ -57,7 +57,7 @@ export async function openRoom(code, host, h) {
 
 // what the guest needs to draw the game
 export function encode(g, events, mode) {
-  return {a: g.area, m: g.money, b: g.beaten, md: mode, ev: events,
+  return {a: g.area, m: g.money, b: g.beaten, vs: g.versus || null, md: mode, ev: events,
     f: g.fighters.map((f) => ({id: f.id, kind: f.kind, team: f.team, player: f.player, x: f.x, y: f.y, z: f.z, vx: f.vx, face: f.face, state: f.state, t: f.t, move: f.move,
       hp: f.hp, max: f.max, flash: f.flash, inv: f.inv, hold: f.hold, held: f.held, limbs: f.limbs, struck: f.struck, stats: f.stats, moves: f.moves, special: f.special})),
     o: g.objects, fl: g.flying, c: g.coins};
@@ -65,7 +65,7 @@ export function encode(g, events, mode) {
 // puts a snapshot into the guest's copy of the game. Fighters already on screen keep their place and are eased to the new one by ease().
 export function decode(g, s) {
   const had = new Map(g.area === s.a ? g.fighters.map((f) => [f.id, f]) : []);
-  g.area = s.a; g.money = s.m; g.beaten = s.b;
+  g.area = s.a; g.money = s.m; g.beaten = s.b; g.versus = s.vs;
   g.fighters = s.f.map((n) => {
     const f = had.get(n.id);
     if (!f) return {...n, to: {x: n.x, y: n.y, z: n.z}};

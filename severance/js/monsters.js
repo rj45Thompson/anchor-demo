@@ -193,6 +193,7 @@ export class MonsterView {
     this.body.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
+      o.castShadow = o.receiveShadow = true;
       o.material = o.material.clone();
       // wet and dark: it should shine where the light catches it
       if ('roughness' in o.material) { o.material.roughness = Math.min(o.material.roughness, 0.55); o.material.roughnessMap = null; }

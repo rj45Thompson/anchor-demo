@@ -1,7 +1,7 @@
 // Stickman Boss Fight room server (Cloudflare Worker + one Durable Object per room).
 // The Room runs the same fight code the browsers use (../sim.js) 60 times a second and sends every
 // player a snapshot 20 times a second. Players only send their presses. Protocol (JSON over a WebSocket):
-//   player -> room : {t:'hello',ch,create,mod?,modId?} {t:'in',s:{l,r,a},c:{u,a,s0,s1,s2}} {t:'pick',ch} {t:'boss',id} {t:'again'}
+//   player -> room : {t:'hello',ch,create,mod?,modId?} {t:'in',s:{l,r,u,a},c:{u,a,s0,s1,s2}} {t:'pick',ch} {t:'boss',id} {t:'again'}
 //                    {t:'buy',id} {t:'sell',i} {t:'talent',tier,c} {t:'buyback'}   (UC-SBF16: shop, talents, buyback; sim.js shopAct validates every one)
 //   room -> player : {t:'welcome',id,room,mod} {t:'full'} {t:'noroom'} {t:'badmod',errors} {t:'snap',s,fx}
 // BossRipperPro mods: the player who CREATES a private room may send a mod; the room checks it with the game's own validateMod (../mods.js),
@@ -76,7 +76,7 @@ export class Room{
    const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));const twin=this.S.heroes.some(x=>x.ch===ch),h=addHero(this.S,{owner:'ws',ch});
    const who=twin&&typeof m.name==='string'?cleanName(m.name):'';if(who&&who!=='Hunter'){h.dn=who;h.name=who}this.socks.set(ws,h.id);
    this.send(ws,{t:'welcome',id:h.id,room:code,mod:this.modMsg});this.start()}
-  else if(m.t==='in'){const id=this.socks.get(ws);if(id!=null&&m.s)this.inputs[id]={l:!!m.s.l,r:!!m.s.r,a:!!m.s.a,pc:m.c||{}}}
+  else if(m.t==='in'){const id=this.socks.get(ws);if(id!=null&&m.s)this.inputs[id]={l:!!m.s.l,r:!!m.s.r,u:!!m.s.u,a:!!m.s.a,pc:m.c||{}}}
   else if(m.t==='pick'){const id=this.socks.get(ws),h=this.S&&this.S.heroes.find(x=>x.id===id);if(h){const ch=Math.max(0,Math.min(ROSTER.length-1,m.ch|0));setHeroCh(this.S,h,ch)}}
   else if(m.t==='again'){if(this.S&&this.S.phase==='end'){if(this.S.vs)endVersus(this.S);else toSelect(this.S)}}
   else if(m.t==='vs'){const id=this.socks.get(ws),S=this.S;if(!S||id==null||id!==Math.min(...[...this.socks.values()]))return;   // only the room's host (its first player still here) starts a versus match

@@ -52,4 +52,26 @@ function withMob(ks,pre,guard){const {S,h}=quiet('Storm');press(S,h,ks[0],pre[0]
 {const {S,h}=quiet('Storm');press(S,h,H,'H');press(S,h,H,'HH');idle(S,h,Math.ceil(STR_WIN/DT)+2);ok(!h.str,'a heavy string lapses too');ok(!last(S,h,H),'no ender after a lapse')}
 {const {S,h}=quiet('Storm');press(S,h,H,'H');press(S,h,A,'L');ok(h.str&&h.str.s==='L','heavy then light keeps only the light')}
 {const {S,h}=quiet('Storm');h.cpu=1;let got=false;for(let j=0;j<6;j++){h.x=0;tap(S,h,'hv');if(h.act&&h.act.fin)got=true;settle(S,h);if(h.str)got=true}ok(!got,'a CPU ally\'s heavies make no string')}
+// rj-chain-3 (RJ 12-16): the direction held on the ender's press picks its variant, for every hero: forward = RUSH (closes the gap),
+// back = FADE (hits and backs off, still facing the foe), up = RISER (rises into it). l, r and u are what keys, pad and touch stick all send.
+function ender(S,h,held,x){h.x=x;const x0=h.x;seen=[];one(S,h,{...held,pc:{...h.pc,a:(h.pc.a||0)+1}});
+ const dv=h.act?h.act.dv:null,face=h.face,fin=h.act?(h.act.k==='atk'?h.act.fin:(S.projs.find(p=>p.team==='hero'&&p.fin)||{}).fin):null;
+ let i=0,top=h.y,end=null;while(i++<360){one(S,h,{...held,pc:{...h.pc}});top=Math.max(top,h.y);if(!h.act){end=h.x;break}}
+ for(i=0;i<240;i++)idle(S,h);
+ return {dv,face,fin,top,moved:end-x0,names:seen.slice()}}
+function armed(n){const {S,h}=quiet(n);h.x=-2;h.face=1;light(S,h,1);h.x=-2;h.face=1;light(S,h,2);idle(S,h,2);h.y=0;h.vy=0;h.face=1;return {S,h}}
+for(const r of ROSTER){const s=STRINGS[r.n];
+ {const {S,h}=armed(r.n);const e=ender(S,h,{r:1},-9);ok(e.fin==='n'&&e.dv==='f',r.n+' forward + ender is the rush');ok(e.moved>1.5,r.n+' the rush closes the gap (moved '+e.moved+')');ok(e.names.includes(s.n+' \u00b7 RUSH'),r.n+' shows '+s.n+' RUSH when it lands')}
+ {const {S,h}=armed(r.n);h.face=-1;const e=ender(S,h,{l:1},-3.5);ok(e.fin==='n'&&e.dv==='b',r.n+' back + ender is the fade');ok(e.face===1,r.n+' the fade still faces the foe');ok(e.moved<-1,r.n+' the fade backs off (moved '+e.moved+')');ok(e.names.includes(s.n+' \u00b7 FADE'),r.n+' shows '+s.n+' FADE when it lands')}
+ {const {S,h}=armed(r.n);const e=ender(S,h,{u:1},-3);ok(e.fin==='n'&&e.dv==='u',r.n+' up + ender is the riser');ok(e.top>.8,r.n+' the riser leaves the ground (top '+e.top+')');ok(e.names.includes(s.n+' \u00b7 RISER'),r.n+' shows '+s.n+' RISER when it lands')}
+ {const {S,h}=armed(r.n);const e=ender(S,h,{},-3);ok(e.fin==='n'&&!e.dv,r.n+' no direction, no variant');ok(e.names.includes(s.n),r.n+' the plain name stays plain')}
+}
+{const {S,h}=quiet('Storm');one(S,h,{r:1,pc:{...h.pc,a:(h.pc.a||0)+1}});ok(h.act&&!h.act.dv,'a direction on a press that is no ender does nothing')}
+{const far=(()=>{const {S,h}=armed('Storm');return ender(S,h,{},-9)})();ok(!far.names.includes(STRINGS.Storm.n),'the same ender without the rush does not reach from there')}
+// anti-air: a minion 3.4 up, in front, is out of a plain ender's reach and inside the riser's
+for(const [held,want] of [[{},false],[{u:1},true]]){const {S,h}=armed('Storm');h.x=-12;
+ const m={id:9,k:'grunt',x:0,y:3.4,vy:0,vx:0,face:-1,hp:9999,max:9999,cd:99,wind:0,hurt:0,stun:0,guard:0};
+ tap2(S,h,held);let i=0;while(h.act&&i++<240){Object.assign(S.boss,{state:'idle',st:0,next:999,supT:999});S.mobs=[m];m.x=h.x+.9;m.y=3.4;m.vy=0;step(S,DT,{[h.id]:{...held,pc:{...h.pc}}});S.fx.length=0}
+ ok((m.hp<9999)===want,want?'the riser hits a minion in the air':'a plain ender goes under a minion in the air')}
+function tap2(S,h,held){S.mobs=[];Object.assign(S.boss,{state:'idle',st:0,next:999,supT:999});h.inv=999;step(S,DT,{[h.id]:{...held,pc:{...h.pc,a:(h.pc.a||0)+1}}});S.fx.length=0}
 if(!fails)console.log('PASS chain: a finisher for each of '+ROSTER.length+' heroes; lapse, medium, special, held jabs and whiffs give none; launcher, middle-heavy and heavy ender for every hero');

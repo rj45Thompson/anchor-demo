@@ -51,4 +51,18 @@ for (let map = 0; map < MAPS.length; map++) { const s = makeGame(11, 4, { map })
 { const s = makeGame(5, 4, { teams: [0, 0, 1, 1] }); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
   s.players[2].alive = s.players[3].alive = false; const q = s.players[0]; s.players[1].x = 3; s.players[1].y = 1;
   assert.deepEqual(botInput(s, q, { cool: 0, hunt: 1 }), { u: 0, d: 0, l: 0, r: 0, b: 0 }, 'no bomb and no chase with only a partner in range'); }
+// 13. nobody is ever trapped by a bomb that appears on top of them
+const open13 = () => { const s = makeGame(5, 2); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0; for (const q of s.players) { q.shield = 1; q.hurtCool = 99; } return s; };
+const stuck = [];
+{ const s = open13(), [a0, a1] = s.players; a0.x = a1.x = 5; a0.y = a1.y = 1;   // someone else drops a bomb on the tile you share
+  step(s, { 0: { b: 1 } }); for (let i = 0; i < 25; i++) step(s, { 1: { r: 1 } });
+  if (a1.x < 5.8) stuck.push('a rival dropped a bomb on my tile: x stayed at ' + a1.x.toFixed(2)); }
+{ const s = open13(), a1 = s.players[1]; s.players[0].x = 13; s.players[0].y = 11;   // a kicked bomb comes to rest against you
+  a1.x = 6.1; a1.y = 1; s.grid[1][7] = 1; s.bombs.push({ id: 77, x: 3, y: 1, owner: 0, t: 99, range: 2, moving: { dx: 1, dy: 0 } });
+  for (let i = 0; i < 40; i++) step(s, {}); const x0 = a1.x; for (let i = 0; i < 25; i++) step(s, { 1: { l: 1 } });
+  const bomb = s.bombs.find((q) => q.id === 77); if (Math.round(bomb.x) === 6 && a1.x > x0 - 0.5) stuck.push('a kicked bomb stopped on me: x ' + x0.toFixed(2) + ' -> ' + a1.x.toFixed(2)); }
+{ const s = open13(), a0 = s.players[0]; a0.x = 5; a0.y = 3; step(s, { 0: { b: 1 } });   // stepping off your own bomb at an angle
+  const id = s.bombs[0].id; a0.x = 5.7; a0.y = 3.6; step(s, {});
+  if (!a0.free.has(id)) stuck.push('still overlapping my own bomb at (0.7, 0.6) but it had already turned solid'); }
+assert.deepEqual(stuck, [], 'trapped on a bomb');
 console.log('core ok');

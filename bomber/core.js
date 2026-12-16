@@ -18,6 +18,8 @@ export const MAPS = [
   { name: 'Sakura Garden', jp: '桜の庭', density: 0.78, pillar: (x, y) => x % 2 === 0 && y % 2 === 0, clear: () => false },
   { name: 'Bamboo Crossroads', jp: '竹の辻', density: 0.8, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && x !== 6 && x !== 8 && y !== 6, clear: (x, y) => Math.abs(x - 7) <= 1 && Math.abs(y - 6) <= 1 },
   { name: 'Snow Shrine', jp: '雪の社', density: 0.7, pillar: (x, y) => (y === 4 || y === 8) ? ![1, 5, 9, 13].includes(x) : x % 2 === 0 && y % 2 === 0, clear: () => false },
+  { name: 'Lantern Maze', jp: '灯籠迷路', density: 0.68, pillar: (x, y) => (x % 2 === 0 && y % 2 === 0) || (y === 6 && (x === 3 || x === 11)) || (x === 7 && (y === 3 || y === 9)), clear: () => false },
+  { name: 'Moon Courtyard', jp: '月の庭', density: 0.82, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && !(x >= 6 && x <= 8 && y >= 4 && y <= 8), clear: (x, y) => Math.abs(x - 7) <= 2 && Math.abs(y - 6) <= 2 },
 ];
 export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } = {}) {
   const rnd = rng(seed), grid = [], M = MAPS[map] || MAPS[0];
@@ -32,6 +34,9 @@ export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } 
   return g;
 }
 
+// A bomb that appears or comes to rest on top of somebody is walk-through for them until they are clear of it; nobody gets sealed in.
+const overlaps = (p, b) => Math.abs(b.x - p.x) < 0.5 + R && Math.abs(b.y - p.y) < 0.5 + R;
+const freeUnder = (g, b) => { for (const q of g.players) if (q.alive && overlaps(q, b)) q.free.add(b.id); };
 const bombAt = (g, x, y) => g.bombs.find((b) => Math.round(b.x) === x && Math.round(b.y) === y && !b.moving);
 const solidTile = (g, x, y) => x < 0 || y < 0 || x >= W || y >= H || g.grid[y][x] !== 0;
 
@@ -54,7 +59,7 @@ export function dropBomb(g, p) {
   const tx = Math.round(p.x), ty = Math.round(p.y);
   if (bombAt(g, tx, ty) || g.bombs.filter((b) => b.owner === p.id).length >= p.maxBombs) return false;
   const b = { id: g.nextId++, x: tx, y: ty, owner: p.id, t: FUSE, range: p.mega ? 9 : p.range, moving: null };
-  g.bombs.push(b); p.free.add(b.id); g.events.push({ e: 'drop', x: tx, y: ty });
+  g.bombs.push(b); p.free.add(b.id); freeUnder(g, b); g.events.push({ e: 'drop', x: tx, y: ty });
   return true;
 }
 
@@ -115,7 +120,7 @@ export function step(g, input) {
       }
     }
     // bombs you stood on stay walk-through until you have left them
-    for (const id of [...p.free]) { const b = g.bombs.find((q) => q.id === id); if (!b || Math.hypot(b.x - p.x, b.y - p.y) > 0.5 + R + 0.02) p.free.delete(id); }
+    for (const id of [...p.free]) { const b = g.bombs.find((q) => q.id === id); if (!b || !overlaps(p, b)) p.free.delete(id); }
     if (inp.b && !p.bombHeld) dropBomb(g, p); p.bombHeld = !!inp.b;
     // items
     for (let i = g.items.length - 1; i >= 0; i--) { const it = g.items[i];
@@ -127,7 +132,7 @@ export function step(g, input) {
     const cx = Math.round(nx + b.moving.dx * 0.5), cy = Math.round(ny + b.moving.dy * 0.5);
     const stop = solidTile(g, cx, cy) || g.bombs.some((q) => q !== b && !q.moving && q.x === cx && q.y === cy)
       || g.players.some((p) => p.alive && Math.abs(p.x - cx) < 0.7 && Math.abs(p.y - cy) < 0.7 && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) > 0.9 && false);
-    if (stop && Math.abs(nx - Math.round(b.x)) + Math.abs(ny - Math.round(b.y)) >= 0 && (b.moving.dx ? (b.moving.dx > 0 ? nx > Math.round(b.x) : nx < Math.round(b.x)) : (b.moving.dy > 0 ? ny > Math.round(b.y) : ny < Math.round(b.y)))) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; }
+    if (stop && Math.abs(nx - Math.round(b.x)) + Math.abs(ny - Math.round(b.y)) >= 0 && (b.moving.dx ? (b.moving.dx > 0 ? nx > Math.round(b.x) : nx < Math.round(b.x)) : (b.moving.dy > 0 ? ny > Math.round(b.y) : ny < Math.round(b.y)))) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; freeUnder(g, b); }
     else { b.x = nx; b.y = ny; }
   }
   // fuses and chains

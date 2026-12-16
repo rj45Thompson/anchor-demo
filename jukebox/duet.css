@@ -80,3 +80,6 @@
   #duet .d-hud { grid-template-columns: auto auto; }
   #duet .d-hype { grid-column: 1 / -1; }
 }
+
+body:has(#fsBack) #duet .d-head { padding-left: 100px; }   /* BACK is over this corner */
+body:has(#duet:not([hidden])) #fsPrompt { display: none !important; }   /* a setup screen: the reminder sat on the choices */

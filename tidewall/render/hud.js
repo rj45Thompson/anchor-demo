@@ -292,7 +292,9 @@ export class Hud {
       const k = since / hud.bannerTicks, a = Math.min(1, k * 8, (1 - k) * 5), pop = 1 + 0.25 * Math.max(0, 1 - k * 10);
       this.ctx.globalAlpha = a;
       // POLISH_UC.md UC-PL5: a ribbon in the top third, so the castle stays in sight under it
-      const by = Math.max(H * 0.22, 108), bs = Math.max(22, u * 3.8) * pop;      // UC-PL22: on a landscape phone the hint strip (50-84 px) sits above the ribbon, not on it
+      // UC-PL22, UC-PL38 step 1: below the hint strip while it is up (hintBottom, main.js), however many lines it wrapped to
+      const bs = Math.max(22, u * 3.8) * pop, by = Math.max(H * 0.22, 108, (this.hintBottom || 0) + 8 + bs * 0.8);
+      this.bannerTop = by - bs * 0.8;
       this.ctx.font = '900 ' + bs + 'px sans-serif';
       const rw = Math.min(W - 16, Math.max(this.ctx.measureText(hud.banner).width, this.ctx.measureText(hud.subtitle || '').width * 0.45) + bs * 2);
       this.panel(W / 2 - rw / 2, by - bs * 0.8, rw, bs * (hud.subtitle ? 2.35 : 1.6), 12, HUD_PANEL_CSS, UI.gold);

@@ -114,6 +114,32 @@ function readCup() {
 let cup = readCup();
 function saveCup(c) { cup = c; if (c) localStorage.setItem('slam.cup', JSON.stringify(c)); else localStorage.removeItem('slam.cup'); }
 const ladder = (team) => [...[0, 1, 2, 3, 4].filter((i) => i !== team), 5];
+// before a cup match: who you are about to play, and where. Any press moves on.
+const VENUE_NAMES = ['THE BEACH', 'CITY ROOFTOP', 'SUNSET PIER', 'NIGHT BOARDWALK'];
+let versus = null;
+function drawVersus(dt) {
+  versus.t += dt;
+  if (versus.t > 3.2) { versus = null; return; }
+  const k = Math.min(1, versus.t * 4, (3.2 - versus.t) * 5);
+  g.globalAlpha = k;
+  g.fillStyle = 'rgba(8,26,38,.6)'; g.fillRect(0, 0, W, H);
+  const bw = Math.min(W * 0.96, portrait ? 520 : H * 1.5), bh = portrait ? Math.min(H * 0.82, bw * 1.75) : H * 0.94, x = (W - bw) / 2, y = (H - bh) / 2;
+  board(x, y, bw, bh);
+  const fs = Math.min(bh * (portrait ? 0.055 : 0.11), bw * 0.09);
+  text(cup.round === 4 ? 'THE FINAL' : `ROUND ${cup.round + 1}`, W / 2, y + bh * (portrait ? 0.1 : 0.16), fs * 1.3, 'gold');
+  text(VENUE_NAMES[m.venue], W / 2, y + bh * (portrait ? 0.17 : 0.29), fs * 0.8, 'white', 'center', bw * 0.8);
+  const slide = (1 - Math.min(1, versus.t * 2.5)) ** 2 * bw * 0.3;
+  const pw = portrait ? bw * 0.66 : bw * 0.4, ph = pw / 1.4;
+  const spots = portrait ? [[W / 2 - pw / 2 - slide, y + bh * 0.21], [W / 2 - pw / 2 + slide, y + bh * 0.6]] : [[x + bw * 0.055 - slide, y + bh * 0.37], [x + bw * 0.545 + slide, y + bh * 0.37]];
+  m.teams.forEach((t, i) => {
+    const [px, py] = spots[i];
+    g.drawImage(world.teamPicture(t), px, py, pw, ph);
+    text(t.name, px + pw / 2, py + ph + fs * 0.35, fs * 0.72, i ? 'coral' : 'aqua', 'center', pw);
+  });
+  text('VS', W / 2, portrait ? y + bh * 0.575 : y + bh * 0.62, fs * 1.5, 'gold');
+  g.globalAlpha = 1;
+}
+
 function playRound() { startMatch({mine: cup.team, foe: ladder(cup.team)[cup.round], skill: SKILLS[cup.round], mode: 'solo', cup: true}); }
 
 function startMatch(c) {
@@ -122,6 +148,7 @@ function startMatch(c) {
   m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: c.cup ? 11 : 15});
   call = null;
   m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
+  versus = c.cup ? {t: 0} : null;
   for (const p of m.players) p.skill = p.team ? c.skill : 0.78;
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
@@ -181,6 +208,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   if (screen === 'play') {
+    if (versus && versus.t > 0.35) { versus = null; return; }
     if (e.code === 'Escape' || e.code === 'KeyP') { open('pause'); return; }
     if (['KeyJ', 'KeyZ', 'Space'].includes(e.code)) press[0].a = true;
     if (['KeyK', 'KeyX', 'ShiftLeft'].includes(e.code)) press[0].b = true;
@@ -217,6 +245,7 @@ cv.addEventListener('pointerdown', (e) => {
     if (i >= 0) { down = i; focus = i; }
     return;
   }
+  if (versus) { if (versus.t > 0.35) versus = null; return; }
   const P = padLayout();
   if (Math.hypot(x - P.pause.x, y - P.pause.y) < P.pause.r * 1.25) { open('pause'); sfx('ui'); return; }
   if (e.pointerType === 'mouse') { if (e.button === 2) press[0].b = true; else press[0].a = true; return; }
@@ -267,8 +296,11 @@ function readPad(p, who, prev) {
   const now = {a: b(2) || b(1), j: b(0) || b(3), ok: b(0), back: b(1), start: b(9), up: b(12) || p.axes[1] < -0.6, down: b(13) || p.axes[1] > 0.6};
   const hitNow = (k) => now[k] && !prev[k];
   if (screen === 'play') {
-    if (hitNow('a')) press[who].a = true;
-    if (hitNow('j')) press[who].b = true;
+    if (versus) { if ((hitNow('a') || hitNow('j')) && versus.t > 0.35) versus = null; }
+    else {
+      if (hitNow('a')) press[who].a = true;
+      if (hitNow('j')) press[who].b = true;
+    }
     if (hitNow('start')) open('pause');
     const dz = (v) => Math.abs(v) < 0.2 ? 0 : v;
     out.mx = dz(p.axes[0]) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
@@ -554,9 +586,15 @@ function drawLadder() {
   ladder(cup.team).forEach((t, i) => {
     const y = top + bh * (0.43 + i * 0.115), col = i < cup.round ? 'aqua' : i === cup.round ? 'gold' : 'white';
     g.globalAlpha = i > cup.round ? 0.55 : 1;
-    text(i === 4 ? 'FINAL' : `ROUND ${i + 1}`, W / 2 - bw * 0.4, y, fs * 0.82, col, 'left', bw * 0.22);
-    text(TEAMS[t].name, W / 2 - bw * 0.14, y, fs * 0.82, col, 'left', bw * 0.4);
-    text(i < cup.round ? 'WON' : i === cup.round ? '< NEXT' : '', W / 2 + bw * 0.4, y, fs * 0.82, col, 'right', bw * 0.14);
+    const ph = Math.min(bh * 0.112, bw * 0.15), pw = ph * 1.4, px = W / 2 - bw * 0.155;
+    text(i === 4 ? 'FINAL' : `ROUND ${i + 1}`, W / 2 - bw * 0.42, y, fs * 0.72, col, 'left', bw * 0.25);
+    g.drawImage(world.teamPicture(TEAMS[t]), px, y - ph * 0.52, pw, ph);
+    const nx = px + pw + bw * 0.015;
+    const nw = text(TEAMS[t].name, nx, y, fs * 0.72, col, 'left', bw * 0.34);
+    if (i < cup.round) {   // beaten: struck through
+      g.strokeStyle = '#e63946'; g.lineWidth = Math.max(2.5, fs * 0.1); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(nx - 3, y + fs * 0.1); g.lineTo(nx + nw + 3, y - fs * 0.12); g.stroke();
+    } else if (i === cup.round) text('<', W / 2 + bw * 0.42, y, fs * 0.8, col, 'right');
     g.globalAlpha = 1;
   });
 }
@@ -595,7 +633,8 @@ let last = performance.now(), acc = 0, demo = null, lastPads = [{mx: 0, mz: 0}, 
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
   const pads = lastPads = readPads();
-  if (screen === 'play' || screen === 'over') {
+  if (versus && screen === 'play') { acc = 0; clearPresses(); }   // the match waits behind the card
+  else if (screen === 'play' || screen === 'over') {
     // a super slam flies in slow motion until somebody meets it or it lands
     acc += dt * (window.__slamSpeed || 1) * (m.ball.sup && m.phase === 'rally' ? 0.45 : 1);
     let first = true;
@@ -623,11 +662,13 @@ function frame(now) {
 
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
+  if (m) m.hold = !!versus;
   world.render(m || (champs() ? champMatch() : demo), clock, screen === 'pause' ? 0 : dt, cheer, screen === 'pause' ? 0 : shake, !!m && mode === 'versus');
   if (m) { drawMarks(); drawFx(screen === 'pause' ? 0 : dt); if (screen !== 'over') drawCall(dt); }
   if (flash > 0) { g.fillStyle = `rgba(255,240,190,${flash * 0.5})`; g.fillRect(0, 0, W, H); }
   if (m && screen !== 'over') drawHud();
   drawMenus();
+  if (versus && m && screen === 'play') drawVersus(dt);
   requestAnimationFrame(frame);
 }
 
