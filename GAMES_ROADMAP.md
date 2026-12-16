@@ -26,7 +26,7 @@ management system." This file is that system. One board, one owner per game, one
 1. Put the new arcade lobby live (profile on entry, phone speed, fixes)? Branch `h-lobbyaaa`, all lobby tests pass.
 2. Tidewall has TWO loops running on it at once ("Tidewall AAA polish loop" and "Tidewall polish loop (one item per run)"). Keep one?
 3. Which lanes may push to the live site without asking each time? (Today: Boss Ripper's AAA loop and Bakudan Bash do; the rest ask.)
-4. Lanes with no owner (Drag Race, Juke Box Legend, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
+4. Lanes with no owner (Drag Race, Minebot, the classics, Star Fighter / Broke Astro Miner): start owners for them, or
    let the all-games review lane carry them one at a time?
 5. Meshy credits: Bakudan Bash wants 6 more models (about 50 credits each). OK to spend?
 
@@ -39,7 +39,7 @@ management system." This file is that system. One board, one owner per game, one
 | Résumé Galaga | Résumé Galaga session | being rebuilt to AAA (Meshy ship and power-up pod) | Meshy models in, box tanks removed | - |
 | Bakudan Bash | Bakudan Bash lane, `bomber/POLISH.md` | online + couch work; art half Meshy | Meshy models 2-7, explosion depth, phone layout, online waiting/reconnect states | RJ: credits (Q5) |
 | Drag Race | none | loads that fail hang with no message (`dragrace/LOAD_FAILURE_NOTE.md`) | error + Try again; low-quality note on the strip | owner (Q4) |
-| Juke Box Legend | none (sound fixes came from the review lane) | levelled loudness, recorded sounds | AAA gate review | owner (Q4) |
+| Juke Box Legend | Juke Box Legend lane ("Tonight I want to play Guitar Hero with my wife", branch `h-jukebox`), from 12-15 evening | levelled loudness, recorded sounds | DOING: 2-player couch night: laptop hosts from the cabinet, both phones join by QR, two note highways on screen, tested end to end; other lanes stay off `jukebox/` tonight | - |
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | none named (repo `starfighter`, active today) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, 2048, Tyrian, Jazz Jackrabbit, One Must Fall | none (ports) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
