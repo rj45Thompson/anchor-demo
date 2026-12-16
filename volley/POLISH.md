@@ -3,10 +3,10 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. More players from the same pipeline: the cup opponents all wear the same two faces; add 2-4 more voxel kids in Meshy (about 44 credits each) so teams have their own.
+1. More players from the same pipeline: the cup opponents all wear the same two faces; add 2-4 more voxel kids in Meshy (about 44 credits each) so teams have their own. Credits are shared by all games: tell the games producer before spending.
 2. Upright phone: the court sits in the top half with empty sand below; raise the camera or zoom so the court fills more of it.
 3. The arcade cabinet's attract picture still shows the old round-headed players; redraw it with the voxel kids.
-4. A court per tournament round, like the footage changes venue (beach, city rooftop, pier at sunset, night boardwalk), all voxel.
+4. A court per tournament round (beach, city rooftop, pier at sunset, night boardwalk), all voxel.
 5. A serve aim cue: show where the serve will land while the toss is up.
 6. Spike replay: half a second of slow motion with a low camera on a SUPER SLAM that scores.
 7. Touch team picker: the first tap on a team should show its stats, a second tap picks it; today one tap picks blind.

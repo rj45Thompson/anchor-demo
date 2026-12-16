@@ -127,12 +127,12 @@ function takeEvents() {
       case 'toss': case 'jump': sfx(e.type); break;
       case 'dive': sfx('dive'); burst(p.x, 0.1, p.z, 10, '#e9c987', 3); break;
       case 'serve': if (e.type === 'serve') trail.length = 0; break;
-      case 'bump': sfx('bump'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); word(e.bowled ? 'OOF!' : 'WHAP!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
+      case 'bump': sfx('bump'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); word(e.bowled ? 'OOF!' : 'PLOK!', e.x, e.y + 0.9, e.z, e.bowled ? 'coral' : 'white', 0.55); break;
       case 'free': sfx('free'); burst(e.x, e.y, e.z, 6, '#fffae8', 3); break;
       case 'set':
         sfx('set'); burst(e.x, e.y, e.z, 6, '#fffae8', 3);
         if (e.perfect) { sfx('perfect'); word('PERFECT!', e.x, e.y + 1, e.z, 'gold', 0.75); }
-        else word('OK!', e.x, e.y + 1, e.z, 'aqua', 0.6);
+        else word('NICE!', e.x, e.y + 1, e.z, 'aqua', 0.6);
         break;
       case 'dig': sfx('dig'); burst(e.x, e.y, e.z, 14, '#e9c987', 5); say('dig'); break;
       case 'shank': sfx('shank'); burst(e.x, e.y, e.z, 10, '#fffae8', 5); word('SHANK!', e.x, e.y + 1, e.z, 'coral', 0.7); break;

@@ -2,11 +2,11 @@
 
 2-on-2 arcade beach volleyball for the arcade. An original game: our own name, teams, athletes, courts, art and sound.
 
-## Look and feel (RJ, 12-16, decided)
-- Look: voxel, cozy, cute, River City Ransom style. Two rigged voxel kids generated in Meshy (`models/boy.glb`, `models/girl.glb`, Mixamo
-  skeleton), recoloured per team, on a voxel beach. NOT muscular or realistic athletes, and not the Spike V'Ball look. UI is driftwood planks.
-- How it plays: copied from watching Super Spike V'Ball (gameplay only): close side camera that scrolls with the ball, scoreboard standing
-  behind the net, packed crowd behind ad boards, high floaty passes into very fast spikes, receivers bowled over, a POINT card after every rally.
+## Look and feel
+- Look: cozy, cute voxel art. Two rigged voxel kids generated in Meshy (`models/boy.glb`, `models/girl.glb`), recoloured per team, on a
+  voxel beach. No muscular or realistic athletes. UI is driftwood planks, rope and buoys.
+- Feel: 2-on-2 arcade volleyball. A close side camera that follows the ball, high floaty passes into very fast spikes, a hard spike can
+  bowl the receiver over, a lively crowd, and a short call-out after every point. Teams, courts, characters, art and music are our own.
 
 ## Rules
 - Rally scoring to 15 (cup rounds to 11), win by 2, capped 4 points past that. Three touches a side; nobody touches twice in a row. A block is not a touch.
