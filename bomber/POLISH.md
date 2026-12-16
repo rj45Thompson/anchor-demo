@@ -180,7 +180,7 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 
 ## From producer QA (12-16, played live on PC and phone)
 - [x] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
-- [ ] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
+- [x] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
 - [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
 - [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
 
@@ -201,3 +201,10 @@ RJ: "not using any AI presets ... use images for all the buttons". One set per t
 - [ ] Upright: a large band of empty grass and sky stays above the board; put the player cards lower or add scenery there.
 - [ ] Upright: the thumbstick's ring overlaps the bottom row of the board at rest; rest it lower.
 - [ ] Sparks from a bomb fuse draw as soft cream balls as big as a fighter's head; make them small.
+
+## Tick 30 (12-16)
+- Done: qa-2, flames stay inside the tiles they burn (outer shell 1.5 -> 0.9 tiles, tile-sized scorch, tighter bloom). Compared before/after frames of the same cross. Not re-run: multiplayer (drawing only).
+- Loop upgrade (5th tick of this loop): the last five were each found by looking at a frame, and none by the tests, so "look at before/after frames" stays mandatory; the slow part was test scripts breaking when a screen was added, so new menu steps must update the scratch scripts in the same tick.
+- [ ] A fighter wearing a shield is hidden inside a big cream bubble; thin it to a rim.
+- [ ] Explosion sparks and fuse sparks are the same cream as the petals; make fire sparks orange so they read as fire.
+- [ ] Red border caps are as saturated as the bomb warning; dull them so red on the board means danger.

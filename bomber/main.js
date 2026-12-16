@@ -22,7 +22,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2b1840); scene.fog = new THREE.Fog(0x2b1840, 28, 60);
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
 const scenePass = pass(scene, camera), sceneColor = scenePass.getTextureNode('output');
-const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.55, 0.7, 0.82));
+const post = new THREE.PostProcessing(renderer); post.outputNode = sceneColor.add(bloom(sceneColor, 0.36, 0.3, 0.88));
 let shake = 0;
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
@@ -132,8 +132,8 @@ let crateSet = null, pillarSet = null;
 const stoneGeo = new THREE.BoxGeometry(0.96, 0.8, 0.96), stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d8794, roughness: 0.9 });
 // an explosion cell is three additive shells (red rim, orange body, white-hot core) and a flash on the floor
 const fire = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(1.7, 1.7);
-const flameMats = [fire(0xd8200c, 0.5), fire(0xff8a18, 0.7), fire(0xfff4c0, 0.95)];
+const flameGeo = new THREE.IcosahedronGeometry(0.5, 2), flashGeo = new THREE.PlaneGeometry(0.96, 0.96);
+const flameMats = [fire(0xd8200c, 0.42), fire(0xff8a18, 0.6), fire(0xfff4c0, 0.8)];
 const ringGeo = new THREE.RingGeometry(0.38, 0.48, 28);
 function nameSprite(txt, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '900 34px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#1a0f24'; g.strokeText(txt, 128, 44); g.fillStyle = color; g.fillText(txt, 128, 44);
@@ -225,12 +225,12 @@ function sync(v, dt, now) {
     const k = f.x + ',' + f.y; fseen.add(k); let o = dyn.flames.get(k);
     if (!o) {
       o = new THREE.Group(); o.userData.parts = flameMats.map((mat) => { const q = new THREE.Mesh(flameGeo, mat); o.add(q); return q; });
-      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ map: dotTex, color: 0xff9a30, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
+      const fl = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xc8440c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.4; o.add(fl); o.userData.flash = fl;
       const p = WORLD(f.x, f.y); o.position.set(p.x, 0.45, p.z); scene.add(o); dyn.flames.set(k, o);
     }
     const s = Math.min(1, f.t / 0.5), [rim, body, core] = o.userData.parts, wob = (q) => 1 + Math.sin(now * q + f.x * 2 + f.y) * 0.12;
-    rim.scale.set(1.5 * s * wob(23), 1.55 * s * wob(31), 1.5 * s * wob(27)); body.scale.set(1.15 * s * wob(37), 1.25 * s * wob(29), 1.15 * s * wob(41)); core.scale.setScalar(0.72 * s * s * wob(47));
-    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = s;
+    rim.scale.set(0.9 * s * wob(23), 1.15 * s * wob(31), 0.9 * s * wob(27)); body.scale.set(0.7 * s * wob(37), 0.95 * s * wob(29), 0.7 * s * wob(41)); core.scale.setScalar(0.42 * s * s * wob(47));
+    body.position.y = 0.12 * s; core.position.y = 0.2 * s; rim.rotation.y = now * 3; body.rotation.y = -now * 4; o.userData.flash.material.opacity = 0.75 * s;
     if (Math.random() < 0.4) { const p = WORLD(f.x, f.y); sparks.emit(p.x, 0.5, p.z, (Math.random() - 0.5) * 2, 2 + Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 0xffa040, 4); }
   }
   for (const [k, o] of dyn.flames) if (!fseen.has(k)) { scene.remove(o); o.userData.flash.material.dispose(); dyn.flames.delete(k); }
