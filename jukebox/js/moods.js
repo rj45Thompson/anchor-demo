@@ -39,3 +39,18 @@ export function moodLabel(map) {
   for (let seat = 1; seat <= 4; seat++) out += map.has(seat) ? MOOD_LETTER[map.get(seat)] || "s" : "-";
   return out;
 }
+
+// The beat, for the phones' pulse (label b15): the tempo and where in the beat the song is at song time t (what
+// the room sees, so the TV delay is already taken off t), as "bpm:174@345" (345 ms into the beat). "bpm:0" = still.
+export function beatLabel(bpm, t) {
+  if (!(bpm > 0) || !Number.isFinite(t)) return "bpm:0";
+  const beat = 60 / bpm;
+  const into = ((t % beat) + beat) % beat;
+  return `bpm:${Math.round(bpm)}@${Math.round(into * 1000)}`;
+}
+// The phone's side: parse it back. Null for a still pad.
+export function readBeat(text) {
+  const m = /^bpm:(\d{1,3})@(\d{1,4})$/.exec(String(text || ""));
+  if (!m || !(Number(m[1]) > 0)) return null;
+  return { beatMs: 60000 / Number(m[1]), intoMs: Number(m[2]) };
+}

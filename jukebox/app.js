@@ -26,7 +26,7 @@ import { createFileAudio } from "./js/fileaudio.js";
 import { bender, roadAt } from "./js/roadmap.js";
 import { DELAY_CHOICES, clampDelayMs, pressOffset, suggestDelay } from "./js/tvdelay.js";
 import { createWizard } from "./js/wizard.js";
-import { createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
+import { beatLabel, createMoods, moodAt, moodLabel, noteResult } from "./js/moods.js";
 import { A as PAD_A, B as PAD_B, X as PAD_X, Y as PAD_Y, START as PAD_START, createRepeater, nextInDirection, padDirection, stepDirection, stepOrder } from "./js/padnav.js";
 
 // ?relay=http://127.0.0.1:<port> uses a relay running on this computer (wrangler dev, for the tests); nothing else
@@ -345,6 +345,7 @@ function frame() {
       els.titlecard.querySelector("span").textContent = app.song.artist || "";
       els.titlecard.hidden = false;
     }
+    sendMoods(judgeTime(t));                      // the phones start pulsing in the count-in
   } else if (!els.countdown.hidden) {
     els.countdown.hidden = true;
     els.titlecard.hidden = true;
@@ -414,9 +415,13 @@ function sendMoods(t, off = false) {
     map.set(id, off ? "stage" : moodAt(app.moods, id, player, t));
   }
   const label = moodLabel(map), now = performance.now();
-  if (label === app.moodSent || (!off && now - (app.moodSentAt || 0) < 200)) return;
-  app.moodSent = label; app.moodSentAt = now;
-  try { app.pads.layout(app.padLayout || "pad", { ...PAD_LABELS, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
+  // the beat goes with it (b15): sent when the mood changes and every 6 s, so a phone's pulse stays on the beat
+  const beatDue = !off && now - (app.beatSentAt || 0) > 6000;
+  if ((label === app.moodSent && !beatDue && !off) || (!off && now - (app.moodSentAt || 0) < 200)) return;
+  if (off && label === app.moodSent && app.beatOff) return;
+  app.moodSent = label; app.moodSentAt = now; app.beatSentAt = now; app.beatOff = off;
+  const beat = off ? "bpm:0" : beatLabel(app.song.bpm, t);
+  try { app.pads.layout(app.padLayout || "pad", { ...PAD_LABELS, b15: beat, b16: label }); } catch (e) { console.warn("pad moods:", e.message); }
 }
 
 // The song time a press is judged at: the clock, less the TV delay (never for the demo,
@@ -672,6 +677,7 @@ async function startSong(live = null) {
   app.effects = [];
   app.offsets = [];
   app.moods = createMoods();
+  app.beatSentAt = 0; app.beatOff = false;
   app.paused = false;
   els.pause.hidden = true;
   app.lyricIndex = -2;
