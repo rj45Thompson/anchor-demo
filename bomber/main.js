@@ -402,13 +402,19 @@ function showStandings(v) {
   const sides = team ? [0, 1].map((t) => ({ ids: [0, 1, 2, 3].filter((i) => v.teams[i] === t), name: TEAM_NAME[t], c: TEAM_CSS[t] })) : [0, 1, 2, 3].map((i) => ({ ids: [i], name: NAMES[i], c: CSS[i] }));
   const rows = sides.map((s) => { const n = v.players[s.ids[0]].wins || 0; return `<div class="rank${w >= 0 && s.ids.includes(w) ? ' won' : ''}" style="--c:${s.c}"><span class="faces">${s.ids.map((i) => `<i data-f="${i}">${'狸狐猫兎'[i]}</i>`).join('')}</span><b>${s.name}</b><span class="cups">${Array.from({ length: target }, (_, k) => `<em class="${k < n ? 'on' : ''}"></em>`).join('')}</span></div>`; }).join('');
   if (!champ) { board.innerHTML = `<div class="panel board"><h2 style="color:${col}">${w < 0 ? '引き分け' : who + ' の勝ち!'}<small>${w < 0 ? 'Draw - everyone went boom' : who + ' takes the round'}</small></h2>${rows}<p>First to ${target}</p></div>`; return; }
-  const mine = isHost ? `<button class="b" id="cAgain">Rematch</button><button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
-  menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
-  if ($('cAgain')) $('cAgain').onclick = () => { shownEnd = ''; wins.fill(0); menu.innerHTML = ''; newRound(); };
+  const best = Math.max(...kos), stat = best ? `<p>Most knockouts: ${kos.map((n, i) => (n === best ? NAMES[i] : '')).filter(Boolean).join(' & ')} (${best})</p>` : '';
+  const harder = isHost && !cfg.online && cfg.cpu === 'easy' ? `<button class="b alt" id="cHard">Try Normal CPUs</button>` : '';
+  const mine = isHost ? `<button class="b" id="cAgain">Rematch</button>${harder}<button class="b ghost" id="cMenu">Menu</button>` : `<div class="pill">Waiting for the host…</div><button class="b ghost" id="cMenu">Leave to menu</button>`;
+  menu.innerHTML = `<div class="panel board"><h2 style="color:${col}">優勝!<small>${who} wins the tournament</small></h2>${rows}${stat}<div class="btns" style="margin-top:18px">${mine}</div></div>`;
+  const again = () => { shownEnd = ''; wins.fill(0); kos.fill(0); menu.innerHTML = ''; newRound(); };
+  if ($('cAgain')) $('cAgain').onclick = again;
+  if ($('cHard')) $('cHard').onclick = () => { cfg.cpu = 'normal'; again(); };
   $('cMenu').onclick = () => { leaveNet(); clearDyn(); mainMenu(); };
 }
 // Who got whom, said the moment it happens.
+const kos = [0, 0, 0, 0];   // knockouts of others, this tournament
 function koLine(e) {
+  if (e.by >= 0 && e.by !== e.id) kos[e.by]++;
   const me = cfg.online ? mySlot : 0, n = (i) => (i === me ? 'You' : NAMES[i]), feed = $('kofeed');
   const text = e.by === undefined ? '' : e.by < 0 ? `${n(e.id)} got crushed` : e.by === e.id ? (e.id === me ? 'Your own bomb got you' : `${NAMES[e.id]} blew themself up`) : e.id === me ? `${NAMES[e.by]}'s bomb got you` : e.by === me ? `You got ${NAMES[e.id]}!` : `${NAMES[e.by]} got ${NAMES[e.id]}`;
   if (!text) return;
@@ -452,7 +458,7 @@ function drawHud() {
 
 /* ---------------------------------------------------------------------------------------- menus */
 function mainMenu() {
-  mode = 'menu'; paused = false; banner.classList.remove('on'); hud.innerHTML = ''; hud.dataset.n = '';
+  kos.fill(0); mode = 'menu'; paused = false; banner.classList.remove('on'); hud.innerHTML = ''; hud.dataset.n = '';
   menu.innerHTML = `<div class="panel"><div class="title">爆弾バッシュ<small>BAKUDAN BASH</small></div>
   <div class="sub">Smash crates. Grab omamori charms. Be the last one standing.</div>
   <div class="btns"><button class="b" id="mSolo">Solo - you vs 3 CPU</button><button class="b alt2" id="mCouch">Couch - 2 players + 2 CPU</button><button class="b alt" id="mOnline">Online - play with friends</button><button class="b ghost" id="mSound">${musicLabel()}</button></div>
