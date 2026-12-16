@@ -116,7 +116,7 @@ function readSave() {
   if (!raw) return null;
   try { return JSON.parse(raw); } catch (e) { console.error('Suds & Thunder: the save could not be read', e); return null; }
 }
-function writeSave() { localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
+function writeSave() { if (!g.versus) localStorage.setItem(SAVE_KEY, JSON.stringify(C.saveData(g))); }
 
 function begin(players, save) {
   g = C.newGame({seed: Date.now() & 0x7fffffff});
@@ -139,8 +139,9 @@ function showTitle() {
       ${save ? '<button class="plate red" id="cont">Continue</button>' : ''}
       <button class="plate ${save ? '' : 'red'}" id="one">New game</button>
       <div class="two"><button class="plate" id="two">2 players, here</button><button class="plate" id="online">2 players, online</button></div>
-      <button class="plate" id="how">How to play</button>
+      <div class="two"><button class="plate" id="versus">Versus</button><button class="plate" id="how">How to play</button></div>
     </div>`, 'title');
+  $('#versus').onclick = showVersus;
   if (save) $('#cont').onclick = () => begin(1, save);
   $('#one').onclick = () => { if (save && !confirmNew) { confirmNew = true; $('#one').textContent = 'Erase the save and start?'; } else { confirmNew = false; localStorage.removeItem(SAVE_KEY); begin(1, null); } };
   $('#two').onclick = () => begin(2, save);
@@ -149,7 +150,35 @@ function showTitle() {
 }
 let confirmNew = false;
 
-// ---- online co-op ----
+// ---- versus ----
+function showVersus() {
+  panel(`<h2>Versus</h2><p>Mags against Dez in the pit. A knockout is a round. First to two.</p>
+    <div class="rows">
+      <button class="plate red" id="here">On this screen</button>
+      <button class="plate" id="host">Online, I host</button>
+      <button class="plate" id="joinv">Online, I have a code</button>
+      <button class="plate" id="back">Back</button>
+    </div>`);
+  $('#here').onclick = () => beginVersus();
+  $('#host').onclick = () => hostRoom(true);
+  $('#joinv').onclick = () => showOnline();
+  $('#back').onclick = showTitle;
+}
+function beginVersus() {
+  g = C.newGame({seed: Date.now() & 0x7fffffff, versus: true});
+  view.areaId = null;
+  buildBars(); resume();
+  banner('Round one');
+}
+function showMatch(winner) {
+  mode = 'won';
+  panel(`<h2>${C.KINDS[g.players[winner].kind].name} wins</h2><p>${g.versus.wins[0]} to ${g.versus.wins[1]}</p>
+    <div class="rows"><button class="plate red" id="again">Rematch</button><button class="plate" id="title">Title</button></div>`);
+  $('#again').onclick = beginVersus;
+  $('#title').onclick = () => toTitle();
+}
+
+// ---- online ----
 function leaveNet() {
   if (net) net.room.leave();
   net = null; remote = {}; latch.clear(); outEvents = []; sentInput = '';
@@ -179,9 +208,9 @@ async function loadNet() {
   try { return await import('./net.js'); }
   catch (e) { console.error('Suds & Thunder: the online part did not load', e); showOnline('Online play could not load. Check your connection and try again.'); return null; }
 }
-async function hostRoom() {
+async function hostRoom(versus = false) {
   const N = await loadNet(); if (!N) return;
-  const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = readSave();
+  const code = new URLSearchParams(location.search).get('code') || N.newCode(), save = versus ? null : readSave();
   panel(`<h2>Your code</h2><h1>${code}</h1><p>Read it to your friend. They pick 2 players, online and type it in.</p>
     <div class="rows">
       <button class="plate red" id="go" disabled>Waiting for your friend</button>
@@ -206,7 +235,7 @@ async function hostRoom() {
       },
     });
     net = {role: 'host', room, N};
-    $('#go').onclick = () => { if (net?.room.joined) begin(2, save); };
+    $('#go').onclick = () => { if (net?.room.joined) { if (versus) beginVersus(); else begin(2, save); } };
   } catch (e) { console.error('Suds & Thunder: could not open a room', e); showOnline('Could not open a room. Check your connection and try again.'); }
 }
 async function joinRoom(code) {
@@ -281,7 +310,7 @@ function showPause() {
   panel(`<h2>Time out</h2>${statsHtml()}
     <div class="rows">
       <button class="plate red" id="back">Back to it</button>
-      ${g.players.length === 1 ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
+      ${g.players.length === 1 && !g.versus ? '<button class="plate" id="join">Player 2 joins</button>' : ''}
       <div class="two"><button class="plate" id="how">How to play</button><button class="plate" id="mute">Sound: ${A.isMuted() ? 'off' : 'on'}</button></div>
       <button class="plate" id="quit">Quit to title</button>
     </div>`, 'wide');
@@ -369,6 +398,8 @@ function handle(events) {
     if (e.type === 'limb' && e.player >= 0) banner(`${C.KINDS[e.kind].name} lost ${e.limb.startsWith('arm') ? 'an arm' : 'a leg'}. Eat something or see Nana`);
     if (e.type === 'won') setTimeout(() => { if (mode === 'play') showWon(); }, 2600);
     if (e.type === 'over') showOver();
+    if (e.type === 'round') banner(e.winner < 0 ? 'Double knockout' : `${C.KINDS[g.players[e.winner].kind].name} takes the round`);
+    if (e.type === 'match') { if (net?.role === 'guest') banner(`${C.KINDS[g.players[e.winner].kind].name} wins the match`); else showMatch(e.winner); }
   }
 }
 function hud(dt) {
@@ -381,7 +412,8 @@ function hud(dt) {
     b.classList.toggle('low', k < 0.3);
   });
   $('#money b').textContent = g.money;
-  $('#place').textContent = C.AREAS[g.area].name;
+  $('#place').textContent = g.versus ? `Mags ${g.versus.wins[0]} : ${g.versus.wins[1]} Dez` : C.AREAS[g.area].name;
+  $('#money').hidden = !!g.versus;
   const boss = g.fighters.find((f) => C.KINDS[f.kind].boss && f.state !== 'ko');
   $('#boss').hidden = !boss;
   if (boss) { $('#boss b').textContent = C.KINDS[boss.kind].name; $('#boss i').style.transform = `scaleX(${boss.hp / (boss.max || C.maxHp(boss))})`; }
@@ -408,7 +440,7 @@ function hud(dt) {
 }
 
 // ---- loop ----
-const songFor = () => mode === 'title' ? 'title' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
+const songFor = () => mode === 'title' ? 'title' : g.versus ? 'boss' : g.fighters.some((f) => C.KINDS[f.kind].boss && f.state !== 'ko') ? 'boss' : g.area;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;

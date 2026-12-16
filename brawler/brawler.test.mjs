@@ -463,6 +463,26 @@ for (const [players, seed] of [[2, 7919], [2, 15838], [2, 23757]]) {
   const b = g.events.find((v) => v.type === 'block');
   check(b && b.id === p.id && /^fore/.test(b.zone), 'a blocked punch chips the forearms'); }
 
+// versus: the two players against each other, first to two rounds
+{ const g = C.newGame({versus: true}), [a, b] = g.players;
+  check(g.players.length === 2 && a.team !== b.team && g.area === 'pit', 'versus puts Mags and Dez on opposite sides in the pit');
+  for (let i = 0; i < 60 * 8; i++) C.step(g, DT, [{}, {}]);
+  check(!g.fighters.some((f) => f.team === 1), 'no gang comes into the pit');
+  b.x = a.x + 1.1; b.z = a.z; a.inv = b.inv = 0; a.face = 1; const hp = b.hp;
+  for (let i = 0; i < 40; i++) C.step(g, DT, [{punch: i < 4}, {}]);
+  check(b.hp < hp, 'Mags can hit Dez');
+  const ko = (f) => { f.inv = 0; f.state = 'idle'; f.y = 0; C.damage(g, f, 1e6, 1, 3, true, null); };
+  const wait = (s) => { const ev = []; for (let i = 0; i < 60 * s; i++) { C.step(g, DT, [{}, {}]); ev.push(...g.events); } return ev; };
+  ko(b); let ev = wait(1);
+  check(ev.some((v) => v.type === 'round' && v.winner === 0) && g.versus.wins.join() === '1,0', 'a knockout is a round for the one still standing');
+  wait(4);
+  check(b.state !== 'ko' && b.hp === C.maxHp(b) && !g.over, 'then both are on their feet again at full health');
+  ko(a); wait(5);
+  check(g.versus.wins.join() === '1,1', 'rounds are counted for each side');
+  ko(b); ev = wait(5);
+  check(ev.some((v) => v.type === 'match' && v.winner === 0) && g.versus.over, 'the second round won is the match');
+  wait(6); check(g.versus.wins.join() === '2,1', 'and nothing more is counted after it'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

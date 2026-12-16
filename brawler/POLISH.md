@@ -6,7 +6,7 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 ## NEXT
 RJ's words of 12-16 first. He also typed: "Don't stop polishing River City Ransom, and if you run out of things, ask Lobby Master what to do." Loop: MASTER_CHILD_LOOP.md.
 
-1. RJ: "make sure multiplayer works like guitar hero all modes". Co-op and versus; each on the couch, with phones as controllers by QR code (as Juke Box does), and online.
+1. RJ: "make sure multiplayer works like guitar hero all modes". Done: co-op and versus, on the couch and online. Left: phones as controllers by QR code on the big screen, as Juke Box does; and play an online versus match through between two pages in tests/online.py.
 2. Replace with Meshy: every fighter voxelised from a Meshy model (ten: Mags, Dez, four gang types, four leaders), then the street props and landmarks; the code-built voxel bodies are scaffolding. Done when a player sees Meshy-made fighters that still lose voxels and limbs. Pilot with Mags first (about 30 credits). Blocked until the games producer releases credits; take the next row meanwhile.
 3. Landscape phone with two players: the area banner covers Dez's health bar.
 4. Upright phone: the street takes the middle third and the road fills the bottom; move the camera so the fighters are bigger.
@@ -37,6 +37,7 @@ RJ's words of 12-16 first. He also typed: "Don't stop polishing River City Ranso
 - RJ's top three: real ragdolls (knockdowns and knockouts, joint limits, mass, blends back into the get-up; prior art in RAGDOLL.md) and voxel damage on the part that is hit, arms and legs included (it used to come off the chest and face only). 48e71afd
 - RJ: kickboxing. Orthodox guard for everyone, jab and cross from the hips, rear uppercut with a dip, roundhouse with chamber and hip turn. 07b0336b
 - RJ: the dark redo. Night, rain, neon signs reflected in the pavement, sodium and magenta light, gangs and leaders redressed and renamed, story and lines rewritten serious, gunmetal and neon menus. c935e93f
+- Versus: Mags against Dez in the pit, a knockout is a round, first to two; on one screen or online with a code. c5085122
 
 ## WAITING ON RJ
 
@@ -65,3 +66,4 @@ None spent (budget about 300).
 - 2026-12-16 ragdolls and whole-body voxel damage. Checked: 229 rule checks (7 new), film strip of a knockdown and frames of damage, play.py, tour.py and online.py. Not checked: ragdolls on a real phone.
 - 2026-12-16 kickboxing strikes. Checked: film strips of jab, cross and roundhouse, 229 rule checks incl. three full two-player games, play.py and tour.py. Not checked: how it feels on a gamepad.
 - 2026-12-16 dark redo. Checked: frames of a street with four enemies, title, pause and an upright phone, 229 rule checks, play.py, tour.py and online.py. Not checked: frame rate with the rain on a real phone.
+- 2026-12-16 versus. Checked: 237 rule checks (8 new, a whole match), a frame of the pit, play.py, tour.py, online.py. Not checked: an online versus match end to end.
