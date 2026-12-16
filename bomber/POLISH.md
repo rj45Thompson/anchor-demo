@@ -460,6 +460,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 67 (12-16)
 - Done when: you can tell you just blew up a charm, and you know how to use the kick. Done: a charm caught in a blast burns into flecks; the kick pickup says "Walk into a bomb to kick it". Browser check. Not re-run: multiplayer (drawing only).
-- [ ] The shield charm does not explain itself either ("survive one blast").
-- [ ] When a shield saves you there is a sound but nothing on screen says so.
+- [x] The shield charm does not explain itself either ("survive one blast").
+- [x] When a shield saves you there is a sound but nothing on screen says so.
 - [ ] CPUs walk past charms that are one tile away while chasing a rival.
+
+## Tick 68 (12-16)
+- Done when: a shield is not a mystery. Done: the pickup says "Survive one blast" and when it goes off the feed says "Your shield saved you" (or whose broke). Browser check. Not re-run: multiplayer (one extra field on an existing event).
+- [ ] CPUs walk past charms one tile away while chasing a rival; take adjacent charms first.
+- [ ] The feed lines and the how-to panel can overlap on a short desktop window.
+- [ ] Mega flame has no special look; its blast should read as bigger.

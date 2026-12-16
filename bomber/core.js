@@ -147,7 +147,7 @@ export function step(g, input) {
   for (const p of g.players) if (p.alive) {
     const f = g.flames.find((q) => Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5);
     if (f && !(p.shield > 0 && p.hurtCool > 0)) {
-      if (p.shield > 0) { p.shield--; p.hurtCool = 1; g.events.push({ e: 'shield', x: p.x, y: p.y }); }
+      if (p.shield > 0) { p.shield--; p.hurtCool = 1; g.events.push({ e: 'shield', id: p.id, x: p.x, y: p.y }); }
       else { p.alive = false; p.dead = g.t; if (f.owner !== p.id && g.players[f.owner]) g.players[f.owner].kills++; g.events.push({ e: 'die', id: p.id, by: f.owner, x: p.x, y: p.y }); }
     }
     if (p.hurtCool > 0) p.hurtCool -= DT;
