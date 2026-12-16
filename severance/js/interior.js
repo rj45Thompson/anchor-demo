@@ -67,7 +67,7 @@ function flesh(source, max, amp, shade) {
 export class Interior {
   constructor(scene, max) {
     this.scene = scene; this.max = max;
-    this.kit = null; this.sets = [];
+    this.kit = null; this.sets = []; this.time = time;
     this.at = new THREE.Vector3(1e9, 0, 0);
   }
 
@@ -126,7 +126,7 @@ export class Interior {
       mesh.receiveShadow = this.max;
       mesh.count = 0;
       this.scene.add(mesh);
-      this.sets.push({ mesh, list, pos: list.map((x) => new THREE.Vector3().setFromMatrixPosition(x)) });
+      this.sets.push({ name, mesh, list, pos: list.map((x) => new THREE.Vector3().setFromMatrixPosition(x)) });
     }
     this.at.set(1e9, 0, 0);
   }
