@@ -86,6 +86,31 @@ root.add(new T.HemisphereLight(0xb9c8ff, 0x3a1030, 2.1));
 const sun = new T.DirectionalLight(0xffe2c4, 2.8); sun.position.set(6, 18, 10); root.add(sun);
 for (const [x, c] of [[-10, 0xff2fb3], [10, 0x22e4ff]]) { const p = new T.PointLight(c, 120, 34, 1.5); p.position.set(x, 6, 0); root.add(p); }
 
+/* ---- the studio audience: two stands of instanced fans who bounce harder when something blows up ---- */
+const fans = [], N_FANS = 2 * 4 * 17;
+const bodies = new T.InstancedMesh(new T.CapsuleGeometry(.27, .55, 3, 8), std(0xffffff, {metalness: .05, roughness: .8}), N_FANS), heads = new T.InstancedMesh(new T.SphereGeometry(.24, 12, 10), std(0xffffff, {metalness: 0, roughness: .7}), N_FANS);
+for (const side of [-1, 1]) for (let row = 0; row < 4; row++) {
+  const x = side * (AX + 1.7 + row * 1.15), y = .5 + row * .75;
+  mesh(new T.BoxGeometry(1.15, y, AZ * 2), std(0x161927), x, y / 2, 0);
+  mesh(new T.BoxGeometry(.06, .07, AZ * 2), side < 0 ? trimA : trimB, x - side * .57, y, 0);
+  for (let k = 0; k < 17; k++) {
+    const i = fans.length, c = new T.Color();
+    bodies.setColorAt(i, c.setHSL(Math.random(), .75, .5)); heads.setColorAt(i, c.setHSL(.07, .5, .3 + Math.random() * .45));
+    fans.push({x, y, z: -AZ + .6 + k * (AZ * 2 - 1.2) / 16, ph: Math.random() * 6.28});
+  }
+}
+root.add(bodies, heads);
+let hype = 0; const fanM = new T.Matrix4();
+function tickFans(dt) {
+  hype = Math.max(hype * Math.exp(-1.6 * dt), Math.min(1, shake * 2));
+  fans.forEach((f, i) => {
+    const b = Math.abs(Math.sin(clock * (2.2 + hype * 6) + f.ph)) * (.07 + hype * .55);
+    bodies.setMatrixAt(i, fanM.makeTranslation(f.x, f.y + .55 + b, f.z)); heads.setMatrixAt(i, fanM.makeTranslation(f.x, f.y + 1.24 + b, f.z));
+  });
+  bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+}
+const hosts = [];
+
 /* ---- sound + announcer ---- */
 const snd = {}; let muted = false;
 for (const [k, f] of Object.entries({shot: 'cannonOwn', boom: 'bombBlast-1', big: 'bigBombBlast', over: 'gameOver', get: 'itemBought', music: 'musicBattle'})) snd[k] = new Audio(new URL(`../tidewall/assets/sound/${f}.ogg`, document.baseURI).href);
@@ -93,7 +118,13 @@ snd.music.loop = true; snd.music.volume = .22;
 const lastPlay = {};
 function play(k, vol = .35, gap = 90) { const n = performance.now(); if (muted || n - (lastPlay[k] || 0) < gap) return; lastPlay[k] = n; const a = snd[k].cloneNode(); a.volume = vol; a.play().catch(() => {}); }
 let sayT = 0;
-function say(t, s = 1.8) { $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s; }
+let spokeAt = -1e9;
+function say(t, s = 1.8) {
+  $('#say').textContent = t; $('#say').style.opacity = 1; sayT = s;
+  const n = performance.now();
+  if (!muted && window.speechSynthesis && n - spokeAt > 2200) { spokeAt = n; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase().replace(/[+$][\d,]*/g, '')); u.lang = 'en-US'; u.rate = 1.15; u.pitch = 1.15; speechSynthesis.speak(u); }
+  if (s >= 1.8) for (const h of hosts) h.emote();
+}
 
 /* ---- VFX: Boss Ripper's flash and fire textures, as additive sprites ---- */
 const texLoad = new T.TextureLoader(), tex = (f) => { const t = texLoad.load(`fx/${f}.webp`); t.colorSpace = T.SRGBColorSpace; return t; };
@@ -472,12 +503,12 @@ V.setHook((dt) => {
   if (arrow.visible && exitDoor) { const b = Math.sin(performance.now() / 180) * .45, k = (exitDoor.x ? AX : AZ) - 2 + b; arrow.position.set(Math.sign(exitDoor.x) * k, 1.7, Math.sign(exitDoor.z) * k); }
   for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t -= dt; p.vy -= 24 * dt; p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt; if (p.t <= 0) { root.remove(p.m); sparks.splice(i, 1); } }
   for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; it.t -= dt; it.g.rotation.y += dt * 2; it.g.position.y = .7 + Math.sin(clock * 3 + i) * .15; it.g.visible = it.t > 2 || (clock * 8 & 1) === 1; if (it.t <= 0) { root.remove(it.g); items.splice(i, 1); } }
-  tickFx(dt);
+  tickFx(dt); tickFans(dt); for (const h of hosts) h.update(dt, clock, false);
   bulbs.forEach((b, i) => b.material.color.setHSL(.13, 1, ((clock * 4 + i) % 3) < 1 ? .72 : .3));
   if (sayT > 0 && (sayT -= dt) <= 0) $('#say').style.opacity = 0;
   shake *= Math.exp(-7 * dt);
   // the whole set stays on screen, like the cabinet: the camera backs off until the arena fits
-  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 1.2) / (half * cam.aspect), (AZ + 4.6) / half);
+  const half = Math.tan(cam.fov * Math.PI / 360), dist = Math.max((AX + 5.6) / (half * cam.aspect), (AZ + 4.6) / half);
   cam.position.set(ox + (Math.random() - .5) * shake, dist * .84, oz + dist * .56 + (Math.random() - .5) * shake); cam.lookAt(ox, 0, oz - .8);
   hud(dt); sticksUI();
   for (const o of V.scene.children) if (o !== root && !o.isLight && !o.isCamera) o.visible = false;   // only our studio: none of Boss Ripper's stage
@@ -496,6 +527,7 @@ jumbo('SMASHED TV', 'live tonight');
   }
   await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
   for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
+  for (const [ch, x] of [[8, -10.6], [9, 10.6]]) { const a = await makeActor(ch, 1.35); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   window.__swarm = {mines, players, foes, items, start, join, ROOMS, T, cam, get state() { return state; }, get room() { return room; }, set room(v) { room = v; }, get queue() { return queue; }, clearField, startRoom};
 })().catch((e) => { $('#go').textContent = 'Could not load: ' + e.message; console.error(e); });
