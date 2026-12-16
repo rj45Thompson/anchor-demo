@@ -1,0 +1,239 @@
+// The aircraft, built in code: lathed fuselages, airfoil-thick wings, nacelles, props. Nose to -z, metres, span on x.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+const OLIVE = 0x555a36, BELLY = 0x8d9399, METAL = 0xaeb6bd, DARK = 0x191a1a, GLASS = 0x6f93a3,
+  GREY = 0x7d8583, PALE = 0xa9b6bd, GREEN = 0x4b5540, STRIPE_W = 0xe8e6dc, STRIPE_B = 0x17181a;
+
+const paint = (g, hex, under) => {
+  g = g.index ? g.toNonIndexed() : g;
+  if (!g.attributes.normal) g.computeVertexNormals();
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3);
+  const top = new THREE.Color(hex), bot = new THREE.Color(under ?? hex), t = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    t.copy(n.getY(i) < -0.25 ? bot : top);
+    // panel-to-panel variation, so a flank is not one flat colour
+    const s = Math.sin(Math.floor(p.getX(i) * 0.9) * 12.9898 + Math.floor(p.getZ(i) * 0.9) * 78.233) * 43758.5453;
+    t.multiplyScalar(0.9 + 0.2 * (s - Math.floor(s)));
+    c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+};
+
+// a body of revolution along z. rows: [z, radius, yOffset]
+function body(rows, x = 0, y = 0, sx = 1, sy = 1, seg = 20) {
+  const pts = rows.map(([z, r]) => new THREE.Vector2(Math.max(r, 0.001), z));
+  const g = new THREE.LatheGeometry(pts, seg);
+  g.rotateX(Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i);
+    let off = 0;
+    for (let k = 0; k < rows.length - 1; k++) {
+      const a = rows[k], b = rows[k + 1];
+      if (z >= a[0] - 1e-6 && z <= b[0] + 1e-6) { off = (a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * (z - a[0]) / ((b[0] - a[0]) || 1); break; }
+    }
+    p.setXYZ(i, p.getX(i) * sx + x, p.getY(i) * sy + y + off, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// a flying surface from a planform: half span, root chord, tip chord, sweep, thickness, dihedral
+function wing({half, root, tip, sweep = 0, t = 0.32, dih = 0, z = 0, y = 0, x0 = 0, round = 0.55}) {
+  const N = 10, M = 8, pos = [], idx = [];
+  for (const side of [-1, 1]) {
+    const base = pos.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, tipK = u > 0.86 ? Math.sqrt(Math.max(0.02, 1 - ((u - 0.86) / 0.14) ** 2 * (1 - round * 0.2))) : 1;
+      const chord = (root + (tip - root) * u) * tipK, th = t * (1 - 0.65 * u) * tipK;
+      const lead = z + sweep * u + ((root + (tip - root) * u) - chord) * 0.4;
+      for (let j = 0; j < M; j++) {
+        const a = j / M * Math.PI * 2, cx = (1 - Math.cos(a)) / 2;
+        pos.push(side * (x0 + u * half), y + u * dih + Math.sin(a) * th * (1.15 - cx) , lead + cx * chord);
+      }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      const a = base + i * M + j, b = base + i * M + (j + 1) % M, c = a + M, d = b + M;
+      if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+function fin({h, root, tip, sweep, z, y, x = 0, t = 0.16}) {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0); s.quadraticCurveTo(sweep * 0.35, h * 0.55, sweep, h * 0.92); s.quadraticCurveTo(sweep + tip * 0.5, h * 1.08, sweep + tip, h * 0.88);
+  s.lineTo(root, 0);
+  const g = new THREE.ExtrudeGeometry(s, {depth: t, bevelEnabled: false, curveSegments: 6});
+  g.translate(0, 0, -t / 2); g.rotateY(-Math.PI / 2); g.translate(x, y, z);
+  return g;
+}
+
+const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1) => { const g = new THREE.SphereGeometry(r, 16, 10); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
+const box = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
+
+function insignia(parts, kind, x, y, z, r) {
+  // flat roundels on the upper and lower skin: US star, RAF roundel, or the German straight cross
+  const disc = (rr, hex, dy) => { for (const s of [1, -1]) { const g = new THREE.CircleGeometry(rr, 20); g.rotateX(-Math.PI / 2 * s); g.translate(x, y + s * dy, z); parts.push(paint(g, hex)); } };
+  if (kind === 'us') {
+    disc(r, 0x1d2f5e, 0.02);
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * 0.38 : r * 0.96; sh[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); }
+    for (const s of [1, -1]) { const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2 * s); g.translate(x, y + s * 0.04, z); parts.push(paint(g, STRIPE_W)); }
+  } else if (kind === 'raf') { disc(r, 0x23386e, 0.02); disc(r * 0.68, STRIPE_W, 0.035); disc(r * 0.34, 0xa8322b, 0.05); }
+  else {
+    for (const s of [1, -1]) for (const [w, d, hex, dy] of [[r * 2.1, r * 0.75, STRIPE_W, 0.02], [r * 0.75, r * 2.1, STRIPE_W, 0.02], [r * 2, r * 0.45, STRIPE_B, 0.04], [r * 0.45, r * 2, STRIPE_B, 0.04]]) {
+      const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2 * s); g.translate(x, y + s * dy, z); parts.push(paint(g, hex));
+    }
+  }
+}
+
+function stripes(parts, from, step, y, z, chord, th, dih, half) {
+  // the black and white invasion bands of June 1944, five to a wing
+  for (const side of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const x = from + i * step, g = new THREE.BoxGeometry(step, th, chord);
+    g.translate(side * x, y + x / half * dih, z); parts.push(paint(g, i % 2 ? STRIPE_W : STRIPE_B));
+  }
+}
+
+function single({len, span, chord, nose, color, under, mark, radial, invasion, elliptic}) {
+  const p = [], props = [], L = len, h = L / 2, R = radial ? 0.72 : 0.55;
+  p.push(paint(body([[-h, radial ? R * 0.92 : 0.28], [-h + 0.6, R * (radial ? 1 : 0.85)], [-h + L * 0.3, R], [-h + L * 0.6, R * 0.72, 0.1], [h - 0.3, 0.16, 0.28], [h, 0.02, 0.3]], 0, 0, 0.88, 1.08, 14), color, under));
+  p.push(paint(body([[-h - 0.1, radial ? R * 0.55 : 0.2], [-h + 0.5, radial ? R * 0.88 : 0.45]], 0, 0, 1, 1, 14), nose));
+  p.push(paint(wing({half: span / 2, root: chord, tip: chord * (elliptic ? 0.62 : 0.5), sweep: chord * (elliptic ? 0.22 : 0.3), t: 0.17, dih: 0.55, z: -h + L * 0.27, y: -0.28, round: elliptic ? 1 : 0.5}), color, under));
+  p.push(paint(wing({half: span * 0.18, root: chord * 0.52, tip: chord * 0.3, sweep: chord * 0.14, t: 0.08, z: h - chord * 0.55, y: 0.3}), color, under));
+  p.push(paint(fin({h: L * 0.17, root: L * 0.19, tip: L * 0.08, sweep: L * 0.1, z: h - L * 0.19, y: 0.32, t: 0.1}), color));
+  p.push(paint(ball(0.42, 0, R * 1.0, -h + L * 0.45, 0.72, 0.75, 2.0), GLASS));
+  if (invasion) stripes(p, span * 0.2, span * 0.04, -0.28 + 0.02, -h + L * 0.27 + chord * 0.55, chord * 0.92, 0.3, 0.55, span / 2);
+  insignia(p, mark, -span * 0.39, -0.28 + 0.55 * 0.78 + 0.1, -h + L * 0.27 + chord * 0.52, chord * 0.22);
+  insignia(p, mark, span * 0.39, -0.28 + 0.55 * 0.78 + 0.1, -h + L * 0.27 + chord * 0.52, chord * 0.22);
+  props.push([0, 0, -h - 0.22, radial ? 1.85 : 1.7]);
+  return {parts: p, props};
+}
+
+function lightning() {
+  const p = [], props = [];
+  p.push(paint(body([[-4.6, 0.05], [-4, 0.45], [-2.2, 0.6], [0, 0.58], [1.6, 0.2]], 0, 0.1, 0.85, 1.1, 14), METAL));
+  p.push(paint(ball(0.45, 0, 0.62, -1.9, 0.75, 0.7, 1.9), GLASS));
+  p.push(paint(wing({half: 7.9, root: 2.9, tip: 1.4, sweep: 0.9, t: 0.22, dih: 0.45, z: -2.3}), METAL, BELLY));
+  for (const s of [-1, 1]) {
+    p.push(paint(body([[-5.2, 0.4], [-4.3, 0.58], [-1, 0.55], [2, 0.38], [6.2, 0.22, 0.2]], s * 2.45, 0, 0.9, 1.1, 12), METAL));
+    p.push(paint(fin({h: 1.9, root: 1.7, tip: 0.8, sweep: 0.8, z: 5.1, y: -0.45, x: s * 2.45, t: 0.11}), METAL));
+    props.push([s * 2.45, 0, -5.45, 1.75]);
+  }
+  p.push(paint(wing({half: 3.1, root: 1.1, tip: 1.05, t: 0.08, z: 5.5, y: 0.2}), METAL));
+  stripes(p, 3.6, 0.55, 0.12, -0.95, 2.1, 0.3, 0.45, 7.9);
+  insignia(p, 'us', -6.4, 0.55, -0.9, 0.55); insignia(p, 'us', 6.4, 0.55, -0.9, 0.55);
+  return {parts: p, props};
+}
+
+export function fortressParts({own = false} = {}) {
+  const p = [], props = [], seg = own ? 28 : 16;
+  p.push(paint(body([[-11.3, 0.3], [-10.6, 0.95], [-9.2, 1.18], [-5, 1.3], [1.5, 1.28], [6.5, 0.95, 0.25], [10.5, 0.6, 0.42], [13.0, 0.42, 0.5], [13.6, 0.05, 0.55]], 0, 0, 0.95, 1.06, seg), OLIVE, BELLY));
+  p.push(paint(body([[-11.75, 0.02], [-11.3, 0.55], [-10.55, 0.97]], 0, 0, 0.95, 1.06, seg), GLASS));
+  p.push(paint(ball(0.95, 0, 1.12, -7.0, 0.82, 0.55, 1.7), GLASS));
+  p.push(paint(wing({half: 15.8, root: 5.6, tip: 2.3, sweep: 2.4, t: 0.55, dih: 1.25, z: -4.9, y: -0.55}), OLIVE, BELLY));
+  p.push(paint(wing({half: 6.55, root: 3.0, tip: 1.5, sweep: 1.2, t: 0.22, dih: 0.1, z: 9.3, y: 0.75}), OLIVE, BELLY));
+  p.push(paint(fin({h: 4.75, root: 4.2, tip: 1.6, sweep: 2.9, z: 8.9, y: 0.9, t: 0.24}), OLIVE));
+  // the dorsal fillet that runs up into the big G-model fin
+  p.push(paint(fin({h: 1.35, root: 6.5, tip: 0.6, sweep: 5.6, z: 3.6, y: 0.95, t: 0.2}), OLIVE));
+  p.push(paint(box(0.04, 1.15, 0.9, 0.14, 4.35, 12.2), 0xd9b64a), paint(box(0.04, 1.15, 0.9, -0.14, 4.35, 12.2), 0xd9b64a));
+  for (const x of [-7.6, -4.0, 4.0, 7.6]) {
+    const u = Math.abs(x) / 15.8, z = -4.9 + 2.4 * u, y = -0.55 + 1.25 * u - 0.12;
+    p.push(paint(body([[z - 1.75, 0.66], [z - 1.2, 0.72], [z + 1.2, 0.62], [z + 3.6, 0.3], [z + 4.6, 0.06]], x, y, 1, 1, 16), OLIVE, BELLY));
+    p.push(paint(body([[z - 1.95, 0.6], [z - 1.72, 0.7]], x, y, 1, 1, 16), METAL));
+    p.push(paint(body([[z - 1.88, 0.02], [z - 1.72, 0.58]], x, y, 1, 1, 16), DARK));
+    props.push([x, y, z - 2.2, 1.77]);
+  }
+  insignia(p, 'us', -11.3, 0.62, -1.6, 1.15);
+  insignia(p, 'us', 11.3, 0.62, -1.6, 1.15);
+  if (!own) {
+    p.push(paint(ball(0.62, 0, -1.55, 1.6), GLASS), paint(ball(0.6, 0, 1.5, -4.6), GLASS));
+    for (const s of [-1, 1]) p.push(paint(box(0.06, 0.06, 1.3, s * 0.14, 0.55, 14.1), DARK));
+  }
+  return {parts: p, props};
+}
+
+function liberator() {
+  const p = [], props = [];
+  p.push(paint(body([[-10.3, 0.15], [-9.6, 1.15, -0.1], [-7.5, 1.42], [2.5, 1.4], [7, 0.95, 0.4], [10.4, 0.45, 0.7], [10.9, 0.05, 0.75]], 0, 0, 0.82, 1.28), OLIVE, BELLY));
+  p.push(paint(ball(0.8, 0, 1.55, -6.6, 0.85, 0.55, 1.6), GLASS), paint(ball(0.85, 0, -0.1, -10, 1, 1, 0.8), GLASS));
+  p.push(paint(wing({half: 16.8, root: 4.3, tip: 1.7, sweep: 1.6, t: 0.42, dih: 0.9, z: -3.3, y: 1.35, round: 0.3}), OLIVE, BELLY));
+  p.push(paint(wing({half: 4.1, root: 2.3, tip: 1.7, sweep: 0.3, t: 0.16, z: 8.2, y: 0.95}), OLIVE, BELLY));
+  for (const s of [-1, 1]) { const g = fin({h: 3.3, root: 2.5, tip: 1.5, sweep: 0.55, z: 8.2, y: -0.55, x: s * 4.15, t: 0.2}); p.push(paint(g, OLIVE)); }
+  for (const x of [-8.2, -4.3, 4.3, 8.2]) {
+    const u = Math.abs(x) / 16.8, z = -3.3 + 1.6 * u, y = 1.35 + 0.9 * u - 0.25;
+    p.push(paint(body([[z - 1.7, 0.64], [z - 1.1, 0.7], [z + 1.6, 0.55], [z + 4, 0.08]], x, y, 0.95, 1.12, 14), OLIVE, BELLY));
+    p.push(paint(body([[z - 1.82, 0.02], [z - 1.68, 0.56]], x, y, 0.95, 1.12, 14), DARK));
+    props.push([x, y, z - 2.1, 1.75]);
+  }
+  insignia(p, 'us', -12, 2.2, -0.9, 1.1); insignia(p, 'us', 12, 2.2, -0.9, 1.1);
+  return {parts: p, props};
+}
+
+const KINDS = {
+  b17: () => fortressParts(),
+  b24: liberator,
+  p51: () => single({len: 9.8, span: 11.3, chord: 2.5, nose: 0xc8342b, color: METAL, under: BELLY, mark: 'us', invasion: true}),
+  p47: () => single({len: 11, span: 12.4, chord: 2.8, nose: 0xe6dfc8, color: GREEN, under: BELLY, mark: 'us', radial: true, invasion: true}),
+  p38: lightning,
+  spitfire: () => single({len: 9.1, span: 11.2, chord: 2.45, nose: 0x30343a, color: GREEN, under: PALE, mark: 'raf', invasion: true, elliptic: true}),
+  bf109: () => single({len: 8.9, span: 9.9, chord: 2.1, nose: 0xe2b023, color: GREY, under: PALE, mark: 'de'}),
+  fw190: () => single({len: 9, span: 10.5, chord: 2.3, nose: 0xe2b023, color: 0x5d6660, under: PALE, mark: 'de', radial: true}),
+};
+export const KIND_NAMES = {b17: 'B-17G Flying Fortress', b24: 'B-24 Liberator', p51: 'P-51D Mustang', p47: 'P-47 Thunderbolt', p38: 'P-38 Lightning', spitfire: 'Spitfire Mk IX', bf109: 'Bf 109G', fw190: 'Fw 190A'};
+
+export function skinMaterial() {
+  return new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.52, metalness: 0.45, side: THREE.DoubleSide});
+}
+
+const propDiscMat = new THREE.MeshBasicMaterial({color: 0xbfc4c4, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false});
+const bladeMat = new THREE.MeshBasicMaterial({color: 0x2a2a28, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false});
+
+const cache = new Map();
+function geos(kind) {
+  if (!cache.has(kind)) {
+    const {parts, props} = KINDS[kind]();
+    const discs = [], blades = [];
+    for (const [, , , r] of props.slice(0, 1)) {
+      discs.push(new THREE.CircleGeometry(r, 28));
+      for (let i = 0; i < 3; i++) { const b = new THREE.PlaneGeometry(0.22, r); b.translate(0, r / 2, 0); b.rotateZ(i * Math.PI * 2 / 3); blades.push(b); }
+    }
+    cache.set(kind, {skin: mergeGeometries(parts), props, disc: discs[0], blades: mergeGeometries(blades)});
+  }
+  return cache.get(kind);
+}
+
+// one aircraft: a merged skin and its turning props (group.userData.spin)
+export function makePlane(kind, mat) {
+  const G = geos(kind), g = new THREE.Group();
+  g.add(new THREE.Mesh(G.skin, mat));
+  const spin = [];
+  for (const [x, y, z] of G.props) {
+    const h = new THREE.Group(); h.position.set(x, y, z);
+    h.add(new THREE.Mesh(G.disc, propDiscMat), new THREE.Mesh(G.blades, bladeMat));
+    g.add(h); spin.push(h);
+  }
+  g.userData = {kind, spin};
+  return g;
+}
+
+export function makeOwnShip(mat) {
+  const {parts, props} = fortressParts({own: true}), g = new THREE.Group();
+  g.add(new THREE.Mesh(mergeGeometries(parts), mat));
+  const spin = [];
+  for (const [x, y, z, r] of props) {
+    const h = new THREE.Group(); h.position.set(x, y, z);
+    h.add(new THREE.Mesh(new THREE.CircleGeometry(r, 40), propDiscMat));
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.24, r), bladeMat); b.geometry.translate(0, r / 2, 0); b.rotation.z = i * Math.PI * 2 / 3; h.add(b); }
+    g.add(h); spin.push(h);
+  }
+  g.userData = {kind: 'b17', spin};
+  return g;
+}

@@ -1,0 +1,248 @@
+// D-Day: one bomb run, from a gunner's seat. This file owns the loop, the input and the screens.
+import * as THREE from 'three';
+import {pass} from 'three/tsl';
+import {bloom} from 'three/addons/tsl/display/BloomNode.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts} from './rules.js';
+import {makePlane, makeOwnShip, skinMaterial} from './planes.js';
+import {makeWorld} from './world.js';
+import {makeMount, makeRounds} from './guns.js';
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('#view');
+const renderer = new THREE.WebGPURenderer({canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+await renderer.init();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 90000);
+scene.add(camera);
+const world = makeWorld(scene);
+const skin = skinMaterial();
+const own = makeOwnShip(skin);
+scene.add(own);
+
+const friends = formation().map((f, i) => {
+  const g = makePlane(f.kind, skin);
+  g.position.set(f.x, f.y, f.z);
+  scene.add(g);
+  return {...f, g, ph: i * 1.7};
+});
+const fighters = escorts().map((e) => {
+  const g = makePlane(e.kind, skin);
+  scene.add(g);
+  return {...e, g};
+});
+
+const mount = makeMount(camera);
+const rounds = makeRounds(scene);
+
+const post = new THREE.PostProcessing(renderer);
+const scenePass = pass(scene, camera);
+const color = scenePass.getTextureNode();
+post.outputNode = color.add(bloom(color, 0.32, 0.35, 0.92));
+
+const S = {mode: 'title', station: 'ball', aim: {}, want: {}, guns: {}, firing: false, t: 0, fov: 62, zoom: false, moving: 0, next: null, fps: 0};
+for (const id of ORDER) {
+  const [az, el] = STATIONS[id].home;
+  S.aim[id] = {az, el}; S.want[id] = {az, el}; S.guns[id] = newGun(STATIONS[id].ammo);
+}
+
+function setStation(id) {
+  S.station = id;
+  mount.setStation(id);
+  $('#stName').textContent = STATIONS[id].name;
+  for (const b of document.querySelectorAll('#stations button')) b.classList.toggle('on', b.dataset.st === id);
+}
+function moveTo(id) {
+  if (id === S.station || S.moving > 0 || S.mode !== 'play') return;
+  S.next = id; S.moving = 0.7; S.firing = false;
+}
+setStation('ball');
+
+// ---- input
+const lock = () => { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); };
+function start() {
+  S.mode = 'play';
+  document.body.dataset.mode = 'play';
+  lock();
+}
+function pause() {
+  if (S.mode !== 'play') return;
+  S.mode = 'pause'; S.firing = false;
+  document.body.dataset.mode = 'pause';
+  document.exitPointerLock?.();
+}
+function toTitle() {
+  S.mode = 'title';
+  document.body.dataset.mode = 'title';
+}
+function leave() {
+  if (window.parent !== window) window.parent.postMessage({arcade: 'close'}, location.origin);
+  else location.href = '../arcade/';
+}
+$('#go').onclick = start;
+$('#resume').onclick = start;
+$('#quit').onclick = toTitle;
+$('#back').onclick = leave;
+for (const b of document.querySelectorAll('#stations button')) b.onclick = () => moveTo(b.dataset.st);
+
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && S.mode === 'play') pause(); });
+addEventListener('blur', () => { S.firing = false; });
+canvas.addEventListener('mousedown', (e) => {
+  if (S.mode !== 'play') return;
+  if (!document.pointerLockElement) lock();
+  if (e.button === 0) S.firing = S.moving <= 0;
+  if (e.button === 2) S.zoom = true;
+});
+addEventListener('mouseup', (e) => { if (e.button === 0) S.firing = false; if (e.button === 2) S.zoom = false; });
+addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('mousemove', (e) => {
+  if (S.mode !== 'play' || S.moving > 0) return;
+  if (!document.pointerLockElement && !(e.buttons & 1)) return;
+  const k = 0.0021 * (S.zoom ? 0.5 : 1), w = S.want[S.station];
+  Object.assign(w, clampAim(STATIONS[S.station], w.az + e.movementX * k, w.el - e.movementY * k));
+});
+const held = new Set();
+addEventListener('keydown', (e) => {
+  held.add(e.code);
+  if (S.mode === 'play') {
+    const id = ORDER.find((k) => e.code === 'Digit' + STATIONS[k].key);
+    if (id) moveTo(id);
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) S.firing = S.moving <= 0; }
+    if (e.code === 'Escape' || e.code === 'KeyP') pause();
+  } else if (S.mode === 'title' && e.code === 'Enter') start();
+});
+addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') S.firing = false; });
+
+let padBtn = [];
+function gamepad(dt) {
+  const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  if (!p) return false;
+  const down = (i) => p.buttons[i]?.pressed, hit = (i) => down(i) && !padBtn[i];
+  if (S.mode === 'play') {
+    const ax = (i) => (Math.abs(p.axes[i] || 0) > 0.14 ? p.axes[i] : 0);
+    const w = S.want[S.station];
+    if (S.moving <= 0) Object.assign(w, clampAim(STATIONS[S.station], w.az + (ax(2) || ax(0)) * 2.2 * dt, w.el - (ax(3) || ax(1)) * 1.6 * dt));
+    const i = ORDER.indexOf(S.station);
+    if (hit(4)) moveTo(ORDER[(i + 2) % 3]);
+    if (hit(5)) moveTo(ORDER[(i + 1) % 3]);
+    if (hit(9)) pause();
+  } else if (hit(0) || hit(9)) start();
+  const fire = S.mode === 'play' && down(7) && S.moving <= 0;
+  padBtn = p.buttons.map((b) => b.pressed);
+  return fire;
+}
+
+// ---- the frame
+const v = new THREE.Vector3(), dir = new THREE.Vector3(), muzzle = new THREE.Vector3();
+let shake = 0;
+function aimCamera(t) {
+  const st = STATIONS[S.station], a = S.aim[S.station];
+  let px, py, pz, az = a.az, el = a.el;
+  if (S.mode === 'title') {
+    // the title drifts round the ship
+    const k = t * 0.06 + 2.35;
+    camera.position.set(Math.sin(k) * 34, 7 + Math.sin(t * 0.11) * 5, Math.cos(k) * 34);
+    camera.up.set(0, 1, 0); camera.lookAt(0, 0.5, 0);
+    return;
+  }
+  [px, py, pz] = st.pivot;
+  camera.position.set(px, py, pz);
+  const j = shake * 0.0022;
+  camera.rotation.set(el + (Math.random() - 0.5) * j, -az + (Math.random() - 0.5) * j, 0, 'YXZ');
+}
+
+function step(dt) {
+  S.t += dt;
+  const t = S.t, padFire = gamepad(dt);
+  world.update(t, dt);
+  for (const f of friends) {
+    f.g.position.set(f.x + Math.sin(t * 0.31 + f.ph) * 2.2, f.y + Math.sin(t * 0.47 + f.ph * 2) * 2.6, f.z + Math.sin(t * 0.23 + f.ph * 3) * 3);
+    f.g.rotation.z = Math.sin(t * 0.4 + f.ph) * 0.025;
+    for (const p of f.g.userData.spin) p.rotation.z = t * 31;
+  }
+  for (const f of fighters) {
+    const a = t * f.w + f.p;
+    f.g.position.set(f.x + Math.sin(a) * f.r, f.y + Math.sin(a * 2.1) * f.r * 0.18, f.z + Math.cos(a) * f.r * 0.55);
+    f.g.rotation.set(0, 0, -Math.cos(a) * 0.38);
+    for (const p of f.g.userData.spin) p.rotation.z = t * 37;
+  }
+  for (const p of own.userData.spin) p.rotation.z = t * 29;
+
+  if (S.moving > 0) {
+    S.moving -= dt;
+    if (S.next && S.moving <= 0.35) { setStation(S.next); S.next = null; }
+  }
+  $('#fade').style.opacity = S.moving > 0 ? Math.sin(Math.min(1, S.moving / 0.7) * Math.PI) : 0;
+
+  const id = S.station, st = STATIONS[id], g = S.guns[id];
+  if (S.mode === 'play' && S.moving <= 0) {
+    const kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
+    const ky = (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0) - (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0);
+    if (kx || ky) { const w = S.want[id]; Object.assign(w, clampAim(st, w.az + kx * 1.9 * dt, w.el + ky * 1.3 * dt)); }
+  }
+  Object.assign(S.aim[id], clampAim(st, ...Object.values(slew(S.aim[id], S.want[id], st.slew, dt))));
+
+  const fired = stepGun(g, S.mode === 'play' && (S.firing || padFire) && S.moving <= 0, dt);
+  for (const k of ORDER) if (k !== id) stepGun(S.guns[k], false, dt);
+  camera.visible = true;
+  aimCamera(t);
+  camera.updateMatrixWorld();
+  if (fired) {
+    mount.fired(); shake = 1;
+    for (let n = 0; n < fired; n++) {
+      for (const s of [-1, 1]) {
+        muzzle.set(s * 0.335, -0.235, -1.8).applyMatrix4(camera.matrixWorld);
+        // both guns converge on the sight line 320 m out, with a little scatter
+        v.set((Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, -320).applyMatrix4(camera.matrixWorld);
+        dir.subVectors(v, muzzle).normalize();
+        rounds.spawn(muzzle, dir, (g.shots + n) % GUN.tracerEvery === 0);
+      }
+    }
+  }
+  shake *= Math.exp(-14 * dt);
+  mount.update(dt, g.heat);
+  rounds.update(S.mode === 'pause' ? 0 : dt);
+  const fov = S.zoom ? 34 : 62;
+  S.fov += (fov - S.fov) * (1 - Math.exp(-12 * dt));
+  if (Math.abs(camera.fov - S.fov) > 0.01) { camera.fov = S.fov; camera.updateProjectionMatrix(); }
+  hud(g, S.aim[id]);
+}
+
+const last = {};
+function put(sel, text) { if (last[sel] !== text) { last[sel] = text; $(sel).textContent = text; } }
+function hud(g, a) {
+  put('#ammo', String(g.ammo).padStart(4, '0'));
+  put('#az', String(Math.round((a.az / D2R + 360) % 360) % 360).padStart(3, '0'));
+  put('#el', (a.el < -0.008 ? '−' : '+') + String(Math.abs(Math.round(a.el / D2R))).padStart(2, '0'));
+  $('#heatFill').style.transform = `scaleX(${g.heat.toFixed(3)})`;
+  $('#heat').classList.toggle('locked', g.locked);
+  put('#gunMsg', g.ammo <= 0 ? 'OUT OF AMMUNITION: MOVE TO ANOTHER GUN' : g.locked ? 'BARRELS TOO HOT' : '');
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+let prev = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  S.fps += ((1000 / Math.max(1, now - prev)) - S.fps) * 0.05;
+  prev = now;
+  step(dt);
+  // the mount hangs off the camera and belongs to the gunner's view only
+  for (const c of camera.children) c.visible = S.mode !== 'title';
+  post.render();
+});
+
+document.body.classList.remove('booting');
+toTitle();
+window.__dday = {S, rounds, friends, fighters, camera, moveTo, start, pause,
+  aimAt(az, el) { const c = clampAim(STATIONS[S.station], az, el); Object.assign(S.aim[S.station], c); Object.assign(S.want[S.station], c); },
+  fire(on) { S.firing = on; },
+  renderer};
