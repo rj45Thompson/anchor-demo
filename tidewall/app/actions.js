@@ -50,7 +50,7 @@ export const ACTIONS = Object.freeze([
     on: (c) => !c.bombs && c.sword && TOOL_PHASE(c),
     tool: (c) => (c.bombs ? (c.onFoot ? 'on foot' : 'bombs') : !TOOL_PHASE(c) ? '' : c.sword ? 'SWORD' : c.phase === 'Battle' ? 'CANNON' : 'PIECES'),
   }),
-  Object.freeze({ id: 'ready', field: 'ready', keys: (c) => c.key('ready') + (c.enterReady ? ' / Enter' : ''), label: () => 'Ready', visible: (c) => !RAID(c), enabled: (c) => c.phase === 'Cannons' && !c.ready }),
+  Object.freeze({ id: 'ready', field: 'ready', keys: (c) => c.key('ready') + (c.enterReady ? ' / Enter' : ''), label: () => 'Ready', visible: (c) => c.phase === 'Cannons', enabled: (c) => c.phase === 'Cannons' && !c.ready }),
   // the shop (REPAIR): one button per item with its price from rules.itemCosts, dim when the player cannot pay; the trap is then put down
   ...SHOP.map(([name, word, what], item) => Object.freeze({
     id: 'buy-' + name, field: 'buy', value: item, row: 1, keys: String(item + 1),
@@ -127,7 +127,7 @@ export class ActionBar {
       b.setAttribute('aria-pressed', state.on ? 'true' : 'false');
     }
     this.el.classList.toggle('battle', !!ctx.battle && !!ctx.bombs);   // POLISH_UC.md UC-PL8 steps 1, 4
-    const showScore = !!ctx.bombs;
+    const showScore = !!ctx.bombs && ctx.phase === 'Repair';   // POLISH_UC.md UC-PL30: beside the shop that spends it
     this.score.hidden = !showScore;
     if (showScore) this.score.textContent = 'Score ' + ctx.score;
     this.rows[1].hidden = !ctx.bombs;

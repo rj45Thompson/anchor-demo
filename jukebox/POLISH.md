@@ -9,6 +9,17 @@ D:/_phonepad-guitar) and must match.
 Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 
 ## Next
+- [ ] UI standard (RJ 12-16, C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md): buttons and panels become images made for this game (a stage / amp-and-chrome look; normal, hover, pressed, disabled, 9-slice), no rounded CSS buttons, pills, gradient presets, emoji icons or blur panels. One control set per tick, before/after frames on TV and phone, in this order: (a) the setup wizard [done tick 4], (b) main menu and top bar, (c) pause and results, (d) score cards, (e) the phone guitar's frets, star, pause and skin picker (positions stay put). Plates can be drawn here as bitmaps; no Meshy credits needed.
+- [ ] Pause and Stop are faint grey words bottom-right, nearly invisible on the dark stage (worst on a phone). Plate buttons, early in the UI pass. (QA 12-16)
+- [ ] Score box is small and sits over the arch; streak and multiplier are what players watch. Bigger and brighter, near each highway. (QA 12-16; do together with the BEACH PARTY row)
+- [ ] First ~3 s of loading is a black void behind the menu. Show a dimmed still of the stage until the 3D stage is up. (QA 12-16)
+- [ ] Landscape phone menu: mode list and help panel cover most of the stage, top bar is packed, "TAP FOR FULL SCREEN" sits on the arch. Fold help behind an (i); instrument, difficulty and song into one Set up sheet. (QA 12-16)
+- [ ] Main menu at 1280x720: the Band party card is taller than its space, so "Who's playing" and the joined seats are cut off. Fit it (or scroll with a visible edge).
+- [ ] Main menu at 1280x720: the info card hides the guitarist on every screen. Narrow or move it so the whole band shows.
+- [ ] The song and TV-delay pickers are raw browser dropdowns. Replace with in-game plate lists a phone can step through.
+- [ ] Results for two players: it says "D, Player 1" even on a 0-0 tie. Name the winner big ("Player 2 wins!"), or "It's a tie", with the margin.
+- [ ] Pause on the couch: the only hint is "Esc or P to pause and resume". With phones in, say "Start or red on a phone to resume".
+- [ ] Split screen: the two score cards sit on top of the stage's BEACH PARTY sign at 1280x720. Move them clear of it.
 3. [ ] Funny on the phone: sunglasses on every fret at a 25 streak (off at the next miss); after 5 misses in a row
    the pad "faints" (X eyes, tilts, BOING back) - art only.
 4. [ ] Funny on the TV: rotating heckle captions in a corner on a miss run; a fake star review after a bad song
@@ -20,6 +31,9 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 7. [ ] Hype pad for whoever sits out: clap on the beat to fill the crowd meter.
 
 ## Done
+- 12-16 tick 4: UI standard (a), the setup wizard: chrome amp plates (ui/*.png, 9-slice) for its card, buttons (normal, hover, pressed, disabled), Next, the seat rows and the QR box; no blur, no rounded corners. join 14/14 (new plate check), guitarpad 23/23, couch 30/30; before/after frames read.
+- 12-16 (RJ: "there's just a black sky", lasers, fog, fire, fireworks with the sound, crowd): night sky with moon and stars, lasers off the truss on the treble, fog on the bass, fire jets on kicks and every 4th downbeat, fireworks every 16 bars and on star power, all drawn in code (js/show.js, cues in js/showcues.js). Crowd is now a few hundred flat lit silhouettes (js/crowd.js). 57 fps split screen. Unity Asset Store skyboxes/VFX from Tami not usable on a public site.
+- 12-16 tick 3: the setup's first screen was unreadable (dark text on a dark "Just me", grey captions on light blue): its choice buttons shared the class "big" with the solid call-to-action button. Renamed; join test now measures contrast (all 5.9:1 or better). join 13/13, guitarpad 23/23, couch 30/30.
 - 12-16 tick 2: beat pulse. The game sends each phone the tempo and where it is in the beat, as the room sees it (TV delay taken off), from the count-in on (label b15 "bpm:174@345", every 6 s and on mood changes); the neck's edge glows on every beat in the skin's colour and stays in step without restarts; still after the song. guitarpad 23/23 (both pads at 174 bpm, 1 restart each), couch 30/30, join 12/12.
 - 12-16 tick 1: Melt (a broken run of 10+, 2 s of sagging, dripping gems on the cooled lava picture) and Trippy (star power: a turning colour wheel, wobbling gems) skins, in Scripted and the dropdown; a burst in the fret's colour under the thumb on every press. guitarpad 20/20, couch 30/30, join 12/12.
 
@@ -29,3 +43,5 @@ Ideas come from RJ (12-15/16) and the lobby master's PAD_LAYOUT_IDEAS.md.
 ## Tick log
 - 12-16 tick 1: Melt + Trippy skins, thumb bursts. guitarpad 20, couch 30, join 12. Live.
 - 12-16 tick 2: beat pulse on the phone from the game's tempo. guitarpad 23, couch 30, join 12. Live.
+- 12-16 tick 3: first screen readable again (class clash), contrast check added. guitarpad 23, couch 30, join 13; before/after screenshots read. Phone unchanged, no relay deploy.
+- 12-16 tick 4: setup wizard converted to image plates (UI standard, part a). guitarpad 23, couch 30, join 14. Phone unchanged, no relay deploy.

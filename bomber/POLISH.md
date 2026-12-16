@@ -162,3 +162,30 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [ ] Petals that drift close to the camera draw as big white balls; keep them small and pink.
 - [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
 - [ ] The round clock sits on the top wall of the board; give it its own space.
+
+## TOP: UI standard (12-16) - every button and panel is an image made for this game
+RJ: "not using any AI presets ... use images for all the buttons". One set per tick, ahead of other rows, with before/after frames on PC and phone. Standard: C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md
+- [x] ui-1 main menu buttons: normal, hover, pressed, disabled plates (the current plates have no separate state art).
+- [x] ui-2 match setup: map / mode / tournament selectors are CSS rounded buttons; room-code input too.
+- [ ] ui-3 in-game HUD: fighter badges are rounded CSS squares with gradients; clock.
+- [ ] ui-4 touch controls: thumbstick and bomb button are CSS circles with gradients; pause button states.
+- [ ] ui-5 standings and champion screens: CSS rank rows, star glyphs; online pills and keycap hints; charm legend chips.
+- [ ] ui-6 sweep: no border-radius buttons, CSS gradient fills or backdrop blur left anywhere in bomber/.
+
+## Tick 26 (12-16)
+- Done: ui-1, all menu buttons are new art plates (notched lacquer, wood grain, brass corners) with separate normal, hover, pressed and disabled art. Frames on 1280x720 and 412x915; states read back from the browser; multiplayer e2e 18/18.
+- [ ] On an upright phone "Couch - 2 players + 2 CPU" wraps to two lines and makes that plate taller than the others.
+- [ ] The Back button (top left, from the arcade's fit.js) is a rounded purple outline and clashes with the new plates; restyle it from bomber's side.
+- [ ] Menu title is a flat font with a glow; draw a proper logo plate for it.
+
+## From producer QA (12-16, played live on PC and phone)
+- [ ] qa-1 Upright phone: the board is small with empty sky above it. Zoom or tilt the camera for portrait so it fills the width between the HUD and the stick/bomb.
+- [ ] qa-2 Explosions bloom to white past the flame's real reach, so you cannot tell which tiles are burning. Tighten the bloom/flash.
+- [ ] qa-3 Petals draw as white discs like snowballs (same as the tick 25 row). Petal shape, pink, turning, kept off the tiles.
+- [ ] qa-4 The title card says "WebGPU" in its corner; jargon for a player. Move it off the card.
+
+## Tick 27 (12-16)
+- Done: ui-2, the map / mode / tournament selectors and the room-code box are art plates. Frames on 1280x720 and 412x915, no clipped labels; modes 12/12, multiplayer e2e 18/18.
+- [ ] On a phone the thumbstick and bomb button show through behind the menus; hide them until a match is running.
+- [ ] The online screen explains itself with "No server: browsers connect directly"; say "Play with a friend: one of you hosts, the other types the code".
+- [ ] There is no way to copy or share the room code; a friend has to be read 4 letters. Add a Copy invite button that fills the code in for them.

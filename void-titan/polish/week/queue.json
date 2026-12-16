@@ -1009,7 +1009,7 @@
    "id": "review-drag-race-2",
    "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1017,7 +1017,7 @@
    "id": "review-tidewall-2",
    "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1061,7 +1061,7 @@
    "id": "review-breakout-2",
    "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1090,10 +1090,64 @@
    "done_at": "2026-12-16 02:21"
   },
   {
+   "id": "sq-win",
+   "title": "Squadron: a stray round can show SHOT DOWN after the Deadline is beaten",
+   "check": "py -3 polish/week/checks/squadron_review.py win",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:47"
+  },
+  {
+   "id": "sq-blast",
+   "title": "Squadron: the SHOT DOWN card covers the last explosion the instant you die",
+   "check": "py -3 polish/week/checks/squadron_review.py blast",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:48"
+  },
+  {
+   "id": "sq-enter",
+   "title": "Squadron: a keyboard player cannot start or play again without the mouse",
+   "check": "py -3 polish/week/checks/squadron_review.py enter",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 09:46",
+   "done_at": "2026-12-16 09:48"
+  },
+  {
+   "id": "astro-app-switch",
+   "title": "Astro miner: coming back from another app drops you straight into a running fight",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/fresh-eyes-2.py hidden",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:16",
+   "done_at": "2026-12-16 10:17"
+  },
+  {
+   "id": "astro-arena-mouse-hint",
+   "title": "Astro miner: the online arena tells a mouse player to use their left thumb",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/fresh-eyes-2.py hint",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:16",
+   "done_at": "2026-12-16 10:17"
+  },
+  {
+   "id": "astro-restart-asks",
+   "title": "Astro miner: one press on Restart in the pause menu throws away a long match",
+   "check": "py -3 D:/code/starfighter-remix/remix/checks/fresh-eyes-2.py restart",
+   "state": "done",
+   "kind": "bug",
+   "red_at": "2026-12-16 10:16",
+   "done_at": "2026-12-16 10:18"
+  },
+  {
    "id": "review-astro-miner-2",
    "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -1411,6 +1465,62 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "drag-neutral-key",
+   "title": "Manual gearbox: N is neutral (it changed the radio station)",
+   "check": "py -3 polish/week/checks/drag_review2.py neutral",
+   "state": "done",
+   "red_at": "2026-12-16 08:49",
+   "done_at": "2026-12-16 08:50"
+  },
+  {
+   "id": "drag-garage-keys",
+   "title": "Garage open: Space does not start the race behind it, Esc shuts it",
+   "check": "py -3 polish/week/checks/drag_review2.py garage",
+   "state": "done",
+   "red_at": "2026-12-16 08:46",
+   "done_at": "2026-12-16 08:48"
+  },
+  {
+   "id": "drag-keys-stuck-on-blur",
+   "title": "Gas does not stick after switching windows",
+   "check": "py -3 polish/week/checks/drag_review2.py blur",
+   "state": "done",
+   "red_at": "2026-12-16 08:47",
+   "done_at": "2026-12-16 08:49"
+  },
+  {
+   "id": "review-drag-race-3",
+   "title": "FRESH-EYES REVIEW: Drag Race (dragrace/, houseofcars/): garage, controls, cars, track, slip",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-tidewall-3",
+   "title": "FRESH-EYES REVIEW: Tidewall (tidewall/): setup, play, walk and guns modes, models, sound",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "review-breakout-3",
+   "title": "FRESH-EYES REVIEW: Resume Breakout (games/resume-arkanoid.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "title": "FRESH-EYES REVIEW: Broke Astro Miner Simulator (starfighter repo remix/): humour, difficulty, laser, camera, menus, sound",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "id": "review-astro-miner-3",
+   "state": "open"
   }
  ]
 }

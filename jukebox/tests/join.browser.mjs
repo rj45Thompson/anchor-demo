@@ -39,6 +39,26 @@ try {
   const wiz = () => game.evaluate(() => ({ ...window.jukebox.wizard.state, open: window.jukebox.wizard.isOpen, running: window.jukebox.running,
     next: [...document.querySelectorAll("#wizard button")].find((b) => b.classList.contains("go"))?.textContent || null,
     nextOn: !![...document.querySelectorAll("#wizard button.go:not(:disabled)")].length }));
+  // the first screen is readable: each choice's title and caption against what is painted behind them (WCAG ratio)
+  const contrast = await game.evaluate(() => {
+    const rgba = (s) => { const n = (s.match(/[\d.]+/g) || []).map(Number); return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+    const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const out = [];
+    for (const b of document.querySelectorAll("#wizard .wchoices button")) {
+      let bg = over(rgba(getComputedStyle(document.querySelector("#wizard .wcard")).backgroundColor), [4, 6, 15, 1]);
+      bg = over(rgba(getComputedStyle(b).backgroundColor), bg);
+      for (const el of b.querySelectorAll("b, span")) {
+        const fg = over(rgba(getComputedStyle(el).color), bg), [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+        out.push({ text: el.textContent, ratio: +((hi + 0.05) / (lo + 0.05)).toFixed(1) });
+      }
+    }
+    return out;
+  });
+  check("the first screen's choices are readable (contrast 4.5 or more)", contrast.length === 6 && contrast.every((c) => c.ratio >= 4.5), JSON.stringify(contrast));
+  // RJ's UI standard: the setup's buttons are art plates, not rounded CSS buttons
+  const plates = await game.evaluate(() => [...document.querySelectorAll("#wizard button, #wizard .wcard")].map((el) => { const c = getComputedStyle(el); return { what: el.textContent.trim().slice(0, 24), image: c.borderImageSource.includes("/ui/"), radius: c.borderTopLeftRadius }; }));
+  check("the setup's buttons and card are image plates with no rounded corners", plates.length >= 5 && plates.every((x) => x.image && x.radius === "0px"), JSON.stringify(plates.filter((x) => !x.image || x.radius !== "0px")));
   await game.locator("#wizard button", { hasText: "Two of us" }).click();
 
   const phone = async () => {

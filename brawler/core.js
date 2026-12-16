@@ -1,0 +1,590 @@
+// Suds & Thunder: the rules, no DOM. x runs along the street in metres, z is depth (0 back wall .. DEPTH front), y is height.
+// step(game, dt, inputs) advances the game; what happened this step is in game.events for sound and effects.
+
+export const DEPTH = 4.2;
+export const GRAV = 26;
+export const STAT_NAMES = ['punch', 'kick', 'weapon', 'throw', 'agility', 'defence', 'strength', 'stamina', 'willpower'];
+
+// attack timings in seconds: [start of the hit window, end of it, whole move]
+export const MOVES = {
+  jab:     {a: 0.07, b: 0.16, dur: 0.27, dmg: 6,  reach: 1.25, stat: 'punch', kb: 1.6},
+  cross:   {a: 0.08, b: 0.17, dur: 0.29, dmg: 7,  reach: 1.3,  stat: 'punch', kb: 1.8},
+  upper:   {a: 0.12, b: 0.24, dur: 0.46, dmg: 12, reach: 1.3,  stat: 'punch', kb: 5.5, down: true},
+  kick:    {a: 0.13, b: 0.26, dur: 0.46, dmg: 10, reach: 1.55, stat: 'kick',  kb: 3.2},
+  jumpkick:{a: 0.06, b: 0.60, dur: 0.70, dmg: 13, reach: 1.5,  stat: 'kick',  kb: 6,   down: true},
+  swing:   {a: 0.16, b: 0.29, dur: 0.50, dmg: 16, reach: 1.9,  stat: 'weapon',kb: 5,   down: true},
+  toss:    {a: 0.18, b: 0.19, dur: 0.42, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
+  hurl:    {a: 0.30, b: 0.31, dur: 0.58, dmg: 0,  reach: 0,    stat: 'throw', kb: 0},
+  spin:    {a: 0.10, b: 0.72, dur: 0.86, dmg: 17, reach: 1.7,  stat: 'punch', kb: 6,   down: true, both: true},
+  cling:   {a: 0.12, b: 0.48, dur: 0.68, dmg: 24, reach: 1.5,  stat: 'punch', kb: 8,   down: true, dash: 9},
+  slam:    {a: 0.42, b: 0.54, dur: 0.95, dmg: 32, reach: 2.7,  stat: 'strength', kb: 7, down: true, both: true, wide: true},
+  charge:  {a: 0.55, b: 1.20, dur: 1.55, dmg: 18, reach: 1.6,  stat: 'strength', kb: 8, down: true, dash: 7},
+};
+export const SPECIALS = {spin: 'Spin Cycle', cling: 'Static Cling', slam: 'Heavy Load'};
+
+export const OBJECT_KINDS = {
+  crate:    {hp: 2, dmg: 14, swing: false, fly: 9},
+  can:      {hp: 6, dmg: 16, swing: false, fly: 13},
+  pipe:     {hp: 8, dmg: 12, swing: true,  fly: 12},
+  baguette: {hp: 5, dmg: 10, swing: true,  fly: 13},
+};
+
+export const KINDS = {
+  mags:    {name: 'Mags', hp: 120, speed: 4.3, size: 1, team: 0},
+  dez:     {name: 'Dez', hp: 130, speed: 4.1, size: 1.03, team: 0},
+  pigeon:  {name: 'Pigeon', hp: 38, speed: 3.3, size: 0.95, team: 1, dmg: 0.55, coins: [2, 4], wait: [0.7, 1.5], block: 0.08, moves: ['jab', 'jab', 'kick']},
+  baker:   {name: 'Night Baker', hp: 72, speed: 2.5, size: 1.08, team: 1, dmg: 0.8, coins: [4, 7], wait: [0.8, 1.6], block: 0.3, moves: ['jab', 'upper', 'kick']},
+  karate:  {name: 'Accountant', hp: 66, speed: 4.0, size: 1.0, team: 1, dmg: 0.75, coins: [5, 9], wait: [0.5, 1.1], block: 0.2, moves: ['kick', 'kick', 'cross', 'jumpkick']},
+  presser: {name: 'Presser', hp: 96, speed: 3.6, size: 1.06, team: 1, dmg: 0.9, coins: [7, 11], wait: [0.5, 1.1], block: 0.28, moves: ['cross', 'kick', 'upper', 'jumpkick']},
+  bigcoo:  {name: 'Big Coo', hp: 420, speed: 2.8, size: 1.55, team: 1, dmg: 0.9, coins: [45, 45], wait: [0.6, 1.2], block: 0.1, boss: true, moves: ['cross', 'charge', 'kick', 'charge']},
+  crumb:   {name: 'Mother Crumb', hp: 560, speed: 3.0, size: 1.42, team: 1, dmg: 1.0, coins: [70, 70], wait: [0.5, 1.1], block: 0.3, boss: true, weapon: 'baguette', moves: ['swing', 'swing', 'kick', 'slam']},
+  auditor: {name: 'The Auditor', hp: 700, speed: 4.3, size: 1.3, team: 1, dmg: 1.0, coins: [100, 100], wait: [0.35, 0.9], block: 0.4, boss: true, moves: ['kick', 'cross', 'spin', 'jumpkick']},
+  starch:  {name: 'Monsieur Starch', hp: 1100, speed: 3.9, size: 1.5, team: 1, dmg: 1.1, coins: [250, 250], wait: [0.35, 0.8], block: 0.35, boss: true, moves: ['cling', 'cross', 'spin', 'slam', 'charge']},
+};
+
+export const QUIPS = {
+  pigeon: ['I want my bread back...', 'Coo... ow.', 'This mask has no peripheral vision.', 'Tell the flock I tried.', 'I am molting with shame.'],
+  baker: ['I am overproofed.', 'Folded like a croissant.', 'My soufflé... my life...', 'I knead a minute.', 'Half-baked plan.'],
+  karate: ['This is not deductible.', 'I have been written off.', 'Depreciating rapidly.', 'File me under ouch.', 'Please hold my calls.'],
+  presser: ['I am creased.', 'Do not tumble dry me.', 'Delicate cycle next time.', 'My pleats!', 'I need to lie flat.'],
+  bigcoo: ['I was the biggest pigeon... in the world...'],
+  crumb: ['Take the recipe. Take it all.'],
+  auditor: ['My books... are finally balanced.'],
+  starch: ['Impossible. I was perfectly pressed!'],
+};
+
+export const AREAS = {
+  spin:   {name: 'Spin Street', length: 46, right: 'market', left: 'yards', rest: 8, gang: ['pigeon'], max: 1, total: 3,
+           objects: [['can', 17, 0.7], ['crate', 27, 0.9], ['can', 35, 0.6]]},
+  yards:  {name: 'Pigeon Yards', length: 56, right: 'spin', gang: ['pigeon'], max: 3, total: 9, boss: 'bigcoo',
+           objects: [['crate', 14, 0.8], ['pipe', 23, 1.4], ['crate', 31, 0.7], ['can', 40, 0.9], ['crate', 46, 1.2]]},
+  market: {name: 'Flourside Market', length: 60, left: 'spin', right: 'ledger', gang: ['baker', 'baker', 'pigeon'], max: 3, total: 10, boss: 'crumb',
+           shops: [['dumpling', 14], ['gym', 27], ['books', 40]],
+           objects: [['baguette', 20, 1.6], ['crate', 33, 0.8], ['can', 48, 0.7]]},
+  ledger: {name: 'Ledger Row', length: 58, left: 'market', right: 'tower', gang: ['karate', 'karate', 'baker'], max: 3, total: 12, boss: 'auditor', rest: 9,
+           objects: [['can', 18, 0.7], ['pipe', 30, 1.5], ['can', 42, 0.8], ['crate', 49, 1]]},
+  tower:  {name: 'Starch Tower', length: 44, left: 'ledger', gang: ['presser', 'presser', 'karate'], max: 3, total: 10, boss: 'starch', locked: ['bigcoo', 'crumb', 'auditor'],
+           objects: [['pipe', 16, 1.5], ['can', 26, 0.8]]},
+};
+
+export const SHOPS = {
+  dumpling: {name: "Dumpling Dan's", hello: 'Eat first. Punch later.', items: [
+    {id: 'bun', name: 'Pork bun', price: 6, heal: 25, stats: {punch: 1}},
+    {id: 'noodles', name: 'Chili noodles', price: 12, heal: 40, stats: {kick: 2, agility: 1}},
+    {id: 'pot', name: 'Family pot', price: 30, heal: 9999, stats: {stamina: 3, willpower: 2}},
+  ]},
+  gym: {name: 'Iron Lung Gym', hello: 'Do not ask what is in it.', items: [
+    {id: 'grip', name: 'Grip tonic', price: 16, stats: {weapon: 3, throw: 1}},
+    {id: 'brick', name: 'Brick shake', price: 22, stats: {strength: 3, defence: 2}},
+    {id: 'syrup', name: 'Wind syrup', price: 18, stats: {agility: 3, throw: 2}},
+  ]},
+  books: {name: 'Dog-Eared Books', hello: 'Read it, then do it to somebody.', items: [
+    {id: 'spin', name: 'Spin Cycle', price: 40, move: 'spin'},
+    {id: 'cling', name: 'Static Cling', price: 60, move: 'cling'},
+    {id: 'slam', name: 'Heavy Load', price: 90, move: 'slam'},
+  ]},
+};
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+export function rand(g) {   // mulberry32 on the game's own seed, so a test replays the same fight
+  let t = g.seed = (g.seed + 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+export function freshStats() { return Object.fromEntries(STAT_NAMES.map((k) => [k, 10])); }
+export function maxHp(f) { return Math.round(KINDS[f.kind].hp * (f.stats ? 1 + (f.stats.stamina - 10) * 0.04 : 1)); }
+
+function makeFighter(g, kind, x, z) {
+  const k = KINDS[kind];
+  const f = {id: g.nextId++, kind, team: k.team, x, z, y: 0, vx: 0, vz: 0, vy: 0, face: k.team ? -1 : 1,
+    state: 'idle', t: 0, move: null, hits: null, combo: 0, comboT: 0, inv: 0, flash: 0, hold: null, held: null, by: null,
+    stats: k.team ? null : freshStats(), moves: [], special: null, prev: {}, think: 0, goal: null, buffer: null, player: -1, kills: 0};
+  f.hp = maxHp(f);
+  if (k.weapon) f.hold = {kind: k.weapon, hp: 9999};
+  return f;
+}
+
+export function newGame(opts = {}) {
+  const g = {seed: opts.seed ?? 12345, nextId: 1, t: 0, area: null, fighters: [], objects: [], coins: [], flying: [], events: [],
+    money: 0, beaten: [], spawned: 0, spawnT: 0, bossOut: false, hitstop: 0, over: false, won: false, players: []};
+  addPlayer(g, 'mags');
+  enterArea(g, opts.area ?? 'spin', opts.x);
+  return g;
+}
+
+export function addPlayer(g, kind) {
+  const lead = g.players[0];
+  const f = makeFighter(g, kind, lead ? lead.x : 3, lead ? clamp(lead.z + 0.9, 0.2, DEPTH) : 2.4);
+  f.player = g.players.length;
+  g.players.push(f); g.fighters.push(f);
+  return f;
+}
+
+export function enterArea(g, id, x) {
+  g.area = id;
+  const A = AREAS[id];
+  g.fighters = [...g.players];
+  g.players.forEach((p, i) => {
+    p.x = x ?? 3; p.z = 2.2 + i * 0.9; p.y = 0; p.vx = p.vz = p.vy = 0; p.held = null; p.by = null; p.inv = 1;
+    if (p.state !== 'ko') { p.state = 'idle'; p.t = 0; p.move = null; }
+  });
+  g.objects = A.objects.map(([kind, ox, oz]) => ({id: g.nextId++, kind, x: ox, z: oz, hp: OBJECT_KINDS[kind].hp}));
+  g.coins = []; g.flying = []; g.spawned = 0; g.spawnT = A.boss && !g.beaten.includes(A.boss) ? 3 : 1.6; g.bossOut = false;
+  g.events.push({type: 'area', id});
+}
+
+export function areaOpen(g, id) { return !(AREAS[id].locked || []).some((b) => !g.beaten.includes(b)); }
+
+export function saveData(g) {
+  return {v: 1, money: g.money, beaten: [...g.beaten], players: g.players.map((p) => ({kind: p.kind, stats: {...p.stats}, moves: [...p.moves], special: p.special}))};
+}
+export function loadData(g, d) {
+  if (!d || d.v !== 1 || !Array.isArray(d.players) || !d.players.length) throw new Error('not a Suds & Thunder save');
+  g.money = d.money; g.beaten = [...d.beaten];
+  g.players = []; g.fighters = [];
+  for (const s of d.players) {
+    const p = addPlayer(g, s.kind);
+    Object.assign(p.stats, s.stats); p.moves = [...s.moves]; p.special = s.special; p.hp = maxHp(p);
+  }
+  g.won = g.beaten.includes('starch');
+  enterArea(g, 'spin');
+}
+
+export function buy(g, p, shopId, itemId) {
+  const it = SHOPS[shopId].items.find((i) => i.id === itemId);
+  if (!it) throw new Error('no such item ' + itemId);
+  if (g.money < it.price) return 'poor';
+  if (it.move && p.moves.includes(it.move)) return 'known';
+  g.money -= it.price;
+  if (it.move) { for (const q of g.players) { if (!q.moves.includes(it.move)) q.moves.push(it.move); q.special = it.move; } }
+  for (const [k, v] of Object.entries(it.stats || {})) p.stats[k] += v;
+  if (it.heal) p.hp = Math.min(maxHp(p), p.hp + it.heal);
+  g.events.push({type: 'buy', item: it.id, x: p.x, z: p.z});
+  return 'ok';
+}
+
+export function rest(g) {
+  for (const p of g.players) { p.hp = maxHp(p); if (p.state === 'ko') { p.state = 'idle'; p.t = 0; } }
+  g.events.push({type: 'rest'});
+}
+
+// what the player standing here can use: a shop door or the rest spot
+export function placeAt(g, p) {
+  const A = AREAS[g.area];
+  if (A.rest != null && Math.abs(p.x - A.rest) < 1.3 && p.z < 1.3) return {type: 'rest'};
+  for (const [id, x] of A.shops || []) if (Math.abs(p.x - x) < 1.5 && p.z < 1.3) return {type: 'shop', id};
+  return null;
+}
+
+const free = (f) => f.state === 'idle' || f.state === 'walk' || f.state === 'block';
+function set(f, state, move = null) { f.state = state; f.t = 0; f.move = move; f.hits = move ? [] : null; }
+
+function startMove(g, f, move) {
+  set(f, 'attack', move);
+  f.vx = f.vz = 0;
+  g.events.push({type: 'swing', move, x: f.x, z: f.z, id: f.id});
+}
+
+function release(g, f) {
+  if (f.held != null) {
+    const v = g.fighters.find((o) => o.id === f.held);
+    if (v && v.state === 'held') { set(v, 'idle'); v.by = null; v.y = 0; }
+    f.held = null;
+  }
+}
+
+function dropHeldObject(g, f) {
+  if (f.hold && !KINDS[f.kind].weapon) {
+    g.objects.push({id: g.nextId++, kind: f.hold.kind, x: f.x, z: f.z, hp: f.hold.hp});
+    f.hold = null;
+  }
+}
+
+export function damage(g, f, amount, dir, kb, down, from) {
+  if (f.state === 'ko' || f.state === 'down' || f.inv > 0) return false;
+  const blocking = f.state === 'block' && f.face === -dir;
+  if (f.stats) amount *= 10 / f.stats.defence;
+  if (blocking && !down) {
+    f.hp -= amount * 0.12; f.vx = dir * 1.5;
+    g.events.push({type: 'block', x: f.x, z: f.z, y: 1.2});
+    if (f.hp > 0) return true;
+  } else f.hp -= amount * (blocking ? 0.5 : 1);
+  f.flash = 0.12;
+  release(g, f);
+  const boss = KINDS[f.kind].boss;
+  const armoured = boss && f.state === 'attack' && !down;
+  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id});
+  g.hitstop = Math.max(g.hitstop, down ? 0.11 : 0.055);
+  if (f.hp <= 0) {
+    f.hp = 0; dropHeldObject(g, f);
+    set(f, 'ko'); f.vx = dir * Math.max(kb, 4.5); f.vy = 6; f.by = null;
+    const k = KINDS[f.kind];
+    if (k.team) {
+      const n = k.coins[0] + Math.floor(rand(g) * (k.coins[1] - k.coins[0] + 1));
+      const parts = Math.min(n, 8);
+      for (let i = 0; i < parts; i++) g.coins.push({id: g.nextId++, x: f.x, z: f.z, y: 1, vx: (rand(g) - 0.5) * 6, vz: (rand(g) - 0.5) * 3, vy: 4 + rand(g) * 3, value: Math.floor(n / parts) + (i < n % parts ? 1 : 0), t: 0});
+      const q = QUIPS[f.kind];
+      g.events.push({type: 'quip', text: q[Math.floor(rand(g) * q.length)], x: f.x, z: f.z, id: f.id, kind: f.kind});
+      if (from) from.kills++;
+      if (k.boss && !g.beaten.includes(f.kind)) { g.beaten.push(f.kind); g.events.push({type: 'boss-down', kind: f.kind}); if (f.kind === 'starch') { g.won = true; g.events.push({type: 'won'}); } }
+    }
+    g.events.push({type: 'ko', x: f.x, z: f.z, id: f.id, kind: f.kind});
+    return true;
+  }
+  if (armoured) return true;
+  if (down) { dropHeldObject(g, f); set(f, 'down'); f.vx = dir * kb; f.vy = 5.2; f.by = null; }
+  else { set(f, 'hurt'); f.vx = dir * kb; f.face = -dir; }
+  return true;
+}
+
+function power(f, m) {
+  if (!f.stats) return KINDS[f.kind].dmg;
+  return f.stats[m.stat] / 10;
+}
+
+function doHits(g, f) {
+  const m = MOVES[f.move];
+  if (f.t < m.a || f.t > m.b) return;
+  const size = KINDS[f.kind].size;
+  const reach = m.reach * size;
+  const str = f.stats ? f.stats.strength / 10 : 1;
+  for (const o of g.fighters) {
+    if (o === f || o.team === f.team || f.hits.includes(o.id)) continue;
+    const dx = o.x - f.x, ahead = dx * f.face;
+    if (m.both ? Math.abs(dx) > reach : (ahead < -0.3 || ahead > reach)) continue;
+    if (Math.abs(o.z - f.z) > (m.wide ? 1.6 : 0.75) * Math.max(1, size * 0.9)) continue;
+    if (o.y > 1.7 && f.move !== 'upper') continue;
+    const dir = m.both ? (dx < 0 ? -1 : 1) : f.face;
+    if (damage(g, o, m.dmg * power(f, m), dir, m.kb * str, m.down, f)) {
+      f.hits.push(o.id);
+      if (f.move === 'swing' && f.hold && !KINDS[f.kind].weapon && --f.hold.hp <= 0) { g.events.push({type: 'break', kind: f.hold.kind, x: f.x, z: f.z}); f.hold = null; }
+    }
+  }
+  if (f.team === 0) for (const ob of g.objects) {
+    if (f.hits.includes(ob.id) || ob.kind !== 'crate') continue;
+    const ahead = (ob.x - f.x) * f.face;
+    if (ahead < -0.3 || ahead > reach || Math.abs(ob.z - f.z) > 0.75) continue;
+    f.hits.push(ob.id);
+    breakHit(g, ob);
+  }
+  g.objects = g.objects.filter((ob) => ob.hp > 0);
+}
+
+function breakHit(g, ob) {
+  ob.hp--;
+  g.events.push({type: ob.hp > 0 ? 'thunk' : 'break', kind: ob.kind, x: ob.x, z: ob.z});
+  if (ob.hp <= 0 && ob.kind === 'crate') {
+    for (let i = 0; i < 3; i++) g.coins.push({id: g.nextId++, x: ob.x, z: ob.z, y: 0.6, vx: (rand(g) - 0.5) * 5, vz: (rand(g) - 0.5) * 2, vy: 4 + rand(g) * 2, value: 1, t: 0});
+  }
+}
+
+function nearestObject(g, f) {
+  let best = null, bd = 1.15;
+  for (const o of g.objects) { const d = Math.hypot(o.x - f.x, (o.z - f.z) * 1.2); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function nearestGrab(g, f) {
+  let best = null, bd = 1.05;
+  for (const o of g.fighters) {
+    if (o.team === f.team || KINDS[o.kind].boss || o.inv > 0 || !(free(o) || o.state === 'hurt')) continue;
+    const ahead = (o.x - f.x) * f.face;
+    if (ahead < -0.2 || Math.abs(o.z - f.z) > 0.6) continue;
+    if (ahead < bd) { bd = ahead; best = o; }
+  }
+  return best;
+}
+
+function act(g, f, inp) {
+  const pressed = (k) => inp[k] && !f.prev[k];
+  for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (pressed(k)) f.buffer = {k, t: 0.18};
+  if (f.state === 'jump' && f.buffer && (f.buffer.k === 'kick' || f.buffer.k === 'punch')) {
+    f.buffer = null; set(f, 'attack', 'jumpkick'); f.vx = f.face * 5.5;
+    g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id});
+    return;
+  }
+  if (!free(f)) return;
+  const b = f.buffer; f.buffer = null;
+  if (b) {
+    if (b.k === 'jump') { set(f, 'jump'); f.vy = 9.6; g.events.push({type: 'jump', x: f.x, z: f.z}); return; }
+    if (f.held != null) {   // holding a person: any attack throws them
+      startMove(g, f, 'hurl'); return;
+    }
+    if (b.k === 'punch') {
+      if (f.hold) { startMove(g, f, OBJECT_KINDS[f.hold.kind].swing ? 'swing' : 'toss'); return; }
+      const chain = f.comboT > 0 ? f.combo : 0;
+      startMove(g, f, ['jab', 'cross', 'upper'][chain]);
+      f.combo = (chain + 1) % 3; f.comboT = 0.75; return;
+    }
+    if (b.k === 'kick') { startMove(g, f, f.hold ? 'toss' : 'kick'); return; }
+    if (b.k === 'grab') {
+      if (f.hold) { startMove(g, f, 'toss'); return; }
+      const ob = nearestObject(g, f);
+      if (ob) {
+        f.hold = {kind: ob.kind, hp: ob.hp}; g.objects.splice(g.objects.indexOf(ob), 1);
+        g.events.push({type: 'pickup', kind: ob.kind, x: f.x, z: f.z}); return;
+      }
+      const v = nearestGrab(g, f);
+      if (v) { dropHeldObject(g, v); set(v, 'held'); v.by = f.id; v.vx = v.vz = 0; f.held = v.id; f.holdT = 1.8; g.events.push({type: 'grab', x: f.x, z: f.z}); return; }
+    }
+    if (b.k === 'special' && f.special && !f.hold && f.held == null) {
+      const cost = 14;
+      if (f.hp > cost) { f.hp -= cost; startMove(g, f, f.special); return; }
+      g.events.push({type: 'tired', x: f.x, z: f.z});
+    }
+  }
+  if (inp.block && !f.hold && f.held == null) { if (f.state !== 'block') set(f, 'block'); f.vx = f.vz = 0; return; }
+  let x = inp.x || 0, z = inp.z || 0;
+  const len = Math.hypot(x, z);
+  if (len > 1) { x /= len; z /= len; }
+  const sp = KINDS[f.kind].speed * (1 + (f.stats.agility - 10) * 0.025) * (f.held != null ? 0.55 : f.hold ? 0.85 : 1);
+  f.vx = x * sp; f.vz = z * sp * 0.75;
+  if (Math.abs(x) > 0.15) f.face = x < 0 ? -1 : 1;
+  const want = len > 0.15 ? 'walk' : 'idle';
+  if (f.state !== want) set(f, want);
+}
+
+function think(g, f, dt) {
+  if (!free(f) || f.frozen) return;
+  let target = null, bd = 1e9;
+  for (const p of g.players) {
+    if (p.state === 'ko') continue;
+    const d = Math.abs(p.x - f.x) + Math.abs(p.z - f.z);
+    if (d < bd) { bd = d; target = p; }
+  }
+  if (!target) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
+  const k = KINDS[f.kind];
+  f.think -= dt;
+  const dx = target.x - f.x, dz = target.z - f.z;
+  if (f.think <= 0) {
+    f.think = k.wait[0] + rand(g) * (k.wait[1] - k.wait[0]);
+    const move = k.moves[Math.floor(rand(g) * k.moves.length)];
+    f.goal = {move, patience: 3.5};
+    if (target.state === 'attack' && Math.abs(dx) < 2.2 && rand(g) < k.block) { f.goal = {block: 0.7}; }
+  }
+  const goal = f.goal;
+  if (goal && goal.block) {
+    goal.block -= dt; f.face = dx < 0 ? -1 : 1; f.vx = f.vz = 0;
+    if (f.state !== 'block') set(f, 'block');
+    if (goal.block <= 0) { f.goal = null; set(f, 'idle'); }
+    return;
+  }
+  let tx, tz;
+  const side = dx < 0 ? 1 : -1;
+  if (goal) {
+    const m = MOVES[goal.move];
+    const long = goal.move === 'charge' || goal.move === 'cling';
+    const want = (long ? 4.2 : m.reach * k.size * 0.78);
+    tx = target.x + side * want; tz = target.z;
+    goal.patience -= dt;
+    const inRange = Math.abs(dz) < 0.45 && Math.abs(dx) < (long ? 6 : m.reach * k.size * 0.95);
+    const crowd = g.fighters.filter((o) => o.team === f.team && o !== f && o.state === 'attack').length;
+    if (inRange && target.state !== 'down' && target.inv <= 0 && crowd < 2) {
+      f.face = dx < 0 ? -1 : 1; f.goal = null;
+      if (goal.move === 'jumpkick') { set(f, 'attack', 'jumpkick'); f.vy = 8.5; f.vx = f.face * 5.5; f.vz = 0; g.events.push({type: 'swing', move: 'jumpkick', x: f.x, z: f.z, id: f.id}); }
+      else startMove(g, f, goal.move);
+      return;
+    }
+    if (goal.patience <= 0) f.goal = null;
+  } else {   // circling while waiting for the next go
+    tx = target.x + side * (2.6 + (f.id % 3) * 0.5); tz = clamp(target.z + Math.sin(g.t * 0.9 + f.id) * 1.2, 0.3, DEPTH);
+  }
+  const mx = tx - f.x, mz = tz - f.z, d = Math.hypot(mx, mz);
+  f.face = dx < 0 ? -1 : 1;
+  if (d < 0.12) { f.vx = f.vz = 0; if (f.state !== 'idle') set(f, 'idle'); return; }
+  const sp = k.speed * (goal ? 1 : 0.6);
+  f.vx = mx / d * sp; f.vz = mz / d * sp * 0.8;
+  if (f.state !== 'walk') set(f, 'walk');
+}
+
+function fighterStep(g, f, dt) {
+  f.t += dt;
+  f.inv = Math.max(0, f.inv - dt); f.flash = Math.max(0, f.flash - dt); f.comboT = Math.max(0, f.comboT - dt);
+  if (f.buffer) { f.buffer.t -= dt; if (f.buffer.t <= 0) f.buffer = null; }
+  const A = AREAS[g.area];
+  switch (f.state) {
+    case 'attack': {
+      const m = MOVES[f.move];
+      if (f.move === 'toss' && f.t >= m.a && f.hold) {
+        const str = f.stats ? f.stats.strength / 10 : 1;
+        g.flying.push({id: g.nextId++, kind: f.hold.kind, hp: f.hold.hp, x: f.x + f.face * 0.6, z: f.z, y: 1.7, vx: f.face * OBJECT_KINDS[f.hold.kind].fly * str, vy: 2.6, team: f.team, by: f.id,
+          dmg: OBJECT_KINDS[f.hold.kind].dmg * (f.stats ? f.stats.throw / 10 : 1), hits: []});
+        f.hold = null; g.events.push({type: 'throw', x: f.x, z: f.z});
+      }
+      if (f.move === 'hurl' && f.t >= m.a && f.held != null) {
+        const v = g.fighters.find((o) => o.id === f.held);
+        f.held = null;
+        if (v && v.state === 'held') {
+          v.state = 'idle'; v.by = null; v.inv = 0;
+          const th = f.stats ? f.stats.throw / 10 : 1;
+          damage(g, v, 18 * th, f.face, 9, true, f);
+          v.vy = 6.5; v.thrownBy = f.id; v.thrownHits = [v.id];
+          g.events.push({type: 'throw', x: f.x, z: f.z});
+        }
+      }
+      if (m.dash && f.t >= m.a && f.t <= m.b) f.x += f.face * m.dash * dt;
+      if (f.move === 'slam') f.y = f.t < m.a ? Math.sin(f.t / m.a * Math.PI) * 2.1 : 0;
+      doHits(g, f);
+      if (f.move === 'slam' && f.t >= m.a && !f.hits.includes('boom')) { f.hits.push('boom'); g.events.push({type: 'slam', x: f.x, z: f.z}); }
+      if (f.move === 'jumpkick') { if (f.t > 0.1 && f.y <= 0) { set(f, 'idle'); f.vx = 0; } }
+      else if (f.t >= m.dur) set(f, 'idle');
+      break;
+    }
+    case 'hurt': f.vx *= Math.exp(-8 * dt); if (f.t > 0.34) set(f, 'idle'); break;
+    case 'down': {
+      if (f.y <= 0 && f.t > 0.25) { f.vx *= Math.exp(-7 * dt); f.thrownBy = null; }
+      const lie = f.stats ? 1.25 * 10 / f.stats.willpower : (KINDS[f.kind].boss ? 0.9 : 1.35);
+      if (f.y <= 0 && f.t > lie + 0.45) { set(f, 'getup'); f.vx = 0; }
+      break;
+    }
+    case 'getup': if (f.t > 0.5) { set(f, 'idle'); f.inv = f.stats ? 1 : 0.35; } break;
+    case 'ko': if (f.y <= 0 && f.t > 0.25) f.vx *= Math.exp(-7 * dt); break;
+    case 'held': {
+      const h = g.fighters.find((o) => o.id === f.by);
+      if (!h || h.held !== f.id) { set(f, 'idle'); f.by = null; break; }
+      f.x = h.x + h.face * 0.75; f.z = h.z; f.face = -h.face;
+      h.holdT -= dt;
+      if (h.holdT <= 0) release(g, h);
+      break;
+    }
+  }
+  if (f.thrownBy != null && f.state !== 'held') {   // a thrown person bowls over anyone they fly into
+    for (const o of g.fighters) {
+      if (o.team !== f.team || o === f || f.thrownHits.includes(o.id) || Math.abs(o.x - f.x) > 0.9 || Math.abs(o.z - f.z) > 0.8) continue;
+      if (damage(g, o, 12, Math.sign(f.vx) || 1, 6, true, g.fighters.find((p) => p.id === f.thrownBy))) f.thrownHits.push(o.id);
+    }
+  }
+  if (f.state === 'held') return;
+  if (f.state === 'jump' || f.y > 0 || f.vy > 0) {
+    if (!(f.state === 'attack' && f.move === 'slam')) {
+      f.vy -= GRAV * dt; f.y += f.vy * dt;
+      if (f.y <= 0) {
+        f.y = 0;
+        if ((f.state === 'down' || f.state === 'ko') && f.vy < -7) { f.vy = -f.vy * 0.28; g.events.push({type: 'thud', x: f.x, z: f.z}); }
+        else { f.vy = 0; if (f.state === 'jump') set(f, 'idle'); }
+      }
+    }
+  }
+  f.x += f.vx * dt; f.z += f.vz * dt;
+  const lo = 0.6, hi = A.length - 0.6;
+  f.x = clamp(f.x, f.team ? lo - 2 : lo, f.team ? hi + 2 : hi);
+  f.z = clamp(f.z, 0.15, DEPTH);
+}
+
+function flyingStep(g, dt) {
+  for (const o of g.flying) {
+    o.vy -= GRAV * 0.55 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
+    for (const f of g.fighters) {
+      if (f.team === o.team || o.hits.includes(f.id) || Math.abs(f.x - o.x) > 0.75 * KINDS[f.kind].size || Math.abs(f.z - o.z) > 0.85 || o.y > 2.6) continue;
+      if (damage(g, f, o.dmg, Math.sign(o.vx), 6, true, g.fighters.find((p) => p.id === o.by))) {
+        o.hits.push(f.id);
+        if (o.kind === 'crate') { o.hp = 0; o.done = true; breakHit(g, {...o, hp: 1}); break; }
+      }
+    }
+    if (!o.done && (o.y <= 0 || o.x < 0 || o.x > AREAS[g.area].length)) {
+      o.done = true;
+      o.hp -= o.kind === 'crate' ? 9 : 1;
+      if (o.hp > 0) g.objects.push({id: g.nextId++, kind: o.kind, x: clamp(o.x, 0.6, AREAS[g.area].length - 0.6), z: o.z, hp: o.hp});
+      else breakHit(g, {...o, hp: 1});
+      g.events.push({type: 'thunk', kind: o.kind, x: o.x, z: o.z});
+    }
+  }
+  g.flying = g.flying.filter((o) => !o.done);
+}
+
+function coinStep(g, dt) {
+  for (const c of g.coins) {
+    c.t += dt;
+    c.vy -= GRAV * dt; c.y += c.vy * dt; c.x += c.vx * dt; c.z = clamp(c.z + c.vz * dt, 0.2, DEPTH);
+    c.x = clamp(c.x, 0.6, AREAS[g.area].length - 0.6);
+    if (c.y <= 0.15) { c.y = 0.15; c.vy = Math.abs(c.vy) > 3 ? -c.vy * 0.4 : 0; c.vx *= 0.75; c.vz *= 0.75; }
+    if (c.t < 0.55) continue;
+    for (const p of g.players) {
+      if (p.state === 'ko') continue;
+      const d = Math.hypot(p.x - c.x, p.z - c.z);
+      if (d < 0.75) { c.got = true; g.money += c.value; g.events.push({type: 'coin', x: c.x, z: c.z}); break; }
+      if (d < 2.3) { c.x += (p.x - c.x) / d * 6 * dt; c.z += (p.z - c.z) / d * 6 * dt; }
+    }
+  }
+  g.coins = g.coins.filter((c) => !c.got);
+}
+
+function spawnStep(g, dt) {
+  const A = AREAS[g.area];
+  const alive = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko').length;
+  g.spawnT -= dt;
+  const far = Math.max(...g.players.map((p) => p.x));
+  if (A.boss && !g.beaten.includes(A.boss) && !g.bossOut && g.spawned >= A.total && !alive) {
+    g.bossOut = true;
+    const b = makeFighter(g, A.boss, clamp(far + 7, 4, A.length + 1), 2.2);
+    b.think = 1.2; g.fighters.push(b);
+    g.events.push({type: 'boss', kind: A.boss});
+    return;
+  }
+  if (g.bossOut && alive) return;
+  // a gang whose leader is down only sends stragglers
+  const cleared = !A.boss || g.beaten.includes(A.boss);
+  const cap = cleared && A.boss ? 1 : Math.min(A.max, 1 + Math.floor(g.spawned / 3));   // one at a time, then pairs, then the crowd
+  if (alive >= cap || g.spawnT > 0 || (!cleared && g.spawned >= A.total)) return;
+  const kind = A.gang[Math.floor(rand(g) * A.gang.length)];
+  let side = rand(g) < 0.65 ? 1 : -1;
+  if (far + side * 10 < 0) side = 1;
+  if (far + side * 10 > A.length + 2) side = -1;
+  const f = makeFighter(g, kind, far + side * 10, 0.4 + rand(g) * (DEPTH - 0.6));
+  f.think = 0.8;
+  g.fighters.push(f); g.spawned++;
+  g.spawnT = cleared ? 9 : A.boss ? 1.5 : g.spawned >= A.total ? 8 : 3;
+}
+
+const NO_INPUT = {};
+export function step(g, dt, inputs) {
+  g.events = [];
+  if (g.over) return g;
+  if (g.hitstop > 0) {
+    g.hitstop -= dt;
+    g.players.forEach((p, i) => {   // presses during the freeze are kept
+      const inp = inputs[i] || NO_INPUT;
+      for (const k of ['punch', 'kick', 'jump', 'grab', 'special']) if (inp[k] && !p.prev[k]) p.buffer = {k, t: 0.18};
+      p.prev = {...inp};
+    });
+    return g;
+  }
+  g.t += dt;
+  g.players.forEach((p, i) => {
+    const inp = inputs[i] || NO_INPUT;
+    if (p.state !== 'ko') act(g, p, inp);
+    p.prev = {...inp};
+  });
+  for (const f of g.fighters) if (f.team === 1) think(g, f, dt);
+  // damage() and spawns add events while we walk the list, never fighters
+  for (const f of g.fighters) fighterStep(g, f, dt);
+  flyingStep(g, dt);
+  coinStep(g, dt);
+  g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 2.2));
+  spawnStep(g, dt);
+  if (g.players.every((p) => p.state === 'ko')) {
+    if (Math.min(...g.players.map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
+  }
+  // walking off the end of the street takes everyone to the next one
+  const A = AREAS[g.area];
+  const up = g.players.filter((p) => p.state !== 'ko');
+  const busy = g.bossOut && g.fighters.some((f) => KINDS[f.kind].boss && f.state !== 'ko');
+  if (up.length && !busy) {
+    const lead = up.find((p) => p.x >= A.length - 0.75 && (inputs[p.player]?.x || 0) > 0.3);
+    const back = up.find((p) => p.x <= 0.75 && (inputs[p.player]?.x || 0) < -0.3);
+    if (lead && A.right) {
+      if (areaOpen(g, A.right)) enterArea(g, A.right, 2);
+      else if (!g.lockedSaid || g.t - g.lockedSaid > 3) { g.lockedSaid = g.t; g.events.push({type: 'locked', id: A.right}); }
+    } else if (back && A.left) enterArea(g, A.left, AREAS[A.left].length - 2);
+  }
+  return g;
+}
+
+// after a knock-out: back on your feet at Nana's, a third of the quarters gone
+export function revive(g) {
+  g.over = false;
+  g.money -= Math.floor(g.money / 3);
+  for (const p of g.players) { p.hp = maxHp(p); p.state = 'idle'; p.t = 0; p.hold = null; p.held = null; p.move = null; }
+  enterArea(g, 'spin', AREAS.spin.rest);
+}

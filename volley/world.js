@@ -1,0 +1,447 @@
+// Saltwater Slam in 3D: two rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
+// Draws the match core.js is playing; it changes nothing in it.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {clone as cloneSkinned} from 'three/addons/utils/SkeletonUtils.js';
+import {L, D, NET, BALL_R, whenAt} from './core.js';
+
+let renderer, scene, camera, W = 1, H = 1, portrait = false, wide = false;
+let ball, ballGlow, ballShadow, marker, rigs = [], rigKey = null, models = null;
+let crowd = [], crowdParts = [], crowdData = [], water = null, waterData = [], clouds = [], gulls = [];
+let boardTex = null, boardText = '';
+
+const CUBE = new T.BoxGeometry(1, 1, 1);
+const mats = new Map();
+function mat(col) {
+  if (!mats.has(col)) mats.set(col, new T.MeshLambertMaterial({color: col}));
+  return mats.get(col);
+}
+function box(parent, col, w, h, d, x, y, z, shadow = true) {
+  const m = new T.Mesh(CUBE, mat(col));
+  m.scale.set(w, h, d); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true;
+  parent.add(m); return m;
+}
+function canvasTex(w, h, fn) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  fn(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const pick = (a) => a[rnd() * a.length | 0];
+
+// ---------- the kids ----------
+const B = (n) => 'mixamorig' + n;
+function teamMaterial(src, team) {
+  const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
+  const top = new T.Color(team.top), trim = new T.Color(team.trim);
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTop = {value: top}; s.uniforms.uTrim = {value: trim};
+    const swap = (v) => `{
+      vec3 c = ${v}.rgb / ${v === 'diffuseColor' ? '1.0' : '0.16'};
+      float green = smoothstep(1.25, 1.6, c.g / max(c.r, 0.004)) * smoothstep(1.02, 1.2, c.g / max(c.b, 0.004));
+      vec3 kit = c.g > 0.155 ? uTop * (c.g / 0.25) : uTrim * (c.g / 0.11);
+      ${v}.rgb = mix(c, kit, green) * ${v === 'diffuseColor' ? '1.0' : '0.16'};
+    }`;
+    s.fragmentShader = 'uniform vec3 uTop;\nuniform vec3 uTrim;\n' + s.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + swap('diffuseColor'))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + swap('totalEmissiveRadiance'));
+  };
+  m.customProgramCacheKey = () => 'kit';
+  return m;
+}
+
+function buildRig(p, team) {
+  const src = models[p.i & 1];
+  const body = cloneSkinned(src.scene);
+  body.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = teamMaterial(o.material, team);
+    o.castShadow = true; o.frustumCulled = false;
+  });
+  const root = new T.Group(), tilt = new T.Group(), fitG = new T.Group();
+  fitG.add(body); fitG.scale.setScalar(2.3 / 1.9);
+  tilt.add(fitG); root.add(tilt);
+  const bones = {}, rest = new Map(), shown = new Map();
+  body.traverse((o) => {
+    if (!o.isBone) return;
+    bones[o.name] = o;
+    rest.set(o, {q: o.quaternion.clone(), p: o.position.clone()});
+    shown.set(o, o.quaternion.clone());
+  });
+  for (const n of ['Hips', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'])
+    if (!bones[B(n)]) throw new Error('model bone ' + n);
+  const mixer = new T.AnimationMixer(body);
+  mixer.clipAction(src.animations.find((a) => a.name === 'Running')).play();
+  const tag = new T.Mesh(new T.ConeGeometry(0.22, 0.38, 4), new T.MeshBasicMaterial({color: 0xffcc33}));
+  tag.rotation.x = Math.PI; root.add(tag);
+  const shadow = new T.Mesh(new T.CircleGeometry(0.6, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.25, depthWrite: false}));
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(root, shadow);
+  return {root, tilt, body, bones, rest, shown, mixer, tag, shadow, yaw: null, tz: 0, lift: 0};
+}
+
+// turn a bone so that it points along (x, y, z) in the kid's own frame: x to their left, y up, z forward
+const _a = new T.Vector3(), _b = new T.Vector3(), _q = new T.Quaternion(), _p = new T.Quaternion(), _r = new T.Quaternion();
+function aim(r, from, to, x, y, z) {
+  const bone = r.bones[B(from)], child = r.bones[B(to)];
+  bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
+  bone.getWorldPosition(_a); child.getWorldPosition(_b);
+  _b.sub(_a).normalize();
+  r.tilt.getWorldQuaternion(_r);
+  _a.set(x, y, z).normalize().applyQuaternion(_r);
+  _q.setFromUnitVectors(_b, _a);
+  bone.parent.getWorldQuaternion(_p);
+  bone.quaternion.premultiply(_p.clone().invert().multiply(_q).multiply(_p));
+}
+function arm(r, side, u, f) {
+  const s = side === 'Left' ? 1 : -1;
+  aim(r, side + 'Arm', side + 'ForeArm', u[0] * s, u[1], u[2]);
+  aim(r, side + 'ForeArm', side + 'Hand', f[0] * s, f[1], f[2]);
+}
+function leg(r, side, u, f) {
+  const s = side === 'Left' ? 1 : -1;
+  aim(r, side + 'UpLeg', side + 'Leg', u[0] * s, u[1], u[2]);
+  aim(r, side + 'Leg', side + 'Foot', f[0] * s, f[1], f[2]);
+}
+
+function poseRig(r, p, m, t, dt) {
+  const dir = p.team ? -1 : 1, sp = Math.hypot(p.vx, p.vz), tt = t + p.i * 1.7;
+  let tiltX = 0, lift = 0, snap = 18, running = false;
+  let aL = [[0.55, -0.83, 0.1], [0.35, -0.8, 0.5]], aR = aL, lL = null, lR = null;
+  const act = p.poseT < 0.42 ? p.pose : null;
+  if (p.state === 'dive') {
+    const q = Math.min(1, p.st * 6); tiltX = 1.3 * q; lift = 0.45 * q;
+    aL = aR = [[0.25, 0.95, 0.3], [0.1, 1, 0.3]];
+  } else if (p.state === 'getup') {
+    const q = 1 - p.st / 0.38; tiltX = 1.3 * q; lift = 0.4 * q;
+  } else if (p.state === 'down') {
+    tiltX = -1.45; lift = 0.5;
+    aL = aR = [[0.9, 0.45, 0], [0.8, 0.6, 0]]; lL = [[0.3, -0.6, 0.75], [0.2, -0.8, 0.55]]; lR = [[0.3, -0.9, 0.4], [0.2, -0.95, 0.2]];
+  } else if (act === 'bump' || act === 'dig' || act === 'free' || act === 'shank' || act === 'crush') {
+    const k = Math.sin(Math.min(1, p.poseT / 0.3) * Math.PI * 0.5);
+    tiltX = 0.25 - 0.15 * k; snap = 28;
+    aL = aR = [[0.22, -0.75 + 0.9 * k, 0.75], [-0.1, -0.5 + 0.8 * k, 0.85]];
+    lL = lR = [[0.2, -0.8, 0.55], [0.05, -0.85, -0.5]];
+  } else if (act === 'set') {
+    snap = 28; aL = aR = [[0.75, 0.6, 0.3], [-0.15, 1, 0.3]];
+  } else if (act === 'spike' || act === 'super' || act === 'serve') {
+    const k = Math.min(1, p.poseT / 0.16); snap = 42;
+    tiltX = -0.2 + 0.6 * k;
+    aR = [[0.55, 0.85 - 1.3 * k, -0.35 + 1.2 * k], [0.3, 0.9 - 1.5 * k, -0.2 + 1.2 * k]];
+    aL = [[0.6, 0.1, 0.8], [0.3, -0.3, 0.9]];
+    lL = [[0.15, -0.9, -0.3], [0.05, -0.55, -0.85]]; lR = [[0.15, -0.95, 0.2], [0.05, -0.7, -0.7]];
+  } else if (act === 'block') {
+    snap = 30; aL = aR = [[0.55, 0.85, 0.15], [0.15, 1, 0.15]];
+  } else if (p.state === 'jump') {
+    if (Math.abs(p.x) < 1.7 && m.poss !== p.team) aL = aR = [[0.55, 0.85, 0.15], [0.15, 1, 0.15]];
+    else { tiltX = -0.22; aR = [[0.6, 0.75, -0.45], [0.2, 1, -0.35]]; aL = [[0.5, 0.75, 0.45], [0.15, 1, 0.4]]; }
+    lL = [[0.15, -0.75, 0.6], [0.05, -0.75, -0.65]]; lR = [[0.15, -0.95, -0.25], [0.05, -0.55, -0.85]];
+  } else if (p.state === 'run') running = true;
+  else {
+    const b = Math.sin(tt * 2.6);
+    aL = aR = [[0.55, -0.83 + b * 0.04, 0.1], [0.35, -0.8 + b * 0.06, 0.5]];
+    if (m.phase === 'point' || m.phase === 'over') {
+      if (m.wonBy === p.team) {
+        const w = Math.sin(tt * 9) * 0.25;
+        aL = [[0.75, 0.7 + w, 0.1], [0.3, 1, 0.1]]; aR = [[0.75, 0.7 - w, 0.1], [0.3, 1, 0.1]];
+        lift = Math.abs(Math.sin(tt * 7)) * 0.3;
+      } else { tiltX = 0.22; aL = aR = [[0.3, -0.95, 0.1], [0.1, -1, 0.15]]; }
+    }
+  }
+  // where they look: at the net in three-quarter view, or the way they are running
+  let yaw = dir > 0 ? Math.PI / 2 - 0.6 : -(Math.PI / 2 - 0.6);
+  if (running && sp > 2) yaw = Math.atan2(p.vx, p.vz);
+  if (r.yaw === null) r.yaw = yaw;
+  let dy = yaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  r.yaw += dy * (1 - Math.exp(-12 * dt));
+  const k = 1 - Math.exp(-snap * dt);
+  r.tz += (tiltX - r.tz) * k; r.lift += (lift - r.lift) * k;
+  r.root.position.set(p.x, p.y, p.z);
+  r.root.rotation.y = r.yaw;
+  r.tilt.rotation.x = r.tz; r.tilt.position.y = r.lift;
+  for (const [b, s] of r.rest) { b.quaternion.copy(s.q); b.position.copy(s.p); }
+  if (running) {
+    r.mixer.update(dt * (0.7 + sp * 0.12));
+    const h = r.bones[B('Hips')], h0 = r.rest.get(h).p;   // the clip must not carry them off their spot
+    h.position.x = h0.x; h.position.z = h0.z;
+  } else {
+    r.root.updateWorldMatrix(true, true);
+    arm(r, 'Left', aL[0], aL[1]); arm(r, 'Right', aR[0], aR[1]);
+    if (lL) leg(r, 'Left', lL[0], lL[1]);
+    if (lR) leg(r, 'Right', lR[0], lR[1]);
+  }
+  for (const [b, s] of r.shown) { s.slerp(b.quaternion, running ? 0.6 : k); b.quaternion.copy(s); }
+  r.tag.visible = p.human !== null;
+  if (p.human !== null) r.tag.material.color.set(p.human ? 0x48dedc : 0xffcc33);
+  r.tag.position.set(0, 2.95 + Math.abs(Math.sin(t * 4)) * 0.18, 0); r.tag.rotation.y = t * 2;
+  r.shadow.position.set(p.x, 0.02, p.z);
+  const s = (p.state === 'dive' || p.state === 'down' ? 1.5 : 1) * (1 + p.y * 0.08);
+  r.shadow.scale.set(s, s, 1);
+  r.shadow.material.opacity = Math.max(0.06, 0.25 - p.y * 0.06);
+}
+
+// ---------- the beach, out of cubes ----------
+function palm(x, z, h, lean) {
+  const g = new T.Group(); g.position.set(x, 0, z);
+  let px = 0;
+  for (let i = 0; i < h; i++) { px = Math.round(lean * i * i / h * 2) / 4; box(g, i % 2 ? 0x8a5a2b : 0xa9743c, 0.5, 0.52, 0.5, px, 0.25 + i * 0.5, 0); }
+  const ty = h * 0.5 + 0.2;
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.75, 0.75], [-0.75, 0.75], [0.75, -0.75], [-0.75, -0.75]])
+    for (let i = 1; i <= 6; i++) box(g, i % 2 ? 0x3fae4a : 0x58c95c, 0.55, 0.28, 0.55, px + dx * i * 0.42, ty + (i < 3 ? 0.2 : 0.2 - (i - 2) * 0.22), dz * i * 0.42);
+  box(g, 0x7a4a1e, 0.38, 0.38, 0.38, px + 0.35, ty - 0.25, 0.3); box(g, 0x7a4a1e, 0.38, 0.38, 0.38, px - 0.3, ty - 0.3, 0.35);
+  scene.add(g);
+}
+function umbrella(x, z, a, b) {
+  const g = new T.Group(); g.position.set(x, 0, z);
+  box(g, 0xfff6e0, 0.16, 2.6, 0.16, 0, 1.3, 0);
+  for (let lvl = 0; lvl < 4; lvl++) {
+    const n = 7 - lvl * 2;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if (i > 0 && i < n - 1 && j > 0 && j < n - 1 && lvl < 3) continue;
+      box(g, (i + j + lvl) % 2 ? b : a, 0.46, 0.26, 0.46, (i - (n - 1) / 2) * 0.46, 2.35 + lvl * 0.26, (j - (n - 1) / 2) * 0.46);
+    }
+  }
+  scene.add(g);
+}
+function adBoard(x, text, bg, fg) {
+  const tex = canvasTex(256, 64, (g) => {
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 64);
+    g.strokeStyle = '#3a2112'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 58);
+    g.fillStyle = fg; g.font = '400 38px Impact, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 35, 232);
+  });
+  const m = new T.Mesh(new T.PlaneGeometry(4.2, 0.95), new T.MeshBasicMaterial({map: tex}));
+  m.position.set(x, 0.5, -D - 1.6); scene.add(m);
+}
+
+function buildBeach() {
+  scene.background = canvasTex(4, 256, (g) => {
+    const s = g.createLinearGradient(0, 0, 0, 256);
+    s.addColorStop(0, '#6fcdf0'); s.addColorStop(0.55, '#c4eef0'); s.addColorStop(1, '#fff0c4');
+    g.fillStyle = s; g.fillRect(0, 0, 4, 256);
+  });
+  const sandTex = canvasTex(256, 256, (g) => {
+    const cols = ['#f6d998', '#f2d28d', '#f9e0a6', '#efcc84', '#f7dc9d'];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = pick(cols); g.fillRect(x * 16, y * 16, 16, 16); }
+  });
+  sandTex.magFilter = T.NearestFilter; sandTex.wrapS = sandTex.wrapT = T.RepeatWrapping; sandTex.repeat.set(20, 7);
+  const sand = new T.Mesh(new T.PlaneGeometry(130, 46), new T.MeshLambertMaterial({map: sandTex}));
+  sand.rotation.x = -Math.PI / 2; sand.position.z = -D - 7 + 23; sand.receiveShadow = true; scene.add(sand);
+
+  // the sea: cubes that bob
+  const cols = 48, rows = 16, cell = 2.2;
+  water = new T.InstancedMesh(CUBE, new T.MeshLambertMaterial(), cols * rows);
+  water.frustumCulled = false;
+  const c = new T.Color();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    waterData.push({x: (i - cols / 2) * cell, z: -D - 8 - j * cell, k: rnd() * 6});
+    water.setColorAt(j * cols + i, c.set(j === 0 ? pick([0xeafffb, 0xbff3ee]) : pick([0x2fb8cf, 0x25a9c4, 0x3ec6d6, 0x1e9bbb])));
+  }
+  scene.add(water);
+
+  for (const [w, d, x, z] of [[L * 2, 0.14, 0, -D], [L * 2, 0.14, 0, D], [0.14, D * 2, -L, 0], [0.14, D * 2, L, 0], [0.1, D * 2, 0, 0]]) box(scene, 0x2f7fd0, w, 0.07, d, x, 0.035, z, false);
+  const floor = new T.Mesh(new T.PlaneGeometry(L * 2, D * 2), new T.MeshBasicMaterial({color: 0xfff4c8, transparent: true, opacity: 0.28, depthWrite: false}));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.012; scene.add(floor);
+
+  for (const s of [-1, 1]) {
+    box(scene, 0xa9743c, 0.26, NET + 0.3, 0.26, 0, (NET + 0.3) / 2, s * (D + 0.45));
+    box(scene, 0xe94f4f, 0.42, 0.42, 0.42, 0, NET + 0.5, s * (D + 0.45));
+  }
+  const mesh = canvasTex(512, 64, (g) => {
+    g.strokeStyle = 'rgba(58,33,18,.8)'; g.lineWidth = 3; g.beginPath();
+    for (let x = 0; x <= 512; x += 16) { g.moveTo(x, 0); g.lineTo(x, 64); }
+    for (let y = 0; y <= 64; y += 16) { g.moveTo(0, y); g.lineTo(512, y); }
+    g.stroke();
+  });
+  const net = new T.Mesh(new T.PlaneGeometry(D * 2 + 0.9, 1.05), new T.MeshBasicMaterial({map: mesh, transparent: true, side: T.DoubleSide, depthWrite: false}));
+  net.rotation.y = Math.PI / 2; net.position.set(0, NET - 0.525, 0); scene.add(net);
+  box(scene, 0xfffae8, 0.12, 0.14, D * 2 + 0.9, 0, NET, 0, false);
+
+  // the scoreboard stands behind the net, as part of the beach
+  boardTex = canvasTex(512, 256, () => {});
+  box(scene, 0xe8637a, 5.6, 3.1, 0.6, 0, 5.15, -D - 5.4);
+  box(scene, 0xc94a63, 0.5, 3.7, 0.5, -2, 1.85, -D - 5.4); box(scene, 0xc94a63, 0.5, 3.7, 0.5, 2, 1.85, -D - 5.4);
+  const face = new T.Mesh(new T.PlaneGeometry(5.1, 2.6), new T.MeshBasicMaterial({map: boardTex, toneMapped: false}));
+  face.position.set(0, 5.15, -D - 5.08); scene.add(face);
+
+  const ads = [['MOCHI COLA', '#fff6e0', '#e63946'], ['CLAM JAM', '#ffe066', '#1d6fb8'], ['GULL AIR', '#bff3ee', '#26160e'], ['NOODLE HUT', '#ff9fb2', '#5a1020'], ['SUN GOO', '#fff6e0', '#e07a10'], ['CRAB MART', '#c9f29b', '#1f5c22']];
+  ads.forEach(([t, bg, fg], i) => adBoard((i - 2.5) * 4.35, t, bg, fg));
+
+  // the crowd: rows of little cube people on a stand
+  const per = 34, crowdRows = 3, count = per * crowdRows;
+  crowdParts = [[0.6, 0.55, 0.45, 0, 0.28, 0], [0.62, 0.58, 0.55, 0, 0.86, 0], [0.66, 0.22, 0.6, 0, 1.23, -0.02], [0.09, 0.14, 0.04, -0.14, 0.9, 0.29], [0.09, 0.14, 0.04, 0.14, 0.9, 0.29]];
+  crowd = crowdParts.map(() => { const im = new T.InstancedMesh(CUBE, new T.MeshLambertMaterial(), count); im.frustumCulled = false; scene.add(im); return im; });
+  const shirts = [0xe94f4f, 0xffcc33, 0x2f7fd0, 0x58c95c, 0xff8a3d, 0xfff6e0, 0xe8637a, 0x9b7be0];
+  const skins = [0xf6c9a0, 0xe0a070, 0xb87850, 0xffdcc0, 0x8d5a38];
+  const hairs = [0x2b1a12, 0x5a3416, 0xe8b020, 0xc0392b, 0x141414, 0xf4f1de];
+  for (let row = 0; row < crowdRows; row++) {
+    box(scene, row % 2 ? 0xb8824a : 0xa9743c, 38, 0.6 + row * 0.75, 0.95, 0, (0.6 + row * 0.75) / 2, -D - 2.3 - row * 0.95);
+    for (let k = 0; k < per; k++) {
+      const n = row * per + k, x = (k - per / 2) * 1.07 + (row % 2) * 0.5;
+      crowdData.push({x, y: 0.6 + row * 0.75, z: -D - 2.3 - row * 0.95, k: rnd() * 6, hop: 0.6 + rnd() * 0.7});
+      [pick(shirts), pick(skins), pick(hairs), 0x26160e, 0x26160e].forEach((col, q) => crowd[q].setColorAt(n, c.set(col)));
+    }
+  }
+
+  palm(-L - 3.2, -D - 0.6, 11, 0.5); palm(L + 3.2, -D - 0.9, 12, -0.55); palm(-L - 6, D - 1, 9, -0.3); palm(L + 6, D - 2, 10, 0.35);
+  umbrella(-L - 5, -2.2, 0xe94f4f, 0xfff6e0); umbrella(L + 5, -2.6, 0x2f7fd0, 0xffcc33);
+  box(scene, 0xff9fb2, 2.2, 0.08, 1.1, -L - 2.2, 0.05, 2.9, false); box(scene, 0xbff3ee, 2.2, 0.08, 1.1, L + 2.4, 0.05, 2.3, false);
+  box(scene, 0xe94f4f, 0.7, 0.55, 0.5, -L - 1.2, 0.28, 3.6); box(scene, 0xfff6e0, 0.74, 0.16, 0.54, -L - 1.2, 0.62, 3.6);
+
+  for (let i = 0; i < 5; i++) {
+    const g = new T.Group();
+    for (let j = 0; j < 7; j++) { const m = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: 0xfffdf4})); m.scale.set(2 + rnd() * 2, 1.2 + rnd(), 1.5); m.position.set((j - 3) * 1.5, (j > 1 && j < 5 ? 0.8 : 0) + rnd() * 0.5, rnd()); g.add(m); }
+    g.position.set(-60 + i * 28, 12 + (i % 2) * 5, -48 - (i % 3) * 6); scene.add(g); clouds.push(g);
+  }
+  for (let i = 0; i < 3; i++) {
+    const gu = new T.Group();
+    for (const s of [-1, 1]) { const w = new T.Mesh(CUBE, new T.MeshBasicMaterial({color: 0xffffff})); w.scale.set(0.8, 0.12, 0.3); w.position.x = s * 0.4; gu.add(w); }
+    scene.add(gu); gulls.push(gu);
+  }
+}
+
+function drawBoard(m) {
+  const s = m ? `${m.score[0]}|${m.score[1]}|${m.teams[0].id}|${m.teams[1].id}` : 'none';
+  if (s === boardText) return;
+  boardText = s;
+  const g = boardTex.image.getContext('2d');
+  g.fillStyle = '#2b1a2e'; g.fillRect(0, 0, 512, 256);
+  g.strokeStyle = '#ffcc33'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 246);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (m) {
+    g.font = '400 176px Impact, "Arial Narrow", sans-serif';
+    g.fillStyle = m.teams[0].top; g.fillText(m.score[0], 132, 112);
+    g.fillStyle = m.teams[1].top === '#1f2a44' ? m.teams[1].trim : m.teams[1].top; g.fillText(m.score[1], 380, 112);
+    g.fillStyle = '#fff6e0'; g.fillRect(232, 108, 48, 18);
+    g.font = '400 42px Impact, "Arial Narrow", sans-serif';
+    g.fillText(m.teams[0].name, 132, 222, 228); g.fillText(m.teams[1].name, 380, 222, 228);
+  }
+  boardTex.needsUpdate = true;
+}
+
+function buildBall() {
+  const tex = canvasTex(256, 128, (g) => {
+    g.fillStyle = '#fffae8'; g.fillRect(0, 0, 256, 128);
+    ['#e94f4f', '#2f7fd0', '#ffcc33'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 85, 0, 42, 128); });
+  });
+  ball = new T.Mesh(new T.SphereGeometry(BALL_R * 1.25, 14, 10), new T.MeshLambertMaterial({map: tex, flatShading: true, emissive: 0x2a2410}));
+  ball.castShadow = true;
+  ballGlow = new T.Mesh(new T.SphereGeometry(BALL_R * 2.1, 16, 12), new T.MeshBasicMaterial({color: 0xffcc33, transparent: true, opacity: 0.35, depthWrite: false}));
+  ball.add(ballGlow);
+  ballShadow = new T.Mesh(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({color: 0x5a3810, transparent: true, opacity: 0.4, depthWrite: false}));
+  ballShadow.rotation.x = -Math.PI / 2;
+  marker = new T.Mesh(new T.RingGeometry(0.62, 0.82, 4, 1, Math.PI / 4), new T.MeshBasicMaterial({color: 0xe94f4f, transparent: true, depthWrite: false}));
+  marker.rotation.x = -Math.PI / 2;
+  scene.add(ball, ballShadow, marker);
+}
+
+export async function init(canvas) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  models = await Promise.all(['boy', 'girl'].map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
+  renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+  scene = new T.Scene();
+  camera = new T.PerspectiveCamera(34, 1, 0.5, 400);
+  scene.add(new T.HemisphereLight(0xfff3d6, 0xe8b978, 1.55));
+  const sun = new T.DirectionalLight(0xfff0c8, 2.3);
+  sun.position.set(7, 15, 10);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, {left: -15, right: 15, top: 12, bottom: -12, near: 2, far: 45});
+  scene.add(sun);
+  buildBeach(); buildBall();
+}
+
+export function resize(w, h, dpr, up) {
+  W = w; H = h; portrait = up;
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  fitCamera();
+}
+function fitCamera() {
+  // a close camera that scrolls with the ball; two people against each other need the whole court
+  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 6.2 : 9.3), dist = 24;
+  let tan = half / dist / camera.aspect;
+  if (!portrait) tan = Math.max(tan, 5.1 / dist);
+  camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+
+const v3 = new T.Vector3();
+export function project(x, y, z) {
+  v3.set(x, y, z).project(camera);
+  return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
+}
+
+let camX = 0;
+const dummy = new T.Object3D();
+export function render(m, t, dt, cheer, shake, versus) {
+  if (versus !== wide) { wide = versus; fitCamera(); }
+  let want = 0;
+  if (m && !wide) {
+    const me = m.players[0], lim = portrait ? 6 : 4.6;
+    want = m.ball.x * 0.62 + (me.human !== null ? me.x * 0.22 : 0);
+    want = Math.max(-lim, Math.min(lim, want));
+  }
+  camX += (want - camX) * (1 - Math.exp(-4 * dt));
+  const up = portrait ? 1 : 0;
+  const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
+  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 2.6 + jy, 22.6);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.0 + jy, 0);
+  camera.updateMatrixWorld();
+
+  waterData.forEach((q, i) => {
+    dummy.position.set(q.x, -0.75 + Math.sin(t * 1.5 + q.k + q.z * 0.3) * 0.2, q.z);
+    dummy.scale.set(2.2, 1.4, 2.2); dummy.updateMatrix();
+    water.setMatrixAt(i, dummy.matrix);
+  });
+  water.instanceMatrix.needsUpdate = true;
+  crowdData.forEach((q, i) => {
+    const bob = Math.abs(Math.sin(t * (cheer > 0 ? 7 : 1.8) * q.hop + q.k)) * (cheer > 0 ? 0.5 : 0.07);
+    crowdParts.forEach(([w, h, d, x, y, z], j) => {
+      dummy.position.set(q.x + x, q.y + bob + y, q.z + z);
+      dummy.scale.set(w, h, d); dummy.updateMatrix();
+      crowd[j].setMatrixAt(i, dummy.matrix);
+    });
+  });
+  for (const c of crowd) c.instanceMatrix.needsUpdate = true;
+  clouds.forEach((c, i) => { c.position.x = ((t * (0.7 + i * 0.2) + i * 28) % 140) - 70; });
+  gulls.forEach((g, i) => {
+    g.position.set(((t * (2.5 + i) + i * 22) % 60) - 30, 8 + i * 1.2 + Math.sin(t * 1.7 + i) * 0.4, -15 - i * 4);
+    g.children[0].rotation.z = -Math.sin(t * 7 + i * 2) * 0.5; g.children[1].rotation.z = Math.sin(t * 7 + i * 2) * 0.5;
+  });
+  drawBoard(m);
+
+  if (m && rigKey !== m) {
+    for (const r of rigs) { scene.remove(r.root, r.shadow); r.body.traverse((o) => { if (o.isMesh) o.material.dispose(); }); }
+    rigs = m.players.map((q) => buildRig(q, m.teams[q.team]));
+    rigKey = m;
+  }
+  for (const r of rigs) r.root.visible = r.shadow.visible = !!m;
+  ball.visible = ballShadow.visible = !!m;
+  marker.visible = false;
+  if (m) {
+    m.players.forEach((q, i) => poseRig(rigs[i], q, m, t, dt));
+    const b = m.ball;
+    ball.position.set(b.x, b.y, b.z);
+    if (!b.held) { ball.rotation.z += b.spin * dt * 0.5; ball.rotation.x += dt * 2; }
+    ballGlow.visible = b.perfect || b.sup;
+    ballGlow.material.color.set(b.sup ? 0xff6a10 : 0xffcc33);
+    ballGlow.material.opacity = 0.28 + 0.2 * Math.sin(t * 12);
+    ballShadow.position.set(b.x, 0.025, b.z);
+    const k = 1 + b.y * 0.05; ballShadow.scale.set(k, k, 1);
+    ballShadow.material.opacity = Math.max(0.15, 0.45 - b.y * 0.03);
+    const w = !b.held && !b.tossed && m.phase === 'rally' && whenAt(b, BALL_R);
+    if (w) {
+      marker.visible = true;
+      marker.position.set(w.x, 0.05, w.z);
+      const s = 1 + 0.14 * Math.sin(t * 9); marker.scale.set(s, s, 1);
+      const inside = Math.abs(w.x) <= L + BALL_R && Math.abs(w.z) <= D + BALL_R;
+      marker.material.color.set(!inside ? 0xfffae8 : w.x < 0 ? 0xe94f4f : 0x2f7fd0);
+      marker.material.opacity = inside ? 0.95 : 0.5;
+    }
+  }
+  renderer.render(scene, camera);
+}

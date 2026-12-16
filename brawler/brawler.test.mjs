@@ -1,0 +1,185 @@
+// Suds & Thunder: the rules without a browser. node brawler/brawler.test.mjs
+import * as C from './core.js';
+
+let bad = 0, n = 0;
+const check = (c, what) => { n++; if (!c) { bad++; console.log('FAIL ' + what); } else console.log('ok   ' + what); };
+const DT = 1 / 60;
+const run = (g, secs, inp = {}) => { const ev = []; for (let t = 0; t < secs; t += DT) { C.step(g, DT, [inp]); ev.push(...g.events); } return ev; };
+const press = (g, k, secs = 0.8) => [...run(g, 0.05, {[k]: true}), ...run(g, secs)];
+function setup(kind = 'pigeon', gap = 1.0) {
+  const g = C.newGame();
+  g.objects = []; g.spawnT = 1e9;
+  const p = g.players[0];
+  p.inv = 0; p.x = 20; p.z = 2;
+  g.spawned = 1; const e = addEnemy(g, kind, 20 + gap);
+  return {g, p, e};
+}
+function addEnemy(g, kind, x, z = 2) {
+  const tmp = C.newGame(); const f = C.addPlayer(tmp, 'mags');
+  Object.assign(f, {id: g.nextId++, kind, team: 1, x, z, stats: null, player: -1, hp: C.KINDS[kind].hp, inv: 0, think: 1e9, goal: null, face: -1, state: 'idle'});
+  g.fighters.push(f); return f;
+}
+const hold = (f) => { f.frozen = true; };
+
+// walking
+{ const g = C.newGame(); g.spawnT = 1e9; const p = g.players[0], x = p.x;
+  run(g, 1, {x: 1}); check(p.x > x + 3 && p.state === 'walk', 'holding right walks right');
+  const z = p.z; run(g, 0.5, {z: -1}); check(p.z < z - 0.8, 'holding up walks into the street');
+  run(g, 10, {z: -1}); check(p.z >= 0.15, 'the back wall stops the player'); }
+
+// punch combo
+{ const {g, p, e} = setup('baker'); hold(e);
+  let ev = press(g, 'punch', 0.45);
+  check(ev.some((v) => v.type === 'hit') && e.hp < 72, 'a punch in reach hurts');
+  const moves = [];
+  p.combo = 0; p.comboT = 0; e.hp = 999;
+  for (let i = 0; i < 3; i++) { e.x = p.x + 1; e.state = 'idle'; e.y = 0; e.vx = 0; moves.push(...press(g, 'punch', 0.55).filter((v) => v.type === 'swing').map((v) => v.move)); }
+  check(moves.join() === 'jab,cross,upper', 'three punches are jab, cross, uppercut: ' + moves); }
+
+// kick, reach
+{ const {g, e} = setup('baker', 4); hold(e);
+  press(g, 'kick'); check(e.hp === 72, 'a kick out of reach misses'); }
+{ const {g, e} = setup('baker', 1.4); hold(e);
+  press(g, 'kick'); check(e.hp < 72, 'a kick in reach hurts'); }
+
+// jump kick
+{ const {g, p, e} = setup('baker', 1.6); hold(e);
+  run(g, 0.05, {jump: true}); run(g, 0.15);
+  check(p.y > 0.5, 'jump leaves the ground');
+  const ev = [...run(g, 0.05, {kick: true}), ...run(g, 1)];
+  check(ev.some((v) => v.type === 'swing' && v.move === 'jumpkick') && e.hp < 72, 'kick in the air is a jump kick and hits');
+  check(p.y === 0, 'the player lands'); }
+
+// block
+{ const {g, p, e} = setup('baker');
+  run(g, 0.1, {block: true});
+  C.damage(g, p, 20, -1, 2, false, e);
+  check(p.hp > 115 && p.state === 'block', 'a blocked hit barely hurts'); }
+
+// knockdown and get up
+{ const {g, e} = setup('baker'); hold(e);
+  C.damage(g, e, 10, 1, 5, true, g.players[0]);
+  check(e.state === 'down', 'a heavy hit knocks down');
+  check(!C.damage(g, e, 10, 1, 5, false, g.players[0]), 'someone on the ground cannot be hit');
+  run(g, 3); check(['idle', 'walk'].includes(e.state), 'they get up again'); }
+
+// coins and quip
+{ const {g, p, e} = setup(); hold(e); e.hp = 1;
+  const ev = press(g, 'punch', 0.5);
+  check(e.state === 'ko', 'zero health is a knockout');
+  check(ev.some((v) => v.type === 'quip' && C.QUIPS.pigeon.includes(v.text)), 'a beaten pigeon says a line');
+  check(g.coins.length > 0, 'a beaten pigeon drops quarters');
+  p.x = e.x; run(g, 3, {}); p.x = g.coins[0]?.x ?? p.x;
+  for (let i = 0; i < 40 && g.coins.length; i++) { p.x = g.coins[0].x; p.z = g.coins[0].z; run(g, 0.2); }
+  check(g.money >= 2 && g.money <= 4, 'walking over them collects 2 to 4 quarters: ' + g.money); }
+
+// grab and throw a person
+{ const {g, p, e} = setup('baker', 0.8); hold(e);
+  run(g, 0.05, {grab: true}); run(g, 0.1);
+  check(p.held === e.id && e.state === 'held', 'grab holds the fighter in front');
+  press(g, 'punch', 0.5);
+  check(p.held === null && e.hp < 72 && ['down', 'getup'].includes(e.state), 'punch while holding throws them down'); }
+
+// objects
+{ const {g, p, e} = setup('baker', 5); hold(e);
+  g.objects.push({id: 999, kind: 'can', x: p.x + 0.3, z: p.z, hp: 6});
+  run(g, 0.05, {grab: true}); run(g, 0.1);
+  check(p.hold?.kind === 'can' && !g.objects.length, 'grab picks up a trash can');
+  press(g, 'punch', 1.2);
+  check(!p.hold && e.hp < 72, 'the thrown can hits someone 5 m away'); }
+{ const {g, p, e} = setup('baker', 1.7); hold(e);
+  p.hold = {kind: 'pipe', hp: 8};
+  const ev = press(g, 'punch', 0.7);
+  check(ev.some((v) => v.type === 'swing' && v.move === 'swing') && e.hp < 72 && p.hold.hp === 7, 'a pipe is swung and wears'); }
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  g.objects.push({id: 998, kind: 'crate', x: p.x + 1, z: p.z, hp: 2});
+  press(g, 'kick', 0.6); check(g.objects.length === 1 && g.objects[0].hp === 1, 'a crate takes the first kick');
+  press(g, 'kick', 0.6); check(!g.objects.length && g.coins.length + g.money > 0, 'and breaks on the second, with quarters'); }
+
+// shops and stats
+{ const g = C.newGame(), p = g.players[0];
+  check(C.buy(g, p, 'dumpling', 'bun') === 'poor', 'no quarters, no bun');
+  g.money = 500; p.hp = 50;
+  check(C.buy(g, p, 'dumpling', 'bun') === 'ok' && p.stats.punch === 11 && p.hp === 75 && g.money === 494, 'a pork bun heals 25 and raises punch');
+  C.buy(g, p, 'dumpling', 'pot'); check(p.stats.stamina === 13 && C.maxHp(p) > 120, 'the family pot raises stamina, and stamina raises max health');
+  check(C.buy(g, p, 'books', 'spin') === 'ok' && p.moves.includes('spin') && p.special === 'spin', 'a book teaches Spin Cycle');
+  check(C.buy(g, p, 'books', 'spin') === 'known', 'a book is bought once');
+  C.STAT_NAMES.forEach((s) => check(Object.values(C.SHOPS).some((sh) => sh.items.some((i) => i.stats?.[s])), 'something sold raises ' + s)); }
+
+// special moves hit both sides
+{ const {g, p, e} = setup('baker', 1.2); hold(e);
+  const b = addEnemy(g, 'baker', p.x - 1.2); hold(b);
+  p.special = 'spin'; p.moves = ['spin'];
+  press(g, 'special', 1.1);
+  check(e.hp < 72 && b.hp < 72, 'Spin Cycle hits both sides'); }
+
+// enemies fight back
+{ const g = C.newGame(); const p = g.players[0]; g.objects = [];
+  let hurt = false;
+  for (let i = 0; i < 60 * 40 && !hurt; i++) { C.step(g, DT, [{}]); hurt = p.hp < 120; }
+  check(hurt, 'a pigeon walks up and lands a hit on someone standing still'); }
+
+// losing
+{ const {g, p, e} = setup(); hold(e);
+  g.money = 90; p.hp = 1; C.damage(g, p, 50, -1, 3, false, e);
+  run(g, 4); check(g.over, 'everyone knocked out ends the run');
+  C.revive(g); check(!g.over && p.hp === C.maxHp(p) && g.money === 60 && g.area === 'spin', 'revive is at home, a third of the quarters lighter'); }
+
+// the town
+{ const ids = Object.keys(C.AREAS);
+  for (const id of ids) { const A = C.AREAS[id];
+    if (A.right) check(C.AREAS[A.right].left === id, `${id} -> ${A.right} and back again`);
+    if (A.left) check(C.AREAS[A.left].right === id, `${id} <- ${A.left} and back again`); }
+  const g = C.newGame(); g.spawnT = 1e9;
+  g.players[0].x = C.AREAS.spin.length - 1;
+  run(g, 1.5, {x: 1}); check(g.area === 'market', 'walking off the right of Spin Street is Flourside Market');
+  C.enterArea(g, 'ledger', C.AREAS.ledger.length - 1); g.spawnT = 1e9;
+  run(g, 1.5, {x: 1}); check(g.area === 'ledger', 'Starch Tower is locked at first');
+  g.beaten = ['bigcoo', 'crumb', 'auditor'];
+  run(g, 1.5, {x: 1}); check(g.area === 'tower', 'and opens when the three leaders are down'); }
+
+// bosses
+for (const [area, boss] of [['yards', 'bigcoo'], ['market', 'crumb'], ['ledger', 'auditor'], ['tower', 'starch']]) {
+  const g = C.newGame(); C.enterArea(g, area, 20);
+  g.spawned = C.AREAS[area].total; g.spawnT = 0;
+  C.step(g, DT, [{}]);
+  const b = g.fighters.find((f) => f.kind === boss);
+  check(b, `${boss} comes out when ${area}'s gang is spent`);
+  b.state = 'idle'; C.damage(g, b, 1e6, 1, 5, true, g.players[0]);
+  check(g.beaten.includes(boss), `${boss} is recorded as beaten`);
+  if (boss === 'starch') check(g.won, 'beating Monsieur Starch wins the game');
+}
+
+// a gang's street starts gently: one at a time, then pairs, then the full crowd
+for (const area of ['yards', 'market', 'ledger', 'tower']) {
+  const g = C.newGame(); g.beaten = []; C.enterArea(g, area, 20);
+  const p = g.players[0], most = [];
+  let first = null;
+  for (let t = 0; t < 120 && g.spawned < C.AREAS[area].total; t += DT) {
+    p.inv = 9; p.hp = 999; C.step(g, DT, [{}]);
+    const foes = g.fighters.filter((f) => f.team === 1 && f.state !== 'ko');
+    if (first === null && foes.length) first = t;
+    if (g.spawned) most[g.spawned - 1] = Math.max(most[g.spawned - 1] || 0, foes.length);
+    // beat the oldest once the street has held this many for a while, so the next can come
+    if (foes.length && Math.floor(t / DT) % 240 === 239) C.damage(g, Object.assign(foes[0], {inv: 0, state: 'idle'}), 1e6, 1, 5, true, p);
+  }
+  check(first >= 2.5, `${area}: nobody comes for the first moments after walking in (${first?.toFixed(1)} s)`);
+  check(Math.max(...most.slice(0, 3)) === 1, `${area}: the first three come one at a time: ${most}`);
+  check(Math.max(...most.slice(3, 6)) <= 2, `${area}: the next three come in pairs at most: ${most}`);
+}
+
+// two players
+{ const g = C.newGame(); g.spawnT = 1e9;
+  const d = C.addPlayer(g, 'dez');
+  for (let i = 0; i < 60; i++) C.step(g, DT, [{}, {x: 1}]);
+  check(d.player === 1 && d.x > g.players[0].x + 2, 'player two walks on their own input'); }
+
+// save
+{ const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
+  const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));
+  check(h.money === 77 && h.beaten.join() === 'bigcoo' && h.players[0].stats.kick === 19 && h.players[0].special === 'slam', 'a save comes back as it was');
+  let threw = false; try { C.loadData(h, {nope: 1}); } catch { threw = true; }
+  check(threw, 'a save that is not ours is refused'); }
+
+console.log(bad ? `\n${bad} of ${n} FAILED` : `\nall ${n} passed`);
+process.exit(bad ? 1 : 0);
