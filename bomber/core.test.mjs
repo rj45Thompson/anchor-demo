@@ -78,4 +78,10 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
     if (dead) bad.push(`${MAPS[map].name}: ${(dead / 20).toFixed(1)}% of spawns are a death trap`);
   }
   assert.deepEqual(bad, [], 'first bomb must be survivable'); }
+// 15. a knockout says whose bomb it was
+{ const s = makeGame(5, 2); s.players[0].x = 5; s.players[0].y = 1; for (let x = 1; x < 14; x++) s.grid[1][x] = 0; s.players[1].x = 13; s.players[1].y = 11;
+  s.bombs.push({ id: 5, x: 5, y: 1, owner: 1, t: 0.01, range: 2, moving: null }); step(s, {}); step(s, {});
+  assert.equal(s.players[0].alive, false); assert.equal(s.players[0].dead > 0, true); }
+{ const s = makeGame(5, 2); s.players[0].x = 5; s.players[0].y = 1; s.flames.push({ x: 5, y: 1, t: 0.4, owner: 1 }); step(s, {});
+  assert.equal(s.events.find((e) => e.e === 'die')?.by, 1, 'die event carries the bomb owner'); }
 console.log('core ok');
