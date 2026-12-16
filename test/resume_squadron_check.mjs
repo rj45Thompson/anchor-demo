@@ -1,5 +1,5 @@
-// Resume 1942 (games/resume-arkanoid.html): menu, play, pause, boss, end screen, at desktop and phone size.
-//   node test/resume1942_check.mjs        (needs playwright-core; or set PLAYWRIGHT_CORE to its index.mjs as a file:// URL)
+// Resume Squadron (games/resume-arkanoid.html): menu, play, pause, boss, end screen, at desktop and phone size.
+//   node test/resume_squadron_check.mjs        (needs playwright-core; or set PLAYWRIGHT_CORE to its index.mjs as a file:// URL)
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');

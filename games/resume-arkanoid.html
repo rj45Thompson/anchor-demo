@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="../arcade/fit.js"></script>
 <script src="../arcade/quiet.js"></script>
-<title>Résumé 1942 - R.J. Thompson</title>
+<title>Résumé Squadron - R.J. Thompson</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#04101f;color:#eef4fa;overscroll-behavior:none;
@@ -79,7 +79,7 @@
 
 <div class="screen" id="start"><div class="card">
   <div class="eyebrow">R.J. Thompson &middot; senior C++ / C# engineer</div>
-  <h1>RÉSUMÉ 1942</h1>
+  <h1>RÉSUMÉ SQUADRON</h1>
   <p>30 years, 17 jobs, one squadron each. Something big is waiting at the end.</p>
   <p class="muted"><span class="kb-only">WASD / arrows move &middot; space or click shoots &middot; Shift rolls over bullets &middot; Esc pauses</span>
      <span class="touch-only">Drag to fly and shoot &middot; ROLL dodges bullets</span></p>
@@ -108,7 +108,7 @@
 </div></div>
 <script src="./three.min.js"></script>
 <script>
-window.ART = [];   // names with a finished Meshy picture in assets/1942/
+window.ART = [];   // names with a finished Meshy picture in assets/squadron/
 const ROWS = [
   { tone:0, items:[
     // Every value here is from the two-page resumes RJ sends (checked against LinkedIn 2026-11-04 and 11-11);
@@ -205,7 +205,7 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMat
   }` }));
 ground.frustumCulled = false; ground.renderOrder = -10; scene.add(ground);
 
-/* ---- art. Each character is one top-down picture at assets/1942/<name>.webp (the Meshy render).
+/* ---- art. Each character is one top-down picture at assets/squadron/<name>.webp (the Meshy render).
    Until that file exists a drawn stand-in is used. */
 function standIn(kind, body, trim){
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -229,7 +229,7 @@ function art(name, kind, body, trim){
   const tex = new THREE.CanvasTexture(standIn(kind, body, trim));
   if(window.ART && window.ART.includes(name)){
     const im = new Image(); im.onload = () => { tex.image = im; tex.needsUpdate = true; };
-    im.src = './assets/1942/' + name + '.webp';
+    im.src = './assets/squadron/' + name + '.webp';
   }
   return tex;
 }

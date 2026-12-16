@@ -43,6 +43,15 @@ Every few ticks play it as a stranger who dislikes AI games and add what is flag
 ## Done on RJ's asks 12-15 (evening)
 - [x] The resume arrives as the enemy: company name in planes that fly in from random spots and line up; years and the achievement as tank blocks that lock together into one big tank; jobs flown oldest first
 - [x] Arcade cabinet renamed to 1942
-18. [x] Tests: test/resume1942_check.mjs replaces the two Breakout checks
+18. [x] Tests: test/resume_squadron_check.mjs replaces the two Breakout checks
 19. [x] Slop: the white flash when the boss goes down lasts so long it hides the crash into the sea
 20. [x] Slop: airstrips spawn overlapping each other and hang out over the water; one at a time, well apart, fully on land
+
+## Name
+The game is Résumé Squadron (12-16): it must not carry another game's title. No plane, boss or sound may copy a specific game's design.
+
+## WAITING ON RJ
+- OK to download the Meshy sprite sheet (one PNG from his Meshy account)
+- OK to download free CC0 music and engine sounds (credit each)
+- OK to merge h-1942 and push main (go live)
+- Play a round on a real phone
