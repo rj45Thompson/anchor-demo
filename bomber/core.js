@@ -5,7 +5,9 @@ export const ROUND = 75, STONE_EVERY = 0.3;   // sudden death: after ROUND secon
 export const SPIRAL = (() => { const out = []; for (let k = 1; k <= 6; k++) { const x0 = k, y0 = k, x1 = W - 1 - k, y1 = H - 1 - k;
   for (let x = x0; x <= x1; x++) out.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) out.push([x1, y]);
   for (let x = x1 - 1; x >= x0; x--) out.push([x, y1]); for (let y = y1 - 1; y > y0; y--) out.push([x0, y]); }
-  return out.filter(([x, y], i) => (x % 2 || y % 2) && out.findIndex(([a, b]) => a === x && b === y) === i); })();   // all the way to the centre: no round can stall
+  return out.filter(([x, y], i) => out.findIndex(([a, b]) => a === x && b === y) === i); })();   // all the way to the centre: no round can stall
+// the tiles sudden death will fill on this board, in order: everything that was not stone from the start
+export const stoneOrder = (grid) => SPIRAL.filter(([x, y]) => grid[y][x] !== 1);
 export const FUSE = 2.4, FLAME = 0.55, R = 0.36;
 export const ITEMS = ['bomb', 'fire', 'speed', 'kick', 'shield', 'megafire'];
 const SPAWNS = [[1, 1], [W - 2, H - 2], [W - 2, 1], [1, H - 2]];
@@ -153,8 +155,9 @@ export function step(g, input) {
     if (p.hurtCool > 0) p.hurtCool -= DT;
   }
   // sudden death
-  while (g.t > ROUND && (g.stones || 0) < SPIRAL.length && (g.stones || 0) <= (g.t - ROUND) / STONE_EVERY) {
-    const [x, y] = SPIRAL[g.stones || 0]; g.stones = (g.stones || 0) + 1; g.grid[y][x] = 3;
+  if (g.t > ROUND) g.order ??= stoneOrder(g.grid);
+  while (g.t > ROUND && (g.stones || 0) < g.order.length && (g.stones || 0) <= (g.t - ROUND) / STONE_EVERY) {
+    const [x, y] = g.order[g.stones || 0]; g.stones = (g.stones || 0) + 1; g.grid[y][x] = 3;
     g.bombs = g.bombs.filter((b) => Math.round(b.x) !== x || Math.round(b.y) !== y); g.items = g.items.filter((i) => i.x !== x || i.y !== y);
     for (const p of g.players) if (p.alive) {   // crushed only if most of you is on the tile; an overlapping shoulder is pushed clear
       if (Math.round(p.x) === x && Math.round(p.y) === y) { p.alive = false; p.dead = g.t; g.events.push({ e: 'die', id: p.id, by: -1, x: p.x, y: p.y }); }
@@ -183,7 +186,7 @@ function take(g, p, type) {
 export function dangerMap(g, horizon = 1.2) {
   const d = Array.from({ length: H }, () => Array(W).fill(0));
   for (const f of g.flames) d[f.y][f.x] = 99;
-  if (g.t > ROUND - 2) for (let i = g.stones || 0, n = Math.min(SPIRAL.length, i + 12); i < n; i++) { const [x, y] = SPIRAL[i]; d[y][x] = 90; }   // stones due in the next few seconds
+  if (g.t > ROUND - 2) { const order = g.order || stoneOrder(g.grid); for (let i = g.stones || 0, n = Math.min(order.length, i + 12); i < n; i++) { const [x, y] = order[i]; d[y][x] = 90; } }   // stones due in the next few seconds
   const sim = g.bombs.map((b) => ({ ...b }));
   for (const b of sim) {
     const x0 = Math.round(b.x), y0 = Math.round(b.y); d[y0][x0] = Math.max(d[y0][x0], b.t < horizon + 1 ? 90 : 1);

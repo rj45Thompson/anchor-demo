@@ -475,3 +475,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] CPUs never kick bombs away from themselves even with the kick charm.
 - [ ] CPUs idle for a moment at round start in a way that looks synchronised; stagger them.
 - [ ] A CPU stuck with nothing to do paces between two tiles; make it wait instead.
+
+## Tick 70 (12-16) - loop upgrade
+- Loop upgrade: the last five ticks were small self-generated rows that browser checks could not fail on. Added a soak test to core.test.mjs: 40 whole CPU matches (5 maps x free-for-all and co-op) asserting nobody is inside stone or a crate, no NaN, every round ends. About 8 s.
+- Fixed, found by it on the first run: sudden death never dropped stones on even/even tiles, which are open on Bamboo Crossroads and Moon Courtyard, so a round could last forever there. Not re-run: multiplayer (rules only, host-side).

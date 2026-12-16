@@ -169,7 +169,7 @@ function drawWarn(v, now) {
   const seen = new Set();
   for (const b of v.bombs) if (b.range) for (const [x, y] of blastCells(v.grid, b)) seen.add(y * W + x);
   if (v.winner === null && (v.t || 0) > ROUND - 1.5) {   // and where the next sudden-death stones will land
-    let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3) continue; seen.add(y * W + x); if (++n === 3) break; }
+    let n = 0; for (const [x, y] of SPIRAL) { if (v.grid[y][x] === 3 || v.grid[y][x] === 1) continue; seen.add(y * W + x); if (++n === 3) break; }
   }
   let i = 0; for (const k of seen) { const p = WORLD(k % W, Math.floor(k / W)); warn.setMatrixAt(i++, warnM.makeTranslation(p.x, 0.03, p.z)); }
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
