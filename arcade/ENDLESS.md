@@ -26,7 +26,7 @@ Swarmbreak polish (one per tick, top first)
 - [x] Pit-fighter thugs, knight gunners, colossus brutes, mine orbs, flash VFX on guns and kills
 - [x] Floor mines
 - [x] Arrows over the door to take next, and a walk-through transition between rooms (camera slides to the next studio)
-- [ ] Players hold visible guns (models we already have) with muzzle flash
+- [x] Players hold visible guns (models we already have) with muzzle flash
 - [x] Final boss: huge torso on a tank (Meshy, swarmbreak/models/tank.glb)
 - [ ] Final boss parts break off (arms, then head)
 - [ ] Studio crowd in stands, hosts on the side, announcer voice lines
