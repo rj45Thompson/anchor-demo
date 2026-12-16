@@ -217,7 +217,7 @@ export function damage(g, f, amount, dir, kb, down, from) {
   release(g, f);
   const boss = KINDS[f.kind].boss;
   const armoured = boss && f.state === 'attack' && !down;
-  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id});
+  g.events.push({type: 'hit', x: f.x, z: f.z, y: f.y + 1.3 * KINDS[f.kind].size, amount: Math.round(amount), heavy: !!down, id: f.id, dir, move: from?.state === 'attack' ? from.move : null});
   g.hitstop = Math.max(g.hitstop, down ? 0.11 : 0.055);
   if (f.hp <= 0) {
     f.hp = 0; dropHeldObject(g, f);
