@@ -374,7 +374,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 53 (12-16)
 - Done when: someone new can learn without being hunted. Done: CPUs Easy / Normal on the setup screen; Easy CPUs break crates and dodge but never go after anyone. Core test, remembered across a reload, phone setup fits, multiplayer 18/18.
 - [ ] Easy could be the default for a player's very first visit.
-- [ ] There is no how-to-play: a first-time player is not told that crates hide charms; show three short lines on the first round only.
+- [x] There is no how-to-play: a first-time player is not told that crates hide charms; show three short lines on the first round only.
 - [x] CPU partners in co-op should not use the Easy setting; it makes them useless as partners.
 
 ## Tick 54 (12-16)
@@ -389,3 +389,9 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] A CPU can still be chained into its partner by a second bomb; check chains too.
 - [ ] When your partner is the last of your team standing, show "Go, Kitsune!" so you know the round is not lost.
 - [ ] Spectating after a knockout: let the player switch whose card is highlighted.
+
+## Tick 56 (12-16)
+- Done when: someone who has never played knows what to press and how to win without asking. Done: three lines on the very first round, worded for touch or keyboard, gone after 9 s and never shown again. Checked at 1280x720 and 412x915. Not re-run: multiplayer (overlay only).
+- [ ] No way to see the three lines again; add "How to play" to the pause menu.
+- [ ] The first charm a new player picks up could name what it does a bit longer.
+- [ ] On the very first visit, default the CPUs to Easy.

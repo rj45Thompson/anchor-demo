@@ -346,6 +346,12 @@ function pickMap() {   // -1 is Random: a different stage every round
   let m; do { m = Math.floor(Math.random() * MAPS.length); } while (g && m === g.map); return m;
 }
 const readyBanner = (v) => { const m = MAPS[v.map || 0]; showBanner('はじめ！', `${m.jp} · ${m.name}`, '#ffd166', 1300); };
+function howTo() {   // three lines, the first round anyone ever plays here
+  try { if (localStorage.getItem('bakudan.seen')) return; localStorage.setItem('bakudan.seen', '1'); } catch { return; }
+  const touch = matchMedia('(pointer:coarse)').matches, el = $('howto');
+  el.innerHTML = [touch ? 'Drag the stick to move. Tap the bomb to drop one.' : 'WASD or arrows to move. Space drops a bomb.', 'Get clear: red tiles are where it will explode.', 'Break crates for charms. Last one standing wins.'].map((t) => `<p>${t}</p>`).join('');
+  el.hidden = false; setTimeout(() => { el.hidden = true; }, 9000);
+}
 let lastT = 0;
 function bell(v) {   // the moment the clock runs out, for the host and for guests alike
   const t = v?.t || 0;
@@ -355,7 +361,7 @@ function bell(v) {   // the moment the clock runs out, for the host and for gues
 function newRound() {
   tapped.fill(false); startHold = performance.now() + 1200; round++; g = makeGame((Math.random() * 1e9) | 0, 4, { map: pickMap(), teams: TEAMS[cfg.rules] }); g.target = cfg.target; g.champ = false; g.players.forEach((p, i) => { p.wins = wins[i]; });
   memos.forEach((m) => { m.cool = Math.random(); m.hunt = Math.random() < 0.5 ? 1 : 0; });
-  buildLevel(g); view = g; readyBanner(g);
+  buildLevel(g); view = g; readyBanner(g); howTo();
 }
 function showBanner(big, small, color, ms) { banner.style.setProperty('--bc', color); banner.innerHTML = `${big}<small>${small}</small>`; banner.classList.add('on'); clearTimeout(showBanner.t); if (ms) showBanner.t = setTimeout(() => banner.classList.remove('on'), ms); }
 function simStep() {
@@ -428,7 +434,7 @@ let lastSnap = 0;
 function onSnap(s) {
   lastSnap = performance.now();
   if (mode !== 'play') { mode = 'play'; paused = false; menu.innerHTML = ''; }
-  const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); readyBanner(v); }
+  const v = decode(s); if (s.r !== round) { round = s.r; buildLevel(v); readyBanner(v); howTo(); }
   const prev = view?.winner; view = v; handleEvents(s.ev);
   if (v.winner !== null && prev === null) sfx.win();
 }
