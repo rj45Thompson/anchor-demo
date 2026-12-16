@@ -62,6 +62,17 @@ GOOD_LOCATION = re.compile(
     r"remote|canada|vancouver|toronto|montr|edmonton|calgary|ottawa|british columbia|alberta",
     re.I,
 )
+# Places he cannot take a job in. Without this a strong title in Bangalore or
+# Tokyo outscores a mediocre one in Vancouver, which is how time gets wasted.
+BAD_LOCATION = re.compile(
+    r"\b(india|bangalore|bengaluru|hyderabad|pune|gurgaon|noida|china|shanghai|beijing|"
+    r"shenzhen|japan|tokyo|korea|seoul|singapore|philippines|manila|vietnam|hanoi|"
+    r"brazil|s[aã]o paulo|mexico|guadalajara|poland|warsaw|krak|wroc|romania|bucharest|"
+    r"ukraine|kyiv|israel|tel aviv|australia|sydney|melbourne|new zealand|auckland|"
+    r"germany|berlin|munich|france|paris|spain|madrid|barcelona|portugal|lisbon|"
+    r"netherlands|amsterdam|sweden|stockholm|ireland|dublin|united kingdom|\buk\b|london)\b",
+    re.I,
+)
 
 
 @dataclass
@@ -136,9 +147,13 @@ def score(job: Job) -> Job:
     for pat, w in NEGATIVE.items():
         if re.search(pat, hay):
             s += w
-    job.remote_or_canada = bool(GOOD_LOCATION.search(job.location or ""))
+    loc = job.location or ""
+    job.remote_or_canada = bool(GOOD_LOCATION.search(loc))
     if job.remote_or_canada:
         s += 4
+    elif BAD_LOCATION.search(loc):
+        # Not a near miss. He cannot take it, so it should not reach the list.
+        s -= 12
     job.score = s
     return job
 
