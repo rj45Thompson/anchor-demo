@@ -560,7 +560,7 @@ function runBoss(dt){
     if(Math.random() < .35) boom(x + (Math.random() - .5) * sc * .8, y + (Math.random() - .5) * sc * .6, 1.5 + Math.random() * 2.5);
     if(b.dying > 4.6){ for(let i = 0; i < 9; i++) boom(x + (Math.random() - .5) * 14, y + (Math.random() - .5) * 10, 4.5);
       $('flash').classList.add('on'); crash(x, y, sc, b.m.rotation.z); b.parts.forEach(kill); kill(b); boss = null; slow = 1; $('bossbar').classList.remove('on');
-      state = 'won'; setTimeout(() => { $('flash').classList.remove('on'); end(true); }, 1800); }
+      state = 'won'; clearRounds(); setTimeout(() => { $('flash').classList.remove('on'); end(true); }, 1800); }
     return;
   }
   const ph = b.hp > b.max * .66 ? 0 : b.hp > b.max * .33 ? 1 : 2;
@@ -632,7 +632,9 @@ function setPause(on){
   document.body.dataset.s = state;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ setPause(true); if(music) music.pause(); } });
+function clearRounds(){ [shots, enemyShots].forEach(a => { a.forEach(kill); a.length = 0; }); }
 function end(win){
+  clearRounds();
   state = 'over'; document.body.dataset.s = 'over'; slow = 1;
   $('endTitle').textContent = win ? 'DEADLINE DESTROYED' : 'SHOT DOWN';
   $('endMsg').textContent = win ? 'That was 30 years of shipping on time.' : 'You reached job ' + (wave + 1) + ' of ' + ROLES.length + '.';
@@ -817,6 +819,7 @@ window.__g = {
   get state(){ return state; }, get wave(){ return wave; }, get boss(){ return boss; }, get foes(){ return foes.length; },
   breakGun(){ if(boss && boss.parts.length) boss.parts[0].hp = 1; },
   guns(){ return foes.filter(f => f.kind === 'turret' && Math.abs(f.m.position.y) < 14).map(f => landXs(f.m.position.y).some(x => Math.abs(x - f.m.position.x) < W / PROBE_N * 2.5)); },
+  rounds(){ return shots.length + enemyShots.length; },
   god(){ setInterval(() => { lives = 5; }, 100); },
   toBoss(){ intro = 0; clearAll(); wave = ROLES.length - 1; startBoss(); },
   hitBoss(n){ if(boss) boss.hp = Math.max(1, Math.round(boss.max * n)); },
