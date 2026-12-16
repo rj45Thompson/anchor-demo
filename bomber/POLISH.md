@@ -139,7 +139,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Show where a bomb will reach (faint blast preview on the floor while the fuse burns).
 - [x] Match winner screen: podium with the winning fighter, Rematch / Menu, instead of a banner that rolls into the next round.
 - [ ] The cherry trees and ground around the board are still placeholder shapes; give them real models.
-- [ ] Charms: bigger pickup moment (name of the charm pops over the fighter).
+- [x] Charms: bigger pickup moment (name of the charm pops over the fighter).
 - [ ] Fighters have no walk animation beyond a bob; add a waddle.
 - [ ] Remember music on/off between visits.
 - [ ] TURN relay for players on different networks (needs an account).
@@ -155,3 +155,10 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 - [x] Co-op (you + partner vs two CPUs) and Team battle (2v2), in solo, couch and online. Last team standing wins; CPUs do not hunt their partner.
 - [x] Tournament: 1 round / first to 3 / first to 5, standings with stars between rounds, champion screen with Rematch and Menu (this also closes the "match winner screen" item).
 - Tested: rules tests; modes in the browser 12/12; online co-op + map + champion + rematch 6/6 across two browsers; multiplayer e2e 18/18; phone setup screen both ways.
+
+## Tick 25 (12-16)
+- Done: the charm's name pops up over the fighter who takes it. Checked on 1280x720 and 915x412 touch, no page errors.
+- [ ] Name labels sit on the fighters' faces since they lean back; lift them clear of the head.
+- [ ] Petals that drift close to the camera draw as big white balls; keep them small and pink.
+- [ ] Player-card stats are kanji only (爆1 炎2 速1); a new player cannot read them. Add icons or short words.
+- [ ] The round clock sits on the top wall of the board; give it its own space.

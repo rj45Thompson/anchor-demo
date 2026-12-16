@@ -162,6 +162,22 @@ function drawWarn(v, now) {
   for (let j = i; j < W * H; j++) warn.setMatrixAt(j, PARKED);
   warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
 }
+// The name of a charm, popping up over whoever just took it.
+const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const pops = [], charmTex = {};
+function popCharm(id, type) {
+  const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
+  charmTex[type] ??= tex((g, w, h) => { g.font = '900 54px "Yu Gothic",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0f24'; g.strokeText(c[0], w / 2, h / 2, w - 16); g.fillStyle = c[1]; g.fillText(c[0], w / 2, h / 2, w - 16); }, 512, 96);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: charmTex[type], transparent: true, depthTest: false })); s.renderOrder = 11; scene.add(s); pops.push({ s, d, t: 0 });
+}
+function popTick(dt) {
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const q = pops[i]; q.t += dt;
+    if (q.t > 1.4 || !dyn.players.includes(q.d)) { scene.remove(q.s); q.s.material.dispose(); pops.splice(i, 1); continue; }
+    const k = 1 - (1 - Math.min(1, q.t / 0.25)) ** 3, p = q.d.root.position;
+    q.s.position.set(p.x, 2.5 + q.t * 0.7, p.z); q.s.scale.set(3.4 * k, 0.64 * k, 1); q.s.material.opacity = Math.min(1, (1.4 - q.t) * 2.5);
+  }
+}
 function clearDyn() {
   for (const m of [dyn.stones, dyn.flames, dyn.items]) { for (const o of m.values()) scene.remove(o); m.clear(); }
   for (const o of dyn.bombs.values()) scene.remove(o.obj); dyn.bombs.clear();
@@ -343,7 +359,7 @@ function showStandings(v) {
 function handleEvents(evs) {
   for (const e of evs || []) {
     if (e.e === 'drop') sfx.drop(); else if (e.e === 'boom') { const p = WORLD(e.x, e.y); boomFx(p.x, p.z); sfx.boom(); }
-    else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
+    else if (e.e === 'crate') sfx.crate(); else if (e.e === 'item') { sfx.item(); popCharm(e.id, e.type); const d = dyn.players[e.id]; if (d) puff(d.root.position.x, d.root.position.z, 0xffe08a); }
     else if (e.e === 'stone') sfx.stone();
     else if (e.e === 'kick') sfx.kick(); else if (e.e === 'shield') sfx.shield(); else if (e.e === 'die') { sfx.die(); shake = 1; }
   }
@@ -454,7 +470,7 @@ function frame(nowMs) {
   $('netwait').hidden = !(mode === 'play' && net && !isHost && nowMs - lastSnap > 2500);   // the host paused, hid their tab or lost their line
   $('pauseBtn').hidden = mode !== 'play'; showStandings(view); if (mode !== 'play') $('ff').hidden = true;
   if (view) { sync(view, dt, now); hudT += dt; if (hudT > 0.15 && mode === 'play') { hudT = 0; drawHud(); } }
-  sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
+  popTick(dt); sparks.update(dt); debris.update(dt); petals.update(dt); petalTick(dt);
   shake = Math.max(0, shake - dt * 2.2); const b = camera.userData.base, sh = shake * shake * 0.35;
   camera.position.set(b.x + (Math.random() - 0.5) * sh, b.y + (Math.random() - 0.5) * sh, b.z + (Math.random() - 0.5) * sh); camera.lookAt(camera.userData.look);
   warm.intensity = 26 + Math.sin(now * 3) * 3;
