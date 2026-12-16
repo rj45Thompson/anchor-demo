@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {makePlane} from './planes.js';
 import {ENEMY, clockOf} from './rules.js';
 import {HIDDEN} from './guns.js';
+import {GROUND} from './journey.js';
 
 function blob(inner, outer) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -44,7 +45,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   const planes = new Map();
   const smoke = particles(scene, 420, blob('rgba(40,36,34,.95)', 'rgba(40,36,34,0)'), false);
   const fire = particles(scene, 260, blob('rgba(255,210,130,1)', 'rgba(255,90,10,0)'), true);
-  const glintMap = blob('rgba(255,244,214,1)', 'rgba(255,200,120,0)');
+  const glintMap = blob('rgba(255,190,120,1)', 'rgba(255,80,20,0)');
   const geo = new THREE.BoxGeometry(0.11, 0.11, 7);
   const tr = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({color: new THREE.Color(5, 1.1, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}), 1024);
   tr.frustumCulled = false; tr.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(tr);
@@ -90,12 +91,12 @@ export function makeCombat(scene, camera, skin, arrowEl) {
     }
     for (let i = n; i < 240; i++) bombs.setMatrixAt(i, HIDDEN);
     bombs.instanceMatrix.needsUpdate = true;
-    // near the end of the shot the first sticks land: fire lights the cloud from underneath
+    // near the end of the shot the first sticks land: on the city (world.js burns the ground under these)
     if (fallT > 7.2) {
       flashT -= dt;
       while (flashT <= 0) {
         flashT += 0.045;
-        p.set((Math.random() - 0.5) * 900, -1780, -500 + Math.random() * 1500);
+        p.set((Math.random() - 0.5) * 900, GROUND + 60, -500 + Math.random() * 1500);
         const s = 120 + Math.random() * 260;
         fire.add(p, v.set(0, 8, 95), 0.7 + Math.random() * 0.9, s * 0.4, s, 0.95, 0xffa050);
       }
@@ -118,7 +119,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       for (let i = 0; i < (near ? 8 : 4); i++) {
         v.randomDirection().multiplyScalar(s * 0.7);
         v.z += 75;
-        smoke.add(p, v, 3 + Math.random() * 2.5, s, s * (2.6 + Math.random() * 1.6), 0.85, 0x6b6764);
+        smoke.add(p, v, 3 + Math.random() * 2.5, s, s * (2.6 + Math.random() * 1.6), 0.7, 0x2c2a2d);
       }
     },
     drop(ships) {
@@ -163,14 +164,15 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         let g = planes.get(e.id);
         if (!g) {
           g = makePlane(e.kind, skin); scene.add(g); planes.set(e.id, g); g.userData.puff = 0;
-          // sun on the canopy: what gives a fighter away while he is still a few pixels long
-          const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false}));
+          // exhaust flame: what gives a fighter away in the dark, and through cloud
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({map: glintMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false}));
+          s.position.set(0, -0.3, -3.2);
           g.add(s); g.userData.glint = s;
         }
         const far = Math.min(1, Math.max(0, (Math.hypot(...e.p) - 550) / 700)), gl = g.userData.glint;
-        gl.visible = far > 0 && e.state !== 'down';
-        gl.material.opacity = far * (0.55 + 0.45 * Math.sin(clock * 3.1 + e.ph) ** 2);
-        gl.scale.setScalar(0.024);
+        gl.visible = e.state !== 'down';
+        gl.material.opacity = (0.55 + 0.45 * far) * (0.7 + 0.3 * Math.sin(clock * 9 + e.ph) ** 2);
+        gl.scale.setScalar(0.013 + 0.013 * far);
         g.position.fromArray(e.p);
         v.fromArray(e.v);
         if (v.lengthSq() > 1) g.lookAt(p.copy(g.position).sub(v));

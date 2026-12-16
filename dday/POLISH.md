@@ -37,6 +37,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 
 ## DONE
 
+- Night raid, part 2: the run goes down through the overcast in a lightning storm and comes out over a dark city of lights (NASA night photograph), with searchlights that hunt for the ship, flak that lights the dark, a rumble and thunder, and the load burning on the city at the drop. All of it driven by the run clock (js/journey.js).
 - Newsreel: MAN THE GUNS plays 22 s of real combat film first (Memphis Belle, 1944, National Archives, public domain: flak, fighters, a B-17 spinning down), skipped by a click, Space, Enter or Esc; the clock holds, FLY IT AGAIN goes straight in, `?noclip` turns it off.
 - Night raid, part 1: a photographed night sky with stars, the Milky Way and a low moon over a moonlit overcast; aircraft lit by the moon; title and copy moved to 5/6 June 1944.
 - Slice 1: the three turrets with swivelling twin guns, ring sight, tracers, overheating; dawn sky, overcast and sea; the combat box with six Allied types; PC ONLY card on phones; arcade cabinet.
@@ -126,6 +127,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: night raid part 1 (RJ: night, stars, scary). Checked: rules test, play.py, frames of title and all three turrets. Not checked: a phone in hand.
 - 2026-12-16: tracers, propellers off, Brave fix. Checked: full play.py, frames read, the black-sky bug reproduced with image copies stubbed out and seen fixed on WebGPU. Not checked: on the machine and Brave profile where it was reported.
 - 2026-12-16 age gate. Checked: play.py green (shows, nothing loads before it, remembered, LEAVE to the arcade, phone gate then PC ONLY card), frames read at 1280x720 and 915x412. Not checked: a real phone.
+- 2026-12-16: night raid part 2, the journey. Checked: rules test (journey phases, no steps, altimeter), play.py, frames at stars, cloud, break-out, city from each turret and the drop. Not checked: the rumble and thunder by ear, frame rate on a weak GPU, a phone in hand.
 
 ## MESHY CREDITS
 

@@ -1,3 +1,4 @@
+import {journey, GROUND} from './js/journey.js';
 // D-Day's rules, no browser:  node dday/dday.test.mjs
 import {LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
@@ -78,7 +79,17 @@ check(clockOf([0, 0, -100]) === "twelve o'clock" && clockOf([100, 60, 0]) === "t
 
 // ---- instruments and the interphone
 check(instruments(0, 0).toTarget === TARGET_AT && instruments(TARGET_AT + 5, 0).toTarget === 0, 'time to target counts down and stops at zero');
-for (let t = 0; t < 400; t += 3) { const v = instruments(t, 0); if (Math.abs(v.altitude - 20000) > 300 || v.airspeed < 140 || v.airspeed > 175) { check(false, `instruments stay believable at ${t}`); break; } }
+for (let t = 0; t < 400; t += 3) { const v = instruments(t, 0); if (Math.abs(v.altitude - journey(t).feet) > 300 || v.airspeed < 140 || v.airspeed > 175) { check(false, `instruments stay believable at ${t}`); break; } }
+{
+  const a = journey(20), c = journey(192), d = journey(300);
+  check(a.top < -1500 && a.murk === 0 && a.under === 0 && a.city === 0, 'the raid opens above the cloud, under the stars');
+  check(c.murk > 0.95 && c.under < 0.2 && c.storm > 0.9, 'then it is inside the cloud, in the storm');
+  check(d.under > 0.99 && d.murk < 0.01 && d.city === 1 && d.ground === GROUND, 'and comes out underneath, over the city');
+  let jump = 0;
+  for (let t = 0; t < 380; t += 0.1) jump = Math.max(jump, Math.abs(journey(t + 0.1).top - journey(t).top));
+  check(jump < 8, 'the descent has no steps in it');
+  check(instruments(TARGET_AT, 0).altitude < 8500, 'the altimeter comes down with it');
+}
 check(instruments(10, 80).airspeed < instruments(10, 0).airspeed && instruments(10, 80).altitude < instruments(10, 0).altitude, 'a hurt ship is slower and lower');
 check(mmss(360) === '6:00' && mmss(59.2) === '1:00' && mmss(9) === '0:09', 'the countdown reads minutes and seconds');
 B = newBattle();

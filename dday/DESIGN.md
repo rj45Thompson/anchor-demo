@@ -12,14 +12,16 @@ German aircraft carry the straight-armed cross only. No swastikas.
 
 ## The run
 
+A night raid on the night of 5/6 June 1944 (a dramatisation: the Eighth's heavies bombed by day; RJ asked for night, and for it to be scary). Where the sky is comes from the clock alone, in `js/journey.js`.
+
 | Phase | Time | What happens |
 |---|---|---|
-| Form up | 0:00 | Dawn over the Channel. The combat box around you, escorts weaving. Find your guns. |
-| First contact | 0:45 | Bf 109s from twelve o'clock high. Crew calls name the side. |
-| The box is hit | 2:00 | Fw 190s from the flanks and from below. The ball turret earns its keep. |
-| Flak | 3:30 | The coast. Black bursts walk toward the formation, hits shake the ship. |
-| Bomb run | 5:00 | "Bombardier has the ship." No evasion. A last wave from six o'clock. |
-| Bombs away | 6:00 | The bombardier calls the drop. Alive at the drop is victory. Results screen. |
+| Under the stars | 0:00 | Stars, the Milky Way and a low moon over a moonlit overcast. Fighters from 0:05, known by their exhausts. |
+| Going down | 2:08 | The overcast rises to meet the box. |
+| In the cloud | 2:52 | Murk, lightning and thunder, the ship bucking. Flak from 3:28. |
+| Over the city | 3:34 | Out underneath: a dark city of lights, searchlights that sometimes find us, bursts lighting the dark. |
+| Bomb run | 5:00 | "Bombardier has the ship." No evasion. |
+| Bombs away | 6:00 | The load lands on the city and it burns. Alive at the drop is victory. Results screen. |
 
 Defeat: the ship takes more damage than it can carry before the drop.
 
@@ -46,10 +48,10 @@ B-17G Flying Fortress, B-24 Liberator, P-51D Mustang, P-47 Thunderbolt, P-38 Lig
 
 ## Look
 
-Low dawn sun from the port bow, a broken overcast below with the sea through it, amber sight and gauges, olive-drab stamped-metal plates for every panel and button. Stencil capitals for headings, typewriter for the small print.
+Night: a low moon from the port bow, then cloud, then a city's amber light from below; amber sight and gauges, olive-drab stamped-metal plates for every panel and button. Stencil capitals for headings, typewriter for the small print.
 
 ## Files
 
 - `js/rules.js`: rules, no DOM, no three.js. Tested by `dday.test.mjs`.
-- `js/planes.js`: the aircraft. `js/world.js`: sky, cloud, sea. `js/guns.js`: mounts and rounds. `js/main.js`: loop, input, screens.
+- `js/planes.js`: the aircraft. `js/world.js`: sky, cloud, city, searchlights; `js/journey.js`: where they are at each second. `js/guns.js`: mounts and rounds. `js/main.js`: loop, input, screens.
 - `tests/play.py`: plays it in headless Chrome and saves frames.

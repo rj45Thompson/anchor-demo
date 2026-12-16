@@ -3,7 +3,7 @@
 export function makeSound(store = globalThis.localStorage) {
   let ctx = null, master, sfx, music, engines, noise, analyser, scene = 'off', muted = false, nextBar = 0, bar = 0, timer = 0;
   const STEPS = [['quiet', 0.35], ['normal', 0.9], ['loud', 1.35]];
-  let step = 1;
+  let step = 1, dread = null, wasThunder = false;
   try {
     muted = store.getItem('dday.muted') === '1';
     const s = STEPS.findIndex(([n]) => n === store.getItem('dday.volume'));
@@ -49,6 +49,10 @@ export function makeSound(store = globalThis.localStorage) {
     const air = ctx.createBufferSource(); air.buffer = noise; air.loop = true;
     const ab = ctx.createBiquadFilter(); ab.type = 'bandpass'; ab.frequency.value = 620; ab.Q.value = 0.5;
     const ag = ctx.createGain(); ag.gain.value = 0.05; air.connect(ab); ab.connect(ag); ag.connect(engines); air.start();
+    // the night's rumble: low noise that swells as the raid goes down into the storm and the guns
+    const rs = ctx.createBufferSource(); rs.buffer = noise; rs.loop = true; rs.playbackRate.value = 0.35;
+    const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 95; rf.Q.value = 0.9;
+    dread = ctx.createGain(); dread.gain.value = 0; rs.connect(rf); rf.connect(dread); dread.connect(sfx); rs.start();
     timer = setInterval(schedule, 200);
     loadClips();
   }
@@ -175,6 +179,15 @@ export function makeSound(store = globalThis.localStorage) {
       if (!ready()) return;
       const t = ctx.currentTime;
       for (let i = 0; i < 4; i++) tone(t + i * 0.45, 3.6, 0.06, 'sine', 1650 - i * 90, 520, sfx, 0.3);
+    },
+    // every frame: how much rumble, and thunder when lightning has just struck
+    night(info, flying) {
+      if (!ready() || !dread) return;
+      dread.gain.setTargetAtTime(flying ? info.dread * 0.75 : 0, ctx.currentTime, 0.8);
+      if (!info.thunder || !flying) return;
+      const t = ctx.currentTime + 0.25 + Math.random() * 1.3, v = info.thunder;
+      burst(t, 0.5, 0.5 * v, 'lowpass', 900, 160);
+      burst(t + 0.12, 1.9, 0.85 * v, 'lowpass', 260, 45);
     },
     level() {
       if (!ready()) return 0;

@@ -1,6 +1,8 @@
 // D-Day's rules: no DOM, no three.js. main.js draws them, dday.test.mjs checks them.
 // Angles are radians. az 0 is the bomber's nose, positive to the right (starboard); el 0 is level, positive up.
 
+import {journey} from './journey.js';
+
 export const D2R = Math.PI / 180;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -239,7 +241,7 @@ export function clockOf(p) {
 export function instruments(t, damage) {
   const hurt = clamp(damage / 100, 0, 1);
   return {
-    altitude: 20000 + Math.sin(t * 0.13) * 140 + Math.sin(t * 0.41) * 45 - hurt * 1600,
+    altitude: journey(t).feet + Math.sin(t * 0.13) * 140 + Math.sin(t * 0.41) * 45 - hurt * 1600,
     airspeed: 158 + Math.sin(t * 0.19 + 1) * 4 + Math.sin(t * 0.77) * 1.5 - hurt * 28,
     toTarget: Math.max(0, TARGET_AT - t),
   };
@@ -259,13 +261,17 @@ export const mmss = (s) => { const n = Math.ceil(s); return Math.floor(n / 60) +
 const SCHEDULE = [
   [1.5, 'PILOT', 'Pilot to crew. Test your guns, then keep your eyes open.'],
   [30, 'NAVIGATOR', 'Five and a half minutes to the target.'],
+  [132, 'PILOT', 'Pilot to crew. We go down through this to bomb. Stay on your guns.'],
+  [174, 'BALL', "I can't see a thing. I can't see our own wingtips."],
+  [198, 'TAIL', 'Something was just behind us. I saw it in the lightning.'],
+  [219, 'NAVIGATOR', "We're under it. That's the city. Searchlights, all over it."],
   [120, 'NAVIGATOR', 'Four minutes. That is the invasion fleet under this cloud.'],
   [180, 'NAVIGATOR', 'Three minutes to the target.'],
   [240, 'RADIO', 'Two minutes. Group says the landing craft are running in.'],
   [300, 'BOMBARDIER', 'One minute. Bomb bay doors coming open.'],
   [330, 'BOMBARDIER', 'Bombardier has the ship. Keep them off me.'],
   [350, 'BOMBARDIER', 'Ten seconds.'],
-  [FLAK.from + 2, 'PILOT', 'Flak. That is the coast. Hold on to something.'],
+  [FLAK.from + 2, 'PILOT', 'Flak. They know we are here. Hold on to something.'],
   [TARGET_AT, 'BOMBARDIER', 'Bombs away! Bombs away!'],
 ].sort((a, b) => a[0] - b[0]);
 const WAVE_WHO = ['TOP', 'WAIST', 'BALL', 'TAIL', 'BALL', 'PILOT', 'TAIL'];
