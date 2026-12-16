@@ -168,25 +168,26 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       smoke.update(dt); fire.update(dt);
     },
     // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view
-    point(b, on) {
+    point(b, on, cam = camera, el = arrowEl, cx = 0.5, share = 1) {
       let best = null, bd = Infinity;
       for (const e of b.enemies) {
         if (e.state === 'down') continue;
         const d = Math.hypot(...e.p);
         if (d < bd) { bd = d; best = e; }
       }
-      if (!on || !best) { arrowEl.hidden = true; return; }
+      if (!on || !best) { el.hidden = true; return; }
+      el.style.left = cx * 100 + '%';
       p.fromArray(best.p);
-      v.copy(p).applyMatrix4(camera.matrixWorldInverse);
+      v.copy(p).applyMatrix4(cam.matrixWorldInverse);
       const behind = v.z > 0;
-      p.project(camera);
-      if (!behind && Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.8) { arrowEl.hidden = true; return; }
-      const a = Math.atan2(v.y, v.x), r = Math.min(innerWidth, innerHeight) * 0.33;
-      arrowEl.hidden = false;
-      arrowEl.style.transform = `translate(-50%, -50%) translate(${Math.cos(a) * r}px, ${-Math.sin(a) * r}px)`;
-      arrowEl.firstElementChild.style.transform = `rotate(${-a}rad)`;
+      p.project(cam);
+      if (!behind && Math.abs(p.x) < 0.85 && Math.abs(p.y) < 0.8) { el.hidden = true; return; }
+      const a = Math.atan2(v.y, v.x), r = Math.min(innerWidth * share, innerHeight) * 0.33;
+      el.hidden = false;
+      el.style.transform = `translate(-50%, -50%) translate(${Math.cos(a) * r}px, ${-Math.sin(a) * r}px)`;
+      el.firstElementChild.style.transform = `rotate(${-a}rad)`;
       const t = `${clockOf(best.p)} · ${Math.round(bd / 10) * 10} m`;
-      if (arrowEl.lastElementChild.textContent !== t) arrowEl.lastElementChild.textContent = t;
+      if (el.lastElementChild.textContent !== t) el.lastElementChild.textContent = t;
     },
   };
 }

@@ -238,7 +238,9 @@ with sync_playwright() as p:
     cerr = []
     cp.on('pageerror', lambda e: cerr.append(str(e)))
     cp.add_init_script('''window.__ddayPhonePad = { start: async (o) => {
-      const pad = () => ({connected: false, axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))});
+      window.__buzz = [];
+      let n = 0;
+      const pad = () => ({connected: false, vibrationActuator: {seat: n++, playEffect(t, q) { window.__buzz.push([this.seat, q.duration]); }}, axes: [0, 0, 0, 0], buttons: Array.from({length: 17}, () => ({pressed: false}))});
       const p = {code: 'TEST', pads: new Map([[0, pad()], [1, pad()]]), drawQR(c) { c.width = c.height = 32; }, close() {}};
       window.__join = (i) => { p.pads.get(i).connected = true; o.onJoin(); };
       window.__pads = p.pads; return p; } };''')
@@ -262,7 +264,16 @@ with sync_playwright() as p:
     after = cp.evaluate('__dday.coop.gunners.map(g => [g.want.az, g.gun.ammo])')
     check(abs(after[0][0] - before[0][0]) > 0.2 and abs(after[1][0] - before[1][0]) < 0.01, 'two gunners: phone 1 swings the top turret and only that')
     check(after[1][1] < before[1][1] and after[0][1] == before[0][1], 'two gunners: phone 2 fires the tail guns and only those')
-    cp.evaluate('__pads.get(0).axes[0] = 0; __pads.get(1).buttons[0].pressed = false; __dday.battle.wave = 99; __dday.battle.t = 359.5')
+    cp.evaluate('__pads.get(0).axes[0] = 0; __pads.get(1).buttons[0].pressed = false')
+    cp.evaluate('''__dday.battle.wave = 99; __dday.battle.enemies.push({id: 901, kind: 'bf109', hp: 12, p: [0, 120, 900], v: [0, 0, 0.001], state: 'run', passes: 1, aim: [0, 120, 900], t: 0, firing: false, ph: 0});
+      Object.assign(__dday.coop.gunners[0].want, {az: 0, el: 0.2}); Object.assign(__dday.coop.gunners[0].aim, {az: 0, el: 0.2});''')
+    cp.wait_for_timeout(700)
+    cp.screenshot(path=str(OUT / '17-split-arrows.png'))
+    check(cp.locator('#arrow0').is_visible(), 'two gunners: the top gunner gets an arrow to a bandit behind them')
+    check(not cp.locator('#arrow1').is_visible(), 'two gunners: the tail gunner, who can see them, gets no arrow')
+    cp.evaluate('__buzz.length = 0; __dday.coop.buzz(260, 1); __dday.coop.buzz(110)')
+    check(cp.evaluate('JSON.stringify(__buzz)') == '[[1,260],[0,110],[1,110]]', 'two gunners: a kill buzzes that phone, a hit buzzes both')
+    cp.evaluate('__dday.battle.enemies.length = 0; __dday.battle.damage = 0; __dday.battle.t = 359.5')
     cp.wait_for_function('__dday.S.mode === "results"', timeout=60000)
     cp.wait_for_timeout(400)
     check('Tail gunner' in cp.inner_text('#resRows'), 'two gunners: the report credits each gunner')
