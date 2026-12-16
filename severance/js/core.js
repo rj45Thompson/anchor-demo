@@ -101,10 +101,10 @@ export const KINDS = {
   chad:    { salary: 300e3, spin: true },
   intern:  { salary: 0, innocent: true, scale: 0.88 },
   dog:     { salary: 0, innocent: true, scale: 0.8 },
-  vibes:   { salary: 1.2e6, boss: true, hp: 9, scale: 1.55, throwEvery: 2.6, minions: ['steve', 'pam'] },
-  consult: { salary: 2.4e6, boss: true, hp: 14, scale: 1.6, throwEvery: 2.2, minions: ['micro', 'rebecca'] },
-  cfo:     { salary: 6.8e6, boss: true, hp: 19, scale: 1.7, throwEvery: 1.85, minions: ['brad', 'karl', 'intern'] },
-  ceo:     { salary: 48e6, boss: true, hp: 28, scale: 1.85, throwEvery: 1.5, minions: ['chad', 'steve', 'brad', 'dog'] },
+  vibes:   { salary: 1.2e6, boss: true, hp: 9, scale: 1.55, throwEvery: 2.6, fan: 1, minions: ['steve', 'pam'] },
+  consult: { salary: 2.4e6, boss: true, hp: 14, scale: 1.6, throwEvery: 2.3, fan: 1, shield: 'intern', minions: ['micro', 'rebecca'] },
+  cfo:     { salary: 6.8e6, boss: true, hp: 19, scale: 1.7, throwEvery: 2.5, fan: 3, minions: ['brad', 'karl', 'intern'] },
+  ceo:     { salary: 48e6, boss: true, hp: 28, scale: 1.85, throwEvery: 2.1, fan: 2, shield: 'dog', minions: ['chad', 'steve', 'brad'] },
 };
 
 export const QUARTERS = [
@@ -205,9 +205,11 @@ export class Game {
     return e;
   }
 
-  throwStapler(fromX, fromY) {
-    const tx = this.head.ok ? this.head.x : this.W / 2, ty = this.head.ok ? this.head.y : H * 0.75;
-    const s = { id: this.nextId++, x0: fromX, y0: fromY, tx, ty, t: 0, dur: STAPLER.time / this.speed() * (this.body ? 1.05 : 1) };
+  // offset moves the landing mark sideways, delay holds the stapler back a moment: that is how a volley is made
+  throwStapler(fromX, fromY, offset = 0, delay = 0) {
+    const tx = (this.head.ok ? this.head.x : this.W / 2) + offset, ty = this.head.ok ? this.head.y : H * 0.75;
+    const dur = STAPLER.time / this.speed() * (this.body ? 1.05 : 1);
+    const s = { id: this.nextId++, x0: fromX, y0: fromY, tx, ty, t: -delay / dur, dur };
     this.staplers.push(s);
     this.events.push({ type: 'throw', s });
     return s;
@@ -289,6 +291,8 @@ export class Game {
       }
     }
     if (k.boss) {
+      // whoever he was hiding behind is free to go
+      for (const o of this.ents) if (o.orbit) { o.orbit = null; o.g = GRAV; o.vx = 0; o.vy = -300; }
       this.bossEnt = null;
       this.staplers.length = 0;
       this.phase = 'cleared';
@@ -296,6 +300,12 @@ export class Game {
       if (this.strikes > 0) { this.strikes--; this.events.push({ type: 'forgiven', strikes: this.strikes }); }
       this.events.push({ type: 'bossdown', kind: e.kind, q: this.q });
     }
+  }
+
+  nextYear() {
+    if (this.phase !== 'yearend') return;
+    this.year++;
+    this.startQuarter(0);
   }
 
   wave() {
@@ -339,9 +349,8 @@ export class Game {
       if ((this.phaseT -= dt) <= 0 && !this.ents.length) {
         if (this.q + 1 < QUARTERS.length) this.startQuarter(this.q + 1);
         else {
+          this.phase = 'yearend';
           this.events.push({ type: 'year', year: this.year });
-          this.year++;
-          this.startQuarter(0);
         }
       }
     }
@@ -350,7 +359,21 @@ export class Game {
       const e = this.ents[i];
       e.age += dt;
       if (e.cool > 0) e.cool -= dt;
+      if (e.orbit) {
+        // a human shield circles the boss who is hiding behind them
+        const b = e.orbit, a = e.age * 1.55 * sp + e.phase, R = 330 * this.base * 1.5;
+        e.x = b.x + Math.cos(a) * Math.min(R, this.W * 0.36); e.y = b.y + Math.sin(a) * R * 0.8;
+        e.rot = Math.sin(a * 2) * 0.25;
+        continue;
+      }
       if (e.k.boss) {
+        if (e.k.shield && this.f.innocents && e.age > 3.5 && !this.ents.some((o) => o.orbit === e) && (e.shieldT = (e.shieldT ?? 0) - dt) <= 0) {
+          const s = this.make(e.k.shield);
+          s.orbit = e; s.age = 0; s.x = e.x; s.y = e.y;
+          e.shieldT = 6;
+          this.events.push({ type: 'shield', e, kind: e.k.shield });
+        }
+        if (!e.enraged && e.hp <= e.maxHp / 2) { e.enraged = true; this.events.push({ type: 'enrage', e }); }
         const a = e.age * (0.55 + 0.5 * (1 - e.hp / e.maxHp)) * sp;
         const tx = this.W / 2 + Math.sin(a * 1.1 + e.phase) * Math.min(this.W * 0.3, this.body ? 380 : 1e9);
         const ty = H * 0.34 + Math.sin(a * 1.7) * H * 0.14;
@@ -358,8 +381,11 @@ export class Game {
         e.x += (tx - e.x) * ease; e.y += (ty - e.y) * ease;
         e.rot = Math.sin(a * 2.3) * 0.18;
         if ((e.throwT -= dt) <= 0 && e.age > 1.5) {
-          if (this.f.staplers) this.throwStapler(e.x, e.y);
-          e.throwT = e.k.throwEvery / sp;
+          const n = this.f.staplers ? (e.k.fan || 1) + (e.enraged ? 1 : 0) : 0;
+          // a volley lands in a row, one mark after another, so there is always a way out
+          const dir = e.x < this.W / 2 ? 1 : -1;
+          for (let j = 0; j < n; j++) this.throwStapler(e.x, e.y, j * dir * 215, j * 0.5);
+          e.throwT = (e.k.throwEvery + (n - 1) * 0.55) / sp * (e.enraged ? 0.85 : 1);
         }
         if ((e.minionT -= dt) <= 0 && this.ents.length < 7) {
           const m = e.k.minions[Math.floor(this.rand() * e.k.minions.length)];
@@ -389,6 +415,7 @@ export class Game {
       const s = this.staplers[i];
       s.t += dt / s.dur;
       if (s.t >= 1) {
+        if (s.gone) continue;
         this.staplers.splice(i, 1);
         const d = Math.hypot(this.head.x - s.tx, this.head.y - s.ty);
         if (this.head.ok && d < STAPLER.radius) this.strike('stapler', s.tx, s.ty);

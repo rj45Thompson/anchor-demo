@@ -110,6 +110,24 @@ try {
   await page.screenshot({ path: join(shots, '08-ceo-down.png') });
   ok('the last cut finishes him', await page.evaluate(() => !window.__sev.game.bossEnt));
 
+  // the end of a fiscal year
+  await page.evaluate(() => { const gm = window.__sev.game; gm.ents.length = 0; gm.phase = 'cleared'; gm.phaseT = 0.2; gm.q = 3; });
+  await page.locator('#year').waitFor({ state: 'visible', timeout: 15000 });
+  await page.screenshot({ path: join(shots, '08b-year.png') });
+  ok('closing Q4 offers another year or retirement', await page.locator('#year-quit').isVisible());
+  await page.click('#year-more');
+  ok('Work another year starts year 2 at Q1', await page.evaluate(() => window.__sev.state === 'play' && window.__sev.game.year === 2 && window.__sev.game.q === 0));
+
+  // a quarter boss hiding behind the intern
+  await page.evaluate(() => {
+    const gm = window.__sev.game;
+    gm.ents.length = 0; gm.phase = 'boss'; gm.f.staplers = false;
+    gm.bossEnt = gm.make('consult'); gm.bossEnt.minionT = 1e9; gm.bossEnt.age = 3.6;
+  });
+  await wait(page, 2300);
+  await page.screenshot({ path: join(shots, '08c-shield.png') });
+  ok('the Consultant puts the intern between you and him', await page.evaluate(() => window.__sev.game.ents.some((e) => e.kind === 'intern' && e.orbit)));
+
   await still(page, 'intern', 'gm.strikes = 2;');
   await wait(page, 500);
   await page.screenshot({ path: join(shots, '09a-intern.png') });

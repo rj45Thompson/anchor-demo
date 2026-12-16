@@ -1,6 +1,6 @@
 // SEVERANCE PACKAGE: the page. Loop, drawing, pointer input, screens. Rules are in core.js, blood in gore.js.
 import { Game, H, HIT, STAPLER, MAX_STRIKES, money } from './core.js';
-import { CAST } from './cast.js';
+import { CAST, TAUNTS, PLEAS } from './cast.js';
 import { drawBody, drawStapler, drawOffice } from './art.js';
 import { Gore } from './gore.js';
 import { installBody } from './bodymode.js';
@@ -154,14 +154,21 @@ const WHY = {
   intern: 'You severed the intern. He was not even on payroll.',
   dog: 'You severed Biscuit. There is no coming back from this.',
   stapler: 'You took a stapler to the face. Workers comp denied.',
+  retired: 'You retired undefeated, to a farm upstate. You own the farm. You fired the cows.',
 };
 const EXIT_QUOTES = ['"We have decided to go in a different direction. The direction is out."', '"Your laptop will self-wipe in nine seconds."', '"Please enjoy this complimentary cardboard box."', '"We will treasure your unpaid overtime forever."', '"HR would like to remind you that blood is not an approved font color."'];
-let overTimer = 0;
+let overTimer = 0, yearTimer = 0;
+function showYear() {
+  state = 'year'; show('year');
+  $('year-saved').textContent = money(game.saved);
+  $('year-head').textContent = 'Fiscal year ' + game.year + ' closed';
+  hooks.sfx('win');
+}
 function showOver(reason) {
   state = 'over'; show('over');
   const best = store.get('best', 0);
   if (game.saved > best) store.set('best', Math.round(game.saved));
-  $('over-head').textContent = game.saved > best && best > 0 ? 'Let go. New record' : "You've been let go";
+  $('over-head').textContent = reason === 'retired' ? 'Happily retired' : game.saved > best && best > 0 ? 'Let go. New record' : "You've been let go";
   $('over-why').textContent = WHY[reason] || '';
   $('over-saved').textContent = money(game.saved);
   const rows = [
@@ -199,6 +206,8 @@ $('pausebtn').onclick = () => setPause(true);
 $('quit').onclick = () => toTitle();
 $('home').onclick = () => toTitle();
 $('again').onclick = () => newGame(mode);
+$('year-more').onclick = () => { game.nextYear(); state = 'play'; show(null); };
+$('year-quit').onclick = () => { game.over = true; api.lastReason = 'retired'; showOver('retired'); };
 function paintOptions() {
   for (const id of ['opt-blood', 'opt-blood2']) $(id).textContent = 'Blood: ' + (gore.blood ? 'on' : 'off');
   for (const id of ['opt-sound', 'opt-sound2']) $(id).textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
@@ -276,6 +285,20 @@ function onEvent(ev, gm) {
     case 'throw':
       hooks.sfx('throw');
       break;
+    case 'spawn':
+      if (live && ev.e.k.innocent && Math.random() < 0.75) { const e = ev.e; setTimeout(() => { if (game === gm && gm.ents.includes(e) && state === 'play') say(pick(PLEAS[e.kind]), e.x, e.y - 230 * e.scale, e); }, 650); }
+      break;
+    case 'shield':
+      if (live) pop(ev.kind === 'dog' ? 'HE IS HIDING BEHIND THE DOG' : 'HE IS HIDING BEHIND THE INTERN', W / 2, 330, 46, '#ffd23f', 2.2);
+      break;
+    case 'enrage':
+      if (!live) break;
+      pop(ev.e.kind === 'ceo' ? 'GOLDEN PARACHUTE ARMED' : 'RESTRUCTURING THEIR RAGE', W / 2, 340, 52, '#ff4b4b', 2);
+      hooks.sfx('boss');
+      break;
+    case 'year':
+      if (live) yearTimer = 0.1;
+      break;
     case 'quarter':
       if (!live) break;
       banner = { big: 'Q' + (ev.q + 1), small: ev.year > 1 ? 'FISCAL YEAR ' + ev.year : ['Headcount reduction begins', 'Middle management season', 'The reorg', 'Earnings call'][ev.q], t: 0, life: 2.3, color: '#f1e4bd' };
@@ -336,6 +359,7 @@ function drawEntity(e, t) {
 
 function drawStaplers(gm) {
   for (const s of gm.staplers) {
+    if (s.t < 0) continue;
     const u = s.t, k = u * u;
     const x = s.x0 + (s.tx - s.x0) * u, y = s.y0 + (s.ty - s.y0) * u - Math.sin(u * Math.PI) * 180;
     const rad = STAPLER.radius, r = rad * (1 + (1 - u) * 1.3);
@@ -405,7 +429,7 @@ function drawWords(dt) {
     const b = bubbles[i];
     b.t += dt;
     if (b.t > b.life) { bubbles.splice(i, 1); continue; }
-    if (b.piece && b.t < 0.75 && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
+    if (b.piece && b.t < (b.piece.k ? b.life : 0.75) && b.piece.y < H) { b.x = b.piece.x; b.y = b.piece.y - 150 * b.piece.scale; }
     const lines = wrap(b.text, 19), fs = Math.round(38 * Math.min(1, W / 1300 + 0.33)), lh = fs + 4;
     g.save();
     g.font = `700 ${fs}px "Courier New", monospace`;
@@ -514,7 +538,7 @@ function stepAttract(dt) {
   for (const ev of attract.drain()) if (ev.type === 'kill' || ev.type === 'wound') onEvent(ev, attract);
 }
 
-let last = performance.now(), T = 0;
+let last = performance.now(), T = 0, tauntT = 4;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.034, (now - last) / 1000);
@@ -536,10 +560,16 @@ function tick(dt, now) {
     }
     if (mode === 'pointer' || hooks.bodyFrame(game, dt, now)) game.step(dt);
   }
+  if (game && state === 'play' && game.bossEnt && (tauntT -= dt) <= 0) {
+    const b = game.bossEnt;
+    if (b.age > 3) say(pick(TAUNTS[b.kind]), b.x, b.y - 230 * b.scale, b);
+    tauntT = 4.5 + Math.random() * 3;
+  }
   if (game) for (const ev of game.drain()) {
     if (ev.type === 'gameover') { overTimer = 2.2; hooks.sfx('gameover'); api.lastReason = ev.reason; }
     else onEvent(ev, game);
   }
+  if (game && !game.over && state === 'play' && yearTimer > 0 && game.phase === 'yearend' && (yearTimer += dt) > 4) { yearTimer = 0; showYear(); }
   if (game && game.over && state === 'play' && overTimer > 0 && (overTimer -= dt) <= 0) showOver(api.lastReason);
   if (!frozen) {
     gore.step(dt);

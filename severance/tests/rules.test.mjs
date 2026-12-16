@@ -83,8 +83,8 @@ ok('a stapler misses a head that moved', g.strikes === 0 && g.dodges === 1);
 
 // a whole fiscal year, played by a bot that cuts everything except the innocent
 g = new Game({ seed: 3 });
-const bosses = []; let years = 0, ticks = 0, spawnedInnocent = 0, quarters = [];
-while (!years && !g.over && ticks < 400000) {
+const bosses = []; let sawYearend = false, yearWaited = true, years = 0, ticks = 0, spawnedInnocent = 0, quarters = [];
+while ((!years || g.year < 2) && !g.over && ticks < 400000) {
   g.step(1 / 60); ticks++;
   if (ticks % 6 === 0) for (const x of [...g.ents]) {
     if (x.k.innocent || x.age < 0.2 || x.y > H - 100 || x.cool > 0) continue;
@@ -95,6 +95,7 @@ while (!years && !g.over && ticks < 400000) {
     g.rest('bot' + ticks + '-' + x.id);
   }
   g.staplers.length = 0;
+  if (g.phase === 'yearend') { sawYearend = true; const y = g.year; g.step(5); if (g.phase !== 'yearend' || g.year !== y) yearWaited = false; g.nextYear(); }
   for (const v of g.drain()) {
     if (v.type === 'bossdown') bosses.push(v.kind);
     if (v.type === 'year') years++;
@@ -105,6 +106,7 @@ while (!years && !g.over && ticks < 400000) {
 }
 ok('the year has four boss fights in order', bosses.join() === 'vibes,consult,cfo,ceo', bosses.join());
 ok('finishing Q4 ends the year and starts year 2', years === 1 && g.year === 2);
+ok('the year end waits for the player to choose another year', sawYearend && yearWaited);
 ok('innocents do turn up', spawnedInnocent > 0);
 ok('the CEO takes many cuts', KINDS.ceo.hp >= 20);
 
@@ -115,6 +117,21 @@ for (let i = 0; i < KINDS.vibes.hp; i++) {
 }
 ok('a quarter boss dies after its hp in cuts', !g.ents.includes(e));
 ok('beating a quarter boss forgives one strike', g.strikes === 1);
+
+g = fresh(); g.phase = 'boss'; e = g.make('consult'); e.minionT = 1e9; e.throwT = 1e9; g.bossEnt = e; g.drain();
+for (let i = 0; i < 300; i++) g.step(1 / 60);
+let shield = g.ents.find((x) => x.orbit === e);
+ok('the Consultant hides behind the intern', shield && shield.kind === 'intern' && g.drain().some((x) => x.type === 'shield'));
+e.hp = 1; e.cool = 0; g.cut(e, {});
+ok('the human shield is let go when the Consultant goes down', g.ents.includes(shield) && !shield.orbit);
+g = fresh(); g.head = { x: 800, y: 800, ok: true }; g.phase = 'boss'; e = g.make('cfo'); e.minionT = 1e9; e.throwT = 0.01; e.age = 2; e.x = 300; g.bossEnt = e;
+g.step(1 / 60);
+ok('the CFO throws three in a row', g.staplers.length === 3 && new Set(g.staplers.map((s) => Math.round(s.tx))).size === 3);
+ok('they land one after another', g.staplers[0].t > g.staplers[1].t && g.staplers[1].t > g.staplers[2].t);
+e.hp = 2; e.throwT = 1e9; g.drain(); g.step(1 / 60);
+ok('a boss at half health gets angrier, once', g.drain().filter((x) => x.type === 'enrage').length === 1);
+g.step(1 / 60);
+ok('and does not announce it again', !g.drain().some((x) => x.type === 'enrage'));
 
 ok('money reads well', money(4.2e6) === '$4.2M' && money(185e3) === '$185K');
 ok('one kill is no combo', comboName(1) === null);
