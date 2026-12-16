@@ -7,7 +7,7 @@ Checks: `node brawler/brawler.test.mjs`, `py -3 brawler/tests/play.py <screensho
 RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on Meshy characters with the mocap + ragdoll fighting. Voxels are out. Original game. Loop: MASTER_CHILD_LOOP.md.
 
 1. Painted level art for Ledger Row, Stark Tower and the Pit (and Spin Street its own). Waiting on RJ: an automated batch that would have spent 9 more Meshy credits was blocked, so it needs his OK. Take the next row meanwhile.
-2. The genre, fully: a special that costs health you can win back, pickups and weapons, breakable bins with food, score and ranks. (Weapons and bins need Meshy models.)
+2. The genre, fully: a special that costs health you can win back, pickups and weapons, breakable bins with food. (Weapons and bins need Meshy models.)
 3. Sounds: replace anything still synthesised with recordings (audio/README.md).
 4. AAA_LIST.md items for this game.
 5. Fighting polish from the kit review: the jab looks soft, thumbs stick out, feet slide on the step in.
@@ -51,6 +51,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Hits and slams use the shared effects in vfx/lib (stars left out: too cartoony for this street). b78f8bbd
 - The fighters reflect in the wet pavement on the painted levels. e39a7a50
 - Juggles (three hits while they are in the air) and bounces off the edge of the screen. ccc21151
+- Every wave you put down gets a rank (S to C) and points for speed and counters, less for being hit; the total is on the pause screen. aadc8e85
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -100,3 +101,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 hit effects. Checked: film strip of a heavy hit, 270 rule checks, fps.py, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 fighter reflections. Checked: frames in game, 270 rule checks, fps.py, play.py, tour.py, online.py. Not checked: a real phone GPU.
 - 2026-12-16 juggles and wall bounces. Checked: 275 rule checks (5 new), three full two-player games, the duel bots, play.py, tour.py, online.py. Not checked: how a juggle looks with the ragdoll, on video.
+- 2026-12-16 score and ranks. Checked: 280 rule checks (5 new), play.py, tour.py, online.py. Not checked: whether the rank thresholds feel fair by hand.
