@@ -195,3 +195,19 @@ body #amBroken button{min-height:36px;padding:4px 6px;font-size:12px;opacity:.55
 body:not(.desk) #lobby:has(#lChat.open) .lp.lbar{display:none}   /* an open chat takes the right-hand stack */
 @media (orientation:landscape){#fsPrompt{left:max(12px,env(safe-area-inset-left))!important;top:max(12px,env(safe-area-inset-top))!important;transform:none!important}}   /* the full-screen offer sits in the empty top-left corner, off the Boss Ripper sign */
 #arcMenu.games #amProfile{display:none}   /* GAMES is the list alone */
+
+/* arcade-plates: the hall's controls are neon marquee plates (ui/), with hover, pressed and disabled states (UI standard, 12-16) */
+body .card.lobby .ltop.ltop button,body .card.lobby .lbar.lbar button:not(#lInvite),body .card.lobby #toArcade,body .card.lobby #siOpen{border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;box-shadow:none!important;padding:1px 8px!important}
+body .card.lobby .ltop.ltop button:hover,body .card.lobby .lbar.lbar button:not(#lInvite):hover,body .card.lobby #toArcade:hover,body .card.lobby #siOpen:hover{border-image-source:url(ui/plate-hover.svg)!important}
+body .card.lobby .ltop.ltop button:active,body .card.lobby .lbar.lbar button:not(#lInvite):active,body .card.lobby #toArcade:active,body .card.lobby #siOpen:active{border-image-source:url(ui/plate-down.svg)!important}
+body .card.lobby .ltop.ltop button:disabled,body .card.lobby .lbar.lbar button:disabled{border-image-source:url(ui/plate-off.svg)!important}
+body .card.lobby .ltop.ltop #lMe{padding:0 9px 0 0!important}
+body .card.lobby #lMePic{border-radius:0;border-color:#22e4ff;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+body #lobby #hubAct,body:not(.desk) #lobby #hubAct{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/plate-gold.svg) 12 fill;box-shadow:none}
+body #lobby #hubAct:hover{border-image-source:url(ui/plate-gold-hover.svg)}
+body #lobby #hubAct:active{border-image-source:url(ui/plate-gold-down.svg)}
+body:not(.desk) #lobby #hubAct{padding:4px 12px}
+#lobby button:focus-visible,#lobby #toArcade:focus-visible{outline:2px solid #22e4ff;outline-offset:2px}
+body #lobby .ltop.ltop #lMe{border:6px solid transparent!important;border-radius:0!important;background:none!important;border-image:url(ui/plate.svg) 12 fill!important;padding:0 9px 0 0!important}
+body #lobby .ltop.ltop #lMe:hover{border-image-source:url(ui/plate-hover.svg)!important}
+body #lobby .ltop.ltop #lMe:active{border-image-source:url(ui/plate-down.svg)!important}
