@@ -319,7 +319,10 @@ let cardT = 0;
 function reset(){
   clearTimeout(cardT); clearAll();
   t = 0; lives = 5; kills = 0; wave = 0; waveT = 0; roll = 0; rollCool = 0; inv = 1.5; fireT = 0; power = 1; shake = 0; slow = 1;
-  if(!ship){ ship = { m: sprite(TEX.player, 3.3, 10), s: sprite(TEX.player, 3, 3, 0x000000), bank: 0 }; ship.s.material.opacity = .3; addProp(ship.m); }
+  if(!ship){ ship = { m: sprite(TEX.player, 3.9, 10), s: sprite(TEX.player, 3, 3, 0x000000), bank: 0 }; ship.s.material.opacity = .3; addProp(ship.m);
+    // the one plane with a light under it is yours
+    ship.halo = new THREE.Mesh(PLANE, new THREE.MeshBasicMaterial({ map: glowTex, color: 0x6fe4ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .5 }));
+    ship.halo.scale.set(1.9, 1.9, 1); ship.halo.position.z = -.01; ship.halo.renderOrder = ship.m.renderOrder - 1; ship.m.add(ship.halo); }
   ship.m.visible = ship.s.visible = true; ship.m.position.set(0, -11, 10);
   groundU.uDark.value = 0; $('bossbar').classList.remove('on'); $('warn').classList.remove('on');
   state = 'play'; document.body.dataset.s = 'play';
@@ -329,7 +332,7 @@ function reset(){
 
 /* ---- enemies. One wave per job on the resume; the shape of the squadron changes each time. */
 const KIND = {
-  fighter: { hp: 1, size: 2.5, alt: 9 }, ace: { hp: 3, size: 2.8, alt: 9 },
+  fighter: { hp: 1, size: 2.35, alt: 9 }, ace: { hp: 3, size: 2.6, alt: 9 },
   bomber: { hp: 14, size: 5, alt: 8 }, turret: { hp: 5, size: 2.4, alt: 1, ground: true },
   letter: { hp: 1, size: 2.1, alt: 9 }, tank: { hp: 2, size: 2.3, alt: 1 },
 };
@@ -703,11 +706,12 @@ function step(dt){
   ship.bank += (dx - ship.bank) * Math.min(1, dt * 9);
   ship.m.rotation.z = -ship.bank * .16; ship.s.rotation.z = ship.m.rotation.z;
   propMat.opacity = .6 + .4 * Math.sin(t * 70);
+  ship.halo.material.opacity = .62 + .12 * Math.sin(t * 3.5);
   smokeT -= dt;
   if(lives <= 2 && smokeT <= 0){ smokeT = lives <= 1 ? .07 : .16;
     const m = sprite(fireFrames[9], 1.7, 9); m.position.set(p.x + (Math.random() - .5) * .6, p.y - 1.5, 9); m.rotation.z = Math.random() * 7;
     fx.push({ m, vx: (Math.random() - .5) * 2, vy: -6, life: .7, max: 1.6, book: true }); }
-  ship.m.scale.set(3.3 * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), 3.3 * (1 + rk * .45), 1);
+  ship.m.scale.set(3.9 * (1 + rk * .45) * (roll > 0 ? Math.max(.12, Math.abs(Math.cos((1 - roll / .9) * Math.PI * 2))) : 1 - Math.abs(ship.bank) * .2), 3.9 * (1 + rk * .45), 1);
   ship.m.material.opacity = inv > 0 && Math.sin(t * 30) > 0 ? .45 : 1;
   ship.s.position.set(p.x + 1.4 + rk * 2.5, p.y - 2.2 - rk * 3, 3);
   $('rollBtn').classList.toggle('cool', rollCool > 0);
