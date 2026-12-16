@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../../../arcade/fit.js" data-back="none" data-page></script>
+<title>Bug detective: how you know software does what it promised</title>
+<meta name="description" content="A five-minute lesson from the lab: find the promise nobody tested, before a player does.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lesson.css">
+<style>
+.ask{text-align:center;font:italic 700 21px/1.3 Georgia,serif;color:#fff}
+.cols{display:grid;gap:8px;margin:12px 0}
+.cols h3{margin:8px 0 0;font:800 12px "Trebuchet MS",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#a46bff}
+.cols button{justify-content:flex-start;text-align:left;font-weight:500}
+.test{padding:10px 12px;background:#030806;border-left:3px solid #2c4f40;color:#cfe8d8;font-size:16px}
+#said{min-height:52px;text-align:center}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:12px}
+#dots i{width:14px;height:14px;background:#1d3a2d;transform:rotate(45deg)}#dots i.on{background:#7dff4f}
+#what{margin-top:10px;min-height:52px}
+</style>
+</head>
+<body>
+<main>
+  <div class="kick">The lab &middot; lesson 7</div>
+  <h1>Bug detective</h1>
+
+  <section>
+    <h2><b>1</b>Why it's cool</h2>
+    <p>AI can now write a whole game in an afternoon. Great. <strong>How do you know it works?</strong></p>
+    <p>You write down what it promised to do, and you write a test for each promise. Then you look for the dangerous thing: a promise with no test. That's where the bug is hiding.</p>
+  </section>
+
+  <section id="try">
+    <h2><b>2</b>Try it</h2>
+    <p class="ask" id="ask"></p>
+    <div class="cols" id="cols"></div>
+    <div id="said" aria-live="polite"></div>
+    <div class="row"><button id="next" hidden>Next one</button></div>
+    <div id="dots"><i></i><i></i><i></i></div>
+  </section>
+
+  <section>
+    <h2><b>3</b>How it works</h2>
+    <ol class="steps">
+      <li><strong>Write the promises.</strong> Plain sentences: "When you touch lava, you lose a life." Programmers call these <em>requirements</em>.</li>
+      <li><strong>Write a test for each.</strong> A test is a tiny robot player that does the thing and checks what happened.</li>
+      <li><strong>Draw a line from each test to its promise.</strong> Now holes are easy to see: a promise with no line.</li>
+      <li><strong>Make sure the test can fail.</strong> A test that always says "fine" is worse than none. Poke it:
+        <div class="row" style="margin-top:10px"><button data-t="lazy">Test: "the game opened"</button><button data-t="real">Test: "touch lava, count lives"</button></div>
+        <p id="what">The lava is broken today: it does nothing at all. Which test notices?</p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><b>4</b>See the real thing</h2>
+    <p>Loop Fly draws this for a real project: every promise, every test and every piece of code, with the lines between them, as a world you fly through.</p>
+    <div class="row"><a class="btn" href="../../../harness/fly/">Open Loop Fly</a></div>
+  </section>
+
+  <section>
+    <h2><b>5</b>Go deeper</h2>
+    <div class="row">
+      <a class="btn" href="../gatefly/">Lesson 6: A brain made of switches</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Software_testing" target="_blank" rel="noopener">How software gets tested</a>
+      <a class="btn" href="https://en.wikipedia.org/wiki/Mutation_testing" target="_blank" rel="noopener">Breaking code on purpose</a>
+    </div>
+  </section>
+</main>
+<script src="../back.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const ROUNDS = [
+  {ask: 'This platform game ships tonight. One promise has no test. Tap it.', hole: 1,
+   promises: ['Pressing jump makes you jump', 'Falling in a pit costs a life', 'Grabbing a coin adds a point'], tests: ['Robot presses jump and checks it left the ground', 'Robot grabs a coin and checks the score']},
+  {ask: 'A racing game. Read the tests carefully. Which promise is nobody checking?', hole: 2,
+   promises: ['Crossing the line stops the clock', 'The brake slows the car down', 'Pause freezes the other cars'], tests: ['Robot holds the brake and checks the speed drops', 'Robot drives a lap and checks the clock stopped']},
+  {ask: 'Tricky one. There are three tests, so it must be fine... right?', hole: 0,
+   promises: ['Your save is still there tomorrow', 'Potions heal you', 'Bosses have a health bar'], tests: ['Robot drinks a potion and checks its health', 'Robot meets a boss and checks for the bar', 'Robot saves the game and checks a message says "Saved!"'],
+   why: ' That last test checks the message, not the save. Nobody ever came back tomorrow.'},
+];
+let round = 0;
+function ask() {
+  const r = ROUNDS[round], c = $('#cols');
+  $('#ask').textContent = r.ask; $('#said').textContent = ''; $('#next').hidden = true;
+  const h = (t) => { const e = document.createElement('h3'); e.textContent = t; return e; };
+  c.replaceChildren(h('It promises'), ...r.promises.map((t, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.textContent = t; b.onclick = () => tap(b, i);
+    return b;
+  }), h('The tests'), ...r.tests.map((t) => { const d = document.createElement('div'); d.className = 'test'; d.textContent = t; return d; }));
+}
+function tap(b, i) {
+  const r = ROUNDS[round];
+  if (i !== r.hole) { b.classList.add('wrong'); b.disabled = true; $('#said').textContent = 'That one might be covered. Is there a test that would notice if it broke?'; return; }
+  for (const x of $('#cols').querySelectorAll('button')) x.onclick = null;
+  b.classList.add('right');
+  $('#said').textContent = 'Found it, before a player did.' + (r.why || '');
+  $('#dots').children[round].classList.add('on');
+  round++;
+  if (round < ROUNDS.length) $('#next').hidden = false;
+  else $('#said').textContent += ' You would make a good tester.';
+}
+$('#next').onclick = ask;
+const SAY = {lazy: 'It says "all good". The game opened fine, and the lava is still broken. This test could never have caught it.', real: 'It fails: "touched lava, still have 3 lives". That is a useful test, because it can say no.'};
+for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { $('#what').textContent = SAY[b.dataset.t]; };
+ask();
+</script>
+</body>
+</html>

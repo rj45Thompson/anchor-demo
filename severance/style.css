@@ -1,4 +1,4 @@
-/* SEVERANCE PACKAGE. Every button is a plate from ui/ (tools/make-ui.mjs draws them). */
+/* DON'T MOVE. Every button is a plate from ui/ (tools/make-ui.mjs draws them). */
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: #000; overscroll-behavior: none; }
 body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -29,6 +29,7 @@ body { font-family: "Courier New", "Nimbus Mono PS", monospace; color: #cfc6b0; 
 .btn:focus-visible { outline: 2px dashed #8a1014; outline-offset: 2px; }
 .btn:active, .btn.on { border-image-source: url(ui/btn-p.png); color: #ffd7d2; }
 .btn:disabled { border-image-source: url(ui/btn-d.png); color: #5d5a52; cursor: default; }
+.btn small { display: block; font-family: "Courier New", monospace; font-weight: 700; font-size: .6em; letter-spacing: 0; text-transform: none; margin-top: 3px; color: #8d8472; }
 .btn.small { min-width: 128px; font-size: clamp(13px, 1.4vmin + 6px, 17px); border-width: 15px 20px 17px 19px; }
 
 .panel { border-style: solid; border-width: 34px 36px 38px 34px; border-image: url(ui/panel.png) 70 80 90 70 fill stretch;

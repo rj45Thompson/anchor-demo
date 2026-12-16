@@ -101,8 +101,8 @@ const files = await p.evaluate(() => {
       g.shadowBlur = 0;
       g.fillStyle = fill; g.fillText(t, 600, y);
     };
-    word('SEVERANCE', 165, 236, '#d9cfb8', 'rgba(150,0,0,.85)');
-    word('PACKAGE', 405, 236, '#9d0a0d', 'rgba(150,0,0,.95)');
+    word("DON'T", 165, 262, '#c9c1ae', 'rgba(150,0,0,.85)');
+    word('MOVE', 410, 290, '#8d0a0d', 'rgba(150,0,0,.95)');
     // scratched out, eaten and dripping
     g.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(0,0,0,${R() * 0.5})`; g.fillRect(R() * 1200, R() * 600, 1 + R() * 12, 1 + R() * 4); }

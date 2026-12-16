@@ -3,11 +3,20 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
-2. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
-3. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
-4. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
-5. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
+1. Winning the whole cup shows only a plank of text; bring the champion kids up dancing with confetti beside CHAMPIONS.
+2. Upright phone: a match opens on your own half and you never see who you are playing; open each match on the whole court for a moment, then settle into the follow camera.
+3. No moment between rounds: a versus card before each cup match with the round, both pairs of kids and the venue name.
+4. On a phone the TAP FOR FULL SCREEN pill lands on top of the title logo; start the logo below it.
+5. The ladder lists opponents as text only; show each opponent pair as small portraits, and cross out the beaten ones.
+6. Losing gives no help: on THEY TAKE IT, one line of advice picked from the match (never jumped, never set, spiked out).
+7. Online 2v2, step 1: read how Juke Box Legend and Suds & Thunder pair phones and write volley/ONLINE.md (transport, who simulates, room code flow, what it needs deployed).
+8. Online 2v2, step 2: a friend joins your match by room code as your teammate (host simulates, guest sends input), with a test of two headless pages.
+9. Online 2v2, step 3: versus by room code, then four phones, one kid each.
+10. Replace with Meshy: the volleyball (code-built sphere, in every frame). Needs about 44 credits, producer OK first.
+11. Replace with Meshy: the crowd (code-built cube people, fills a third of the screen). Two voxel spectators, instanced and recoloured, about 88 credits, producer OK first.
+12. Replace with Meshy: the net, posts and scoreboard frame (code-built boxes; the score digits stay live). About 88 credits, producer OK first.
+13. Replace with Meshy: beach props, one voxel palm and one voxel parasol (code-built). About 88 credits, producer OK first.
+14. Replace with Meshy: venue props, two voxel skyscrapers for the rooftop and one lamp post with bulbs for the night boardwalk (code-built). About 132 credits, producer OK first.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -36,6 +45,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - On wide screens the POINT card drops into the top corner, clear of the court.
 - Crowd voices: an ohhh when a ball lands out, a roar on a super slam.
 - A waiting teammate steps out of line with the other, so one kid no longer hides behind the other.
+- NEW TEAM asks before throwing away a half-won cup.
 
 ## WAITING ON RJ
 
@@ -72,3 +82,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 21: POINT card to the corner. Checked: unit tests, full play.py, a point frame on PC. Not checked: a real phone.
 - 2026-12-16 tick 22: crowd ohhh and roar. Checked: unit tests, full play.py, both effects play in a real audio context without errors. Not checked: how they sound to an ear.
 - 2026-12-16 tick 23: teammates spread in depth. Checked: unit tests including two new ones for the spacing, full play.py. Not checked: by eye over a whole match.
+- 2026-12-16 tick 24: found by playing the whole cup on an upright phone; ten rows added from that run (including online 2v2 in three steps). Fixed the one-tap cup deletion, with a new check in play.py. Checked: unit tests, full play.py. Not checked: a real phone.

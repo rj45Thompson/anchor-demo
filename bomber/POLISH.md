@@ -292,6 +292,12 @@ Run C:/Users/r_jay/.claude/games-polish/MASTER_CHILD_LOOP.md; re-read the proced
 
 ## Tick 43 (12-16)
 - Done when: you can see who won from the board alone. Done: the winning fighter, or both of a winning team, hops until the next round. Frame checked mid-hop. Not re-run: multiplayer (drawing only).
-- [ ] The standings card covers the middle of the board, so the winner's hop is often hidden behind it; move the card to the bottom third.
+- [x] The standings card covers the middle of the board, so the winner's hop is often hidden behind it; move the card to the bottom third.
 - [ ] No sound of the crowd or a cheer on a tournament win; reuse a recorded cheer.
 - [ ] The winner's ring and name keep hopping with them; keep the ring on the floor.
+
+## Tick 44 (12-16)
+- Done when: at the end of a round you can see the winner celebrating and the scores at the same time. Done: standings sit at the right in landscape and below the board upright. Measured off-centre and fully on screen at 1280x720 and 412x915; modes 12/12.
+- [ ] A bright white cloud covers the winner for the first second (knockout puffs stacking); make puffs smaller and coloured, without glow.
+- [ ] Upright, the standings card covers the lower third of the board; a shorter two-column version would clear it.
+- [ ] "Tanuki takes the round" should say "You win the round" when it is you.

@@ -306,8 +306,9 @@ function menuItems() {
       {label: 'BACK', fn() { open('title'); }}];
     case 'team': return [...TEAMS.slice(0, 5).map((t, i) => ({label: t.name, team: i, fn() { saveCup({team: i, round: 0}); open('ladder'); }})), {label: 'BACK', fn() { open('modes'); }}];
     case 'ladder': return cup.round < 5
-      ? [{label: cup.round === 4 ? 'PLAY THE FINAL' : `PLAY ROUND ${cup.round + 1}`, fn: playRound}, {label: 'NEW TEAM', fn() { saveCup(null); open('team'); }}, {label: 'BACK', fn() { open('modes'); }}]
+      ? [{label: cup.round === 4 ? 'PLAY THE FINAL' : `PLAY ROUND ${cup.round + 1}`, fn: playRound}, {label: 'NEW TEAM', fn() { if (cup.round > 0) open('abandon'); else { saveCup(null); open('team'); } }}, {label: 'BACK', fn() { open('modes'); }}]
       : [{label: 'PLAY ANOTHER CUP', fn() { saveCup(null); open('team'); }}, {label: 'MAIN MENU', fn() { home(); }}];
+    case 'abandon': return [{label: 'KEEP MY CUP', fn() { open('ladder'); }}, {label: 'THROW IT AWAY', fn() { saveCup(null); open('team'); }}];
     case 'title': return [{label: 'PLAY', fn() { open('modes'); }}, {label: 'HOW TO PLAY', fn() { open('how'); }}, snd, mus,
       // inside the arcade its own CLOSE leads out; opened by itself, this does
       ...(window.parent === window ? [{label: 'TO THE ARCADE', fn() { location.href = new URL('../arcade/', import.meta.url).href; }}] : [])];
@@ -352,6 +353,7 @@ function menuKey(code) {
   if (['Enter', 'Space', 'KeyJ', 'KeyZ', 'NumpadEnter'].includes(code)) choose(focus);
   if (code === 'Escape') {
     if (screen === 'pause') open('play');
+    else if (screen === 'abandon') open('ladder');
     else if (['level', 'team', 'ladder'].includes(screen)) open('modes');
     else if (screen === 'how' || screen === 'modes') open('title');
   }
@@ -556,7 +558,7 @@ function drawMenus() {
     const r0 = lay.rects[0], rl = lay.rects.at(-1), bw = Math.min(W * 0.96, r0.w * 1.35);
     const top = r0.y - r0.h * 1.75;
     board((W - bw) / 2, top, bw, rl.y + rl.h + r0.h * 0.5 - top);
-    let t = screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
+    let t = screen === 'abandon' ? `LOSE ${cup.round} WON ${cup.round > 1 ? 'ROUNDS' : 'ROUND'}?` : screen === 'level' ? 'PICK A FIGHT' : screen === 'modes' ? 'HOW DO YOU PLAY?' : screen === 'pause' ? 'TIME OUT'
       : mode === 'versus' ? m.teams[m.winner].name + ' WIN!' : m.winner === 0 ? 'YOU WIN!' : 'THEY TAKE IT';
     text(t, W / 2, r0.y - r0.h * 0.82, r0.h * 0.78, screen === 'over' && m.winner === 1 && mode !== 'versus' ? 'coral' : 'gold', 'center', bw * 0.84);
     if (screen === 'over') text(`${m.score[0]} - ${m.score[1]}`, W / 2, r0.y - r0.h * 0.22, r0.h * 0.4, 'white');

@@ -1,4 +1,4 @@
-// The tower in three.js: one floor at a time, built from the floor's `path`, lit by a flashlight and very little else.
+// The place, in three.js: one level at a time, built from the level's `path`, lit by a flashlight and very little else.
 import * as THREE from 'three';
 
 const CELL = 4, WALL_H = 3, EYE = 1.6;
@@ -24,76 +24,60 @@ function grime(g, w, h, n, color, max) {
 
 function materials() {
   const wall = canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#8d9180'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(60,66,50,.18)';
-    for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 12, h);
-    grime(g, w, h, 260, 'rgba(30,28,10,A)', 0.14);
-    for (let i = 0; i < 9; i++) {
-      const x = Math.random() * w, l = 120 + Math.random() * 330;
+    g.fillStyle = '#5d5e57'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { const v = 40 + Math.random() * 70 | 0; g.fillStyle = `rgba(${v},${v},${v - 8},.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    grime(g, w, h, 300, 'rgba(12,10,4,A)', 0.22);
+    for (let i = 0; i < 14; i++) {
+      const x = Math.random() * w, l = 120 + Math.random() * 380;
       const gr = g.createLinearGradient(0, 0, 0, l);
-      gr.addColorStop(0, 'rgba(45,30,8,.55)'); gr.addColorStop(1, 'rgba(45,30,8,0)');
-      g.fillStyle = gr; g.fillRect(x, 0, 6 + Math.random() * 30, l);
+      const blood = Math.random() < 0.3;
+      gr.addColorStop(0, blood ? 'rgba(58,2,3,.7)' : 'rgba(20,14,4,.6)'); gr.addColorStop(1, 'rgba(20,14,4,0)');
+      g.fillStyle = gr; g.fillRect(x, 0, 5 + Math.random() * 34, l);
     }
-    g.fillStyle = '#3b382e'; g.fillRect(0, h - 44, w, 44);
+    g.strokeStyle = 'rgba(8,8,6,.7)';
+    for (let i = 0; i < 7; i++) {
+      g.lineWidth = 0.8 + Math.random() * 2; g.beginPath();
+      let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 120; y += Math.random() * 90; g.lineTo(x, y); }
+      g.stroke();
+    }
+    g.fillStyle = '#14130f'; g.fillRect(0, h - 34, w, 34);
   });
-  const carpet = canvasTexture(256, 256, (g, w, h) => {
-    g.fillStyle = '#3d4146'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) {
-      const v = 30 + Math.random() * 70 | 0;
-      g.fillStyle = `rgb(${v},${v + 4},${v + 9})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-    }
-    grime(g, w, h, 40, 'rgba(5,5,5,A)', 0.4);
-  }, 2, 2);
+  const floor = canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = '#3b3c38'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#0e0e0c'; g.lineWidth = 4;
+    for (let k = 0; k <= 512; k += 128) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); }
+    grime(g, w, h, 240, 'rgba(4,3,2,A)', 0.42);
+    grime(g, w, h, 30, 'rgba(70,2,3,A)', 0.5);
+  });
   const ceiling = canvasTexture(256, 256, (g, w, h) => {
-    g.fillStyle = '#9a9a90'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(40,40,30,${Math.random() * 0.3})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); }
-    grime(g, w, h, 16, 'rgba(90,60,10,A)', 0.4);
-    g.strokeStyle = '#3c3c36'; g.lineWidth = 5; g.strokeRect(0, 0, w, h);
-  }, 3, 3);
+    g.fillStyle = '#33342f'; g.fillRect(0, 0, w, h);
+    grime(g, w, h, 160, 'rgba(0,0,0,A)', 0.45);
+    grime(g, w, h, 20, 'rgba(70,45,8,A)', 0.4);
+  });
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });
   return {
-    wall: std({ map: wall }), carpet: std({ map: carpet }), ceiling: std({ map: ceiling }),
-    door: std({ color: 0x4a3526, roughness: 0.7 }), frame: std({ color: 0x23211d }),
+    wall: std({ map: wall }), carpet: std({ map: floor, roughness: 0.5, metalness: 0.08 }), ceiling: std({ map: ceiling }),
+    door: std({ color: 0x2b2620, roughness: 0.6, metalness: 0.45 }), frame: std({ color: 0x121110 }),
     void: new THREE.MeshBasicMaterial({ color: 0x000000 }),
     metal: std({ color: 0x555a5e, roughness: 0.55, metalness: 0.6 }),
-    desk: std({ color: 0x5b4a38 }), screen: std({ color: 0x0b0d0c, roughness: 0.25 }),
   };
 }
 
-function decalTexture(kind, text) {
+function writingTexture(text) {
   return canvasTexture(512, 512, (g, w, h) => {
-    if (kind === 'poster') {
-      g.fillStyle = '#c9c2a4'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#1d211c'; g.fillRect(34, 34, w - 68, h - 150);
-      grime(g, w, h, 90, 'rgba(40,20,0,A)', 0.2);
-      g.fillStyle = '#1d211c'; g.textAlign = 'center';
-      g.font = `700 ${Math.min(58, 700 / text.length * 1.5)}px Georgia, serif`; g.fillText(text, w / 2, h - 52);
-      g.fillStyle = '#7a0509'; g.beginPath(); g.ellipse(330, 250, 70, 96, 0.3, 0, 7); g.fill();
-      for (let i = 0; i < 6; i++) g.fillRect(280 + i * 22, 300, 9, 70 + Math.random() * 120);
-    } else {
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = 'rgba(122,4,8,.9)';
-      if (text) {
-        g.font = '700 92px "Comic Sans MS", "Marker Felt", cursive'; g.textAlign = 'center';
-        g.save(); g.translate(w / 2, h / 2); g.rotate(-0.07);
-        const lines = text.split('\n');
-        lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * 112));
-        g.restore();
-        for (let i = 0; i < 14; i++) g.fillRect(70 + Math.random() * 370, 250 + Math.random() * 90, 5 + Math.random() * 6, 50 + Math.random() * 160);
-      } else {
-        for (let k = 0; k < 2; k++) {
-          const x = 130 + k * 230, y = 200 + k * 50;
-          g.beginPath(); g.ellipse(x, y, 72, 88, 0, 0, 7); g.fill();
-          for (let f = 0; f < 5; f++) { g.save(); g.translate(x, y); g.rotate(-1.1 + f * 0.5); g.fillRect(-15, -205, 30, 135); g.restore(); }
-          g.fillRect(x - 40, y + 60, 80, 190);
-        }
-      }
-    }
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = 'rgba(105,3,6,.92)';
+    g.font = '700 96px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive'; g.textAlign = 'center';
+    g.save(); g.translate(w / 2, h / 2); g.rotate((Math.random() - 0.5) * 0.2);
+    const lines = text.split('\n');
+    lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * 116, w - 20));
+    g.restore();
+    for (let i = 0; i < 18; i++) g.fillRect(50 + Math.random() * 410, 240 + Math.random() * 110, 3 + Math.random() * 6, 50 + Math.random() * 190);
   });
 }
 
-const WRITINGS = ['WORK\nLATE', 'THEY NEVER\nLEFT', 'CC ME', 'DO NOT\nLOOK UP', 'YOU ARE\nON MUTE', 'MANDATORY\nFUN', 'CLOCK IN'];
-const POSTERS = ['TEAMWORK', 'HANG IN THERE', 'WE ARE A FAMILY', 'SMILE', 'DO MORE WITH LESS'];
+const WRITINGS = ["DON'T\nMOVE", 'IT HEARS\nYOU', 'STAY\nQUIET', 'DO NOT\nWAKE IT', 'HELP ME', "IT'S STILL\nHERE", 'DO NOT\nSCREAM'];
 
 // Turn a path string into cells and the set of cell keys that are corridor.
 function layout(path) {
@@ -115,9 +99,8 @@ export class World {
     this.mat = materials();
     this.group = null;
     this.doors = [];
-    this.fixtures = [];
+    this.fixtures = []; this.solids = [];
     this.curve = null; this.length = 1;
-    this.props = null;      // Meshy props, when loaded: { name: Object3D }
 
     scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x000000, 0.105);
@@ -146,15 +129,15 @@ export class World {
       this.group.traverse((o) => { if (o.isMesh && o.userData.own) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } else if (o.isMesh && o.userData.ownGeo) o.geometry.dispose(); });
     }
     const g = (this.group = new THREE.Group());
-    this.doors = []; this.fixtures = [];
+    this.doors = []; this.fixtures = []; this.solids = [];
     const { cells, keys } = layout(plan.path);
     const M = this.mat;
     const plane = (w, h, mat, x, y, z, rx, ry) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.userData.ownGeo = true;
-      g.add(m); return m;
+      g.add(m); m.updateMatrixWorld(true); this.solids.push(m); return m;
     };
-    let seed = plan.number * 97;
+    let seed = plan.number * 97 + 13;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const done = new Set();
     for (const [cx, cz] of cells) {
@@ -173,13 +156,11 @@ export class World {
         const inx = -dx * 0.03, inz = -dz * 0.03;
         if (r < 0.42) this.addDoor(g, wx + inx, wz + inz, ry);
         else if (r < 0.62) {
-          const write = rand() < 0.55;
-          const tex = write ? decalTexture('blood', rand() < 0.75 ? WRITINGS[rand() * WRITINGS.length | 0] : '') : decalTexture('poster', POSTERS[rand() * POSTERS.length | 0]);
-          const size = write ? 2 : 0.95;
-          const d = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9, depthWrite: false }));
+          const tex = writingTexture(WRITINGS[rand() * WRITINGS.length | 0]);
+          const d = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.25, depthWrite: false }));
           d.position.set(wx + inx, 1.65, wz + inz); d.rotation.y = ry; d.userData.own = true;
           g.add(d);
-        } else if (r < 0.82) this.addFurniture(g, wx - dx * 0.55, wz - dz * 0.55, ry, rand);
+        }
       }
       if (rand() < 0.4) {
         const tube = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.16), new THREE.MeshBasicMaterial({ color: 0x0b0e0b }));
@@ -224,26 +205,6 @@ export class World {
     door.traverse((o) => { if (o.isMesh) o.userData.ownGeo = true; });
     g.add(door);
     this.doors.push({ pos: new THREE.Vector3(x, 0, z), pivot, open: 0, target: 0, speed: 3 });
-  }
-
-  addFurniture(g, x, z, ry, rand) {
-    const M = this.mat, f = new THREE.Group();
-    f.position.set(x, 0, z); f.rotation.y = ry + (rand() - 0.5) * 0.5;
-    const names = this.props ? Object.keys(this.props) : [];
-    if (names.length) {
-      f.add(this.props[names[rand() * names.length | 0]].clone(true));
-    } else {
-      const box = (w, h, d, mat, px, py, pz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(px, py, pz); m.userData.ownGeo = true; f.add(m); };
-      if (rand() < 0.55) {
-        box(1.5, 0.06, 0.75, M.desk, 0, 0.75, 0);
-        box(0.06, 0.75, 0.7, M.desk, -0.7, 0.37, 0); box(0.06, 0.75, 0.7, M.desk, 0.7, 0.37, 0);
-        box(0.55, 0.36, 0.04, M.screen, 0.1, 1.02, -0.15);
-      } else {
-        box(0.5, 1.35, 0.6, M.metal, 0, 0.675, 0);
-        box(0.5, 0.9, 0.6, M.metal, 0.58, 0.45, 0);
-      }
-    }
-    g.add(f);
   }
 
   // where the walk is at `s` metres: position on the floor, forward and right unit vectors

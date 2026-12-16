@@ -29,7 +29,7 @@ Swarmbreak polish (one per tick, top first)
 - [x] Players hold visible guns (models we already have) with muzzle flash
 - [x] Final boss: huge torso on a tank (Meshy, swarmbreak/models/tank.glb)
 - [x] Final boss parts break off (arms, then head)
-- [ ] Studio crowd in stands, hosts on the side, announcer voice lines
+- [x] Studio crowd in stands, hosts on the side, announcer voice lines (browser speech)
 - [ ] Prize tally screen between rooms, per player; continue countdown on game over
 - [ ] Phone pass: sticks, HUD size, frame rate at 390x844 landscape
 - [ ] Balance: play each room with god mode off and tune counts, lives, drop rate
