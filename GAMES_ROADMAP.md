@@ -45,7 +45,13 @@ The producer's half-hourly check wakes a quiet loop, or starts a session for one
 images for all the buttons and make it look very polished in every minor detail." Image buttons and panels per game, no pill buttons,
 gradient presets, emoji icons or blur panels. In every loop's procedure (C:/Users/r_jay/.claude/games-polish/UI_STANDARD.md).
 
-Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone). Next: Juke Box Legend.
+Producer QA rotation (one live game per producer tick, findings sent to its agent): 12-16 Résumé Squadron (phone), Bakudan Bash (PC + phone), Juke Box Legend (PC + landscape phone), Boss Ripper (PC). Next: Tidewall.
+
+Meshy (12-16): RJ OK'd a batch; Meshy's Agent page made 7 models in parallel in ~2 min for 228 credits (D-Day B-17 + 3 fighters; Tidewall serpent, kite, treasure), shrunk 50 MB -> 0.3-1.4 MB, handed to D-Day and Tidewall. Pool: 371 credits, shared: games ask the producer first.
+
+School -> Mad Scientist Lab (RJ 12-16): an original mad-scientist host, every lesson in plain words for teens (why it's cool, a tiny first challenge, how it works, examples, go-deeper links), its own never-ending loop. Procedure: C:/Users/r_jay/.claude/games-polish/school-lab-loop.md. Run by the small-games session from 12-16, alternating with its rotation.
+
+Arcade hall (producer, 12-16 d16a3e6): the hall had overflowed (Tidewall and Résumé Squadron stood past the floor, unreachable); now a third back place each side, 2048 in the corner by the door (RJ's ask), D-Day's cabinet. The hall is EXACTLY FULL (9 a side): the next new cabinet needs a bigger hall (the walk depth is tied to the Boss Ripper server's STREET.z1, so plan it with that lane).
 
 ## The board (12-16)
 | Game | Owner lane | AAA gate now | DOING / next | Blocked on |
@@ -60,9 +66,9 @@ Producer QA rotation (one live game per producer tick, findings sent to its agen
 | Program an AI to Mine an Asteroid (Minebot) | none | playable, home-made look | AAA gate review; front-page card | owner (Q4) |
 | Star Fighter / Broke Astro Miner | Boss Ripper's week queue reviewing it (12-16: three fixes) | online play, recorded sound | AAA gate review | owner (Q4) |
 | Doom, Doom Mods, Quake, Tyrian, Jazz Jackrabbit, One Must Fall (2048 is not polished; RJ 12-16: moving to a back corner of the hall) | Boss Ripper's week queue (12-16: clear start screens on phones, plain no-signal message) | run in the arcade; Doom has online HOST/JOIN | the gate applies to the wrapper: loading, controls on touch, BACK, sound settings | owner (Q4) |
-| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | LIVE slices 1-2 (100535a three turrets + the formation at dawn; 52ddd56 fighter waves, hits, kills); a one-run gunner demo in a B-17 turret, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
-| Suds & Thunder (NEW 12-16, original brawler-RPG in the River City Ransom genre) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | LIVE slice 1 (7182b08): first street playable, cabinet in the arcade | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
-| Saltwater Slam (NEW 12-16, original 2-on-2 beach volleyball) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | LIVE slice 1 (6bb7e72): 3D 2-on-2 on the beach, cabinet in the arcade | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
+| D-Day (NEW 12-16) | the dday session (started 12-16, Sonnet medium; procedure games-polish/dday-build-loop.md) | LIVE slices 1-3 (100535a turrets + formation at dawn; 52ddd56 fighter waves, hits, kills; 7216f12 dials, time to target, barrel heat, crew calls); Meshy B-17 + 3 fighters handed over 12-16; a one-run gunner demo, PC only | slices: turret view + formation; fighter waves; gauges + crew calls; flak + bomb-run ending; Meshy models; sound | - |
+| Suds & Thunder (NEW 12-16, original brawler-RPG in the River City Ransom genre) | the brawler session (started 12-16; procedure games-polish/brawler-build-loop.md) | LIVE slices 1-6 (167318c): moves and throwing, shops and food, four gang bosses, the whole town to the ending, 2-player couch, slice 7 (6cf7667) landmarks, impact stars, music; played on PC and phone; now polishing | slices: one street + one enemy; move set; coins, shops, stats; gangs + bosses; town; couch; art/sound | - |
+| Saltwater Slam (NEW 12-16, original 2-on-2 beach volleyball) | the volley session (started 12-16; procedure games-polish/volley-build-loop.md) | LIVE slices 1-7 (6aa4072): 3D 2-on-2, super spikes, blocks, dives, team pick + 5-round Saltwater Cup, couch 2P (together or versus), original music; play test on PC, phone, upright | slices: court + bump; set/spike + shadow; 2-on-2 + scoring; super spike; teams + tournament; couch; art/sound | - |
 | School room | lobby lane (shares the hall's code) | works; profile chip added | - | - |
 
 ## Other agents in the "Resume Games Multiplayer couch lobby" group that are not a game
