@@ -110,3 +110,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 17 (12-15)
 - Fixed: in short windows the player cards covered half the screen. One slim row under 520 px tall; HUD 226 -> 87 px at 640x360, no Back overlap at five sizes.
 - Next: site card + thumbnail; music.mp3 for Safari; TURN relay for players on different networks (needs an account).
+
+## Loop 18 (12-15)
+- Done: music.mp3 (220 KB) for browsers without ogg (Safari). Checked in Chrome with ogg support switched off: 10/10 sounds load as mp3 and play. Not tried on an actual iPhone.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
