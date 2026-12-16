@@ -386,7 +386,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 55 (12-16)
 - Done when: your CPU partner does not blow you up. Done: a CPU will not drop a bomb whose blast covers a living teammate. Core test fails on the old rules. Not re-run: multiplayer (CPU rules only).
 - Loop upgrade (5th tick): run `node --check main.js` before any browser check or commit; a mid-line comment broke main.js last tick and the syntax check finds that in a second.
-- [ ] A CPU can still be chained into its partner by a second bomb; check chains too.
+- [x] A CPU can still be chained into its partner by a second bomb; check chains too.
 - [ ] When your partner is the last of your team standing, show "Go, Kitsune!" so you know the round is not lost.
 - [ ] Spectating after a knockout: let the player switch whose card is highlighted.
 
@@ -444,3 +444,10 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - [ ] A joined friend sees only "Waiting for the host to start"; show them the same roster.
 - [ ] No sound when a friend joins the room.
 - [ ] If the host presses Start alone, ask "Start with CPUs only?" first.
+
+## Tick 65 (12-16)
+- Done when: a CPU partner cannot blow you up indirectly either. Done: the check follows chain reactions. Core test fails on the old rules. Not re-run: multiplayer (CPU rules only).
+- Loop upgrade (5th tick): a new rules test must be run against the old code and seen to fail; this one first passed for the wrong reason.
+- [ ] Kicked bombs are not considered by the partner check.
+- [ ] A kicked bomb passes through fighters; it should stop against them.
+- [ ] Charms destroyed by a blast vanish silently; show them burning up.

@@ -98,4 +98,10 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   const q = s.players[0], mate = s.players[1], foe = s.players[2]; q.x = 5; q.y = 1; foe.x = 6; foe.y = 1; s.players[3].alive = false;
   mate.x = 3; mate.y = 1; assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 0, 'partner two tiles away in the lane: hold the bomb');
   mate.x = 11; mate.y = 9; assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'partner clear: go ahead'); }
+// 19. nor a bomb that would set off another one which covers its partner
+{ const s = makeGame(5, 4, { teams: [0, 0, 1, 1] }); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  const q = s.players[0], mate = s.players[1], foe = s.players[2]; q.x = 5; q.y = 1; foe.x = 4; foe.y = 1; s.players[3].alive = false; mate.x = 6; mate.y = 3;
+  assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'with no other bomb on the board this drop is fine');
+  s.bombs.push({ id: 50, x: 5, y: 3, owner: 2, t: 99, range: 1, moving: null });
+  const b = botInput(s, q, { cool: 0, hunt: 1 }); assert.equal(b.b, 0, 'the chain through (5,3) reaches the partner at (6,3)'); }
 console.log('core ok');

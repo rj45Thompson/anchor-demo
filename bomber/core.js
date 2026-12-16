@@ -223,7 +223,10 @@ export function botInput(g, p, memo = {}) {
   const foes = g.players.filter((q) => q.alive && q.team !== p.team);
   const nearFoe = !memo.easy && foes.some((q) => Math.abs(Math.round(q.x) - sx) + Math.abs(Math.round(q.y) - sy) <= p.range && (Math.round(q.x) === sx || Math.round(q.y) === sy));
   const nearCrate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g.grid[sy + dy]?.[sx + dx] === 2);
-  const mine = blastCells(g.grid, { x: sx, y: sy, range: p.mega ? 9 : p.range }), hitsPartner = g.players.some((q) => q.alive && q.id !== p.id && q.team === p.team && mine.some(([x, y]) => x === Math.round(q.x) && y === Math.round(q.y)));
+  const mine = blastCells(g.grid, { x: sx, y: sy, range: p.mega ? 9 : p.range });
+  for (let left = [...g.bombs], more = true; more;) { more = false;   // and whatever it would set off, and whatever those would
+    left = left.filter((b) => { if (!mine.some(([x, y]) => x === Math.round(b.x) && y === Math.round(b.y))) return true; mine.push(...blastCells(g.grid, b)); more = true; return false; }); }
+  const hitsPartner = g.players.some((q) => q.alive && q.id !== p.id && q.team === p.team && mine.some(([x, y]) => x === Math.round(q.x) && y === Math.round(q.y)));
   const canBomb = !hitsPartner && g.bombs.filter((b) => b.owner === p.id).length < p.maxBombs && !bombAt(g, sx, sy);
   if (canBomb && (nearFoe || nearCrate) && memo.cool <= 0 && escape()) { out.b = 1; memo.cool = 0.6; return out; }
   const item = nearest((x, y) => g.items.some((i) => i.x === x && i.y === y));
