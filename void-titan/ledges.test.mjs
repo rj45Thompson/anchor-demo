@@ -1,6 +1,6 @@
 // side-ledges-same: no two stages share a platform look. Every boss stage has its own entry (the Knight's stone bridges are built in view.js).
 import assert from 'node:assert/strict';
-import {LEDGES,underLedge} from './ledges.js';
+import {LEDGES,underLedge,ledgeFade} from './ledges.js';
 import {PLATS} from './sim.js';
 
 const ids=Object.keys(PLATS).filter(id=>id!=='knight');
@@ -20,3 +20,11 @@ assert.equal(new Set(ids.map(id=>LEDGES[id].body[0])).size,ids.length,'two stage
  assert.ok(cb>cr&&bb>br,'the Vharaxis ledge is warm again and reads as part of the boss');
  assert.ok(sum(L.cap[0])>2*sum(L.body[0]),'the Vharaxis ledge top does not stand out from its rock')}
 console.log('ledges: ALL PASS',ids.length,'stages');
+
+// ledge-washes-over-own-hero
+{const p={x0:2,x1:5,y:2.2},S=h=>({h});
+ assert.deepEqual(ledgeFade(p,S([{id:1,x:3,y:0}]),[1],false),[.05,.28],'your hero behind the slab: nearly clear');
+ assert.deepEqual(ledgeFade(p,S([{id:2,x:3,y:0}]),[1],false),[.22,1],'an ally behind the slab: as before');
+ assert.deepEqual(ledgeFade(p,S([{id:1,x:3,y:2.4}]),[1],false),[1,1],'your hero on the slab: solid');
+ assert.deepEqual(ledgeFade(p,S([{id:1,x:-4,y:0}]),[1],false),[1,1],'your hero out from behind: solid');
+ assert.deepEqual(ledgeFade(p,S([{id:1,x:-4,y:0}]),[1],true),[.35,1],'across the boss face: as before');}

@@ -34,7 +34,7 @@ import {createMinions} from './minions.js';   // UC-SBF31: the minions you beat 
 import {createChainsaws} from './chainsaw.js';   // chainsaw upgrade (12-10): the saw on the hero, its chain, smoke and engine loops
 import {createScreenBlood} from './screenblood.js';   // chainsaw upgrade (12-10): blood on the lens that runs down the screen
 import {ROSTER,ARENA,BOSS_Z,BOSS_H,REST,HEAD_Y,bossDef,BOSSES,MAX_HEROES,MAX_VS,PLATS,MOB,WORLD_SPEED,JUMP_V} from './sim.js';
-import {LEDGES,buildSkinnedLedge,underLedge} from './ledges.js';
+import {LEDGES,buildSkinnedLedge,underLedge,ledgeFade} from './ledges.js';
 import {buildDummy} from './dummy.js';
 import {BossBody} from './bossbody.js';
 import {BossAnim} from './bossanim.js';
@@ -164,10 +164,10 @@ export function createView(canvas,{stage=true}={}){   // stage:false (the arcade
  // tells; its front lip stays solid then, so a hero on top still stands on something. Both boxes are compared in screen space (last frame's camera).
  const fadeV=new THREE.Vector3(),screenBox=pts=>{const r=[9,9,-9,-9];for(const [x,y,z] of pts){fadeV.set(x,y,z).project(camera);r[0]=Math.min(r[0],fadeV.x);r[1]=Math.min(r[1],fadeV.y);r[2]=Math.max(r[2],fadeV.x);r[3]=Math.max(r[3],fadeV.y)}return r};
  const bossCore=S=>{if(!S.b||S.vs||!boss.pivot.visible)return null;const H=headW();return screenBox([[H.x-4.5,H.y+2,H.z],[H.x+4.5,H.y+2,H.z],[H.x-4.5,H.y-10,H.z],[H.x+4.5,H.y-10,H.z]])};
- function fadePlats(S,dt){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;const under=underLedge(p,S);
+ function fadePlats(S,dt,myIds){const core=bossCore(S);for(const p of platSlabs){if(!p.g.visible)continue;const under=underLedge(p,S);
   let over=false;if(core){const b=screenBox([[p.x0,p.y,1.1],[p.x1,p.y,1.1],[p.x0,p.y-.5,1.1],[p.x1,p.y-.5,1.1],[p.x0,p.y,-1.1],[p.x1,p.y,-1.1]]);over=b[0]<core[2]&&b[2]>core[0]&&b[1]<core[3]&&b[3]>core[1]}
-  p.a+=((under?.22:over?.35:1)-p.a)*Math.min(1,dt*10);for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
-  const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=over&&!under?1:.5+.5*f;p.lip.depthWrite=p.a>.95;
+  const [to,cap]=ledgeFade(p,S,myIds,over),ek=Math.min(1,dt*10);p.a+=(to-p.a)*ek;p.m=(p.m??1)+(cap-(p.m??1))*ek;for(const q of p.mats){q.opacity=p.a;q.depthWrite=p.a>.95}
+  const f=Math.max(0,(p.a-.22)/.78);p.lip.opacity=(over&&!under?1:.5+.5*f)*p.m;p.lip.depthWrite=p.a>.95;
   // a stone ledge keeps its own colours; only the plain platforms take the stage's trim colour
   if(p.stone)continue;p.lip.color.copy(platGlow.color);p.trim.color.copy(platGlow.color);p.trim.opacity=f;p.trim.depthWrite=p.a>.95}}
  const arena0=scene.children.length;   // one glow material for the rail top and the post caps (stage colours reach every trim after the first two alike)
@@ -816,7 +816,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
   const me=new THREE.Group();me.rotation.x=-Math.PI/2;me.visible=false;scene.add(me);
   for(const [a,b,c,op] of [[.6,1.0,0x000000,.55],[.68,.92,r.col,.95],[.64,.68,0xffffff,.9]]){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false}));m.renderOrder=1;me.add(m)}
   me.userData.ex=ringStyles(r.col);for(const k in me.userData.ex)me.add(me.userData.ex[k]);   // the ring styles levels unlock (progress.js RINGS); only the one you own shows
-  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;document.body.appendChild(tag);
+  const tag=document.createElement('div');tag.className='tag';tag.textContent=h.name;tag.dataset.full=h.name;tag.style.color=r.col;tag.style.setProperty('--hc',r.col);/* own-name-tag-red-on-navy: the hero colour for the edge of your own plate */document.body.appendChild(tag);
   const o={g,glow,shadow,bubble,rr,me,tag,ready:false,ch:h.ch,x:h.x,y:h.y,t:0,ph:0,yaw:Math.PI/2-.45,key:null,cur:null,n:0,lastAT:null,lastHurt:0,
    lean:{x:0,v:0},jolt:{x:0,v:0},squash:{x:0,v:0},vx:0,wasGround:true,rag:null,blend:0,trail:makeTrail(r.col),dustT:0};heroes.set(h.id,o);
   if(r.stick){o.stick=makeStick(r);g.add(o.stick.g);o.ang=null;o.av={};o.ready=true}
@@ -1169,7 +1169,7 @@ function pooled(kind,make){const P=pools[kind]||(pools[kind]={list:[],n:0});if(P
   for(const t of FIN_SOUNDS)if(finT>=t[0]&&!t[2]){t[2]=1;sfx.play(t[1])}}
  globalThis.__sbfFinBand=FIN_BAND;
  const FIN_SOUNDS=[[0,'saw_gore'],[.5,'down'],[1.1,'saw_gore'],[1.9,'hurt'],[2.6,'saw_gore']];
- function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&(S.vs?S.vs.st:S.b&&S.b.id)||null,S.ph!=='select'&&!S.vs&&S.pl||null);fadePlats(S,dt);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
+ function render(S,dt,{myIds=[],client=false,press={}}={}){const rdt=dt;asClient=client;realDt=rdt;presses=press;shed(perf.frame(rdt,document.hidden));if(crew)dropCrew();showPlats(S.ph!=='select'&&(S.vs?S.vs.st:S.b&&S.b.id)||null,S.ph!=='select'&&!S.vs&&S.pl||null);fadePlats(S,dt,myIds);if(!hook&&S.ph==='play')adaptRes(rdt);if(!hook)dt=cin.scale(S,dt);clock+=dt;const wdt=dt*WORLD_SPEED;   // pacing: effects, particles and scenery follow the world's speed; heroes (drawn from sim positions, their own swings at full speed) keep dt
   finaleStep(S,rdt,myIds);   // UC-SBF24
   if(hook){if(lens.on)lens.clear();hook(dt,clock);return}
   // heroes
