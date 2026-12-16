@@ -857,7 +857,7 @@ function makeHero(h){const r=ROSTER[h.ch],g=new THREE.Group();scene.add(g);
  const _tp=new THREE.Vector3(),_bp=new THREE.Vector3();
  /* minions (AAA backlog; UC-SBF31): minions.js draws them as armoured bodies on the ragdoll's skeleton, with their own clips, a hit
     reaction the way the hit went, and a real ragdoll (ragdoll.js) on a heavy, a launch or the kill; the shield-bearer drops its shield */
- const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA});globalThis.__sbfMinions=mobs;
+ const MOB_Z=-.45,mobs=createMinions({scene,MOB,floor:ragFloor,coarse,reduce,puff,Z:MOB_Z,arena:ARENA,dirty:markDirty});globalThis.__sbfMinions=mobs;
  // the minions' real bodies: each model keeps its own walk and run; stance, swing and flinch are retargeted from the clip library
   if(stage)for(const k of ['grunt','shield'])loader.load(modelUrl('minions/'+k+'.glb'),g=>{const own=n=>g.animations.find(c=>c.name===n);
    Promise.all(['combat_stance-v6','right_hand_sword_slash-v6','hit_reaction-v6'].map(loadClip)).then(([st,sl,hi])=>mobs.setSkin(k,{scene:g.scene,clips:{run:own('Running'),walk:own('Walking'),
