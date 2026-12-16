@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The loops, and when to use which</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#12110e; --paper:#1b1914; --ink:#ece5d5; --dim:#a79d88; --line:#3a352a; --hot:#e0a33b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 Georgia, "Times New Roman", serif; }
+  main { max-width:760px; margin:0 auto; padding:28px 18px 80px; }
+  a { color:var(--hot); }
+  h1 { font-size:30px; line-height:1.2; margin:18px 0 8px; }
+  h2 { font-size:22px; margin:38px 0 6px; border-top:1px solid var(--line); padding-top:22px; }
+  h3 { font-size:15px; margin:14px 0 2px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; font-weight:normal; }
+  ul { margin:4px 0; padding-left:22px; }
+  li { margin:3px 0; }
+  .lead { color:var(--dim); }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:16px; }
+  th, td { text-align:left; vertical-align:top; padding:9px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:normal; }
+  .box { background:var(--paper); border-left:3px solid var(--hot); padding:12px 16px; margin-top:14px; }
+  nav { font-size:15px; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../../">All projects</a> &middot; <a href="../">The harness</a></nav>
+<h1>The loops, and when to use which</h1>
+<p class="lead">Notes. A loop is a set of instructions that makes an AI agent do a job, check it, and go again. I have several, and the wrong one either wastes money or lets bad work through. Written 16 December 2026.</p>
+
+<h2>The short answer</h2>
+<table>
+<tr><th>If the job is&hellip;</th><th>Use</th></tr>
+<tr><td>Make a game better and ship it, with several agents at once</td><td><a href="#master-child">Master-Child</a></td></tr>
+<tr><td>Nothing specific, just make what exists nicer</td><td><a href="#polish">Polish</a></td></tr>
+<tr><td>A list of known bugs</td><td><a href="#bugfix">Bugfix</a></td></tr>
+<tr><td>A long list of tasks, finish them while I'm away</td><td><a href="#autonomous">Autonomous worker</a></td></tr>
+<tr><td>Unattended work where every change must be measured</td><td><a href="#autobot">Autobot</a></td></tr>
+<tr><td>"Would anyone notice if this were broken?"</td><td><a href="#light">Light</a></td></tr>
+<tr><td>A big system whose requirements must stay true for months</td><td><a href="#heavy">Heavy</a></td></tr>
+<tr><td>Research on the loops themselves, or a system that must watch itself</td><td><a href="#ultimate">Ultimate</a></td></tr>
+</table>
+
+<h2 id="master-child">Master-Child loop</h2>
+<h3>What it does</h3>
+<ul>
+<li>One master agent, many child agents, one child per game.</li>
+<li>Each child: pick one item, write what "done" means, look at the game before, build it, play it, compare, ship it, take the next.</li>
+<li>The master checks on all of them every 15 minutes, passes on new instructions, unsticks them, and plays their games to find what they missed.</li>
+<li>Carries two hard rules: AAA quality, and every 3D model comes from Meshy.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>You have more than one thing being built at once and you want to talk to one agent, from your phone.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>It's one small job (just ask), or a wrong answer is expensive (use heavy).</li></ul>
+
+<h2 id="polish">Polish loop</h2>
+<h3>What it does</h3>
+<ul>
+<li>One verified improvement per tick, from a checked-in backlog.</li>
+<li>Has a dial from 0 to 1: at 0 it only fixes bugs, at 0.3 it picks up the small things skipped when a feature was rushed, at 1 it invents features.</li>
+<li>Measures before and after, looks at the result, adds new items to the backlog.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>You have nothing specific in mind and want it better by morning.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>You already know the bugs, or you want a whole new feature.</li></ul>
+
+<h2 id="bugfix">Bugfix loop (and Senior Dev)</h2>
+<h3>What it does</h3>
+<ul>
+<li>Takes a bug list and goes through it: re-check the bug is real, fix it, test it, commit, mark it done or reopen it.</li>
+<li>Senior Dev is the fast version: helper agents prepare patches in parallel, one session tests and commits them in waves.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>There is a list of bugs and the list ending is the finish line.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>You don't know what's wrong yet (play it first, or use polish).</li></ul>
+
+<h2 id="autonomous">Autonomous worker</h2>
+<h3>What it does</h3>
+<ul>
+<li>Keeps a task list in a file, so it survives running out of memory mid-job.</li>
+<li>Goes item by item, checks each against something observable, writes down blockers instead of stopping.</li>
+<li>Reports once, at the end.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>"Here are twelve things, finish them all, don't ask me anything."</li></ul>
+<h3>Use something else when</h3>
+<ul><li>You will keep adding ideas as it goes (Master-Child handles that better).</li></ul>
+
+<h2 id="autobot">Autobot</h2>
+<h3>What it does</h3>
+<ul>
+<li>The loop is code, not instructions. A driver script runs the measurements, refuses bad steps and logs the cost.</li>
+<li>The AI only makes the change and looks at the result.</li>
+<li>Alternates between improving the product and improving its own tools. Built for Tami.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>A long unattended run where you don't trust the model to grade itself.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>The project has no measurements wired up yet.</li></ul>
+
+<h2 id="light">Light loop</h2>
+<h3>What it does</h3>
+<ul>
+<li>Checks the checks. Every test prints that it ran and whether it held.</li>
+<li>It switches off a guard on purpose and demands a test turns red. If nothing turns red, the test was decoration.</li>
+<li>Cheap: plain Python, no tokens for most runs. It's the gate before a check-in on Tami.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>You're about to check something in, or a rule changed and you want proof the code still obeys it.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>You need to prove that a specific requirement is covered by its own test (that's heavy), or it's art and feel (play it).</li></ul>
+
+<h2 id="heavy">Heavy loop (the closed loop)</h2>
+<h3>What it does</h3>
+<ul>
+<li>Starts further back: at the requirements. Asks the owner, finds the holes, writes them as use cases.</li>
+<li>Builds a graph linking each requirement to the code that serves it and the test that proves it.</li>
+<li>Breaks every decision in the code, every way, and demands that the requirement's own test catches it.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>A larger system where a silent wrong answer costs real money or trust, and it will be changed many times.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>It's a prototype, a game jam or a one-off. It is slow and it is overkill there.</li></ul>
+<p><a href="../">More on the heavy loop, with the graph</a></p>
+
+<h2 id="ultimate">Ultimate loop</h2>
+<h3>What it does</h3>
+<ul>
+<li>Runs the others as stages: light checks, heavy break-testing, folding of what was learned, prior-art checks, statistics integrity, a gap cycle.</li>
+<li>Runs on a timer as plain Python and only wakes an AI when something actually changed.</li>
+<li>A gap only closes when there is a new check that would catch it next time.</li>
+<li>Many of its stages are still written-down ideas, and it says which.</li>
+</ul>
+<h3>Use it when</h3>
+<ul><li>A long-running research project that should keep itself honest while you're away.</li></ul>
+<h3>Use something else when</h3>
+<ul><li>Almost any normal feature or game. It's the biggest and the most complicated.</li></ul>
+<p><a href="../ultimate-loop/">More on the ultimate loop</a></p>
+
+<h2>Can the master agent pick the loop automatically?</h2>
+<div class="box">
+<p><strong>Mostly, yes.</strong> Choosing a loop and writing a short version of it for the job in front of you is something the master agent can do today. That is how the Master-Child loop was made: it read the others and took one or two parts from each.</p>
+<p><strong>What it should not do</strong> is rewrite heavy or ultimate on the fly. Those are thousands of lines of measured code. The master calls them like tools.</p>
+<p><strong>What's still missing</strong> is evidence that it picks well. A proper automatic-context layer would log which loop was chosen for which job and how it turned out, and choose from that. That part isn't built yet.</p>
+</div>
+</main>
+</body>
+</html>
