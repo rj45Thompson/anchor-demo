@@ -49,6 +49,9 @@ export const LANE_KEYS = [
 ];
 export const STAR_KEYS = ["Space", "KeyB"];
 
+// Seats for gamepads plugged into this computer: GAMEPAD_SEAT_BASE + the pad's index.
+export const GAMEPAD_SEAT_BASE = 11;
+
 // PhonePad names its pads "PhonePad player 1 ...". Returns the 1-based seat, or null
 // for any other gamepad, so a real controller plugged into the PC is left alone.
 export function seatFromPadId(id) {
@@ -159,7 +162,9 @@ export function readPads(getGamepads, laneCount = LANE_BUTTONS.length) {
   const out = new Map();
   for (const pad of getGamepads() || []) {
     if (!pad || !pad.connected) continue;
-    const seat = seatFromPadId(pad.id);
+    // A phone is the seat PhonePad gave it; a gamepad on this computer (an Xbox pad's A, B, Y, X are green, red,
+    // yellow, blue already) is seat 11 and up, by its place in the browser's list.
+    const seat = seatFromPadId(pad.id) ?? (pad.mapping === "standard" ? GAMEPAD_SEAT_BASE + pad.index : null);
     if (seat === null) continue;
     const latched = pad.latched || 0;
     out.set(seat, {
