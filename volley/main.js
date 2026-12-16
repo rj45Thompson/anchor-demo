@@ -108,6 +108,7 @@ function startMatch(c) {
   const foe = TEAMS[c.foe], mine = TEAMS[c.mine ?? 1];
   m = newMatch({teams: [mine, foe], humans: HUMANS[mode], seed: (Math.random() * 1e9) | 0, to: c.cup ? 11 : 15});
   call = null;
+  m.venue = c.cup ? [0, 1, 2, 3, 3][cup.round] : 0;
   for (const p of m.players) p.skill = p.team ? c.skill : 0.78;
   fx.length = 0; trail.length = 0; line = ''; lineT = 0; screen = 'play'; focus = 0;
 }
