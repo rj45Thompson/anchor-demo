@@ -511,11 +511,13 @@
   },
   {
    "id": "br-slots-emoji",
-   "state": "open",
+   "state": "done",
    "kind": "polish",
-   "check": "",
+   "check": "py -3 polish/week/checks/slots_symbols.py",
    "title": "Casino slots reels and paytable are OS emoji and rest on three bells like a win, hi-lo cards are a letter with no suit: draw our own symbols and suited cards, rest on a non-winning line",
-   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png"
+   "why": "Fresh-eyes review 2026-12-15. Screenshot: scratchpad rv-bossripper/desk-12-casino-slots.png, rv-bossripper/desk-12-casino-hilo.png",
+   "red_at": "2026-12-15 18:15",
+   "done_at": "2026-12-15 18:17"
   },
   {
    "id": "br-victory-next",
