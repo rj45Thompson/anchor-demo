@@ -3,12 +3,11 @@
 Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `DESIGN.md`.
 
 ## NEXT
-1. The kids' baked normal map shows dark seams on hair and shirts up close; try the material without it and compare frames.
-2. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
-3. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
-4. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
-5. The sea at the sunset pier renders dark green; give it a warm reflection.
-6. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
+1. The team picker shows names and stats but not the kids; show the two players, in the team colours, beside the stats.
+2. Four kids now load before the title (2.2 MB of models); load the two the demo needs first and the rest behind the menu.
+3. The win screen never shows who won it for you: put the winning pair close to the camera, dancing.
+4. The sea at the sunset pier renders dark green; give it a warm reflection.
+5. While the toss is up on PC the aim ring is usually off screen; ease the camera a little toward it so the ring itself shows.
 
 ## DONE
 - Slices 1-4 (6bb7e72): bump/set/spike with shadow and landing ring, 2-on-2 with scoring and serves, super slam, blocks, dives.
@@ -27,6 +26,7 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - MINE!: press hit early on your teammate's ball and it becomes yours for that flight.
 - three.js is served from volley/vendor/; nothing loads from another host.
 - Cup difficulty smoothed (opponent skills .32 .42 .44 .52 .70), measured with tests/cup.mjs.
+- The light seams on the kids' shirts and shorts are gone (no mipmaps on their skins; there was no normal map in use).
 
 ## WAITING ON RJ
 
@@ -53,3 +53,4 @@ Procedure: `C:/Users/r_jay/.claude/games-polish/volley-build-loop.md`. Design: `
 - 2026-12-16 tick 11: call for the ball. Checked: unit tests (the call takes the ball and lasts one flight), play.py on three sizes. Not checked: how it feels with a real gamepad.
 - 2026-12-16 tick 12: three.js vendored (0.182, MIT). Checked: unit tests, play.py on three sizes including a new no-outside-requests check, a rally frame. Live load before: 2.0 to 3.5 s on PC. Not checked: load on a phone network.
 - 2026-12-16 tick 13: cup difficulty tuned by simulation, 200 matches a round: a weak player wins 94/84/52/30/3%, a good one 100/100/97/96/62% (before: 94/73/11/3/0 and 100/100/78/53/19). Checked: unit tests, play.py on three sizes. Not checked: a person playing a whole cup.
+- 2026-12-16 tick 14: skin seams fixed. Checked: unit tests, play.py on three sizes, before and after close-ups at 2x. Not checked: a real phone.
