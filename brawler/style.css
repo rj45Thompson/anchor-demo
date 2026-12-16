@@ -62,6 +62,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .bar { width: min(250px, 38vw); }
 .bar b { display: block; font-family: "Arial Black", Impact, sans-serif; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; text-shadow: 2px 2px 0 #14101c; }
 .meter { position: relative; height: 16px; background: #3a2234; border: 3px solid #14101c; box-shadow: 3px 3px 0 rgba(20, 16, 28, .55); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.meter u { position: absolute; inset: 0; transform-origin: left; background: #9aa0ab; text-decoration: none; }
 .meter i { position: absolute; inset: 0; transform-origin: left; background: #3fd07a; border-bottom: 4px solid #1f8f4e; }
 .bar.low .meter i, #boss .meter i { background: #ff5a5f; border-bottom-color: #a3282c; }
 #top { position: absolute; right: max(72px, calc(env(safe-area-inset-right) + 72px)); top: max(8px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

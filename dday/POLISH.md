@@ -37,6 +37,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 
 ## DONE
 
+- Newsreel: MAN THE GUNS plays 22 s of real combat film first (Memphis Belle, 1944, National Archives, public domain: flak, fighters, a B-17 spinning down), skipped by a click, Space, Enter or Esc; the clock holds, FLY IT AGAIN goes straight in, `?noclip` turns it off.
 - Slice 1: the three turrets with swivelling twin guns, ring sight, tracers, overheating; dawn sky, overcast and sea; the combat box with six Allied types; PC ONLY card on phones; arcade cabinet.
 - Slice 2: seven fighter waves (Bf 109G, Fw 190A) with attack runs and break-offs, hits, smoke, kills that fall and explode, an arrow to the nearest bandit, kills and airframe in the readout.
 - Slice 3: instrument panel (altimeter, airspeed, azimuth and elevation dials, rounds, time to target, kills, airframe, barrel heat) and crew calls on the interphone (waves, kills by type, damage, navigator, bombardier).
@@ -118,6 +119,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: split interphone position. Checked: play.py, frame read.
 - 2026-12-16: design review run on the live build and its top three built. Checked: rules test, play.py, frame read. Not checked: whether a person wants a second run.
 - 2026-12-16: squadmate losses and friendly fire, at RJ's word. Checked: rules test (losses spread, strafing, clock jumps, every friendly-fire threshold), play.py (a loss to flak, an explosion, the report count, warning then death solo and with stand-in pads), frames of both read. Not checked: how the new sounds hit an ear, whether a person shoots one of ours by accident too easily.
+- 2026-12-16: RJ's ask for a real, scary WWII clip before the run. Checked: rules test, play.py with newsreel checks (plays, clock held, key and click skip, lock after, film missing). Not checked: Esc by a real keyboard under pointer lock.
 
 ## MESHY CREDITS
 

@@ -598,6 +598,17 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   const r = ev.find((v) => v.type === 'rank');
   check(r && 'SABC'.includes(r.rank) && g.score === r.score && g.score > 0, 'putting a wave down gives a rank, and the score is added up'); }
 
+// the special: everybody has one, it costs health, and hitting people wins that health back
+{ const {g, p, e} = setup('baker', 9); hold(e);
+  const ev = press(g, 'special', 1.2);
+  check(ev.some((v) => v.type === 'swing' && v.move === 'spin'), 'a fighter who has bought nothing still has a special');
+  check(p.hp === 106 && p.grey === 14, 'it costs 14 health, and that 14 can be won back');
+  e.x = p.x + 1.1; e.z = p.z; e.hp = 999; e.inv = 0; p.face = 1; p.combo = 0; p.comboT = 0;
+  press(g, 'kick', 0.9);
+  check(p.hp > 106 && p.hp <= 120 && p.grey < 14, `landing a kick wins some back: ${p.hp}`);
+  const before = p.hp; p.inv = 0; p.state = 'idle'; C.damage(g, p, 5, -1, 0, false, e);
+  check(p.grey === 0 && p.hp < before, 'being hit first loses the rest'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

@@ -16,7 +16,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
-URL = f'http://127.0.0.1:{server.server_address[1]}/dday/'
+BASE = f'http://127.0.0.1:{server.server_address[1]}/dday/'
+URL = BASE + '?noclip'
 bad = []
 OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
 # keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
@@ -336,6 +337,51 @@ with sync_playwright() as p:
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()
+
+    # the newsreel: real film before the run, the clock held, skippable by key and by click
+    fp = b.new_page(viewport={'width': 1280, 'height': 720})
+    ferr = []
+    fp.on('pageerror', lambda e: ferr.append(str(e)))
+    fp.on('console', lambda m: ferr.append(m.text) if m.type == 'error' else None)
+    fp.goto(BASE)
+    fp.wait_for_function('window.__dday', timeout=60000)
+    fp.wait_for_timeout(1500)
+    fp.click('#go')
+    fp.wait_for_function('document.querySelector("#reel video").currentTime > 1.2', timeout=15000)
+    fp.screenshot(path=str(OUT / '18-newsreel.png'))
+    check(fp.evaluate('__dday.S.mode') == 'clip' and fp.locator('#reel .btn').is_visible(), 'newsreel: MAN THE GUNS plays the film, with a SKIP plate')
+    check(fp.evaluate('__dday.battle.t') == 0, 'newsreel: the game clock does not run under the film')
+    fp.keyboard.press('Space')
+    fp.wait_for_timeout(900)
+    check(fp.evaluate('__dday.S.mode === "play" && __dday.battle.t > 0 && document.querySelector("#reel video").paused'), 'newsreel: Space skips to the run')
+    check(fp.evaluate('!!document.pointerLockElement'), 'newsreel: the run has the mouse after the film')
+    fp.evaluate('__dday.pause()')
+    fp.wait_for_timeout(1500)
+    fp.click('#quit')
+    fp.wait_for_timeout(1500)
+    fp.click('#go')
+    fp.wait_for_timeout(1200)
+    check(fp.evaluate('__dday.S.mode') == 'clip', 'newsreel: it plays again from the title')
+    fp.mouse.click(640, 360)
+    fp.wait_for_timeout(700)
+    check(fp.evaluate('__dday.S.mode') == 'play', 'newsreel: a click skips it')
+    fp.evaluate('__dday.battle.damage = 101')
+    fp.wait_for_function('__dday.S.mode === "results"', timeout=30000)
+    fp.wait_for_timeout(1500)
+    fp.click('#again')
+    fp.wait_for_timeout(700)
+    check(fp.evaluate('__dday.S.mode') == 'play', 'newsreel: fly it again goes straight to the run')
+    check(not ferr, 'newsreel: no errors ' + ' | '.join(ferr[:3]))
+    fp.close()
+    fp = b.new_page(viewport={'width': 1280, 'height': 720})
+    fp.route('**/video/raid.mp4', lambda r: r.abort())
+    fp.goto(BASE)
+    fp.wait_for_function('window.__dday', timeout=60000)
+    fp.wait_for_timeout(1500)
+    fp.click('#go')
+    fp.wait_for_function('["play", "pause"].includes(__dday.S.mode)', timeout=15000)
+    check(True, 'newsreel: with the film missing the run starts anyway')
+    fp.close()
 
     # two gunners: a stand-in for the phone relay, with two pads this script presses
     cp = b.new_page(viewport={'width': 1280, 'height': 720})
