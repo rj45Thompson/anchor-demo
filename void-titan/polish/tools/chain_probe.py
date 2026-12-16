@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE))
 import menu_flow
 
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
+KEYS = arg('--keys', 'FFF')   # rj-chain-2: F light, E heavy, e.g. FFE the launcher, FEF the middle-heavy, EEE the ender
 ROOT = Path(arg('--root', str(HERE.parents[2]))); SHOTS = arg('--shots', None); BEFORE = '--before' in sys.argv
 
 
@@ -38,28 +39,29 @@ def main():
         pg.evaluate("""()=>{const a=__sbf.app,S=a.S,h=S.heroes.find(h=>!h.cpu);window.__h=h;S.heroes=[h];
           window.__keep=setInterval(()=>{Object.assign(S.boss,{state:'idle',st:0,next:999,supT:999,hp:S.boss.max});S.mobs=[];h.inv=999;h.hp=h.maxHp},16);
           h.x=-1.6;h.face=1;window.__max=0;window.__fin=0;
-          const t=()=>{if(h.str)window.__max=Math.max(window.__max,h.str.n);if(h.act&&h.act.fin)window.__fin=1;requestAnimationFrame(t)};t()}""")
+          const t=()=>{if(h.str)window.__max=Math.max(window.__max,h.str.s.length);if(h.act&&h.act.fin)window.__fin=h.act.fin;requestAnimationFrame(t)};t()}""")
         pg.wait_for_timeout(2500)
         for i in range(3):
             pg.evaluate("__h.x=-1.6;__h.face=1")
-            pg.keyboard.down('KeyF'); pg.wait_for_timeout(50); pg.keyboard.up('KeyF')
+            k = 'Key' + KEYS[i]; pg.keyboard.down(k); pg.wait_for_timeout(50); pg.keyboard.up(k)
             if i < 2:
                 if BEFORE: pg.wait_for_timeout(330)
                 else:
-                    try: pg.wait_for_function(f"__h.str&&__h.str.n>={i+1}&&!__h.act", polling=15, timeout=3000)
+                    try: pg.wait_for_function(f"__h.str&&__h.str.s.length>={i+1}&&!__h.act", polling=15, timeout=3000)
                     except Exception:
-                        bad.append(f'light {i+1} did not count: ' + str(pg.evaluate("({s:__h.str,a:__h.act,x:__h.x,m:__max})"))); break
+                        bad.append(f'press {i+1} of {KEYS} did not count: ' + str(pg.evaluate("({s:__h.str,a:__h.act,x:__h.x,m:__max})"))); break
         pg.wait_for_timeout(420)
         if SHOTS:
             Path(SHOTS).mkdir(parents=True, exist_ok=True)
-            pg.screenshot(path=str(Path(SHOTS) / ('chain_before.png' if BEFORE else 'chain_after.png')))
+            pg.screenshot(path=str(Path(SHOTS) / (f'chain_{KEYS}_' + ('before.png' if BEFORE else 'after.png'))))
         pg.wait_for_timeout(600)
-        if not BEFORE and not pg.evaluate("__fin"): bad.append('the third light was not a finisher')
+        want = {'FFF': 'n', 'FFE': 'up', 'FEF': 'mid', 'EEE': 'end'}[KEYS]; got = pg.evaluate("__fin")
+        if not BEFORE and got != want: bad.append(f'{KEYS} gave {got!r}, not {want!r}')
         br.close()
     srv.shutdown()
     bad += errors
     for b in bad: print('FAIL', b)
-    print('PASS chain_probe' if not bad else f'{len(bad)} findings')
+    print(f'PASS chain_probe {KEYS}' if not bad else f'{len(bad)} findings')
     sys.exit(1 if bad else 0)
 
 

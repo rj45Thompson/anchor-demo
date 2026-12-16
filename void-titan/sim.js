@@ -400,14 +400,15 @@ const guarding=m=>m.k==='shield'&&m.guard>0&&!(m.stun>0);
 export const guardedFor=(S,h)=>(S.mobs||[]).some(m=>guarding(m)&&Math.abs(m.x-h.x)<GUARD_R);
 // the minion a hero's swing touches: in front, within reach, on the walkway level
 function mobInSwing(S,h){let best=null;for(const m of S.mobs||[]){const dx=(m.x-h.x)*(h.face||1);if(dx>-.3&&dx<1.6&&Math.abs(m.y-h.y)<1.4&&(!best||dx<(best.x-h.x)*(h.face||1)))best=m}return best}
-function hurtMob(S,h,m,d,w){
+function hurtMob(S,h,m,d,w,fin){
  // UC-SBF31 3a: 'mh' = [id, hit direction, weight, what: 0 hit, 1 launched, 2 killed, 3 guard chipped, 4 blocked] - output only, for the view's ragdolls
- if(guarding(m)){if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');fx(S,'mh',m.id,h?h.face:1,2,4);return}
+ if(guarding(m)){if(fin==='mid'||fin==='end'){m.guard=1;w=0}   // rj-chain-2: these two strings shatter a raised guard
+  if(w===2){fx(S,'tx','BLOCKED',m.x,1.9,0,'#93c5fd',18);fx(S,'s','shield');fx(S,'b',m.x-(h?h.face:1)*.3,1.2,0,'#bfdbfe',14,6,.3,'phys.hit');fx(S,'mh',m.id,h?h.face:1,2,4);return}
   m.guard-=w===1?2:1;m.hurt=.15;fx(S,'mh',m.id,h?h.face:1,w||0,3);fx(S,'s','punch');fx(S,'b',m.x,1.2,0,'#bfdbfe',8,5,.3,'phys.hit');
   if(m.guard<=0){teamMove(S);m.stun=3;m.wind=0;fx(S,'tx','GUARD BROKEN',m.x,2.2,0,'#fde047',18);fx(S,'s','combo');fx(S,'b',m.x+(h?h.face:1)*.4,1.2,0,'#e2e8f0',26,10,.5,'phys.big')}return}   // mob-shields: the guard shatters
  // team-roles JUGGLE: a heavy launches the minion; a teammate's hit while it is still in the air pays double
  if(h&&m.y>0&&m.launcher&&m.launcher!==h.id){teamMove(S);d*=2;fx(S,'tx','JUGGLE x2',m.x,2.4,0,'#f0abfc',17);fx(S,'s','combo')}
- if(w===2&&h){m.vy=9;m.y=Math.max(m.y,.05);m.launcher=h.id}
+ if(w===2&&h){m.vy=fin==='up'?STR_RULE.up.vy:9;m.y=Math.max(m.y,.05);m.launcher=h.id}
  m.hp-=d;m.hurt=.2;m.vx=(h?h.face:1)*4;fx(S,'mh',m.id,h?h.face:1,w||0,m.hp<=0?2:w===2&&h?1:0);fx(S,'tx',''+Math.round(d),m.x,1.9,0,'#fff',14);fx(S,'b',m.x,1.1,0,'#b91c1c',w===2?16:8,6,.4,'phys.hit');fx(S,'s','hit_phys');
  if(m.hp<=0){S.mobs=S.mobs.filter(o=>o!==m);fx(S,'b',m.x,1,0,'#7f1d1d',30,9,.7,'dark.big');fx(S,'s','down');if(h){COINAT={x:m.x,y:1.4,k:'mob'};credit(S,h,30,RATE.xpDmg*1.5,RATE.goldDmg*1.5);earn(S,h,RATE.mobGold);COINAT=null}}}
 function updMobs(S,dt){if(!S.mobs||!S.mobs.length)return;
@@ -710,22 +711,27 @@ export function attackData(r,w,alt){const row=STYLE(r)[w===0?(alt?1:0):w===1?1:2
 export const RANGED={dmg:[13,19,34],dur:[.2,.3,.5]};
 // rj-chain-1 (RJ 12-16: "3 hard punches in a row does a kind of a move"): input strings. A PRESSED light that connects counts; once two have
 // counted, the next pressed light inside STR_WIN is the hero's own finisher: medium timing, its damage times m, a short stagger.
-// A whiff does not count; a medium, a heavy, a special or a lapsed window starts over; held auto-jabs never count.
-export const STR_WIN=.6,STRINGS={Storm:{n:'SQUALL BREAKER',m:1.45},Blade:{n:'TRIPLE SEVER',m:1.5},Frost:{n:'HOARFROST LANCE',m:1.4},Ember:{n:'CINDER CROWN',m:1.5},Aegis:{n:'BULWARK BELL',m:1.35},Lumen:{n:'DAYBREAK PIN',m:1.3},
- Volt:{n:'LIVE WIRE',m:1.55},Titan:{n:'QUARRY DROP',m:1.4},Shade:{n:'LAST HARVEST',m:1.5},Hawk:{n:'KESTREL PIN',m:1.5},Echo:{n:'SOUR CHORD',m:1.35},Rivet:{n:'BOILER BURST',m:1.45},
- Zen:{n:'STILL WATER',m:1.4},Thorn:{n:'BRIAR KNOT',m:1.4},Tempo:{n:'LATE BEAT',m:1.45},Star:{n:'METEOR STITCH',m:1.55},Kage:{n:'TWIN ECLIPSE',m:1.6},Valor:{n:'OATH BELL',m:1.4},
- Brew:{n:'BAD VINTAGE',m:1.35},Rage:{n:'TIMBERFALL',m:1.6},Doodle:{n:'SCRIBBLE OUT',m:1.45},Sketch:{n:'HARD ERASE',m:1.5}};
-const strHit=h=>{h.str={n:(h.str?h.str.n:0)+1,t:0}};
-function strLanded(S,h){const r=ROSTER[h.ch];fx(S,'tx',STRINGS[r.n].n,h.x,h.y+3.4,0,r.col,19);fx(S,'k',KICK[2][0],KICK[2][1]);stag(S,.25)}
+// rj-chain-2 (RJ 12-16: "3 hard punch, middle hard punch does things differently"): heavies are string presses too. STR_KEYS names the four
+// strings: LLL the finisher (n), LLH the launcher (up: minions fly higher for a teammate's JUGGLE, the hero hops after them), LHL the heavy in
+// the middle (mid: medium timing, breaks a minion's guard, a longer stagger), HHH the heavy ender (end: most damage, breaks a guard).
+// A whiff does not count; a medium, a special or a lapsed window starts over (a heavy's own swing does not run the window down); held auto-jabs never count,
+// and a CPU ally's heavies never do (it presses on a timer, so it would roll enders by accident and shift every boss's balance).
+export const STR_KEYS={LLL:'n',LLH:'up',LHL:'mid',HHH:'end'},STR_RULE={up:{m:1.25,vy:13,hop:7},mid:{m:1.35,stag:.6},end:{m:1.6,stag:.8},n:{stag:.25}};
+export const STR_WIN=.6,STRINGS={Storm:{n:'SQUALL BREAKER',m:1.45,up:'THUNDERHEAD',mid:'STATIC KNEE',end:'CLOUDBURST'},Blade:{n:'TRIPLE SEVER',m:1.5,up:'RISING EDGE',mid:'HILT TURN',end:'EXECUTION LINE'},Frost:{n:'HOARFROST LANCE',m:1.4,up:'ICICLE SPIRE',mid:'BLACK ICE',end:'WHITEOUT'},Ember:{n:'CINDER CROWN',m:1.5,up:'CHIMNEY LIFT',mid:'COAL HOOK',end:'SLAG FALL'},Aegis:{n:'BULWARK BELL',m:1.35,up:'RAMPART LIFT',mid:'RIM CHECK',end:'THREE GATES'},Lumen:{n:'DAYBREAK PIN',m:1.3,up:'SUNRISE ARC',mid:'GLARE STEP',end:'HIGH NOON'},
+ Volt:{n:'LIVE WIRE',m:1.55,up:'GROUND FAULT',mid:'SHORT CIRCUIT',end:'OVERLOAD'},Titan:{n:'QUARRY DROP',m:1.4,up:'BEDROCK HEAVE',mid:'BOULDER SHOULDER',end:'ROCKSLIDE'},Shade:{n:'LAST HARVEST',m:1.5,up:'GRAVE HOIST',mid:'COLD ELBOW',end:'BURIAL BELL'},Hawk:{n:'KESTREL PIN',m:1.5,up:'THERMAL',mid:'WING SNAP',end:'LONG STOOP'},Echo:{n:'SOUR CHORD',m:1.35,up:'HIGH NOTE',mid:'SNARE RIM',end:'FINAL REFRAIN'},Rivet:{n:'BOILER BURST',m:1.45,up:'PISTON JACK',mid:'WRENCH TURN',end:'PILE DRIVER'},
+ Zen:{n:'STILL WATER',m:1.4,up:'CRANE LIFT',mid:'RIVER STONE',end:'MOUNTAIN FALL'},Thorn:{n:'BRIAR KNOT',m:1.4,up:'VINE HOIST',mid:'NETTLE JAB',end:'OLD GROWTH'},Tempo:{n:'LATE BEAT',m:1.45,up:'UPBEAT',mid:'SYNCOPE',end:'DOWNBEAT'},Star:{n:'METEOR STITCH',m:1.55,up:'COMET TAIL',mid:'ORBIT ELBOW',end:'IMPACT CRATER'},Kage:{n:'TWIN ECLIPSE',m:1.6,up:'MOONRISE',mid:'FALSE SHADOW',end:'NEW MOON'},Valor:{n:'OATH BELL',m:1.4,up:'BANNER LIFT',mid:'GAUNTLET CHECK',end:'LAST STAND'},
+ Brew:{n:'BAD VINTAGE',m:1.35,up:'CORK POP',mid:'BITTER MASH',end:'BARREL ROLL'},Rage:{n:'TIMBERFALL',m:1.6,up:'STUMP PULL',mid:'KNOT SPLITTER',end:'CLEARCUT'},Doodle:{n:'SCRIBBLE OUT',m:1.45,up:'MARGIN JUMP',mid:'SMUDGE',end:'TORN PAGE'},Sketch:{n:'HARD ERASE',m:1.5,up:'GUIDELINE',mid:'CROSSHATCH',end:'FINAL DRAFT'}};
+const strHit=(h,c)=>{let s=(h.str?h.str.s:'')+c;while(s&&!['L','H','LL','LH','HH'].includes(s))s=s.slice(1);h.str={s,t:0}};   // keep the longest tail that can still become a string
+function strLanded(S,h,k){const r=ROSTER[h.ch],R=STR_RULE[k];fx(S,'tx',STRINGS[r.n][k],h.x,h.y+3.4,0,r.col,19);fx(S,'k',KICK[2][0],KICK[2][1]);if(R.stag)stag(S,R.stag);if(R.hop&&!h.down){h.vy=R.hop;h.ground=false}}
 function attack(S,h,w,pressed){const r=ROSTER[h.ch];
- const str=pressed&&w===0,fin=str&&!!h.str&&h.str.n>=2;if(w!==0||fin)h.str=null;
- if(fin){fx(S,'s','combo');w=1}
- if(!r.melee){const dmg=fin?Math.round(RANGED.dmg[1]*STRINGS[r.n].m):RANGED.dmg[w];h.act={k:'shoot',w,t:0,dur:RANGED.dur[w]};
+ const str=pressed&&w!==1&&!(h.cpu&&w===2)?(w?'H':'L'):0,fin=(str&&h.str&&STR_KEYS[h.str.s+str])||0,mul=!fin?1:fin==='n'?STRINGS[r.n].m:STR_RULE[fin].m;if(w===1||fin||(h.cpu&&w===2))h.str=null;
+ if(fin){fx(S,'s','combo');if(str==='L')w=1}
+ if(!r.melee){const dmg=Math.round(RANGED.dmg[w]*mul);h.act={k:'shoot',w,t:0,dur:RANGED.dur[w]};
   const MT=(S.mobs||[]).filter(m=>m.y<=0&&Math.abs(m.x-h.x)<9).sort((a,b)=>Math.abs(a.x-h.x)-Math.abs(b.x-h.x))[0];
-  if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);hurtMob(S,h,MT,dmg,w);if(fin)strLanded(S,h);else if(str)strHit(h);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
+  if(MT){h.face=Math.sign(MT.x-h.x)||h.face;fx(S,'z',h.x+h.face*.5,h.y+1.6,0,MT.x,1.1,0,ROSTER[h.ch].col,.06,.25);const blk=guarding(MT)&&w===2&&fin!=='end';hurtMob(S,h,MT,dmg,w,fin);if(blk){}else if(fin)strLanded(S,h,fin);else if(str)strHit(h,str);fx(S,'s',w===2?'shot_heavy':'shot');return}   // minions: ranged basics clear the walkway first
   const st=r.el==='ice'?['chill',1.5]:r.el==='fire'?['burn',1.5]:r.el==='shock'?['shock',1.5]:null;
   shoot(S,h,dmg,{el:r.el,st,big:w===2||fin,w,str,fin,on:r.n==='Lumen'?'heal3':r.n==='Brew'?'corrode1':null,k:{bow:'arrow',gun:'bullet',lyre:'note',flask:'flask'}[r.w]||'orb'});if(w===2)fx(S,'s','shot_heavy');else fx(S,'s','shot');return}
- const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=fin?2:w===0?(alt?1:0):w;if(fin)d.dmg=Math.round(d.dmg*STRINGS[r.n].m);
+ const alt=w===0&&h.combo===0&&h.comboGap<.45;h.combo=w===0?(alt?1:0):0;const d=attackData(r,w,alt),v=fin?2:w===0?(alt?1:0):w;if(fin)d.dmg=Math.round(d.dmg*mul);
  h.act={k:'atk',v,w,t:0,dur:d.dur,d,hit:0,str,fin};h.comboGap=9;const edged=r.w==='blade'||r.w==='daggers'||r.w==='scythe'||r.w==='axe'||r.w==='swordshield';if(w===2){fx(S,'s',edged?'slash_heavy':'punch_heavy');if(Math.random()<.6)fx(S,'vo',h.id,'attack')}else fx(S,'s',edged?'slash':'punch');if(!h.ground&&!h.airAtk){h.airAtk=1;h.vy=Math.max(h.vy,2)}}   // UC-PACE 3: one small lift per jump; a jab chain no longer holds the hero up or climbs
 function special(S,h,s){if(h.cd[s]>0||h.down||h.sup||(h.act&&h.act.k!=='atk'&&h.act.k!=='shoot'))return;const r=ROSTER[h.ch];const mc=manaCost(h,s);if(h.mana<mc){noMana(S,h);return}h.mana-=mc;h.str=null;if(s===2&&h.lv>=SUPER_LV)h.supx=RATE.supWin;h.cd[s]=h.cdm[s];const f=h.kit?h.kit.ab[s].fn:[r.n,s];fx(S,'s','ab_'+f[0]+'_'+f[1]);if(s===2)fx(S,'vo',h.id,'super');const ab=['ab',h.id,s,r2(h.x),r2(h.y),h.face||1,f[0]+'.'+f[1]];S.fx.push(ab);AB[f[0]][f[1]](S,h);ab[5]=h.face||1}   // UC-FACING: a special's shot may turn the hero toward the boss (shoot), so the event carries the facing the move ENDED with, not the one it was pressed in; its fan, sweep and front anchors read it   // UC-SBF12: which special fired, for its own effect recipe in view.js
 export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt=dt*(S.actPace??ACTION_SPEED);   // UC-SBF26 1+2: world clock, hero action clock
@@ -737,7 +743,7 @@ export function step(S,dt,inputs){S.t+=dt;const wdt=dt*(S.pace??WORLD_SPEED),adt
  CUR=null;coinsStep(S,dt,surfaceOf(platsFor(S)));if(S.vs){updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;vsTick(S,dt,wdt);return}   // team versus: no boss, minions or boss attacks
  updBoss(S,wdt);updMobs(S,wdt);updProjs(S,dt,wdt,adt);updZones(S,dt,wdt);CUR=null;updSums(S,dt);CUR=null;
  if(S.heroes.length&&S.heroes.every(h=>h.down)){S.loseT+=dt;if(S.loseT>(S.heroes.some(canBuyback)?4.5:1.6)){S.phase='end';S.win=false;fx(S,'s','defeat')}}else S.loseT=0}
-function updHero(S,h,dt,I,wdt=dt,adt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;if(h.str&&(h.str.t+=dt)>STR_WIN)h.str=null;
+function updHero(S,h,dt,I,wdt=dt,adt=dt){CUR=h;kitOf(S,h);recalc(S,h);h.mana=Math.min(h.mm,h.mana+(RATE.regen+RATE.regenLv*(h.lv-1)+h.mod.regen)*(S.mod?S.mod.r.manaRegen:1)*dt);if(h.supx>0)h.supx-=dt;for(let k=0;k<MAX_ITEMS;k++)if(h.icd[k]>0)h.icd[k]-=dt;h.inv-=dt;h.hurtT-=dt;h.comboGap+=dt;if(h.str&&!(h.act&&h.act.w===2)&&(h.str.t+=dt)>STR_WIN)h.str=null;
  const cdRate=(h.bf.oc>0?2:1)*(1+h.mod.cdr)*(S.mod?S.mod.r.cooldowns:1);for(let s=0;s<3;s++)h.cd[s]=Math.max(0,h.cd[s]-dt*cdRate);
  for(const k in h.bf)if(h.bf[k]>0)h.bf[k]-=dt;if(!(h.bf.guard>0)&&h.link&&!(h.bf.linked>0))h.link=0;
  if(h.bf.hot>0)heal(S,h,6*dt,true);
@@ -764,15 +770,15 @@ if(pw>=0)h.buf={w:pw,t:.35};else if(h.buf){h.buf.t-=dt;if(h.buf.t<=0)h.buf=null}
    if(idx>=0&&a.hit<=idx){a.hit=idx+1;
     const VS=!!S.vs;if(VS&&hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:h.y+1.3,w:a.w,big:a.w!=null?a.w===2:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null}))a.con=1;   // team versus: the swing hits the foe in front (versus.js)
     const G=VS?null:grabHand(S);   // UC-SBF13: while a Grab holds someone, a melee swing under the hand hits the hand
-    const MB=G||VS?null:mobInSwing(S,h);if(VS){}else if(MB){a.con=1;hurtMob(S,h,MB,d.dmg,a.w??0)}   // minions: the swing hits the minion in front first
+    const MB=G||VS?null:mobInSwing(S,h);if(VS){}else if(MB){a.con=1;if(a.w===2&&a.fin!=='end'&&guarding(MB))a.blk=1;hurtMob(S,h,MB,d.dmg,a.w??0,a.fin)}   // minions: the swing hits the minion in front first
     else if(G&&Math.abs(h.x-G.x)<2.4&&facesAt(h,G.x)&&(a.con=1))hurtBoss(S,h,d.dmg,{x:G.x,y:G.y,big:a.v===2,el:r.el,st:r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null});
-    else if(Math.abs(h.x)<BOSS_REACH&&facesAt(h,0)&&a.w===2&&guardedFor(S,h)){a.con=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
+    else if(Math.abs(h.x)<BOSS_REACH&&facesAt(h,0)&&a.w===2&&guardedFor(S,h)){a.con=1;a.blk=1;fx(S,'tx','BLOCKED',h.x+h.face,h.y+2.4,0,'#93c5fd',18);fx(S,'s','shield')}   // minions: a raised guard nearby turns the heavy away
     else if(Math.abs(h.x)<BOSS_REACH&&facesAt(h,0)){a.con=1;const H=head(S),hy=Math.max(2,Math.min(H.y-3,(h.y+2)*2.2+3));const st=r.el==='shock'?['shock',1.5]:r.el==='fire'?['burn',1.5]:null;
      hurtBoss(S,h,d.dmg,{x:h.x+h.face*.8,y:hy,big:a.w!=null?a.w===2:a.v===2,w:a.w,el:r.el,st});if(a.w!=null){fx(S,'k',KICK[a.w][0],KICK[a.w][1]);if(a.w===2)stag(S,.35)}
      if(a.stag)stag(S,1);if(a.holy)S.heroes.forEach(o=>{if(Math.abs(o.x-h.x)<4)heal(S,o,10)});
      if(a.pound){S.projs=S.projs.filter(p=>!(p.team==='boss'&&p.k==='wave'&&Math.abs(p.x-h.x)<4));fx(S,'r',h.x,'#d6a46b',4,.4);fx(S,'k',.6,.05)}}
     else if(!h.cpu&&!(S.t-(h.farT??-9)<2)){h.farT=S.t;fx(S,'tx','too far',h.x,h.y+2.6,0,'#a9a3d6',13)}   // one at a time, not a column of them; too-far-cpu-only: the hint is for a player, a CPU ally's whiff stays silent
-    if(a.con&&!a.strDone&&(a.str||a.fin)){a.strDone=1;if(a.fin)strLanded(S,h);else strHit(h)}   // rj-chain-1: counted once, on the swing's first contact
+    if(a.con&&!a.blk&&!a.strDone&&(a.str||a.fin)){a.strDone=1;if(a.fin)strLanded(S,h,a.fin);else strHit(h,a.str)}   // rj-chain-1: counted once, on the swing's first contact
     if(r.el==='shock')fx(S,'z',h.x+h.face*.6,h.y+1.6,.35,h.x+h.face*1.8,h.y+1.6,.35,r.col,.05,.4)}
    h.vx=h.face*(a.v===2?5:2.5)*(a.t<a.dur*.5?1:0)}
   if(a.k==='dash'){h.vx=h.face*26;h.vy=0;if(!a.hit&&Math.abs(h.x)<BOSS_REACH){a.hit=1;hurtBoss(S,h,70,{el:'shock',st:['shock',3],big:1,y:4})}
@@ -844,7 +850,7 @@ function updProjs(S,ldt,dt,adt=ldt){const b=S.boss,stop=b.fz.tstop>0;
    if(S.vs){if(vsProj(S,p,hdt))S.projs.splice(i,1);continue}p.l-=hdt;p.x+=p.vx*hdt;p.y+=p.vy*hdt;p.z+=p.vz*hdt;
    if(p.l<=0){gone=true;const h=S.heroes.find(o=>o.id===p.owner);CUR=h||null;
     if(b.wall>0&&!(b.fz.freeze>0||b.fz.tstop>0)){reflect(S,p,h);S.projs.splice(i,1);continue}   // UC-SBF8 Shield Wall
-    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});if(h&&p.fin)strLanded(S,h);else if(h&&p.str)strHit(h);
+    hurtBoss(S,h,p.dmg,{x:p.x,y:p.y,el:p.el,st:p.st,big:p.big,w:p.w,col:p.col});if(h&&p.fin)strLanded(S,h,p.fin);else if(h&&p.str)strHit(h,p.str);
     if(p.on==='heal3'){const w=weakest(S);if(w)heal(S,w,3,true)}if(p.on==='corrode1')b.corrode=Math.min(10,b.corrode+1);if(p.on==='corrode3')b.corrode=Math.min(10,b.corrode+3)}}
   else if(stop){}
   else if(p.ai)gone=sigProj(S,p,dt);
