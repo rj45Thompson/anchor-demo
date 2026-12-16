@@ -74,6 +74,8 @@ try {
   await game.waitForFunction(() => window.jukebox && window.jukebox.pads && window.jukebox.pads.code && window.jukebox.bundle && window.jukebox.backend,
     null, { timeout: 60000, polling: 250 });
   const room = await game.evaluate(() => ({ code: window.jukebox.pads.code, join: window.jukebox.pads.join, backend: window.jukebox.backend.name }));
+  // NO_MOODS=1: the phones keep one skin (to tell the phones' own drawing apart from the TV's, on one test machine)
+  if (process.env.NO_MOODS) await game.evaluate(() => { window.jukebox.pads.layout = () => {}; });
   check("the cabinet opens the game in the arcade and the game opens a phone room", /^[A-Z]{4}$/.test(room.code), JSON.stringify(room));
 
   // The setup wizard is the first screen. The TV's mouse picks "Two of us"; from then on the phones drive it.
@@ -98,9 +100,18 @@ try {
   const phones = [];
   for (let i = 0; i < 2; i++) {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    // the phone guitar's files from this checkout too (the socket is still the real relay), unless REAL=1
+    if (process.env.REAL !== "1") await ctx.route(/phonepad-relay\.tami-play\.workers\.dev\/(guitar(\.html|\.js|\.css)?|skin-[a-z]+\.webp)(\?|#|$)/, async (route) => {
+      const name = new URL(route.request().url()).pathname.slice(1);
+      const file = name === "guitar" ? "guitar.html" : name;
+      await route.fulfill({ status: 200, body: await readFile(join(ROOT, "jukebox", "phone", file)), contentType: TYPES[extname(file)] || "application/octet-stream" });
+    });
     const p = await ctx.newPage();
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelector("#controls [data-button], #controls .key"), null, { timeout: 20000, polling: 200 });
+    // PHONES_IGNORE_MOODS=1: the TV still sends each player's mood; the test phones do not redraw for it
+    if (process.env.PHONES_IGNORE_MOODS) await p.evaluate(() => { if (window.phonePad.guitar) window.phonePad.guitar.mood = () => {}; });
+    await p.evaluate(() => { window.__pgaps = []; let last = performance.now(); const tick = (now) => { if (now - last > 80) window.__pgaps.push([Math.round(now - last), document.body.dataset.skin]); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     phones.push(p);
   }
   await game.waitForFunction(() => [...window.jukebox.known].filter((s) => s !== 99).length >= 2, null, { timeout: 15000, polling: 200 }).catch(() => {});
@@ -112,10 +123,10 @@ try {
   const tags = await Promise.all(phones.map((p) => p.evaluate(() => document.getElementById("seatTag").textContent)));
   check("each phone says which player it is", tags[0] !== tags[1] && tags.every((t) => /Player [12]/.test(t)), tags.join(", "));
   // the phone: the guitar page (five frets in the game's colours) where the relay has it, else the plain pad's labels
-  const guitar = await phones[0].evaluate(() => document.querySelectorAll(".fret").length === 5);
+  const guitar = await phones[0].evaluate(() => document.querySelectorAll("#neck .fret").length === 5);
   console.log(`phones got the ${guitar ? "guitar" : "plain pad"}`);
   if (guitar) {
-    const frets = await phones[0].evaluate(() => [...document.querySelectorAll(".fret")].map((f) => `${f.querySelector("small").textContent}:${f.dataset.button}`).join(" "));
+    const frets = await phones[0].evaluate(() => [...document.querySelectorAll("#neck .fret")].map((f) => `${f.querySelector("small").textContent}:${f.dataset.button}`).join(" "));
     check("each phone is a guitar: green red yellow blue orange frets", frets === "GREEN:0 RED:1 YELLOW:3 BLUE:2 ORANGE:5", frets);
   } else {
     const faces = await phones[0].evaluate(() => [...document.querySelectorAll("#controls .key")].map((k) => k.textContent));
@@ -160,11 +171,12 @@ try {
     await new Promise((r) => setTimeout(r, 250));
   };
   const [a1, a2] = [await keyAt(phones[0], "A"), await keyAt(phones[1], "A")];
-  await phones[0].touchscreen.tap(...a1);                     // first A: the ring appears on the highlighted Next
+  // with everyone in, the ring is already on Next (no press needed to find it)
   await game.waitForFunction(() => { const r = document.querySelector(".padring"); return r && !r.hidden; }, null, { timeout: 5000, polling: 100 }).catch(() => {});
   const first = await ringOn();
-  check("a phone's A puts the menu ring on Next, tagged with the player", first.shown && /^Next/.test(first.on) && /Player 1/.test(first.tag), JSON.stringify(first));
+  check("with both phones in, the menu ring is on Next", first.shown && /^Next/.test(first.on), JSON.stringify(first));
   const [x2, y2, x1] = [await keyAt(phones[1], "X"), await keyAt(phones[1], "Y"), await keyAt(phones[0], "X")];
+  await wait(700);                                            // player 2's arrival redraws the screen; let it settle
   await phones[1].touchscreen.tap(...y2); await wait(250);    // yellow: the button before
   const moved = await ringOn();
   check("the other phone's yellow moves the ring back a button, and takes the tag", moved.shown && moved.on === "Back" && /Player 2/.test(moved.tag), JSON.stringify(moved));
@@ -172,6 +184,7 @@ try {
   const back = await ringOn();
   check("and moves it back to Next", /^Next/.test(back.on), JSON.stringify(back));
   if (SHOT_DIR) await game.page().screenshot({ path: join(SHOT_DIR, "2b-pad-menu.png") });
+  await wait(700);                                            // the screen's settle time
   await phones[0].touchscreen.tap(...a1);                     // A presses Next
   await game.waitForFunction(() => window.jukebox.wizard.state.step === "screen", null, { timeout: 5000, polling: 100 }).catch(() => {});
   check("A on Next goes to where's the picture", (await wiz()).step === "screen", JSON.stringify(await wiz()));
@@ -181,6 +194,7 @@ try {
     await game.locator("#wizard button", { hasText: "Keep the TV delay" }).click();
   } else if (LAG_MS > 0) {
     // Cast to a TV: the stick goes right to it, A starts the check, and both phones tap LAG_MS after each flash.
+    await wait(700);
     await phones[0].touchscreen.tap(...x1); await wait(250);
     check("blue reaches 'Cast or mirrored to a TV'", /^Cast/.test((await ringOn()).on), JSON.stringify(await ringOn()));
     await phones[0].touchscreen.tap(...a1);
@@ -199,9 +213,11 @@ try {
     const set = await game.evaluate(() => Math.round(window.jukebox.tvDelay * 1000));
     check("and sets the TV delay to it", w.cal && set === w.cal.ms, `${set} ms`);
     await shot(game.page(), "2d-tv-checked.png");
+    await wait(700);
     pressedAt = Date.now();
     await phones[0].touchscreen.tap(...a1);                   // A on "Let's play"
   } else {
+    await wait(700);
     pressedAt = Date.now();
     await phones[0].touchscreen.tap(...a1);                   // A on "On this screen"
   }
@@ -210,7 +226,7 @@ try {
   // Start waits for the 3D stage (up to 25 s); on the live site its models come over the network.
   await game.waitForFunction(() => window.jukebox.running === true, null, { timeout: 45000, polling: 200 });
   console.log(`Start to song: ${((Date.now() - pressedAt) / 1000).toFixed(1)} s (button said "${waitLabel}")`);
-  if (process.env.TRACE) setTimeout(() => browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)), 9000);
+  if (process.env.TRACE) setTimeout(() => { globalThis.traced = browser.stopTracing().then(() => console.log("trace written")).catch((e) => console.log("trace", e.message)); }, Number(process.env.TRACE_MS || 9000));
   const setup = await game.evaluate(() => ({ split: window.jukebox.split, seats: [...window.jukebox.play.seats.keys()], level: window.jukebox.song.level, stage: !!window.jukebox.stage }));
   check("the 3D stage was ready when the song started", setup.stage);
   check("two phones get a highway each (split screen)", JSON.stringify(setup.split) === "[1,2]", JSON.stringify(setup));
@@ -273,6 +289,7 @@ try {
   const lateTaps = plan.filter((p) => p.sent > 30).map((p) => `${((p.at - zero) / 1000).toFixed(2)}s p${p.phone + 1} +${p.sent}ms`);
   console.log(`taps sent over 30 ms late: ${lateTaps.length}${lateTaps.length ? ` (${lateTaps.slice(0, 12).join(", ")})` : ""}`);
   const gaps = await game.evaluate(() => window.__gaps.filter(([, g]) => g > 40));
+  console.log(`phone frames over 80 ms: ${JSON.stringify(await Promise.all(phones.map((p) => p.evaluate(() => window.__pgaps))))}`);
   console.log(`TV frames over 40 ms: ${gaps.length}${gaps.length ? ` (${gaps.slice(0, 12).map(([t, g]) => `${g}ms at ${t}s`).join(", ")})` : ""}`);
   // the song time a frame is logged at is when it finally came, so a freeze began `g` ms before it
   const freezes = gaps.filter(([t, g]) => t - g / 1000 >= 0 && g > 250);
@@ -331,6 +348,7 @@ try {
   check("B goes back to the menu", await game.evaluate(() => !document.getElementById("join").hidden));
   check("the TV page had no errors", errors.length === 0, errors.join(" | "));
 } finally {
+  if (process.env.TRACE) { for (let i = 0; i < 600 && !globalThis.traced; i++) await wait(100); await globalThis.traced; }
   await browser.close();
 }
 const failed = results.filter((r) => !r.ok);

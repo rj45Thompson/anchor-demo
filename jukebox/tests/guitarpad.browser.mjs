@@ -63,7 +63,7 @@ try {
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(`phone ${i + 1}: ${e.message}`));
     await p.goto(room.join, { waitUntil: "domcontentloaded" });
-    await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelectorAll(".fret").length === 5, null, { timeout: 20000, polling: 200 });
+    await p.waitForFunction(() => !document.getElementById("pad").hidden && document.querySelectorAll("#neck .fret").length === 5, null, { timeout: 20000, polling: 200 });
     phones.push(p);
   }
   await game.waitForFunction(() => [1, 2].every((s) => window.jukebox.known.has(s)), null, { timeout: 15000, polling: 200 }).catch(() => {});
@@ -71,7 +71,7 @@ try {
 
   const layout = (p) => p.evaluate(() => {
     const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
-    return { frets: [...document.querySelectorAll(".fret")].map((f) => ({ name: f.querySelector("small").textContent, button: f.dataset.button, box: box(f) })),
+    return { frets: [...document.querySelectorAll("#neck .fret")].map((f) => ({ name: f.querySelector("small").textContent, button: f.dataset.button, box: box(f) })),
       star: box(document.querySelector(".star")), pause: box(document.querySelector(".pause")), skin: box(document.getElementById("skin")),
       pick: document.getElementById("skin").value, worn: document.body.dataset.skin, w: innerWidth, h: innerHeight };
   });

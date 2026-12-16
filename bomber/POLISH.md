@@ -122,3 +122,7 @@ Check with: `node bomber/core.test.mjs` (rules + bots), `node arcade/arcade.test
 ## Loop 20 (12-15)
 - Fixed: a guest in an online match had no way back to the menu (Esc did nothing). Esc now asks "Leave the match?". Two-browser test 4/4, host keeps playing.
 - Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/); a leave/pause button for touch screens (no Esc there).
+
+## Loop 21 (12-15)
+- Done: pause button on touch screens (top right), opens pause for solo/host and "Leave the match?" for guests. Emulated landscape and upright, 8/8: clear of the player cards, pause, resume, quit.
+- Next: TURN relay for players on different networks (needs an account); home-page card + thumbnail (site index.html, outside bomber/).
