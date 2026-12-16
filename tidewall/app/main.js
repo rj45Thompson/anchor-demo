@@ -537,6 +537,10 @@ class Game {
         if (!(this.pointerMode && this.model.phase === core.Phase.Cannons && this.model.phase === this.offerPhase)) this.pointerMode = false;
         this.offersSeen = offers; this.offerPhase = this.model.phase;
       }
+      // UC-PL39 step 3: back at the guns, a mouse last clicked on the island (to walk there) does not take the target with it until it moves
+      const heroOut = this.model.player(this.mouseSlot).heroAt !== null;
+      if (this.mouseHeroOut && !heroOut) this.pointerMode = false;
+      this.mouseHeroOut = heroOut;
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
       const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
