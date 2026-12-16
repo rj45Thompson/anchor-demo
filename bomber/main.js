@@ -176,7 +176,7 @@ function drawWarn(v, now) {
   warn.visible = i > 0; warn.instanceMatrix.needsUpdate = true; warn.material.opacity = 0.26 + Math.sin(now * 7) * 0.09;
 }
 // The name of a charm, popping up over whoever just took it.
-const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Kick bombs', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
+const CHARM = { bomb: ['爆 +1 Bomb', '#ff8a5a'], fire: ['炎 Longer flame', '#ffb23c'], speed: ['速 Speed up', '#5ad6ff'], kick: ['蹴 Walk into a bomb to kick it', '#b9adff'], shield: ['守 Shield', '#ffe08a'], megafire: ['極 MEGA FLAME', '#ff5a7a'] };
 const pops = [], charmTex = {};
 function popCharm(id, type) {
   const d = dyn.players[id], c = CHARM[type]; if (!d || !c) return;
@@ -256,7 +256,10 @@ function sync(v, dt, now) {
     o.userData.sc = Math.min(1, o.userData.sc + dt * 4); o.position.y = 0.12 + Math.sin(now * 3 + it.x) * 0.1; o.rotation.y = now * 2; o.scale.setScalar(o.userData.sc * 1.9);
     if (Math.random() < 0.08) { const p = WORLD(it.x, it.y); sparks.emit(p.x + (Math.random() - 0.5) * 0.5, 0.2, p.z + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.8, 0xffe08a, 0); }
   }
-  for (const [k, o] of dyn.items) if (!iseen.has(k)) { scene.remove(o); dyn.items.delete(k); }
+  for (const [k, o] of dyn.items) if (!iseen.has(k)) {
+    scene.remove(o); dyn.items.delete(k);
+    if (v.flames.some((f) => f.x + ',' + f.y === k)) for (let n = 0; n < 16; n++) debris.emit(o.position.x, 0.5, o.position.z, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, 0.9, [0xff7a20, 0xffb030, 0x4a3430][n % 3], 7);   // a charm caught in a blast burns up
+  }
   v.players.forEach((pl, i) => {
     const d = dyn.players[i]; if (!d) return; const k = Math.min(1, dt * 16); d.dx += (pl.x - d.dx) * k; d.dy += (pl.y - d.dy) * k;
     if (Math.abs(pl.x - d.dx) > 2 || Math.abs(pl.y - d.dy) > 2) { d.dx = pl.x; d.dy = pl.y; }

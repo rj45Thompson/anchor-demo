@@ -450,10 +450,16 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 - Loop upgrade (5th tick): a new rules test must be run against the old code and seen to fail; this one first passed for the wrong reason.
 - [ ] Kicked bombs are not considered by the partner check.
 - [x] A kicked bomb passes through fighters; it should stop against them.
-- [ ] Charms destroyed by a blast vanish silently; show them burning up.
+- [x] Charms destroyed by a blast vanish silently; show them burning up.
 
 ## Tick 66 (12-16)
 - Done when: you can kick a bomb at someone and pin them with it. Done: a kicked bomb stops on the tile in front of the first fighter in its way (the check for it had been switched off). Core test fails on the old rules. Not re-run: multiplayer (rules only, host-side).
 - [ ] Kicking makes no dust or streak while the bomb slides.
-- [ ] The kick charm's effect is not explained when you pick it up; "walk into a bomb to kick it".
+- [x] The kick charm's effect is not explained when you pick it up; "walk into a bomb to kick it".
 - [ ] CPUs never kick bombs away from themselves even when they have the charm.
+
+## Tick 67 (12-16)
+- Done when: you can tell you just blew up a charm, and you know how to use the kick. Done: a charm caught in a blast burns into flecks; the kick pickup says "Walk into a bomb to kick it". Browser check. Not re-run: multiplayer (drawing only).
+- [ ] The shield charm does not explain itself either ("survive one blast").
+- [ ] When a shield saves you there is a sound but nothing on screen says so.
+- [ ] CPUs walk past charms that are one tile away while chasing a rival.
