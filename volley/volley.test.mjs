@@ -1,5 +1,5 @@
 // Saltwater Slam without a browser: ball physics, touches, scoring, and whole matches between computers. node volley/volley.test.mjs
-import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget} from './core.js';
+import {L, D, NET, G, BALL_R, DT, TEAMS, lob, drive, whenAt, newMatch, step, award, canReach, serveTarget, claimant} from './core.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -125,6 +125,17 @@ for (const [mx, mz] of [[0, 0], [1, 0.6], [-1, -0.6]]) {
   const land = whenAt(r.ball, 0), want = serveTarget(0, mx, mz);
   check(r.phase === 'rally' && Math.hypot(land.x - want.x, land.z - want.z) < 0.6, `a clean serve with the stick at ${mx},${mz} lands on the aim ring`);
 }
+
+// ---- calling for the ball
+q = newMatch({humans: [0, null, null, null]});
+q.phase = 'rally'; q.last = 2; q.poss = 1; q.touches = 3; q.rally = 4;
+Object.assign(q.players[0], {x: -8, z: 3}); Object.assign(q.players[1], {x: -3, z: -2});
+Object.assign(q.ball, {held: false, tossed: false, x: -3, y: 7, z: -2, vx: 0, vy: 2, vz: 0});
+check(claimant(q, 0) === 1, 'a ball over the computer teammate is theirs');
+step(q, [{mx: 0, mz: 0, a: true, b: false}]);
+check(q.events.some((x) => x.type === 'mine' && x.who === 0) && claimant(q, 0) === 0, 'the hit button calls "mine!" and the ball is yours');
+q.rally++;
+check(claimant(q, 0) === 1, 'the call lasts for that flight only');
 
 // ---- reach
 check(canReach({x: 0, z: 0, y: 0, state: 'idle'}, {x: 0.5, z: 0, y: 2}) >= 0, 'standing reach covers a ball overhead');

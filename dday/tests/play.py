@@ -64,6 +64,24 @@ with sync_playwright() as p:
     page.evaluate('__dday.inspect(null); __dday.S.mode = "play"')
     page.wait_for_timeout(500)
 
+    # a real mouse, under pointer lock. The pointer is put down first: its jump from the title's button is not the drag.
+    page.mouse.move(640, 300)
+    page.wait_for_timeout(300)
+    check(page.evaluate('!!document.pointerLockElement'), 'the run takes the mouse (pointer lock)')
+    page.evaluate('__dday.aimAt(1.6, -0.4)')
+    a0 = page.evaluate('({...__dday.S.want.ball})')
+    m0 = page.evaluate('__dday.S.guns.ball.ammo')
+    page.mouse.down()
+    for i in range(1, 16):
+        page.mouse.move(640 + i * 14, 300 + i * 5)
+        page.wait_for_timeout(50)
+    a1 = page.evaluate('({...__dday.S.want.ball})')
+    m1 = page.evaluate('__dday.S.guns.ball.ammo')
+    page.mouse.up()
+    check(a1['az'] > a0['az'] + 0.1 and a1['el'] < a0['el'] - 0.03, 'moving the mouse right and down swings the guns right and down')
+    check(m1 < m0, 'the left mouse button fires')
+    page.wait_for_timeout(3500)
+
     views = {'ball': [(1.65, -0.2), (0.35, -0.75)], 'top': [(-0.95, 0.28), (2.75, 0.45)], 'tail': [(3.14, 0.1)]}
     for i, (st, aims) in enumerate(views.items()):
         page.keyboard.press(f'Digit{i + 1}')
@@ -133,6 +151,9 @@ with sync_playwright() as p:
         d.fire(Math.hypot(...e.p) < 1100);
       }, 30);
     }''')
+    page.wait_for_function('+document.querySelector("#hurt").style.opacity > 0.2', timeout=40000)
+    check(True, 'hits on our ship wash the edge of the screen they come from')
+    page.screenshot(path=str(OUT / '07-hurt.png'))
     page.wait_for_function('__dday.battle.hits > 0', timeout=40000)
     page.screenshot(path=str(OUT / '08-hitting.png'))
     page.wait_for_function('__dday.battle.kills > 0', timeout=60000)
@@ -190,6 +211,23 @@ with sync_playwright() as p:
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
     check(not errors, 'no errors on the page: ' + ' | '.join(errors[:5]))
     page.close()
+
+    # the instruments, the position plates and the interphone must not lie on each other, whatever the window
+    for w, h in [(1280, 1024), (1920, 1080), (1024, 640)]:
+        wp = b.new_page(viewport={'width': w, 'height': h})
+        wp.goto(URL)
+        wp.wait_for_function('window.__dday', timeout=60000)
+        wp.click('#go')
+        wp.wait_for_timeout(3500)
+        wp.evaluate('__dday.battle.damage = 80')
+        wp.wait_for_timeout(900)
+        boxes = wp.evaluate('''() => Object.fromEntries(['#gauges', '#stations', '#calls', '#stName'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.top, r.right, r.bottom]]; }))''')
+        hits = [f'{p}+{q}' for i, p in enumerate(boxes) for q in list(boxes)[i + 1:]
+                if boxes[p][0] < boxes[q][2] and boxes[q][0] < boxes[p][2] and boxes[p][1] < boxes[q][3] and boxes[q][1] < boxes[p][3]]
+        inside = all(x0 >= 0 and y0 >= 0 and x1 <= w and y1 <= h for x0, y0, x1, y1 in boxes.values())
+        wp.screenshot(path=str(OUT / f'16-hud-{w}x{h}.png'))
+        check(not hits and inside, f'{w}x{h}: the HUD pieces are on screen and clear of each other {hits}')
+        wp.close()
 
     for name, size in [('phone-wide', (915, 412)), ('phone-tall', (412, 915))]:
         ctx = b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True)

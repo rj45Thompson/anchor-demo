@@ -142,6 +142,7 @@ function takeEvents() {
       case 'super': sfx('super'); shake = 0.7; flash = 0.5; burst(e.x, e.y, e.z, 40, '#ff8a1f', 10); word('SUPER SLAM!', e.x, e.y + 1.1, e.z, 'gold', 1.25); say('super'); break;
       case 'block': sfx('block'); shake = 0.3; burst(e.x, e.y, e.z, 18, '#48dedc', 6); word('BLOCK!', e.x, e.y + 0.9, e.z, 'aqua', 0.9); say('block'); break;
       case 'net': sfx('net'); break;
+      case 'mine': sfx('ui'); word('MINE!', e.x, 3, e.z, 'gold', 0.7); break;
       case 'land': sfx('land'); burst(e.x, 0.1, e.z, e.sup ? 50 : 22, '#e9c987', e.sup ? 9 : 5); if (e.sup) shake = 0.6; break;
       case 'point': sfx('point'); cheer = 2; say(e.rally > 14 ? 'long' : e.why); call = {team: e.team, t: 0}; break;
       case 'over':
@@ -478,10 +479,10 @@ function drawFx(dt) {
 
 const HOW = () => touchy ? [
   'DRAG ON THE LEFT TO RUN', 'RED BUOY: BUMP, SET, SPIKE', 'BLUE BUOY: JUMP, AND BLOCK AT THE NET', 'RED BUOY WHEN IT IS TOO FAR: DIVE',
-  'PUSH THE STICK AS YOU HIT TO AIM', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
+  'STICK TO AIM. RED BUOY EARLY: MINE!', 'A GLOWING SET + A SPIKE AT FULL REACH', 'IS A SUPER SLAM',
 ] : [
   'WASD OR ARROWS: RUN', 'J OR SPACE: BUMP, SET, SPIKE', 'K OR X: JUMP, AND BLOCK AT THE NET', 'J WHEN THE BALL IS TOO FAR: DIVE',
-  'HOLD A DIRECTION AS YOU HIT TO AIM', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
+  'HOLD A DIRECTION AS YOU HIT TO AIM. J EARLY: MINE!', 'GAMEPAD: X HIT, A JUMP, START PAUSE', 'A GLOWING SET + A SPIKE AT FULL REACH IS A SUPER SLAM',
 ];
 
 function drawTeam() {
