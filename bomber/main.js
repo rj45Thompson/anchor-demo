@@ -77,6 +77,8 @@ const THEMES = [   // one look per map: sky, grass, floor tint, foliage, falling
   { sky: 0x2b1840, ground: 0x20381f, floor: 0xffffff, leaf: 0xffb6d0, glow: 0x401828, petals: [0xff86b3, 0xffabc9] },
   { sky: 0x10282a, ground: 0x1c3a1c, floor: 0xcfe8b0, leaf: 0x6fbf5a, glow: 0x10300c, petals: [0xa6e06a, 0xd9f7a0] },
   { sky: 0x1b2442, ground: 0xaab9cf, floor: 0xd4e2f6, leaf: 0xf2f7ff, glow: 0x3a4660, petals: [0xffffff, 0xdcecff] },
+  { sky: 0x2a1208, ground: 0x3a2412, floor: 0xffd9a8, leaf: 0xff9a4a, glow: 0x4a1c06, petals: [0xff9a3d, 0xffc46a] },
+  { sky: 0x080c24, ground: 0x16203f, floor: 0xb9c4ea, leaf: 0x9b8cff, glow: 0x1c1450, petals: [0xb9a8ff, 0xded4ff] },
 ];
 let theme = THEMES[0], foliage = null;
 function applyTheme(map) {

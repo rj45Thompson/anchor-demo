@@ -18,6 +18,8 @@ export const MAPS = [
   { name: 'Sakura Garden', jp: '桜の庭', density: 0.78, pillar: (x, y) => x % 2 === 0 && y % 2 === 0, clear: () => false },
   { name: 'Bamboo Crossroads', jp: '竹の辻', density: 0.8, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && x !== 6 && x !== 8 && y !== 6, clear: (x, y) => Math.abs(x - 7) <= 1 && Math.abs(y - 6) <= 1 },
   { name: 'Snow Shrine', jp: '雪の社', density: 0.7, pillar: (x, y) => (y === 4 || y === 8) ? ![1, 5, 9, 13].includes(x) : x % 2 === 0 && y % 2 === 0, clear: () => false },
+  { name: 'Lantern Maze', jp: '灯籠迷路', density: 0.68, pillar: (x, y) => (x % 2 === 0 && y % 2 === 0) || (y === 6 && (x === 3 || x === 11)) || (x === 7 && (y === 3 || y === 9)), clear: () => false },
+  { name: 'Moon Courtyard', jp: '月の庭', density: 0.82, pillar: (x, y) => x % 2 === 0 && y % 2 === 0 && !(x >= 6 && x <= 8 && y >= 4 && y <= 8), clear: (x, y) => Math.abs(x - 7) <= 2 && Math.abs(y - 6) <= 2 },
 ];
 export function makeGame(seed = 1, slots = 4, { map = 0, teams = [0, 1, 2, 3] } = {}) {
   const rnd = rng(seed), grid = [], M = MAPS[map] || MAPS[0];

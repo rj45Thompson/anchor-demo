@@ -4,6 +4,7 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
+0. No-slop rule (RJ 2026-12-16): search the assets we already own for each item waiting below (`py C:/Users/r_jay/.claude/games-polish/asset-index/find.py <word> --usable`) and swap in whatever is professional, usable and fits, one item a row.
 1. The bandit arrow's label can sit on top of an aircraft; give it a dark plate.
 2. In the tail position the station name sits on the top window bar; move it onto a small plate clear of the frame.
 3. The left receiver runs under the three position plates; move the plates up clear of the gun.
@@ -19,6 +20,14 @@ Meshy credits (the producer holds them for another game first; about 270 asked, 
 - Replace with Meshy: the twin .50 Browning mount, the closest model to the player for the whole game (code-built).
 - Replace with Meshy: the three turret interiors (ball frame, top dome, tail glazing), which are bars and rings in code.
 - Replace with Meshy: the falling bomb (a capsule in code).
+
+
+Also code-generated and seen by the player, waiting for a professional source (no new homemade versions):
+- Sky, overcast, sea and the cloud puffs (procedural shaders and a drawn texture).
+- Smoke, fire, flak bursts, explosions, muzzle flash and tracers (drawn sprites).
+- UI plates and buttons (drawn by script) and the instrument dials (drawn on a canvas).
+- Markings and invasion stripes (drawn decals).
+- Engine, gun, flak and radio sound and the march (synthesised).
 
 ## FOR OTHER LANES
 
