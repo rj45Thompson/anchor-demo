@@ -1,4 +1,4 @@
-// Saltwater Slam in 3D: two rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
+// Saltwater Slam in 3D: four rigged voxel kids (Meshy) in team colours, on a cozy voxel beach.
 // Draws the match core.js is playing; it changes nothing in it.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -33,6 +33,8 @@ const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const pick = (a) => a[rnd() * a.length | 0];
 
 // ---------- the kids ----------
+const KIDS = ['boy', 'girl', 'ginger', 'blonde'];
+const ROSTER = {dogs: [0, 1], gulls: [2, 3], pier: [0, 3], barnacles: [2, 0], witches: [3, 1], levs: [2, 1]};
 const B = (n) => 'mixamorig' + n;
 function teamMaterial(src, team) {
   const m = new T.MeshStandardMaterial({map: src.map, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveMap: src.map, emissiveIntensity: 0.16});
@@ -54,7 +56,7 @@ function teamMaterial(src, team) {
 }
 
 function buildRig(p, team) {
-  const src = models[p.i & 1];
+  const src = models[ROSTER[team.id][p.i & 1]];
   const body = cloneSkinned(src.scene);
   body.traverse((o) => {
     if (!o.isMesh) return;
@@ -339,7 +341,7 @@ function buildBall() {
 
 export async function init(canvas) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  models = await Promise.all(['boy', 'girl'].map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
+  models = await Promise.all(KIDS.map((n) => loader.loadAsync(new URL(`./models/${n}.glb`, import.meta.url).href).catch((e) => { throw new Error(n + '.glb: ' + e.message); })));
   renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'});
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
