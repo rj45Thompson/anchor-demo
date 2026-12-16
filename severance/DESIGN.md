@@ -1,0 +1,22 @@
+# SEVERANCE PACKAGE
+
+Terrible bosses fly up at you and you chop them apart. A phone or laptop camera watches you and your arms are the blades; a mouse or a finger works too.
+
+## Rules
+- A boss who falls off the screen unsliced is a strike. So is slicing Timmy the Intern or Biscuit the office dog, and so is a stapler to the face.
+- Three strikes and you have been let go. Beating a quarter boss shreds one strike.
+- A year is four quarters. Each ends in a boss who takes many cuts: Tiffany Alignment, Dirk Deliverables, Gordon Clawback, Maximilian Goldenparachute III. After Q4 the next year is faster.
+- Several kills in one swing are a combo and pay extra.
+- Staplers fly at where your head was when they were thrown. Move your head off the mark before they land.
+
+## Files
+- `js/core.js` rules, no DOM (tested in Node)
+- `js/cast.js` who the bosses are and what they say
+- `js/art.js` every picture, drawn with canvas paths
+- `js/gore.js` blood, splitting bodies, limbs, paperwork
+- `js/main.js` the page: loop, drawing, screens, mouse and touch
+- `ui/` button plates, panel and logo, drawn by `tools/make-ui.mjs`
+
+## Tests
+- `node severance/tests/rules.test.mjs`
+- `node severance/tests/play.browser.mjs <screenshot folder>` (headless system Chrome)
