@@ -18,6 +18,10 @@ export const DROP = {wide: .036, scale: .17, pull: .55, most: 6.5, long: .25};
 export function dropShape(size, speed, grow, near, fade) {
   const w = Math.min(size * DROP.scale, DROP.wide) * fade * near * (.6 + .4 * grow);
   return [w, Math.max(w * 1.25, Math.min(w * (1.25 + Math.min(speed * DROP.pull, DROP.most) * grow), DROP.long * near))]; }
+/* seraph-red-slab-on-shoulder: a hit's decal is a flat plane set on a body full of spikes and folds, so past about a head's width it stands off
+   the surface as a red sheet. Hit decals are capped at `most` world units; the permanent wounds keep their own size. */
+export const DECAL = {most: 1.5};
+export const decalSize = (size, perm) => perm ? size : Math.min(size, DECAL.most);
 /* seraph-blood-fan-in-sky: a hit's spray is drawn only near its wound: full size up to `full` world units from where the drop was born,
    gone by `gone`. A drop that has come down under `deck` is drawn again, so blood is still seen landing. Drips from leaks have no reach. */
 export const REACH = {full: 2.2, gone: 3.8, deck: 1.1};

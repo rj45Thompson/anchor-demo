@@ -22,7 +22,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {getGore, lerp3} from './goremeter.js';
 import {limbPlan, limbCuts, limbReset, limbLens} from './limbs.js';   // UC-SBF25: which limb at which health
 import {createBossBlood} from './bossblood.js';
-import {BEHIND, dropShape} from './bloodrule.js';
+import {decalSize, BEHIND, dropShape} from './bloodrule.js';
 import {levelOf} from './bosslevel.js';   // UC-SBF30: the boss's own blood (storm-light), boss only
 
 // the gore level (goremeter.js, kept in save.data.settings.gore by save.js): 0..1, 1 = what Extra always was, .5 = Normal, 0 = off. getBlood stays the name view.js and the lens read it by.
@@ -302,7 +302,7 @@ export function createGore(ctx) {
     _b.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); if (_b.dot(_a) > 0) _b.negate();
     const lp = boss.pivot.worldToLocal(_c.copy(hit.point).addScaledVector(_b, .12)), ln = boss.pivot.worldToLocal(_b.clone().add(hit.point)).sub(boss.pivot.worldToLocal(hit.point.clone())).normalize();
     const info = {p: lp.clone(), n: ln.clone()};
-    (perm ? bossWounds : bossSplats).add(lp, ln, size, perm ? 6 : Math.random() * 4 | 0, 20, {perm, shade: perm ? .8 : 1});
+    (perm ? bossWounds : bossSplats).add(lp, ln, decalSize(size, perm), perm ? 6 : Math.random() * 4 | 0, 20, {perm, shade: perm ? .8 : 1});
     return info;
   }
   function hitBoss(x, y, z, dmg, big) {
