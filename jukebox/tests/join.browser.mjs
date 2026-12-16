@@ -113,6 +113,25 @@ try {
   await game.waitForFunction(() => window.jukebox.running && window.jukebox.play.seats.has(3), null, { timeout: 30000, polling: 200 }).catch(() => {});
   const st3 = await game.evaluate(() => ({ seats: [...window.jukebox.play.seats.keys()], split: window.jukebox.split }));
   check("Restart brings the late phone in: three highways", JSON.stringify(st3.split) === "[1,2,3]", JSON.stringify(st3));
+  // on a landscape phone by itself, nothing the arcade adds (Back, the full-screen offer) is drawn over the setup
+  await tv.close();
+  const small = await browser.newContext({ viewport: { width: 915, height: 412 }, isMobile: true, hasTouch: true });
+  await small.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+  if (process.env.REAL !== "1") await small.route(LIVE + "**", async (route) => {
+    let rel = decodeURIComponent(new URL(route.request().url()).pathname.slice("/anchor-demo/".length));
+    if (rel === "" || rel.endsWith("/")) rel += "index.html";
+    try { await route.fulfill({ status: 200, body: await readFile(join(ROOT, rel)), contentType: TYPES[extname(rel)] || "application/octet-stream" }); }
+    catch { await route.fulfill({ status: 404, body: "not found" }); }
+  });
+  const sp = await small.newPage();
+  await sp.goto(LIVE + "jukebox/", { waitUntil: "domcontentloaded" });
+  await sp.waitForFunction(() => window.jukebox?.wizard?.isOpen && document.getElementById("fsBack"), null, { timeout: 60000, polling: 250 });
+  await wait(800);
+  const clear = await sp.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect(), card = box(document.querySelector("#wizard .wcard")), b = box(document.getElementById("fsBack")), p = document.getElementById("fsPrompt");
+    return { back: b.right <= card.left || b.bottom <= card.top, offer: !p || getComputedStyle(p).display === "none", card: [Math.round(card.left), Math.round(card.top), Math.round(card.width)], fits: card.right <= innerWidth };
+  });
+  check("landscape phone: Back and the full-screen offer are not drawn over the setup", clear.back && clear.offer && clear.fits, JSON.stringify(clear));
   check("no page errors", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();
