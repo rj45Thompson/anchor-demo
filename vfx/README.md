@@ -3,6 +3,29 @@
 A small Unity-Shuriken-style particle player for three.js, and a converter from a Unity particle prefab to the JSON it plays.
 Open `index.html` over http to see the two sample effects. Where each effect could go is in [`../VFX_AUDIT.md`](../VFX_AUDIT.md).
 
+## Ready-made effects: `lib/`
+
+28 effects baked from the owner's purchased packs, one atlas per family. Watch them at [`lib/demo/`](lib/demo/); credits and terms in [`lib/CREDITS.md`](lib/CREDITS.md).
+
+```js
+import {loadFx} from '../vfx/lib/fx.js';
+const fx = await loadFx(THREE, scene, ['fire', 'impact']);   // fire impact shock magic reward pixel
+fx.play('explosion', {position: p, scale: 4});               // scale 1 is about 2 world units across
+fx.update(dt, camera);                                       // every frame
+```
+
+| Family | Effects | Phone download |
+|---|---|---|
+| `fire` | explosion, explosion-small, flak, muzzle, fire (loop), smoke (loop) | 100 KB |
+| `impact` | sparks, stars, blood, splash, dust | 77 KB |
+| `shock` | zap, discharge, tesla (loop), orb (loop) | 43 KB |
+| `magic` | hit-water, hit-ice, hit-nature, hit-poison, hit-light, hit-dark | 85 KB |
+| `reward` | pickup, levelup, heal | 31 KB |
+| `pixel` | px-explosion, px-hit, px-splash, px-fire (loop) | 5 KB |
+
+Phone budget: a touch device gets the half-size atlas (512 px, about 1 to 1.4 MB of texture memory per family), 700 live particles,
+16 effects at once and 55% emission. A family is two draw calls at most. Works on three r128, r175 and `three.webgpu.js`.
+
 ## Play an effect
 
 ```js

@@ -4,6 +4,8 @@
 packs the owner has bought (Hovl Studio, Piloto Studio, Lana Studio, Vefects Pixel Craft). Line numbers are on `main` as of this date
 and will drift.
 
+**Update, later on 2026-12-16:** the owner asked for these effects in the games. 28 are baked and ready in [`vfx/lib/`](vfx/lib/) (demo: `vfx/lib/demo/`); use those first. Raw pack files still never go in this repo.
+
 **Licence gate.** This file names prefabs; it contains nothing from the packs. No texture, mesh, prefab, shader or converted data
 from a pack is to be committed here until the owner has confirmed the licence allows it. The runtime and the converter are in
 [`vfx/`](vfx/); converting and trying an effect locally is fine.

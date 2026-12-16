@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Effect library</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #0c0e12; color: #d7dde4; font: 12px/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; -webkit-tap-highlight-color: transparent }
+  #gl { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none }
+  header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; padding: calc(8px + env(safe-area-inset-top)) 10px 6px }
+  header b { font-size: 14px; letter-spacing: .02em }
+  header span { color: #7f8b98 }
+  #grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 0 3px calc(12px + env(safe-area-inset-bottom)) }
+  @media (min-width: 700px) { #grid { grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 0 6px 16px } }
+  .t { border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: center; min-width: 0 }
+  .t i { display: block; aspect-ratio: 1; box-shadow: inset 0 0 0 1px #252b35 }
+  .t span { display: block; padding: 2px 1px 3px; font-size: 10px; color: #aab4bf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #big { display: none; position: fixed; inset: 0; z-index: 2 }
+  #big.on { display: block }
+  #big .panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); background: #11151b; border-top: 1px solid #252b35 }
+  #big h2 { margin: 0 0 6px; font-size: 16px }
+  #big code { display: block; white-space: pre-wrap; word-break: break-all; font: 11px/1.45 ui-monospace, Consolas, monospace; color: #9fd0a8; user-select: all }
+  #big .row { display: flex; gap: 8px; margin-top: 10px }
+  #big button { flex: 1; min-height: 42px; background: #1b212b; color: inherit; border: 1px solid #343d4a; border-radius: 3px; font: inherit; font-size: 13px }
+  #err { position: relative; z-index: 1; padding: 0 10px; color: #ff8f7a }
+</style>
+<canvas id="gl"></canvas>
+<header><b>Effect library</b><span id="stat">loading</span></header>
+<div id="err"></div>
+<div id="grid"></div>
+<div id="big"><div class="panel">
+  <h2 id="name"></h2><code id="code"></code>
+  <div class="row"><button id="again">Play again</button><button id="close">Back</button></div>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.175.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {Fx, FAMILIES} from '../fx.js';
+
+const freeze = new URLSearchParams(location.search).has('still');   // every effect held at its best frame (for screenshots)
+const canvas = document.getElementById('gl');
+const r = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false, preserveDrawingBuffer: freeze});
+r.setPixelRatio(Math.min(devicePixelRatio, 2));
+const size = () => r.setSize(canvas.clientWidth, canvas.clientHeight, false);
+addEventListener('resize', size); size();
+
+// one library for loading; each tile gets its own player so it can draw into its own square
+const lib = new Fx(THREE, {});
+const tiles = [], grid = document.getElementById('grid');
+function makeTile(name, family) {
+  const def = lib.effects.get(name).def;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+  const fx = new Fx(THREE, {parent: scene, maxParticles: 500, maxEffects: 3});
+  fx.effects = lib.effects;
+  const b = document.createElement('button');
+  b.className = 't'; b.innerHTML = `<i></i><span>${name}</span>`;
+  grid.append(b);
+  const t = {name, family, def, scene, cam, fx, el: b.firstChild, age: 0, h: null, period: 0};
+  t.period = def.loop ? Infinity : 1.7 + def.peak;
+  b.onclick = () => open(t);
+  return t;
+}
+const ground = /^(splash|dust|fire|smoke|levelup|px-fire|px-explosion)$/;
+function aim(t, far) {
+  const y = {splash: .9, dust: .6, fire: .85, smoke: 1, levelup: .75, heal: .55, 'px-fire': -.15, 'px-explosion': -.45}[t.name] ?? 0;
+  const d = 4.1 * far;
+  t.cam.position.set(0, y + (ground.test(t.name) ? d * .22 : 0), d);
+  t.cam.lookAt(0, y, 0);
+}
+function start(t) {
+  t.fx.clear(); t.age = 0;
+  t.h = t.fx.play(t.name, {seed: 11});
+}
+let big = null, seen = 0;
+const bigEl = document.getElementById('big');
+function open(t) {
+  big = t; bigEl.classList.add('on'); grid.style.visibility = 'hidden';
+  document.getElementById('name').textContent = t.name;
+  document.getElementById('code').textContent =
+    `import {loadFx} from '../vfx/lib/fx.js';\nconst fx = await loadFx(THREE, scene, ['${t.family}']);\nfx.play('${t.name}', {position: p, scale: 1});${t.def.loop ? '   // loops: keep the handle, call .stop()' : ''}\nfx.update(dt, camera);   // every frame`;
+  start(t);
+}
+document.getElementById('close').onclick = () => { big = null; bigEl.classList.remove('on'); grid.style.visibility = ''; };
+document.getElementById('again').onclick = () => start(big);
+
+try {
+  await lib.add(Object.keys(FAMILIES));
+  for (const [family, names] of Object.entries(FAMILIES)) for (const n of names) tiles.push(makeTile(n, family));
+  tiles.forEach((t, i) => {
+    aim(t, 1); start(t);
+    if (freeze) for (let s = 0; s < t.def.peak; s += 1 / 60) t.fx.update(1 / 60, t.cam);
+    else if (!t.def.loop) t.age = -(i % 7) * 0.22;
+  });
+  document.getElementById('stat').textContent = `${tiles.length} effects, tap one`;
+} catch (e) { document.getElementById('err').textContent = String(e); throw e; }
+
+function draw(t, x, y, w, h, dt) {
+  t.cam.aspect = w / h; t.cam.updateProjectionMatrix();
+  t.age += dt;
+  if (!freeze && t.age > t.period) start(t);
+  t.fx.update(freeze ? 1e-6 : dt, t.cam);
+  const H = canvas.clientHeight;
+  r.setViewport(x, H - y - h, w, h); r.setScissor(x, H - y - h, w, h);
+  r.render(t.scene, t.cam);
+}
+let last = performance.now();
+r.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  r.setScissorTest(false); r.setClearColor(0x0c0e12); r.clear();
+  r.setScissorTest(true); r.setClearColor(0x171b22);
+  const H = canvas.clientHeight, W = canvas.clientWidth;
+  if (big) {
+    aim(big, W < H ? 1.45 : 1.25);
+    draw(big, 0, 0, W, H - bigEl.firstElementChild.offsetHeight, dt);
+    aim(big, 1);
+  } else for (const t of tiles) {
+    const b = t.el.getBoundingClientRect();
+    if (b.bottom < 0 || b.top > H) continue;
+    draw(t, b.left, b.top, b.width, b.height, dt);
+  }
+  seen++;
+});
+window.__demo = {tiles, open, start, frames: () => seen, renderer: r};
+</script>
+</html>

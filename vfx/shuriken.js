@@ -191,12 +191,14 @@ class EmitterState {
     this.cap = Math.min(def.max ?? 256, sys.emitterCap);
     this.p = new Float32Array(this.cap * F); this.n = 0;
     this.t = -curve(def.delay ?? 0, 0, inst.rnd()); this.acc = 0; this.bi = 0; this.fired = []; this.cycle = 0;
-    this.last = null; this.batch = def.render && def.render.tex ? sys._batch(inst.fx, def.render) : null;
+    this.last = null; this.batch = def.render && (def.render.tex || def.render.rect) ? sys._batch(inst.fx, def.render) : null;
   }
-  emit(count) {
+  emit(count, burst = false) {
     const d = this.d, I = this.inst, rnd = I.rnd, dur = d.duration || 1, et = Math.min(1, Math.max(0, this.t / dur));
     const sp = [0, 0, 0], dir = [0, 0, 0], tr = d.t || {}, ts = tr.s || [1, 1, 1], world = d.space === 'world';
+    const asked = count;
     count = Math.round(count * this.sys.density + (rnd() - 0.5) * (this.sys.density < 1 ? 0.99 : 0));
+    if (burst && asked >= 1 && count < 1) count = 1;   // thinning must not delete a one-particle flash or flipbook
     for (let k = 0; k < count; k++) {
       if (this.n >= this.cap || this.sys.live >= this.sys.maxParticles) { this.sys.dropped++; return; }
       const s = d.shape;
@@ -266,7 +268,7 @@ class EmitterState {
           const b = bs[i], cycles = b.cycles || 1e9;
           let done = this.fired[i] || 0;
           while (done < cycles && b.time + done * (b.interval || 0.01) <= lt && b.time + done * (b.interval || 0.01) < dur + 1e-6) {
-            if (I.rnd() < (b.p ?? 1)) this.emit(Math.round(curve(b.count, 0, I.rnd())));
+            if (I.rnd() < (b.p ?? 1)) this.emit(Math.round(curve(b.count, 0, I.rnd())), true);
             done++;
           }
           this.fired[i] = done;
@@ -395,6 +397,7 @@ class EmitterState {
         if (row) fi += (sheet.row < 0 ? Math.floor(p[o + R2] * ty) : sheet.row) * tx;
         du = 1 / tx; dv = 1 / ty; u0 = (fi % tx) * du; v0 = 1 - (Math.floor(fi / tx) + 1) * dv;
       }
+      if (R.rect) { const k = R.rect; u0 = k[0] + u0 * k[2]; v0 = 1 - k[1] - k[3] + v0 * k[3]; du *= k[2]; dv *= k[3]; }
       const t = B.n * 8, U = B.uv;
       U[t] = u0; U[t + 1] = v0; U[t + 2] = u0 + du; U[t + 3] = v0; U[t + 4] = u0 + du; U[t + 5] = v0 + dv; U[t + 6] = u0; U[t + 7] = v0 + dv;
       const glow = gain * (d.glow !== undefined ? 1 + 0.15 * Math.max(0, curve(d.glow, u, p[o + R1])) : 1);
@@ -489,12 +492,14 @@ export class Shuriken {
     return this;
   }
   _batch(fx, R) {
-    const map = fx.maps[R.tex];
-    if (!map) throw new Error(`vfx: effect "${fx.name}" has no texture "${R.tex}"`);
-    const key = fx.name + '|' + R.tex + '|' + R.blend + '|' + (R.order ?? 0);
+    // an emitter with a rect draws from its family's packed atlas: the whole family is one draw call per blend mode
+    const atlas = !!R.rect, tex = atlas ? 'atlas' : R.tex, map = fx.maps[tex];
+    if (!map) throw new Error(`vfx: effect "${fx.name}" has no texture "${tex}"`);
+    const key = atlas ? map.uuid + '|' + R.blend : fx.name + '|' + R.tex + '|' + R.blend + '|' + (R.order ?? 0);
     let b = this.batches.get(key);
     if (!b) {
-      b = new Batch(this.T, map, R.blend, this.emitterCap * 2, this._order + (R.order ?? 0) * 0.01, {depthTest: this.depthTest});
+      const order = atlas ? (R.blend === 'add' ? 0.5 : 0) : (R.order ?? 0) * 0.01;
+      b = new Batch(this.T, map, R.blend, atlas ? this.maxParticles : this.emitterCap * 2, this._order + order, {depthTest: this.depthTest});
       this.batches.set(key, b);
       if (this.parent) this.parent.add(b.mesh);
     }
@@ -511,7 +516,7 @@ export class Shuriken {
   }
   /** Build every batch and its shader now (behind a loading screen), so the first explosion does not hitch. */
   warm(renderer, scene, camera) {
-    for (const [name, fx] of this.effects) for (const e of fx.def.emitters) if (e.render && e.render.tex) this._batch(fx, e.render);
+    for (const [name, fx] of this.effects) for (const e of fx.def.emitters) if (e.render && (e.render.tex || e.render.rect)) this._batch(fx, e.render);
     for (const b of this.batches.values()) b.mesh.visible = true;
     const p = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
     return Promise.resolve(p).then(() => { for (const b of this.batches.values()) b.mesh.visible = false; });
