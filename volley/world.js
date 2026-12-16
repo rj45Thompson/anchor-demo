@@ -362,7 +362,7 @@ export function resize(w, h, dpr, up) {
 }
 function fitCamera() {
   // a close camera that scrolls with the ball; two people against each other need the whole court
-  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 6.2 : 9.3), dist = 24;
+  const half = wide ? (portrait ? 8.5 : 12.6) : (portrait ? 5.3 : 9.3), dist = 24;
   let tan = half / dist / camera.aspect;
   if (!portrait) tan = Math.max(tan, 5.1 / dist);
   camera.fov = 2 * Math.atan(tan) * 180 / Math.PI;
@@ -388,8 +388,8 @@ export function render(m, t, dt, cheer, shake, versus) {
   camX += (want - camX) * (1 - Math.exp(-4 * dt));
   const up = portrait ? 1 : 0;
   const jx = shake ? (Math.random() - 0.5) * shake * 0.35 : 0, jy = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
-  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 2.6 + jy, 22.6);
-  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.0 + jy, 0);
+  camera.position.set(camX * 0.8 - 2.6 + jx, 8.2 + up * 9.3 + jy, 22.6 - up * 2.4);
+  camera.lookAt(camX + 0.15 + jx, 2.7 - up * 1.5 + jy, 0);
   camera.updateMatrixWorld();
 
   waterData.forEach((q, i) => {
