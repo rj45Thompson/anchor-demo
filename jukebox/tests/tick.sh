@@ -10,7 +10,7 @@ for f in jukebox/tests/*.test.mjs; do
   echo "$out" | tail -1 | grep -q " 0 failed" || { echo "RED $f"; echo "$out" | grep FAIL; red=1; }
 done
 echo "unit suites done"
-for t in "guitarpad.browser.mjs 30" "couch.browser.mjs 30" "join.browser.mjs"; do
+for t in "guitarpad.browser.mjs 30" "couch.browser.mjs 30" "join.browser.mjs" "rejoin.browser.mjs"; do
   for try in 1 2; do
     out=$(timeout 300 node jukebox/tests/$t 2>&1)
     echo "$out" | grep -E "FAIL|: [0-9]+ checks, "
