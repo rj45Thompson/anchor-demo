@@ -51,3 +51,7 @@
 - 12-15 bp-title-clipped: on a narrow phone the buttons take a second row, so the page's name is whole. Check: checks/blueprint_page.py title (red then green).
 - 12-15 bp-code-doc-runon: a "// ----" section heading no longer joins the next method's description in CODE. Check: checks/blueprint_page.py doc (red then green).
 - 12-15 review-juke-box: played Juke Box menu, play and pause at 844x390, 412x800, 1280x640; 4 items added, each seen failing: juke-back-over-title, juke-fullscreen-offer-on-menu, juke-keys-on-phone, juke-mode-tap-targets. Check: checks/jukebox_page.py <case>. Review re-queued as -2.
+- 12-15 juke-back-over-title: the menu's top bar keeps clear of BACK (on a phone on its side the name steps aside); looked at 844x390 and 412x800. Check: checks/jukebox_page.py brand (red then green).
+- 12-15 juke-fullscreen-offer-on-menu: held upright, the full-screen offer sits over the stage, off the menu's buttons. Check: checks/jukebox_page.py offer (red then green).
+- 12-15 juke-keys-on-phone: on a touch screen the card says tap the circles and the pause menu drops the Esc line. Check: checks/jukebox_page.py keys (red then green).
+- 12-15 juke-mode-tap-targets: the mode buttons are at least 40 px tall under a finger. Check: checks/jukebox_page.py taps (red then green).
