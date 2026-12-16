@@ -59,7 +59,7 @@ The game is Résumé Squadron (12-16): it must not carry another game's title. N
 - [x] a2 ground tanks: a Meshy rocket Sherman (44 credits of the 150) rides over the horizon and fires homing missiles that can be shot down
 - [x] a3 ball-turret mini game: before jobs 5 and 11, 22 s in the belly gun of a B-17, mouse, keys or thumb; 10 down repairs one hull light
 - [x] a4 flak: from job 2, red rings mark bursts aimed where you are; a second to get out or roll
-- [ ] a5 radar: sweeping cones from the ground, a fly-low control to slip under them, fighters scramble if seen
+- [x] a5 radar: from job 3 a beam sweeps the sky; hold C or FLY LOW to pass under it, be seen and fighters scramble
 - [ ] a6 more theatrical camera: job-change flyby, low chase on a near miss, victory orbit of the player
 - [ ] a7 end boss redesign: four engines catch fire in turn, breaks in half, falls to the planet
 - [ ] a8 sound and music: engines, guns, brass (credited CC0 already in the repo first)
