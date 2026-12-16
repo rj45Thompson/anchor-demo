@@ -132,3 +132,6 @@ body.coop #calls { top: auto; bottom: 112px; width: min(380px, 34vw); }
 #goal[hidden] { display: none; }
 body.cine #goal { display: none; }
 body.touch #goal { font-size: 12px; top: 16%; }
+#blast { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, #ffd28ab3, #ff7a1a40 55%, #ff7a1a00 85%); mix-blend-mode: screen; }
+#dread { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 62% 66% at 50% 50%, #0000 38%, #2a0300d9 100%); }
+#shame { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); width: min(720px, 90vw); border: 22px solid transparent; border-image: url(art/panel.png) 34 fill / 22px; padding: 6px 12px; text-align: center; font: 40px/1.15 var(--stencil); letter-spacing: .12em; color: #ff5b3d; text-shadow: 0 3px 0 #000c; }

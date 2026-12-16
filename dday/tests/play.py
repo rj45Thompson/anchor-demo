@@ -18,6 +18,24 @@ server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Qui
 threading.Thread(target=server.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{server.server_address[1]}/dday/'
 bad = []
+OURS_SAFE = '__dday.battle.phase === "run" && !__dday.battle.shame && __dday.battle.squad.ships.every(s => s.by !== "you")'
+# keep a mount's sight on one of our own aircraft (window.__on), with cool guns, and pull the trigger while window.__shoot is set
+TRACK_OURS = '''() => {
+  window.__said = [];
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.tagName === 'P') __said.push(n.textContent); }).observe(document.querySelector('#calls'), {childList: true});
+  window.__shoot = false;
+  window.__hold = setInterval(() => {
+    const d = __dday, b = d.battle;
+    if (b.phase !== 'run') return;
+    b.damage = 0;
+    const s = b.squad.ships.find(x => x.id === window.__on);
+    if (!s || s.state === 'gone') return;
+    const coop = d.coop.on, g = coop ? d.coop.gunners[0] : null, pivot = (coop ? 'top' : d.S.station) === 'top' ? [0, 2.25, -4.6] : [0, -3.45, 1.6];
+    const q = s.pos.map((c, i) => c - pivot[i]), az = Math.atan2(q[0], -q[2]), el = Math.atan2(q[1], Math.hypot(q[0], q[2]));
+    if (coop) { Object.assign(g.want, {az, el}); Object.assign(g.aim, {az, el}); Object.assign(g.gun, {heat: 0, locked: false, ammo: 1000}); __pads.get(0).buttons[0].pressed = window.__shoot; }
+    else { d.aimAt(az, el); Object.assign(d.S.guns[d.S.station], {heat: 0, locked: false, ammo: 1000}); d.fire(window.__shoot); }
+  }, 30);
+}'''
 
 
 def check(ok, what):
@@ -144,6 +162,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / '04-overheated.png'))
     page.keyboard.up('Space')
     check(hot, 'a long burst overheats the barrels')
+    check(page.evaluate(OURS_SAFE), 'none of that firing was into our own box')
 
     # a fighter wave: put the sight on the nearest bandit and hold the trigger until one falls
     page.evaluate('__dday.battle.wave = 0; __dday.battle.enemies.length = 0; __dday.battle.damage = 0; __dday.battle.t = 4.9')
@@ -176,6 +195,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     page.screenshot(path=str(OUT / '09-kill.png'))
     check(page.evaluate('__dday.battle.kills') > 0, 'the guns bring down a fighter')
+    check(page.evaluate(OURS_SAFE), 'and do it without shooting down one of ours')
     page.evaluate('clearInterval(__track); __dday.fire(false); __dday.aimAt(2.9, 0.2)')
     page.wait_for_timeout(700)
     page.screenshot(path=str(OUT / '10-arrow.png'))
@@ -238,6 +258,79 @@ with sync_playwright() as p:
     page.click('#resQuit')
     page.wait_for_timeout(500)
     check(page.evaluate('__dday.S.mode') == 'title', 'stand down goes back to the title')
+
+    # a squadmate goes down to the flak: hit, burning, falling with her chutes out, gone
+    page.click('#go')
+    page.wait_for_timeout(800)
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1300)
+    page.evaluate(TRACK_OURS)
+    page.evaluate('window.__on = 4; __dday.battle.wave = 99; __dday.battle.t = 240; __dday.battle.squad.plan.length = 0')
+    page.wait_for_timeout(700)
+    page.evaluate('''() => { const q = __dday.battle.squad; q.rnd = () => 0.3; q.next = 0; q.gap = 0; q.plan.push({t: 0, cause: 'flak', fate: 'burn'}); }''')
+    page.wait_for_function('__dday.battle.squad.ships.some(s => s.state === "hit")', timeout=10000)
+    vic = page.evaluate('(() => { const s = __dday.battle.squad.ships.find(s => s.state === "hit"); window.__on = s.id; return [s.id, s.name]; })()')
+    ship = f'__dday.battle.squad.ships[{vic[0]}]'
+    page.wait_for_function(f'{ship}.t > 2.6', timeout=20000)
+    page.screenshot(path=str(OUT / '18a-squad-hit.png'))
+    check(page.evaluate('n => __said.some(t => t.startsWith(n.toUpperCase()))', vic[1]), f'a bomber hit by flak calls it on the interphone ({vic[1]})')
+    page.wait_for_function(f'{ship}.state === "fire" && {ship}.t > 2.6', timeout=20000)
+    page.screenshot(path=str(OUT / '18b-squad-fire.png'))
+    page.wait_for_function(f'{ship}.state === "falling"', timeout=20000)
+    page.keyboard.press('Digit1')
+    page.wait_for_function(f'{ship}.t > 5.6', timeout=20000)
+    page.screenshot(path=str(OUT / '18c-squad-falling.png'))
+    page.wait_for_function(f'{ship}.state === "gone"', timeout=40000)
+    page.wait_for_timeout(500)
+    check(page.evaluate('n => __said.some(t => /chute/i.test(t) && t.includes(n))', vic[1]), 'she falls out of formation, goes down, and somebody counts her chutes')
+    check(page.evaluate(f'!__dday.friends[{vic[0]}].g.visible'), 'and she is gone from the sky')
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1300)
+    page.evaluate('''() => { const q = __dday.battle.squad; window.__on = 3; q.gap = 999; q.plan.push({t: 0, cause: 'flak', fate: 'explode'}); }''')
+    page.wait_for_timeout(700)
+    page.evaluate('__dday.battle.squad.gap = 0')
+    page.wait_for_function('__dday.battle.squad.next === 2', timeout=10000)
+    two = page.evaluate('(() => { const s = __dday.battle.squad.ships.find(s => s.state === "hit" || s.state === "fire"); window.__on = s.id; return s.id; })()')
+    page.wait_for_function(f'__dday.battle.squad.ships[{two}].state === "gone"', timeout=30000)
+    page.wait_for_timeout(350)
+    page.screenshot(path=str(OUT / '18d-squad-explodes.png'))
+    check(page.evaluate('__said.some(t => /blew up|just gone|came apart/.test(t))'), 'another blows up in formation, and it is called')
+    page.evaluate('__dday.battle.t = 359.5')
+    page.wait_for_function('__dday.S.mode === "results"', timeout=60000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '18e-bombers-lost.png'))
+    check('Bombers lost\n2' in page.inner_text('#resRows').replace('\t', '\n').replace('\n\n', '\n'), 'the report counts the bombers lost')
+    page.evaluate('clearInterval(__hold)')
+
+    # your own guns: a warning first, then she goes down and takes you with her
+    page.click('#again')
+    page.wait_for_timeout(800)
+    page.keyboard.press('Digit2')
+    page.wait_for_timeout(1300)
+    page.evaluate(TRACK_OURS)
+    page.evaluate('window.__on = 4; __dday.battle.wave = 99; __dday.battle.t = 40; __dday.battle.squad.plan.length = 0')
+    page.wait_for_timeout(700)
+    page.evaluate('window.__shoot = true')
+    page.wait_for_function('__said.some(t => t.includes("Check your fire"))', timeout=20000)
+    page.evaluate('window.__shoot = false')
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(OUT / '19a-check-your-fire.png'))
+    check(page.evaluate('__dday.battle.phase') == 'run', 'a few rounds into one of ours get an angry call and nothing worse')
+    page.evaluate('window.__shoot = true')
+    page.wait_for_function('__dday.battle.phase === "shot"', timeout=60000)
+    name = page.evaluate('__dday.battle.shame.name')
+    page.evaluate('window.__shoot = false; __dday.fire(false)')
+    for at, shot in [(0.9, '19b-she-burns'), (3.7, '19c-coming-at-us'), (6.4, '19d-you-shot-down-your-own')]:
+        page.wait_for_function('t => __dday.battle.phaseT >= t', arg=at, timeout=30000)
+        page.screenshot(path=str(OUT / f'{shot}.png'))
+    check(page.locator('#shame').is_visible(), 'the end is filmed, and says what you did')
+    page.wait_for_function('__dday.S.mode === "results"', timeout=40000)
+    page.wait_for_timeout(500)
+    page.screenshot(path=str(OUT / '19e-results.png'))
+    check(page.inner_text('#resTitle').upper() == 'YOU SHOT DOWN YOUR OWN' and name in page.inner_text('#resLine'), f'keep firing into a squadmate and the run is lost for it ({name})')
+    page.evaluate('clearInterval(__hold)')
+    page.click('#resQuit')
+    page.wait_for_timeout(500)
     st = page.evaluate('__dday.sound.stats')
     check(all(st[k] > 0 for k in ['gun', 'flak', 'boom', 'radio', 'hit', 'bars', 'clips']), f'guns, flak, explosions, hits, the interphone and the music all sounded {st}')
     print('fps', round(page.evaluate('__dday.S.fps'), 1))
@@ -299,6 +392,16 @@ with sync_playwright() as p:
     cp.wait_for_function('__dday.S.mode === "results"', timeout=60000)
     cp.wait_for_timeout(400)
     check('Tail gunner' in cp.inner_text('#resRows'), 'two gunners: the report credits each gunner')
+    cp.click('#again')
+    cp.wait_for_timeout(1500)
+    cp.evaluate(TRACK_OURS)
+    cp.evaluate('window.__on = 4; window.__shoot = true; __dday.battle.wave = 99; __dday.battle.t = 40; __dday.battle.squad.plan.length = 0')
+    cp.wait_for_function('__dday.battle.phase === "shot"', timeout=90000)
+    cp.evaluate('window.__shoot = false; __pads.get(0).buttons[0].pressed = false')
+    cp.wait_for_function('__dday.S.mode === "results"', timeout=60000)
+    cp.wait_for_timeout(400)
+    cp.screenshot(path=str(OUT / '19f-two-gunners-own.png'))
+    check('The top gunner shot down' in cp.inner_text('#resLine'), 'two gunners: a gunner who shoots down one of ours loses it for both, and is named')
     check(not cerr, 'two gunners: no errors ' + ' | '.join(cerr[:3]))
     cp.close()
 

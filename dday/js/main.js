@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {pass} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
-import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull} from './rules.js';
+import {STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, newBattle, stepBattle, strike, newCrew, stepCrew, instruments, mmss, TARGET_AT, engineFires, skipTo, stepLull, poseSquad, strikeFriend, bombersLost, SHOT_CUT, SHOT_HIT} from './rules.js';
 import {makeGauges} from './gauges.js';
 import {makeSound} from './sound.js';
 import {makeGunCam} from './guncam.js';
@@ -48,6 +48,19 @@ const mount = makeMount(camera);
 const rounds = makeRounds(scene);
 const combat = makeCombat(scene, camera, skin, $('#arrow'));
 let battle = newBattle();
+// our squadmates, drawn where the rules say they are: burning, falling, gone
+function drawSquad(dt) {
+  const ships = battle.squad.ships, t = battle.squad.clock;
+  friends.concat(fighters).forEach((f, i) => {
+    const s = ships[i];
+    f.g.position.fromArray(s.pos);
+    f.g.visible = s.state !== 'gone';
+    const bank = f.ph === undefined ? -Math.cos(t * s.w + s.p) * 0.38 : Math.sin(t * 0.4 + f.ph) * 0.025;
+    f.g.rotation.set(s.state === 'falling' ? -Math.min(0.75, s.t * 0.09) : 0, 0, bank - s.roll);
+    if (dt > 0 && f.g.visible && (s.state === 'hit' || s.state === 'fire' || s.state === 'falling')) combat.burn(s.pos, s.state !== 'hit', dt, s.escort);
+  });
+}
+let blastT = 0;
 let crew = newCrew(), shownDamage = 0;
 const gauges = makeGauges($('#gauges')), said = [];
 function call(who, text) {
@@ -71,7 +84,13 @@ function reset() {
 const A = [0, 0, 0], B = [0, 0, 0];
 function roundHits(r) {
   const h = strike(battle, r.prev.toArray(A), r.p.toArray(B));
-  if (!h) return false;
+  if (!h) {
+    const f = strikeFriend(battle, A, B, r.owner);
+    if (!f) return false;
+    combat.spark(f.p);
+    sound.hit();
+    return true;
+  }
   guncam.hitOn(h.id, battle);
   if (h.kill) { combat.boom(h.p, 9); if (coop.on) { coop.credit(r.owner); coop.buzz(260, r.owner); } }
   else combat.spark(h.p);
@@ -142,9 +161,11 @@ function results() {
   document.exitPointerLock?.();
   const fired = ORDER.reduce((n, id) => n + S.guns[id].shots * 2, 0);
   const by = (k) => battle.downed.filter((x) => x === k).length;
-  $('#resTitle').textContent = won ? 'Bombs on target' : 'Ship lost';
-  $('#resLine').textContent = won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
-  const rows = [['Fighters shot down', battle.kills], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
+  const sh = battle.shame, culprit = sh && coop.on ? ({top: 'The top gunner', tail: 'The tail gunner'}[SEATS[sh.owner]] || 'You') : 'You';
+  $('#resTitle').textContent = sh ? 'You shot down your own' : won ? 'Bombs on target' : 'Ship lost';
+  $('#resLine').textContent = sh ? `${culprit} shot down ${sh.name}, ${sh.escort ? 'one of our escort fighters' : 'with ten men aboard'}. She came over burning and took your ship with her. Nobody got out.`
+    : won ? 'The beach defences took your load. Set course for home.' : 'She went down ' + mmss(Math.max(0, TARGET_AT - battle.t)) + ' short of the target.';
+  const rows = [['Fighters shot down', battle.kills], ['Bombers lost', bombersLost(battle)], ['Bf 109G', by('bf109')], ['Fw 190A', by('fw190')], ['Rounds fired', fired], ['Hits', battle.hits],
     ['Accuracy', fired ? (battle.hits / fired * 100).toFixed(1) + '%' : 'no rounds fired'], ['Damage taken', Math.round(battle.damage) + '%']];
   if (coop.on) rows.splice(1, 0, ...coop.gunners.map((g) => [{top: 'Top gunner', tail: 'Tail gunner'}[g.id], g.kills]));
   if (coop.on) rows.find((r) => r[0] === 'Rounds fired')[1] = coop.shots();
@@ -294,9 +315,16 @@ function masked(id = S.station, a = S.aim[S.station]) {
 }
 function aimCamera(t) {
   const st = STATIONS[S.station], a = S.aim[S.station];
-  if (S.mode !== 'title' && battle.phase !== 'run') {
+  if (S.mode !== 'title' && battle.phase === 'shot' && battle.phaseT >= SHOT_CUT && battle.phaseT < SHOT_HIT) {
+    // from over our own back, watching her come
+    const sh = battle.shame, s = battle.squad.ships.find((x) => x.id === sh.id), l = Math.hypot(...sh.from) || 1;
+    camera.position.set(-sh.from[0] / l * 48, -sh.from[1] / l * 48 + 15, -sh.from[2] / l * 48);
+    camera.up.set(0, 1, 0); camera.lookAt(s.pos[0], s.pos[1], s.pos[2]);
+    return;
+  }
+  if (S.mode !== 'title' && battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT)) {
     // the end of the run is watched from outside: the load falling away, or the ship going down
-    const k = battle.phaseT, lost = battle.phase === 'lost' || battle.phase === 'dead';
+    const k = battle.phaseT, lost = battle.phase !== 'drop' && battle.phase !== 'won';
     if (lost) { camera.position.set(62, 26, 70); camera.lookAt(own.position); }
     else if (k < 6.6) {
       // below and off the port bow, sinking slowly: our ship at the top of the frame, the stick stringing out under her
@@ -330,17 +358,10 @@ function step(dt) {
   S.t += dt;
   const t = S.t, padFire = gamepad(dt);
   world.update(t, dt);
-  for (const f of friends) {
-    f.g.position.set(f.x + Math.sin(t * 0.31 + f.ph) * 2.2, f.y + Math.sin(t * 0.47 + f.ph * 2) * 2.6, f.z + Math.sin(t * 0.23 + f.ph * 3) * 3);
-    f.g.rotation.z = Math.sin(t * 0.4 + f.ph) * 0.025;
-    for (const p of f.g.userData.spin) p.rotation.z = t * 31;
-  }
-  for (const f of fighters) {
-    const a = t * f.w + f.p;
-    f.g.position.set(f.x + Math.sin(a) * f.r, f.y + Math.sin(a * 2.1) * f.r * 0.18, f.z + Math.cos(a) * f.r * 0.55);
-    f.g.rotation.set(0, 0, -Math.cos(a) * 0.38);
-    for (const p of f.g.userData.spin) p.rotation.z = t * 37;
-  }
+  if (S.mode !== 'pause') poseSquad(battle.squad, dt);
+  drawSquad(S.mode === 'play' ? dt : 0);
+  for (const f of friends) for (const p of f.g.userData.spin) p.rotation.z = t * 31;
+  for (const f of fighters) for (const p of f.g.userData.spin) p.rotation.z = t * 37;
   for (const p of own.userData.spin) p.rotation.z = t * 29;
 
   if (S.moving > 0) {
@@ -381,6 +402,7 @@ function step(dt) {
   mount.update(dt, g.heat);
   rounds.update(S.mode === 'pause' ? 0 : dt, S.mode === 'play' ? roundHits : null);
   if (S.mode === 'play') {
+    battle.squad.look = coop.on ? coop.gunners.map((q) => ({o: STATIONS[q.id].pivot, d: dirOf(q.aim.az, q.aim.el)})) : [{o: st.pivot, d: dirOf(S.aim[id].az, S.aim[id].el)}];
     const ev = stepBattle(battle, dt);
     stepLull(battle, dt);
     $('#goal').hidden = battle.phase !== 'run' || battle.t > 9;
@@ -395,9 +417,30 @@ function step(dt) {
       if (e.type === 'flak') { combat.flak(e.p, e.near); sound.flak(Math.hypot(...e.p), e.near); if (e.near) { shake = 7; coop.shake(7); coop.buzz(320); hurtFrom(e.p); } }
       if (e.type === 'drop') { sound.whistle(); S.impactsDue = true; }
       if (e.type === 'lost') sound.boom(20);
-      if (e.type === 'drop') combat.drop([[0, 0, 0], ...friends.filter((f) => f.kind === 'b17' || f.kind === 'b24').map((f) => [f.x, f.y, f.z])]);
+      if (e.type === 'drop') combat.drop([[0, 0, 0], ...battle.squad.ships.filter((s) => !s.escort && s.state === 'ok').map((s) => [s.x, s.y, s.z])]);
+      if (e.type === 'say') { call(e.who, e.text); if (battle.squad.ships.some((s) => s.state === 'falling' && s.t < 0.2)) sound.dying(); }
+      if (e.type === 'chute') combat.chute(e.p);
+      if (e.type === 'shot') { sound.dread(); sound.dying(); }
+      if (e.type === 'shipboom') {
+        const d = Math.hypot(...e.p), near = 1 / (1 + d / 140);
+        combat.boom(e.p, e.big ? 36 : 22);
+        if (e.big) for (let n = 0; n < 3; n++) combat.boom(e.p.map((c) => c + (Math.random() - 0.5) * 26), 18);
+        sound.boom(d);
+        shake = Math.max(shake, (e.big ? 16 : 8) * near); coop.shake((e.big ? 16 : 8) * near);
+        if (e.big) { blastT = Math.max(blastT, 0.35 + 0.65 * near); coop.buzz(420); }
+      }
       if (e.type === 'lost') combat.boom([3, 0, -2], 14);
       if (e.type === 'end') results();
+    }
+    blastT = Math.max(0, blastT - dt * 1.3);
+    $('#blast').style.opacity = (blastT * blastT).toFixed(2);
+    $('#dread').style.opacity = battle.shame && battle.phase !== 'run' ? Math.min(1, battle.phase === 'shot' ? battle.phaseT / 1.2 : 1).toFixed(2) : 0;
+    $('#shame').hidden = !(battle.shame && battle.phase === 'shot' && battle.phaseT > SHOT_HIT + 0.7);
+    if (battle.phase === 'shot' && battle.phaseT >= SHOT_HIT) {
+      const k = battle.phaseT - SHOT_HIT;
+      own.position.set(k * 3, -5 * k * k, k * 7);
+      own.rotation.set(-k * 0.09, 0, -k * 0.22);
+      if (Math.random() < dt * 9) combat.boom([own.position.x + (Math.random() - 0.5) * 18, own.position.y, own.position.z + (Math.random() - 0.5) * 12], 5);
     }
     if (S.impactsDue && battle.phase === 'drop' && battle.phaseT > 7.2) { S.impactsDue = false; sound.impacts(); }
     if (battle.phase === 'lost') {
@@ -408,7 +451,7 @@ function step(dt) {
     }
     if (battle.phase === 'run' || battle.phase === 'drop') for (const f of engineFires(battle.damage)) combat.trail(f.x, f.fire, dt);
     $('#skip').hidden = skipTo(battle) === null;
-    document.body.classList.toggle('cine', battle.phase !== 'run');
+    document.body.classList.toggle('cine', battle.phase !== 'run' && !(battle.phase === 'shot' && battle.phaseT < SHOT_CUT));
     if (battle.damage > shownDamage + 0.5) { shake = Math.max(shake, 2.2); shownDamage = battle.damage; }
     if (battle.damage < shownDamage) shownDamage = battle.damage;
     hitT -= dt; hurtT -= dt;
@@ -457,8 +500,9 @@ renderer.setAnimationLoop((now) => {
   step(dt);
   if (subject) { camera.position.set(9019, 17, 9017); camera.lookAt(9000, 0, 9000); camera.fov = 50; camera.updateProjectionMatrix(); }
   // the mount hangs off the camera and belongs to the gunner's view only
-  for (const c of camera.children) c.visible = S.mode !== 'title' && S.mode !== 'room' && battle.phase === 'run' && !subject;
-  if (coop.on && battle.phase === 'run' && !subject) { coop.render(); return; }
+  const manned = battle.phase === 'run' || (battle.phase === 'shot' && battle.phaseT < SHOT_CUT);
+  for (const c of camera.children) c.visible = S.mode !== 'title' && S.mode !== 'room' && manned && !subject;
+  if (coop.on && manned && !subject) { coop.render(); return; }
   coop.hideViews();
   guncam.render();
   post.render();

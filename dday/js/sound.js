@@ -149,6 +149,23 @@ export function makeSound(store = globalThis.localStorage) {
       burst(t, 0.07, 0.14, 'bandpass', 2400, 1500);
       burst(t + 0.09, 0.3, 0.045, 'bandpass', 1700, 1400);
     },
+    // one of ours going down: her engines winding up into a scream and away
+    dying() {
+      if (!ready()) return;
+      const t = ctx.currentTime;
+      tone(t, 6.5, 0.11, 'sawtooth', 430, 70, sfx, 1.6);
+      tone(t + 0.2, 6.2, 0.08, 'sawtooth', 455, 66, sfx, 1.9);
+      burst(t, 5.5, 0.07, 'bandpass', 1300, 260);
+    },
+    // you have killed them: a low drone and a heart going
+    dread() {
+      if (!ready()) return;
+      const t = ctx.currentTime;
+      engines.gain.setTargetAtTime(0.16, t, 0.4);
+      tone(t, 9.5, 0.16, 'sawtooth', 58, 33, sfx, 1.2);
+      tone(t, 9.5, 0.1, 'sawtooth', 61.5, 34, sfx, 1.2);
+      for (let i = 0; i < 9; i++) { tone(t + i * 0.95, 0.28, 0.5, 'sine', 72, 34); tone(t + i * 0.95 + 0.26, 0.26, 0.34, 'sine', 64, 30); }
+    },
     impacts() {
       if (!ready()) return;
       const t = ctx.currentTime;

@@ -1,5 +1,5 @@
 // D-Day's rules, no browser:  node dday/dday.test.mjs
-import {stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
+import {LOSSES, SQUAD, SHOT_TIME, SHOT_HIT, strikeFriend, bombersLost, poseSquad, stepLull, LULL, skipTo, engineFires, FLAK, FALL_TIME, LOST_TIME, newCrew, stepCrew, instruments, mmss, TARGET_AT, newBattle, stepBattle, strike, clockOf, WAVES, ENEMY, STATIONS, ORDER, GUN, D2R, clampAim, slew, dirOf, newGun, stepGun, formation, escorts, wrap} from './js/rules.js';
 
 let bad = 0;
 const check = (c, what) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + what); };
@@ -170,5 +170,85 @@ check(B.t === 60, 'the clock never jumps while a bandit is up');
 B = newBattle(); B.t = 290; B.wave = 7;
 for (let t = 0; t < 30; t++) stepLull(B, 1);
 check(B.t === 290, 'nor during the flak');
+
+// ---- our squadmates go down
+const run = (b, secs, each) => { const out = []; for (let t = 0; t < secs; t += 1 / 30) { poseSquad(b.squad, 1 / 30); for (const e of stepBattle(b, 1 / 30)) out.push({...e, t: b.t}); each?.(b); } return out; };
+B = newBattle();
+let preyed = 0, strafed = 0;
+ev = run(B, TARGET_AT - 0.2, (b) => { b.damage = 0; for (const e of b.enemies) if (e.prey != null) { preyed++; if (e.firing) strafed++; } });
+let dead = B.squad.ships.filter((x) => !x.escort && x.state !== 'ok');
+check(B.squad.next === LOSSES.length && bombersLost(B) === LOSSES.length, `a full run costs the box a handful of bombers (${bombersLost(B)})`);
+check(preyed > 0 && strafed > 0, 'fighters turn onto a bomber in the box and fire at her');
+let booms = ev.filter((e) => e.type === 'shipboom').map((e) => e.t);
+check(booms.length >= 4 && booms[0] < 90 && booms.some((t) => t > FLAK.from), `they go down spread through the run (${booms.map((t) => t.toFixed(0)).join(' ')})`);
+check(LOSSES.filter((l) => l.cause === 'flak').length >= 3 && LOSSES.filter((l) => l.t > FLAK.from).length / (TARGET_AT - FLAK.from) > LOSSES.filter((l) => l.t < FLAK.from).length / FLAK.from, 'and faster once the flak starts');
+check(dead.every((x) => Math.hypot(x.x, x.y, x.z) < SQUAD.near), 'every one of them is a ship near enough to watch');
+let lines = ev.filter((e) => e.type === 'say');
+check(lines.some((e) => /hit|wounded|co-pilot/i.test(e.text)) && lines.some((e) => /fire|cockpit/i.test(e.text)) && lines.some((e) => /chute/i.test(e.text)), 'the interphone has them hit, burning, and their chutes counted');
+check(ev.some((e) => e.type === 'chute') && ev.filter((e) => e.type === 'shipboom' && e.big).length >= 2, 'men bail out of the ones that fall, and some blow up');
+
+B = newBattle(); B.wave = 99; B.t = 250;
+B.squad.plan = [{t: 0, cause: 'flak', fate: 'burn'}];
+ev = run(B, 0.2, (b) => { b.damage = 0; });
+let v = B.squad.ships.find((x) => x.state === 'hit');
+check(v && v.by === 'flak' && ev.some((e) => e.type === 'flak') && ev.some((e) => e.type === 'say' && e.who === v.name.toUpperCase()), 'flak hits a bomber and she calls it herself');
+run(B, SQUAD.hit + 0.2, (b) => { b.damage = 0; });
+check(v.state === 'fire', 'she catches fire');
+run(B, SQUAD.fire, (b) => { b.damage = 0; });
+check(v.state === 'falling', 'she falls out of formation');
+const y0 = v.pos[1];
+ev = run(B, SQUAD.fall + 0.5, (b) => { b.damage = 0; });
+check(v.state === 'gone' && v.pos[1] < y0 - 300 && ev.some((e) => e.type === 'shipboom' && e.id === v.id), 'and goes down until she is gone');
+
+B = newBattle(); B.wave = 99; B.t = 250;
+B.squad.plan = [{t: 0, cause: 'flak', fate: 'explode'}];
+const want = B.squad.ships[3];
+B.squad.look = [{o: [0, 0, 0], d: want.pos.map((c) => c / Math.hypot(...want.pos))}];
+B.squad.rnd = () => 0.5;
+run(B, 0.2);
+check(want.state === 'hit', 'the ship that goes is the one a gunner is looking at');
+
+B = newBattle(); B.wave = 99; B.t = 20; run(B, 0.1);
+B.t = 350;
+ev = run(B, 2, (b) => { b.damage = 0; });
+check(B.squad.next === 1, 'the clock jumping forward does not drop them all at once');
+run(B, SQUAD.gap, (b) => { b.damage = 0; b.t = 350; });
+check(B.squad.next === 2, 'the next follows after a decent interval');
+
+// ---- your own guns
+const quiet = () => { const b = newBattle(); b.wave = 99; b.t = 30; b.squad.plan = []; return b; };
+const shootAt = (b, x, n, owner = 0) => { let h = null; for (let i = 0; i < n; i++) h = strikeFriend(b, [x.pos[0], x.pos[1] + 30, x.pos[2]], [x.pos[0], x.pos[1] - 30, x.pos[2]], owner); return h; };
+B = quiet();
+let q = B.squad.ships[2];
+check(strikeFriend(B, [q.pos[0], q.pos[1] + 30, q.pos[2] - 40], [q.pos[0], q.pos[1] - 30, q.pos[2] - 40]) === null, 'a round that passes a bomber misses her');
+check(shootAt(B, q, 1)?.id === q.id, 'a round through a friendly bomber hits her');
+check(!run(B, 0.1).some((e) => e.type === 'say'), 'one stray round goes unremarked');
+shootAt(B, q, SQUAD.ff.warn);
+ev = run(B, 0.1);
+check(ev.filter((e) => e.type === 'say' && e.text.startsWith('Check your fire')).length === 1 && B.phase === 'run' && q.state === 'ok', 'a few get an angry warning and no more');
+ev = run(B, SQUAD.forgetAfter + 4);
+check(q.ff === 0 && q.state === 'ok', 'and are forgotten once the gunner stops');
+shootAt(B, q, SQUAD.ff.smoke);
+check(q.state === 'hit' && q.by === 'you' && B.phase === 'run', 'keep on and she smokes');
+shootAt(B, q, SQUAD.ff.fire - SQUAD.ff.smoke);
+check(q.state === 'fire' && B.phase === 'run', 'then she burns');
+let k = shootAt(B, q, SQUAD.ff.kill - SQUAD.ff.fire, 1);
+check(k.kill && B.phase === 'shot' && B.shame.name === q.name && B.shame.owner === 1, 'then she is finished, and it is known whose guns did it');
+check(shootAt(B, B.squad.ships[4], 3) === null, 'the guns count for nothing after that');
+check(!stepCrew(newCrew(), {...B, t: 215}, [], cool).length, 'and nobody calls the navigation over it');
+ev = run(B, SHOT_HIT + 0.2);
+check(ev.some((e) => e.type === 'shot') && ev.some((e) => e.type === 'shothit') && q.state === 'gone' && B.phase === 'shot', 'she comes over burning, into our ship');
+ev = run(B, SHOT_TIME);
+check(B.phase === 'dead' && ev.filter((e) => e.type === 'end').length === 1 && bombersLost(B) === 1, 'and the run ends in defeat, with her counted');
+
+B = quiet(); B.damage = 0;
+q = B.squad.ships.find((x) => x.escort);
+for (let i = 0; i < SQUAD.ffEscort.kill; i++) shootAt(B, q, 1);
+check(B.phase === 'shot' && B.shame.escort && bombersLost(B) === 0, 'an escort shot down ends it too, and is not counted a bomber');
+
+B = quiet();
+q = B.squad.ships[5]; q.state = 'fire'; q.by = 'flak'; q.fate = 'burn';
+shootAt(B, q, 400);
+check(B.phase === 'run' && q.ff === 0, 'a ship already burning from flak cannot be pinned on you');
 
 process.exit(bad ? 1 : 0);

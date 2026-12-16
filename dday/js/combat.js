@@ -56,6 +56,22 @@ export function makeCombat(scene, camera, skin, arrowEl) {
   bombs.frustumCulled = false; bombs.count = 0; scene.add(bombs);
   let falling = [], fallT = 0, flashT = 0;
   const up = new THREE.Vector3(0, 1, 0);
+  // parachutes out of a ship going down: they lose the formation's speed and drop behind
+  const canopyGeo = new THREE.SphereGeometry(2.6, 14, 6, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  const chutes = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({color: 0xf1ead6, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x4a4436}), 48);
+  chutes.frustumCulled = false; chutes.count = 0; scene.add(chutes);
+  let jumpers = [];
+  function stepChutes(dt) {
+    let n = 0;
+    jumpers = jumpers.filter((c) => (c.t += dt) < 26);
+    for (const c of jumpers) {
+      const open = Math.min(1, c.t / 0.9);
+      p.set(c.x + Math.sin(c.t * 1.3 + c.ph) * 2, c.y - 9 * c.t, c.z + 62 * (1 - Math.exp(-0.5 * c.t)) + 14 * c.t);
+      q.setFromAxisAngle(v.set(0, 0, 1), Math.sin(c.t * 1.7 + c.ph) * 0.22);
+      m.compose(p, q, v.setScalar(0.15 + 0.85 * open)); chutes.setMatrixAt(n++, m);
+    }
+    chutes.count = n; chutes.instanceMatrix.needsUpdate = true;
+  }
   function stepBombs(dt) {
     fallT += dt;
     let n = 0;
@@ -113,7 +129,20 @@ export function makeCombat(scene, camera, skin, arrowEl) {
         fire.add(p, v.set(0, 0.5, 26), 0.32, 1.6, 3.6, 1);
       }
     },
-    clear() { falling = []; bombs.count = 0; shots.length = 0; },
+    clear() { falling = []; bombs.count = 0; shots.length = 0; jumpers = []; chutes.count = 0; },
+    chute(at) { if (jumpers.length < 48) jumpers.push({x: at[0], y: at[1], z: at[2], t: 0, ph: Math.random() * 7}); },
+    // one of ours in trouble: smoke streaming back from her, and flame once she is alight
+    burn(at, alight, dt, small) {
+      const k = small ? 0.45 : 1;
+      if (Math.random() < dt * (alight ? 38 : 22)) {
+        p.set(at[0] + (Math.random() - 0.5) * 9 * k, at[1], at[2] + 2);
+        smoke.add(p, v.set((Math.random() - 0.5) * 8, (Math.random() - 0.3) * 6, 80), alight ? 2.8 : 1.9, 4 * k, (alight ? 38 : 24) * k, alight ? 0.88 : 0.66);
+      }
+      if (alight && Math.random() < dt * 34) {
+        p.set(at[0] + (Math.random() - 0.3) * 10 * k, at[1] - 0.6, at[2] - 1 + Math.random() * 4);
+        fire.add(p, v.set(0, 1, 34), 0.5, 4.5 * k, 11 * k, 1);
+      }
+    },
     spark(at) {
       p.fromArray(at);
       v.randomDirection().multiplyScalar(20);
@@ -149,8 +178,9 @@ export function makeCombat(scene, camera, skin, arrowEl) {
           if (e.state === 'down') fire.add(g.position, p.set(0, 0, 40), 0.45, 5, 12, 1);
         }
         if (e.firing && dt > 0 && Math.random() < dt * 22 && shots.length < 240) {
-          const from = g.position.clone();
+          const from = g.position.clone(), prey = e.prey != null && b.squad.ships.find((x) => x.id === e.prey);
           const to = v.set((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 60, (Math.random() - 0.5) * 90);
+          if (prey) { to.multiplyScalar(0.3); to.x += prey.pos[0]; to.y += prey.pos[1]; to.z += prey.pos[2]; }
           shots.push({p: from, d: to.sub(from).normalize(), life: 1.3});
           fire.add(from, p.fromArray(e.v), 0.09, 4, 7, 1);
         }
@@ -165,6 +195,7 @@ export function makeCombat(scene, camera, skin, arrowEl) {
       }
       tr.count = n; tr.instanceMatrix.needsUpdate = true;
       if (falling.length) stepBombs(dt);
+      if (jumpers.length || chutes.count) stepChutes(dt);
       smoke.update(dt); fire.update(dt);
     },
     // an arrow round the sight toward the nearest fighter, while he is out of the gunner's view

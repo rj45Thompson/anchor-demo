@@ -118,7 +118,7 @@ export function stepLull(b, dt) {
 }
 
 export function newBattle(seed = 1944) {
-  return {lull: 0, t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
+  return {squad: newSquad(seed), shame: null, lull: 0, t: 0, wave: 0, enemies: [], nextId: 1, rnd: makeRandom(seed), flakRnd: makeRandom(seed + 7), flakT: 0, phase: 'run', phaseT: 0, downed: [], kills: 0, hits: 0, damage: 0};
 }
 
 const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -135,16 +135,18 @@ export function stepBattle(b, dt) {
   const ev = [];
   if (b.phase === 'won' || b.phase === 'dead') return ev;
   b.t += dt;
+  stepSquad(b, dt, ev);
   if (b.phase === 'run') {
     if (b.damage >= 100) { b.damage = 100; b.phase = 'lost'; b.phaseT = 0; ev.push({type: 'lost'}); }
     else if (b.t >= TARGET_AT) { b.phase = 'drop'; b.phaseT = 0; ev.push({type: 'drop'}); }
     else if (b.t >= FLAK.from) flak(b, dt, ev);
-  } else {
+  } else if (b.phase === 'shot') stepShot(b, dt, ev);
+  else {
     b.phaseT += dt;
     if (b.phase === 'drop' && b.phaseT >= FALL_TIME) { b.phase = 'won'; ev.push({type: 'end'}); }
     if (b.phase === 'lost' && b.phaseT >= LOST_TIME) { b.phase = 'dead'; ev.push({type: 'end'}); }
   }
-  while (b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
+  while (b.phase !== 'shot' && b.wave < WAVES.length && b.t >= WAVES[b.wave].t) {
     const w = WAVES[b.wave++];
     for (let i = 0; i < w.n; i++) launch(b, w, i);
     ev.push({type: 'wave', call: w.call});
@@ -160,11 +162,16 @@ export function stepBattle(b, dt) {
       const d = len3(e.p);
       if (e.state === 'run') {
         // steer for a point beside our ship, weaving a little
-        const to = e.aim.map((c, k) => c - e.p[k]), l = len3(to) || 1;
+        // or, for a few seconds, at one of the other bombers in the box
+        const prey = e.prey !== undefined && e.prey !== null ? b.squad.ships.find((s) => s.id === e.prey) : null;
+        if (prey && ((e.preyT -= dt) <= 0 || prey.state === 'gone')) e.prey = null;
+        const to = (prey ? prey.pos : e.aim).map((c, k) => c - e.p[k]), l = len3(to) || 1;
         for (let k = 0; k < 3; k++) e.v[k] += (to[k] / l * ENEMY.speed - e.v[k]) * Math.min(1, 1.6 * dt);
         e.v[0] += Math.sin(e.t * 1.9 + e.ph) * 26 * dt; e.v[1] += Math.cos(e.t * 1.5 + e.ph) * 20 * dt;
-        if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; b.damage += ENEMY.dps * dt; }
+        if (b.phase === 'run' && prey) e.firing = l < 1300;
+        else if (b.phase === 'run' && d < ENEMY.fireFrom && d > ENEMY.fireTo) { e.firing = true; b.damage += ENEMY.dps * dt; }
         if (d < ENEMY.breakAt || l < 40) {
+          e.prey = null;
           e.state = 'away'; e.t = 0;
           const s = b.rnd() < 0.5 ? -1 : 1, out = [e.v[0] * 0.55 + s * 120, (e.p[1] < 0 ? -1 : 1) * 95, e.v[2] * 0.55], ol = len3(out);
           e.out = out.map((c) => c / ol * ENEMY.speed * 1.12);
@@ -275,7 +282,7 @@ export function newCrew() { return {at: 0, hurt: 0, kills: 0, hot: false, lastKi
 // what the crew says this frame: [{who, text}]. ev is stepBattle's events, gun the mount being manned.
 export function stepCrew(c, b, ev, gun) {
   const out = [];
-  while (c.at < SCHEDULE.length && b.t >= SCHEDULE[c.at][0]) { const [, who, text] = SCHEDULE[c.at++]; out.push({who, text}); }
+  while (b.phase !== 'shot' && c.at < SCHEDULE.length && b.t >= SCHEDULE[c.at][0]) { const [, who, text] = SCHEDULE[c.at++]; out.push({who, text}); }
   let w = b.wave - ev.filter((e) => e.type === 'wave').length;
   for (const e of ev) if (e.type === 'wave') out.push({who: WAVE_WHO[w++], text: e.call});
   while (c.kills < b.kills) {
@@ -289,4 +296,213 @@ export function stepCrew(c, b, ev, gun) {
   if (gun.locked && !c.hot) out.push({who: 'ENGINEER', text: 'Ease off, your barrels are cooking. Short bursts.'});
   c.hot = gun.locked;
   return out;
+}
+
+// ---- the box around us: our squadmates can be shot down, by them and by you
+// Losses come by the plan, at about these seconds, never two within `gap` of each other however far the clock jumps.
+export const LOSSES = [
+  {t: 26, cause: 'fighter', fate: 'burn'},
+  {t: 110, cause: 'fighter', fate: 'explode'},
+  {t: 176, cause: 'fighter', fate: 'burn'},
+  {t: 236, cause: 'flak', fate: 'burn'},
+  {t: 284, cause: 'flak', fate: 'explode'},
+  {t: 326, cause: 'flak', fate: 'burn'},
+];
+export const SQUAD = {gap: 14, strafe: 2.4, hit: 4.5, fire: 5, fall: 16, near: 330,
+  // your own rounds: how many it takes for the first shout, the second, smoke, fire, and the end of her
+  ff: {warn: 5, angry: 40, smoke: 70, fire: 100, kill: 135}, ffEscort: {warn: 4, angry: 14, smoke: 22, fire: 32, kill: 45},
+  forgetAfter: 2.5, forget: 6};
+export const SHOT_TIME = 10, SHOT_CUT = 1.6, SHOT_HIT = 4.8;
+const SHIP_NAMES = ['Sweet Sue', 'Lucky Lady', 'Memphis Belle', 'Hell\'s Angel', 'Dixie Doll', 'Mary Lou', 'Old Faithful', 'Iron Maiden', 'Little Joe', 'Paper Doll',
+  'Miss Carry', 'Texas Ranger', 'Wee Willie', 'Lady Luck', 'Big Barn Smell', 'Queen Jean', 'Home James', 'Heavenly Body', 'Witchcraft', 'Ruby Mae',
+  'Tondelayo', 'Princess Pat', 'Sack Time Sally', 'Ramblin\' Wreck', 'Flak Bait', 'Sky Wolf', 'Ole Gappy', 'Lone Star', 'Patches'];
+const ESCORT_NAMES = ['Red One', 'Red Two', 'Blue One', 'Blue Two', 'White One', 'White Two', 'Yellow One', 'Yellow Two'];
+
+export function newSquad(seed = 1944) {
+  const rnd = makeRandom(seed + 31);
+  const ship = (s, id, name, escort) => ({...s, id, name, escort, ph: escort ? 0 : id * 1.7, pos: [s.x, s.y, s.z], off: [0, 0, 0], roll: 0,
+    state: 'ok', t: 0, by: null, fate: null, ff: 0, ffT: 99, ffSaid: 0, chutes: 0, out: 0});
+  const ships = [...formation().map((f, i) => ship(f, i, SHIP_NAMES[i], false)), ...escorts().map((e, i) => ship(e, 100 + i, ESCORT_NAMES[i], true))];
+  const s = {ships, rnd, clock: 0, next: 0, gap: 0, look: null, pending: [], plan: LOSSES.map((l) => ({...l, t: l.t + (rnd() - 0.5) * 12}))};
+  poseSquad(s, 0);
+  return s;
+}
+
+// where every friendly aircraft is now, in our ship's frame
+export function poseSquad(sq, dt) {
+  sq.clock += dt;
+  const t = sq.clock;
+  for (const s of sq.ships) {
+    if (s.escort) {
+      const a = t * s.w + s.p;
+      s.pos = [s.x + Math.sin(a) * s.r + s.off[0], s.y + Math.sin(a * 2.1) * s.r * 0.18 + s.off[1], s.z + Math.cos(a) * s.r * 0.55 + s.off[2]];
+    } else s.pos = [s.x + Math.sin(t * 0.31 + s.ph) * 2.2 + s.off[0], s.y + Math.sin(t * 0.47 + s.ph * 2) * 2.6 + s.off[1], s.z + Math.sin(t * 0.23 + s.ph * 3) * 3 + s.off[2]];
+  }
+}
+
+export const bombersLost = (b) => b.squad.ships.filter((s) => !s.escort && (s.state === 'falling' || s.state === 'gone' || (s.fate && s.state !== 'ok'))).length;
+
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+const who = (s) => s.name.toUpperCase();
+const say = (ev, w, text) => ev.push({type: 'say', who: w, text});
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const HIT_LINES = ['This is {}. We are hit! We are hit!', '{} here. They got our number two, the co-pilot is dead.', 'This is {}, we have wounded. There is blood everywhere up here.'];
+const FIRE_LINES = ['We are on fire! The wing is on fire!', 'It is in the cockpit, I cannot see, I cannot see!', 'Fire in the bomb bay. God, the bombs are still in her!'];
+const FALL_LINES = ['{} is falling out of formation. Come on. Get out of there.', '{} is going down. Jump, for God\'s sake, jump!', 'There goes {}. She is in a spin, they are pinned in there.'];
+const BOOM_LINES = ['{} just blew up. There is nothing left of her.', '{} is gone. Ten men. Just gone.', 'Oh God, {}. She came apart. I knew those boys.'];
+
+function chooseVictim(sq) {
+  let best = null, score = Infinity;
+  for (const s of sq.ships) {
+    if (s.escort || s.state !== 'ok' || s.ff >= SQUAD.ff.warn) continue;
+    const d = len3(s.pos);
+    if (d > SQUAD.near) continue;
+    // whichever ship a gunner is looking nearest to, so the loss is seen; a little chance in it
+    let off = sq.rnd() * 0.5;
+    if (sq.look) off += Math.min(...sq.look.map((l) => {
+      const to = s.pos.map((c, k) => c - l.o[k]);
+      return Math.acos(clamp((to[0] * l.d[0] + to[1] * l.d[1] + to[2] * l.d[2]) / (len3(to) || 1), -1, 1));
+    }));
+    if (off < score) { score = off; best = s; }
+  }
+  return best;
+}
+
+function stepSquad(b, dt, ev) {
+  const sq = b.squad, r = sq.rnd;
+  ev.push(...sq.pending.splice(0));
+  if (b.phase === 'run') {
+    sq.gap -= dt;
+    const L = sq.plan[sq.next];
+    if (L && b.t >= L.t && sq.gap <= 0) {
+      let cause = L.cause, raider = null;
+      if (cause === 'fighter') {
+        raider = b.enemies.find((e) => e.state === 'run' && !e.prey && len3(e.p) < 1700) || null;
+        if (!raider && b.t >= FLAK.from) cause = 'flak';
+      }
+      const s = cause === 'flak' || raider ? chooseVictim(sq) : null;
+      if (s) {
+        sq.next++; sq.gap = SQUAD.gap;
+        s.by = cause; s.fate = L.fate; s.t = 0; s.chutes = L.fate === 'explode' ? 0 : Math.floor(r() * 6);
+        if (raider) {
+          raider.prey = s.id; raider.preyT = SQUAD.strafe + 0.6;
+          s.state = 'marked';
+          say(ev, 'WAIST', `They're going after ${s.name}, ${clockOf(s.pos)}!`);
+        } else {
+          s.state = 'hit';
+          ev.push({type: 'flak', p: [s.pos[0] + 6, s.pos[1] + 4, s.pos[2]], near: false});
+          say(ev, who(s), pick(r, HIT_LINES).replace('{}', s.name));
+        }
+      }
+    }
+  }
+  for (const s of sq.ships) {
+    s.ffT += dt;
+    if (s.ff > 0 && s.state === 'ok' && s.ffT > SQUAD.forgetAfter) { s.ff = Math.max(0, s.ff - SQUAD.forget * dt); if (!s.ff) s.ffSaid = 0; }
+    if (s.state === 'ok' || s.state === 'gone') continue;
+    s.t += dt;
+    if (b.phase === 'shot' && b.shame.id === s.id) continue;
+    if (s.by === 'you') { s.off[1] -= (s.state === 'fire' ? 2.2 : 0.8) * dt; continue; }
+    if (s.state === 'marked') {
+      if (s.t >= SQUAD.strafe) { s.state = 'hit'; s.t = 0; say(ev, who(s), pick(r, HIT_LINES).replace('{}', s.name)); }
+    } else if (s.state === 'hit') {
+      s.off[1] -= 1.2 * dt; s.off[2] += 1.5 * dt;
+      if (s.t >= SQUAD.hit) { s.state = 'fire'; s.t = 0; say(ev, who(s), pick(r, FIRE_LINES)); }
+    } else if (s.state === 'fire') {
+      s.off[1] -= (2 + s.t * 2.4) * dt; s.off[2] += (3 + s.t * 2) * dt; s.roll += 0.05 * s.t * dt * (s.x < 0 ? -1 : 1);
+      if (s.t >= SQUAD.fire) {
+        if (s.fate === 'explode') {
+          s.state = 'gone';
+          ev.push({type: 'shipboom', p: [...s.pos], id: s.id, big: true});
+          say(ev, 'TAIL', pick(r, BOOM_LINES).replace('{}', s.name));
+        } else { s.state = 'falling'; s.t = 0; say(ev, 'BALL', pick(r, FALL_LINES).replace('{}', s.name)); }
+      }
+    } else if (s.state === 'falling') {
+      const side = s.x < 0 ? -1 : 1;
+      s.off[0] += side * (3 + s.t * 1.5) * dt; s.off[1] -= (14 + s.t * 5) * dt; s.off[2] += (16 + s.t * 3) * dt;
+      s.roll += side * (0.35 + s.t * 0.12) * dt;
+      // the chutes come out one at a time, and somebody counts them
+      while (s.out < s.chutes && s.t >= 3 + s.out * 1.7) {
+        s.out++;
+        ev.push({type: 'chute', p: [...s.pos]});
+        if (s.out === 1) say(ev, 'BALL', 'I see a chute. One. Come on, come on...');
+      }
+      if (s.t >= SQUAD.fall) {
+        s.state = 'gone';
+        ev.push({type: 'shipboom', p: [...s.pos], id: s.id, big: false});
+        say(ev, 'BALL', s.chutes ? `${WORDS[s.chutes]} chute${s.chutes > 1 ? 's' : ''} from ${s.name}. There were ten men in her.` : `No chutes. I don't see any chutes from ${s.name}.`);
+      }
+    }
+  }
+}
+
+// the last of it: the ship you killed comes over burning, into ours
+function stepShot(b, dt, ev) {
+  const was = b.phaseT;
+  b.phaseT += dt;
+  const s = b.squad.ships.find((x) => x.id === b.shame.id), t = b.phaseT, from = b.shame.from;
+  if (s.state !== 'gone') {
+    const k = clamp((t - SHOT_CUT) / (SHOT_HIT - SHOT_CUT), 0, 1), e = k * k, to = [0, 1, 0];
+    for (let i = 0; i < 3; i++) s.off[i] += from[i] + (to[i] - from[i]) * e + (i === 1 ? -Math.min(t, SHOT_CUT) * 1.5 * (1 - e) : 0) - s.pos[i];
+    poseSquad(b.squad, 0);
+    s.roll += (0.25 + k * 1.6) * dt;
+  }
+  if (was < SHOT_CUT && t >= SHOT_CUT) say(ev, 'TAIL', `She's rolling over. She's coming at us. ${s.name} is coming right at us!`);
+  if (was < SHOT_HIT && t >= SHOT_HIT) { s.state = 'gone'; ev.push({type: 'shipboom', p: [0, 0, 0], id: s.id, big: true}, {type: 'shothit'}); }
+  if (t >= SHOT_TIME) { b.phase = 'dead'; ev.push({type: 'end'}); }
+}
+
+// does the segment a-c pass through the box lo-hi?
+function throughBox(a, c, o, lo, hi) {
+  let t0 = 0, t1 = 1;
+  for (let k = 0; k < 3; k++) {
+    const p = a[k] - o[k], d = c[k] - a[k];
+    if (!d) { if (p < lo[k] || p > hi[k]) return null; continue; }
+    let u = (lo[k] - p) / d, v = (hi[k] - p) / d;
+    if (u > v) [u, v] = [v, u];
+    t0 = Math.max(t0, u); t1 = Math.min(t1, v);
+    if (t0 > t1) return null;
+  }
+  return t0;
+}
+const BOMBER_BOXES = [
+  [[-1.6, -1.8, -11.6], [1.6, 2, 13.6]],   // fuselage
+  [[-16.2, -1.4, -5.2], [16.2, 2.4, 1.6]],  // wing and nacelles
+  [[-6.4, -0.3, 8.6], [6.4, 1.6, 12.8]],    // tailplane
+  [[-0.5, 0.8, 8], [0.5, 5.4, 13.4]],       // fin
+];
+const ESCORT_BOXES = [[[-0.9, -1, -5.5], [0.9, 1.2, 5.5]], [[-6.2, -0.8, -2.6], [6.2, 0.8, 0.6]]];
+
+// a round of ours flew from a to c this frame: does it strike one of our own aircraft? owner is the seat that fired it.
+export function strikeFriend(b, a, c, owner = 0) {
+  if (b.phase !== 'run') return null;
+  let best = null, at = Infinity;
+  for (const s of b.squad.ships) {
+    if (s.state === 'gone' || s.state === 'falling') continue;
+    const reach = s.escort ? 8 : 18;
+    if (Math.min(a[0], c[0]) > s.pos[0] + reach || Math.max(a[0], c[0]) < s.pos[0] - reach || Math.min(a[2], c[2]) > s.pos[2] + reach || Math.max(a[2], c[2]) < s.pos[2] - reach) continue;
+    for (const [lo, hi] of s.escort ? ESCORT_BOXES : BOMBER_BOXES) {
+      const k = throughBox(a, c, s.pos, lo, hi);
+      if (k !== null && k < at) { at = k; best = s; }
+    }
+  }
+  if (!best) return null;
+  const s = best, p = a.map((x, i) => x + (c[i] - x) * at), ev = b.squad.pending;
+  // she was already going down by their hand: the rounds do not make it yours
+  if (s.state !== 'ok' && s.by !== 'you') return {id: s.id, p, kill: false};
+  const F = s.escort ? SQUAD.ffEscort : SQUAD.ff, n = ++s.ff;
+  s.ffT = 0;
+  if (s.ffSaid < 1 && n >= F.warn) { s.ffSaid = 1; say(ev, 'PILOT', `Check your fire! Check your fire! That's ${s.name}, that's one of ours!`); }
+  if (s.ffSaid < 2 && n >= F.angry) { s.ffSaid = 2; say(ev, who(s), 'You are hitting us! Cease fire, damn you, cease fire!'); }
+  if (s.state === 'ok' && n >= F.smoke) { s.state = 'hit'; s.by = 'you'; s.t = 0; say(ev, who(s), 'We\'re on your side! You\'ve killed our waist gunner!'); }
+  if (s.state === 'hit' && n >= F.fire) { s.state = 'fire'; s.t = 0; say(ev, who(s), 'We\'re burning! For the love of God, stop shooting!'); }
+  if (n >= F.kill) {
+    b.phase = 'shot'; b.phaseT = 0;
+    b.shame = {id: s.id, name: s.name, escort: s.escort, owner, from: [...s.pos]};
+    s.state = 'fire'; s.by = 'you'; s.fate = 'you';
+    say(ev, 'PILOT', `Oh God. That was ${s.name}. You've killed them. You've killed all of them.`);
+    ev.push({type: 'shot', id: s.id});
+    return {id: s.id, p, kill: true};
+  }
+  return {id: s.id, p, kill: false};
 }

@@ -73,6 +73,8 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - In split screen the guns sit inward, whole in each half.
 - In split screen the interphone plate sits at the bottom, above the ammo plates.
 - Design review (16/24), top three: the run opens by saying how to win; the first bandits come at five seconds; a clear sky runs on to the next contact by itself after nine seconds.
+- Squadmates go down: fighters turn onto bombers in the box and flak hits them; a hit ship smokes, burns, falls out of formation with her chutes counted on the interphone or blows up in place, six to a run and faster over the coast, picked from where a gunner is looking; the report counts Bombers lost. (RJ: "you should see your squad mates take damage and die ... as scary as we can")
+- Friendly fire: rounds hit our own bombers and escorts. A few get "Check your fire!"; keep on and she smokes, burns, comes over into our ship and the run is lost, filmed, with YOU SHOT DOWN YOUR OWN on the report (and which gunner, in two-gunner mode).
 
 ## TICK LOG
 
@@ -115,6 +117,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: split gun spacing. Checked: play.py, frame read.
 - 2026-12-16: split interphone position. Checked: play.py, frame read.
 - 2026-12-16: design review run on the live build and its top three built. Checked: rules test, play.py, frame read. Not checked: whether a person wants a second run.
+- 2026-12-16: squadmate losses and friendly fire, at RJ's word. Checked: rules test (losses spread, strafing, clock jumps, every friendly-fire threshold), play.py (a loss to flak, an explosion, the report count, warning then death solo and with stand-in pads), frames of both read. Not checked: how the new sounds hit an ear, whether a person shoots one of ours by accident too easily.
 
 ## MESHY CREDITS
 
