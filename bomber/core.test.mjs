@@ -104,4 +104,11 @@ assert.deepEqual(stuck, [], 'trapped on a bomb');
   assert.equal(botInput(s, q, { cool: 0, hunt: 1 }).b, 1, 'with no other bomb on the board this drop is fine');
   s.bombs.push({ id: 50, x: 5, y: 3, owner: 2, t: 99, range: 1, moving: null });
   const b = botInput(s, q, { cool: 0, hunt: 1 }); assert.equal(b.b, 0, 'the chain through (5,3) reaches the partner at (6,3)'); }
+// 20. a kicked bomb stops against a fighter standing in its way
+{ const s = makeGame(5, 2); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (s.grid[y][x] === 2) s.grid[y][x] = 0;
+  s.players[0].x = 1; s.players[0].y = 11; s.players[1].x = 9; s.players[1].y = 1;
+  s.bombs.push({ id: 60, x: 3, y: 1, owner: 0, t: 99, range: 2, moving: { dx: 1, dy: 0 } });
+  for (let i = 0; i < 90; i++) step(s, {});
+  const b = s.bombs.find((q) => q.id === 60);
+  assert.deepEqual([b.x, b.y, b.moving], [8, 1, null], 'it rests on the tile in front of them'); }
 console.log('core ok');

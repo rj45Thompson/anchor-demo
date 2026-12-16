@@ -133,7 +133,7 @@ export function step(g, input) {
     const nx = b.x + b.moving.dx * 7 * DT, ny = b.y + b.moving.dy * 7 * DT;
     const cx = Math.round(nx + b.moving.dx * 0.5), cy = Math.round(ny + b.moving.dy * 0.5);
     const stop = solidTile(g, cx, cy) || g.bombs.some((q) => q !== b && !q.moving && q.x === cx && q.y === cy)
-      || g.players.some((p) => p.alive && Math.abs(p.x - cx) < 0.7 && Math.abs(p.y - cy) < 0.7 && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) > 0.9 && false);
+      || g.players.some((p) => p.alive && !p.free.has(b.id) && Math.round(p.x) === cx && Math.round(p.y) === cy);   // a fighter in the way stops it
     if (stop && Math.abs(nx - Math.round(b.x)) + Math.abs(ny - Math.round(b.y)) >= 0 && (b.moving.dx ? (b.moving.dx > 0 ? nx > Math.round(b.x) : nx < Math.round(b.x)) : (b.moving.dy > 0 ? ny > Math.round(b.y) : ny < Math.round(b.y)))) { b.x = Math.round(b.x); b.y = Math.round(b.y); b.moving = null; freeUnder(g, b); }
     else { b.x = nx; b.y = ny; }
   }
