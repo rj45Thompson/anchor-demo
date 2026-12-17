@@ -1647,6 +1647,15 @@ function buildDragStrip(scene) {
       const p = one.clone(true); p.position.set(i * STRIP.pole_every_m, 0, side * STRIP.pole_y_m); p.rotation.y = side < 0 ? 0 : Math.PI; scene.add(p);
     }
     poles.visible = false; heads.visible = false; window.HOC.trackModels = { gantry: across };
+    // real trees along both walls, where the cameras look (the far forest stays scenery.js's)
+    Promise.all(['roadside-tree-a.glb', 'roadside-tree-b.glb'].map(get)).then((both) => {
+      const kinds = both.map((t) => fit(t, 1 / new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3()).y));
+      const far = GFX_Q === 'low' ? 320 : 520;
+      for (let x = 20, i = 0; x < far; x += 46, i++) for (const side of [-1, 1]) {
+        const o = kinds[(i + (side > 0 ? 1 : 0)) % 2].clone(true), h = 7.5 + ((i * 7 + (side > 0 ? 3 : 0)) % 5); o.scale.setScalar(h);
+        o.position.set(x + (side > 0 ? 19 : 0), 0, side * (21 + (i % 3) * 3)); o.rotation.y = i * 2.3 + side; scene.add(o);
+      }
+    }).catch((e) => console.warn('drag: the tree model did not load', e));
   }).catch((e) => console.warn('drag: the gantry and pole models did not load', e));
   // the halos' size and strength for the day (drag_fx.js haloLook): wider and brighter in the rain, set at the start of a run
   const halo = (rain) => { const H = haloLook(rain); for (const L of Object.values(lamps)) { L.halo.strength.value = H.strength; for (const h of L.halos) h.scale.setScalar(H.size * L.r / 0.15); } };
