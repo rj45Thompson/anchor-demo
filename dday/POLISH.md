@@ -4,9 +4,10 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. - Try the Tripo ball turret interior (tripo-out/dday/ball-turret-interior.glb) as the ball's frame, camera inside it; look at it in first person before shipping.
-2. - Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
+1. 2. - Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
 3. - Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
+
+Turned down in first person, needs a new model: ball turret interior (Tripo DD: melted chrome sheets, blocks most of the view in every orientation).
 
 ## WAITING ON RJ
 
@@ -150,6 +151,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-16: Tripo B-24 in (second roll). Checked: close frames for shape and heading, play.py. P-51, P-38 and the .50 need an image to start from.
 - 2026-12-16: Tripo parachutist in. Checked: a frame with three in the air, play.py.
 - 2026-12-17: tick stood down: another writer is in dday right now (d7cfee6c, cloud deck). Ball turret interior not tried yet.
+- 2026-12-17: Tripo ball interior tried in six orientations and turned down; the current ball frame stays. Checked: first-person frames. Nothing shipped.
 
 ## MESHY CREDITS
 
