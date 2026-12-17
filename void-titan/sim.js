@@ -288,10 +288,12 @@ function hurtBoss(S,h,d,o={}){const ck=critRoll(S,h,o);d*=ck;const critAt=(y)=>f
  if(ph>b.phase){b.phase=ph;phaseFountain(S);tell(S,ph===2?bossDef(b.id).wake:'IT IS ENRAGED','phase '+ph);fx(S,'s','roar');fx(S,'k',1,.1);b.supT=Math.min(b.supT,3)}
  if(b.hp<=0)bossDie(S);return dmg}
 // impact-sf: taking a hit holds the view a beat (fx 'k' hold 0.06). voices-mf: a hurt voice at most every 0.9 s per hero.
-function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play')return false;
+// pt-first-boss-phone: in a player's first fight ever (S.rookie, set by learn.js) hits are softer and the boss waits longer between attacks
+const ROOKIE_DMG=.6,ROOKIE_PACE=.7;
+function hitHero(S,h,d,dir){if(h.down||h.inv>0||h.sup||S.phase!=='play'||S.safe)return false;   // pt-first-boss-phone: S.safe = nothing hurts while MOVE and JUMP are learned
  if(h.bf.stealth>0||h.bf.blink>0)return false;
  if(h.bf.inv>0||h.bf.shield>0){fx(S,'b',h.x,1.3,0,h.bf.inv>0?'#e2e8f0':'#ffd23f',8,5,.3,'block');return false}
- if(S.mod)d*=S.mod.r.bossDamage;if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
+ if(S.rookie)d*=ROOKIE_DMG;if(S.mod)d*=S.mod.r.bossDamage;if(S.boss.fz.weaken>0)d*=.65;if(h.bf.taunt>0)d*=.5;if(h.mod)d*=1-h.mod.arm;
  if(h.link){const v=S.heroes.find(o=>o.id===h.link&&!o.down&&o.bf.guard>0);if(v&&v!==h){d*=.5;v.hp=Math.max(1,v.hp-d);fx(S,'tx','-'+Math.round(d),v.x,v.y+2.8,0,'#fde68a',14)}}
  d=Math.round(d);h.hp-=d;h.inv=.9;h.hurtT=.32;h.vx=dir*7;h.vy=5;h.act=null;
  fx(S,'s','hurt',h.id);if(!(S.t-(h.voT??-9)<.9)){h.voT=S.t;fx(S,'vo',h.id,'hurt')}fx(S,'b',h.x,h.y+1.3,0,'#ffffff',14,7,.4,'hurt');fx(S,'k',.4,.06);fx(S,'tx','-'+d,h.x,h.y+2.8,0,'#ff6b81',16);
@@ -682,7 +684,7 @@ function updBoss(S,dt){const b=S.boss;b.st+=dt;b.flash-=dt;b.ovCd-=dt;
  if(b.fz.freeze>0||b.fz.tstop>0){b.beam=null;b.tele=null;b.eye=0;b.st-=dt;S.heroes.forEach(h=>h.pull=0);return}   // frozen: no attack moves, no pull
  b.spd=(b.phase>2?1.35:b.phase>1?1.15:1)*(b.def?b.def.spd:1)*(b.fz.chill>0?.75:1)*(b.fz.root>0?.8:1);
  if(b.state==='stag'){b.stagger-=dt;b.lean=-.1+Math.sin(S.t*25)*.03;if(b.stagger<=0){b.state='idle';b.st=0;b.next=.8}return}
- if(b.state==='idle'){b.leanT=0;b.next-=dt;b.supT-=dt;if(S.lesson)b.next=Math.max(b.next,.8);   // aaa-tutorial-first-fight: a new player's MOVE and JUMP steps are not attacked (learn.js sets S.lesson)
+ if(b.state==='idle'){b.leanT=0;b.next-=dt*(S.rookie?ROOKIE_PACE:1);b.supT-=dt;if(S.lesson)b.next=Math.max(b.next,.8);   // aaa-tutorial-first-fight: a new player's MOVE and JUMP steps are not attacked (learn.js sets S.lesson)
   if(b.next<=0&&alive(S).length){let p;
    const D=b.def||BOSSES[5];
    if(b.chain&&D.atk.includes(b.chain)){p=b.chain;b.chain=null}
