@@ -1840,7 +1840,7 @@
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
    "id": "sweep-sound-3",
-   "state": "open"
+   "state": "done"
   },
   {
    "id": "menu-back-over-pages-2",
@@ -2132,6 +2132,41 @@
    "state": "open",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "smashed-mute",
+   "title": "Smashed TV: a phone has no way to turn the sound off (only the M key)",
+   "check": "py -3 polish/week/checks/smashed_sound.py mute",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-16 20:45",
+   "done_at": "2026-12-16 20:54"
+  },
+  {
+   "id": "smashed-blast-takes",
+   "title": "Smashed TV: every kill plays the same explosion sample",
+   "check": "py -3 polish/week/checks/smashed_sound.py takes",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-16 20:45",
+   "done_at": "2026-12-16 20:53"
+  },
+  {
+   "id": "smashed-voice-stops",
+   "title": "Smashed TV: the announcer keeps talking over the pause menu and after mute",
+   "check": "py -3 polish/week/checks/smashed_sound.py voice",
+   "kind": "bug",
+   "state": "done",
+   "red_at": "2026-12-16 20:46",
+   "done_at": "2026-12-16 20:53"
+  },
+  {
+   "title": "SWEEP: EVERY sound effect in every game: synthesized or weak ones out; repetition; levels; list recorded replacements",
+   "check": "",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue.",
+   "id": "sweep-sound-4",
+   "state": "open"
   }
  ]
 }
