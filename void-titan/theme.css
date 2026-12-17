@@ -304,3 +304,8 @@ body #party .pf.low{outline:2px solid #e0242c;outline-offset:-2px}
 body #coinhud .cpill{box-sizing:border-box;padding:4px 5px 4px 1px;border-style:solid;border-color:transparent;border-width:0 8px;border-image:url(ui/btn.webp) 23 112 22 112 / 16.7% 12px 16% stretch;border-radius:3px;background:linear-gradient(180deg,var(--stone-2),var(--ink)) padding-box;text-shadow:0 1px 0 #000a}
 body #coinhud .cpill i{box-shadow:0 1px 0 #000a}
 @media (max-height:470px){body #party .pf.me{border-image-width:7px}body #party .pf.cpuc{border-image-width:3px}body #coinhud .cpill{padding:3px 4px 3px 1px;border-width:0 6px;border-image-width:16.7% 9px 16%}}
+/* boss-bar-plate: the boss's health runs in a painted trough with the carved end caps of the buttons and the gold plate. The frame is a layer outside the bar, so the bar, the name and the TEAM row keep their sizes and places; the phase notches and the lag stay inside. */
+body #bossbar .bar{overflow:visible;border-color:transparent;border-radius:1px;background:linear-gradient(180deg,#05040a,#17121f 55%,#0b0910);--cap:16px;--rail:3px}
+body #bossbar .bar i{box-shadow:inset 0 2px 0 #ffffff2e,inset 0 -3px 0 #0000004d}
+body #bossbar .bar::after{content:'';position:absolute;z-index:1;pointer-events:none;box-sizing:border-box;inset:calc(-1px - var(--rail)) calc(-1px - var(--cap));border-style:solid;border-color:transparent;border-width:var(--rail) var(--cap);border-image:url(ui/btn.webp) 23 112 22 112 stretch}
+@media (max-height:470px),(max-width:560px){body #bossbar .bar{--cap:12px;--rail:2px}}
