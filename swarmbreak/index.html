@@ -41,6 +41,10 @@ import {createView} from '../void-titan/view.js';
 import {Sound} from '../audio/sound.js';
 import {loadFx} from '../vfx/lib/fx.js';
 const $ = (s) => document.querySelector(s);
+// createView also starts fetching Boss Ripper's own props and effects, which this game does not need to begin: hold them until it can be played
+let releaseLater; const later = new Promise((r) => { releaseLater = r; });
+{ const real = window.fetch.bind(window);
+  window.fetch = (q, o) => /\/void-titan\/(props|fx)\//.test(new URL(q?.url || q, document.baseURI).pathname) ? later.then(() => real(q, o)) : real(q, o); }
 const view = createView($('#view'), {stage: false}), V = view.showcase, T = V.THREE, cam = V.camera;
 const root = new T.Group(); V.scene.add(root);
 const AX = 14, AZ = 9, DOOR_W = 3.4;   // half sizes of the arena floor, metres
@@ -251,8 +255,8 @@ const pools = {grunt: [], gunner: [], brute: [], orb: []}, bosses = {};
 const PROPS = {};
 const PROP_FILES = {orb: ['orb-enemy', 1.45], mine: ['mine', 1.05], gun: ['contestant-gun', .9], GOLD: ['prize-gold-bars', 1.05], CASH: ['prize-cash', 1], 'NEW TV': ['prize-new-tv', 1.1], TOASTER: ['prize-toaster', .95],
   SPREAD: ['pickup-spread-gun', 1.25], ROCKETS: ['pickup-rocket-launcher', 1.35], RING: ['pickup-buzzsaw-ring', 1.15], SPEED: ['pickup-running-shoes', 1.1], SHIELD: ['pickup-riot-shield', 1.2], BOMB: ['pickup-bomb', 1.1], rocket: ['projectile-rocket', 1]};
-function loadProps() {
-  return Promise.all(Object.entries(PROP_FILES).map(async ([k, [f, size]]) => {
+function loadProps(want) {
+  return Promise.all(Object.entries(PROP_FILES).filter(([k]) => want(k)).map(async ([k, [f, size]]) => {
     try {
       const m = (await V.loader.loadAsync(`../swarmbreak/models/${f}.glb`)).scene, g = new T.Group();
       m.updateMatrixWorld(true);
@@ -523,11 +527,16 @@ function addFoe(kind, door) {
 }
 // tuned by how many are playing: one player gets about half the crowd and a third of the boss
 const joined = () => Math.max(1, players.filter((p) => p.dev !== null).length), crowdFor = () => [.55, .72, .87, 1][joined() - 1] * (ROOMS[room].boss ? D.adds : D.crowd), bossFor = () => [.35, .58, .8, 1][joined() - 1] * D.boss;
+let bossDue = false;
+function placeBoss() {
+  const R = ROOMS[room], b = bossDue && bosses[R.boss]; if (!b) return;
+  bossDue = false; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0});
+}
 function startRoom() {
   const R = ROOMS[room]; queue = []; setTheme(room);
   for (const k of ['grunt', 'gunner', 'brute', 'orb']) for (let i = 0, n = Math.round((R[k] || 0) * crowdFor()); i < n; i++) queue.push(k);
   queue.sort(() => Math.random() - .5);
-  if (R.boss) { const b = bosses[R.boss]; b.g.visible = true; foes.push({boss: b, r: 2.3, hp: R.hp * bossFor(), max: R.hp * bossFor(), pts: 100000, x: 0, z: -AZ + 2.5, cd: 2, wob: 0}); }
+  bossDue = !!R.boss; placeBoss();
   if (room > 0 && !R.boss) layMines(3 + room * 2);
   cut.uCut.value.set(0, 0, 0); clearT = 0; spawnT = 1.2; $('#tally').hidden = true; for (const p of players) p.cash0 = p.cash; exitDoor = null; arrow.visible = false; itemT = 2; jumbo(R.name, `ROOM ${room + 1} OF ${ROOMS.length}`); say(R.name, 2, !!R.boss);
   for (const d of DOORS) d.m.material.color.set(0xff3b3b);
@@ -802,7 +811,8 @@ function update(dt, pads) {
       for (const p of live) if ((p.x - f.x) ** 2 + (p.z - f.z) ** 2 < (f.r + .35) ** 2) down(p);
     }
   }
-  if (!queue.length && !foes.length) {
+  if (bossDue) placeBoss();
+  if (!queue.length && !foes.length && !bossDue) {
     if (!clearT) { if (room === ROOMS.length - 1) return end(true); play('cheer', .4, 0); tally(); jumbo('ROOM CLEAR', 'follow the arrow'); say('ROOM CLEAR. FOLLOW THE ARROW!', 2.5); exitDoor = DOORS[Math.floor(Math.random() * 4)]; exitDoor.m.material.color.set(0x3bff7a); arrow.visible = true; arrow.rotation.y = Math.atan2(exitDoor.x, exitDoor.z); }
     clearT += dt;
     if (clearT > 1.2 && exitDoor && live.some((p) => Math.hypot(p.x - exitDoor.x, p.z - exitDoor.z) < 1.7)) trans = {t: 0, d: exitDoor, swapped: false};
@@ -880,16 +890,25 @@ let last = performance.now();
 jumbo('SMASHED TV', 'live tonight');
 
 (async () => {
-  await Promise.all([loadProps(), loadCrowd(), loadFrame(), loadDoors()]);
-  for (let i = 0; i < 4; i++) {
-    const a = await makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]);
+  bodies.visible = heads.visible = false;
+  let done = 0; const step = (job) => job.then((v) => { $('#go').textContent = `Loading the studio… ${Math.round(++done / 7 * 100)}%`; return v; });
+  // needed to start room 1: the props, the four contestants and the first thugs
+  await step(loadProps((k) => k === 'gun' || k === 'orb'));
+  const made = await Promise.all([0, 1, 2, 3].map((i) => step(makePerson('contestant-' + ['blue', 'red', 'green', 'yellow'][i], 2.1, PLAYER_CH[i]))));
+  made.forEach((a, i) => {
     const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({color: COLS[i], transparent: true, opacity: .9, depthWrite: false})); ring.position.y = .04; a.g.add(ring);
     const gunM = makeGun(COLS[i]); a.g.add(gunM);
     players.push({i, a, gunM, dev: null, alive: false, lives: 0, cash: 0, x: 0, z: 0, f: Math.PI, cd: 0, inv: 0, wait: 0, gun: null, gunT: 0, fast: 0});
-  }
-  await Promise.all(Object.entries(KINDS).map(([kind, k]) => fillPool(kind, k)));
-  for (const [n, h] of [['champion', 5], ['tank', 6.4]]) bosses[n] = await loadBossModel(n, h);
-  for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+  });
+  await Promise.all([step(fillPool('grunt', KINDS.grunt)), step(fillPool('orb', KINDS.orb))]);
+  // everything else arrives while they read the title card and play the first room
+  (async () => {
+    await Promise.all([loadProps((k) => k !== 'gun' && k !== 'orb'), loadFrame(), loadDoors(), loadCrowd().then(() => { if (!crowdModels.length) bodies.visible = heads.visible = true; }), fillPool('gunner', KINDS.gunner)]);
+    await Promise.all([fillPool('brute', KINDS.brute), loadBossModel('champion', 5).then((m) => { bosses.champion = m; })]);
+    for (const [file, ch, x] of [['host-man', 8, -10.6], ['host-woman', 9, 10.6]]) { const a = await makePerson(file, 2.7, ch); a.g.visible = true; a.g.position.set(x, 1.9, -AZ - 1.5); a.h.group.rotation.y = x < 0 ? .45 : -.45; mesh(new T.CylinderGeometry(1.25, 1.4, 1.9, 28), std(0x1c2032), x, .95, -AZ - 1.5); mesh(new T.TorusGeometry(1.27, .06, 8, 40).rotateX(Math.PI / 2), x < 0 ? trimA : trimB, x, 1.9, -AZ - 1.5); hosts.push(a.h); }
+    bosses.tank = await loadBossModel('tank', 6.4);
+    releaseLater();
+  })().catch((e) => { console.error('Smashed TV: late load', e); releaseLater(); });
   $('#go').disabled = false; $('#go').textContent = 'Start the show';
   $('#online').hidden = false;
   { const pr = readParty(); if (pr) { $('#partyBtn').hidden = false; $('#partyBtn').textContent = pr.lead ? 'Host for your party' : "Join your party's show"; } }
