@@ -526,6 +526,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 78 (12-16)
 - Done when: on a phone held sideways you can see every pause button. Found: "Quit to menu" and "Sounds" were off screen at 844x390. Done: two columns on short screens. Measured plus frame. Not re-run: multiplayer (CSS only).
-- [ ] The title screen has five plates now too; check it on a landscape phone.
-- [ ] The champion screen with three buttons on a landscape phone; check it.
+- [x] The title screen has five plates now too; check it on a landscape phone.
+- [x] The champion screen with three buttons on a landscape phone; check it.
 - [ ] The online room screen (options plus three buttons) on a landscape phone; check it.
+
+## Tick 79 (12-16)
+- Done when: on a phone held sideways you can rematch after winning a tournament without hunting for the button. Found: all three champion buttons were off screen at 844x390. Done: compact layout with the buttons in a row. Title screen measured fine. Not re-run: multiplayer (CSS only).
+- [ ] The guest's champion screen has a "Waiting for the host" plate as well; check it at 844x390.
+- [ ] The round standings on a landscape phone cover the bomb button's side; check they do not block the next round's first tap.
+- [ ] The "Leave the match?" panel for guests on a landscape phone; check it.

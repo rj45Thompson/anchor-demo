@@ -252,3 +252,11 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 /* five pause plates do not stack on a phone held sideways: two columns */
 @media (max-height:520px){.btns:has(#pR){grid-template-columns:1fr 1fr;gap:6px}.panel:has(#pR){padding:0 6px}.panel:has(#pR) .title{font-size:30px !important}.panel:has(#pR) .btns{margin-top:10px !important}
   .btns:has(#pR) button.b{min-height:36px;font-size:14px;border-width:14px;border-image-width:14px;margin:-6px 0}}
+/* champion screen on a phone held sideways: title and scores compact, buttons in a row */
+@media (max-height:520px){.panel.board:has(#cMenu){width:min(640px,100%);padding:0 4px}
+  .panel.board:has(#cMenu) h2{font-size:24px;margin-bottom:4px}.panel.board:has(#cMenu) h2 small{font-size:11px;margin-top:2px}
+  .panel.board:has(#cMenu) .rank{display:inline-flex;width:calc(50% - 4px);margin:2px 1px 0;border-width:7px;border-image-width:7px;padding:0;gap:6px;box-sizing:border-box}
+  .panel.board:has(#cMenu) .rank .faces i{width:22px;height:22px;font-size:12px}.panel.board:has(#cMenu) .rank .cups em{width:16px;height:16px}
+  .panel.board:has(#cMenu) p{margin-top:4px;font-size:10px}
+  .btns:has(#cMenu){grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:10px !important}
+  .btns:has(#cMenu) button.b{min-height:38px;font-size:13px;border-width:13px;border-image-width:13px;margin:-4px 0;padding:0 2px;letter-spacing:.02em}}
