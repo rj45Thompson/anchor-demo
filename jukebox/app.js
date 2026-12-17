@@ -451,7 +451,7 @@ function feel(seat, ok) {
 // Stop and Band buttons in that corner) there is no way out to hit by accident: the arcade's Close (on its page, same
 // site) and the Back button of this page on its own are put away, and come back on the results and in the menus.
 function guardExits() {
-  const away = app.running || app.duetOpen;
+  const away = app.running || app.duetOpen || !!document.querySelector("details.credits[open]");
   for (const el of [document.getElementById("fsBack"), (() => { try { return window.frameElement?.ownerDocument.getElementById("arcBar"); } catch { return null; } })()]) {
     if (el && (el.style.visibility === "hidden") !== away) el.style.visibility = away ? "hidden" : "";
   }
@@ -805,6 +805,7 @@ function finishSong() {
   // a grade is for the song, so one stopped early gets none
   const at = app.audio ? app.audio.now() : 0;
   const stoppedAt = !app.live && at < app.song.duration - 3 ? Math.max(0, at) : null;
+  if (stoppedAt === null) app.resultsAt = performance.now();
   if (app.vocalSeat !== null) finishVocals(app.vocalState, app.play, app.vocalSeat);
   if (app.audio) app.audio.stop();
   showVerdict(summary(app.play), stoppedAt);
@@ -1656,10 +1657,32 @@ els.quit.addEventListener("click", () => {
   disarmStop();
   finishSong();
 });
+// A song that ran to its end puts the results under thumbs still playing it: their first taps are not answers.
+els.results.addEventListener("click", (e) => {
+  if (performance.now() - (app.resultsAt || -1e9) < 900) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+// A second finger gets no click from the browser, and the first is often holding a fret.
+for (const b of [els.pausebtn, els.quit, els.resume, els.restart, els.quit2]) {
+  b.addEventListener("pointerup", (e) => { if (e.pointerType === "touch" && !e.isPrimary) b.click(); });
+}
+// Past the first fifteen seconds, Restart and Quit ask first, as Stop does.
+const leaveAsk = new Map();
+function askFirst(b, run) {
+  const label = b.textContent;
+  b.addEventListener("click", () => {
+    if (!leaveAsk.has(b) && !app.demo && !app.live && app.audio && app.audio.now() > 15) {
+      b.textContent = "Lose this song?";
+      leaveAsk.set(b, setTimeout(() => { leaveAsk.delete(b); b.textContent = label; }, 3000));
+      return;
+    }
+    clearTimeout(leaveAsk.get(b)); leaveAsk.delete(b); b.textContent = label;
+    run();
+  });
+}
 els.pausebtn.addEventListener("click", () => setPaused(true));
 els.resume.addEventListener("click", () => setPaused(false));
-els.quit2.addEventListener("click", () => { setPaused(false, { silent: true }); finishSong(); });
-els.restart.addEventListener("click", async () => {
+askFirst(els.quit2, () => { setPaused(false, { silent: true }); finishSong(); });
+askFirst(els.restart, async () => {
   await setPaused(false, { silent: true });
   abortSong();
   if (app.demo) startDemo(); else startSong();

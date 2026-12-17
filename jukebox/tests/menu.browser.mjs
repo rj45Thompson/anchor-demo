@@ -65,7 +65,7 @@ for (const [width, height] of [[1280, 720], [844, 390], [740, 360], [390, 844]])
     if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return "sheet off screen";
     if (/rgba\(.*,\s*0?\.\d+\)|transparent/.test(alpha)) return `see-through back ${alpha}`;
     for (const [x, y] of [[r.left + 8, r.top + 8], [r.right - 8, r.bottom - 8], [r.left + r.width / 2, r.top + r.height / 2]]) {
-      if (!sheet.contains(document.elementFromPoint(x, y))) return "something lies over the sheet";
+      { const hit = document.elementFromPoint(x, y); if (!sheet.contains(hit)) return `something lies over the sheet: ${hit && (hit.id || hit.className || hit.tagName)} at ${Math.round(x)},${Math.round(y)}`; }
     }
     const c = close.getBoundingClientRect();
     if (c.bottom > innerHeight || c.height < 39.5) return "Close is off screen or tiny";

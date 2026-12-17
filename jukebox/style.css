@@ -561,6 +561,7 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
 
 /* ---- The menu on a phone held sideways: help behind a button, no TV delay (there is no TV). ---- */
 .helpbtn { display: none; }
+body:has(details.credits[open]) #fsBack { visibility: hidden !important; }   /* the credits sheet has its own Close */
 @media (pointer: coarse) and (hover: none) { #tvdelay { display: none; } }
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
   body:not(.helpopen):has(#mslot:empty) #infocard { display: none; }
@@ -572,7 +573,7 @@ body:has(#wizard:not([hidden])) #fsPrompt { display: none !important; }
 
 /* A phone held sideways: the join code is the point of these two screens, so all of it shows without scrolling */
 @media (orientation: landscape) and (max-height: 520px) {
-  .infocard:has(#mslot #qr) { top: 62px; max-height: calc(100vh - 70px); padding: 8px 12px; }
+  .infocard:has(#mslot #qr) { top: 62px; max-height: calc(100vh - 134px); padding: 8px 12px; }
   .infocard:has(#mslot #qr) :is(.kicker, h2:not(#mslot h2), #mbody) { display: none; }
   #mslot #qr { width: 150px; height: 150px; }
   .wcard:has(.wslot #qr) > :is(p, h2, .wdots, .wbrand) { display: none; }
