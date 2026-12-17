@@ -546,7 +546,7 @@ class Renderer {
       const seats = Renderer.seatsOf(view.hud.seatOfSlot, m);
       if (m.grid !== this.grid || seats.join(',') !== this.seatsKey) this.buildLevel(seats);   // a new match or level, or new seats
       // the steep top-down angle for building, and for the RAID's grid walk (BOMBER_UC.md step 1: the camera comes down to the land)
-      const building = m.phase === Phase.Repair || m.onBeach;
+      const building = m.phase === Phase.Repair || m.beachView;
       this.fx.uTime.value = seconds;
       // a lost round: what the free ring filled in IS the breach (MatchModel._replayHome); kept open on screen through SCORE and the fate card
       if (view.events.some((e) => e instanceof LifeLost)) this.breach = view.events.filter((e) => e instanceof RingBuilt).flatMap((e) => e.cells.map((c) => ({ x: c.x, y: c.y, slot: e.slot })));
@@ -609,7 +609,7 @@ class Renderer {
     if (m && this.hudMode === 'all' && (sc0 === Screen.Playing || (sc0 === Screen.Title && view.menu.inDemo)) && this.rig.m === 0) {
       const f = this.rig.free, marks = [];
       // the RAID (BOMBER_UC.md): the marks point to the raiders its close frame leaves out, not to the ships (they fight in BATTLE)
-      const raid = m.onBeach;
+      const raid = m.beachView;
       for (const sh of raid ? [] : m.ships) {
         if (!sh.alive) continue;
         const p = project(new THREE.Vector3(sh.at.x + sh.size / 2, 0.4, sh.at.y + sh.size / 2));

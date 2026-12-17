@@ -89,6 +89,7 @@ export class MatchModel {
     this._wonAtScore = false; this._lostAtScore = false;
     this._grace = false;           // REPAIR's last-piece grace is running
     this._holdNoSpawn = false;     // this BATTLE replays the round to clear the sea before the map changes: no new wave
+    this.gunsFirst = 0;   // P36: slots (bits) that keep their guns when raiders land, until they choose to go ashore (a host sets it)
     this._sortie = 0; this._raided = false;   // WALK_UC.md UC-W1: the slots that left their castle (bits); raiders seen this beach fight
     this._shore = false;           // REMIX_UC.md RX10: a shore fight is on inside the BATTLE (bombs on): the heroes are on the beach
     this._continuesUsed = 0;       // "Fight Again" taken: each one is MORE FIREPOWER
@@ -186,6 +187,17 @@ export class MatchModel {
   get powerUps() { return this._bw === null ? [] : this._bw.powerUps; }
   get fires() { return this._bw === null ? [] : this._bw.fires; }
   /** The heroes are on the beach: the RAID, or the BATTLE with a shore fight on (REMIX_UC.md RX10). Always false with bombs off. */
+  /** P36: this slot is driving its hero now (in the BATTLE a gunsFirst slot drives it only after it chose to go ashore). */
+  afoot(slot) {
+    return this.onBeach && this._players[slot].heroAt !== null
+      && (this.phase === Phase.Raid || !(this.gunsFirst >> slot & 1) || !!(this._sortie >> slot & 1));
+  }
+  /** P36: the board is shown as a beach fight (close camera). With gunsFirst slots it is so only while one of them is ashore. */
+  get beachView() {
+    if (!this.onBeach || this.phase === Phase.Raid || !this.gunsFirst) return this.onBeach;
+    for (let s = 0; s < this._players.length; s++) if ((this.gunsFirst >> s & 1) && this.afoot(s)) return true;
+    return false;
+  }
   get onBeach() { return this._bw !== null && (this.phase === Phase.Raid || this._shore); }
   /** The grounded bomb on a square, or null. */
   bombAt(x, y) { return this._bw === null ? null : this._bw.bombAt(x, y); }
@@ -459,11 +471,16 @@ export class MatchModel {
   /** WALK_UC.md UC-W1 steps 2 and 4: in a BATTLE under the bomb rules the swap verb leaves the castle on foot, or goes back to the guns. */
   _sortieToggle(c, p) {
     if (this.phase !== Phase.Battle) return this._reject(c, RejectReason.WrongPhase);
+    const held = !!(this.gunsFirst >> c.slot & 1);                                                     // P36
     if (p.heroAt === null) {
       if (this.castleById(p.claimedCastle) === null) return this._reject(c, RejectReason.NoHero);     // 2a
       this._sortie |= 1 << c.slot;
       if (this._shore) this._bw.enter(c.slot);                                                         // else the next tick starts the beach
-    } else { this._sortie &= ~(1 << c.slot); this._bw.leave(c.slot); }
+    } else if (held && !(this._sortie >> c.slot & 1)) this._sortie |= 1 << c.slot;                     // P36: take over the hero already out
+    else {
+      this._sortie &= ~(1 << c.slot);
+      if (!(held && this._shore && this._grunts.some((g) => g.alive))) this._bw.leave(c.slot);         // P36: with raiders ashore it fights on
+    }
     this._events.push(new ModeSwitched(this.tick, c.slot, (this._sortie >> c.slot & 1) !== 0));
     return true;
   }

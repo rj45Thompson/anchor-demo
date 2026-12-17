@@ -208,6 +208,7 @@ export class MatchController {
       throw new RangeError('one PadInput per player slot (' + this.model.playerCount + '), got ' + (pads === null || pads === undefined ? 0 : pads.length));
     for (let s = 0; s < pads.length; s++)
       if (!(pads[s] instanceof PadInput)) throw new TypeError('pads[' + s + '] is not a PadInput');
+    if (this.gunsFirst) { let bits = 0; for (let s = 0; s < this.model.playerCount; s++) if (this._bots[s] === null) bits |= 1 << s; this.model.gunsFirst = bits; }
     this._phx.set(this._hx); this._phy.set(this._hy); this._pqx.set(this._qx); this._pqy.set(this._qy);
     for (let s = 0; s < this.model.playerCount; s++) {
       if (this._bots[s] !== null) {
@@ -226,11 +227,12 @@ export class MatchController {
         continue;
       }
       this._gun(s);
+      this._deck(s);
       this._input(s, pads[s]);
     }
     if (this.model.options.bombs) for (let s = 0; s < pads.length; s++) if (!(this.model.onBeach && this.model.player(s).heroAt !== null)) this._walkHero(s);
     const grid = this.model.grid, phase = this.model.phase, events = this.model.events.length;
-    const wasOut = pads.map((_, s) => this.model.player(s).heroAt !== null);
+    const wasOut = pads.map((_, s) => this.model.afoot(s));
     this.model.step(this._pending);
     this._pending = [];
     this._keepAim(wasOut);
@@ -294,7 +296,7 @@ export class MatchController {
     this._aim = this._aim || [];
     for (let s = 0; s < wasOut.length; s++) {
       if (m.phase !== Phase.Battle || this._bots[s] !== null) { this._aim[s] = null; continue; }
-      const out = m.player(s).heroAt !== null;
+      const out = m.afoot(s);
       if (out && !wasOut[s]) this._aim[s] = [this._qx[s], this._qy[s]];
       else if (!out && wasOut[s] && this._aim[s]) {
         [this._qx[s], this._qy[s]] = this._aim[s]; this._pqx[s] = this._qx[s]; this._pqy[s] = this._qy[s]; this._aim[s] = null;
@@ -306,10 +308,19 @@ export class MatchController {
    *  CPU gunner - a CastleBot's Fire commands for that slot, and nothing else of its - for as long as the shore fight lasts. */
   _gun(s) {
     const m = this.model, p = m.player(s);
-    if (!m.onBeach || m.phase !== Phase.Battle || p.heroAt === null || !p.connected) return;
+    if (m.phase !== Phase.Battle || !m.afoot(s) || !p.connected) return;
     this._gunners = this._gunners || [];
     const gunner = this._gunners[s] || (this._gunners[s] = Object.assign(new CastleBot(s), { gunner: true }));
     for (const c of gunner.think(m, this._pending.length)) if (c.kind === CommandKind.Fire) this._pending.push(c);
+  }
+
+  /** P36: raiders are ashore and the player stayed at the guns: a CPU deckhand walks and bombs with their hero until they take it. */
+  _deck(s) {
+    const m = this.model, p = m.player(s);
+    if (!m.onBeach || m.phase !== Phase.Battle || p.heroAt === null || m.afoot(s) || !p.connected) return;
+    this._decks = this._decks || [];
+    const bot = this._decks[s] || (this._decks[s] = new CastleBot(s));
+    for (const c of bot._raid(m, p, this._pending.length)) this._pending.push(c);
   }
 
   /** A bot with nothing to do drifts its cursor back over its own castle (at the stick's speed), so idle bots' discs do not stay
@@ -331,7 +342,7 @@ export class MatchController {
     const m = this.model;
     if (!m.player(s).connected) return;
     // BOMBER_UC.md: the RAID's one tool, its own controls - and, on the beach inside the BATTLE (REMIX_UC RX10), for a slot with a hero
-    if (m.onBeach && (m.phase === Phase.Raid || m.player(s).heroAt !== null)) { this._raidInput(s, p); return; }
+    if (m.onBeach && (m.phase === Phase.Raid || m.afoot(s))) { this._raidInput(s, p); return; }
     const g = m.grid;
     const px = this._qx[s], py = this._qy[s];
     if (p.hasPointer) { const to = this._pointedSquare(s, p.pointer); this._qx[s] = to.x * 65536 + 32768; this._qy[s] = to.y * 65536 + 32768; }
@@ -465,7 +476,8 @@ export class MatchController {
       const k = p.stepTicks - p.stepLeft;
       x += Math.trunc((p.heroTo.x - p.heroAt.x) * 65536 * k / p.stepTicks); y += Math.trunc((p.heroTo.y - p.heroAt.y) * 65536 * k / p.stepTicks);
     }
-    this._hx[s] = x; this._hy[s] = y; this._qx[s] = x; this._qy[s] = y;
+    this._hx[s] = x; this._hy[s] = y;
+    if (this._bots[s] !== null || this.model.afoot(s)) { this._qx[s] = x; this._qy[s] = y; }   // P36: a gunner's target stays theirs
   }
 
   /** A bomb within pickUpReach of the hero that its hands could take (on the ground, not in flight, not carried), or null. */

@@ -119,8 +119,8 @@ export class CameraDirector {
         heroPts.push({ x: at.x, z: at.z }, { x: at.x + lead.x, z: at.z + lead.z });
       }
       // UC-PL14 step 2 (P29): at the guns the hero is not what the player drives, so a hero standing at another castle does not widen the frame
-      if (match.phase !== Phase.Repair && !(match.phase === Phase.Battle && !match.onBeach)) pts.push(...heroPts);
-      switch (match.onBeach ? Phase.Raid : match.phase) {      // REMIX_UC RX10: a shore fight inside the BATTLE is framed as the RAID is
+      if (match.phase !== Phase.Repair && !(match.phase === Phase.Battle && !match.beachView)) pts.push(...heroPts);
+      switch (match.beachView ? Phase.Raid : match.phase) {      // REMIX_UC RX10: a shore fight inside the BATTLE is framed as the RAID is
         case Phase.Claim: {
           const hp = hero ? { x: hero.at.x, z: hero.at.z } : null;
           const free = [...units.castles.values()].filter((e) => !e.castle.ruined && !claimed.has(e.castle.id)).map((e) => ({ x: e.g.position.x, z: e.g.position.z }));
@@ -200,7 +200,7 @@ export class CameraDirector {
       }
     }
     // WALK_UC.md UC-W2 step 1: the only human, on foot: the frame is the hero and what is near it, nothing else
-    const solo = humans.length === 1 && match.onBeach ? units.heroes[humans[0]] : null;
+    const solo = humans.length === 1 && match.beachView ? units.heroes[humans[0]] : null;
     if (solo && solo.g.visible) {
       const at = { x: solo.at.x, z: solo.at.z }, close = [];
       for (const dx of [-SOLO_R, SOLO_R]) for (const dz of [-SOLO_R, SOLO_R]) close.push({ x: at.x + dx, z: at.z + dz });

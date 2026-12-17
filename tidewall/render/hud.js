@@ -344,10 +344,10 @@ export class Hud {
     const mid = x + 22, row = y + h * 0.68;
     // why the last command was refused, or that the player fell, takes the line: it is what they need to read now
     let status = p.fell ? 'NO CASTLE INSIDE YOUR WALLS' : fresh ? note.text : p.lastMessage;
-    if ((pl.heroAt !== null || ctl.isBot(s)) && /^reloading$/i.test(status)) status = '';   // POLISH_UC.md UC-PL43 step 1: on foot that is the CPU gunner's refused shot; UC-PL59 step 1: a bot's is noise
+    if ((m.afoot(s) || ctl.isBot(s)) && /^reloading$/i.test(status)) status = '';   // POLISH_UC.md UC-PL43 step 1: on foot that is the CPU gunner's refused shot; UC-PL59 step 1: a bot's is noise
     (this.statusShown || (this.statusShown = []))[s] = status;
     // BOMBER_UC.md: the hero is on foot in the RAID, and on the beach inside the BATTLE when it has a hero (REMIX_UC RX10)
-    const beach = m.phase === Phase.Raid || (m.onBeach && pl.heroAt !== null), onFoot = bombs && beach;
+    const beach = m.phase === Phase.Raid || m.afoot(s), onFoot = bombs && beach;
     const hand = onFoot ? this.hand(pl, x + w - 12, row, fs) : 0;       // the bombs in hand, at the line's right end
     if (status) {                                                         // shrunk to fit the card, never cut
       let px = fs * 0.62; this.font(px); const room = w - (mid - x) - 12 - hand, tw = this.ctx.measureText(status).width;

@@ -364,6 +364,7 @@ class Game {
     this.events = [];
     this.endedAt = -1;
     this.controller = new MatchController(model, presenter);
+    this.controller.gunsFirst = true;   // P36: raiders landing do not take a person's target
     this.controller.hud.seatOfSlot = seatOf;
     for (let slot = 0; slot < seatOf.length; slot++) this.controller.setBot(slot, demo);
     if (demo) this.controller.botsFrom = DEMO_BOTS_FROM;
@@ -538,14 +539,14 @@ class Game {
         this.offersSeen = offers; this.offerPhase = this.model.phase;
       }
       // UC-PL39 step 3: back at the guns, a mouse last clicked on the island (to walk there) does not take the target with it until it moves
-      const heroOut = this.model.player(this.mouseSlot).heroAt !== null;
+      const heroOut = this.model.afoot(this.mouseSlot);
       if (this.mouseHeroOut && !heroOut) this.pointerMode = false;
       this.mouseHeroOut = heroOut;
       if (p.moved) this.pointerMode = true;
       if (stick && !p.moved) this.pointerMode = false;
       const c = this.mouseSquare.at(p, (x, y) => this.renderer.pickCell(x, y));
       // WALK_UC.md UC-W2: the lone player on foot has a camera that follows the hero, so a resting mouse would lead it on: a click walks
-      const soloFoot = this.model.onBeach && this.model.player(this.mouseSlot).heroAt !== null && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
+      const soloFoot = this.model.afoot(this.mouseSlot) && this.seatOf.filter((_, s) => !this.controller.isBot(s)).length === 1;
       if ((this.pointerMode || p.click) && c !== null && (!soloFoot || p.click)) { out.hasPointer = true; out.pointer = new Cell(c.x, c.y); }
     }
     out.confirm = fields.confirm || p.confirm; out.rotate = fields.rotate || p.rotate; out.ready = fields.ready || p.ready; out.swap = fields.swap || p.swap;
@@ -669,7 +670,7 @@ class Game {
       if (this.guideHeld && seconds < this.guideHeld.until) phaseName = this.guideHeld.phase; else this.guideHeld = null;
     }
     // UC-PL9 step 2: on foot the strip's gun-view words are wrong, and in phone landscape it covered the ON FOOT banner
-    const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.player(this.mouseSlot).heroAt !== null;
+    const afoot = hinting && this.model.phase === core.Phase.Battle && this.model.afoot(this.mouseSlot);
     if (phaseName === 'Raid' && this.model.blocksLie() > 0 && !this.model.grunts.some((g) => g.alive)) phaseName = 'Clear';
     // UC-PL33: a battle whose goals are all ticked has nothing left to say; the strip goes after GUIDE_DONE s and the sea is clear
     if (!(hinting && this.guide && phaseName === 'Battle' && this.guide.phaseDone('Battle'))) this.guideDoneAt = null;
@@ -681,6 +682,7 @@ class Game {
     this.hint.set(hinting && !afoot && !said ? (closed ? 'RepairClosed' : phaseName) : null, this.controls.showsTouch, !hinting, (a) => this.keyBindings.label(0, a), hinting && this.guide ? this.guide.goals(phaseName).filter((g) => !(closed && g.id === 'ring')) : []);
     this.coach.set(hinting && !warming && !afoot && !closed && this.guide && this.model.phase !== core.Phase.Raid ? this.coachTarget(phaseName) : null);       // UC-PL15
     if (playing && !hinting && !warming) this.openWallHint(seconds, inPlay);
+    if (playing && !warming && inPlay) this.ashoreHint();
     const pads = this.touchpad.visible ? this.touchpad.coverRects() : [];
     if (this.hint.covering) this.hint.place(this.renderer.hudBarHeight() + 6, pads);
     this.renderer.hud.hintBottom = this.hint.covering ? this.hint.el.getBoundingClientRect().bottom : 0;   // UC-PL38
@@ -698,8 +700,8 @@ class Game {
     const mp = playing ? this.model.player(this.mouseSlot) : null;
     const act = mp && {
       // the bar's RAID verbs show whenever the hero is on foot: the RAID, or the beach inside the BATTLE (REMIX_UC RX10)
-      phase: Object.keys(core.Phase).find((k) => core.Phase[k] === (this.model.onBeach && mp.heroAt !== null ? core.Phase.Raid : this.model.phase)), sword: mp.sword, ready: mp.ready, bombs,
-      battle: this.model.phase === core.Phase.Battle, onFoot: mp.heroAt !== null, kiteAim: this.controller.kiteArmed(this.mouseSlot),
+      phase: Object.keys(core.Phase).find((k) => core.Phase[k] === (this.model.afoot(this.mouseSlot) ? core.Phase.Raid : this.model.phase)), sword: mp.sword, ready: mp.ready, bombs,
+      battle: this.model.phase === core.Phase.Battle, onFoot: this.model.afoot(this.mouseSlot), kiteAim: this.controller.kiteArmed(this.mouseSlot),
       carrying: mp.carrying !== 0, bombsLeft: mp.bombs, score: mp.score, costs: bombs ? this.model.rules.itemCosts : null, items: mp.items,
       key: (a) => this.keyBindings.label(0, a), enterReady: this.input.enterReadies && this.keyBindings.enterFree,
       // the full rules: rotate picks what CANNONS places (cannon, mortar, kite) and aims the kite in BATTLE (MatchController.placeOf)
@@ -715,7 +717,7 @@ class Game {
       this.touchpad.el.querySelector('.tb-b').style.visibility = act.phase === 'Claim' ? 'hidden' : '';   // UC-PL50: picking a castle takes A alone
       this.touchpad.setCaptions({ confirm: PLACE_ACTION.label(act).toUpperCase(),
                                   rotate: act.phase === 'Raid' ? (act.carrying ? 'THROW' : 'GRAB') : act.phase === 'Repair' ? 'TURN' : act.phase === 'Battle' && act.full ? 'KITE' : act.phase === 'Cannons' && act.full ? 'SWITCH' : '',   // UC-PL37   // UC-PL32
-                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : 'LEAVE') : '' });   // UC-PL29
+                                  ready: act.phase === 'Cannons' ? 'READY' : tools ? 'TOOL' : bombs && act.battle ? (act.onFoot ? 'GUNS' : this.model.onBeach && this.model.grunts.some((g) => g.alive) ? 'ASHORE' : 'LEAVE') : '' });   // UC-PL29
     }
     if (bar) {
       this.bar.setCompact(touch);
@@ -798,6 +800,15 @@ class Game {
     this.hint.set('Repair', this.controls.showsTouch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ring', say: 'Your wall is open: close it or lose the round', done: false }]);
     const g = this.wallLook.gap, p = this.renderer.screenOfCell(g.x, g.y);
     this.coach.set({ x: p.x, y: p.y - 18, say: g.closes ? 'Close the wall here' : 'Build the wall here' });
+  }
+
+  /** P36: raiders landed while the player is at the guns: the target stays theirs, and the strip says how to go and fight them. */
+  ashoreHint() {
+    const m = this.model, slot = this.mouseSlot;
+    if (m.phase !== core.Phase.Battle || !m.onBeach || m.afoot(slot) || !m.grunts.some((g) => g.alive) || this.menu.screen !== Screen.Playing) return;
+    const touch = this.controls.showsTouch;
+    this.hint.set('Battle', touch, false, (a) => this.keyBindings.label(0, a), [{ id: 'ashore', say: 'Raiders ashore! ' + (touch ? 'Tap ASHORE' : 'Press ' + this.keyBindings.label(0, 'swap')) + ' to go bomb them', done: false }]);
+    this.coach.set(null);
   }
 
   /** UC-PL15: where the first round's arrow stands, for the first goal of the phase not yet done: { x, y, say } or null. */
