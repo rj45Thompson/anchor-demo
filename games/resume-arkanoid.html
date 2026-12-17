@@ -739,7 +739,7 @@ addEventListener('keydown', e => {
      ((state === 'menu' && !$('start').classList.contains('hide')) || (state === 'over' && !$('end').classList.contains('hide')))) reset();
 });
 addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-addEventListener('blur', () => { for(const k in keys) keys[k] = false; mouseFire = false; drag = null; });
+addEventListener('blur', () => { for(const k in keys) keys[k] = false; mouseFire = false; drag = null; setPause(true); });   // another window has the player: the run waits
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
   if(e.pointerType === 'mouse'){ if(e.button === 2) doRoll(); else mouseFire = true; }
@@ -761,7 +761,7 @@ $('rollBtn').addEventListener('pointerdown', e => { e.preventDefault(); doRoll()
 
 function setPause(on){
   if(on && state === 'play'){ state = 'paused'; $('restart').textContent = 'RESTART'; $('pause').classList.remove('hide'); if(music) music.pause(); }
-  else if(!on && state === 'paused'){ state = 'play'; $('pause').classList.add('hide'); if(music && !muted) music.play().catch(() => {}); }
+  else if(!on && state === 'paused'){ state = 'play'; $('pause').classList.add('hide'); if(music && !muted && !(boss && boss.dying)) music.play().catch(() => {}); }
   document.body.dataset.s = state;
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ setPause(true); if(music) music.pause(); } });
@@ -975,6 +975,7 @@ $('go').onclick = reset; $('again').onclick = reset; $('restart').onclick = e =>
 };
 $('resume').onclick = () => setPause(false);
 $('pauseBtn').onclick = e => { e.currentTarget.blur(); setPause(state === 'play'); };
+$('pauseBtn').addEventListener('pointerdown', e => { if(e.pointerType === 'touch' && !e.isPrimary) setPause(state === 'play'); });   // a second finger gets no click, and the first one is flying
 ['sndBtn', 'sndBtn2', 'sndBtn3'].forEach(i => $(i).onclick = e => { e.currentTarget.blur(); toggleSound(); });
 $('aboutBtn').onclick = () => { $('start').classList.add('hide'); $('about').classList.remove('hide'); };
 $('aboutBack').onclick = () => { $('about').classList.add('hide'); $('start').classList.remove('hide'); };
