@@ -28,9 +28,10 @@ if (dots) new MutationObserver(() => {
   const p = document.createElement('p'); p.textContent = next ? n + ' of ' + ORDER.length + ' lessons done.' : 'That was every lesson in the lab. All ' + ORDER.length + '.';
   const a = document.createElement('a'); a.className = 'btn'; a.href = next ? '../' + next[0] + '/' : '../../'; a.textContent = next ? 'Next lesson: ' + next[1] : 'Back to the lab';
   box.append(p, a); dots.after(box);
+  box.scrollIntoView({block: 'nearest'});   // on a phone on its side it comes up below the fold
 }).observe(dots, {subtree: true, attributes: true, attributeFilter: ['class']});
 
-// a demo with no way back of its own (data-inside: PriorGPT, the Knowledge Engine) opens over its lesson, under a plate that closes it again.
+// a demo with no way back of its own (data-inside: every lesson's "see the real one") opens over its lesson, under a plate that closes it again.
 // The plate has a strip to itself, so it covers none of the demo's controls; the lesson under it stays as it was left.
 document.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('a[data-inside]');
