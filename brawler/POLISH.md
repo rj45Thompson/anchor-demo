@@ -77,6 +77,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - Still from RJ's facing report: mashing punch with an enemy a few steps behind you kept you punching the other way. Punches now turn you from the same distance as standing still.
 - BACK and Quit to title threw the run away in one tap. Both ask first now, and leaving saves cash, moves and bosses beaten for Continue.
 - A phone offered 2 players here and couch Versus, with no controls for player 2. They show only with a keyboard or a controller.
+- On a phone, player 1 started a Versus round under the joystick. The fighters start closer in, and the stick is see-through until a thumb is on it.
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
