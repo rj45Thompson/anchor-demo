@@ -156,7 +156,8 @@ body.warmed .abar, body.warmed .hint, body.warmed .tpad { transition: none !impo
 .abar.compact .abr0 { display: none; }
 /* POLISH_UC.md UC-PL8: a touch screen's BATTLE gets Leave castle / Man the guns alone */
 .abar.compact.battle .abr0 { display: flex; }
-.abar.compact.battle .abr0 .ab:not([data-action="swap"]), .abar.compact.battle .abscore, .abar.compact.battle .abr0 .ak { display: none; }
+/* POLISH_UC.md UC-PL63 step 1: on a touch screen Y leaves the castle and mans the guns (and says so), so the bar's button is not drawn */
+.abar.compact.battle .abr0 .ab, .abar.compact.battle .abscore, .abar.compact.battle .abr0 .ak { display: none; }
 .abar.compact.battle .abr0 .ab { min-width: 120px; min-height: 44px; }
 .abar.compact .abr1 .ab { min-width: 56px; min-height: 44px; padding: 3px 5px; font-size: 12px; }
 .abar.compact .abr1 .ab .ak { display: none; }
