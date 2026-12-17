@@ -691,6 +691,7 @@ export class View {
       p.shadow.position.y = (0.02 - f.y) / (size * p.scale);
       p.shadow.scale.setScalar(1 / p.scale / (1 + f.y * 0.35));
       p.shadow.visible = p.actor.state !== 'ragdoll';
+      if (f.away) p.root.visible = false;
       for (const m of p.mirror) m.visible = this.raining;
       if (f.player >= 0) {   // a ring of light under each player, so you find yourself at a glance
         if (!p.ring) {

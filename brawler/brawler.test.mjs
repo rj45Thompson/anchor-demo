@@ -609,6 +609,17 @@ check(C.grade({secs: 20, hurt: 0, parries: 0}).score > C.grade({secs: 20, hurt: 
   const before = p.hp; p.inv = 0; p.state = 'idle'; C.damage(g, p, 5, -1, 0, false, e);
   check(p.grey === 0 && p.hp < before, 'being hit first loses the rest'); }
 
+// a friend who has dropped out of an online game is out of the fight until they are back
+{ const g = C.newGame(); const d = C.addPlayer(g, 'dez'); g.spawnT = 1e9; d.away = true; d.inv = 0; d.x = 20;
+  check(!C.damage(g, d, 50, 1, 3, false, null) && d.hp === C.maxHp(d), 'nobody can hit a player who is away');
+  const e = addEnemy(g, 'pigeon', 21); e.think = 0; g.players[0].x = 30; g.players[0].inv = 99;
+  for (let i = 0; i < 90; i++) C.step(g, DT, [{}, {}]);
+  check(e.vx > 0 || e.x > 21, 'the gang goes for the player who is still here');
+  const p = g.players[0]; p.inv = 0; p.state = 'idle'; C.damage(g, p, 1e6, 1, 3, false, null);
+  for (let i = 0; i < 60 * 4; i++) C.step(g, DT, [{}, {}]);
+  check(g.over, 'if the one who is here goes down, the game is over even though the other never fell');
+  C.revive(g); d.away = false; d.inv = 0; check(C.damage(g, d, 5, 1, 0, false, null), 'back again, they are back in the fight'); }
+
 // save
 { const g = C.newGame(); g.money = 77; g.beaten = ['bigcoo']; g.players[0].stats.kick = 19; g.players[0].moves = ['slam']; g.players[0].special = 'slam';
   const h = C.newGame(); C.loadData(h, JSON.parse(JSON.stringify(C.saveData(g))));

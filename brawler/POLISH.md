@@ -66,6 +66,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - On a phone held sideways the camera keeps the fight left of centre, clear of the touch buttons. 21d13444
 - The character select works from a gamepad or a phone pad. 5fcc5d47
 - A mouse cursor from the screen capture retouched out of the Meat Row and Docks walls. 673de016
+- Online: if the friend drops out, their fighter leaves the street and nobody can hit them; they come back with the same code. 14cb85a6
 
 ## WAITING ON RJ
 - Do the seven in the Meshy cast picture look right? Yes means models next, about 30 credits each (20 left).
@@ -127,3 +128,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 fight clear of the touch buttons. Checked: a boss fight on all three screens in one frame, 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 select with a controller. Checked: play.py now picks with a simulated gamepad on PC and starts the game, 284 rule checks, tour.py, online.py. Not checked: a real controller or phone pad on the select screen.
 - 2026-12-16 cursor in the painted walls. Checked: before and after crops of both, 284 rule checks, play.py.
+- 2026-12-16 online drop-out. Checked: 288 rule checks (4 new), play.py, tour.py, online.py. Not checked: a real disconnect and rejoin between two machines.

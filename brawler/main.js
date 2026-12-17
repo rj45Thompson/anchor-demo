@@ -326,8 +326,8 @@ async function hostRoom(versus = false) {
   $('#back').onclick = () => { leaveNet(); showOnline(); };
   try {
     const room = await N.openRoom(code, true, {
-      onGuest: () => { const b = $('#go'); if (b) { b.disabled = false; b.textContent = save ? 'Your friend is in. Continue' : 'Your friend is in. Start'; } else banner('Your friend is back'); },
-      onGuestGone: () => { remote = {}; const b = $('#go'); if (b) { b.disabled = true; b.textContent = 'Waiting for your friend'; } else banner('Your friend left. Dez is waiting for them'); },
+      onGuest: () => { if (g.players[1]) g.players[1].away = false; const b = $('#go'); if (b) { b.disabled = false; b.textContent = save ? 'Your friend is in. Continue' : 'Your friend is in. Start'; } else banner('Your friend is back'); },
+      onGuestGone: () => { remote = {}; if (g.players[1]) g.players[1].away = true; const b = $('#go'); if (b) { b.disabled = true; b.textContent = 'Waiting for your friend'; } else banner('Your friend dropped out. They can join again with the same code'); },
       onInput: (d) => { for (const a of ACTS) if (d[a] && !remote[a]) latch.add(a); remote = d; remoteAt = performance.now(); },
       onAsk: (d) => {
         const q = g.players[1]; if (!q || mode !== 'play' && mode !== 'shop' && mode !== 'pause') return;

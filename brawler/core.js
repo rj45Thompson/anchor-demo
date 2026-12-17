@@ -312,7 +312,7 @@ function dropHeldObject(g, f) {
 }
 
 export function damage(g, f, amount, dir, kb, down, from) {
-  if (f.state === 'ko' || f.inv > 0) return false;
+  if (f.state === 'ko' || f.inv > 0 || f.away) return false;
   if (f.state === 'down') {   // in the air they can be juggled, three times; on the ground they are safe
     if (f.y <= 0.4 || (f.juggle || 0) >= 3 || !from) return false;
     f.juggle = (f.juggle || 0) + 1; down = true; amount *= 0.7; kb = Math.min(kb, 2.5);
@@ -512,7 +512,7 @@ function think(g, f, dt) {
   if (!free(f) || f.frozen) return;
   let target = null, bd = 1e9;
   for (const p of g.players) {
-    if (p.state === 'ko') continue;
+    if (p.state === 'ko' || p.away) continue;
     const d = Math.abs(p.x - f.x) + Math.abs(p.z - f.z);
     if (d < bd) { bd = d; target = p; }
   }
@@ -798,8 +798,8 @@ export function step(g, dt, inputs) {
   g.fighters = g.fighters.filter((f) => !(f.team === 1 && f.state === 'ko' && f.t > 4.5));
   if (g.versus) { versusStep(g, dt); return g; }
   spawnStep(g, dt);
-  if (g.players.every((p) => p.state === 'ko')) {
-    if (Math.min(...g.players.map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
+  if (g.players.every((p) => p.state === 'ko' || p.away) && g.players.some((p) => p.state === 'ko')) {
+    if (Math.min(...g.players.filter((p) => !p.away).map((p) => p.t)) > 2) { g.over = true; g.events.push({type: 'over'}); }
   }
   // walking off the end of the street takes everyone to the next one
   const A = AREAS[g.area];
