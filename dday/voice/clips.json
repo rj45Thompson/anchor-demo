@@ -1,0 +1,23 @@
+[
+{"id": "one-high", "file": "one-high.mp3", "who": "TOP", "text": "There's four of them, one o'clock high.", "hour": 1, "level": "high"},
+{"id": "six-high", "file": "six-high.mp3", "who": "TAIL", "text": "Two fighters, six o'clock up, coming in.", "hour": 6, "level": "high"},
+{"id": "nine", "file": "nine.mp3", "who": "WAIST", "text": "Three planes, nine o'clock, coming around.", "hour": 9},
+{"id": "ten", "file": "ten.mp3", "who": "WAIST", "text": "Ten o'clock!", "hour": 10},
+{"id": "ten-thirty", "file": "ten-thirty.mp3", "who": "TOP", "text": "Fighters, ten-thirty, coming around.", "hour": 11},
+{"id": "eleven", "file": "eleven.mp3", "who": "TOP", "text": "They're breaking eleven, breaking eleven.", "hour": 11},
+{"id": "three", "file": "three.mp3", "who": "WAIST", "text": "109 at three o'clock.", "hour": 3, "kind": "bf109"},
+{"id": "three-watch", "file": "three-watch.mp3", "who": "WAIST", "text": "Watch that fighter coming in at three o'clock.", "hour": 3},
+{"id": "get-ball", "file": "get-ball.mp3", "who": "PILOT", "text": "Get that ball turret out.", "key": "to-ball"},
+{"id": "got-him", "file": "got-him.mp3", "who": "WAIST", "text": "I got him.", "key": "kill"},
+{"id": "bail-out", "file": "bail-out.mp3", "who": "PILOT", "text": "Come on, you guys, get out of that plane. Bail out!", "key": "falling"},
+{"id": "get-out", "file": "get-out.mp3", "who": "BALL", "text": "Get out of there.", "key": "falling"},
+{"id": "chute-bay", "file": "chute-bay.mp3", "who": "BALL", "text": "There's one. He come out of the bomb bay.", "key": "chute"},
+{"id": "chute-tail", "file": "chute-tail.mp3", "who": "BALL", "text": "There's a tail gunner coming out.", "key": "chute"},
+{"id": "engine-fire", "file": "engine-fire.mp3", "who": "WAIST", "text": "Engine on fire!", "key": "enginefire"},
+{"id": "watch-out", "file": "watch-out.mp3", "who": "TAIL", "text": "Watch out for fighters.", "key": "wave"},
+{"id": "on-him", "file": "on-him.mp3", "who": "WAIST", "text": "I'm on him.", "key": "hitting"},
+{"id": "half-roll", "file": "half-roll.mp3", "who": "TOP", "text": "He's coming in at a half roll.", "key": "hitting"},
+{"id": "no-yelling", "file": "no-yelling.mp3", "who": "PILOT", "text": "Don't yell on that intercom.", "key": "yell"},
+{"id": "oxygen", "file": "oxygen.mp3", "who": "PILOT", "text": "Pilot to crew. Ten thousand foot, on oxygen.", "key": "start"},
+{"id": "youve-got-it", "file": "youve-got-it.mp3", "who": "PILOT", "text": "Pilot to bombardier. Okay, Vin, you've got it.", "key": "bombrun"}
+]
