@@ -4,9 +4,10 @@ Live: https://rj45thompson.github.io/anchor-demo/dday/
 
 ## NEXT
 
-1. 2. - Try the Tripo top turret dome (tripo-out/dday/top-turret-dome.glb) as the top turret's frame; look at it in first person before shipping.
-2. - Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
+1. 2. 2. - Try the Tripo tail position (tripo-out/dday/tail-gun-position.glb, modelled from outside) as the tail gunner's glazing; look at it in first person before shipping.
 3. Turned down in first person, needs a new model: ball turret interior (Tripo DD: melted chrome sheets, blocks most of the view in every orientation).
+
+Turned down in first person, needs a new model: top turret dome (Tripo: the glazing is solid tan, only a slot of sky is visible).
 
 ## WAITING ON RJ
 
@@ -163,6 +164,7 @@ Also code-generated and seen by the player, waiting for a professional source (n
 - 2026-12-17: cutscenes. Checked: rules test, play.py green (intro plays with the battle held and skips, state identical after a mid-run segue, gun change, city + click skip, first kill, turn for home before the report), frames of all six read plus the gunner close. Not checked: a gamepad skip, Esc by a real keyboard, frame rate on a weaker GPU.
 - 2026-12-17: the four play-test rows. Checked: play.py incl. button height at both phone sizes. Not checked: a real phone.
 - 2026-12-17: gunner's hands. Checked: three intro frames read, play.py.
+- 2026-12-17: Tripo top dome tried in six orientations and turned down (opaque glazing). Nothing shipped.
 
 ## MESHY CREDITS
 
