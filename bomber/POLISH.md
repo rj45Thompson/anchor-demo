@@ -520,6 +520,12 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 77 (12-16)
 - Done when: you can have music without bangs, or bangs without music. Done: "Sounds: on/off" on the title screen and in the pause menu, remembered. Browser check 3/3; multiplayer 18/18.
-- [ ] The pause menu has five plates now; on a landscape phone it may need to scroll.
+- [x] The pause menu has five plates now; on a landscape phone it may need to scroll.
 - [ ] Explosions far from you are as loud as ones next to you.
 - [ ] No haptic buzz on a phone when you are knocked out.
+
+## Tick 78 (12-16)
+- Done when: on a phone held sideways you can see every pause button. Found: "Quit to menu" and "Sounds" were off screen at 844x390. Done: two columns on short screens. Measured plus frame. Not re-run: multiplayer (CSS only).
+- [ ] The title screen has five plates now too; check it on a landscape phone.
+- [ ] The champion screen with three buttons on a landscape phone; check it.
+- [ ] The online room screen (options plus three buttons) on a landscape phone; check it.

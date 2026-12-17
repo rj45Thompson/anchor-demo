@@ -249,3 +249,6 @@ body:has(#cMenu) #hud,body:has(#cMenu) #kofeed{visibility:hidden}
 .pill.roster img.in{opacity:1;filter:none}
 .pill.roster span{flex-basis:100%;font-size:12px}
 #mSound,#mSfx,#pM,#pS{min-height:36px}
+/* five pause plates do not stack on a phone held sideways: two columns */
+@media (max-height:520px){.btns:has(#pR){grid-template-columns:1fr 1fr;gap:6px}.panel:has(#pR){padding:0 6px}.panel:has(#pR) .title{font-size:30px !important}.panel:has(#pR) .btns{margin-top:10px !important}
+  .btns:has(#pR) button.b{min-height:36px;font-size:14px;border-width:14px;border-image-width:14px;margin:-6px 0}}
