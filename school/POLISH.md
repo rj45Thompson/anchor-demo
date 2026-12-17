@@ -39,6 +39,7 @@
 ## FOR OTHER LANES
 
 ## TICK LOG
+- 12-17 play-test fixes: PriorGPT and Knowledge Engine open inside the lesson with Back to the lesson, START LESSON 1 marks the welcome card seen, lesson 1 closing line after its chart, 19 MB said on the button, asteroid marquee reads ASTEROID MINER. PriorGPT's own first card still says scroll and W A S D on a phone (priorgpt/index.html, another lane).
 - 2026-12-16 LAB.md plan + the lab look (school/lab.js, guarded by ROOM === 'school'). Checked: layout.mjs, arcade.test.mjs, school.py; frames at 1280x720, 915x412 and 412x915. Not checked: fps on a throttled phone, a real phone.
 - 2026-12-16 lesson 1, Beat the machine; the PriorGPT machine opens it. Checked: school/tests/priorgpt.py at 1280x720, 915x412 and 412x915 (all three guesses, the writer, links), school.py, layout.mjs, arcade.test.mjs; frames read. Not checked: a real phone, a real teenager.
 - 2026-12-16 lesson 2, Where is it looking?; the Head Hunt machine opens it. Checked: school/tests/headhunt.py at three sizes, school.py, layout.mjs, arcade.test.mjs; an upright frame read. Not checked: a real phone.

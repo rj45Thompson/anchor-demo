@@ -39,6 +39,7 @@ The server side of the lobby (`void-titan/server/lobby.js`, `void-titan/net.js`)
 - `py -3 arcade/tests/lobby.py`, `hall.py`, `school.py`, `node arcade/arcade.test.mjs`
 
 ## TICK LOG
+- 12-17 play-test fixes: CLOSE in its own strip outside the game picture (checked by lobby.py), GAMES list scrolls under RESUME, arrival spot beside the School door, iPhone full-screen hint clear of ENTER, home icon 44x44 (games-list.py, layout.mjs).
 - 2026-12-16 no change: front page work from another writer (39c7f117) was 19 minutes old, so the tick ended at its guard.
 - 2026-12-16 the hall's controls (profile, GAMES, MENU, WAVE, the play prompt; ARCADE and INTRO in the school) are neon marquee plates from arcade/ui/, with hover, pressed and disabled states. 2048's move to the back corner was already live (d16a3e6). Checked: arcade.test.mjs, layout.mjs, profile.py, hall.py, school.py; frames at 1280x720, 915x412, 412x915. Not checked: online party buttons with a server, a real phone, fps.
   - Seen, next: the MENU and GAMES panels that open are still rounded cards; the profile card's buttons and close circle are still presets; a sideways phone's hint reads "or click the floor to walk · walk to a machine and press ·" with the key names gone; the walk stick is a purple gradient ball.
