@@ -156,9 +156,9 @@ export function makeRounds(scene, max = 1024) {
     return mesh;
   };
   const layers = [
-    layer(0.75, 58, new THREE.Color(2.2, 0.16, 0.01), 0.42, THREE.NormalBlending),
-    layer(0.34, 48, new THREE.Color(3.4, 0.55, 0.03), 0.97, THREE.NormalBlending),
-    layer(0.13, 32, new THREE.Color(10, 6, 2), 1, THREE.AdditiveBlending),
+    layer(0.2, 46, new THREE.Color(2.4, 0.2, 0.02), 0.3, THREE.AdditiveBlending),
+    layer(0.085, 40, new THREE.Color(5, 0.95, 0.08), 0.95, THREE.AdditiveBlending),
+    layer(0.035, 24, new THREE.Color(9, 6, 2.5), 1, THREE.AdditiveBlending),
   ];
   const live = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), tail = new THREE.Vector3(), fwd = new THREE.Vector3(0, 0, -1);
   return {
@@ -177,7 +177,8 @@ export function makeRounds(scene, max = 1024) {
       }
       for (const b of live) {
         if (!b.tracer) continue;
-        const flown = b.age * GUN.speed, wide = 1 + Math.min(3.2, flown / 260);
+        // thin lines that burn out with range, so a long burst does not pile up into a ball in the middle of the sight
+        const flown = b.age * GUN.speed, wide = (1 + Math.min(0.8, flown / 300)) * Math.max(0, 1 - Math.max(0, flown - 380) / 420);
         q.setFromUnitVectors(fwd, b.d);
         // the streak trails behind the bullet, and never reaches back past the muzzle
         s.set(wide, wide, Math.min(1, Math.max(0.08, flown / 34)));
