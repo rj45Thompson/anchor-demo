@@ -561,7 +561,7 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 ## Tick 85 (12-16)
 - Done when: the trees around the board look like cherry trees. Done: Tripo blossom tree (BB-05, from the Tripo batch session) replaces the code-built trees, tinted per map. Frames on Sakura and Snow Shrine; loads with no errors. Not re-run: multiplayer (scenery only).
 - Art source now: finished Tripo models arrive in C:/Users/r_jay/.claude/games-polish/tripo-out/bakudan/.
-- [ ] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
+- [x] Snow Shrine wants a snow-laden tree and Bamboo Crossroads wants bamboo; a tint does not do it. Ask the Tripo batch.
 - [ ] The ground outside the board is a flat colour.
 
 ## Tick 86 (12-16)
@@ -593,3 +593,6 @@ New art comes from Meshy or another professional tool; rows that need art wait, 
 
 ## Tick 93 (12-16)
 - Done when: the fighters walk instead of sliding. Done: rigged versions of the same four fighters (from the Tripo batch session) with legs and arms swinging while they move; the tanuki's arms stay still because its bomb is part of the hand mesh. Browser check on bone angles plus a frame on WebGPU. Not re-run: multiplayer (drawing only).
+
+## Tick 94 (12-16)
+- Done when: each map looks like its name. Done: Tripo bamboo around Bamboo Crossroads and snow-laden pines around Snow Shrine; cherry trees elsewhere. Frames checked on both. Not re-run: multiplayer (scenery only).

@@ -14,7 +14,7 @@ const CSS = `
   border-radius:14px;background:rgba(16,16,16,.96);border:1px solid #ffb38f;color:#d5dade;font:13px/1.35 'Open Sans',system-ui,sans-serif;box-sizing:border-box}
 #dgfx[hidden],body:has(#dgarage:not([hidden])) #dgfx{display:none}#dgfx p{margin:0;flex:1}#dgfx b{color:#fff}
 #dgfx button{min-height:44px;min-width:76px;font:800 14px 'Open Sans',system-ui,sans-serif;color:#fff;background:#f25827;border:0;border-radius:10px;padding:0 14px;touch-action:manipulation}
-@media (pointer:coarse){html.touchui #dgfx{left:auto;right:8px;top:8px;transform:none;width:min(330px,calc(100vw - 2 * 8px - 300px));z-index:2147482500}html.touchui #dgfx button{min-height:56px}}
+@media (pointer:coarse){html.touchui #dgfx{left:auto;right:8px;top:8px;transform:none;width:min(330px,calc(100vw - 2 * 8px - 300px));z-index:2147482500}html.touchui #dgfx button{min-height:56px}html.touchui body:has(#fsBack) #dgfx{top:calc(max(8px,env(safe-area-inset-top,0px)) + 52px)}}
 `;
 const css = () => { if (!document.getElementById('stripcss')) { const s = document.createElement('style'); s.id = 'stripcss'; s.textContent = CSS; document.head.appendChild(s); } };
 
