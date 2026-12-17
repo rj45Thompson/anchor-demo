@@ -2514,7 +2514,7 @@
    "id": "review-juke-box-5",
    "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
-   "state": "open",
+   "state": "done",
    "kind": "review",
    "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
   },
@@ -2769,6 +2769,38 @@
   {
    "id": "review-school-6",
    "title": "FRESH-EYES REVIEW: the school room and its LLM machines (school/, shatterbelt/blueprint.html)",
+   "check": "",
+   "state": "open",
+   "kind": "review",
+   "why": "Fresh eyes, as a stranger who dislikes AI-made games and has never seen this game. Play it start to finish on a phone (844x390, 412x800) and on desktop. Find everything that looks or sounds AI-made, sloppy, generic or unfinished: models, textures, music, sound effects, menus that do not make sense, wording, layout, tap targets, dead buttons. Brainstorm what would make it feel like a real shipped game. Every finding becomes its own open fix item (kind bug or polish) with a check that can fail; then re-queue this review at the end of the queue."
+  },
+  {
+   "id": "juke5-end-tap-guard",
+   "title": "Juke Box: a tap as the results appear does not skip them",
+   "check": "py -3 polish/week/checks/jukebox_review5.py end",
+   "state": "done",
+   "red_at": "2026-12-17 06:45",
+   "done_at": "2026-12-17 06:46"
+  },
+  {
+   "id": "juke5-pause-leave-asks",
+   "title": "Juke Box: Restart and Quit in the pause menu ask for a second tap mid-song",
+   "check": "py -3 polish/week/checks/jukebox_review5.py ask",
+   "state": "done",
+   "red_at": "2026-12-17 06:45",
+   "done_at": "2026-12-17 06:46"
+  },
+  {
+   "id": "juke5-pause-thumb",
+   "title": "Juke Box: Pause works while the other thumb is on a fret",
+   "check": "py -3 polish/week/checks/jukebox_review5.py thumb",
+   "state": "done",
+   "red_at": "2026-12-17 06:47",
+   "done_at": "2026-12-17 06:47"
+  },
+  {
+   "id": "review-juke-box-6",
+   "title": "FRESH-EYES REVIEW: Juke Box Legend (jukebox/): band, stage, crowd, songs, duet mode, menus",
    "check": "",
    "state": "open",
    "kind": "review",
