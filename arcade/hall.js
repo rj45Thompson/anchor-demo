@@ -53,6 +53,9 @@ export function buildHall(V, root, {high}) {
   const ct = tex(ROOM === 'school' ? labFloor(canvas, high ? 1024 : 512) : carpet(high ? 1024 : 512), [W / 6.5, D / 6.5]);
   const floor = add(new T.PlaneGeometry(W, D), new T.MeshStandardMaterial({map: ct, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 0.1, roughness: 0.95, color: 0xb4aed0}), 0, 0, midZ);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = high;
+  if (ROOM !== 'school') { const im = new Image();   // the printed carpet (SOURCES.txt), into the same texture; the drawn one stands until it is in
+    im.onload = () => { ct.image.getContext('2d').drawImage(im, 0, 0, ct.image.width, ct.image.height); ct.needsUpdate = true; };
+    im.src = new URL('./arcade-carpet.webp', import.meta.url).href; }
 
   /* the walls: dark upright panels, a skirting, a chrome rail */
   const panel = ROOM === 'school' ? labWall(canvas) : canvas(256, 512, (g, w, h) => {
