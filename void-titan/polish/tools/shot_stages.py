@@ -1,5 +1,5 @@
 """rj-tripo-7-stage: the scenery behind four boss fights, PC (1280x640) and touch (800x400).
-   py shot_stages.py TAG OUTDIR   -> OUTDIR/TAG-BOSS-SIZE.png plus OUTDIR/TAG.png (contact sheet)   Exit 1 on a page error or console.error."""
+   py shot_stages.py TAG OUTDIR [URL]   -> OUTDIR/TAG-BOSS-SIZE.png plus OUTDIR/TAG.png (contact sheet)   Exit 1 on a page error or console.error."""
 import sys, threading, functools, http.server, socketserver, io
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-base = f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"
+base = sys.argv[3] if len(sys.argv) > 3 else f"http://127.0.0.1:{srv.server_address[1]}/void-titan/index.html"   # third argument: a live URL to shoot instead
 BOSSES = ["knight", "seraph", "champion", "vharaxis"]
 C, R = 400, 200
 errors = []
