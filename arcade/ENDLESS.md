@@ -40,5 +40,5 @@ Swarmbreak polish (one per tick, top first)
 - [x] Tripo models in: grunt, gunner, brute, orb, mine, four prizes, gun, audience (12-16)
 - [x] RJ playtest 12-16: phone camera, easier boss with tells, quiet announcer, recorded sfx, baked vfx, 8 different show sets
 - [x] RJ playtest 12-16: Tripo contestants, hosts, first boss, audience, pickups
-- [ ] B-game pass on phone screenshots
+- [x] B-game pass on phone screenshots
 - [x] RJ playtest 12-17: Easy / Normal / Hard (Easy on phones), hit points, health drops, longer boss tells, retry at the room you died in

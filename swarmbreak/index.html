@@ -558,7 +558,7 @@ function tickContinue(dt, pads) {
   return cont > 0;
 }
 function end(won) {
-  cont = won ? 0 : Infinity; $('#tally').hidden = true; $('#over').hidden = won;
+  cont = won ? 0 : Infinity; $('#tally').hidden = true; $('#over').hidden = won || room === 0;
   state = 'over'; endT = 0; snd.music.pause(); play(won ? 'big' : 'over', .5, 0);
   const total = players.reduce((s, p) => s + (p.dev !== null ? p.cash : 0), 0);
   best = Math.max(best, total); localStorage.setItem('swarmbreak-best', best);
