@@ -21,10 +21,15 @@ fi
 [ -n "$1" ] || { echo "usage: ship.sh \"commit message\""; exit 2; }
 git add jukebox
 git diff --cached --quiet || git commit -q -m "$1" || exit 1
-git fetch -q origin main && git rebase -q origin/main || { echo "rebase failed: nothing pushed"; exit 1; }
-files=$(git diff --name-only origin/main HEAD -- jukebox | grep -v -E '^jukebox/(tests/|POLISH\.md)' || true)
-[ -n "$(git log --oneline origin/main..HEAD)" ] || { echo "nothing to ship"; exit 0; }
-git push -q origin HEAD:main || { echo "push refused"; exit 1; }
+pushed=""
+for try in 1 2 3 4 5; do            # other games push to the same branch: a refused push is rebased and tried again
+  git fetch -q origin main && git rebase -q origin/main || { echo "rebase failed: nothing pushed"; exit 1; }
+  files=$(git diff --name-only origin/main HEAD -- jukebox | grep -v -E '^jukebox/(tests/|POLISH\.md)' || true)
+  [ -n "$(git log --oneline origin/main..HEAD)" ] || { echo "nothing to ship"; exit 0; }
+  git push -q origin HEAD:main 2>/dev/null && { pushed=1; break; }
+  sleep $((try * 6))
+done
+[ -n "$pushed" ] || { echo "push refused five times"; exit 1; }
 echo "pushed $(git log --oneline -1)"
 [ -n "$files" ] || { echo "no files the site serves changed"; exit 0; }
 for i in $(seq 1 36); do
