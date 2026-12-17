@@ -1,22 +1,24 @@
-# Sources for the real mission: Memphis Belle, 17 May 1943
+# Sources for the real mission: "Sizzle", Schweinfurt, 14 October 1943
 
-Every fact and quote the mission mode shows, and where it comes from. Nothing in quotation marks was written for the game.
+Every fact the mission mode (`js/mission.js`) shows, and where it comes from.
 
 | Shown in the game | Source |
 |---|---|
-| Date, target name "Keroman", the group's 40th mission, ship 485 and Capt. Morgan, "Platform for pulling U-Boats out of water.", "Practically all bombs of this Group fell in target area, beginning short of target and stringing through M.P.I.", "Smoke and large fires visible long after leaving French coast.", "Bombs on target.", "Perfect weather." (ship 515, Capt. Gaitley), battle damage "Minor" (ship 031, Lt. Jackson), squadron and group losses "None" | 91st Bomb Group mission record "(40) Keroman, 17 May 1943", as reproduced by HistoricWings: https://fly.historicwings.com/?p=7832 |
-| 159 aircraft sent to Lorient that day | History of War, 17 May 1943: https://www.historyofwar.org/secondworldwar/date/1943_05_17.html |
-| Bombers lost that day: counts differ, five to seven | History of War (seven): as above. Chronology of World War II (five): https://ron84z.neocities.org/43/05/430517.html |
-| B-17F 41-24485, 324th Bomb Squadron, 91st Bomb Group; her own 25th was Kiel, 19 May, Lt. C. L. Anderson; bought by Memphis for $350; on display in Dayton from 17 May 2018 | https://en.wikipedia.org/wiki/Memphis_Belle_(aircraft) |
-| It was the crew's 25th and the aircraft's 24th | National Museum of the USAF, "The Memphis Belle: American Icon": https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/article/1506245/the-memphis-belle-american-icon/ (read through search excerpts: the site refuses automated reading) |
-| The ten men photographed after the 25th mission, their positions, later lives and years of death | B-17 Flying Fortress - Queen of the Skies, crew page: https://b17flyingfortress.de/en/memphis-belle/crew/ |
-| Morgan in B-29s, the raid on Japan of 24 November 1944, his death in 2004 | https://en.wikipedia.org/wiki/Robert_K._Morgan |
-| All film | *The Memphis Belle: A Story of a Flying Fortress* (William Wyler, USAAF, 1944), National Archives ARC 38755: https://archive.org/details/gov.archives.arc.38755 (CC0 1.0 on the item page). It was shot over several missions in 1943 and is labelled in the game as not footage of this day. |
+| B-17F 42-29952 "Sizzle", 364th Bomb Squadron, 305th Bomb Group, Chelveston; her ten men with ranks and positions; five killed (Murdock, Manahan, Miller, Kiggins, Dienes) and five taken prisoner (Smith, Wiggins, Lloyd, Levy, Menzies); shot down by enemy aircraft; MACR 917 | B-17 Flying Fortress: Queen of the Skies: https://b17flyingfortress.de/en/b17/42-29952-sizzle/ |
+| Came down at Bosseveldt / Limmel, near Maastricht, at about 13:40 | American Air Museum in Britain: https://www.americanairmuseum.com/aircraft/3901 and its mission page https://www.americanairmuseum.com/mission/1510 (read through search excerpts: the site refuses automated reading) |
+| 291 B-17s sent, 60 lost; Schweinfurt's plants made about 43% of German ball bearings (22% + 20% + 1%), used in nearly all war equipment; first bombs at 14:39; the 305th lost 13 of its 16 | Wikipedia, Second Schweinfurt raid: https://en.wikipedia.org/wiki/Second_Schweinfurt_raid |
+| All film | *The Memphis Belle: A Story of a Flying Fortress* (William Wyler, USAAF, 1944), National Archives ARC 38755: https://archive.org/details/gov.archives.arc.38755 (CC0 1.0). Labelled in the game as not from this mission. |
 
-## What the sources do not give, so the game does not claim it
+## Made up, and labelled "dramatized" or "fictional" in the game
 
-- Her takeoff and landing times, and any time for flak or fighters. No times are shown.
-- What flak or fighters she personally met that day. The game says the fighting is the game's.
-- Who exactly sat in each seat on 17 May. The group record names only the pilot; the crew list is the ten men photographed after the tour.
-- One agreed loss count for the day.
-- The raid was flown in daylight. The game's sky is its own, and the briefing says so.
+- Everything anybody says: the intercom, the orders, the crew chatter. None of it is a quote.
+- Eddie, the friend, and the photograph (`art/family.jpg`, generated on the owner's PC with Stable Diffusion XL; no real people).
+- All German radio traffic.
+- The order and timing of who goes quiet. The record says who died, not when in the flight.
+- The run to the target. Sizzle was shot down about an hour before the first bombs fell; she never reached it.
+- The sky (the raid was flown in daylight), the fighters you meet and the bombers you see break up.
+- The crewman in the friendly-fire scene (`art/traitor.jpg`, generated the same way).
+
+## To check by hand
+
+- Crew positions and service numbers differ between databases; MACR 917 at the National Archives is the primary document and has not been read for this.

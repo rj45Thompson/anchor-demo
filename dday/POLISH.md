@@ -1,5 +1,7 @@
 # D-DAY: build and polish list
 
+- 2026-12-17 evening, RJ: the real mission is "a real run. Like a horror film. Not a glory one. One of death. Watch your friends die." Done: Sizzle 42-29952, Schweinfurt, 14 Oct 1943 (js/mission.js), opener cards, photo + friend (fictional), two-minute run, STAY IN FORMATION, roll of the dead; friendly-fire ending (js/traitor.js); crew intercom (js/chatter.js); kill cam (js/killcam.js); under-fire sound (js/panic.js). No invented words in a real man's mouth; no fact without a row in SOURCES.md. Checks: games-polish/burndown-tools/ddblack.mjs, ddsound.mjs, ddguns.mjs, camsight.mjs.
+
 - 2026-12-17, RJ: "For d day CNA we get text from an actual bomber run on a day with a certain real plane.  Real history with clips." Done: title > Real mission (js/mission.js), Memphis Belle, 17 May 1943, Lorient. No line, time or quote goes in without a row in dday/SOURCES.md; the film is labelled as not from that day. Check: games-polish/burndown-tools/ddmission.mjs.
 
 - 2026-12-17, RJ: "I don't like D-day reticle I want a 3d real one" and "whatever used in [Il-] 2, I want that." Done: the sight is an object on the mount (js/sight.js), reticle worked out per pixel on the tilted glass from the guns' line (collimated). No flat reticle or flat lead ring; lead is a faint mark in the glass. Lamp night/day/dim in Pause and on B. Check: games-polish/burndown-tools/camsight.mjs.

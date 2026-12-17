@@ -1,40 +1,51 @@
-// The real mission: Memphis Belle, 17 May 1943. A briefing before the run, lines from the record during it, what really happened after it.
-// Everything in quotation marks is from a document; SOURCES.md says which. Do not add a line here that has no row there.
-import {FLAK} from './rules.js';
+// The real mission: B-17F 42-29952 "Sizzle", Schweinfurt, 14 October 1943. Five of her ten men were killed.
+// Facts, names and fates come from the records listed in SOURCES.md. Do not add a fact here that has no row there.
+// Everything the men and the German pilots say is written for the game and is labelled so on screen.
+import {TARGET_AT, WAVES} from './rules.js';
 
-const REC = '91st Bomb Group mission record, Keroman, 17 May 1943';
-const CREW = [
-  ['Pilot', 'Robert K. Morgan', 'Flew B-29s against Japan, leading the first raid on Japan from Saipan on 24 November 1944. Died 2004.'],
-  ['Co-pilot', 'James A. Verinis', 'Rejoined the crew for the war bond tour. Died 2003.'],
-  ['Navigator', 'Charles B. Leighton', 'Became a teacher and counselor. Died 1991.'],
-  ['Bombardier', 'Vincent B. Evans', 'Flew a second tour with Morgan in B-29s, then wrote for Hollywood and ran a restaurant. Died in a plane crash.'],
-  ['Top turret', 'Harold P. Loch', 'Went home and worked as a building contractor and records registrar. Died 2004.'],
-  ['Radio', 'Robert Hanson', 'Worked in food distribution. Died 2005.'],
-  ['Ball turret', 'Cecil Scott', 'Thirty years with Ford. Died 1979.'],
-  ['Right waist', 'Casimer A. Nastal', 'Went back to combat in Europe. Died 2002.'],
-  ['Left waist', 'Clarence E. Winchell', 'Was commissioned, and became a chemical engineer. Died 1994.'],
-  ['Tail', 'John P. Quinlan', 'Tried to fly with Morgan again in the Pacific. Died 2000.'],
+const RUN = 120;   // seconds from the guns to the target
+const DEAD = [
+  ['2nd Lt. Douglas L. Murdock', 'pilot'],
+  ['2nd Lt. John C. Manahan', 'navigator'],
+  ['S/Sgt. John E. Miller', 'bombardier'],
+  ['S/Sgt. Russel J. Kiggins', 'flight engineer, top turret'],
+  ['S/Sgt. Tony E. Dienes', 'waist gunner'],
+];
+const TAKEN = [
+  ['2nd Lt. Edwin L. Smith', 'co-pilot'],
+  ['T/Sgt. Thelma B. Wiggins', 'radio operator'],
+  ['Sgt. John W. Lloyd', 'ball turret'],
+  ['Sgt. Lester J. Levy', 'waist gunner'],
+  ['S/Sgt. William Menzies', 'tail gunner'],
 ];
 const SOURCES = [
-  ['91st Bomb Group mission record (40), Keroman, 17 May 1943, via HistoricWings', 'https://fly.historicwings.com/?p=7832'],
-  ['History of War, 17 May 1943', 'https://www.historyofwar.org/secondworldwar/date/1943_05_17.html'],
-  ['Chronology of World War II, 17 May 1943', 'https://ron84z.neocities.org/43/05/430517.html'],
-  ['National Museum of the USAF, The Memphis Belle', 'https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/article/1506245/the-memphis-belle-american-icon/'],
-  ['B-17 Flying Fortress: Queen of the Skies, her crew', 'https://b17flyingfortress.de/en/memphis-belle/crew/'],
-  ['Wikipedia, Memphis Belle (aircraft)', 'https://en.wikipedia.org/wiki/Memphis_Belle_(aircraft)'],
-  ['Wikipedia, Robert K. Morgan', 'https://en.wikipedia.org/wiki/Robert_K._Morgan'],
-  ['Film: The Memphis Belle (USAAF, 1944), National Archives ARC 38755', 'https://archive.org/details/gov.archives.arc.38755'],
+  ['B-17 Flying Fortress: Queen of the Skies, 42-29952 Sizzle (crew, fates, MACR 917)', 'https://b17flyingfortress.de/en/b17/42-29952-sizzle/'],
+  ['American Air Museum in Britain, 42-29952 Sizzle', 'https://www.americanairmuseum.com/aircraft/3901'],
+  ['Wikipedia, Second Schweinfurt raid (numbers, times, ball bearings)', 'https://en.wikipedia.org/wiki/Second_Schweinfurt_raid'],
+  ['Film: The Memphis Belle (USAAF, 1944), National Archives ARC 38755. Not footage of this mission.', 'https://archive.org/details/gov.archives.arc.38755'],
 ];
 const sources = () => `<details class="src"><summary>Sources</summary>${SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</details>`;
-const FILM = 'Film: “The Memphis Belle” (USAAF, 1944, National Archives). It was shot over several missions in 1943 and is not footage of this day.';
+const CARDS = ['14 October 1943.', 'Schweinfurt, Germany.', 'Its factories made about four in ten of Germany’s ball bearings.', 'Every engine, every tank, every fighter turned on them.', '291 B-17s went to break them.', '60 bombers didn’t come back.'];
+const CARD_S = 2.5;
 
-const CUES = [
-  {at: 7, head: 'Takeoff', text: 'Bassingbourn, England. The 91st Bomb Group is off on its 40th mission. Ship 485, Capt. Morgan: the Memphis Belle.', by: REC},
-  {at: 70, head: 'Over the coast', text: '159 aircraft were sent to Lorient today. The target, as her group wrote it down: “Platform for pulling U-Boats out of water.”', by: 'History of War; ' + REC},
-  {at: 135, head: 'Fighters', text: 'Ship 515, Capt. Gaitley, entered one remark for the day: “Perfect weather.” The record does not time what any of them met. From here the fighting is the game’s.', by: REC},
-  {at: FLAK.from + 4, head: 'Flak', text: 'Battle damage entered for ship 031, Lt. Jackson, in the same group: “Minor.”', by: REC},
-  {drop: 0.4, head: 'Bombs away', text: 'Ship 485, Capt. Morgan: “Bombs on target.”', by: REC},
-  {drop: 5.6, head: 'For home', text: '“Smoke and large fires visible long after leaving French coast.”', by: 'Group remarks, ' + REC},
+const say = (who, text) => ({head: who + ' · dramatized', text});
+const luft = (de, en) => ({head: 'German fighter radio · fictional', text: `„${de}“\n${en}`, luft: true});
+// by seconds left to the target
+const BEATS = [
+  {left: 118, banner: 'STAY IN FORMATION!', ...say('Pilot', 'Stay in formation. Nobody leaves the box.')},
+  {left: 108, ...luft('Horrido! Dicke Autos, direkt voraus.', 'Tally-ho. Bombers, dead ahead.')},
+  {left: 98, breaks: true, ...say('Waist', 'She just came apart. The one beside us just came apart. I don’t see chutes.')},
+  {left: 90, dark: true, ...say('Intercom', 'Lieutenant Murdock? ... Skipper, answer me. ... Murdock is not answering.')},
+  {left: 80, film: 3.2},
+  {left: 75, ...luft('Nimm den linken. Er brennt schon.', 'Take the one on the left. He is already burning.')},
+  {left: 69, dark: true, breaks: true, ...say('Intercom', 'Nose, check in. ... Manahan? ... Manahan.')},
+  {left: 60, banner: 'STAY IN FORMATION!', ...say('Co-pilot', 'Bomb run. Straight and level. No evasive action. I don’t care what hits us, hold her.')},
+  {left: 49, dark: true, ...say('Intercom', 'Somebody check on Miller. ... ... Don’t go down there.')},
+  {left: 41, film: 2.8},
+  {left: 37, ...luft('Sie weichen nicht aus. Warum weichen sie nicht aus?', 'They don’t turn away. Why don’t they turn away?')},
+  {left: 31, dark: true, breaks: true, ...say('Intercom', 'Top turret’s stopped firing. Kiggins? ... There’s blood coming down through the hatch.')},
+  {left: 20, banner: 'STAY IN FORMATION!', ...say('Intercom', 'Eddie, on your gun, to you alone: “Hey. You still got her picture? Good. You look at that. Don’t look out there.”')},
+  {left: 9, dark: true, ...say('Intercom', 'Eddie? ... Eddie, talk to me. ... ... Eddie.')},
 ];
 
 const CSS = `
@@ -61,91 +72,153 @@ const CSS = `
 #record b { display: block; font: 10px var(--stencil); font-weight: 400; letter-spacing: .22em; color: var(--amber); margin-bottom: 3px; }
 #record i { display: block; margin-top: 4px; font-size: 10px; font-style: normal; color: #968d75; }
 @media (orientation: portrait) { #record { width: min(380px, 84vw); bottom: auto; top: 33.5%; transform: translate(-50%, -100%); } }
-@media (orientation: landscape) and (max-height: 520px) { #record { bottom: auto; top: 46px; width: min(360px, 42vw); font-size: 11.5px; } }
-body.mission #officer, body.mission #calls { display: none !important; }`;
+@media (orientation: landscape) and (max-height: 520px) { #record { bottom: auto; top: 80px; width: min(360px, 42vw); font-size: 11.5px; } }
+#record span { white-space: pre-line; }
+#record.luft { border-color: #7a2a22; } #record.luft b { color: #e0705f; }
+#countdown { position: absolute; left: 50%; top: max(44px, calc(env(safe-area-inset-top) + 44px)); transform: translateX(-50%); font: 26px var(--stencil); letter-spacing: .14em; color: #ff5a3c; text-shadow: 0 0 12px #000, 0 2px 0 #000; pointer-events: none; display: none; font-variant-numeric: tabular-nums; }
+#formation { position: absolute; left: 0; right: 0; top: 17%; text-align: center; font: min(58px, 8.4vw) var(--stencil); letter-spacing: .08em; color: #ffdfb0; text-shadow: 0 0 24px #ff2a00, 0 3px 0 #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#formation.on { opacity: 1; animation: formation .5s steps(2) infinite; }
+@keyframes formation { 50% { color: #ff5a3c; } }
+@media (prefers-reduced-motion: reduce) { #formation.on { animation: none; } }
+#keepsake { position: absolute; right: max(10px, env(safe-area-inset-right)); top: 108px; width: min(92px, 17vmin); margin: 0; padding: 4px 4px 2px; background: #d8ceb0; box-shadow: 0 3px 10px #000c, inset 0 0 14px #6b5a2e66; transform: rotate(-6deg); opacity: .72; transition: opacity 1.2s, transform 1.2s; pointer-events: none; display: none; }
+#keepsake img { display: block; width: 100%; filter: sepia(.6) contrast(1.05) brightness(.92); }
+#keepsake figcaption { font: 7px "Special Elite", monospace; color: #5b5135; text-align: center; letter-spacing: .08em; }
+#keepsake.bad { opacity: 1; transform: rotate(-3deg) scale(1.28); }
+body.mission #countdown, body.mission #keepsake { display: block; }
+.hist .card1 { position: relative; max-width: 620px; text-align: center; color: #efe6cc; font: min(30px, 6.4vw)/1.4 "Special Elite", "Courier New", monospace; text-shadow: 0 2px 12px #000; padding: 0 18px; }
+.hist .skip { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+.hist .snap { float: right; width: 34%; max-width: 170px; margin: 4px 0 10px 14px; padding: 5px 5px 3px; background: #d8ceb0; transform: rotate(3deg); box-shadow: 0 3px 12px #000; }
+.hist .snap img { display: block; width: 100%; filter: sepia(.6); } .hist .snap i { display: block; font: normal 9px "Special Elite", monospace; color: #5b5135; text-align: center; }
+.hist .roll { text-align: center; margin: 12px 0 0; } .hist .roll b { display: block; font-weight: 400; font-size: 17px; margin-top: 12px; } .hist .roll i { display: block; font-style: normal; font-size: 12px; color: #968d75; }
+#cut { position: fixed; inset: 0; z-index: 30; display: none; background: #000; pointer-events: none; }
+#cut.on { display: block; }
+#cut video { width: 100%; height: 100%; object-fit: cover; filter: sepia(.3) contrast(1.15); }
+#cut p { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font: 11px "Special Elite", monospace; color: #bdb397; }
+body.mission #officer, body.mission #calls, body.mission #goal { display: none !important; }`;
 
-export function makeMission({S, start, leave}) {
+export function makeMission({S, start, leave, sound, battle: now}) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
-  const film = (name) => new URL(`../video/${name}.mp4`, import.meta.url).href;
-  const brief = el(`<div class="hist" id="brief" role="dialog" aria-label="Mission briefing"><video muted loop playsinline preload="none"></video><div class="paper">
-    <h3>Memphis Belle</h3><p class="typed"></p>
-    <h4>Her crew at the end of their tour</h4><dl>${CREW.map(([p, n]) => `<dt>${p}</dt><dd>${n}</dd>`).join('')}</dl>
-    <small>The ten men photographed after their 25th mission. The group’s record for the day names only her pilot. ${FILM} The raid was flown in daylight; the sky you will fly in is the game’s.</small>
+  const file = (path) => new URL(`../${path}`, import.meta.url).href;
+  const photo = file('art/family.jpg');
+  const open0 = el(`<div class="hist" id="opener"><video muted loop playsinline preload="none"></video><p class="card1"></p><button class="btn skip" type="button">Skip</button></div>`);
+  const brief = el(`<div class="hist" id="brief" role="dialog" aria-label="Before takeoff"><video muted loop playsinline preload="none"></video><div class="paper">
+    <h3>Sizzle</h3>
+    <p>B-17F 42-29952. 364th Squadron, 305th Bomb Group, Chelveston, England.<br>14 October 1943. Target: Schweinfurt.</p>
+    <h4>Before takeoff · dramatized</h4>
+    <figure class="snap"><img src="${photo}" alt="A worn photograph of a woman and a little girl"><i>dramatized</i></figure>
+    <p>You wedge the photograph into the frame by your gun. Your wife. Your girl.</p>
+    <p>Your friend Eddie leans in and looks at it a long time.</p>
+    <p>“She’s got your ears, poor kid. Leave that where I can see it. When this one’s done you’re buying me a beer and I’m coming to meet them.”</p>
+    <small>Eddie and the photograph are made up. Sizzle and her ten men were real; their names are at the end. Everything said aboard was written for the game and none of it is a quote. The film is from 1943 but not from this mission. The raid was flown in daylight; the sky you will fly in is the game’s.</small>
     ${sources()}
     <div class="row"><button class="btn" type="button" data-go>Take off</button><button class="btn" type="button" data-back>Back</button></div></div></div>`);
-  const after = el(`<div class="hist" id="after" role="dialog" aria-label="What really happened"><video muted loop playsinline preload="none"></video><div class="paper">
-    <h3>What really happened</h3><p class="yours"></p>
-    <p>On 17 May 1943 she came home. Ship 485, Capt. Morgan: “Bombs on target.” Her group’s record ends: Squadron losses, “None”. Group losses, “None”.</p>
-    <p>Others did not. Counts of the bombers the Eighth Air Force lost that day run from five to seven.</p>
-    <p>It was her crew’s 25th mission, the end of their tour. By the Air Force museum’s count it was the aircraft’s 24th: they had flown some of theirs in other ships. She flew her 25th two days later, to Kiel, with Lt. C. L. Anderson’s crew.</p>
-    <h4>The plane</h4>
-    <p>She flew home to tour America selling war bonds, served as a trainer, and ended up waiting to be scrapped at Altus, Oklahoma. The city of Memphis bought her for $350. Restored, she has been on display at the National Museum of the US Air Force in Dayton, Ohio, since 17 May 2018.</p>
-    <h4>The men</h4><div class="men"><dl>${CREW.map(([p, n, f]) => `<dt>${n}, ${p.toLowerCase()}</dt><dd>${f}</dd>`).join('')}</dl></div>
-    <p>All ten lived through the war.</p>
-    <small>${FILM}</small>
+  const roll = (list) => list.map(([n, p]) => `<b>${n}</b><i>${p}</i>`).join('');
+  const after = el(`<div class="hist" id="after" role="dialog" aria-label="Who did not come home"><video muted loop playsinline preload="none"></video><div class="paper">
+    <h3>They did not come home</h3>
+    <div class="roll">${roll(DEAD)}</div>
+    <h4 style="text-align:center">Taken prisoner</h4>
+    <div class="roll">${roll(TAKEN)}</div>
+    <h4>What really happened</h4>
+    <p class="yours"></p>
+    <p>On 14 October 1943 Sizzle was shot down by enemy fighters and came down near Maastricht, in the occupied Netherlands, at about 13:40. The first bombs did not fall on Schweinfurt until 14:39. She never saw the target.</p>
+    <p>Her group, the 305th, lost 13 of its 16 bombers. Sixty B-17s did not come back that day.</p>
+    <small>The names, the fates, the place and the numbers are from the record. Everything said aboard, the photograph and the run to the target are dramatized. The film is not from this mission.</small>
     ${sources()}
     <div class="row"><button class="btn" type="button" data-again>Fly it again</button><button class="btn" type="button" data-back>Stand down</button></div></div></div>`);
-  document.body.append(brief, after);
-  const box = el('<aside id="record" aria-live="polite"><b></b><span></span><i></i></aside>');
-  document.querySelector('#hud').append(box);
-  const open = document.createElement('button');
-  open.className = 'btn'; open.id = 'real'; open.textContent = 'Real mission: 17 May 1943';
-  document.querySelector('#go').after(open);
+  const cut = el('<div id="cut"><video muted playsinline preload="none"></video><p>Real combat film, 1943. Not this mission.</p></div>');
+  document.body.append(open0, brief, after, cut);
+  const hud = document.querySelector('#hud');
+  const box = el('<aside id="record" aria-live="polite"><b></b><span></span></aside>');
+  const clock = el('<div id="countdown"></div>'), banner = el('<div id="formation"></div>');
+  const snap = el(`<figure id="keepsake"><img src="${photo}" alt=""><figcaption>dramatized</figcaption></figure>`);
+  hud.append(box, clock, banner, snap);
+  const btn = document.createElement('button');
+  btn.className = 'btn'; btn.id = 'real'; btn.textContent = 'Real mission: Black Thursday';
+  document.querySelector('#go').after(btn);
 
-  const TEXT = `MONDAY, 17 MAY 1943. BASSINGBOURN, ENGLAND.
-91st Bomb Group (H), Mission 40.
-Ship: B-17F 41-24485, “Memphis Belle”, 324th Squadron.
-Target: the U-boat base at Keroman, Lorient, France.
-This is her crew’s 25th mission. Finish it and they go home.`;
-  let typing = 0, on = false, run = null, shown = null, cur = null, ended = false;
-  const roll = (box, name) => { const v = box.querySelector('video'); if (!v.src) v.src = film(name); v.play().catch(() => {}); };
-  const shut = (box) => { box.classList.remove('on'); box.querySelector('video').pause(); };
-  function briefing() {
+  const times = WAVES.map((w) => w.t);
+  let on = false, run = null, done = null, cur = null, ended = false, cards = 0, dark = 0, film = 0, shout = 0;
+  const roll2 = (box2, name) => { const v = box2.querySelector('video'); if (!v.src) v.src = file(`video/${name}.mp4`); v.play().catch(() => {}); };
+  const shut = (box2) => { box2.classList.remove('on'); box2.querySelector('video').pause(); };
+  function briefing() { clearInterval(cards); shut(open0); brief.classList.add('on'); roll2(brief, 'smoke'); }
+  function opener() {
     document.activeElement?.blur?.();
     S.mode = 'brief'; document.body.dataset.mode = 'brief';
-    brief.classList.add('on'); roll(brief, 'officer-order');
-    const p = brief.querySelector('.typed'); let i = 0;
-    clearInterval(typing); p.textContent = '';
-    typing = setInterval(() => { p.textContent = TEXT.slice(0, i += 2); if (i >= TEXT.length) clearInterval(typing); }, 36);
-    p.onclick = () => { clearInterval(typing); p.textContent = TEXT; };
+    open0.classList.add('on'); roll2(open0, 'raid');
+    const p = open0.querySelector('.card1'), t0 = performance.now();
+    let at = -1, chars = 0;
+    cards = setInterval(() => {
+      const t = (performance.now() - t0) / 1000, i = Math.floor(t / CARD_S);
+      if (i >= CARDS.length + (t > CARDS.length * CARD_S + 1 ? 0 : 1)) return briefing();
+      const c = CARDS[Math.min(i, CARDS.length - 1)];
+      if (i !== at && i < CARDS.length) { at = i; chars = 0; }
+      p.textContent = c.slice(0, chars += 2);
+    }, 40);
   }
-  function off() { on = false; document.body.classList.remove('mission'); shut(brief); shut(after); box.classList.remove('on'); }
-  open.onclick = briefing;
-  brief.querySelector('[data-go]').onclick = () => {
-    clearInterval(typing); shut(brief);
+  function quiet() { box.classList.remove('on'); banner.classList.remove('on'); snap.classList.remove('bad'); cut.classList.remove('on'); cut.querySelector('video').pause(); cur = null; film = 0; }
+  function off() {
+    on = false; document.body.classList.remove('mission'); clearInterval(cards); shut(open0); shut(brief); shut(after); quiet();
+    WAVES.forEach((w, i) => { w.t = times[i]; });
+  }
+  function fly() {
+    shut(brief); shut(after);
     on = true; ended = false; run = null; document.body.classList.add('mission');
+    // the whole raid's fighters, packed into the last two minutes
+    WAVES.forEach((w, i) => { w.t = TARGET_AT - RUN + times[i] / 3; });
     S.mode = 'title'; start();
-  };
-  brief.querySelector('[data-back]').onclick = () => { clearInterval(typing); off(); S.mode = 'title'; document.body.dataset.mode = 'title'; };
-  after.querySelector('[data-again]').onclick = () => { shut(after); ended = false; run = null; start(); };
+  }
+  btn.onclick = opener;
+  open0.querySelector('.skip').onclick = briefing;
+  brief.querySelector('[data-go]').onclick = fly;
+  brief.querySelector('[data-back]').onclick = () => { off(); S.mode = 'title'; document.body.dataset.mode = 'title'; };
+  after.querySelector('[data-again]').onclick = fly;
   after.querySelector('[data-back]').onclick = () => { off(); leave(); };
+  function breakUp(b) {
+    const s = b.squad.ships.find((x) => !x.escort && (x.state === 'ok' || x.state === 'hit'));
+    if (s) { s.state = 'fire'; s.by = 'flak'; s.fate = 'explode'; s.t = 0; s.chutes = 0; }
+  }
+  function play(c, b) {
+    if (c.breaks) breakUp(b);
+    if (c.dark) dark = 1;
+    if (c.film) { film = c.film; const v = cut.querySelector('video'); if (!v.src) v.src = file('video/raid.mp4'); v.currentTime = Math.random() * 16; v.play().catch(() => {}); cut.classList.add('on'); }
+    if (c.banner) { banner.textContent = c.banner; banner.classList.add('on'); shout = 2.6; }
+    if (!c.text) return;
+    cur = 6.5;
+    box.classList.toggle('luft', !!c.luft);
+    box.querySelector('b').textContent = c.head; box.querySelector('span').textContent = c.text;
+    box.classList.add('on');
+  }
 
   return {
     get on() { return on; },
+    again: fly,
     update(battle, mode, dt) {
       if (!on) return;
       if (mode === 'title' || mode === 'room') return off();
       if (mode === 'results') {
         if (ended) return;
-        ended = true; box.classList.remove('on');
-        const p = after.querySelector('.yours');
-        p.textContent = battle.phase === 'won' ? 'You brought her through.' : 'In your run she did not make it. In the real one, she did.';
-        after.classList.add('on'); roll(after, 'smoke');
+        ended = true; quiet();
+        sound.mood('paused');   // no victory music
+        after.querySelector('.yours').textContent = battle.phase === 'won' ? 'In your run she reached the target. In life she never did.' : 'In your run she went down short of the target. So did she.';
+        after.classList.add('on'); roll2(after, 'smoke');
         return;
       }
-      if (battle !== run) { run = battle; shown = new Set(); cur = null; box.classList.remove('on'); }
-      if (mode !== 'play') return;
-      CUES.forEach((c, i) => {
-        if (shown.has(i)) return;
-        if (c.drop !== undefined ? !((battle.phase === 'drop' || battle.phase === 'won') && battle.phaseT >= c.drop) : !(battle.phase === 'run' && battle.t >= c.at)) return;
-        shown.add(i);
-        if (c.at !== undefined && battle.t > c.at + 12) return;   // the clock jumped past it
-        cur = {t: c.drop !== undefined ? 5 : 8.5};
-        box.querySelector('b').textContent = c.head; box.querySelector('span').textContent = c.text; box.querySelector('i').textContent = c.by;
-        box.classList.add('on');
-      });
-      if (cur && (cur.t -= dt) <= 0) { cur = null; box.classList.remove('on'); }
+      if (battle !== run) {
+        run = battle; done = new Set(); dark = 0; quiet();
+        if (battle.phase === 'run' && battle.t < TARGET_AT - RUN) battle.t = TARGET_AT - RUN;
+      }
+      battle.lull = 0;   // the clock is the clock: no skipping ahead to the next contact
+      const left = Math.max(0, TARGET_AT - battle.t);
+      clock.textContent = battle.phase === 'run' ? `TARGET ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : battle.phase === 'drop' || battle.phase === 'won' ? 'BOMBS AWAY' : '';
+      snap.classList.toggle('bad', battle.damage > 55 || dark > 0);
+      if (mode !== 'play' || battle.phase !== 'run') { if (battle.phase !== 'run') quiet(); return; }
+      BEATS.forEach((c, i) => { if (!done.has(i) && left <= c.left) { done.add(i); play(c, battle); } });
+      if (cur !== null && (cur -= dt) <= 0) { cur = null; box.classList.remove('on'); }
+      if (shout > 0 && (shout -= dt) <= 0) banner.classList.remove('on');
+      if (film > 0 && (film -= dt) <= 0) { cut.classList.remove('on'); cut.querySelector('video').pause(); }
+      // while the film is over the glass nobody can see to shoot, so nothing hits you either
+      if (film > 0) { if (battle.hold === undefined) battle.hold = battle.damage; battle.damage = battle.hold; } else delete battle.hold;
     },
   };
 }
