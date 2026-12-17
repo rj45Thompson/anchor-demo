@@ -65,6 +65,7 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - How to play rewritten for the belt brawler, and the first untimed block shows a one-time tip about countering. 6338d817
 - On a phone held sideways the camera keeps the fight left of centre, clear of the touch buttons. 21d13444
 - The character select works from a gamepad or a phone pad. 5fcc5d47
+- A mouse cursor from the screen capture retouched out of the Meat Row and Docks walls. 673de016
 
 ## WAITING ON RJ
 - OK to spend 9 of the 11 Meshy credits on painted art for Ledger Row, Stark Tower and the Pit?
@@ -126,3 +127,4 @@ RJ 12-16, newest: a side-scrolling street brawler in the classic belt format, on
 - 2026-12-16 how to play and the counter tip. Checked: 284 rule checks, play.py, tour.py (one rerun after a socket error in the test server), online.py. Not checked: the How to play panel by eye on an upright phone.
 - 2026-12-16 fight clear of the touch buttons. Checked: a boss fight on all three screens in one frame, 284 rule checks, play.py, tour.py, online.py. Not checked: a real phone.
 - 2026-12-16 select with a controller. Checked: play.py now picks with a simulated gamepad on PC and starts the game, 284 rule checks, tour.py, online.py. Not checked: a real controller or phone pad on the select screen.
+- 2026-12-16 cursor in the painted walls. Checked: before and after crops of both, 284 rule checks, play.py.
