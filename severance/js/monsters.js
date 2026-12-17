@@ -388,7 +388,7 @@ export class MonsterView {
     }
     (this.lastAt ||= V()).copy(this.root.position);
     this.perform(mon, dt, enc);
-    if (this.held && this.track) this.track.speed = 0.04;
+    if ((this.held || mon.lit) && this.track) this.track.speed = 0.04;
     this.actor.update(dt);
     this.pose(mon, camera, enc);
     this.keepClear(camera);
