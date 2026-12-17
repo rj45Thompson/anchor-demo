@@ -39,6 +39,21 @@ export class SoundLoadError extends Error {
   }
 }
 
+/** POLISH_UC.md UC-PL64: download one file, asking again when the connection drops (fetch throws, or the body does not arrive).
+ *  An HTTP answer is not asked again. After the last try the error itself is thrown. */
+export const FETCH_TRIES = 3;
+export async function downloadBytes(url, fetchFn, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetchFn(url);
+      return res.ok ? { ok: true, bytes: await res.arrayBuffer() } : { ok: false, status: res.status };
+    } catch (e) {
+      if (i >= FETCH_TRIES) throw e;
+      await wait(400 * i);
+    }
+  }
+}
+
 export class SoundPlayer {
   /** `synth` is the ported Synth class ({ Sfx, SampleRate, make }); `settings` = { muted, music, fx, ambience } (0..1 each). */
   constructor(synth, settings = SETTINGS_DEFAULT) {
@@ -97,11 +112,11 @@ export class SoundPlayer {
     await Promise.all(all.map(async ({ f, lazy }) => {
       let why = null;
       try {
-        const res = await fetchFn(f.file);
+        const res = await downloadBytes(f.file, fetchFn);
         if (!res.ok) why = 'HTTP ' + res.status;
-        else if (lazy) this.raw.set(f.file, await res.arrayBuffer());   // decoded when it first plays (_decode)
+        else if (lazy) this.raw.set(f.file, res.bytes);   // decoded when it first plays (_decode)
         else {
-          const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
+          const buf = await this.ctx.decodeAudioData(res.bytes);
           // the decoded length must be the length the build measured (resampled to this context's rate)
           const want = Math.round(f.frames * this.ctx.sampleRate / 48000);
           if (Math.abs(buf.length - want) > 1) why = 'decoded ' + buf.length + ' frames, the build measured ' + want;
