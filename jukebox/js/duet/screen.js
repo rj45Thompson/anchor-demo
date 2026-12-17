@@ -41,6 +41,7 @@ const MARKUP = `
   <label class="p1">Player 1 <input data-id="name1" value="Player 1" maxlength="16" autocomplete="off"></label>
   <label class="p2">Player 2 <input data-id="name2" value="Player 2" maxlength="16" autocomplete="off"></label>
   <button type="button" class="ghost" data-id="find">Find mics</button>
+  <p class="micprivacy" style="margin:0;font-size:12px;opacity:.8">Your microphone is heard only on this device. Nothing is recorded or sent.</p>
   <label>Player 1's mic <select data-id="mic1"><option value="">Default mic</option></select></label>
   <label class="p2">Player 2's mic <select data-id="mic2"><option value="">Share Player 1's mic</option></select></label>
   <label class="check"><input type="checkbox" data-id="phones"> Headphones on</label>
